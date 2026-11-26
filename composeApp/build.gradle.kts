@@ -95,7 +95,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Cute Town Life"
-            packageVersion = releaseKit.numericVersion
+            // jpackage needs MAJOR >= 1 for macOS/Windows installers; pre-1.0 builds package as 1.0.0.
+            packageVersion = releaseKit.numericVersion.takeUnless { it.startsWith("0.") } ?: "1.0.0"
             description = "Cute Town Life: a cozy town life sim"
             vendor = "creativegrpcx"
         }
