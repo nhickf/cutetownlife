@@ -1,0 +1,103 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## What this is
+
+**Cute Town Life**: a cozy 2D (¾ top-down, pixel art) town life sim for Android and iOS, with desktop for
+development and as a PC host. A small-community economy (farming, market stalls, animals, fishing, mining, jobs,
+government, family), played offline or on a self-hosted multiplayer server.
+Kotlin Multiplatform + Compose Multiplatform, shared code in `commonMain`.
+Application / bundle ID: `com.creativegrpcx.cutetownlife` (permanent once shipped). Base package: the same.
+
+The architecture follows Shin (`nhickf/projectanime`): same toolchain, convention plugins, dependency rules and
+state management. When in doubt, copy what Shin does.
+
+**Source of truth for rules and numbers:** the design doc "Cute Town Life — Game Mechanics Design" (Claude Docs).
+Code follows the doc; balance targets become tests in `tools/sim-bots`. English only in game text.
+
+Hard rules:
+- **Purchased asset packs** (shubibubi pixel art, music) are licensed for in-game use only. Never commit the raw
+  packs, never publish them, never put them in a public place. This repo stays private.
+- **Determinism:** game rules use only `SeededRandom` (core:sim). Never `kotlin.random`, the clock or platform
+  APIs inside core:sim.
+- Never commit keystores, `.p8` files, service-account JSON or passwords.
+
+## Build
+
+```bash
+./gradlew :composeApp:assembleDebug
+./gradlew testDebugUnitTest desktopTest           # all multiplatform modules, JVM
+./gradlew :core:sim:desktopTest                   # one module
+./gradlew :tools:sim-bots:run                     # balance bots, prints a season report
+./gradlew :composeApp:run                         # desktop app
+./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
+./gradlew spotlessApply                           # format every .kt / .kts (ktlint)
+./gradlew spotlessCheck                           # what CI runs
+```
+
+Toolchain (same pins as Shin): Kotlin 2.3.0, AGP 8.13.0 (stay on 8.x), Compose Multiplatform 1.10.3,
+Gradle 8.14.3, JDK 17. All versions live in `gradle/libs.versions.toml`; never hardcode one in a module.
+Formatting: Spotless + ktlint, rules in `.editorconfig` (120 columns, trailing commas kept).
+
+## Module map
+
+Done so far marked ✓; the rest arrive pass by pass (design doc, Build order).
+
+```
+build-logic/convention   ✓ cutetown.kmp.library | .kmp.compose | .kmp.feature
+build-logic/release-kit  ✓ mobile-release-kit convention (one app-version, signing; secrets prefix CTL)
+composeApp               ✓ Android app, desktop main(), iOS MainViewController; later Koin graph + Navigation 3 shell
+iosApp                     SwiftUI shell (KMP wizard template, as in Shin)
+core/model               ✓ pure data: calendar, items, ids. No project deps   <- the center
+core/common              ✓ AppFeatures flags and small utilities
+core/sim                 ✓ the game engine: reduce(state, action), SeededRandom (mulberry32), Pricing
+core/netplay               source: Ktor client to a game server, LAN discovery
+core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
+core/database              source: Room (collections book, notification schedule)
+core/datastore             source: preferences
+core/data                  repositories; interfaces public, impls internal
+core/domain                use cases shared by 2+ features
+core/designsystem          pixel-UI theme + components
+core/render                Canvas world renderer: atlas, Tiled maps, camera
+core/ui                    shared composables that take core:model types
+core/notifications         local notifications (expect/actual)
+core/billing               Store interface + rewarded ads
+core/testing               fakes and test worlds
+feature/<name>             world, phone, setup, host, photo, collections, shop, settings
+server                     Ktor game server, runs core:sim
+tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
+```
+
+## Dependency rules
+
+Enforced by `KmpFeatureConventionPlugin` (the build fails on a violation):
+- A feature never depends on `core:netplay`, `core:saves`, `core:database` or `core:datastore`.
+- A feature never depends on another feature. Cross-feature navigation goes through `composeApp`.
+
+By convention:
+- `core:model` has no project dependencies. `core:sim` depends only on `core:model` and `core:common`, so the
+  phone, the server and the bots run the same engine.
+- Source modules never depend on each other. Only `composeApp` depends on everything.
+- `server` and `tools/sim-bots` never depend on UI modules.
+
+## State management
+
+Same as Shin: one immutable `UiState` per screen as a `StateFlow` (`stateIn(WhileSubscribed(5_000))`), one sealed
+`Action` handled by `onAction`, navigation through callbacks into `*Route` composables, snackbars as state.
+No custom Reducer/BaseViewModel in the UI. The engine's `reduce` is domain code in core:sim. Per-frame values
+(player position, camera, animation) stay in renderer/Compose state, never in a StateFlow per frame.
+
+## Release builds
+
+mobile-release-kit: `app-version` in `gradle/libs.versions.toml` is the one version source (versionCode =
+major × 10000 + minor × 100 + patch). Android signing from `CTL_KEYSTORE_FILE`, `CTL_KEYSTORE_PASSWORD`,
+`CTL_KEY_ALIAS`, `CTL_KEY_PASSWORD`; keys live in `~/.secrets/cutetownlife/` and CI secrets only.
+Claude asks before any fastlane, `gh release` or `gh workflow run` command and never runs store uploads on its own.
+
+## CI
+
+- `CI` workflow: one Linux job (Spotless, Android APK, desktop jar, unit tests, sim-bots) on every PR and push to
+  `main`. The iOS job is manual (Run workflow, or the `ios` label on a PR).
+- Cloud sessions may not reach Maven Central / Google Maven / the Gradle plugin portal. When Gradle can't resolve
+  dependencies locally, push a branch and use CI as the build of record.

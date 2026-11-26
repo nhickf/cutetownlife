@@ -1,0 +1,56 @@
+# Gradle / Kotlin
+.gradle/
+build/
+.kotlin/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.fleet/
+.vscode/
+
+# Android
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Signing — never commit keys or their passwords
+*.jks
+*.keystore
+keystore.properties
+
+# iOS / Xcode
+iosApp/build/
+xcuserdata/
+DerivedData/
+*.xcworkspace/xcuserdata/
+Pods/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code per-user settings
+.claude/settings.local.json
+
+# --- mobile-release-kit: credentials never live in the repo ---
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*service-account*.json
+fastlane/.env
+fastlane/.env.*
+!fastlane/.env.default
+!fastlane/.env.example
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/README.md
+fastlane/test_output/
+build/fastlane/
+*.ipa
+*.dSYM.zip
+# --- end mobile-release-kit ---

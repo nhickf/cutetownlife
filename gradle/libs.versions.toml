@@ -1,0 +1,115 @@
+[versions]
+# The app's version, the single source for every platform: Android versionName / versionCode,
+# iOS CFBundleShortVersionString / CFBundleVersion (iosApp/Configuration/Version.xcconfig, kept in step
+# by `./gradlew :composeApp:syncIosVersion`), desktop packageVersion and About. versionCode is computed:
+# major * 10000 + minor * 100 + patch (1.0.0 -> 10000), so minor and patch stay below 100.
+app-version = "0.1.0"
+
+# Toolchain. Kotlin 2.3.0 is certified with AGP 8.13.x; do not move to AGP 9 until Kotlin supports it.
+kotlin = "2.3.0"
+agp = "8.13.0"
+compose-multiplatform = "1.10.3"
+
+android-compileSdk = "36"
+android-targetSdk = "36"
+android-minSdk = "26"
+
+androidx-activity = "1.12.0"
+androidx-lifecycle = "2.10.0"
+# Android splash screen (Theme.SplashScreen, installSplashScreen), back-ported to API 26.
+androidx-core-splashscreen = "1.2.0"
+# Navigation 3 must match Compose Multiplatform: JetBrains navigation3-ui 1.1.1 is the last release built
+# on CMP 1.10. 1.1.2 pulls navigationevent-compose 1.1.0 and the CMP 1.11 runtime, which crashes NavDisplay
+# on desktop and iOS ("LocalHostDefaultProvider not present"). navigation3-runtime is the version
+# navigation3-ui 1.1.1 depends on. Upgrade both with CMP; nav3 1.2 also needs compileSdk 37 (AGP 9).
+navigation3 = "1.1.1"
+navigation3-runtime = "1.1.1"
+# Window size classes + fold posture (currentWindowAdaptiveInfo).
+material3-adaptive = "1.2.0"
+koin = "4.1.0"
+kotlinx-coroutines = "1.10.2"
+kotlinx-serialization = "1.9.0"
+kotlinx-datetime = "0.7.1"
+turbine = "1.2.1"
+ktor = "3.1.3"
+androidx-datastore = "1.1.7"
+okio = "3.9.1"
+
+# Room KMP + bundled SQLite (core:database). sqlite matches what Room 2.8.5 is built on.
+room = "2.8.5"
+sqlite = "2.6.2"
+ksp = "2.3.13"
+
+# Formatting: Spotless runs ktlint over every .kt / .kts file (root build.gradle.kts, rules in .editorconfig).
+spotless = "8.11.0"
+ktlint = "1.8.0"
+
+[libraries]
+# AndroidX / JetBrains AndroidX
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-core-splashscreen" }
+androidx-lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
+androidx-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidx-lifecycle" }
+androidx-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+# NavKey / NavEntry / Scene APIs; Google publishes the runtime as a multiplatform library.
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3-runtime" }
+compose-material3-adaptive = { module = "org.jetbrains.compose.material3.adaptive:adaptive", version.ref = "material3-adaptive" }
+
+# DI
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
+
+# Networking (game server client)
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+
+# Storage
+androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "androidx-datastore" }
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+
+# Kotlinx
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+
+# Testing
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+
+# Build logic (compileOnly in build-logic/convention)
+android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-gradlePlugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-multiplatform" }
+composeCompiler-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "room" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+
+# Convention plugins (build-logic)
+cutetown-kmp-library = { id = "cutetown.kmp.library" }
+cutetown-kmp-compose = { id = "cutetown.kmp.compose" }
+cutetown-kmp-feature = { id = "cutetown.kmp.feature" }
+release-kit = { id = "releasekit.app" }

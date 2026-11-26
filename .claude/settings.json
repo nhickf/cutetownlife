@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/*.p8)",
+      "Read(**/*.p12)",
+      "Read(**/*.mobileprovision)",
+      "Read(**/*service-account*.json)",
+      "Read(**/keystore.properties)",
+      "Read(**/fastlane/.env)",
+      "Read(~/.secrets/**)",
+      "Read(~/.gradle/gradle.properties)",
+      "Read(~/.appstoreconnect/**)",
+      "Bash(cat ~/.secrets:*)",
+      "Bash(less ~/.secrets:*)",
+      "Bash(head ~/.secrets:*)",
+      "Bash(tail ~/.secrets:*)",
+      "Bash(base64 ~/.secrets:*)",
+      "Bash(base64 -i ~/.secrets:*)",
+      "Bash(cat ~/.gradle/gradle.properties:*)"
+    ],
+    "ask": [
+      "Bash(fastlane:*)",
+      "Bash(bundle exec fastlane:*)",
+      "Bash(gh release:*)",
+      "Bash(gh workflow run:*)",
+      "Bash(gh secret set:*)"
+    ]
+  }
+}
