@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
@@ -20,7 +21,9 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * ([Balance.VILLAGE_DEMAND]); on a super typhoon day the market is closed and it only feeds. A typhoon day lays no
  * eggs, which needs nothing from the bot.
  */
-class ButcherBot(seed: Int, start: GameState = GameState.newButcher(seed)) : Bot(start) {
+class ButcherBot(table: Table, playerId: String) : Bot(table, playerId) {
+    constructor(seed: Int, start: GameState = GameState.newButcher(seed)) : this(Table(start), SOLO_PLAYER_ID)
+
     override val name = "Butcher"
 
     override fun planDay() {

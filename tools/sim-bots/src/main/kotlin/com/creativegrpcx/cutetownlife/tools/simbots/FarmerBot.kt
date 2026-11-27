@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
@@ -19,7 +20,9 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * wholesale market (before 08:00, so no late hours), replants empty plots with the best crop for the season and
  * waters every plot the rain hasn't.
  */
-class FarmerBot(seed: Int) : Bot(GameState.newFarmer(seed)) {
+class FarmerBot(table: Table, playerId: String) : Bot(table, playerId) {
+    constructor(seed: Int) : this(Table(GameState.newFarmer(seed)), SOLO_PLAYER_ID)
+
     override val name = "Farmer"
 
     override fun planDay() {

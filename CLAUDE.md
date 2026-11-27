@@ -37,6 +37,7 @@ Hard rules:
 ./gradlew testDebugUnitTest desktopTest           # all multiplatform modules, JVM
 ./gradlew :core:sim:desktopTest                   # one module
 ./gradlew :tools:sim-bots:run                     # balance bots, prints a season report
+./gradlew :tools:sim-bots:run --args="world solo --seeds 1 --years 1"   # world runner: scenarios/*.json
 ./gradlew :composeApp:run                         # desktop app
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
 ./gradlew spotlessApply                           # format every .kt / .kts (ktlint)
@@ -77,6 +78,7 @@ core/testing               fakes and test worlds
 feature/<name>             world, phone, setup, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
+                           World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/
 ```
 
 ## Dependency rules

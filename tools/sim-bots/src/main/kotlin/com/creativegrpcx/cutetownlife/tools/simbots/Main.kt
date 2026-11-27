@@ -145,7 +145,7 @@ fun report(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): String =
     }
 }
 
-private fun StringBuilder.table(header: List<String>, rows: List<List<String>>) {
+internal fun StringBuilder.table(header: List<String>, rows: List<List<String>>) {
     val widths = header.indices.map { col -> (rows.map { it[col] } + header[col]).maxOf { it.length } }
     fun line(cells: List<String>) = cells.mapIndexed { i, cell -> cell.padEnd(widths[i]) }.joinToString("  ").trimEnd()
     appendLine(line(header))
@@ -153,12 +153,60 @@ private fun StringBuilder.table(header: List<String>, rows: List<List<String>>) 
     rows.forEach { appendLine(line(it)) }
 }
 
-private fun peso(amount: Long): String = (if (amount < 0) "-P" else "P") + "%,d".format(kotlin.math.abs(amount))
+internal fun peso(amount: Long): String = (if (amount < 0) "-P" else "P") + "%,d".format(kotlin.math.abs(amount))
 
 private fun range(range: LongRange): String =
     if (range.last == NO_LIMIT) "${peso(range.first)} or more" else "${peso(range.first)}–${peso(range.last)}"
 
-/** Prints the balance report. CI runs it on PRs into main (`./gradlew :tools:sim-bots:run`). */
-fun main() {
-    print(report(runAll()))
+/**
+ * With no arguments, prints the balance report (CI runs it on PRs into main: `./gradlew :tools:sim-bots:run`).
+ * `world [scenario ...] [--seeds N] [--years N]` plays scenario files instead: every file, or the ones named.
+ */
+fun main(args: Array<String>) {
+    if (args.isEmpty()) {
+        print(report(runAll()))
+        return
+    }
+    val command = try {
+        WorldCommand.parse(args.toList())
+    } catch (e: ScenarioException) {
+        System.err.println(e.message)
+        System.err.println(WorldCommand.USAGE)
+        kotlin.system.exitProcess(2)
+    }
+    command.scenarios().forEach { scenario ->
+        print(worldReport(runWorld(scenario, command.seeds ?: scenario.seeds, command.years ?: scenario.years)))
+        println()
+    }
+}
+
+/** `world` arguments: scenario names (none: all), and [seeds] / [years] in place of each scenario's own. */
+data class WorldCommand(val names: List<String>, val seeds: Int?, val years: Int?) {
+    fun scenarios(): List<Scenario> = if (names.isEmpty()) Scenarios.all() else names.map { Scenarios.named(it) }
+
+    companion object {
+        const val USAGE = "usage: world [scenario ...] [--seeds N] [--years N]"
+
+        fun parse(args: List<String>): WorldCommand {
+            if (args.firstOrNull() != "world") throw ScenarioException("unknown command '${args.firstOrNull()}'")
+            val names = mutableListOf<String>()
+            var seeds: Int? = null
+            var years: Int? = null
+            val rest = args.drop(1).iterator()
+            while (rest.hasNext()) {
+                when (val arg = rest.next()) {
+                    "--seeds" -> seeds = count(arg, rest)
+                    "--years" -> years = count(arg, rest)
+                    else -> if (arg.startsWith("--")) throw ScenarioException("unknown option '$arg'") else names += arg
+                }
+            }
+            return WorldCommand(names, seeds, years)
+        }
+
+        private fun count(option: String, rest: Iterator<String>): Int {
+            val value = if (rest.hasNext()) rest.next() else null
+            return value?.toIntOrNull()?.takeIf { it >= 1 }
+                ?: throw ScenarioException("$option needs a number of 1 or more, got '${value.orEmpty()}'")
+        }
+    }
 }
