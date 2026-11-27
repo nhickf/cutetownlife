@@ -74,13 +74,19 @@ Weights: crops and meat 1 kg per kg; an egg weighs 0.06 kg. Eggplant also regrow
 - `GameState` and everything in it is `@Serializable`. `GameDate` serializes as its day number.
 - `SaveEnvelope(version: Int, state: GameState)` and `SaveCodec.encode/decode` (JSON) in core:sim.
   `CURRENT_VERSION = 1`. A `migrations` map from version to `(JsonObject) -> JsonObject`, empty for now.
-- `GameState` gains a `Player` (id, name, cash, stamina, inventory: `Map<itemId, Long kg or units>`) and
+- `Item` gets a `unit: ItemUnit` (`KG` or `PIECE`, PO decision from CTL-101's review). `basePrice` is per unit;
+  `weightKg` is the weight of one unit. Eggs are `PIECE`; crops and meat are `KG`. Add the field to
+  `items.json` and the generator, defaulting to `KG` when absent.
+- Every quantity in the engine is a whole number of units (`Long`): whole kg for `KG` items, pieces for `PIECE`.
+  No fractional kg anywhere in the state.
+- `GameState` gains a `Player` (id, name, cash, stamina, inventory: `Map<itemId, Long>` in units) and
   `rngState`. One player for now; keep `players: List<Player>` so multiplayer doesn't reshape it later.
 
 **Acceptance criteria**
 - [ ] encode → decode returns an equal state, for a fresh game and after 10 days of a bot.
 - [ ] Decoding a version-0 save with a test migration upgrades it (proves the migration path).
 - [ ] Decoding a save with a newer version than `CURRENT_VERSION` returns a typed error.
+- [ ] `Catalog.item("egg").unit == PIECE` and `Catalog.item("tomato").unit == KG`.
 
 **Out of scope:** writing files (core:saves, sprint 3).
 
