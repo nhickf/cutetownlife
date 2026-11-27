@@ -20,7 +20,7 @@ approved frames with the Figma MCP in M2. Nothing in D2 is code.
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-201 | Title screen and save slots (3 offline slots: continue, new game, delete with confirm, empty slot), entry to Settings; the app icon (Android adaptive, iOS, desktop) | todo |
+| D-201 | Title screen and save slots (3 offline slots: continue, new game, delete with confirm, empty slot), entry to Settings; the app icon (Android adaptive, iOS, desktop) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Title + Saves (D-201)") |
 | D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | todo |
 | D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | todo |
 | D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | todo |
@@ -33,3 +33,25 @@ tickets land (203 animals, 204 jobs and skills, 205 cooperative, 206 storms), th
 
 **Done when:** each frame is in Figma with its states, named components in the library, and Nhick has approved
 it. Approved frames get a link in the matching M2 ticket.
+
+## D-201 result (in review)
+
+Figma page **Title + Saves (D-201)**: title (with a save and first launch), saves, delete confirm, title and saves in
+landscape, and the app icon.
+
+- **Logo** (`Logo`, 149 x 98): "cute town life" built from the Cozy Farm pack's logo-maker letters on its wooden
+  oval board (pack art; letters baseline-aligned with a 2 px overlap). 1x or whole-number scales only.
+- **Title screen:** a small scene (sky, hills, grass, a path, `Scene/Tree` from the pack, the player and Grandma
+  Pilar), the logo on top, and a menu: **Continue** (with "name · village · date" of the last save under it),
+  **New game**, **Saves**, **Settings**, and "v0.1.0 · offline". First launch shows only New game and Settings.
+  Landscape: logo and scene on the left, menu on the right. (Playing together on a server comes with M4.)
+- **Saves:** up to 3 offline slots (`Save slot`: Filled, Hover, Focused, Empty). A card shows the character's
+  portrait (`Character/Portrait player`, built from that save's Cozy People layers), "name · role", "village · year
+  · date" and "cash · play time"; the empty slot has **New game**. Select a card, then **Play** or **Delete**
+  (label in `status/danger`). A note says saves are backed up to Google Play Games / iCloud and can be exported in
+  Settings. Landscape: Delete and Play move into the header and the list scrolls.
+- **Delete confirm** (`Confirm dialog`, reusable): "Delete this save?" with what will be lost, **Keep** and
+  **Delete**; Back or a scrim tap cancels. Use the same dialog for skipping the tutorial and leaving a server.
+- **App icon** (`App icon/Art`, 36 x 36 art px): the player in front of a pack tree on sky and grass. Export by
+  whole-number scale with no smoothing: Android adaptive foreground x3 = 108 dp (the player's head inside the safe
+  circle), iOS 1024 = x28 (1008) on a sky-coloured tile, desktop 512 = x14 (504).
