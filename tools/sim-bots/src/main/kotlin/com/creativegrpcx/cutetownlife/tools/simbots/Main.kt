@@ -1,105 +1,162 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
-/** A bot's day-1 and day-30 targets from the design doc (Balancing), in pesos of net cash change that day. */
-data class Target(val day1: LongRange, val day30: LongRange)
+/**
+ * A bot's Balancing targets from the design doc: 7-day averages of daily net in pesos, for week 1 (days 1–7) and
+ * days 24–30. [pendingPo] names the rule that keeps a target out of reach by tuning alone; the gate then reports
+ * the bot without failing, instead of the range being loosened.
+ */
+data class Target(val week1: LongRange, val lastWeek: LongRange, val pendingPo: String? = null)
 
 /** One bot on one seed, summed up for the report. */
 data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val rejections: Int) {
-    val day1Net: Long get() = days.first().net
-    val day30Net: Long get() = days[29].net
+    /** The average net of days 1–7. */
+    val week1Average: Long get() = average(0 until 7)
+
+    /** The average net of days 24–30. */
+    val lastWeekAverage: Long get() = average(23 until 30)
+
     val cashDay30: Long get() = days[29].cashAfter
     val lowestCash: Long get() = days.minOf { it.cashAfter }
 
-    /** Context for lumpy incomes (a farmer only earns on harvest days): the average net of days 24–30. */
-    val lastWeekAverage: Long get() = days.subList(23, 30).map { it.net }.average().toLong()
+    private fun average(range: IntRange): Long = range.map { days[it].net }.average().toLong()
 }
 
+/** One bot's result over every seed: the mean of the seeds' 7-day averages, and whether each is in its range. */
+data class GateResult(val bot: String, val target: Target, val week1: Long, val lastWeek: Long) {
+    val week1Ok: Boolean get() = week1 in target.week1
+    val lastWeekOk: Boolean get() = lastWeek in target.lastWeek
+
+    /** True when both means are in range; a `pending PO` bot passes the gate whatever its numbers. */
+    val passes: Boolean get() = target.pendingPo != null || (week1Ok && lastWeekOk)
+}
+
+/** An open upper end for targets like the butcher's "₱0 or more". */
+private const val NO_LIMIT = Long.MAX_VALUE
+
 val TARGETS: Map<String, Target> = mapOf(
-    "Farmer" to Target(day1 = 300L..500L, day30 = 1_800L..2_500L),
-    "Vendor" to Target(day1 = 400L..700L, day30 = 2_000L..2_800L),
+    "Farmer" to Target(
+        week1 = 300L..500L,
+        lastWeek = 1_800L..2_500L,
+        pendingPo = "income can't grow: the 4 starting plots are all a farmer ever has (no plot leasing) and Farming " +
+            "levels add no yield, so days 24-30 earn what week 1 does; the targets need about 4x growth",
+    ),
+    "Vendor" to Target(
+        week1 = 400L..700L,
+        lastWeek = 2_000L..2_800L,
+        pendingPo = "the stall's share grows only through regulars (+1 a good day, weight 1 + r/60), about +30% in a " +
+            "month; the targets need about 2x growth from a week 1 that is already above range",
+    ),
+    "Butcher" to Target(
+        week1 = 0L..NO_LIMIT,
+        lastWeek = 2_000L..2_800L,
+        pendingPo = "nothing a butcher makes can be sold: the stall and the wholesale market only take goods in " +
+            "Balance.VILLAGE_DEMAND (no egg, chicken meat or pork); and pigs need Livestock 2 (100 XP), " +
+            "about 80 days at 1.25 XP a day from feeding",
+    ),
+    "Worker" to Target(
+        week1 = 350L..500L,
+        lastWeek = 700L..900L,
+        pendingPo = "pay (P350 at Labor 1, P590 at Labor 5) and 25 stamina a shift are CTL-204 criteria and 3 shifts " +
+            "fit a day; 1 shift a day fits week 1 but reaches only Labor 4 (P610) by day 30, 2 or more overshoot " +
+            "week 1",
+    ),
 )
 
 val SEEDS: List<Int> = listOf(1, 2, 3, 4, 5)
 
 const val REPORT_DAYS = 30
 
+/** The bots in the report, one of each role, for [seed]. */
+fun bots(seed: Int): List<Bot> = listOf(FarmerBot(seed), VendorBot(seed), ButcherBot(seed), WorkerBot(seed))
+
 /** Plays every bot on every seed for [REPORT_DAYS] days. */
-fun runAll(): List<BotRun> = SEEDS.flatMap { seed ->
-    listOf(FarmerBot(seed), VendorBot(seed)).map { bot ->
-        BotRun(bot.name, seed, bot.play(REPORT_DAYS), bot.rejections.size)
-    }
+fun runAll(play: (Int) -> List<Bot> = ::bots): List<BotRun> = SEEDS.flatMap { seed ->
+    play(seed).map { bot -> BotRun(bot.name, seed, bot.play(REPORT_DAYS), bot.rejections.size) }
 }
 
-/** The report as text: one row per bot and seed, the target ranges, and flags for misses and negative cash. */
-fun report(runs: List<BotRun>): String = buildString {
-    appendLine(
-        "Balance report: day-1 and day-30 net (cash change that day, night included) vs the design doc's targets",
-    )
-    appendLine("Sprint 1 reports only; it doesn't fail the build. 'miss' = outside the target range.")
+/** The balance gate: each bot's mean over the seeds against its [targets]. */
+fun gate(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): List<GateResult> =
+    runs.groupBy { it.bot }.map { (bot, ofBot) ->
+        GateResult(
+            bot = bot,
+            target = targets.getValue(bot),
+            week1 = ofBot.map { it.week1Average }.average().toLong(),
+            lastWeek = ofBot.map { it.lastWeekAverage }.average().toLong(),
+        )
+    }
+
+/** The report as text: one row per bot and seed, then the gate per bot, and flags for negative cash and refusals. */
+fun report(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): String = buildString {
+    appendLine("Balance report: 7-day averages of daily net (cash change, night included) vs the design doc's targets")
+    appendLine("The gate (:tools:sim-bots:test) checks each bot's mean over ${SEEDS.size} seeds.")
     appendLine()
-    val header = listOf(
-        "Bot",
-        "Seed",
-        "Day 1 net",
-        "Target",
-        "",
-        "Day 30 net",
-        "Target",
-        "",
-        "Avg/day d24-30",
-        "Cash day 30",
-        "Lowest cash",
-    )
+    val header = listOf("Bot", "Seed", "Week 1", "Days 24-30", "Cash day 30", "Lowest cash")
     val rows = runs.map { run ->
-        val target = TARGETS.getValue(run.bot)
         listOf(
             run.bot,
             run.seed.toString(),
-            peso(run.day1Net),
-            range(target.day1),
-            if (run.day1Net in target.day1) "ok" else "miss",
-            peso(run.day30Net),
-            range(target.day30),
-            if (run.day30Net in target.day30) "ok" else "miss",
+            peso(run.week1Average),
             peso(run.lastWeekAverage),
             peso(run.cashDay30),
             peso(run.lowestCash) + if (run.lowestCash < 0) "  NEGATIVE" else "",
         )
     }
-    val widths = header.indices.map { col -> (rows.map { it[col] } + header[col]).maxOf { it.length } }
-    fun line(cells: List<String>) = cells.mapIndexed { i, cell -> cell.padEnd(widths[i]) }.joinToString("  ").trimEnd()
-    appendLine(line(header))
-    appendLine(widths.joinToString("  ") { "-".repeat(it) })
-    rows.forEach { appendLine(line(it)) }
+    table(header, rows)
     appendLine()
-    runs.groupBy { it.bot }.forEach { (bot, ofBot) ->
-        val day1 = ofBot.map { it.day1Net }.average().toLong()
-        val day30 = ofBot.map { it.day30Net }.average().toLong()
-        val week = ofBot.map { it.lastWeekAverage }.average().toLong()
-        appendLine("$bot average: day 1 ${peso(day1)}, day 30 ${peso(day30)}, days 24-30 ${peso(week)} a day")
+    val results = gate(runs, targets)
+    table(
+        listOf("Gate", "Week 1", "Target", "", "Days 24-30", "Target", "", "Status"),
+        results.map { result ->
+            listOf(
+                result.bot,
+                peso(result.week1),
+                range(result.target.week1),
+                if (result.week1Ok) "ok" else "miss",
+                peso(result.lastWeek),
+                range(result.target.lastWeek),
+                if (result.lastWeekOk) "ok" else "miss",
+                when {
+                    result.target.pendingPo != null -> "pending PO"
+                    result.passes -> "pass"
+                    else -> "FAIL"
+                },
+            )
+        },
+    )
+    results.filter { it.target.pendingPo != null }.forEach {
+        appendLine()
+        appendLine("${it.bot} pending PO: ${it.target.pendingPo}.")
     }
     val negative = runs.filter { it.lowestCash < 0 }
     if (negative.isNotEmpty()) {
         appendLine()
         appendLine(
-            "Negative cash (rent can take cash below zero; debt or ending the lease is an open PO question): " +
-                negative.joinToString { "${it.bot} seed ${it.seed}" },
+            "Negative cash (a bug: cash never goes below 0): " + negative.joinToString {
+                "${it.bot} seed ${it.seed}"
+            },
         )
     }
     val rejected = runs.filter { it.rejections > 0 }
     if (rejected.isNotEmpty()) {
         appendLine()
         appendLine(
-            "Refused actions (a bot bug): " + rejected.joinToString {
-                "${it.bot} seed ${it.seed}: ${it.rejections}"
-            },
+            "Refused actions (a bot bug): " + rejected.joinToString { "${it.bot} seed ${it.seed}: ${it.rejections}" },
         )
     }
 }
 
+private fun StringBuilder.table(header: List<String>, rows: List<List<String>>) {
+    val widths = header.indices.map { col -> (rows.map { it[col] } + header[col]).maxOf { it.length } }
+    fun line(cells: List<String>) = cells.mapIndexed { i, cell -> cell.padEnd(widths[i]) }.joinToString("  ").trimEnd()
+    appendLine(line(header))
+    appendLine(widths.joinToString("  ") { "-".repeat(it) })
+    rows.forEach { appendLine(line(it)) }
+}
+
 private fun peso(amount: Long): String = (if (amount < 0) "-P" else "P") + "%,d".format(kotlin.math.abs(amount))
 
-private fun range(range: LongRange): String = "${peso(range.first)}–${peso(range.last)}"
+private fun range(range: LongRange): String =
+    if (range.last == NO_LIMIT) "${peso(range.first)} or more" else "${peso(range.first)}–${peso(range.last)}"
 
 /** Prints the balance report. CI runs it on PRs into main (`./gradlew :tools:sim-bots:run`). */
 fun main() {
