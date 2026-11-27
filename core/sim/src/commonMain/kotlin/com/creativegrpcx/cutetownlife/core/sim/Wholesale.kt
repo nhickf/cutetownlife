@@ -7,7 +7,8 @@ import kotlin.math.floor
 
 /**
  * The wholesale market: one stock level per good, priced by [Pricing.wholesale] against the normal stock R.
- * Quotes are pesos per unit; money moves as the quote times the quantity, rounded half up once.
+ * Quotes are pesos per unit. A lot is priced at the midpoint of the quotes before and after the trade, so dumping
+ * still moves the price; money moves as that price times the quantity, rounded half up once.
  */
 object Wholesale {
     /** The goods the market trades (the village demand table). */
@@ -41,6 +42,18 @@ object Wholesale {
         return stock + if (gap >= 0) step else -step
     }
 
+    /** What [quantity] units of [itemId] cost when the market holds [stock], at [clock]: the midpoint price. */
+    fun buyTotal(itemId: String, stock: Long, quantity: Long, clock: Clock): Long {
+        val midpoint = (buyPrice(itemId, stock, clock) + buyPrice(itemId, stock - quantity, clock)) / 2
+        return total(midpoint, quantity)
+    }
+
+    /** What selling [quantity] units of [itemId] pays when the market holds [stock]: the midpoint price. */
+    fun sellTotal(itemId: String, stock: Long, quantity: Long): Long {
+        val midpoint = (sellPrice(itemId, stock) + sellPrice(itemId, stock + quantity)) / 2
+        return total(midpoint, quantity)
+    }
+
     private fun base(itemId: String): Int = Catalog.item(itemId).basePrice
 }
 
@@ -52,7 +65,7 @@ internal fun GameState.buyWholesale(itemId: String, quantity: Long): Outcome {
     checkTrade(itemId, quantity, player.clock)?.let { return reject(it) }
     val stock = wholesaleStock.getValue(itemId)
     if (stock < quantity) return reject(Rejection.NotEnoughStock(itemId, available = stock))
-    val cost = total(Wholesale.buyPrice(itemId, stock, player.clock), quantity)
+    val cost = Wholesale.buyTotal(itemId, stock, quantity, player.clock)
     if (player.cash < cost) return reject(Rejection.NotEnoughCash(needed = cost, available = player.cash))
     return copy(wholesaleStock = wholesaleStock + (itemId to stock - quantity))
         .spend(Balance.WHOLESALE_TRADE) {
@@ -67,10 +80,10 @@ internal fun GameState.sellWholesale(itemId: String, quantity: Long): Outcome {
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
-    val income = total(Wholesale.sellPrice(itemId, stock), quantity)
+    val income = Wholesale.sellTotal(itemId, stock, quantity)
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity))
         .spend(Balance.WHOLESALE_TRADE) {
-            it.copy(cash = it.cash + income, inventory = it.inventory.take(itemId, quantity).first)
+            it.copy(inventory = it.inventory.take(itemId, quantity).first).earn(income)
         }
         .unlessRejected(this)
 }

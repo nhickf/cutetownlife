@@ -53,7 +53,7 @@ class WholesaleTest {
     @Test
     fun aTradeMovesCashStockAndInventoryAndCostsTenMinutesAndTwoStamina() {
         val state = at(Clock.at(6, 0)).act(Action.BuyWholesale(TOMATO, 10))
-        assertEquals(10_000 - 462, state.player.cash) // 46.2 x 10
+        assertEquals(10_000 - 472, state.player.cash) // midpoint of the quotes at stock 120 and 110, x 10
         assertEquals(110, state.wholesaleStock[TOMATO])
         assertEquals(10, state.player.inventory[TOMATO])
         assertEquals(Clock.at(6, 10), state.player.clock)
@@ -87,8 +87,8 @@ class WholesaleTest {
     fun buyingAtNineCostsTenPercentMoreThanAtSeven() {
         val early = 10_000 - at(Clock.at(7, 0)).act(Action.BuyWholesale(TOMATO, 10)).player.cash
         val late = 10_000 - at(Clock.at(9, 0)).act(Action.BuyWholesale(TOMATO, 10)).player.cash
-        assertEquals(462, early)
-        assertEquals(508, late) // 462 x 1.1 = 508.2
+        assertEquals(472, early)
+        assertEquals(519, late) // the same midpoint x 1.1 = 519.2
         assertEquals(
             1.1,
             Wholesale.buyPrice(TOMATO, 120, Clock.at(9, 0)) / Wholesale.buyPrice(TOMATO, 120, Clock.at(7, 0)),

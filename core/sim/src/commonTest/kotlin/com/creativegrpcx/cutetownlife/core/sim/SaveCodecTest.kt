@@ -55,6 +55,8 @@ class SaveCodecTest {
                         ),
                     ),
                     regulars = 12,
+                    debt = 150,
+                    unpaidRentDays = 2,
                 ),
             ),
             wholesaleStock = Wholesale.openingStock() + (ItemIds.TOMATO to 7L),

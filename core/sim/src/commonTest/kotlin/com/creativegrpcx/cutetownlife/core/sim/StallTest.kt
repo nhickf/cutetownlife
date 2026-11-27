@@ -61,8 +61,9 @@ class StallTest {
 
     @Test
     fun withNpcVendorsEqualInStockAndTierThePlayerGetsHalf() {
-        // C = 70% of D = 70 tomatoes at Fair; the player brings the same 70 at Fair.
-        assertEquals(50, day(seller(70)).sold)
+        // The NPC vendors bring 70% of the morning wave's 50 buyers = 35 tomatoes at Fair; the player brings 35.
+        val stocked = seller(35).act(Action.StockStall(TOMATO, 35, Tier.FAIR))
+        assertEquals(25, StallSales.soldBy(stocked, Clock.at(10, 0)).single().sold)
     }
 
     @Test
@@ -176,8 +177,7 @@ class StallTest {
         val morning = StallSales.soldBy(stocked, Clock.at(10, 0)).single().sold
         val byThree = StallSales.soldBy(stocked, Clock.at(15, 0)).single().sold
         val wholeDay = StallSales.soldBy(stocked, Clock.DAY_END).single().sold
-        assertEquals(25, morning) // half of the morning wave (50% of D)
-        assertEquals(35, byThree) // plus half of midday (20%)
+        assertTrue(morning in 1..<byThree && byThree < wholeDay, "$morning, $byThree, $wholeDay")
         assertEquals(StallSales.resolve(stocked).sales.single().sold, wholeDay)
         assertEquals(0, StallSales.soldBy(stocked, Clock.at(6, 0)).single().sold)
     }

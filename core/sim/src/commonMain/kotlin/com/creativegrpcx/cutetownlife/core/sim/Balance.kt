@@ -78,7 +78,10 @@ object Balance {
     /** The vendor's core perk: this many percent more buyers, applied to the vendor's weight in every wave. */
     const val VENDOR_BUYER_BONUS_PERCENT = 5
 
-    /** What NPC vendors bring to market each day (C), in percent of village demand, at the Fair tier. */
+    /**
+     * What NPC vendors bring (C), in percent of demand, at the Fair tier. They restock at the start of every buyer
+     * wave with this share of that wave's demand, so over a day they bring this share of the village demand.
+     */
     const val NPC_VENDOR_SHARE_PERCENT = 70
 
     /** The day's stall buyers, in order. Shares add up to 100% of village demand. */
@@ -106,8 +109,11 @@ object Balance {
     /** Sales tax on stall income, in percent (rounded half up). */
     const val SALES_TAX_PERCENT = 2
 
-    /** Stall rent, charged every night to each player with a stall lease. */
+    /** Stall rent, charged every night to each player with a stall lease. Unpaid rent becomes debt. */
     const val STALL_RENT = 100L
+
+    /** After this many nights of unpaid rent the stall is suspended until the debt is paid. */
+    const val SUSPEND_AFTER_UNPAID_DAYS = 3
 
     /** An ice box keeps goods this many days longer before they spoil. */
     const val ICE_BOX_EXTRA_DAYS = 2

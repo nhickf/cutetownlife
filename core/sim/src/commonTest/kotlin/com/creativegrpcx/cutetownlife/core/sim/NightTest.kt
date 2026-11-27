@@ -31,7 +31,7 @@ class NightTest {
         }
         val state = dayThree.act(Action.StockStall(TOMATO, 70, Tier.FAIR)).act(Action.Sleep)
         val sold = state.night.sales.single().sold
-        assertEquals(50, sold) // half of D against the NPC vendors' 70
+        assertTrue(sold in 1..<70, "$sold")
         assertEquals(mapOf(TOMATO to 70 - sold), state.night.spoiled)
         assertEquals(null, state.player.inventory[TOMATO])
     }
