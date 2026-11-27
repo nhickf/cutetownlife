@@ -256,6 +256,36 @@ object Balance {
     /** Haggling: how much less a wholesale buy costs, in percent. */
     const val HAGGLE_DISCOUNT_PERCENT = 5
 
+    /** The cooperative opens for savings and loans at this time. */
+    val COOPERATIVE_OPENS: Clock = Clock.at(8, 0)
+
+    /** The cooperative closes at this time: a visit must end by then. */
+    val COOPERATIVE_CLOSES: Clock = Clock.at(17, 0)
+
+    /** Savings interest per season, in percent of the lowest balance held that season (rounded down). */
+    const val SAVINGS_INTEREST_PERCENT = 2
+
+    /** The largest micro-loan, with a good credit score. */
+    const val MAX_LOAN = 5_000L
+
+    /** A micro-loan's total interest, in percent of the principal, over its whole term. */
+    const val LOAN_INTEREST_PERCENT = 5
+
+    /** A micro-loan is repaid in this many nightly payments. */
+    const val LOAN_DAYS = 28
+
+    /** Every player's credit score at the start; also the highest it goes (range 0..this). */
+    const val MAX_CREDIT_SCORE = 10
+
+    /** A missed loan payment lowers the credit score by this much. */
+    const val MISSED_PAYMENT_CREDIT_PENALTY = 1
+
+    /** Below this credit score the loan limit is [LOW_CREDIT_LIMIT_PERCENT] of [MAX_LOAN]. */
+    const val GOOD_CREDIT_SCORE = 7
+
+    /** The loan limit with a credit score below [GOOD_CREDIT_SCORE], in percent of [MAX_LOAN]. */
+    const val LOW_CREDIT_LIMIT_PERCENT = 50
+
     // Activity costs, per plot or per trade (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30).
     val PLANT = Cost(minutes = 5, stamina = 2)
     val WATER = Cost(minutes = 5, stamina = 2)
@@ -272,6 +302,6 @@ object Balance {
     /** Butchering one animal. */
     val BUTCHER = Cost(minutes = 30, stamina = 10)
 
-    /** A purchase at the cooperative or the village hall (feed, a permit, an animal): time only. */
+    /** A purchase or a visit at the cooperative or the village hall (feed, a permit, an animal, savings, a loan). */
     val ERRAND = Cost(minutes = 10, stamina = 0)
 }

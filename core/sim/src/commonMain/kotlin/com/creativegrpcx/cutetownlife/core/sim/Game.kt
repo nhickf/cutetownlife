@@ -95,7 +95,10 @@ data class GameState(
  * night; the night resolves when every player has one. Livestock: [animals] live in a leased coop and pen
  * ([coopCapacity] chickens, [penCapacity] pigs, 0 without a lease), buying them needs the [livestockPermit], and
  * [feedGrams] is the feed in stock. [skillMilliXp] is XP per skill in thousandths (see [xp] and [level]), and
- * [actionsToday] counts today's repeats of each XP activity (cleared at night).
+ * [actionsToday] counts today's repeats of each XP activity (cleared at night). At the cooperative: [savings] (kept
+ * apart from cash, so rent and debt never touch them), [lowestSavings] is the lowest nightly balance this season
+ * (null until the first night of the season), [loan] is the micro-loan being repaid, and [creditScore] runs
+ * 0..[Balance.MAX_CREDIT_SCORE].
  */
 @Serializable
 data class Player(
@@ -121,6 +124,10 @@ data class Player(
     val feedGrams: Long = 0,
     val skillMilliXp: Map<Skill, Long> = emptyMap(),
     val actionsToday: Map<XpAction, Int> = emptyMap(),
+    val savings: Long = 0,
+    val lowestSavings: Long? = null,
+    val loan: Loan? = null,
+    val creditScore: Int = Balance.MAX_CREDIT_SCORE,
 ) {
     /** True while unpaid rent keeps the stall from being stocked. */
     val stallSuspended: Boolean get() = debt > 0 && unpaidRentDays >= Balance.SUSPEND_AFTER_UNPAID_DAYS
@@ -195,6 +202,15 @@ sealed interface Action {
 
     /** Work one 4-hour shift of [job], starting now; the clock must be on one of the job's start times. */
     data class WorkShift(val job: Job) : Action
+
+    /** Move [amount] pesos of cash into savings at the cooperative. */
+    data class Deposit(val amount: Long) : Action
+
+    /** Move [amount] pesos of savings back to cash at the cooperative. */
+    data class Withdraw(val amount: Long) : Action
+
+    /** Borrow [amount] pesos from the cooperative, repaid at night by [loanDailyPayment] for 28 nights. */
+    data class TakeLoan(val amount: Long) : Action
 
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
@@ -292,6 +308,21 @@ sealed interface Rejection {
     /** [job] shifts don't start at [at]. */
     data class NotAStartTime(val job: Job, val at: Clock) : Rejection
 
+    /** A deposit, withdrawal or loan of zero or fewer pesos. */
+    data class InvalidAmount(val amount: Long) : Rejection
+
+    /** The cooperative is closed (it takes visits from 08:00 that end by 17:00). */
+    data object CooperativeClosed : Rejection
+
+    /** The withdrawal is [needed] pesos and savings hold [available]. */
+    data class NotEnoughSavings(val needed: Long, val available: Long) : Rejection
+
+    /** One loan at a time: [loan] is still being repaid. */
+    data class LoanOutstanding(val loan: Loan) : Rejection
+
+    /** The loan of [amount] is over the player's [limit] (halved by a low credit score). */
+    data class OverLoanLimit(val amount: Long, val limit: Long) : Rejection
+
     /** Unpaid rent has suspended the stall; paying the debt lifts it. */
     data class StallSuspended(val debt: Long) : Rejection
 }
@@ -366,6 +397,12 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
         is Action.Butcher -> state.butcher(actor, action.animalId)
 
         is Action.WorkShift -> state.workShift(actor, action.job)
+
+        is Action.Deposit -> state.deposit(actor, action.amount)
+
+        is Action.Withdraw -> state.withdraw(actor, action.amount)
+
+        is Action.TakeLoan -> state.takeLoan(actor, action.amount)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }
