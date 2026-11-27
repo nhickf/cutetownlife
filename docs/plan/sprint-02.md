@@ -32,7 +32,7 @@ Doc fixes found while deciding (the doc is updated):
 | CTL-202 | Player actions and one clock per player (decision 5) | 201 | done |
 | CTL-203 | Animals: chickens and pigs | 202 | done |
 | CTL-204 | Side jobs | 202 | done |
-| CTL-205 | Skills and XP | 203, 204 | in progress |
+| CTL-205 | Skills and XP | 203, 204 | in review |
 | CTL-206 | Cooperative: savings and micro-loans | 202 | todo |
 | CTL-207 | Storms and typhoons | 202 | todo |
 | CTL-208 | Butcher and worker bots, balance gate in CI | 205, 206, 207 | todo |
