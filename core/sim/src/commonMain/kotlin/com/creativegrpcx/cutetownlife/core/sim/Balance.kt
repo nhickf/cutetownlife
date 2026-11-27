@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 
 /** What one activity takes from the acting player: game [minutes] on the action clock and [stamina]. */
@@ -104,6 +105,20 @@ object Balance {
 
     /** Sales tax on stall income, in percent (rounded half up). */
     const val SALES_TAX_PERCENT = 2
+
+    /** Stall rent, charged every night to each player with a stall lease. */
+    const val STALL_RENT = 100L
+
+    /** An ice box keeps goods this many days longer before they spoil. */
+    const val ICE_BOX_EXTRA_DAYS = 2
+
+    /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
+    val RAIN_CHANCE_PERCENT: Map<Season, Int> = mapOf(
+        Season.DRY to 10,
+        Season.RAINY to 60,
+        Season.TYPHOON to 70,
+        Season.COOL to 30,
+    )
 
     // Activity costs, per plot or per trade (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30).
     val PLANT = Cost(minutes = 5, stamina = 2)

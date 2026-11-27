@@ -21,8 +21,8 @@ Rules for every ticket here:
 | CTL-103 | Action clock, stamina and sleep | 102 | done |
 | CTL-104 | Farm plots: plant, water, grow, harvest | 103 | done |
 | CTL-105 | Wholesale market | 103 | done |
-| CTL-106 | Market stall and buyer waves | 105 | in review |
-| CTL-107 | Night resolution and spoilage | 104, 106 | todo |
+| CTL-106 | Market stall and buyer waves | 105 | done |
+| CTL-107 | Night resolution and spoilage | 104, 106 | in review |
 | CTL-108 | Farmer and vendor bots with a balance report | 107 | todo |
 
 ---

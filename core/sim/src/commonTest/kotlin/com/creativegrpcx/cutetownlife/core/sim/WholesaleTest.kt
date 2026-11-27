@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class WholesaleTest {
     private val GameState.player: Player get() = players.single()
 
-    private fun at(clock: Clock, cash: Long = 10_000, inventory: Map<String, Long> = emptyMap()): GameState {
+    private fun at(clock: Clock, cash: Long = 10_000, inventory: Inventory = Inventory()): GameState {
         val state = GameState.new(seed = 1)
         return state.copy(players = listOf(state.player.copy(clock = clock, cash = cash, inventory = inventory)))
     }
@@ -46,7 +46,7 @@ class WholesaleTest {
 
         val bought = at(Clock.at(7, 0)).act(Action.BuyWholesale(TOMATO, 1))
         assertEquals(10_000 - 46, bought.player.cash)
-        val sold = at(Clock.at(7, 0), inventory = mapOf(TOMATO to 1)).act(Action.SellWholesale(TOMATO, 1))
+        val sold = at(Clock.at(7, 0), inventory = Inventory.of(TOMATO to 1L)).act(Action.SellWholesale(TOMATO, 1))
         assertEquals(10_000 + 42, sold.player.cash)
     }
 
@@ -67,7 +67,7 @@ class WholesaleTest {
 
     @Test
     fun sellingLowersTheNextQuoteAndBuyingRaisesIt() {
-        val start = at(Clock.at(6, 0), inventory = mapOf(TOMATO to 100))
+        val start = at(Clock.at(6, 0), inventory = Inventory.of(TOMATO to 100L))
         val before = start.wholesaleStock.getValue(TOMATO)
 
         val afterSale = start.act(Action.SellWholesale(TOMATO, 100)).wholesaleStock.getValue(TOMATO)
@@ -99,8 +99,8 @@ class WholesaleTest {
 
     @Test
     fun sellingHasNoLateSurcharge() {
-        val early = at(Clock.at(7, 0), inventory = mapOf(TOMATO to 10)).act(Action.SellWholesale(TOMATO, 10))
-        val late = at(Clock.at(9, 0), inventory = mapOf(TOMATO to 10)).act(Action.SellWholesale(TOMATO, 10))
+        val early = at(Clock.at(7, 0), inventory = Inventory.of(TOMATO to 10L)).act(Action.SellWholesale(TOMATO, 10))
+        val late = at(Clock.at(9, 0), inventory = Inventory.of(TOMATO to 10L)).act(Action.SellWholesale(TOMATO, 10))
         assertEquals(early.player.cash, late.player.cash)
     }
 
@@ -123,7 +123,7 @@ class WholesaleTest {
 
     @Test
     fun invalidTradesAreTypedRejections() {
-        val open = at(Clock.at(7, 0), cash = 100, inventory = mapOf(TOMATO to 5))
+        val open = at(Clock.at(7, 0), cash = 100, inventory = Inventory.of(TOMATO to 5L))
         val cases = listOf(
             Action.BuyWholesale(EGG, 1) to Rejection.NotTraded(EGG),
             Action.SellWholesale("banana", 1) to Rejection.NotTraded("banana"),

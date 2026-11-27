@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGG
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.TOMATO
 import kotlin.test.Test
@@ -17,7 +18,7 @@ class StallTest {
             clock = clock,
             stall = Stall(),
             regulars = regulars,
-            inventory = mapOf(TOMATO to tomatoes),
+            inventory = Inventory.of(TOMATO to tomatoes),
         )
         return state.copy(players = listOf(player))
     }
@@ -34,7 +35,7 @@ class StallTest {
         tier: Tier = Tier.FAIR,
         npcShare: Int = Balance.NPC_VENDOR_SHARE_PERCENT,
     ): StallDay {
-        val stocked = state.act(Action.StockStall(TOMATO, state.player.inventory.getValue(TOMATO), tier))
+        val stocked = state.act(Action.StockStall(TOMATO, state.player.inventory.count(TOMATO), tier))
         return StallSales.resolve(stocked, npcShare)
     }
 
@@ -131,7 +132,7 @@ class StallTest {
         assertEquals(10, vendor.player.regulars)
 
         fun withTomatoes(state: GameState) = state.copy(
-            players = listOf(state.player.copy(clock = Clock.at(5, 45), inventory = mapOf(TOMATO to 70L))),
+            players = listOf(state.player.copy(clock = Clock.at(5, 45), inventory = Inventory.of(TOMATO to 70L))),
         )
         val asVendor = day(withTomatoes(vendor)).sold
         val sameRegulars = day(withTomatoes(vendor.copy(players = listOf(vendor.player.copy(role = null))))).sold
@@ -142,7 +143,10 @@ class StallTest {
     fun stockingMovesGoodsAndCostsFifteenMinutesAndThreeStamina() {
         val state = seller(40, Clock.at(7, 0)).act(Action.StockStall(TOMATO, 25, Tier.CHEAP))
         assertEquals(15, state.player.inventory[TOMATO])
-        assertEquals(listOf(StallListing(TOMATO, 25, Tier.CHEAP, Clock.at(7, 15))), state.player.stall!!.listings)
+        assertEquals(
+            listOf(StallListing(TOMATO, listOf(Batch(25, GameDate.FIRST)), Tier.CHEAP, Clock.at(7, 15))),
+            state.player.stall!!.listings,
+        )
         assertEquals(Clock.at(7, 15), state.player.clock)
         assertEquals(97, state.player.stamina)
     }
