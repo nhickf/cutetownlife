@@ -1,0 +1,69 @@
+package com.creativegrpcx.cutetownlife.core.sim.catalog
+
+import com.creativegrpcx.cutetownlife.core.model.CropInfo
+import com.creativegrpcx.cutetownlife.core.model.Item
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.ANIMAL_PRODUCT
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.CROP
+import com.creativegrpcx.cutetownlife.core.model.Season.COOL
+import com.creativegrpcx.cutetownlife.core.model.Season.DRY
+import com.creativegrpcx.cutetownlife.core.model.Season.RAINY
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class CatalogTest {
+    // The sprint 1 table (CTL-101), written out by hand so a wrong JSON value fails here.
+    private val expected = listOf(
+        Item("rice", CROP, 52, 1.0, 30, CropInfo(40, 6, RAINY, 40)),
+        Item("tomato", CROP, 80, 1.0, 3, CropInfo(30, 4, DRY, 18)),
+        Item("eggplant", CROP, 90, 1.0, 4, CropInfo(35, 5, RAINY, 16, regrows = 1)),
+        Item("cabbage", CROP, 60, 1.0, 3, CropInfo(25, 3, COOL, 14)),
+        Item("corn", CROP, 55, 1.0, 5, CropInfo(30, 5, DRY, 20)),
+        Item("egg", ANIMAL_PRODUCT, 8, 0.06, 14),
+        Item("chicken_meat", ANIMAL_PRODUCT, 200, 1.0, 2),
+        Item("pork", ANIMAL_PRODUCT, 340, 1.0, 2),
+    )
+
+    @Test
+    fun tomatoCostsEighty() {
+        assertEquals(80, Catalog.item(ItemIds.TOMATO).basePrice)
+        assertEquals(80, Catalog.item("tomato").basePrice)
+    }
+
+    @Test
+    fun everyRowRoundTripsFromJson() {
+        expected.forEach { assertEquals(it, Catalog.item(it.id)) }
+        assertEquals(expected.map { it.id }, Catalog.all.map { it.id })
+    }
+
+    @Test
+    fun cropsAreTheItemsWithSeedData() {
+        assertEquals(listOf("rice", "tomato", "eggplant", "cabbage", "corn"), Catalog.crops.map { it.id })
+    }
+
+    @Test
+    fun unknownIdFailsFast() {
+        assertFailsWith<IllegalArgumentException> { Catalog.item("tomatoe") }
+    }
+
+    @Test
+    fun theCatalogIsConsistent() {
+        assertEquals(emptyList(), Catalog.problems(Catalog.all))
+    }
+
+    @Test
+    fun duplicateIdsAreCaught() {
+        val tomato = Catalog.item(ItemIds.TOMATO)
+        val problems = Catalog.problems(listOf(tomato, tomato.copy(basePrice = 1)))
+        assertEquals(listOf("duplicate item id 'tomato'"), problems)
+    }
+
+    @Test
+    fun cropWithoutGrowDaysIsCaught() {
+        val tomato = Catalog.item(ItemIds.TOMATO)
+        val noDays = tomato.copy(crop = tomato.crop!!.copy(growDays = 0))
+        assertEquals(listOf("crop 'tomato' is missing grow days"), Catalog.problems(listOf(noDays)))
+        assertTrue(Catalog.problems(listOf(tomato.copy(crop = null))).isNotEmpty())
+    }
+}

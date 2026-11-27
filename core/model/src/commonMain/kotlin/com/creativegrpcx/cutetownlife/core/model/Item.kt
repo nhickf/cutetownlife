@@ -14,7 +14,7 @@ enum class ItemCategory {
 /**
  * One entry of the item catalog (`items.json`). [basePrice] is the normal retail price in pesos;
  * wholesale and stall prices are derived from it by the economy formulas in core:sim.
- * [shelfDays] is null for goods that never spoil.
+ * [shelfDays] is null for goods that never spoil. [crop] is set for items that grow from a seed pack.
  */
 data class Item(
     val id: String,
@@ -22,4 +22,17 @@ data class Item(
     val basePrice: Int,
     val weightKg: Double,
     val shelfDays: Int?,
+    val crop: CropInfo? = null,
+)
+
+/**
+ * How a crop grows on one plot: the seed pack's price, the days it needs in its [bestSeason], the kg one plot
+ * yields, and how many extra harvests it gives after the first ([regrows]).
+ */
+data class CropInfo(
+    val seedPrice: Int,
+    val growDays: Int,
+    val bestSeason: Season,
+    val yieldKgPerPlot: Int,
+    val regrows: Int = 0,
 )
