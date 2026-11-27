@@ -1,5 +1,8 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+
 /** What one activity takes from the acting player: game [minutes] on the action clock and [stamina]. */
 data class Cost(val minutes: Int, val stamina: Int)
 
@@ -37,6 +40,30 @@ object Balance {
 
     /** The farmer's core perk: days needed in percent, rounded down, at least 1. Applied after the season. */
     const val FARMER_GROW_PERCENT = 90
+
+    /** What the village eats per day, in units, for each good the wholesale market trades. */
+    val VILLAGE_DEMAND: Map<String, Long> = mapOf(
+        ItemIds.RICE to 120,
+        ItemIds.TOMATO to 100,
+        ItemIds.EGGPLANT to 80,
+        ItemIds.CABBAGE to 90,
+        ItemIds.CORN to 70,
+    )
+
+    /** The wholesale market's normal stock R, in percent of a day's village demand (1.2 days). */
+    const val NORMAL_STOCK_PERCENT = 120
+
+    /** Each night the wholesale stock moves this percent of the way back to R (rounded half up). */
+    const val STOCK_DRIFT_PERCENT = 30
+
+    /** The wholesale market takes its last trade before this time (it opens before anyone wakes). */
+    val WHOLESALE_CLOSES: Clock = Clock.at(10, 0)
+
+    /** From this time until closing, buying at the wholesale market costs [LATE_BUY_SURCHARGE_PERCENT] more. */
+    val WHOLESALE_LATE_FROM: Clock = Clock.at(8, 0)
+
+    /** The late-hours surcharge on wholesale buys, in percent. */
+    const val LATE_BUY_SURCHARGE_PERCENT = 10
 
     // Activity costs, per plot or per trade (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30).
     val PLANT = Cost(minutes = 5, stamina = 2)
