@@ -2,6 +2,13 @@
 
 Guidance for Claude Code when working in this repository.
 
+## Start here
+
+The work is planned as tickets in [docs/plan/](docs/plan/README.md): read `docs/plan/README.md` for the loop
+(one ticket per session, branch from `develop`, PR back to `develop`) and take the next `todo` ticket from the
+current sprint in `docs/plan/ROADMAP.md`. Tickets carry the design doc's numbers, because the doc itself lives in
+Claude Docs.
+
 ## What this is
 
 **Cute Town Life**: a cozy 2D (¾ top-down, pixel art) town life sim for Android and iOS, with desktop for
