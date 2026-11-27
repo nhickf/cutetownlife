@@ -118,10 +118,11 @@ internal fun GameState.butcher(actor: String, animalId: Int): Outcome {
 
 /**
  * The night for a player's animals on [night]: a fed animal grows a day and gets happier, and an adult chicken
- * lays an egg (dated [night]); an unfed one gets sadder and produces nothing. Nobody dies.
+ * lays an egg (dated [night]) unless [lay] is false (a typhoon day); an unfed one gets sadder and produces nothing.
+ * Nobody dies.
  */
-internal fun Player.animalsOvernight(night: GameDate): Player {
-    val eggs = animals.count { it.fedToday && it.kind == AnimalKind.CHICKEN && it.grown }.toLong()
+internal fun Player.animalsOvernight(night: GameDate, lay: Boolean = true): Player {
+    val eggs = if (!lay) 0L else animals.count { it.fedToday && it.kind == AnimalKind.CHICKEN && it.grown }.toLong()
     val next = animals.map { animal ->
         if (animal.fedToday) {
             animal.copy(

@@ -25,6 +25,9 @@ class FarmTest {
         return outcome.state
     }
 
+    /** Sleeps with no storm on the way, so growth tests aren't hit by a landfall (see StormsTest). */
+    private fun GameState.sleepWithoutStorms(): GameState = copy(storms = emptyList()).act(Action.Sleep)
+
     /** Waters plot [plot] unless rain already did. */
     private fun GameState.waterIfDry(plot: Int = 0): GameState {
         val current = player.plots[plot]
@@ -44,7 +47,7 @@ class FarmTest {
         var state = start.act(Action.Plant(0, cropId))
         repeat(40) {
             if (state.player.plots[0] is Plot.Ready) return state.date.day to state
-            state = state.waterIfDry().act(Action.Sleep)
+            state = state.waterIfDry().sleepWithoutStorms()
         }
         fail("$cropId never got ready")
     }
@@ -132,7 +135,7 @@ class FarmTest {
         assertEquals(16, state.player.inventory[ItemIds.EGGPLANT])
         assertEquals(3, (state.player.plots[0] as Plot.Growing).daysNeeded) // half of 5, rounded up
 
-        repeat(3) { state = state.waterIfDry().act(Action.Sleep) }
+        repeat(3) { state = state.waterIfDry().sleepWithoutStorms() }
         assertIs<Plot.Ready>(state.player.plots[0])
         state = state.act(Action.Harvest(0))
         assertEquals(32, state.player.inventory[ItemIds.EGGPLANT])

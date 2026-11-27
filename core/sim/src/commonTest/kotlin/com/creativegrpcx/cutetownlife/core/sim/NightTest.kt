@@ -129,12 +129,12 @@ class NightTest {
         fun play(seed: Int): List<NightSummary> {
             var state = GameState.newVendor(seed)
             return List(GameDate.DAYS_PER_YEAR) {
-                state = state
-                    .withPlayer {
-                        it.copy(clock = Clock.at(5, 45), inventory = it.inventory.add(TOMATO, 60, state.date))
-                    }
-                    .act(Action.StockStall(TOMATO, 60, Tier.FAIR))
-                    .act(Action.Sleep)
+                state = state.withPlayer {
+                    it.copy(clock = Clock.at(5, 45), inventory = it.inventory.add(TOMATO, 60, state.date))
+                }
+                // A super typhoon closes the market for the day.
+                if (!state.marketClosedByStorm) state = state.act(Action.StockStall(TOMATO, 60, Tier.FAIR))
+                state = state.act(Action.Sleep)
                 state.lastNight!!
             }
         }
