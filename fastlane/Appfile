@@ -1,0 +1,8 @@
+# Everything comes from the environment: fastlane/.env.default (committed, non-secret app config),
+# fastlane/.env (local, git-ignored) and the CI secrets. Nothing app-specific is written here.
+
+app_identifier(ENV["APP_IDENTIFIER"]) if ENV["APP_IDENTIFIER"].to_s != ""
+team_id(ENV["TEAM_ID"]) if ENV["TEAM_ID"].to_s != ""
+
+package_name(ENV["ANDROID_PACKAGE_NAME"]) if ENV["ANDROID_PACKAGE_NAME"].to_s != ""
+json_key_file(File.expand_path(ENV["PLAY_JSON_KEY_FILE"])) if ENV["PLAY_JSON_KEY_FILE"].to_s != ""

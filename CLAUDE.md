@@ -90,10 +90,26 @@ No custom Reducer/BaseViewModel in the UI. The engine's `reduce` is domain code 
 
 ## Release builds
 
-mobile-release-kit: `app-version` in `gradle/libs.versions.toml` is the one version source (versionCode =
-major × 10000 + minor × 100 + patch). Android signing from `CTL_KEYSTORE_FILE`, `CTL_KEYSTORE_PASSWORD`,
-`CTL_KEY_ALIAS`, `CTL_KEY_PASSWORD`; keys live in `~/.secrets/cutetownlife/` and CI secrets only.
-Claude asks before any fastlane, `gh release` or `gh workflow run` command and never runs store uploads on its own.
+Set up with [mobile-release-kit](https://github.com/nhickf/mobile-release-kit) for Android and desktop; iOS is
+added when `iosApp` lands. Store setup and the per-release checklist: `docs/release/SETUP.md`.
+
+- **One version source:** `app-version` in `gradle/libs.versions.toml` (versionCode = major × 10000 + minor × 100
+  + patch). Every store upload needs a bump.
+- **Signing (Android):** `CTL_KEYSTORE_FILE`, `CTL_KEYSTORE_PASSWORD`, `CTL_KEY_ALIAS`, `CTL_KEY_PASSWORD` as Gradle
+  properties or env; keys live in `~/.secrets/cutetownlife/` and CI secrets only. Without all four the release
+  build is unsigned.
+- **R8:** `composeApp/proguard-rules.pro` (app rules) + `composeApp/proguard-release-kit.pro` (kit rules). Test a
+  rule change with a real release build on a device.
+- **fastlane** (`bundle exec fastlane …`, config from `fastlane/.env.default` + a git-ignored `fastlane/.env`):
+  `android internal` (build + Play internal track), `android promote to:<track>` (local only; production needs
+  `confirm:true`), `doctor`.
+- **Workflows (manual, main only):** *Release (Android)* (`release-android.yml`, signed AAB + R8 mapping, optional
+  upload to internal) and *Desktop packages* (`desktop-packages.yml`, unsigned .dmg / .msi / .deb). Both refuse to
+  run on any branch but `main`, and `android internal` refuses locally too (`release_branch!` in the Fastfile;
+  `RELEASE_BRANCH` overrides). Google requires the first AAB to be uploaded by hand in Play Console.
+- Claude asks before any fastlane, `gh release` or `gh workflow run` command and never runs store uploads on its own.
+- The kit's Fastfile test: `GITHUB_REF_NAME=main ruby <kit>/tests/fastfile_harness.rb fastlane/Fastfile` (the
+  harness runs outside git, so it needs the branch set).
 
 ## Branches
 

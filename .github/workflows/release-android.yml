@@ -1,0 +1,131 @@
+name: Release (Android)
+
+# Manual only. Builds the signed, R8-minified AAB from secrets and keeps it (with the R8 mapping) as an
+# artifact. Ticking "upload_internal" also sends it to the Play internal track with fastlane.
+# Promotion to closed testing / production is never done here: run `bundle exec fastlane android promote`
+# yourself. Google requires the app's FIRST AAB to be uploaded by hand in Play Console.
+#
+# Secrets (Settings → Secrets and variables → Actions; the upload job reads them from the `play` environment
+# if you put them there, which also lets you require a reviewer):
+#   CTL_KEYSTORE_BASE64                 upload keystore, base64 (base64 -i upload.jks | pbcopy)
+#   CTL_KEYSTORE_PASSWORD, CTL_KEY_ALIAS, CTL_KEY_PASSWORD
+#   CTL_PLAY_SERVICE_ACCOUNT_JSON_BASE64  only for upload_internal
+on:
+  workflow_dispatch:
+    inputs:
+      upload_internal:
+        description: Upload the AAB to the Play internal track
+        type: boolean
+        default: false
+      release_status:
+        description: Play release status (draft until the app's first release is published)
+        type: choice
+        options: [completed, draft]
+        default: completed
+      upload_changelogs:
+        description: Upload release notes from fastlane/metadata/android/<locale>/changelogs
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-android
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    name: Signed AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version_code: ${{ steps.version.outputs.version_code }}
+      version_name: ${{ steps.version.outputs.version_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Releases build from main only
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow on main (Use workflow from: main). Merge develop -> main first."
+          exit 1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CTL_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Set the CTL_KEYSTORE_BASE64, CTL_KEYSTORE_PASSWORD, CTL_KEY_ALIAS and CTL_KEY_PASSWORD secrets first."
+            exit 1
+          fi
+          umask 077
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+      - name: Build the release bundle (R8, signed)
+        env:
+          CTL_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          CTL_KEYSTORE_PASSWORD: ${{ secrets.CTL_KEYSTORE_PASSWORD }}
+          CTL_KEY_ALIAS: ${{ secrets.CTL_KEY_ALIAS }}
+          CTL_KEY_PASSWORD: ${{ secrets.CTL_KEY_PASSWORD }}
+          RELEASEKIT_REQUIRE_SIGNING: "true"
+        run: ./gradlew :composeApp:bundleRelease --stacktrace
+      - name: Check the bundle is signed
+        # jarsigner exits 0 for an unsigned file too, so look for its "verified" line.
+        run: jarsigner -verify composeApp/build/outputs/bundle/release/composeApp-release.aab | grep -q "jar verified"
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - name: Read the version
+        id: version
+        run: |
+          out="$(./gradlew -q :composeApp:printReleaseVersion)"
+          echo "version_code=$(echo "$out" | sed -n 's/^versionCode=//p')" >> "$GITHUB_OUTPUT"
+          echo "version_name=$(echo "$out" | sed -n 's/^versionName=//p')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cute-town-life-aab-${{ steps.version.outputs.version_name }}
+          path: |
+            composeApp/build/outputs/bundle/release/composeApp-release.aab
+            composeApp/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
+  upload:
+    name: Upload to Play internal track
+    needs: bundle
+    if: inputs.upload_internal
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: play
+    steps:
+      - uses: actions/checkout@v4
+      - name: Releases build from main only
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow on main (Use workflow from: main). Merge develop -> main first."
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: cute-town-life-aab-${{ needs.bundle.outputs.version_name }}
+          path: build/release-artifact
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: fastlane android internal
+        env:
+          PLAY_JSON_KEY_BASE64: ${{ secrets.CTL_PLAY_SERVICE_ACCOUNT_JSON_BASE64 }}
+          VERSION_CODE: ${{ needs.bundle.outputs.version_code }}
+          RELEASE_STATUS: ${{ inputs.release_status }}
+          CHANGELOGS: ${{ inputs.upload_changelogs }}
+        run: |
+          if [ -z "$PLAY_JSON_KEY_BASE64" ]; then
+            echo "::error::Set the CTL_PLAY_SERVICE_ACCOUNT_JSON_BASE64 secret first."
+            exit 1
+          fi
+          aab="$(find build/release-artifact -name '*.aab' | head -n 1)"
+          bundle exec fastlane android internal aab:"$aab" version_code:"$VERSION_CODE" \
+            status:"$RELEASE_STATUS" changelogs:"$CHANGELOGS"

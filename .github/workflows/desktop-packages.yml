@@ -1,0 +1,47 @@
+name: Desktop packages
+
+# Manual: builds unsigned Compose Desktop installers on each OS (jpackage packages for the host OS only)
+# and keeps them as artifacts. Nothing is published. macOS notarization and Windows code signing are
+# separate steps to add before distributing outside your own machines.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            format: dmg
+          - os: windows-latest
+            format: msi
+          - os: ubuntu-latest
+            format: deb
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Releases build from main only
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow on main (Use workflow from: main). Merge develop -> main first."
+          exit 1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Package for ${{ matrix.format }}
+        run: ./gradlew :composeApp:packageDistributionForCurrentOS --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cute-town-life-desktop-${{ matrix.format }}
+          path: composeApp/build/compose/binaries/main/${{ matrix.format }}/
+          if-no-files-found: error

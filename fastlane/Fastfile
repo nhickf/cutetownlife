@@ -1,0 +1,336 @@
+# mobile-release-kit Fastfile. Always run through Bundler: `bundle exec fastlane <platform> <lane>`.
+#
+# Driven only by environment variables (see fastlane/.env.default, fastlane/.env.example, docs/release/SETUP.md).
+# Nothing here prints a credential: helpers report variable NAMES, never values.
+#
+#   android internal [aab:<path>] [version_code:<n>] [status:draft] [metadata:true] [screenshots:true] [changelogs:true]
+#   android promote to:<track> [from:internal] [version_code:<n>] [rollout:0.1] [status:draft] [confirm:true]  (local only)
+#   ios beta [changelog:"..."]
+#   ios release [metadata:true] [screenshots:true] [submit:true]
+#   doctor                                                    (which variables are set; no values)
+
+require "fileutils"
+require "shellwords"
+require "tmpdir"
+
+opt_out_usage
+default_platform(:android)
+
+ROOT = File.expand_path("..", FastlaneCore::FastlaneFolder.path)
+PLAY_TRACKS = %w[internal alpha beta production].freeze
+TEMP_FILES = []
+
+# ---------------------------------------------------------------------------------------------------- helpers
+
+def env(name)
+  value = ENV[name].to_s.strip
+  value.empty? ? nil : value
+end
+
+def env!(name, hint = nil)
+  env(name) || UI.user_error!("#{name} is not set#{hint ? " (#{hint})" : ''}. See docs/release/SETUP.md.")
+end
+
+def flag?(options, key)
+  [true, "true", "1", "yes"].include?(options[key])
+end
+
+def root_path(path)
+  File.expand_path(path.to_s.sub(%r{\A~(?=/|\z)}, Dir.home), ROOT)
+end
+
+def secret_file!(name, hint)
+  path = root_path(env!(name, hint))
+  UI.user_error!("#{name} points to a file that doesn't exist.") unless File.file?(path)
+  path
+end
+
+def write_temp_secret(base64, suffix)
+  dir = Dir.mktmpdir("release-kit-")
+  path = File.join(dir, "key#{suffix}")
+  File.open(path, File::WRONLY | File::CREAT | File::TRUNC, 0o600) { |f| f.write(base64.unpack1("m")) }
+  TEMP_FILES << dir
+  path
+end
+
+def cleanup_temp_files
+  TEMP_FILES.each { |dir| FileUtils.rm_rf(dir) }
+  TEMP_FILES.clear
+end
+
+# ---------------------------------------------------------------------------------------------------- android
+
+def play_json_key
+  if env("PLAY_JSON_KEY_BASE64")
+    write_temp_secret(env("PLAY_JSON_KEY_BASE64"), ".json")
+  else
+    secret_file!("PLAY_JSON_KEY_FILE", "path to the Play service account JSON")
+  end
+end
+
+# versionName/versionCode from the Gradle convention (single version source).
+def gradle_release_version
+  module_path = env!("GRADLE_APP_MODULE")
+  out = sh("cd #{ROOT.shellescape} && ./gradlew -q #{module_path}:printReleaseVersion", log: false)
+  values = out.lines.map(&:strip).grep(/\A\w+=/).to_h { |l| l.split("=", 2) }
+  code = values["versionCode"].to_s
+  UI.user_error!("Couldn't read versionCode from #{module_path}:printReleaseVersion") unless code.match?(/\A\d+\z/)
+  [values["versionName"], code.to_i]
+end
+
+def ensure_unused_version_code!(package_name, json_key, version_code)
+  used = PLAY_TRACKS.flat_map do |track|
+    google_play_track_version_codes(package_name: package_name, json_key: json_key, track: track)
+  rescue StandardError
+    [] # track without releases (or app still in draft): nothing used there
+  end
+  return if used.empty? || version_code > used.max
+
+  UI.user_error!("versionCode #{version_code} is not above #{used.max}, already used on Play. " \
+                 "Bump the app version (single source) and rebuild.")
+end
+
+# Releases build only from the release branch (main by default; RELEASE_BRANCH overrides it). Daily work happens
+# on develop, and main is only updated from develop, so a build always comes from code that passed develop's CI.
+def release_branch!
+  wanted = env("RELEASE_BRANCH") || "main"
+  current = env("GITHUB_REF_NAME") || `git -C #{ROOT.shellescape} rev-parse --abbrev-ref HEAD`.strip
+  return if current == wanted
+
+  UI.user_error!("Release builds run from #{wanted}, not #{current}. Merge develop -> #{wanted} first.")
+end
+
+platform :android do
+  desc "Upload the signed release AAB to the Play internal track (builds it unless aab: is given)"
+  lane :internal do |options|
+    release_branch!
+    package_name = env!("ANDROID_PACKAGE_NAME")
+    json_key = play_json_key
+
+    if options[:aab]
+      aab = root_path(options[:aab])
+      version_code = options[:version_code]&.to_i || gradle_release_version.last
+    else
+      gradle(task: "#{env!('GRADLE_APP_MODULE')}:bundleRelease", project_dir: ROOT,
+             properties: { "releasekit.requireSigning" => "true" }, print_command: true)
+      aab = root_path(env!("ANDROID_AAB_PATH"))
+      version_code = gradle_release_version.last
+    end
+    UI.user_error!("AAB not found: #{aab}") unless File.file?(aab)
+
+    ensure_unused_version_code!(package_name, json_key, version_code)
+
+    mapping = env("ANDROID_MAPPING_PATH") && root_path(env("ANDROID_MAPPING_PATH"))
+    upload_to_play_store(
+      package_name: package_name,
+      json_key: json_key,
+      track: "internal",
+      aab: aab,
+      mapping: (mapping if mapping && File.file?(mapping)),
+      # A never-published app only accepts draft releases: pass status:draft until the first release is live.
+      release_status: options[:status] || "completed",
+      metadata_path: root_path("fastlane/metadata/android"),
+      skip_upload_apk: true,
+      skip_upload_metadata: !flag?(options, :metadata),
+      skip_upload_changelogs: !flag?(options, :changelogs),
+      skip_upload_images: !flag?(options, :screenshots),
+      skip_upload_screenshots: !flag?(options, :screenshots),
+    )
+  end
+
+  desc "Promote a build between tracks (internal -> closed track / production). Run it yourself; refused on CI"
+  lane :promote do |options|
+    UI.user_error!("android promote is manual only and refuses to run on CI.") if ENV["CI"]
+    to = options[:to].to_s
+    UI.user_error!("Pass to:<track>, e.g. to:alpha, to:beta, to:production or a closed track's name.") if to.empty?
+    from = (options[:from] || "internal").to_s
+    UI.user_error!("from and to are the same track (#{to}).") if from == to
+    if to == "production" && !flag?(options, :confirm)
+      UI.user_error!("Promoting to production needs confirm:true as well.")
+    end
+
+    package_name = env!("ANDROID_PACKAGE_NAME")
+    json_key = play_json_key
+    version_code = options[:version_code]&.to_i ||
+                   google_play_track_version_codes(package_name: package_name, json_key: json_key, track: from).max
+    UI.user_error!("No build on the #{from} track.") unless version_code
+
+    rollout = options[:rollout]&.to_s
+    if rollout && !(rollout.to_f > 0 && rollout.to_f <= 1)
+      UI.user_error!("rollout must be a fraction in (0, 1], e.g. rollout:0.1")
+    end
+
+    UI.important("Promoting versionCode #{version_code}: #{from} -> #{to}#{rollout ? " (rollout #{rollout})" : ''}")
+    upload_to_play_store(
+      package_name: package_name,
+      json_key: json_key,
+      track: from,
+      track_promote_to: to,
+      version_code: version_code,
+      track_promote_release_status: options[:status] || (rollout ? "inProgress" : "completed"),
+      rollout: rollout,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+  end
+end
+
+# ---------------------------------------------------------------------------------------------------- ios
+
+def asc_key_file
+  return secret_file!("ASC_KEY_PATH", "path to the App Store Connect .p8") if env("ASC_KEY_PATH")
+  return write_temp_secret(env("ASC_KEY_CONTENT_BASE64"), ".p8") if env("ASC_KEY_CONTENT_BASE64")
+
+  UI.user_error!("Set ASC_KEY_PATH (local) or ASC_KEY_CONTENT_BASE64 (CI). See docs/release/SETUP.md.")
+end
+
+def asc_api_key(key_path)
+  app_store_connect_api_key(
+    key_id: env!("ASC_KEY_ID"),
+    issuer_id: env!("ASC_ISSUER_ID"),
+    key_filepath: key_path,
+    duration: 1200,
+    in_house: false,
+  )
+end
+
+# MARKETING_VERSION / CURRENT_PROJECT_VERSION from the generated xcconfig (single version source).
+def ios_version
+  path = root_path(env!("IOS_VERSION_XCCONFIG"))
+  UI.user_error!("#{path} not found. Run ./gradlew <app>:syncIosVersion.") unless File.file?(path)
+  values = File.readlines(path).grep(/\A\s*[A-Z_]+\s*=/).to_h { |l| l.split("=", 2).map(&:strip) }
+  marketing = values["MARKETING_VERSION"]
+  build = values["CURRENT_PROJECT_VERSION"]
+  UI.user_error!("#{path} lacks MARKETING_VERSION / CURRENT_PROJECT_VERSION.") unless marketing && build
+  [marketing, build]
+end
+
+def latest_uploaded_build(api_key, marketing)
+  latest_testflight_build_number(api_key: api_key, app_identifier: env!("APP_IDENTIFIER"),
+                                 version: marketing, initial_build_number: 0).to_i
+end
+
+def build_ipa(api_key, key_path)
+  team = env!("TEAM_ID", "Apple Developer team ID")
+  app_identifier = env!("APP_IDENTIFIER")
+  setup_ci if ENV["CI"] # temporary keychain on CI runners
+
+  xcargs = ["DEVELOPMENT_TEAM=#{team}", "TEAM_ID=#{team}"]
+  export_xcargs = []
+  export_options = { teamID: team }
+
+  case (env("IOS_SIGNING") || "api")
+  when "match"
+    match(type: "appstore", app_identifier: app_identifier, team_id: team, readonly: true, api_key: api_key)
+    profile = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING][app_identifier]
+    # Build settings on the command line, so the Xcode project itself is never rewritten.
+    xcargs += ["CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY='Apple Distribution'",
+               "PROVISIONING_PROFILE_SPECIFIER='#{profile}'"]
+    export_options.merge!(signingStyle: "manual", provisioningProfiles: { app_identifier => profile })
+  when "api"
+    auth = ["-allowProvisioningUpdates", "-authenticationKeyPath #{key_path.shellescape}",
+            "-authenticationKeyID #{env!('ASC_KEY_ID')}", "-authenticationKeyIssuerID #{env!('ASC_ISSUER_ID')}"]
+    xcargs += ["CODE_SIGN_STYLE=Automatic"] + auth
+    export_xcargs += auth
+    export_options[:signingStyle] = "automatic"
+  else
+    UI.user_error!("IOS_SIGNING must be 'api' or 'match'.")
+  end
+
+  build_app(
+    project: root_path(env!("XCODE_PROJECT")),
+    scheme: env!("XCODE_SCHEME"),
+    configuration: "Release",
+    clean: true,
+    export_method: "app-store",
+    export_options: export_options,
+    xcargs: xcargs.join(" "),
+    export_xcargs: (export_xcargs.join(" ") unless export_xcargs.empty?),
+    output_directory: root_path("build/fastlane/ios"),
+    output_name: "#{env('APP_NAME') || 'app'}.ipa",
+  )
+end
+
+platform :ios do
+  desc "Build, sign and upload to TestFlight (internal testers only)"
+  lane :beta do |options|
+    key_path = asc_key_file
+    api_key = asc_api_key(key_path)
+    marketing, build = ios_version
+    latest = latest_uploaded_build(api_key, marketing)
+    if latest >= build.to_i
+      UI.user_error!("Build #{build} of #{marketing} is not above #{latest}, already on App Store Connect. " \
+                     "Bump the app version (single source) and run syncIosVersion.")
+    end
+
+    ipa = build_ipa(api_key, key_path)
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa,
+      changelog: options[:changelog],
+      distribute_external: false,
+      skip_waiting_for_build_processing: true,
+    )
+  end
+
+  desc "Put the build on the App Store version. Metadata, screenshots and review submission only with flags"
+  lane :release do |options|
+    submit = flag?(options, :submit)
+    key_path = asc_key_file
+    api_key = asc_api_key(key_path)
+    marketing, build = ios_version
+    latest = latest_uploaded_build(api_key, marketing)
+
+    if latest > build.to_i
+      UI.user_error!("App Store Connect has build #{latest} of #{marketing}, newer than this checkout (#{build}).")
+    end
+    # The TestFlight build you tested is reused when it is this version; otherwise build and upload it.
+    reuse = latest == build.to_i
+    ipa = reuse ? nil : build_ipa(api_key, key_path)
+    UI.important(submit ? "Submitting #{marketing} (#{build}) for App Review." : "Not submitting for review.")
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: env!("APP_IDENTIFIER"),
+      app_version: marketing,
+      ipa: ipa,
+      build_number: (build if reuse),
+      skip_binary_upload: reuse,
+      skip_metadata: !flag?(options, :metadata),
+      skip_screenshots: !flag?(options, :screenshots),
+      metadata_path: root_path("fastlane/metadata/ios"),
+      screenshots_path: root_path("fastlane/screenshots/ios"),
+      submit_for_review: submit,
+      automatic_release: false,
+      run_precheck_before_submit: submit,
+      precheck_include_in_app_purchases: false,
+      force: true, # no HTML preview prompt
+    )
+  end
+end
+
+# ---------------------------------------------------------------------------------------------------- shared
+
+desc "List which release variables are set (names only, never values)"
+lane :doctor do
+  groups = {
+    "app" => %w[APP_NAME],
+    "android" => %w[ANDROID_PACKAGE_NAME GRADLE_APP_MODULE ANDROID_AAB_PATH PLAY_JSON_KEY_FILE|PLAY_JSON_KEY_BASE64],
+    "ios" => %w[APP_IDENTIFIER XCODE_PROJECT XCODE_SCHEME IOS_VERSION_XCCONFIG IOS_SIGNING TEAM_ID ASC_KEY_ID
+                ASC_ISSUER_ID ASC_KEY_PATH|ASC_KEY_CONTENT_BASE64],
+    "ios match" => %w[MATCH_GIT_URL MATCH_PASSWORD],
+  }
+  groups.each do |group, names|
+    names.each do |name|
+      set = name.split("|").any? { |n| env(n) }
+      UI.message("#{set ? 'OK ' : '-- '} #{group.ljust(9)} #{name}")
+    end
+  end
+end
+
+after_all { |_lane| cleanup_temp_files }
+error { |_lane, _exception| cleanup_temp_files }
