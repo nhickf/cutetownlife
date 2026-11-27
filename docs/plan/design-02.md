@@ -21,8 +21,8 @@ approved frames with the Figma MCP in M2. Nothing in D2 is code.
 | Id | Deliverable | Status |
 |---|---|---|
 | D-201 | Title screen and save slots (3 offline slots: continue, new game, delete with confirm, empty slot), entry to Settings; the app icon (Android adaptive, iOS, desktop) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Title + Saves (D-201)") |
-| D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | in progress |
-| D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | todo |
+| D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Phone (D-202)") |
+| D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Animals (D-203)") |
 | D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | todo |
 | D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | todo |
 | D-206 | Weather and bad nights: storm and typhoon warnings (Village Daily and on the day), the pass-out screen (pay the healer 5% or rest and wake at 70 stamina), the late-sleep notice | todo |
@@ -58,7 +58,7 @@ landscape, and the app icon.
   whole-number scale with no smoothing: Android adaptive foreground x3 = 108 dp (the player's head inside the safe
   circle), iOS 1024 = x28 (1008) on a sky-coloured tile, desktop 512 = x14 (504).
 
-## D-202 result (in review)
+## D-202 result (done)
 
 Figma page **Phone (D-202)**: phone home, Village Daily and Map, each in portrait (bottom sheet, like the Village
 Guide) and landscape (right side panel over the world).
@@ -80,3 +80,26 @@ Guide) and landscape (right side panel over the world).
   `Icon/Book`.
 - Out of scope here: the Market board, Bank and Messages screens (Bank is D-205; the board and messages come with
   their engine tickets). The real map is drawn from the world's Tiled map in M2; this frame fixes the look.
+
+## D-203 result (in review)
+
+Figma page **Animals (D-203)**: coop, pen with a pig selected, butcher confirm, and buying animals and feed (portrait),
+plus the coop in landscape. Numbers are CTL-203's.
+
+- **Coop and pen sheet** (opened at the coop or pen): tabs **Coop 4/8** and **Pen 2/2** (count / capacity). On top,
+  the feed card: kg in storage, what the tab's animals eat a day (in `status/warning` when storage won't last the
+  day) and **Buy**.
+- **Animal row:** pack sprite (side view), name, stage ("Chick · 4 of 7 fed days", "Adult · day 23", "Ready · 21 of
+  21 fed days"), happiness as a heart + `Progress bar` (High / Mid / Low), and on the right today's state: eggs
+  waiting, Fed, Ready, or "No egg" after a missed meal. Animals never die, so there is no death state.
+- **Actions:** **Feed all** (one action for every animal; the line under it shows 15 min · 5 stamina) and
+  **Collect N**. They stay pinned at the bottom while the list scrolls (shown in landscape).
+- **Selecting an animal** opens its card: what butchering gives (32 kg pork, 1 kg chicken meat), its cost (30 min ·
+  10 stamina), **Butcher** and **Sell**. Butcher asks once with `Confirm dialog` ("Keep" / "Butcher").
+- **Animals and feed** (cooperative counter): the livestock permit (valid until, ₱2,500 then ₱250 a season), Chick
+  ₱120 and Piglet ₱2,500 (disabled with "Needs Livestock 2" below the skill), coop/pen space, and feed at ₱25/kg with a
+  − / + stepper, a total and **Buy feed**; the butcher's 15% feed discount shows as a line.
+- **New components:** `Animal/Chick`, `Animal/Piglet`, `Animal/Pig` (Cozy Farm animals, side frame), `Icon/Egg`,
+  `Icon/Pork`, `Icon/Chicken meat` (Cozy Farm items). Adults chickens reuse `Scene/Chicken`.
+- **Open question for the engine:** CTL-203 has no price for **selling a live animal**. The design shows Sell at
+  "the day's price at the butcher shop"; it needs a number (or drop Sell and keep butcher-only).
