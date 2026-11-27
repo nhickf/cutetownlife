@@ -17,7 +17,8 @@ enum class Weather {
 /**
  * One player's night: stall [sales], the [rent] charged, the units [spoiled] per item, and the [debt] owed to the
  * Village Fund afterwards (rent or loan payments the player couldn't pay). [loanPayment] is the loan payment due
- * tonight (paid or added to debt) and [interest] the savings interest paid on the season's last night.
+ * tonight (paid or added to debt) and [interest] the savings interest paid on the season's last night. [flows] are
+ * the day's money totals by [MoneyFlow] (the night's included) and [activeMinutes] the clock time spent on actions.
  */
 @Serializable
 data class PlayerNight(
@@ -28,11 +29,14 @@ data class PlayerNight(
     val debt: Long = 0,
     val loanPayment: Long = 0,
     val interest: Long = 0,
+    val flows: Map<MoneyFlow, Long> = emptyMap(),
+    val activeMinutes: Int = 0,
 )
 
 /**
  * What happened on the night of [night], for the UI and the bots. [weatherTomorrow] is the next day's weather,
  * [stormWarnings] the storms announced so far and still to land, and [landfall] the storm landing tomorrow morning.
+ * [goods] is the day's stall market, one entry per good the village buys.
  */
 @Serializable
 data class NightSummary(
@@ -41,6 +45,7 @@ data class NightSummary(
     val weatherTomorrow: Weather,
     val stormWarnings: List<Storm> = emptyList(),
     val landfall: Storm? = null,
+    val goods: List<GoodDay> = emptyList(),
 )
 
 /**
@@ -53,7 +58,7 @@ data class NightSummary(
  */
 internal fun GameState.endDay(): GameState {
     // 1. Stall sales: income less tax paid, unsold goods back to the inventory (still aging), stalls cleared.
-    val stallDay = StallSales.resolve(this)
+    val stallDay = StallSales.resolve(this, withGoods = true)
     var state = stallDay.state
 
     // 2. Rent (wages join later). What cash can't cover becomes debt; cash never goes negative. On the last night
@@ -66,10 +71,13 @@ internal fun GameState.endDay(): GameState {
         players = state.players.map { player ->
             val renewed = if (newSeason && player.livestockPermit) {
                 player.charge(Balance.LIVESTOCK_PERMIT_RENEWAL, unpaidRent = false)
+                    .flow(MoneyFlow.PERMITS, -Balance.LIVESTOCK_PERMIT_RENEWAL)
             } else {
                 player
             }
-            renewed.charge(rent.getValue(player.id)).loanPaid().savingsOvernight(date)
+            renewed.charge(rent.getValue(player.id)).flow(MoneyFlow.RENT, -rent.getValue(player.id))
+                .loanPaid()
+                .savingsOvernight(date)
         },
     )
     val loanPayment = players.associate { it.id to (it.loan?.dailyPayment ?: 0L) }
@@ -119,11 +127,14 @@ internal fun GameState.endDay(): GameState {
                 debt = player.debt,
                 loanPayment = loanPayment.getValue(player.id),
                 interest = interest.getValue(player.id),
+                flows = player.flowsToday,
+                activeMinutes = player.activeMinutesToday,
             )
         },
         weatherTomorrow = weather,
         stormWarnings = storms.filter { it.announcedOn <= date && it.landsOn > tomorrow },
         landfall = landfall,
+        goods = stallDay.goods,
     )
     val landed = if (landfall != null) state.landfall(landfall) else state
     return landed.copy(
@@ -137,6 +148,7 @@ internal fun GameState.endDay(): GameState {
             val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
             player.copy(clock = Clock.DAY_START, plots = plots, bedtime = null, actionsToday = emptyMap())
                 .wokenUp(player.bedtime)
+                .ledgerOvernight(newSeason)
         },
     )
 }
@@ -164,3 +176,11 @@ internal fun Player.charge(amount: Long, unpaidRent: Boolean = true): Player {
     val nights = if (unpaidRent) unpaidRentDays + 1 else unpaidRentDays
     return copy(cash = cash - paid, debt = debt + unpaid, unpaidRentDays = nights)
 }
+
+/** The day's ledger is in the [NightSummary]; a new day starts at 0, and a new season moves the season's totals. */
+private fun Player.ledgerOvernight(newSeason: Boolean): Player = copy(
+    flowsToday = emptyMap(),
+    activeMinutesToday = 0,
+    flowsSeason = if (newSeason) emptyMap() else flowsSeason,
+    lastSeasonFlows = if (newSeason) flowsSeason else lastSeasonFlows,
+)

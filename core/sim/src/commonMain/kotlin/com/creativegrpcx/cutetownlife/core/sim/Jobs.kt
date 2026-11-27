@@ -46,5 +46,7 @@ internal fun GameState.workShift(actor: String, job: Job): Outcome {
     if (player.clock !in Balance.SHIFT_STARTS.getValue(job)) return reject(Rejection.NotAStartTime(job, player.clock))
     val level = player.level(Skill.LABOR)
     val pay = shiftPay(level, player.role)
-    return spend(shiftCost(level), actor) { it.earn(pay).gainXp(XpAction.SHIFT) }
+    return spend(shiftCost(level), actor) {
+        it.earn(pay).flow(MoneyFlow.SALARY, pay).gainXp(XpAction.SHIFT)
+    }
 }

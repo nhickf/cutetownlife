@@ -80,6 +80,7 @@ internal fun GameState.buyWholesale(actor: String, itemId: String, quantity: Lon
     return copy(wholesaleStock = wholesaleStock + (itemId to stock - quantity))
         .spend(Balance.WHOLESALE_TRADE, actor) {
             it.copy(cash = it.cash - cost, inventory = it.inventory.add(itemId, quantity, on = date))
+                .flow(MoneyFlow.WHOLESALE_BUY, -cost)
                 .gainXp(XpAction.WHOLESALE_TRADE)
         }
         .unlessRejected(this)
@@ -95,6 +96,7 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity))
         .spend(Balance.WHOLESALE_TRADE, actor) {
             it.copy(inventory = it.inventory.take(itemId, quantity).first).earn(income)
+                .flow(MoneyFlow.WHOLESALE_SELL, income)
                 .gainXp(XpAction.WHOLESALE_TRADE)
         }
         .unlessRejected(this)

@@ -52,7 +52,9 @@ internal fun GameState.buyPermit(actor: String): Outcome {
     if (player.livestockPermit) return reject(Rejection.AlreadyHasPermit)
     val price = Balance.LIVESTOCK_PERMIT_PRICE
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
-    return spend(Balance.ERRAND, actor) { it.copy(cash = it.cash - price, livestockPermit = true) }
+    return spend(Balance.ERRAND, actor) {
+        it.copy(cash = it.cash - price, livestockPermit = true).flow(MoneyFlow.PERMITS, -price)
+    }
 }
 
 internal fun GameState.buyAnimal(actor: String, kind: AnimalKind): Outcome {
@@ -72,7 +74,9 @@ internal fun GameState.buyAnimal(actor: String, kind: AnimalKind): Outcome {
     }
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
     val animal = Animal(id = (player.animals.maxOfOrNull { it.id } ?: 0) + 1, kind = kind)
-    return spend(Balance.ERRAND, actor) { it.copy(cash = it.cash - price, animals = it.animals + animal) }
+    return spend(Balance.ERRAND, actor) {
+        it.copy(cash = it.cash - price, animals = it.animals + animal).flow(MoneyFlow.ANIMALS, -price)
+    }
 }
 
 internal fun GameState.buyFeed(actor: String, kg: Long): Outcome {
@@ -80,7 +84,9 @@ internal fun GameState.buyFeed(actor: String, kg: Long): Outcome {
     if (kg < 1) return reject(Rejection.InvalidQuantity(kg))
     val price = feedPrice(player, kg)
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
-    return spend(Balance.ERRAND, actor) { it.copy(cash = it.cash - price, feedGrams = it.feedGrams + kg * 1_000) }
+    return spend(Balance.ERRAND, actor) {
+        it.copy(cash = it.cash - price, feedGrams = it.feedGrams + kg * 1_000).flow(MoneyFlow.FEED_AND_SEED, -price)
+    }
 }
 
 /** Feeds every animal not yet fed today, from the feed stock; one action for all of them. */

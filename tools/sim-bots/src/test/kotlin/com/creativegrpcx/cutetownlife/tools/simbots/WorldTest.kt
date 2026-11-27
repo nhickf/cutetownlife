@@ -120,6 +120,6 @@ class WorldTest {
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private companion object {
-        const val SOLO_SEED_1_DAY_112 = "442c26e9499592d1d27e2c36ffe83e3d6a4a55885785d2f96b8e1e8183e94ff3"
+        const val SOLO_SEED_1_DAY_112 = "cb4698842d04a2cce5854ac5d4ccfba2633d44602e227808440e6ecc6f4720dd"
     }
 }

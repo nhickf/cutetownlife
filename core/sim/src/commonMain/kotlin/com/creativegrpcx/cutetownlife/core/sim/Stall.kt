@@ -55,8 +55,24 @@ data class StallSale(
     val soldOutInMorning: Boolean = false,
 )
 
-/** The state after a day of stall sales, and what each listing sold. */
-data class StallDay(val state: GameState, val sales: List<StallSale>)
+/** The state after a day of stall sales, what each listing sold and, at night, the day's market per good. */
+data class StallDay(val state: GameState, val sales: List<StallSale>, val goods: List<GoodDay> = emptyList())
+
+/**
+ * One good's stall market for a day: the village's [demand], the units players [listed] and [sold] (and their gross
+ * [income]), and the units NPC vendors [npcBrought] and [npcSold] at Fair for [npcIncome]. Units rounded half up.
+ */
+@Serializable
+data class GoodDay(
+    val itemId: String,
+    val demand: Long,
+    val listed: Long,
+    val sold: Long,
+    val income: Long,
+    val npcBrought: Long,
+    val npcSold: Long,
+    val npcIncome: Long,
+)
 
 /**
  * The stall market. Each good has the village's daily demand D ([Balance.VILLAGE_DEMAND]), shopping in
@@ -86,6 +102,12 @@ object StallSales {
     fun soldBy(state: GameState, at: Clock): List<StallSale> =
         sell(state, Balance.NPC_VENDOR_SHARE_PERCENT, until = at).map { it.second }
 
+    /** As [resolve]; [withGoods] also summarises every good's market ([GoodDay]), which the night keeps. */
+    internal fun resolve(state: GameState, withGoods: Boolean): StallDay {
+        val day = resolve(state, Balance.NPC_VENDOR_SHARE_PERCENT)
+        return if (withGoods) day.copy(goods = goods(state, Balance.NPC_VENDOR_SHARE_PERCENT)) else day
+    }
+
     internal fun resolve(state: GameState, npcSharePercent: Int): StallDay {
         val results = sell(state, npcSharePercent, until = Clock.DAY_END)
         val players = state.players.map { player ->
@@ -100,20 +122,49 @@ object StallSales {
                 stall = Stall(),
                 regulars = nextRegulars(player.regulars, own.map { it.second }),
             ).earn(own.sumOf { (_, sale) -> sale.income - sale.tax })
+                .flow(MoneyFlow.TOWN_BUYERS, own.sumOf { (_, sale) -> sale.income })
+                .flow(MoneyFlow.SALES_TAX, -own.sumOf { (_, sale) -> sale.tax })
                 .gainBonusXp(Skill.BUSINESS, Balance.PREMIUM_SALE_XP * premiumSales)
         }
         return StallDay(state.copy(players = players), results.map { it.second })
     }
 
-    private fun sell(state: GameState, npcSharePercent: Int, until: Clock): List<Pair<StallListing, StallSale>> {
-        val listings = state.players.flatMap { player ->
-            player.stall?.listings.orEmpty().map { player to it }
+    private fun sell(state: GameState, npcSharePercent: Int, until: Clock): List<Pair<StallListing, StallSale>> =
+        state.listings().groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
+            sellItem(itemId, ofItem, npcSharePercent, until, state.buyerPercent()).sales
         }
-        val buyerPercent = if (state.stormToday?.strength == StormStrength.STORM) Balance.STORM_BUYER_PERCENT else 100
-        return listings.groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
-            sellItem(itemId, ofItem, npcSharePercent, until, buyerPercent)
+
+    /** Every good's day, listed by players or not, on the same split as [sell]. */
+    private fun goods(state: GameState, npcSharePercent: Int): List<GoodDay> {
+        val byItem = state.listings().groupBy { (_, listing) -> listing.itemId }
+        return Balance.VILLAGE_DEMAND.keys.map { itemId ->
+            val item = sellItem(itemId, byItem[itemId].orEmpty(), npcSharePercent, Clock.DAY_END, state.buyerPercent())
+            GoodDay(
+                itemId = itemId,
+                demand = Balance.VILLAGE_DEMAND.getValue(itemId),
+                listed = item.sales.sumOf { it.second.stocked },
+                sold = item.sales.sumOf { it.second.sold },
+                income = item.sales.sumOf { it.second.income },
+                npcBrought = floor(item.npcBrought + 0.5).toLong(),
+                npcSold = item.npcSold,
+                npcIncome = total(item.price * Tier.FAIR.priceFactor, item.npcSold),
+            )
         }
     }
+
+    private fun GameState.listings(): List<Pair<Player, StallListing>> =
+        players.flatMap { player -> player.stall?.listings.orEmpty().map { player to it } }
+
+    private fun GameState.buyerPercent(): Int =
+        if (stormToday?.strength == StormStrength.STORM) Balance.STORM_BUYER_PERCENT else 100
+
+    /** One good's day: each listing's sale, the reference [price], and what the NPC vendors brought and sold. */
+    private class ItemDay(
+        val sales: List<Pair<StallListing, StallSale>>,
+        val price: Double,
+        val npcBrought: Double,
+        val npcSold: Long,
+    )
 
     private fun sellItem(
         itemId: String,
@@ -121,7 +172,7 @@ object StallSales {
         npcSharePercent: Int,
         until: Clock,
         buyerPercent: Int,
-    ): List<Pair<StallListing, StallSale>> {
+    ): ItemDay {
         val demand = demandOf(itemId)
         // A storm day keeps buyers home; NPC vendors still bring their usual stock.
         val buyers = demand * buyerPercent / 100
@@ -136,15 +187,20 @@ object StallSales {
         val everyone = sellers + npc
         val morningEnd = Balance.BUYER_WAVES.first().end
         var leftAtMorningEnd: List<Double>? = null
+        var npcBrought = 0.0
         Balance.BUYER_WAVES.forEach { wave ->
             // NPC vendors restock with their share of this wave's demand (what they didn't sell stays out).
-            if (wave.start < until) npc.remaining += demand * wave.sharePercent / 100.0 * npcSharePercent / 100.0
+            if (wave.start < until) {
+                val restock = demand * wave.sharePercent / 100.0 * npcSharePercent / 100.0
+                npc.remaining += restock
+                npcBrought += restock
+            }
             sellWave(wave, buyers, everyone, until)
             if (wave.end == morningEnd) leftAtMorningEnd = sellers.map { it.remaining }
         }
 
         val price = referencePrice(itemId, listings.sumOf { it.second.quantity }, npcStock(itemId, npcSharePercent))
-        return listings.zip(sellers).mapIndexed { i, (pair, seller) ->
+        val sales = listings.zip(sellers).mapIndexed { i, (pair, seller) ->
             val (player, listing) = pair
             val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
             val income = total(price * listing.tier.priceFactor, sold)
@@ -152,6 +208,7 @@ object StallSales {
             val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
             listing to StallSale(player.id, itemId, listing.tier, listing.quantity, sold, income, tax, outInMorning)
         }
+        return ItemDay(sales, price, npcBrought, floor(npc.sold + 0.5).toLong())
     }
 
     /**

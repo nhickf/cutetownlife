@@ -102,7 +102,9 @@ data class GameState(
  * [actionsToday] counts today's repeats of each XP activity (cleared at night). At the cooperative: [savings] (kept
  * apart from cash, so rent and debt never touch them), [lowestSavings] is the lowest nightly balance this season
  * (null until the first night of the season), [loan] is the micro-loan being repaid, and [creditScore] runs
- * 0..[Balance.MAX_CREDIT_SCORE].
+ * 0..[Balance.MAX_CREDIT_SCORE]. The ledger: [flowsToday] and [flowsSeason] total each [MoneyFlow] so far today
+ * and this season (a day's totals go to [PlayerNight.flows] at night, then start again), [lastSeasonFlows] holds the
+ * season before's, and [activeMinutesToday] is the clock time spent on actions today (sleep isn't one).
  */
 @Serializable
 data class Player(
@@ -132,6 +134,10 @@ data class Player(
     val lowestSavings: Long? = null,
     val loan: Loan? = null,
     val creditScore: Int = Balance.MAX_CREDIT_SCORE,
+    val flowsToday: Map<MoneyFlow, Long> = emptyMap(),
+    val flowsSeason: Map<MoneyFlow, Long> = emptyMap(),
+    val lastSeasonFlows: Map<MoneyFlow, Long> = emptyMap(),
+    val activeMinutesToday: Int = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked. */
     val stallSuspended: Boolean get() = debt > 0 && unpaidRentDays >= Balance.SUSPEND_AFTER_UNPAID_DAYS
@@ -425,7 +431,13 @@ internal fun GameState.spend(cost: Cost, actor: String = SOLO_PLAYER_ID, effect:
     val endsAt = player.clock.minutes + cost.minutes
     if (endsAt > Clock.DAY_LENGTH) return reject(Rejection.TooLate(endsAt))
     if (cost.stamina > player.stamina) return reject(Rejection.NotEnoughStamina(cost.stamina, player.stamina))
-    val after = effect(player.copy(clock = player.clock + cost.minutes, stamina = player.stamina - cost.stamina))
+    val after = effect(
+        player.copy(
+            clock = player.clock + cost.minutes,
+            stamina = player.stamina - cost.stamina,
+            activeMinutesToday = player.activeMinutesToday + cost.minutes,
+        ),
+    )
     val state = updatePlayer(actor) { after }
     val passesOut = after.clock == Clock.DAY_END || after.stamina == 0
     return Outcome(if (passesOut) state.goToBed(actor, passedOut = true) else state)
@@ -447,6 +459,7 @@ private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
     val woken = when (choice) {
         WakeChoice.HEALER ->
             player.copy(cash = player.cash - healerFee(player.cash), stamina = Balance.MAX_STAMINA)
+                .flow(MoneyFlow.HILOT, -healerFee(player.cash))
 
         WakeChoice.REST -> player.copy(stamina = Balance.REST_STAMINA)
     }
@@ -456,7 +469,8 @@ private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
 internal fun GameState.reject(rejection: Rejection): Outcome = Outcome(this, rejection)
 
 /** [Action.Pay]: money in pays debt first ([Player.earn]); money out comes from cash. */
-private fun Player.paid(amount: Long): Player = if (amount > 0) earn(amount) else copy(cash = cash + amount)
+private fun Player.paid(amount: Long): Player =
+    (if (amount > 0) earn(amount) else copy(cash = cash + amount)).flow(MoneyFlow.OTHER, amount)
 
 /** The player with [id]; callers have checked it exists. */
 internal fun GameState.player(id: String): Player = players.first { it.id == id }
