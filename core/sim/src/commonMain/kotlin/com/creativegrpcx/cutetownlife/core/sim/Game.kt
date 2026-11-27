@@ -12,6 +12,8 @@ data class GameState(
     val players: List<Player>,
     /** The [SeededRandom] state, saved so a loaded game rolls the same numbers. */
     val rngState: Int,
+    /** Units of each good at the wholesale market, shared by every player. */
+    val wholesaleStock: Map<String, Long> = Wholesale.openingStock(),
 ) {
     companion object {
         const val STARTING_CASH = 1_500L
@@ -83,6 +85,12 @@ sealed interface Action {
     /** Harvest the ready crop on [plot] into the inventory. */
     data class Harvest(val plot: Int) : Action
 
+    /** Buy [quantity] units of [itemId] at the wholesale market, at the current quote. */
+    data class BuyWholesale(val itemId: String, val quantity: Long) : Action
+
+    /** Sell [quantity] units of [itemId] from the inventory to the wholesale market, at the current quote. */
+    data class SellWholesale(val itemId: String, val quantity: Long) : Action
+
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
 
@@ -127,6 +135,21 @@ sealed interface Rejection {
 
     /** The plot has nothing ready to harvest. */
     data class NotReady(val plot: Int) : Rejection
+
+    /** The wholesale market is closed at this time (it takes trades until 10:00). */
+    data object MarketClosed : Rejection
+
+    /** The wholesale market doesn't trade [itemId]. */
+    data class NotTraded(val itemId: String) : Rejection
+
+    /** A trade of zero or fewer units. */
+    data class InvalidQuantity(val quantity: Long) : Rejection
+
+    /** The market holds only [available] units of [itemId]. */
+    data class NotEnoughStock(val itemId: String, val available: Long) : Rejection
+
+    /** The player holds only [available] units of [itemId]. */
+    data class NotEnoughGoods(val itemId: String, val available: Long) : Rejection
 }
 
 /** What [reduce] returns: the next state, or the same state and the [rejection] that refused the action. */
@@ -155,6 +178,10 @@ fun reduce(state: GameState, action: Action): Outcome {
         is Action.Water -> state.water(action.plot)
 
         is Action.Harvest -> state.harvest(action.plot)
+
+        is Action.BuyWholesale -> state.buyWholesale(action.itemId, action.quantity)
+
+        is Action.SellWholesale -> state.sellWholesale(action.itemId, action.quantity)
 
         is Action.ChooseWake -> state.chooseWake(action.choice)
 
@@ -198,14 +225,15 @@ private fun GameState.chooseWake(choice: WakeChoice): Outcome {
 }
 
 /**
- * The night: watered crops grow, the date moves on and the clock goes back to 05:00.
- * The full night resolution (CTL-107) grows here.
+ * The night: watered crops grow, wholesale stock drifts back toward normal, the date moves on and the clock goes
+ * back to 05:00. The full night resolution (CTL-107) grows here.
  */
 private fun GameState.endDay(): GameState = copy(
     date = date.next(),
     players = players.map { player ->
         player.copy(clock = Clock.DAY_START, plots = player.plots.map { it.grownOvernight() })
     },
+    wholesaleStock = wholesaleStock.mapValues { (itemId, stock) -> Wholesale.drifted(itemId, stock) },
 )
 
 internal fun GameState.reject(rejection: Rejection): Outcome = Outcome(this, rejection)
