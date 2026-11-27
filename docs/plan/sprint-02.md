@@ -33,7 +33,7 @@ Doc fixes found while deciding (the doc is updated):
 | CTL-203 | Animals: chickens and pigs | 202 | done |
 | CTL-204 | Side jobs | 202 | done |
 | CTL-205 | Skills and XP | 203, 204 | done |
-| CTL-206 | Cooperative: savings and micro-loans | 202 | in progress |
+| CTL-206 | Cooperative: savings and micro-loans | 202 | in review |
 | CTL-207 | Storms and typhoons | 202 | todo |
 | CTL-208 | Butcher and worker bots, balance gate in CI | 205, 206, 207 | todo |
 
