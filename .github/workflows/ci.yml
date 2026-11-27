@@ -89,7 +89,7 @@ jobs:
           path: '**/build/reports/tests/'
 
   ios:
-    name: iOS framework + tests
+    name: iOS framework + app
     # macOS minutes cost 10x Linux, and the iOS build is run locally on the Mac before every PR
     # (see CLAUDE.md). CI runs it only when asked: manual dispatch, or a PR labelled `ios`.
     if: >-
@@ -112,6 +112,11 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
-      # The iosApp Xcode project arrives in a later pass; until then CI links the framework and runs iOS tests.
       - name: Link iOS simulator framework and run iOS tests
         run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test --stacktrace
+      # Builds iosApp/ for the simulator; its Gradle build phase embeds the ComposeApp framework.
+      - name: iOS app
+        run: >-
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build

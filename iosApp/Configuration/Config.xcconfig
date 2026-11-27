@@ -1,0 +1,9 @@
+// Set TEAM_ID to your Apple Developer team to run on a device. Leave it empty for the simulator, and don't commit it.
+TEAM_ID=
+
+BUNDLE_ID=com.creativegrpcx.cutetownlife
+APP_NAME=Cute Town Life
+
+// MARKETING_VERSION (CFBundleShortVersionString) and CURRENT_PROJECT_VERSION (CFBundleVersion), generated
+// from gradle/libs.versions.toml: change app-version there, then ./gradlew :composeApp:syncIosVersion.
+#include "Version.xcconfig"
