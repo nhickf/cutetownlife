@@ -16,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 @Composable
 fun App() {
     val state = remember { GameState.new(seed = 42) }
+    val cash = state.players.first().cash
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -23,7 +24,7 @@ fun App() {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Cute Town Life", style = MaterialTheme.typography.headlineMedium)
-                Text("${state.date.season} ${state.date.dayOfSeason}, year ${state.date.year} · P${state.cash}")
+                Text("${state.date.season} ${state.date.dayOfSeason}, year ${state.date.year} · P$cash")
                 Text("v${AppVersion.NAME}", style = MaterialTheme.typography.labelSmall)
             }
         }

@@ -9,7 +9,7 @@
     "seedPrice": 25, "growDays": 3, "bestSeason": "COOL", "yieldKgPerPlot": 14 },
   { "id": "corn", "category": "CROP", "basePrice": 55, "weightKg": 1.0, "shelfDays": 5,
     "seedPrice": 30, "growDays": 5, "bestSeason": "DRY", "yieldKgPerPlot": 20 },
-  { "id": "egg", "category": "ANIMAL_PRODUCT", "basePrice": 8, "weightKg": 0.06, "shelfDays": 14 },
+  { "id": "egg", "category": "ANIMAL_PRODUCT", "unit": "PIECE", "basePrice": 8, "weightKg": 0.06, "shelfDays": 14 },
   { "id": "chicken_meat", "category": "ANIMAL_PRODUCT", "basePrice": 200, "weightKg": 1.0, "shelfDays": 2 },
   { "id": "pork", "category": "ANIMAL_PRODUCT", "basePrice": 340, "weightKg": 1.0, "shelfDays": 2 }
 ]

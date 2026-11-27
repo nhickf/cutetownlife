@@ -21,16 +21,20 @@ class FarmerBot(
     private val dailyHarvestKg: Int = 20,
     private val basePrice: Int = TOMATO_BASE_PRICE,
 ) {
+    /** The engine state after the days played so far. */
+    var state: GameState = GameState.new(seed)
+        private set
+
     fun play(days: Int): List<DayReport> {
         val random = SeededRandom(seed)
-        var state = GameState.new(seed)
+        state = GameState.new(seed)
         return List(days) {
             val supply = random.nextInt(MIN_SUPPLY_KG, MAX_SUPPLY_KG).toDouble()
             val price = Pricing.wholesaleSell(basePrice, demand = VILLAGE_DEMAND_KG, supply = supply)
             val date = state.date
             state = reduce(state, Action.Pay((price * dailyHarvestKg).roundToLong()))
             state = reduce(state, Action.Sleep)
-            DayReport(date, dailyHarvestKg, price, state.cash)
+            DayReport(date, dailyHarvestKg, price, state.players.first().cash)
         }
     }
 

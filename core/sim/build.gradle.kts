@@ -4,6 +4,7 @@ import groovy.json.JsonSlurper
 
 plugins {
     alias(libs.plugins.cutetown.kmp.library)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // The item catalog is data (catalog/items.json). It becomes Kotlin source at build time, so the engine reads no
@@ -39,6 +40,7 @@ val generateCatalog = tasks.register("generateCatalog") {
             |    Item(
             |        id = "$id",
             |        category = ItemCategory.${row.req("category")},
+            |        unit = ItemUnit.${row["unit"] ?: "KG"},
             |        basePrice = ${row.int("basePrice")},
             |        weightKg = ${(row.req("weightKg") as Number).toDouble()},
             |        shelfDays = ${row["shelfDays"]?.let { (it as Number).toInt() } ?: "null"},
@@ -64,6 +66,7 @@ val generateCatalog = tasks.register("generateCatalog") {
             |import com.creativegrpcx.cutetownlife.core.model.CropInfo
             |import com.creativegrpcx.cutetownlife.core.model.Item
             |import com.creativegrpcx.cutetownlife.core.model.ItemCategory
+            |import com.creativegrpcx.cutetownlife.core.model.ItemUnit
             |import com.creativegrpcx.cutetownlife.core.model.Season
             |
             |/** The rows of catalog/items.json, in file order. */
@@ -87,10 +90,8 @@ kotlin {
         commonMain.dependencies {
             api(projects.core.model)
             implementation(projects.core.common)
-        }
-        // Only the JVM test reads the JSON (to prove the generated code matches it); the engine never does.
-        getByName("desktopTest").dependencies {
-            implementation(libs.kotlinx.serialization.json)
+            // api: SaveMigration works on JsonObject.
+            api(libs.kotlinx.serialization.json)
         }
     }
 }

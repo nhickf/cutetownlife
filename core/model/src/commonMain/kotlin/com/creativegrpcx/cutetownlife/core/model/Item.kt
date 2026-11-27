@@ -12,13 +12,23 @@ enum class ItemCategory {
 }
 
 /**
- * One entry of the item catalog (`items.json`). [basePrice] is the normal retail price in pesos;
- * wholesale and stall prices are derived from it by the economy formulas in core:sim.
- * [shelfDays] is null for goods that never spoil. [crop] is set for items that grow from a seed pack.
+ * How an item is counted. Every quantity in the engine is a whole number of units: whole kg for [KG],
+ * pieces for [PIECE].
+ */
+enum class ItemUnit {
+    KG,
+    PIECE,
+}
+
+/**
+ * One entry of the item catalog (`items.json`). [basePrice] is the normal retail price in pesos per [unit];
+ * wholesale and stall prices are derived from it by the economy formulas in core:sim. [weightKg] is the weight
+ * of one unit. [shelfDays] is null for goods that never spoil. [crop] is set for items that grow from a seed pack.
  */
 data class Item(
     val id: String,
     val category: ItemCategory,
+    val unit: ItemUnit,
     val basePrice: Int,
     val weightKg: Double,
     val shelfDays: Int?,

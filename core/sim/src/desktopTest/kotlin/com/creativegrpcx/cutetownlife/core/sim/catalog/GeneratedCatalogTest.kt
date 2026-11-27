@@ -21,6 +21,7 @@ class GeneratedCatalogTest {
         assertEquals(rows.map { it.text("id") }, Catalog.all.map { it.id })
         rows.zip(Catalog.all).forEach { (row, item) ->
             assertEquals(row.text("category"), item.category.name, item.id)
+            assertEquals(row.text("unit") ?: "KG", item.unit.name, item.id)
             assertEquals(row.text("basePrice")?.toInt(), item.basePrice, item.id)
             assertEquals(row.text("weightKg")?.toDouble(), item.weightKg, item.id)
             assertEquals(row.text("shelfDays")?.toInt(), item.shelfDays, item.id)

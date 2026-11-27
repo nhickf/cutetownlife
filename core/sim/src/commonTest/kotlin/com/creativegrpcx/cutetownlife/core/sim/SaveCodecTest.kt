@@ -1,0 +1,93 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+class SaveCodecTest {
+    private fun roundTrip(state: GameState): GameState {
+        val result = SaveCodec.decode(SaveCodec.encode(state))
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(SaveCodec.CURRENT_VERSION, result.fromVersion)
+        return result.state
+    }
+
+    @Test
+    fun aFreshGameRoundTrips() {
+        val state = GameState.new(seed = 42)
+        assertEquals(state, roundTrip(state))
+    }
+
+    @Test
+    fun aPlayedGameRoundTrips() {
+        val state = GameState.new(seed = 7).copy(
+            date = GameDate(31),
+            rngState = -123_456_789,
+            players = listOf(
+                Player(
+                    id = "p1",
+                    name = "Nhick",
+                    cash = 4_321,
+                    stamina = 37,
+                    inventory = mapOf(ItemIds.TOMATO to 18L, ItemIds.EGG to 12L),
+                ),
+            ),
+        )
+        assertEquals(state, roundTrip(state))
+    }
+
+    @Test
+    fun theDateIsSavedAsItsDayNumber() {
+        val text = SaveCodec.encode(GameState.new(seed = 1).copy(date = GameDate(31)))
+        assertTrue("\"date\":31" in text, text)
+        assertTrue("\"version\":1" in text, text)
+    }
+
+    // Version 0 is made up for this test: cash sat on the state, before players existed.
+    private val versionZeroSave = """{"version":0,"state":{"date":3,"cash":900,"rngState":7}}"""
+
+    private val moveCashIntoAPlayer: SaveMigration = { old ->
+        val player = JsonObject(
+            mapOf(
+                "id" to JsonPrimitive("p1"),
+                "name" to JsonPrimitive("Player"),
+                "cash" to old.getValue("cash"),
+            ),
+        )
+        JsonObject(old - "cash" + ("players" to JsonArray(listOf(player))))
+    }
+
+    @Test
+    fun aVersionZeroSaveIsMigrated() {
+        val result = SaveCodec.decode(versionZeroSave, mapOf(0 to moveCashIntoAPlayer), currentVersion = 1)
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(0, result.fromVersion)
+        assertEquals(GameDate(3), result.state.date)
+        assertEquals(7, result.state.rngState)
+        assertEquals(Player(id = "p1", name = "Player", cash = 900), result.state.players.single())
+    }
+
+    @Test
+    fun anOldSaveWithoutAMigrationIsAnError() {
+        assertEquals(DecodeResult.MissingMigration(0), SaveCodec.decode(versionZeroSave))
+    }
+
+    @Test
+    fun aSaveFromANewerGameIsATypedError() {
+        val newer = SaveCodec.encode(GameState.new(seed = 1)).replace("\"version\":1", "\"version\":2")
+        assertEquals(DecodeResult.NewerVersion(version = 2, supported = 1), SaveCodec.decode(newer))
+    }
+
+    @Test
+    fun garbageIsCorruptNotACrash() {
+        listOf("", "not json", "[]", """{"version":1}""", """{"version":1,"state":{"date":0}}""").forEach {
+            assertIs<DecodeResult.Corrupt>(SaveCodec.decode(it), it)
+        }
+    }
+}

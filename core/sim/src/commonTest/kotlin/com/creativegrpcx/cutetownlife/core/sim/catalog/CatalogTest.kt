@@ -4,6 +4,8 @@ import com.creativegrpcx.cutetownlife.core.model.CropInfo
 import com.creativegrpcx.cutetownlife.core.model.Item
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.ANIMAL_PRODUCT
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.CROP
+import com.creativegrpcx.cutetownlife.core.model.ItemUnit.KG
+import com.creativegrpcx.cutetownlife.core.model.ItemUnit.PIECE
 import com.creativegrpcx.cutetownlife.core.model.Season.COOL
 import com.creativegrpcx.cutetownlife.core.model.Season.DRY
 import com.creativegrpcx.cutetownlife.core.model.Season.RAINY
@@ -15,20 +17,26 @@ import kotlin.test.assertTrue
 class CatalogTest {
     // The sprint 1 table (CTL-101), written out by hand so a wrong JSON value fails here.
     private val expected = listOf(
-        Item("rice", CROP, 52, 1.0, 30, CropInfo(40, 6, RAINY, 40)),
-        Item("tomato", CROP, 80, 1.0, 3, CropInfo(30, 4, DRY, 18)),
-        Item("eggplant", CROP, 90, 1.0, 4, CropInfo(35, 5, RAINY, 16, regrows = 1)),
-        Item("cabbage", CROP, 60, 1.0, 3, CropInfo(25, 3, COOL, 14)),
-        Item("corn", CROP, 55, 1.0, 5, CropInfo(30, 5, DRY, 20)),
-        Item("egg", ANIMAL_PRODUCT, 8, 0.06, 14),
-        Item("chicken_meat", ANIMAL_PRODUCT, 200, 1.0, 2),
-        Item("pork", ANIMAL_PRODUCT, 340, 1.0, 2),
+        Item("rice", CROP, KG, 52, 1.0, 30, CropInfo(40, 6, RAINY, 40)),
+        Item("tomato", CROP, KG, 80, 1.0, 3, CropInfo(30, 4, DRY, 18)),
+        Item("eggplant", CROP, KG, 90, 1.0, 4, CropInfo(35, 5, RAINY, 16, regrows = 1)),
+        Item("cabbage", CROP, KG, 60, 1.0, 3, CropInfo(25, 3, COOL, 14)),
+        Item("corn", CROP, KG, 55, 1.0, 5, CropInfo(30, 5, DRY, 20)),
+        Item("egg", ANIMAL_PRODUCT, PIECE, 8, 0.06, 14),
+        Item("chicken_meat", ANIMAL_PRODUCT, KG, 200, 1.0, 2),
+        Item("pork", ANIMAL_PRODUCT, KG, 340, 1.0, 2),
     )
 
     @Test
     fun tomatoCostsEighty() {
         assertEquals(80, Catalog.item(ItemIds.TOMATO).basePrice)
         assertEquals(80, Catalog.item("tomato").basePrice)
+    }
+
+    @Test
+    fun eggsAreCountedInPiecesAndTomatoesInKg() {
+        assertEquals(PIECE, Catalog.item("egg").unit)
+        assertEquals(KG, Catalog.item("tomato").unit)
     }
 
     @Test
