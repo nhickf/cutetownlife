@@ -4,9 +4,15 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import kotlinx.serialization.Serializable
 
-/** A micro-loan from the cooperative: [dailyPayment] comes out every night until [paymentsLeft] reaches 0. */
+/**
+ * A micro-loan from the cooperative: [dailyPayment] comes out every night until [paymentsLeft] reaches 0. Each
+ * payment repays an even share of the [principal] (the last one the rest); what's left of the payment is interest.
+ */
 @Serializable
-data class Loan(val principal: Long, val dailyPayment: Long, val paymentsLeft: Int)
+data class Loan(val principal: Long, val dailyPayment: Long, val paymentsLeft: Int) {
+    /** The principal still owed: the [principal] less an even share for each payment made (rounded down). */
+    val principalLeft: Long get() = principal - principal * (Balance.LOAN_DAYS - paymentsLeft) / Balance.LOAN_DAYS
+}
 
 /** The nightly payment for a loan of [principal], shown before it's taken: principal × 1.05 / 28, rounded up. */
 fun loanDailyPayment(principal: Long): Long {
@@ -65,6 +71,7 @@ internal fun GameState.takeLoan(actor: String, amount: Long): Outcome {
 
         else -> spend(Balance.ERRAND, actor) {
             it.copy(cash = it.cash + amount, loan = Loan(amount, loanDailyPayment(amount), Balance.LOAN_DAYS))
+                .flow(MoneyFlow.LOAN_OUT, amount)
         }
     }
 }
@@ -75,11 +82,16 @@ internal fun GameState.takeLoan(actor: String, amount: Long): Outcome {
  */
 internal fun Player.loanPaid(): Player {
     val loan = loan ?: return this
-    val charged = charge(loan.dailyPayment, unpaidRent = false)
-    val missed = charged.debt > debt
     val left = loan.paymentsLeft - 1
+    val next = if (left > 0) loan.copy(paymentsLeft = left) else null
+    val repaid = loan.principalLeft - (next?.principalLeft ?: 0)
+    // A missed payment still counts as made: what cash can't cover moves to debt, so the flows stay whole.
+    val charged = charge(loan.dailyPayment, unpaidRent = false)
+        .flow(MoneyFlow.LOAN_REPAY, -repaid)
+        .flow(MoneyFlow.LOAN_INTEREST, -(loan.dailyPayment - repaid))
+    val missed = charged.debt > debt
     return charged.copy(
-        loan = if (left > 0) loan.copy(paymentsLeft = left) else null,
+        loan = next,
         creditScore = if (missed) {
             (creditScore - Balance.MISSED_PAYMENT_CREDIT_PENALTY).coerceAtLeast(0)
         } else {
@@ -95,5 +107,6 @@ internal fun Player.loanPaid(): Player {
 internal fun Player.savingsOvernight(date: GameDate): Player {
     val lowest = minOf(lowestSavings ?: savings, savings)
     if (date.next().season == date.season) return copy(lowestSavings = lowest)
-    return copy(savings = savings + savingsInterest(lowest), lowestSavings = null)
+    val interest = savingsInterest(lowest)
+    return copy(savings = savings + interest, lowestSavings = null).flow(MoneyFlow.SAVINGS_INTEREST, interest)
 }

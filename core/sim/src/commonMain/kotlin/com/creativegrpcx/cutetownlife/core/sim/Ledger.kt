@@ -1,0 +1,83 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import kotlinx.serialization.Serializable
+
+/**
+ * What a peso changed hands for. Every change to a player's [money] is tagged with one kind, signed: income is
+ * positive, costs are negative. Moving cash into or out of savings isn't a flow (the money stays the player's).
+ */
+@Serializable
+enum class MoneyFlow {
+    /** Stall sales to the village's residents, before tax. */
+    TOWN_BUYERS,
+
+    /** Goods sold to the wholesale market. */
+    WHOLESALE_SELL,
+
+    /** Pay for side-job shifts. */
+    SALARY,
+
+    /** A cooperative loan's principal, paid out to cash. */
+    LOAN_OUT,
+
+    /** Interest paid into savings on the season's last night. */
+    SAVINGS_INTEREST,
+
+    /** Goods bought at the wholesale market. */
+    WHOLESALE_BUY,
+
+    /** The sales tax taken from stall income. */
+    SALES_TAX,
+
+    /** Stall rent, charged every night a stall is leased. */
+    RENT,
+
+    /** The livestock permit and its renewal each season. */
+    PERMITS,
+
+    /** Chicks and piglets bought. */
+    ANIMALS,
+
+    /** Animal feed and seed packs. */
+    FEED_AND_SEED,
+
+    /** Upgrades bought with money (none yet; plot leases and stall upgrades come in CTL-310 and CTL-311). */
+    UPGRADES,
+
+    /** The interest part of a nightly loan payment. */
+    LOAN_INTEREST,
+
+    /** The principal part of a nightly loan payment. */
+    LOAN_REPAY,
+
+    /** The healer's fee after passing out. */
+    HILOT,
+
+    /** Money between players (no player-to-player trade exists yet); it nets to zero across the players. */
+    PLAYER_TO_PLAYER,
+
+    /** [Action.Pay]: a payment priced by the caller, for systems the engine doesn't tag yet. */
+    OTHER,
+    ;
+
+    /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
+    val isLoanPrincipal: Boolean get() = this == LOAN_OUT || this == LOAN_REPAY
+}
+
+/**
+ * The money a player has: cash and savings, less debt to the Village Fund. Every [MoneyFlow] changes it by exactly
+ * its amount, so a day's flows sum to the day's change in it.
+ */
+val Player.money: Long get() = cash + savings - debt
+
+/** The loan principal still to repay (0 without a loan). [money] less this changes by every non-principal flow. */
+val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
+
+/** Adds [amount] pesos of [kind] to today's and the season's totals. */
+internal fun Player.flow(kind: MoneyFlow, amount: Long): Player {
+    if (amount == 0L) return this
+    return copy(
+        flowsToday = flowsToday + (kind to (flowsToday[kind] ?: 0) + amount),
+        flowsSeason = flowsSeason + (kind to (flowsSeason[kind] ?: 0) + amount),
+    )
+}

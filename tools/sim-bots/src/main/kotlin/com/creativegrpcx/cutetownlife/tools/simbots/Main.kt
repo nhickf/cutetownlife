@@ -160,7 +160,8 @@ private fun range(range: LongRange): String =
 
 /**
  * With no arguments, prints the balance report (CI runs it on PRs into main: `./gradlew :tools:sim-bots:run`).
- * `world [scenario ...] [--seeds N] [--years N]` plays scenario files instead: every file, or the ones named.
+ * `world [scenario ...] [--seeds N] [--years N] [--daily]` plays scenario files instead: every file, or the ones
+ * named, and writes each one's CSVs to `build/sim/<scenario>/` (`--daily` adds `days.csv`).
  */
 fun main(args: Array<String>) {
     if (args.isEmpty()) {
@@ -175,32 +176,40 @@ fun main(args: Array<String>) {
         kotlin.system.exitProcess(2)
     }
     command.scenarios().forEach { scenario ->
-        print(worldReport(runWorld(scenario, command.seeds ?: scenario.seeds, command.years ?: scenario.years)))
+        val runs = runWorld(scenario, command.seeds ?: scenario.seeds, command.years ?: scenario.years, command.daily)
+        print(worldReport(runs))
+        val files = writeCsvs(runs, simOutputDir(scenario.name))
+        println("CSVs: " + files.joinToString { it.path })
         println()
     }
 }
 
-/** `world` arguments: scenario names (none: all), and [seeds] / [years] in place of each scenario's own. */
-data class WorldCommand(val names: List<String>, val seeds: Int?, val years: Int?) {
+/**
+ * `world` arguments: scenario names (none: all), [seeds] / [years] in place of each scenario's own, and [daily] for
+ * a `days.csv` row per actor per day.
+ */
+data class WorldCommand(val names: List<String>, val seeds: Int?, val years: Int?, val daily: Boolean = false) {
     fun scenarios(): List<Scenario> = if (names.isEmpty()) Scenarios.all() else names.map { Scenarios.named(it) }
 
     companion object {
-        const val USAGE = "usage: world [scenario ...] [--seeds N] [--years N]"
+        const val USAGE = "usage: world [scenario ...] [--seeds N] [--years N] [--daily]"
 
         fun parse(args: List<String>): WorldCommand {
             if (args.firstOrNull() != "world") throw ScenarioException("unknown command '${args.firstOrNull()}'")
             val names = mutableListOf<String>()
             var seeds: Int? = null
             var years: Int? = null
+            var daily = false
             val rest = args.drop(1).iterator()
             while (rest.hasNext()) {
                 when (val arg = rest.next()) {
                     "--seeds" -> seeds = count(arg, rest)
                     "--years" -> years = count(arg, rest)
+                    "--daily" -> daily = true
                     else -> if (arg.startsWith("--")) throw ScenarioException("unknown option '$arg'") else names += arg
                 }
             }
-            return WorldCommand(names, seeds, years)
+            return WorldCommand(names, seeds, years, daily)
         }
 
         private fun count(option: String, rest: Iterator<String>): Int {

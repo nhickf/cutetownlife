@@ -30,13 +30,15 @@ class World(val actors: List<ActorSpec>, seed: Int) {
     /** The actors in the order they play on the [day]-th day (0 is day 1). */
     fun order(day: Int): List<Actor> = seats.indices.map { seats[(it + day) % seats.size] }
 
-    fun play(days: Int) = repeat(days) {
+    /** Plays [days] days; [afterNight] sees the world each morning, after the night and the wake-ups. */
+    fun play(days: Int, afterNight: (World) -> Unit = {}) = repeat(days) {
         val order = order(daysPlayed)
         val nightsBefore = table.nights
         order.forEach { it.bot.playDay() }
         check(table.nights == nightsBefore + 1) { "day ${daysPlayed + 1} ran ${table.nights - nightsBefore} nights" }
         order.forEach { it.bot.wake() }
         daysPlayed++
+        afterNight(this)
     }
 
     companion object {
@@ -69,17 +71,32 @@ class World(val actors: List<ActorSpec>, seed: Int) {
 /** "Farmer" for [Role.FARMER]. */
 val Role.label: String get() = name.lowercase().replaceFirstChar { it.uppercase() }
 
-/** One scenario on one seed, played to the end. */
-class WorldRun(val scenario: Scenario, val seed: Int, val days: Int, val world: World, val millis: Long)
+/** One scenario on one seed, played to the end, with its CSV rows in [recorder]. */
+class WorldRun(
+    val scenario: Scenario,
+    val seed: Int,
+    val days: Int,
+    val world: World,
+    val recorder: Recorder,
+    val millis: Long,
+)
 
-/** Plays [scenario] for [years] years on each seed 1..[seeds] (the scenario's own unless given). */
-fun runWorld(scenario: Scenario, seeds: Int = scenario.seeds, years: Int = scenario.years): List<WorldRun> =
-    (1..seeds).map { seed ->
-        val days = years * GameDate.DAYS_PER_YEAR
-        val started = System.nanoTime()
-        val world = World(scenario.actors, seed).apply { play(days) }
-        WorldRun(scenario, seed, days, world, (System.nanoTime() - started) / 1_000_000)
-    }
+/**
+ * Plays [scenario] for [years] years on each seed 1..[seeds] (the scenario's own unless given), recording the CSV
+ * rows; [daily] adds a row per actor per day.
+ */
+fun runWorld(
+    scenario: Scenario,
+    seeds: Int = scenario.seeds,
+    years: Int = scenario.years,
+    daily: Boolean = false,
+): List<WorldRun> = (1..seeds).map { seed ->
+    val days = years * GameDate.DAYS_PER_YEAR
+    val started = System.nanoTime()
+    val recorder = Recorder(scenario.name, seed, daily)
+    val world = World(scenario.actors, seed).apply { play(days, recorder::afterNight) }
+    WorldRun(scenario, seed, days, world, recorder, (System.nanoTime() - started) / 1_000_000)
+}
 
 /** A world run as text: per seed, each actor's end state, then every refused action by actor and kind. */
 fun worldReport(runs: List<WorldRun>): String = buildString {

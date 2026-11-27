@@ -93,7 +93,8 @@ internal fun GameState.plant(actor: String, plot: Int, cropId: String): Outcome 
         regrowsLeft = checkNotNull(crop.crop).regrows,
     )
     return spend(Balance.PLANT, actor) {
-        it.copy(cash = it.cash - price).withPlot(plot, growing).gainXp(XpAction.PLANT)
+        it.copy(cash = it.cash - price).flow(MoneyFlow.FEED_AND_SEED, -price).withPlot(plot, growing)
+            .gainXp(XpAction.PLANT)
     }
 }
 
