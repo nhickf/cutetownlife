@@ -232,15 +232,15 @@ object StallSales {
 }
 
 /** Puts [quantity] units of [itemId] from the inventory on the stall at [tier]; on display once setup is done. */
-internal fun GameState.stockStall(itemId: String, quantity: Long, tier: Tier): Outcome {
-    val player = players.first()
+internal fun GameState.stockStall(actor: String, itemId: String, quantity: Long, tier: Tier): Outcome {
+    val player = player(actor)
     val stall = player.stall ?: return reject(Rejection.NoStall)
     if (player.stallSuspended) return reject(Rejection.StallSuspended(player.debt))
     if (itemId !in Balance.VILLAGE_DEMAND) return reject(Rejection.NotTraded(itemId))
     if (quantity < 1) return reject(Rejection.InvalidQuantity(quantity))
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
-    return spend(Balance.STALL_SETUP) { after ->
+    return spend(Balance.STALL_SETUP, actor) { after ->
         val (left, taken) = after.inventory.take(itemId, quantity)
         val listing = StallListing(itemId, taken, tier, stockedAt = after.clock)
         after.copy(inventory = left, stall = stall.copy(listings = stall.listings + listing))

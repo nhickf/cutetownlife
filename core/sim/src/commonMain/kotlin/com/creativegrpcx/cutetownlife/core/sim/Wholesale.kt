@@ -60,29 +60,29 @@ object Wholesale {
 /** Pesos for [quantity] units at [unitPrice], rounded half up to a whole peso. */
 internal fun total(unitPrice: Double, quantity: Long): Long = floor(unitPrice * quantity + 0.5).toLong()
 
-internal fun GameState.buyWholesale(itemId: String, quantity: Long): Outcome {
-    val player = players.first()
+internal fun GameState.buyWholesale(actor: String, itemId: String, quantity: Long): Outcome {
+    val player = player(actor)
     checkTrade(itemId, quantity, player.clock)?.let { return reject(it) }
     val stock = wholesaleStock.getValue(itemId)
     if (stock < quantity) return reject(Rejection.NotEnoughStock(itemId, available = stock))
     val cost = Wholesale.buyTotal(itemId, stock, quantity, player.clock)
     if (player.cash < cost) return reject(Rejection.NotEnoughCash(needed = cost, available = player.cash))
     return copy(wholesaleStock = wholesaleStock + (itemId to stock - quantity))
-        .spend(Balance.WHOLESALE_TRADE) {
+        .spend(Balance.WHOLESALE_TRADE, actor) {
             it.copy(cash = it.cash - cost, inventory = it.inventory.add(itemId, quantity, on = date))
         }
         .unlessRejected(this)
 }
 
-internal fun GameState.sellWholesale(itemId: String, quantity: Long): Outcome {
-    val player = players.first()
+internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Long): Outcome {
+    val player = player(actor)
     checkTrade(itemId, quantity, player.clock)?.let { return reject(it) }
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
     val income = Wholesale.sellTotal(itemId, stock, quantity)
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity))
-        .spend(Balance.WHOLESALE_TRADE) {
+        .spend(Balance.WHOLESALE_TRADE, actor) {
             it.copy(inventory = it.inventory.take(itemId, quantity).first).earn(income)
         }
         .unlessRejected(this)

@@ -67,7 +67,8 @@ data class GameState(
  * [stall] is null without a stall lease; [regulars] are buyers who favour this player's stall.
  * [debt] is owed to the Village Fund (rent the player couldn't pay); income pays it first. [unpaidRentDays] counts
  * nights rent went unpaid since the debt was last cleared; at [Balance.SUSPEND_AFTER_UNPAID_DAYS] the stall is
- * suspended until the debt is paid. Cash never goes negative.
+ * suspended until the debt is paid. Cash never goes negative. [bedtime] is set once the player is asleep for the
+ * night; the night resolves when every player has one.
  */
 @Serializable
 data class Player(
@@ -85,6 +86,7 @@ data class Player(
     val iceBox: Boolean = false,
     val debt: Long = 0,
     val unpaidRentDays: Int = 0,
+    val bedtime: Bedtime? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked. */
     val stallSuspended: Boolean get() = debt > 0 && unpaidRentDays >= Balance.SUSPEND_AFTER_UNPAID_DAYS
@@ -97,6 +99,10 @@ data class Player(
     }
 }
 
+/** When a player went to bed (their own clock), and whether they passed out instead of sleeping. */
+@Serializable
+data class Bedtime(val at: Clock, val passedOut: Boolean)
+
 /** How a player who passed out recovers the next morning. */
 enum class WakeChoice {
     /** Pay the healer (a share of cash, capped) and wake with full stamina. */
@@ -108,7 +114,10 @@ enum class WakeChoice {
 
 /** Everything a player (or a bot) can do. The engine grows one action at a time. Acts on the first player. */
 sealed interface Action {
-    /** Go to bed: the night resolves and the player wakes at 05:00, with less stamina after midnight. */
+    /**
+     * Go to bed. Once every player is asleep the night resolves and everyone wakes at 05:00, with less stamina
+     * for those who went to bed after midnight.
+     */
     data object Sleep : Action
 
     /** Spend [minutes] on the clock without stamina, for walking between places (the caller knows the distance). */
@@ -195,74 +204,107 @@ sealed interface Rejection {
     /** The player has no stall lease. */
     data object NoStall : Rejection
 
+    /** No player with [playerId] is in the game. */
+    data class UnknownPlayer(val playerId: String) : Rejection
+
+    /** The player is asleep until the night resolves (everyone else is still awake). */
+    data object Asleep : Rejection
+
     /** Unpaid rent has suspended the stall; paying the debt lifts it. */
     data class StallSuspended(val debt: Long) : Rejection
 }
 
-/** What [reduce] returns: the next state, or the same state and the [rejection] that refused the action. */
-data class Outcome(val state: GameState, val rejection: Rejection? = null) {
+/**
+ * What [reduce] returns: the next state, or the same state and the [rejection] that refused the action.
+ * [playerId] names the player whose action was refused when [reduce] was given a [PlayerAction].
+ */
+data class Outcome(val state: GameState, val rejection: Rejection? = null, val playerId: String? = null) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
 }
 
-/** The engine's single entry point: the same function runs offline, on the server and in the bots. */
-fun reduce(state: GameState, action: Action): Outcome {
-    val player = state.players.first()
+/** An [action] by the player with [playerId]: what [reduce] takes, so every player acts on their own clock. */
+data class PlayerAction(val playerId: String, val action: Action)
+
+/** The id of the player in a one-player game ([GameState.new], [GameState.newFarmer], ...). */
+const val SOLO_PLAYER_ID = "p1"
+
+/**
+ * The engine's single entry point: the same function runs offline, on the server and in the bots. Each player
+ * acts on their own clock and stamina; the date is shared and the night resolves once every player is asleep.
+ */
+fun reduce(state: GameState, action: PlayerAction): Outcome {
+    val outcome = act(state, action.playerId, action.action)
+    return if (outcome.rejection != null) outcome.copy(playerId = action.playerId) else outcome
+}
+
+/** The one-player shortcut: [action] by [SOLO_PLAYER_ID]. A refusal needs no player id, so it carries none. */
+fun reduce(state: GameState, action: Action): Outcome = act(state, SOLO_PLAYER_ID, action)
+
+private fun act(state: GameState, actor: String, action: Action): Outcome {
+    val player = state.players.firstOrNull { it.id == actor } ?: return state.reject(Rejection.UnknownPlayer(actor))
+    if (player.bedtime != null && action !is Action.Pay) return state.reject(Rejection.Asleep)
     if (player.mustChooseWake && action !is Action.ChooseWake && action !is Action.Pay) {
         return state.reject(Rejection.WakeChoicePending)
     }
     return when (action) {
-        Action.Sleep -> {
-            val wakeStamina = if (player.clock.isAfterMidnight) Balance.LATE_SLEEP_STAMINA else Balance.MAX_STAMINA
-            Outcome(state.endDay().updateFirstPlayer { it.copy(stamina = wakeStamina) })
-        }
+        Action.Sleep -> Outcome(state.goToBed(actor, passedOut = false))
 
         is Action.Walk ->
-            if (action.minutes < 1) state.reject(Rejection.InvalidMinutes) else state.spend(Cost(action.minutes, 0))
+            if (action.minutes <
+                1
+            ) {
+                state.reject(Rejection.InvalidMinutes)
+            } else {
+                state.spend(Cost(action.minutes, 0), actor)
+            }
 
-        is Action.Plant -> state.plant(action.plot, action.cropId)
+        is Action.Plant -> state.plant(actor, action.plot, action.cropId)
 
-        is Action.Water -> state.water(action.plot)
+        is Action.Water -> state.water(actor, action.plot)
 
-        is Action.Harvest -> state.harvest(action.plot)
+        is Action.Harvest -> state.harvest(actor, action.plot)
 
-        is Action.BuyWholesale -> state.buyWholesale(action.itemId, action.quantity)
+        is Action.BuyWholesale -> state.buyWholesale(actor, action.itemId, action.quantity)
 
-        is Action.SellWholesale -> state.sellWholesale(action.itemId, action.quantity)
+        is Action.SellWholesale -> state.sellWholesale(actor, action.itemId, action.quantity)
 
-        is Action.StockStall -> state.stockStall(action.itemId, action.quantity, action.tier)
+        is Action.StockStall -> state.stockStall(actor, action.itemId, action.quantity, action.tier)
 
-        is Action.ChooseWake -> state.chooseWake(action.choice)
+        is Action.ChooseWake -> state.chooseWake(actor, action.choice)
 
-        is Action.Pay -> Outcome(state.updateFirstPlayer { it.paid(action.amount) })
+        is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }
 }
 
 /**
- * Charges [cost] to the first player and applies the activity's [effect]. Refused if it would end after 02:00 or
- * needs more stamina than is left. Ending exactly at 02:00 or at 0 stamina is allowed: the activity still
- * happens, then the player passes out and the day ends.
+ * Charges [cost] to the player [actor] and applies the activity's [effect]. Refused if it would end after 02:00 or
+ * needs more stamina than is left. Ending exactly at 02:00 or at 0 stamina is allowed: the activity still happens,
+ * then the player passes out (and the night resolves once everyone is asleep).
  */
-internal fun GameState.spend(cost: Cost, effect: (Player) -> Player = { it }): Outcome {
-    val player = players.first()
+internal fun GameState.spend(cost: Cost, actor: String = SOLO_PLAYER_ID, effect: (Player) -> Player = { it }): Outcome {
+    val player = player(actor)
     val endsAt = player.clock.minutes + cost.minutes
     if (endsAt > Clock.DAY_LENGTH) return reject(Rejection.TooLate(endsAt))
     if (cost.stamina > player.stamina) return reject(Rejection.NotEnoughStamina(cost.stamina, player.stamina))
     val after = effect(player.copy(clock = player.clock + cost.minutes, stamina = player.stamina - cost.stamina))
-    val state = updateFirstPlayer { after }
-    return if (after.clock == Clock.DAY_END || after.stamina == 0) {
-        Outcome(state.endDay().updateFirstPlayer { it.copy(stamina = 0, mustChooseWake = true) })
-    } else {
-        Outcome(state)
-    }
+    val state = updatePlayer(actor) { after }
+    val passesOut = after.clock == Clock.DAY_END || after.stamina == 0
+    return Outcome(if (passesOut) state.goToBed(actor, passedOut = true) else state)
+}
+
+/** [actor] goes to bed (or passes out) at their clock time; the night runs when nobody is left awake. */
+private fun GameState.goToBed(actor: String, passedOut: Boolean): GameState {
+    val state = updatePlayer(actor) { it.copy(bedtime = Bedtime(it.clock, passedOut)) }
+    return if (state.players.all { it.bedtime != null }) state.endDay() else state
 }
 
 /** What the healer charges a player with [cash]: 5% rounded half up, capped. */
 internal fun healerFee(cash: Long): Long =
     ((cash.coerceAtLeast(0) * Balance.HEALER_FEE_PERCENT + 50) / 100).coerceAtMost(Balance.HEALER_MAX_FEE)
 
-private fun GameState.chooseWake(choice: WakeChoice): Outcome {
-    val player = players.first()
+private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
+    val player = player(actor)
     if (!player.mustChooseWake) return reject(Rejection.NoWakeChoicePending)
     val woken = when (choice) {
         WakeChoice.HEALER ->
@@ -270,7 +312,7 @@ private fun GameState.chooseWake(choice: WakeChoice): Outcome {
 
         WakeChoice.REST -> player.copy(stamina = Balance.REST_STAMINA)
     }
-    return Outcome(updateFirstPlayer { woken.copy(mustChooseWake = false) })
+    return Outcome(updatePlayer(actor) { woken.copy(mustChooseWake = false) })
 }
 
 internal fun GameState.reject(rejection: Rejection): Outcome = Outcome(this, rejection)
@@ -278,5 +320,9 @@ internal fun GameState.reject(rejection: Rejection): Outcome = Outcome(this, rej
 /** [Action.Pay]: money in pays debt first ([Player.earn]); money out comes from cash. */
 private fun Player.paid(amount: Long): Player = if (amount > 0) earn(amount) else copy(cash = cash + amount)
 
-private fun GameState.updateFirstPlayer(change: (Player) -> Player): GameState =
-    copy(players = listOf(change(players.first())) + players.drop(1))
+/** The player with [id]; callers have checked it exists. */
+internal fun GameState.player(id: String): Player = players.first { it.id == id }
+
+/** The state with the player [id] changed. */
+internal fun GameState.updatePlayer(id: String, change: (Player) -> Player): GameState =
+    copy(players = players.map { if (it.id == id) change(it) else it })

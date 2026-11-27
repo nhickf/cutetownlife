@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -31,10 +32,23 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 1
+    const val CURRENT_VERSION = 2
 
-    /** Keyed by the version a migration upgrades from. Empty until the format first changes. */
-    val MIGRATIONS: Map<Int, SaveMigration> = emptyMap()
+    /** Keyed by the version a migration upgrades from. */
+    val MIGRATIONS: Map<Int, SaveMigration> = mapOf(1 to ::clockPerPlayer)
+
+    /**
+     * Version 1 → 2: one clock per player (CTL-202). A world-level `clock` or `stamina` moves onto the first player
+     * (p1) unless that player already has their own; every other field, debt included, is kept as it is.
+     */
+    internal fun clockPerPlayer(state: JsonObject): JsonObject {
+        val players = state["players"] as? JsonArray ?: return state
+        val moved = listOf("clock", "stamina").mapNotNull { key -> state[key]?.let { key to it } }.toMap()
+        if (moved.isEmpty()) return state
+        val first = players.firstOrNull() as? JsonObject ?: return JsonObject(state - moved.keys)
+        val upgraded = JsonObject(moved.filterKeys { it !in first } + first)
+        return JsonObject(state - moved.keys + ("players" to JsonArray(listOf(upgraded) + players.drop(1))))
+    }
 
     // Defaults are written out so a later change of a default never changes what an old save means.
     private val json = Json { encodeDefaults = true }

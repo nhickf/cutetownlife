@@ -57,6 +57,7 @@ class SaveCodecTest {
                     regulars = 12,
                     debt = 150,
                     unpaidRentDays = 2,
+                    bedtime = Bedtime(Clock.at(22, 0), passedOut = false),
                 ),
             ),
             wholesaleStock = Wholesale.openingStock() + (ItemIds.TOMATO to 7L),
@@ -81,7 +82,7 @@ class SaveCodecTest {
     fun theDateIsSavedAsItsDayNumber() {
         val text = SaveCodec.encode(GameState.new(seed = 1).copy(date = GameDate(31)))
         assertTrue("\"date\":31" in text, text)
-        assertTrue("\"version\":1" in text, text)
+        assertTrue("\"version\":${SaveCodec.CURRENT_VERSION}" in text, text)
     }
 
     // Version 0 is made up for this test: cash sat on the state, before players existed.
@@ -115,8 +116,10 @@ class SaveCodecTest {
 
     @Test
     fun aSaveFromANewerGameIsATypedError() {
-        val newer = SaveCodec.encode(GameState.new(seed = 1)).replace("\"version\":1", "\"version\":2")
-        assertEquals(DecodeResult.NewerVersion(version = 2, supported = 1), SaveCodec.decode(newer))
+        val current = SaveCodec.CURRENT_VERSION
+        val newer = SaveCodec.encode(GameState.new(seed = 1))
+            .replace("\"version\":$current", "\"version\":${current + 1}")
+        assertEquals(DecodeResult.NewerVersion(version = current + 1, supported = current), SaveCodec.decode(newer))
     }
 
     @Test
