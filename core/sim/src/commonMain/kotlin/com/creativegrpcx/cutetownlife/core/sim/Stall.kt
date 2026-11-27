@@ -74,13 +74,15 @@ object StallSales {
      */
     fun resolve(state: GameState): StallDay = resolve(state, Balance.NPC_VENDOR_SHARE_PERCENT)
 
+    /**
+     * What each listing in [state] has sold by [at] today, on the same split as [resolve]. Read-only: a player (or
+     * a bot) can check mid-day whether a stall sold out; the real sales still resolve at night.
+     */
+    fun soldBy(state: GameState, at: Clock): List<StallSale> =
+        sell(state, Balance.NPC_VENDOR_SHARE_PERCENT, until = at).map { it.second }
+
     internal fun resolve(state: GameState, npcSharePercent: Int): StallDay {
-        val listings = state.players.flatMap { player ->
-            player.stall?.listings.orEmpty().map { player to it }
-        }
-        val results = listings.groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
-            sellItem(itemId, ofItem, npcStock(itemId, npcSharePercent))
-        }
+        val results = sell(state, npcSharePercent, until = Clock.DAY_END)
         val players = state.players.map { player ->
             if (player.stall == null) return@map player
             val own = results.filter { (_, sale) -> sale.playerId == player.id }
@@ -97,10 +99,20 @@ object StallSales {
         return StallDay(state.copy(players = players), results.map { it.second })
     }
 
+    private fun sell(state: GameState, npcSharePercent: Int, until: Clock): List<Pair<StallListing, StallSale>> {
+        val listings = state.players.flatMap { player ->
+            player.stall?.listings.orEmpty().map { player to it }
+        }
+        return listings.groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
+            sellItem(itemId, ofItem, npcStock(itemId, npcSharePercent), until)
+        }
+    }
+
     private fun sellItem(
         itemId: String,
         listings: List<Pair<Player, StallListing>>,
         npcStock: Long,
+        until: Clock,
     ): List<Pair<StallListing, StallSale>> {
         val demand = demandOf(itemId)
         val sellers = listings.map { (player, listing) ->
@@ -110,7 +122,7 @@ object StallSales {
         }
         val npc = Seller(npcStock.toDouble(), weightFactor(Tier.FAIR.priceFactor, regulars = 0), Clock.DAY_START)
         val everyone = sellers + npc
-        Balance.BUYER_WAVES.forEach { wave -> sellWave(wave, demand, everyone) }
+        Balance.BUYER_WAVES.forEach { wave -> sellWave(wave, demand, everyone, until) }
 
         val price = referencePrice(itemId, listings.sumOf { it.second.quantity }, npcStock)
         return listings.zip(sellers) { (player, listing), seller ->
@@ -121,12 +133,17 @@ object StallSales {
         }
     }
 
-    /** Splits one wave's buyers, time segment by time segment, between the sellers on display in each. */
-    private fun sellWave(wave: BuyerWave, demand: Double, sellers: List<Seller>) {
+    /**
+     * Splits one wave's buyers, time segment by time segment, between the sellers on display in each.
+     * Segments after [until] don't shop.
+     */
+    private fun sellWave(wave: BuyerWave, demand: Double, sellers: List<Seller>, until: Clock) {
         val length = (wave.end.minutes - wave.start.minutes).toDouble()
-        val cuts = (listOf(wave.start, wave.end) + sellers.map { it.from }.filter { it > wave.start && it < wave.end })
+        val inner = sellers.map { it.from } + until
+        val cuts = (listOf(wave.start, wave.end) + inner.filter { it > wave.start && it < wave.end })
             .distinct()
             .sorted()
+            .filter { it <= until }
         cuts.zipWithNext { from, to ->
             val buyers = demand * wave.sharePercent / 100.0 * (to.minutes - from.minutes) / length
             fill(buyers, sellers.filter { it.from <= from })

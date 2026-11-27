@@ -169,4 +169,16 @@ class StallTest {
         val stocked = seller(120).act(Action.StockStall(TOMATO, 120, Tier.FAIR))
         assertEquals(StallSales.resolve(stocked), StallSales.resolve(stocked))
     }
+
+    @Test
+    fun soldByReadsTheSameSplitUpToATime() {
+        val stocked = seller(70).act(Action.StockStall(TOMATO, 70, Tier.FAIR))
+        val morning = StallSales.soldBy(stocked, Clock.at(10, 0)).single().sold
+        val byThree = StallSales.soldBy(stocked, Clock.at(15, 0)).single().sold
+        val wholeDay = StallSales.soldBy(stocked, Clock.DAY_END).single().sold
+        assertEquals(25, morning) // half of the morning wave (50% of D)
+        assertEquals(35, byThree) // plus half of midday (20%)
+        assertEquals(StallSales.resolve(stocked).sales.single().sold, wholeDay)
+        assertEquals(0, StallSales.soldBy(stocked, Clock.at(6, 0)).single().sold)
+    }
 }
