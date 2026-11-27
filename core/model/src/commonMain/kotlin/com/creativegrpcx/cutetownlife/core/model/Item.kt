@@ -37,7 +37,8 @@ data class Item(
 
 /**
  * How a crop grows on one plot: the seed pack's price, the days it needs in its [bestSeason], the kg one plot
- * yields, and how many extra harvests it gives after the first ([regrows]).
+ * yields, how many extra harvests it gives after the first ([regrows]), and the Farming level whose seeds it needs
+ * ([farmingLevel], 1 = from day 1).
  */
 data class CropInfo(
     val seedPrice: Int,
@@ -45,4 +46,5 @@ data class CropInfo(
     val bestSeason: Season,
     val yieldKgPerPlot: Int,
     val regrows: Int = 0,
+    val farmingLevel: Int = 1,
 )

@@ -94,11 +94,13 @@ object StallSales {
             val inventory = own.fold(player.inventory) { inventory, (listing, sale) ->
                 inventory.addAll(listing.itemId, splitOldest(listing.batches, sale.sold).first)
             }
+            val premiumSales = own.count { (_, sale) -> sale.tier == Tier.PREMIUM && sale.sold > 0 }
             player.copy(
                 inventory = inventory,
                 stall = Stall(),
                 regulars = nextRegulars(player.regulars, own.map { it.second }),
             ).earn(own.sumOf { (_, sale) -> sale.income - sale.tax })
+                .gainBonusXp(Skill.BUSINESS, Balance.PREMIUM_SALE_XP * premiumSales)
         }
         return StallDay(state.copy(players = players), results.map { it.second })
     }
@@ -244,5 +246,6 @@ internal fun GameState.stockStall(actor: String, itemId: String, quantity: Long,
         val (left, taken) = after.inventory.take(itemId, quantity)
         val listing = StallListing(itemId, taken, tier, stockedAt = after.clock)
         after.copy(inventory = left, stall = stall.copy(listings = stall.listings + listing))
+            .gainXp(XpAction.STOCK_STALL)
     }
 }

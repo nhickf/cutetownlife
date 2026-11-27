@@ -5,18 +5,12 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CHICKEN_MEAT
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGG
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.PORK
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AnimalsTest {
-    @AfterTest
-    fun resetLivestockLevel() {
-        Balance.livestockLevelUntilSkills = 1
-    }
-
     private val GameState.player: Player get() = players.single()
 
     private fun GameState.withPlayer(change: (Player) -> Player) = copy(players = listOf(change(player)))
@@ -71,10 +65,12 @@ class AnimalsTest {
         assertEquals(listOf(GameDate(9)), eggsLaidOn(play(start, days = 9, skip = setOf(3))))
     }
 
+    /** The butcher at Livestock 2 (100 XP), which piglets need. */
+    private val livestockTwo = butcher.withPlayer { it.copy(skillMilliXp = mapOf(Skill.LIVESTOCK to 100_000L)) }
+
     @Test
     fun aPigFedFor21DaysButchersInto32KgOfPork() {
-        Balance.livestockLevelUntilSkills = 2
-        val start = butcher.withPlayer { it.copy(feedGrams = 0) }
+        val start = livestockTwo.withPlayer { it.copy(feedGrams = 0) }
             .act(Action.BuyAnimal(AnimalKind.PIG))
             .act(Action.BuyFeed(42)) // 21 days x 2 kg
         var state = play(start, days = 20)
@@ -122,12 +118,12 @@ class AnimalsTest {
 
     @Test
     fun aPigletNeedsLivestockLevelTwo() {
+        val almost = butcher.withPlayer { it.copy(skillMilliXp = mapOf(Skill.LIVESTOCK to 99_999L)) }
         assertEquals(
-            Outcome(butcher, Rejection.SkillTooLow("Livestock", needed = 2)),
-            reduce(butcher, Action.BuyAnimal(AnimalKind.PIG)),
+            Outcome(almost, Rejection.SkillTooLow(Skill.LIVESTOCK, needed = 2)),
+            reduce(almost, Action.BuyAnimal(AnimalKind.PIG)),
         )
-        Balance.livestockLevelUntilSkills = 2
-        assertEquals(1, butcher.act(Action.BuyAnimal(AnimalKind.PIG)).player.animals.size)
+        assertEquals(1, livestockTwo.act(Action.BuyAnimal(AnimalKind.PIG)).player.animals.size)
     }
 
     @Test

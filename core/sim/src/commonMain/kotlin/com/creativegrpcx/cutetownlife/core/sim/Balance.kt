@@ -150,12 +150,6 @@ object Balance {
     /** The Livestock level a player needs to buy a piglet. */
     const val PIGLET_LIVESTOCK_LEVEL = 2
 
-    /**
-     * Test-only stand-in for the Livestock skill until CTL-205 brings skills: every player counts as this level.
-     * Removed in CTL-205.
-     */
-    internal var livestockLevelUntilSkills: Int = 1
-
     /** Animal feed at the cooperative, per kg. */
     const val FEED_PRICE_PER_KG = 25
 
@@ -220,6 +214,47 @@ object Balance {
         Job.DELIVERY to (10..16).map { Clock.at(it, 0) },
         Job.CORNER_STORE to listOf(Clock.at(8, 0), Clock.at(14, 0)),
     )
+
+    /** Total XP needed for each level: index 0 is level 1 (0 XP), up to level 10 at 40,000. XP above it is kept. */
+    val XP_FOR_LEVEL: List<Long> = listOf(0, 100, 350, 1_000, 3_500, 7_500, 13_000, 20_000, 29_000, 40_000)
+
+    /** XP each activity gives, in its skill (the doc's 1–5 range; a shift gives 30 Labor). */
+    val XP_PER_ACTION: Map<XpAction, Long> = mapOf(
+        XpAction.PLANT to 1,
+        XpAction.WATER to 1,
+        XpAction.FEED to 1,
+        XpAction.HARVEST to 2,
+        XpAction.BUTCHER to 2,
+        XpAction.STOCK_STALL to 2,
+        XpAction.WHOLESALE_TRADE to 1,
+        XpAction.SHIFT to 30,
+    )
+
+    /** The same activity gives full XP this many times a day; after that, [REPEAT_XP_PERCENT] for the rest of the day. */
+    const val FULL_XP_REPEATS_A_DAY = 30
+
+    /** XP for an activity repeated more than [FULL_XP_REPEATS_A_DAY] times in a day, in percent. */
+    const val REPEAT_XP_PERCENT = 50
+
+    /** A role's core skill earns this many percent more XP (XP rounds down only when shown or compared). */
+    const val CORE_SKILL_XP_BONUS_PERCENT = 25
+
+    /** Each role's core skill. */
+    val CORE_SKILL: Map<Role, Skill> = mapOf(
+        Role.FARMER to Skill.FARMING,
+        Role.VENDOR to Skill.BUSINESS,
+        Role.BUTCHER to Skill.LIVESTOCK,
+        Role.WORKER to Skill.LABOR,
+    )
+
+    /** A good result: a stall listing that sold at the Premium tier gives this much Business XP that night. */
+    const val PREMIUM_SALE_XP = 5L
+
+    /** From this Business level the wholesale market sells to the player for [HAGGLE_DISCOUNT_PERCENT] less. */
+    const val HAGGLE_BUSINESS_LEVEL = 2
+
+    /** Haggling: how much less a wholesale buy costs, in percent. */
+    const val HAGGLE_DISCOUNT_PERCENT = 5
 
     // Activity costs, per plot or per trade (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30).
     val PLANT = Cost(minutes = 5, stamina = 2)

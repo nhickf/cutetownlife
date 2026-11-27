@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemUnit.PIECE
 import com.creativegrpcx.cutetownlife.core.model.Season.COOL
 import com.creativegrpcx.cutetownlife.core.model.Season.DRY
 import com.creativegrpcx.cutetownlife.core.model.Season.RAINY
+import com.creativegrpcx.cutetownlife.core.model.Season.TYPHOON
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -22,6 +23,9 @@ class CatalogTest {
         Item("eggplant", CROP, KG, 90, 1.0, 4, CropInfo(35, 5, RAINY, 16, regrows = 1)),
         Item("cabbage", CROP, KG, 60, 1.0, 3, CropInfo(25, 3, COOL, 14)),
         Item("corn", CROP, KG, 55, 1.0, 5, CropInfo(30, 5, DRY, 20)),
+        // Sprint 2 (CTL-205): Farming 2 seeds. Placeholder numbers until the PO sets them.
+        Item("carrot", CROP, KG, 70, 1.0, 7, CropInfo(30, 4, COOL, 16, farmingLevel = 2)),
+        Item("pumpkin", CROP, KG, 60, 1.0, 30, CropInfo(45, 8, TYPHOON, 30, farmingLevel = 2)),
         Item("egg", ANIMAL_PRODUCT, PIECE, 8, 0.06, 14),
         Item("chicken_meat", ANIMAL_PRODUCT, KG, 200, 1.0, 2),
         Item("pork", ANIMAL_PRODUCT, KG, 340, 1.0, 2),
@@ -47,7 +51,10 @@ class CatalogTest {
 
     @Test
     fun cropsAreTheItemsWithSeedData() {
-        assertEquals(listOf("rice", "tomato", "eggplant", "cabbage", "corn"), Catalog.crops.map { it.id })
+        assertEquals(
+            listOf("rice", "tomato", "eggplant", "cabbage", "corn", "carrot", "pumpkin"),
+            Catalog.crops.map { it.id },
+        )
     }
 
     @Test

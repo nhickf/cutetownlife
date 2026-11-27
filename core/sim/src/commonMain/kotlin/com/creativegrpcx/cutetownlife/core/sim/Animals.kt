@@ -58,8 +58,8 @@ internal fun GameState.buyPermit(actor: String): Outcome {
 internal fun GameState.buyAnimal(actor: String, kind: AnimalKind): Outcome {
     val player = player(actor)
     if (!player.livestockPermit) return reject(Rejection.NoLivestockPermit)
-    if (kind == AnimalKind.PIG && Balance.livestockLevelUntilSkills < Balance.PIGLET_LIVESTOCK_LEVEL) {
-        return reject(Rejection.SkillTooLow(skill = "Livestock", needed = Balance.PIGLET_LIVESTOCK_LEVEL))
+    if (kind == AnimalKind.PIG && player.level(Skill.LIVESTOCK) < Balance.PIGLET_LIVESTOCK_LEVEL) {
+        return reject(Rejection.SkillTooLow(Skill.LIVESTOCK, needed = Balance.PIGLET_LIVESTOCK_LEVEL))
     }
     val room = when (kind) {
         AnimalKind.CHICKEN -> player.coopCapacity
@@ -97,6 +97,7 @@ internal fun GameState.feedAnimals(actor: String): Outcome {
     }
     return spend(Balance.FEED_ANIMALS, actor) {
         it.copy(feedGrams = it.feedGrams - needed, animals = it.animals.map { animal -> animal.copy(fedToday = true) })
+            .gainXp(XpAction.FEED)
     }
 }
 
@@ -111,6 +112,7 @@ internal fun GameState.butcher(actor: String, animalId: Int): Outcome {
     }
     return spend(Balance.BUTCHER, actor) {
         it.copy(animals = it.animals - animal, inventory = it.inventory.add(meat, units, on = date))
+            .gainXp(XpAction.BUTCHER)
     }
 }
 

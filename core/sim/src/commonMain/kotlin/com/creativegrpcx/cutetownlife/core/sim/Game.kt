@@ -94,7 +94,8 @@ data class GameState(
  * suspended until the debt is paid. Cash never goes negative. [bedtime] is set once the player is asleep for the
  * night; the night resolves when every player has one. Livestock: [animals] live in a leased coop and pen
  * ([coopCapacity] chickens, [penCapacity] pigs, 0 without a lease), buying them needs the [livestockPermit], and
- * [feedGrams] is the feed in stock.
+ * [feedGrams] is the feed in stock. [skillMilliXp] is XP per skill in thousandths (see [xp] and [level]), and
+ * [actionsToday] counts today's repeats of each XP activity (cleared at night).
  */
 @Serializable
 data class Player(
@@ -118,6 +119,8 @@ data class Player(
     val penCapacity: Int = 0,
     val animals: List<Animal> = emptyList(),
     val feedGrams: Long = 0,
+    val skillMilliXp: Map<Skill, Long> = emptyMap(),
+    val actionsToday: Map<XpAction, Int> = emptyMap(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked. */
     val stallSuspended: Boolean get() = debt > 0 && unpaidRentDays >= Balance.SUSPEND_AFTER_UNPAID_DAYS
@@ -266,7 +269,7 @@ sealed interface Rejection {
     data object NoLivestockPermit : Rejection
 
     /** The action needs level [needed] in [skill]. */
-    data class SkillTooLow(val skill: String, val needed: Int) : Rejection
+    data class SkillTooLow(val skill: Skill, val needed: Int) : Rejection
 
     /** The coop or pen holds only [capacity] of this kind (0 without a lease). */
     data class NoRoom(val kind: AnimalKind, val capacity: Int) : Rejection

@@ -84,6 +84,8 @@ class FarmTest {
             ItemIds.EGGPLANT to listOf(5, 8, 7, 16, 11),
             ItemIds.CABBAGE to listOf(3, 5, 4, 14, 10),
             ItemIds.CORN to listOf(5, 8, 7, 20, 14),
+            ItemIds.CARROT to listOf(4, 6, 5, 16, 11),
+            ItemIds.PUMPKIN to listOf(8, 12, 10, 30, 21),
         )
         Catalog.crops.forEach { crop ->
             val best = crop.crop!!.bestSeason

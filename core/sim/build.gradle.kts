@@ -34,7 +34,7 @@ val generateCatalog = tasks.register("generateCatalog") {
                 // A missing field here would fail the build; a crop row without seed data is caught by CatalogTest.
                 "CropInfo(seedPrice = ${row["seedPrice"] ?: 0}, growDays = ${row["growDays"] ?: 0}, " +
                     "bestSeason = Season.${row.req("bestSeason")}, yieldKgPerPlot = ${row["yieldKgPerPlot"] ?: 0}, " +
-                    "regrows = ${row["regrows"] ?: 0})"
+                    "regrows = ${row["regrows"] ?: 0}, farmingLevel = ${row["farmingLevel"] ?: 1})"
             }
             """
             |    Item(

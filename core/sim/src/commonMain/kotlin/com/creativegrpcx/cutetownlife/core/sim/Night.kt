@@ -102,7 +102,8 @@ internal fun GameState.endDay(): GameState {
         lastNight = summary,
         players = state.players.map { player ->
             val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
-            player.copy(clock = Clock.DAY_START, plots = plots, bedtime = null).wokenUp(player.bedtime)
+            player.copy(clock = Clock.DAY_START, plots = plots, bedtime = null, actionsToday = emptyMap())
+                .wokenUp(player.bedtime)
         },
     )
 }
