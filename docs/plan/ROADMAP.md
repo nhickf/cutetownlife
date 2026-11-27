@@ -18,7 +18,10 @@ single CLI session.
 sprints 1–2 build the engine. M2 tickets link to the approved frames. **D1 done.**
 
 [design-02.md](design-02.md): D2, the rest of the M2 screens (title and saves, the in-game phone, animals, jobs and
-skills, bank and cooperative, storms and pass-out, settings). **Now.**
+skills, bank and cooperative, storms and pass-out, settings). **D2 done.**
+
+[design-03.md](design-03.md): D3, the rest of the phone (calendar, market board, messages), the first village map
+in Tiled, and weather leftovers, ready before sprint 4 starts M2. **Now.**
 
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
@@ -52,6 +55,7 @@ Planned as epics, broken into tickets one sprint ahead:
 
 ## Open questions for Nhick
 
-1. **Sprite atlas in the repo.** The game build needs the sprites. Can a processed atlas (PNG + JSON, generated from
-   the packs) live in this private repo, or should the build pull it from your Drive? Needed before sprint 4.
+1. ~~Sprite atlas in the repo~~ **Decided:** the atlas lives on Drive (`Assets/Atlas/vN/`, generated and versioned),
+   not in the repo; the build downloads the pinned version. The atlas script and download task are a sprint 4
+   ticket (world renderer epic). See design-03.md.
 2. **Sprint rhythm.** Planned as one week per sprint. Change it if your evenings say otherwise.
