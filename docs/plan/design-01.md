@@ -24,7 +24,9 @@ builds from the approved frames with the Figma MCP (design-to-code) in M2. Nothi
 | D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button. Portrait, landscape, tablet and desktop (mouse + keyboard: no joystick, key hints on the context button). Side-panel version of the bottom sheet for landscape and desktop | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "HUD (D-103)") |
 | D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Farm + Market (D-104)") |
 | D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Stall + Night (D-105)") |
-| D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Character + Tutorial (D-106)") |
+| D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Character + Tutorial (D-106)") |
+
+**Status: D1 complete (all six tickets approved, 27 Nov 2026).** Open follow-up: hotbar + item wheel for the HUD (D-103).
 
 **Done when:** each frame is in Figma with its states, named components in the library, and Nhick has approved
 it. Approved frames get a link in the matching M2 ticket.
@@ -182,7 +184,7 @@ back to the bag at night.
 **Changes to earlier tickets:** Dusk `status/danger` now uses `peach/400` (berry red was too faint on dark wood).
 **New component:** `Summary line` (Kind = Plain, Income, Cost, Total; `Label`, `Amount`, `Show peso`).
 
-## D-106 result (in review)
+## D-106 result (approved)
 
 Figma page **Character + Tutorial (D-106)**: the four character-creation steps (portrait), the Look step in
 landscape, Grandma Pilar's day-1 tip with a spotlight (portrait and landscape) and the Village Guide on the phone.
