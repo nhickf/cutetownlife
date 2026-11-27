@@ -26,7 +26,7 @@ builds from the approved frames with the Figma MCP (design-to-code) in M2. Nothi
 | D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Stall + Night (D-105)") |
 | D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Character + Tutorial (D-106)") |
 
-**Status: D1 complete (all six tickets approved, 27 Nov 2026).** Open follow-up: hotbar + item wheel for the HUD (D-103).
+**Status: D1 complete (all six tickets approved, 27 Nov 2026).** The HUD follow-up (hotbar + bag) is done too.
 
 **Done when:** each frame is in Figma with its states, named components in the library, and Nhick has approved
 it. Approved frames get a link in the matching M2 ticket.
@@ -219,8 +219,7 @@ own tutorial on a server.
 `Tip panel`, `Character/Player example`, `Character/Pilar`, `Character/Portrait Pilar`, role icons (`Icon/Bag`, `Icon/Hammer`, `Icon/Cow card`,
 `Icon/Rod` from the fishing pack, `Icon/Star`).
 
-**Follow-up for D-103 (HUD):** the doc's controls also have a hotbar of 5 tools and long-press on the context
-button for an item wheel. They are not in the D-103 frames yet.
+**Follow-up for D-103 (HUD):** the hotbar and bag are now in the D-103 frames (see "D-103 addendum"); there is no item wheel.
 
 **Cozy People pack (characters), as used in D-106:** in Drive as split parts (Characters/char1.z01 + char1.zip;
 join with `zip -s 0`). Characters use a **32 x 32 frame** (the world stays on 16 px tiles); every sheet is 256 px
@@ -230,3 +229,22 @@ per colour column with the same frame grid, so layers stack 1:1: body (`characte
 `separate/` (walk, carry, hoe, water, axe, pickaxe, fish, pickup, hurt, die, ...); frame timings are in `info.txt`.
 Festival outfits and accessories (clown, pumpkin, witch, spooky, skull; hats, masks) suit festivals and the cosmetic
 shop. Grandma Pilar = tone 5, brown eyes, grey french curls, red dress, shoes.
+
+## D-103 addendum: hotbar and bag (no item wheel)
+
+Added to page **HUD (D-103)** and the Components page. Decided with Nhick: **no item wheel**, and the original
+D-103 HUD stays (a simpler one-strip HUD was tried and rejected). The design doc's Controls section matches.
+
+- **Hotbar** (`Hotbar`, Platform = Touch, Desktop): 5 tool `Item slot`s, then a 4 px gap and a **Bag** slot
+  (`Icon/Bag`): 154 x 24. Always visible. The held slot is Selected; tap a slot to hold it. Stackables (seeds) show
+  their count. Phones in portrait: centred in a row above the joystick and context button (the bottom row is too
+  narrow); landscape, tablet and desktop: bottom centre between them. Desktop: keycaps 1-5 and B; number keys and
+  the mouse wheel switch the held slot, B opens the bag.
+- **Bag sheet** (frame "Bag open"): tabs All / Tools / Seeds / Goods, a 6-column grid of `Item slot`s (quality
+  stars and counts), the selected item's name and details, **To hotbar** and **Hold**.
+- **Context button:** shows what is in reach first (a ripe plant is Harvest whatever you hold); otherwise the held
+  tool's action (Water with the watering can, Hoe with the hoe). Long-press does nothing special.
+- **Tool icons** (`Tool/Hoe`, `Tool/Watering can`, `Tool/Axe`, `Tool/Pickaxe`): side-view frames of the Cozy People
+  tool sprites, wood tier; the pack also has copper, silver and gold for the three tool tiers. Fishing rod:
+  `Icon/Rod` from the fishing pack.
+- Desktop key help: "WASD move · E act · 1-5 tools · B bag · Tab phone · Esc menu".
