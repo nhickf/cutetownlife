@@ -232,22 +232,19 @@ shop. Grandma Pilar = tone 5, brown eyes, grey french curls, red dress, shoes.
 
 ## D-103 addendum: hotbar and bag (no item wheel)
 
-Added to page **HUD (D-103)** and the Components page. Decided with Nhick: **no item wheel** (the design doc's
-Controls section is updated to match).
+Added to page **HUD (D-103)** and the Components page. Decided with Nhick: **no item wheel**, and the original
+D-103 HUD stays (a simpler one-strip HUD was tried and rejected). The design doc's Controls section matches.
 
-- **Hotbar** (`Hotbar`, Platform = Touch, Desktop): 5 `Item slot`s, 2 px apart (128 x 24). The held slot is
-  Selected; tap a slot to hold it. Stackables (seeds) show their count. Desktop: keycaps 1-5, number keys and the
-  mouse wheel switch the held slot; B opens the bag.
-- **Held-tool slot + Bag:** in the simpler HUD the hotbar is hidden at rest. One `Item slot` next to the context
-  button shows the held tool; tapping it pops up the 5 hotbar slots plus a **Bag** slot (`Icon/Bag`), and they close
-  after a pick. Frames: "Simple · portrait · hotbar open".
-- **Bag sheet** ("Simple · bag open"): tabs All / Tools / Seeds / Goods, a 6-column grid of `Item slot`s (quality
+- **Hotbar** (`Hotbar`, Platform = Touch, Desktop): 5 tool `Item slot`s, then a 4 px gap and a **Bag** slot
+  (`Icon/Bag`): 154 x 24. Always visible. The held slot is Selected; tap a slot to hold it. Stackables (seeds) show
+  their count. Phones in portrait: centred in a row above the joystick and context button (the bottom row is too
+  narrow); landscape, tablet and desktop: bottom centre between them. Desktop: keycaps 1-5 and B; number keys and
+  the mouse wheel switch the held slot, B opens the bag.
+- **Bag sheet** (frame "Bag open"): tabs All / Tools / Seeds / Goods, a 6-column grid of `Item slot`s (quality
   stars and counts), the selected item's name and details, **To hotbar** and **Hold**.
 - **Context button:** shows what is in reach first (a ripe plant is Harvest whatever you hold); otherwise the held
   tool's action (Water with the watering can, Hoe with the hoe). Long-press does nothing special.
 - **Tool icons** (`Tool/Hoe`, `Tool/Watering can`, `Tool/Axe`, `Tool/Pickaxe`): side-view frames of the Cozy People
   tool sprites, wood tier; the pack also has copper, silver and gold for the three tool tiers. Fishing rod:
   `Icon/Rod` from the fishing pack.
-- **Simpler HUD (proposal, under review):** frames "Simple · ..." replace the clock card, status panel and phone
-  button with one 24 px `HUD/Strip` (weather, time, date, wallet, stamina, phone) and hide the joystick until a
-  thumb lands. Not decided yet; the original D-103 frames stay until it is.
+- Desktop key help: "WASD move · E act · 1-5 tools · B bag · Tab phone · Esc menu".
