@@ -95,9 +95,22 @@ major × 10000 + minor × 100 + patch). Android signing from `CTL_KEYSTORE_FILE`
 `CTL_KEY_ALIAS`, `CTL_KEY_PASSWORD`; keys live in `~/.secrets/cutetownlife/` and CI secrets only.
 Claude asks before any fastlane, `gh release` or `gh workflow run` command and never runs store uploads on its own.
 
+## Branches
+
+- `develop` is the daily branch. Work on `develop` (or a short branch merged into it); never commit to `main`
+  directly.
+- `main` is for builds and version bumps. It is only updated from `develop` through a PR `develop -> main`, and
+  only when a build is wanted. To release, bump `app-version` (and run `./gradlew :composeApp:syncIosVersion`) as
+  the last commit on `develop`, then open the PR. Release workflows build from `main`.
+
 ## CI
 
-- `CI` workflow: one Linux job (Spotless, Android APK, desktop jar, unit tests, sim-bots) on every PR and push to
-  `main`. The iOS job is manual (Run workflow, or the `ios` label on a PR).
+- `CI` workflow, per branch:
+  - `develop` (push or PR): quick checks only, Spotless + JVM unit tests (`desktopTest`, `:tools:sim-bots:test`).
+    No APK, no jar.
+  - PR `develop -> main`: the checks, then the full build: Android debug APK, desktop jar, Android unit tests
+    and the sim-bots run. A PR into `main` fails unless it comes from `develop`. The merge doesn't build again.
+  - Changes to only Markdown, `docs/` or `.claude/` don't run CI.
+  - The iOS job is manual (Run workflow, or the `ios` label on a PR).
 - Cloud sessions may not reach Maven Central / Google Maven / the Gradle plugin portal. When Gradle can't resolve
   dependencies locally, push a branch and use CI as the build of record.
