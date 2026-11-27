@@ -12,6 +12,11 @@ single CLI session.
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | later | later |
 | M5 Growth and release | Transport, mining cave, Town level, shop, ads, store release | later | later |
 
+## Design track (parallel)
+
+[design-01.md](design-01.md): the PO designs the pixel-UI design system and the first screens in Figma while
+sprints 1–2 build the engine. M2 tickets link to the approved frames.
+
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
 The engine plays a full day: action clock and stamina, a farm, the wholesale market, a stall, and the night
