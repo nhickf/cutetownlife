@@ -22,8 +22,8 @@ builds from the approved frames with the Figma MCP (design-to-code) in M2. Nothi
 | D-101 | Foundations: palette (light and dusk), pixel font + type scale, spacing, icon grid | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Foundations) |
 | D-102 | Components: 9-slice panel, buttons, bottom sheet, toast, tabs, item slot, quantity stepper, price-tier chips, progress bars | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Components, frame "D-102 Review") |
 | D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button. Portrait, landscape, tablet and desktop (mouse + keyboard: no joystick, key hints on the context button). Side-panel version of the bottom sheet for landscape and desktop | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "HUD (D-103)") |
-| D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Farm + Market (D-104)") |
-| D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | todo |
+| D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Farm + Market (D-104)") |
+| D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Stall + Night (D-105)") |
 | D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | todo |
 
 **Done when:** each frame is in Figma with its states, named components in the library, and Nhick has approved
@@ -112,7 +112,7 @@ corner, so wider screens only add map in the middle.
 **Desktop keys (proposal):** WASD or arrows move, E act, Tab phone, Esc menu / close panel, 1-9 tools.
 **New art (palette only, not from the packs):** weather icons and the phone icon. Heart and tomato are pack sprites.
 
-## D-104 result (in review)
+## D-104 result (approved)
 
 Figma page **Farm + Market (D-104)**: 7 portrait frames and 2 landscape side-panel frames. The example is a farmer
 on Dry 14 with ₱2,500 (the starting cash in `Balance`), prices from `Pricing` at normal stock.
@@ -148,3 +148,36 @@ on Dry 14 with ₱2,500 (the starting cash in `Balance`), prices from `Pricing` 
 **New components:** `Seed row` and `Market row` (Default, Hover, Selected, Disabled), `Trend` (Up, Down, Flat),
 crop icons (`Icon/Corn`, `Icon/Cabbage`, `Icon/Eggplant`, `Icon/Rice`) and seed packets (`Seed/*`) from the pack.
 The pack has no rice or cabbage: rice uses its wheat sprite and cabbage its lettuce sprite.
+
+## D-105 result (in review)
+
+Figma page **Stall + Night (D-105)**: stall stocking and stall-open (portrait), the night summary (portrait and
+landscape, Dusk) and the landscape stocking editor. The example is a player who bought 30 kg tomato (₱42) and
+20 kg cabbage (₱32) at 06:30 and opened the stall at 07:00.
+
+**Stall stocking** (context button at your stall; sheet "Your stall"):
+- Top line from `StallSales.reachableShare`: "Morning rush until 10:00. Open now and you meet 88% of today's buyers."
+- "Your goods": one `Market row` per good in the bag (trend hidden): "Have 30 kg · keeps 3 days" (spoiling today in
+  `status/warning`), the price at the chosen tier, and "List N".
+- Editor for the selected good: three `Price chip`s, a line explaining the tier (Cheap = 88% of today's price, more
+  buyers, regulars grow; Fair = today's price, regulars stay; Premium = 115%, fewer buyers, regulars drift away),
+  the Quantity stepper (bounded by what you hold), "If all sell ₱N", then "15 min · 3 stamina · rent 100 tonight"
+  and **Open stall**. Example: tomato Fair ₱85, cabbage Cheap ₱55 (reference price with NPC vendors at 70%).
+- Landscape: the list (same layout as the seed picker) drills into a one-good editor ("< Tomato"), so it fits 180 px.
+
+**Stall open** (same entry, later in the day): per listing a Progress bar of sold / listed from
+`StallSales.soldBy`, with a note ("Sold out by 09:20. Try Premium or stock more." when `soldOutInMorning`; otherwise
+when the next buyer wave comes). **Restock** returns to stocking. There is no close-stall action: unsold goods go
+back to the bag at night.
+
+**Night summary** (after going to bed; full panel in Dusk, from `NightSummary` / `PlayerNight`):
+- Stall: one `Summary line` per sale ("Tomato · Fair · 30 of 30 +2,550"), sales tax 2%, stall rent.
+- Today: what was bought at the market and the day's profit.
+- Goods: what went back to the bag and what spoiled (`status/danger`).
+- Regulars: old → new, with the reason.
+- "Cash now" (Total line), tomorrow's date and weather icon, "Wake at 05:00 with full stamina" (or the late-sleep /
+  pass-out wake value) and **Sleep**. Unpaid rent shows as a Cost line "Owed to the Village Fund".
+- Landscape: two columns (stall and goods left; today, cash, tomorrow and Sleep right).
+
+**Changes to earlier tickets:** Dusk `status/danger` now uses `peach/400` (berry red was too faint on dark wood).
+**New component:** `Summary line` (Kind = Plain, Income, Cost, Total; `Label`, `Amount`, `Show peso`).
