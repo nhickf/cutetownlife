@@ -24,6 +24,21 @@ data class GameState(
             rngState = seed,
         )
 
+        /** A new game whose player is a vendor, with the vendor's cash, a stall lease and starting regulars. */
+        fun newVendor(seed: Int): GameState = GameState(
+            players = listOf(
+                Player(
+                    id = "p1",
+                    name = "Player",
+                    cash = Balance.VENDOR_STARTING_CASH,
+                    role = Role.VENDOR,
+                    stall = Stall(),
+                    regulars = Balance.VENDOR_STARTING_REGULARS,
+                ),
+            ),
+            rngState = seed,
+        )
+
         /** A new game whose player is a farmer, with the farmer's cash and leased plots. */
         fun newFarmer(seed: Int): GameState = GameState(
             players = listOf(
@@ -45,6 +60,7 @@ data class GameState(
  * (kg for KG items, pieces for PIECE items); there are no fractional kg in the state.
  * [clock] is the player's time today. [mustChooseWake] is set the morning after passing out, until
  * [Action.ChooseWake] is played; every other activity is refused until then. [plots] are addressed by index.
+ * [stall] is null without a stall lease; [regulars] are buyers who favour this player's stall.
  */
 @Serializable
 data class Player(
@@ -57,6 +73,8 @@ data class Player(
     val mustChooseWake: Boolean = false,
     val role: Role? = null,
     val plots: List<Plot> = emptyList(),
+    val stall: Stall? = null,
+    val regulars: Int = 0,
 )
 
 /** How a player who passed out recovers the next morning. */
@@ -90,6 +108,9 @@ sealed interface Action {
 
     /** Sell [quantity] units of [itemId] from the inventory to the wholesale market, at the current quote. */
     data class SellWholesale(val itemId: String, val quantity: Long) : Action
+
+    /** Move [quantity] units of [itemId] from the inventory onto the stall at [tier]; they sell at night. */
+    data class StockStall(val itemId: String, val quantity: Long, val tier: Tier) : Action
 
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
@@ -150,6 +171,9 @@ sealed interface Rejection {
 
     /** The player holds only [available] units of [itemId]. */
     data class NotEnoughGoods(val itemId: String, val available: Long) : Rejection
+
+    /** The player has no stall lease. */
+    data object NoStall : Rejection
 }
 
 /** What [reduce] returns: the next state, or the same state and the [rejection] that refused the action. */
@@ -182,6 +206,8 @@ fun reduce(state: GameState, action: Action): Outcome {
         is Action.BuyWholesale -> state.buyWholesale(action.itemId, action.quantity)
 
         is Action.SellWholesale -> state.sellWholesale(action.itemId, action.quantity)
+
+        is Action.StockStall -> state.stockStall(action.itemId, action.quantity, action.tier)
 
         is Action.ChooseWake -> state.chooseWake(action.choice)
 

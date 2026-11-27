@@ -45,8 +45,11 @@ class SaveCodecTest {
                         Plot.Growing(ItemIds.RICE, daysGrown = 3, wateredToday = true, daysNeeded = 8, 28, 0),
                         Plot.Ready(ItemIds.EGGPLANT, daysNeeded = 5, yieldUnits = 16, regrowsLeft = 1),
                     ),
+                    stall = Stall(listOf(StallListing(ItemIds.CORN, 30, Tier.PREMIUM, Clock.at(6, 15)))),
+                    regulars = 12,
                 ),
             ),
+            wholesaleStock = Wholesale.openingStock() + (ItemIds.TOMATO to 7L),
         )
         assertEquals(state, roundTrip(state))
     }

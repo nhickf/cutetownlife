@@ -6,6 +6,9 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 /** What one activity takes from the acting player: game [minutes] on the action clock and [stamina]. */
 data class Cost(val minutes: Int, val stamina: Int)
 
+/** One wave of stall buyers: [sharePercent] of a day's village demand shops between [start] and [end]. */
+data class BuyerWave(val start: Clock, val end: Clock, val sharePercent: Int)
+
 /**
  * Every tunable number of the engine in one place, so balancing changes one file. Values come from the design
  * doc's detailed tables; the bots in tools/sim-bots check them against the Balancing targets.
@@ -64,6 +67,43 @@ object Balance {
 
     /** The late-hours surcharge on wholesale buys, in percent. */
     const val LATE_BUY_SURCHARGE_PERCENT = 10
+
+    /** A new vendor's cash; the vendor also starts with a stall lease. */
+    const val VENDOR_STARTING_CASH = 6_000L
+
+    /** The vendor's core perk: regulars at the start of the game. */
+    const val VENDOR_STARTING_REGULARS = 10
+
+    /** The vendor's core perk: this many percent more buyers, applied to the vendor's weight in every wave. */
+    const val VENDOR_BUYER_BONUS_PERCENT = 5
+
+    /** What NPC vendors bring to market each day (C), in percent of village demand, at the Fair tier. */
+    const val NPC_VENDOR_SHARE_PERCENT = 70
+
+    /** The day's stall buyers, in order. Shares add up to 100% of village demand. */
+    val BUYER_WAVES: List<BuyerWave> = listOf(
+        BuyerWave(Clock.at(6, 0), Clock.at(10, 0), sharePercent = 50),
+        BuyerWave(Clock.at(10, 0), Clock.at(15, 0), sharePercent = 20),
+        BuyerWave(Clock.at(15, 0), Clock.at(19, 0), sharePercent = 30),
+    )
+
+    /** The Cheap tier's price, in percent of the day's retail reference price. */
+    const val CHEAP_PRICE_PERCENT = 88
+
+    /** The Premium tier's price, in percent of the day's retail reference price. */
+    const val PREMIUM_PRICE_PERCENT = 115
+
+    /** A seller's buyer weight falls with price as `priceMultiplier^-PRICE_WEIGHT_EXPONENT` (the prototype's 4). */
+    const val PRICE_WEIGHT_EXPONENT = 4
+
+    /** A seller's buyer weight grows as `1 + regulars / REGULARS_WEIGHT_DIVISOR` (the prototype's 60). */
+    const val REGULARS_WEIGHT_DIVISOR = 60
+
+    /** A player never has more regulars than this. */
+    const val MAX_REGULARS = 60
+
+    /** Sales tax on stall income, in percent (rounded half up). */
+    const val SALES_TAX_PERCENT = 2
 
     // Activity costs, per plot or per trade (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30).
     val PLANT = Cost(minutes = 5, stamina = 2)
