@@ -24,7 +24,7 @@ approved frames with the Figma MCP in M2. Nothing in D2 is code.
 | D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Phone (D-202)") |
 | D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Animals (D-203)") |
 | D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Jobs + Skills (D-204)") |
-| D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Bank (D-205)") |
+| D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Bank (D-205)") |
 | D-206 | Weather and bad nights: storm and typhoon warnings (Village Daily and on the day), the pass-out screen (pay the healer 5% or rest and wake at 70 stamina), the late-sleep notice | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Weather + Nights (D-206)") |
 | D-207 | Settings: UI scale (desktop), text size, left-handed controls, high-contrast HUD, sound and music, language (English only for now), save backup | todo |
 
@@ -132,7 +132,7 @@ Worker at Labor 1, 12:40.
 - **New component:** `Icon/Gem` (Mining, Cozy Farm items). Skill icons reuse pack art: Cabbage, Chick, Coin, Rod,
   Gem, Bag, Hammer, Phone, Star, Heart, Egg.
 
-## D-205 result (in review)
+## D-205 result (done)
 
 Figma page **Bank (D-205)**: the Bank app on the phone, a missed payment morning, and the cooperative counter
 (deposit, loan) in portrait, plus the deposit in landscape. Numbers are CTL-206's; the engine's `Deposit`,
