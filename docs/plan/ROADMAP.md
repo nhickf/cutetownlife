@@ -18,7 +18,7 @@ single CLI session.
 sprints 1–2 build the engine. M2 tickets link to the approved frames. **D1 done.**
 
 [design-02.md](design-02.md): D2, the rest of the M2 screens (title and saves, the in-game phone, animals, jobs and
-skills, bank and cooperative, storms and pass-out, settings). **Now.**
+skills, bank and cooperative, storms and pass-out, settings). D-201 and D-202 done, D-203 in review. **Now.**
 
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
@@ -27,7 +27,7 @@ resolution, with the farmer and vendor bots reporting their income.
 
 ## Sprint 2: more ways to earn, balance gate (M1) → [sprint-02.md](sprint-02.md)
 
-Rule fixes from sprint 1, animals, side jobs, skills and XP, the cooperative, storms, and the Balancing targets as
+Rule fixes from sprint 1, animals (raise, butcher, or sell live at a market-based price: CTL-209), side jobs, skills and XP, the cooperative, storms, and the Balancing targets as
 a failing CI check for the farmer, vendor, butcher and worker.
 
 ## Sprint 3–5: offline vertical slice (M2)
