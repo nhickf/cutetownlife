@@ -43,6 +43,22 @@ data class GameState(
             rngState = seed,
         )
 
+        /** A new game whose player is a butcher: the butcher's cash, a coop and pen lease and a meat stall. */
+        fun newButcher(seed: Int): GameState = GameState(
+            players = listOf(
+                Player(
+                    id = SOLO_PLAYER_ID,
+                    name = "Player",
+                    cash = Balance.BUTCHER_STARTING_CASH,
+                    role = Role.BUTCHER,
+                    stall = Stall(),
+                    coopCapacity = Balance.COOP_CAPACITY,
+                    penCapacity = Balance.PEN_CAPACITY,
+                ),
+            ),
+            rngState = seed,
+        )
+
         /** A new game whose player is a farmer, with the farmer's cash and leased plots. */
         fun newFarmer(seed: Int): GameState = GameState(
             players = listOf(
@@ -68,7 +84,9 @@ data class GameState(
  * [debt] is owed to the Village Fund (rent the player couldn't pay); income pays it first. [unpaidRentDays] counts
  * nights rent went unpaid since the debt was last cleared; at [Balance.SUSPEND_AFTER_UNPAID_DAYS] the stall is
  * suspended until the debt is paid. Cash never goes negative. [bedtime] is set once the player is asleep for the
- * night; the night resolves when every player has one.
+ * night; the night resolves when every player has one. Livestock: [animals] live in a leased coop and pen
+ * ([coopCapacity] chickens, [penCapacity] pigs, 0 without a lease), buying them needs the [livestockPermit], and
+ * [feedGrams] is the feed in stock.
  */
 @Serializable
 data class Player(
@@ -87,6 +105,11 @@ data class Player(
     val debt: Long = 0,
     val unpaidRentDays: Int = 0,
     val bedtime: Bedtime? = null,
+    val livestockPermit: Boolean = false,
+    val coopCapacity: Int = 0,
+    val penCapacity: Int = 0,
+    val animals: List<Animal> = emptyList(),
+    val feedGrams: Long = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked. */
     val stallSuspended: Boolean get() = debt > 0 && unpaidRentDays >= Balance.SUSPEND_AFTER_UNPAID_DAYS
@@ -112,7 +135,7 @@ enum class WakeChoice {
     REST,
 }
 
-/** Everything a player (or a bot) can do. The engine grows one action at a time. Acts on the first player. */
+/** Everything a player (or a bot) can do, as the acting player of a [PlayerAction]. Grows one action at a time. */
 sealed interface Action {
     /**
      * Go to bed. Once every player is asleep the night resolves and everyone wakes at 05:00, with less stamina
@@ -144,7 +167,22 @@ sealed interface Action {
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
 
-    /** Money in (positive) or out (negative) for the first player, already priced by the caller. */
+    /** Buy the livestock permit at the village hall, needed before buying animals. */
+    data object BuyPermit : Action
+
+    /** Buy a chick or a piglet; it needs room in the coop or the pen. */
+    data class BuyAnimal(val kind: AnimalKind) : Action
+
+    /** Buy [kg] of animal feed at the cooperative into the feed stock. */
+    data class BuyFeed(val kg: Long) : Action
+
+    /** Feed every animal not yet fed today, from the feed stock. */
+    data object FeedAnimals : Action
+
+    /** Butcher the grown animal [animalId] into meat. */
+    data class Butcher(val animalId: Int) : Action
+
+    /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
 }
 
@@ -210,6 +248,33 @@ sealed interface Rejection {
     /** The player is asleep until the night resolves (everyone else is still awake). */
     data object Asleep : Rejection
 
+    /** The player already holds a livestock permit. */
+    data object AlreadyHasPermit : Rejection
+
+    /** Buying animals needs a livestock permit. */
+    data object NoLivestockPermit : Rejection
+
+    /** The action needs level [needed] in [skill]. */
+    data class SkillTooLow(val skill: String, val needed: Int) : Rejection
+
+    /** The coop or pen holds only [capacity] of this kind (0 without a lease). */
+    data class NoRoom(val kind: AnimalKind, val capacity: Int) : Rejection
+
+    /** The player keeps no animals. */
+    data object NothingToFeed : Rejection
+
+    /** Every animal was already fed today. */
+    data object AlreadyFed : Rejection
+
+    /** Feeding needs [neededGrams] of feed and the stock has [availableGrams]. */
+    data class NotEnoughFeed(val neededGrams: Long, val availableGrams: Long) : Rejection
+
+    /** The player has no animal with this id. */
+    data class NoSuchAnimal(val animalId: Int) : Rejection
+
+    /** The animal isn't grown yet (an adult chicken, or a pig after 21 fed days). */
+    data class NotGrown(val animalId: Int) : Rejection
+
     /** Unpaid rent has suspended the stall; paying the debt lifts it. */
     data class StallSuspended(val debt: Long) : Rejection
 }
@@ -272,6 +337,16 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
         is Action.StockStall -> state.stockStall(actor, action.itemId, action.quantity, action.tier)
 
         is Action.ChooseWake -> state.chooseWake(actor, action.choice)
+
+        Action.BuyPermit -> state.buyPermit(actor)
+
+        is Action.BuyAnimal -> state.buyAnimal(actor, action.kind)
+
+        is Action.BuyFeed -> state.buyFeed(actor, action.kg)
+
+        Action.FeedAnimals -> state.feedAnimals(actor)
+
+        is Action.Butcher -> state.butcher(actor, action.animalId)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

@@ -29,8 +29,8 @@ Doc fixes found while deciding (the doc is updated):
 | Id | Title | Depends on | Status |
 |---|---|---|---|
 | CTL-201 | Sprint 1 rule fixes (decisions 2, 3, 6, 7, 8, 9) | — | done |
-| CTL-202 | Player actions and one clock per player (decision 5) | 201 | in review |
-| CTL-203 | Animals: chickens and pigs | 202 | todo |
+| CTL-202 | Player actions and one clock per player (decision 5) | 201 | done |
+| CTL-203 | Animals: chickens and pigs | 202 | in review |
 | CTL-204 | Side jobs | 202 | todo |
 | CTL-205 | Skills and XP | 203, 204 | todo |
 | CTL-206 | Cooperative: savings and micro-loans | 202 | todo |
