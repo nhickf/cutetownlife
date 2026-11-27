@@ -18,8 +18,8 @@ Rules for every ticket here:
 |---|---|---|---|
 | CTL-101 | Item catalog as data | — | done |
 | CTL-102 | Serializable game state and save envelope | 101 | done |
-| CTL-103 | Action clock, stamina and sleep | 102 | in review |
-| CTL-104 | Farm plots: plant, water, grow, harvest | 103 | todo |
+| CTL-103 | Action clock, stamina and sleep | 102 | done |
+| CTL-104 | Farm plots: plant, water, grow, harvest | 103 | in review |
 | CTL-105 | Wholesale market | 103 | todo |
 | CTL-106 | Market stall and buyer waves | 105 | todo |
 | CTL-107 | Night resolution and spoilage | 104, 106 | todo |

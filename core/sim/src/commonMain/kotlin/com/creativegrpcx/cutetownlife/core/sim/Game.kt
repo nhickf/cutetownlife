@@ -21,6 +21,20 @@ data class GameState(
             players = listOf(Player(id = "p1", name = "Player", cash = STARTING_CASH)),
             rngState = seed,
         )
+
+        /** A new game whose player is a farmer, with the farmer's cash and leased plots. */
+        fun newFarmer(seed: Int): GameState = GameState(
+            players = listOf(
+                Player(
+                    id = "p1",
+                    name = "Player",
+                    cash = Balance.FARMER_STARTING_CASH,
+                    role = Role.FARMER,
+                    plots = List(Balance.FARMER_STARTING_PLOTS) { Plot.Empty },
+                ),
+            ),
+            rngState = seed,
+        )
     }
 }
 
@@ -28,7 +42,7 @@ data class GameState(
  * One person in the village. [inventory] maps an item id to a whole number of that item's units
  * (kg for KG items, pieces for PIECE items); there are no fractional kg in the state.
  * [clock] is the player's time today. [mustChooseWake] is set the morning after passing out, until
- * [Action.ChooseWake] is played; every other activity is refused until then.
+ * [Action.ChooseWake] is played; every other activity is refused until then. [plots] are addressed by index.
  */
 @Serializable
 data class Player(
@@ -39,6 +53,8 @@ data class Player(
     val inventory: Map<String, Long> = emptyMap(),
     val clock: Clock = Clock.DAY_START,
     val mustChooseWake: Boolean = false,
+    val role: Role? = null,
+    val plots: List<Plot> = emptyList(),
 )
 
 /** How a player who passed out recovers the next morning. */
@@ -57,6 +73,15 @@ sealed interface Action {
 
     /** Spend [minutes] on the clock without stamina, for walking between places (the caller knows the distance). */
     data class Walk(val minutes: Int) : Action
+
+    /** Plant [cropId] on the empty [plot], paying the seed pack. */
+    data class Plant(val plot: Int, val cropId: String) : Action
+
+    /** Water the crop on [plot], so it grows tonight. */
+    data class Water(val plot: Int) : Action
+
+    /** Harvest the ready crop on [plot] into the inventory. */
+    data class Harvest(val plot: Int) : Action
 
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
@@ -81,10 +106,32 @@ sealed interface Rejection {
 
     /** A walk of zero or negative minutes. */
     data object InvalidMinutes : Rejection
+
+    /** The action costs [needed] pesos and the player has [available]. */
+    data class NotEnoughCash(val needed: Long, val available: Long) : Rejection
+
+    /** The player has no plot with this index. */
+    data class NoSuchPlot(val plot: Int) : Rejection
+
+    /** Planting needs an empty plot. */
+    data class PlotNotEmpty(val plot: Int) : Rejection
+
+    /** [itemId] isn't a crop in the catalog. */
+    data class NotACrop(val itemId: String) : Rejection
+
+    /** Only a growing crop can be watered. */
+    data class NothingToWater(val plot: Int) : Rejection
+
+    /** The crop was already watered today. */
+    data class AlreadyWatered(val plot: Int) : Rejection
+
+    /** The plot has nothing ready to harvest. */
+    data class NotReady(val plot: Int) : Rejection
 }
 
 /** What [reduce] returns: the next state, or the same state and the [rejection] that refused the action. */
 data class Outcome(val state: GameState, val rejection: Rejection? = null) {
+    /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
 }
 
@@ -103,6 +150,12 @@ fun reduce(state: GameState, action: Action): Outcome {
         is Action.Walk ->
             if (action.minutes < 1) state.reject(Rejection.InvalidMinutes) else state.spend(Cost(action.minutes, 0))
 
+        is Action.Plant -> state.plant(action.plot, action.cropId)
+
+        is Action.Water -> state.water(action.plot)
+
+        is Action.Harvest -> state.harvest(action.plot)
+
         is Action.ChooseWake -> state.chooseWake(action.choice)
 
         is Action.Pay -> Outcome(state.updateFirstPlayer { it.copy(cash = it.cash + action.amount) })
@@ -110,19 +163,21 @@ fun reduce(state: GameState, action: Action): Outcome {
 }
 
 /**
- * Charges [cost] to the first player. Refused if it would end after 02:00 or needs more stamina than is left.
- * Ending exactly at 02:00 or at 0 stamina is allowed, and the player passes out: the day ends.
+ * Charges [cost] to the first player and applies the activity's [effect]. Refused if it would end after 02:00 or
+ * needs more stamina than is left. Ending exactly at 02:00 or at 0 stamina is allowed: the activity still
+ * happens, then the player passes out and the day ends.
  */
-internal fun GameState.spend(cost: Cost): Outcome {
+internal fun GameState.spend(cost: Cost, effect: (Player) -> Player = { it }): Outcome {
     val player = players.first()
     val endsAt = player.clock.minutes + cost.minutes
     if (endsAt > Clock.DAY_LENGTH) return reject(Rejection.TooLate(endsAt))
     if (cost.stamina > player.stamina) return reject(Rejection.NotEnoughStamina(cost.stamina, player.stamina))
-    val after = player.copy(clock = player.clock + cost.minutes, stamina = player.stamina - cost.stamina)
+    val after = effect(player.copy(clock = player.clock + cost.minutes, stamina = player.stamina - cost.stamina))
+    val state = updateFirstPlayer { after }
     return if (after.clock == Clock.DAY_END || after.stamina == 0) {
-        Outcome(endDay().updateFirstPlayer { it.copy(stamina = 0, mustChooseWake = true) })
+        Outcome(state.endDay().updateFirstPlayer { it.copy(stamina = 0, mustChooseWake = true) })
     } else {
-        Outcome(updateFirstPlayer { after })
+        Outcome(state)
     }
 }
 
@@ -142,11 +197,18 @@ private fun GameState.chooseWake(choice: WakeChoice): Outcome {
     return Outcome(updateFirstPlayer { woken.copy(mustChooseWake = false) })
 }
 
-/** The night: the date moves on and the clock goes back to 05:00. Night resolution (CTL-107) grows here. */
-private fun GameState.endDay(): GameState =
-    copy(date = date.next()).updateFirstPlayer { it.copy(clock = Clock.DAY_START) }
+/**
+ * The night: watered crops grow, the date moves on and the clock goes back to 05:00.
+ * The full night resolution (CTL-107) grows here.
+ */
+private fun GameState.endDay(): GameState = copy(
+    date = date.next(),
+    players = players.map { player ->
+        player.copy(clock = Clock.DAY_START, plots = player.plots.map { it.grownOvernight() })
+    },
+)
 
-private fun GameState.reject(rejection: Rejection): Outcome = Outcome(this, rejection)
+internal fun GameState.reject(rejection: Rejection): Outcome = Outcome(this, rejection)
 
 private fun GameState.updateFirstPlayer(change: (Player) -> Player): GameState =
     copy(players = listOf(change(players.first())) + players.drop(1))

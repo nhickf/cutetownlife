@@ -23,10 +23,12 @@ value class Clock(val minutes: Int) : Comparable<Clock> {
     /** True from midnight until the day ends at 02:00. */
     val isAfterMidnight: Boolean get() = minutes >= MIDNIGHT.minutes
 
+    /** The clock [minutes] later; fails past 02:00, so callers check [DAY_LENGTH] first. */
     operator fun plus(minutes: Int): Clock = Clock(this.minutes + minutes)
 
     override fun compareTo(other: Clock): Int = minutes.compareTo(other.minutes)
 
+    /** Wall time as `HH:MM`. */
     override fun toString(): String = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
 
     companion object {
@@ -35,8 +37,13 @@ value class Clock(val minutes: Int) : Comparable<Clock> {
         /** 05:00 to 02:00 is 21 hours. */
         const val DAY_LENGTH = 21 * 60
 
+        /** 05:00, when everyone wakes. */
         val DAY_START = Clock(0)
+
+        /** 00:00; going to bed from here on wakes with less stamina. */
         val MIDNIGHT = at(0, 0)
+
+        /** 02:00, when the day ends and anyone still up passes out. */
         val DAY_END = Clock(DAY_LENGTH)
 
         /** The clock at [hour]:[minute] wall time; hours 0..2 are after midnight, 03:00–04:59 is not on the clock. */
