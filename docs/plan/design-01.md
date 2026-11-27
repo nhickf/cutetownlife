@@ -10,15 +10,18 @@ builds from the approved frames with the Figma MCP (design-to-code) in M2. Nothi
   never smooths). Spacing in multiples of 4 px at 1×.
 - Reuse the purchased packs' UI sprites and item icons (shubibubi Cozy packs). The Figma file stays private; the
   packs are licensed for in-game use only.
-- Portrait first (360×800 dp phone frame), with a landscape and a foldable/tablet check for the HUD.
+- Phone, tablet and desktop are all release targets. Every screen gets a portrait frame (phone 360×800 dp) and a
+  landscape frame (phone 800×360 dp); the HUD and sheets also get a tablet and a desktop window check. In landscape
+  and on desktop, sheets open as a side panel on the right.
 - English only. Text sizes readable at arm's length; quality shown by star shape as well as colour.
-- Every interactive part has its states: default, pressed, disabled, and selected where it applies.
+- Every interactive part has its states: default, pressed, disabled, selected where it applies, and for desktop
+  hover and focused (keyboard / gamepad focus ring).
 
 | Id | Deliverable | Status |
 |---|---|---|
 | D-101 | Foundations: palette (light and dusk), pixel font + type scale, spacing, icon grid | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Foundations) |
 | D-102 | Components: 9-slice panel, buttons, bottom sheet, toast, tabs, item slot, quantity stepper, price-tier chips, progress bars | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Components, frame "D-102 Review") |
-| D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button (portrait and landscape) | todo |
+| D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button. Portrait, landscape, tablet and desktop (mouse + keyboard: no joystick, key hints on the context button). Side-panel version of the bottom sheet for landscape and desktop | todo |
 | D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | todo |
 | D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | todo |
 | D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | todo |
@@ -42,9 +45,12 @@ Figma file: [Cute Town Life](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2
 - **No ₱ in either font.** The peso sign is an 8x8 inline glyph (6 px tall, open bowl, two bars) drawn in
   `text/primary`. A renamed font build with ₱ added (allowed by the OFL) is a possible later replacement.
 - **Spacing** `space/1..8` = 4, 8, 12, 16, 24, 32 art px. Grid: tile 16, glyph cell 8, touch minimum 24, outline 1.
-- **UI scale, whole numbers only:** 2 dp per art px below a 600 dp short side, 3 at 600-799 dp, 4 at 800 dp and up.
-  Layout width in art px = floor(width dp / scale), so a 360 x 800 dp phone is 180 x 400 art px. Same scale in
-  portrait and landscape. A larger system font scale moves to the next whole UI scale, never to fractional sizes.
+- **UI scale, whole numbers only (revised with the platform decision):** phones and tablets always use 2 dp per art
+  px, in either orientation, so bigger screens show more map rather than bigger tiles. Desktop starts at
+  max(2, floor(window height dp / 270)) and the player can change it in Settings. Layout size in art px =
+  floor(window dp / scale): a 360 x 800 dp phone is 180 x 400 portrait and 400 x 180 landscape. A larger system font
+  scale moves to the next whole UI scale, never to fractional sizes. Variables: `ui-scale/touch` = 2,
+  `ui-scale/desktop-divisor` = 270.
 - **Icons:** 16x16 tile with a 14x14 keyline (1 px for the outline); inline glyphs in an 8x8 cell on the 12 px
   Body line.
 - **Quality:** normal has no star; silver is the pack star recoloured to the stone ramp; gold is the pack star
@@ -61,14 +67,17 @@ modes, plus a 180 x 400 phone with the bottom sheet over the scrim.
 | Component | Variants / properties | Notes for M2 |
 |---|---|---|
 | Panel | Style = Panel, Inset | Notched 1 px corners; edges stretch like a 9-slice. Panel has a 2 px bottom shade, Inset a 1 px top shade. |
-| Button | State = Default, Pressed, Disabled; text `Label` | Min height 24. Default has a 2 px lip; Pressed drops it and moves the label 1 px down. Cream label with a 1 px dark outline. |
+| Button | State = Default, Pressed, Disabled, Hover, Focused; text `Label` | Min height 24. Default has a 2 px lip; Pressed drops it and moves the label 1 px down. Cream label with a 1 px dark outline. |
 | Progress bar | Level = High, Mid, Low, Critical | 80 x 6 default, any width. Value width = floor((w - 2) x fraction). Level from 75 / 40 / 15 % thresholds. |
 | Quality star | Tier = Silver, Gold | 8 x 8 corner badge. Gold adds a sparkle pixel (shape difference). Normal shows nothing. |
-| Item slot | State = Empty, Filled, Selected, Disabled x Quality (sparse); `Icon` swap, `Quantity`, `Show quantity` | 24 x 24, icon at 4,4, quantity bottom-right with a 1 px outline. Selected uses the gold frame. |
+| Item slot | State = Empty, Filled, Selected, Disabled, Hover, Focused x Quality (sparse); `Icon` swap, `Quantity`, `Show quantity` | 24 x 24, icon at 4,4, quantity bottom-right with a 1 px outline. Selected uses the gold frame. |
 | Quantity stepper | State = Default, At min, At max; text `Amount` | Minus and plus are Button instances; disabled at the bounds (stock, cash, carry weight). Hold-to-repeat is code. |
-| Price chip | Tier = Cheap, Fair, Premium x State = Default, Selected, Disabled | One, two or three peso marks, so the tier reads without colour. Body text so all three fit in 164 px. |
-| Tab | State = Default, Pressed, Selected, Disabled; text `Label` | Selected joins the panel below (sheet overlaps tabs by 1 px, tabs drawn on top) and has a gold top line. |
+| Price chip | Tier = Cheap, Fair, Premium x State = Default, Hover, Focused, Selected, Disabled | One, two or three peso marks, so the tier reads without colour. Body text so all three fit in 164 px. |
+| Tab | State = Default, Pressed, Selected, Disabled, Hover, Focused; text `Label` | Selected joins the panel below (sheet overlaps tabs by 1 px, tabs drawn on top) and has a gold top line. |
 | Toast | Type = Info, Positive, Warning, Danger; text `Message` | 164 px wide, 3 px accent bar; message must make sense without colour. Auto-hide 3 s; Danger waits for a tap. |
 | Bottom sheet | one component | Full layout width (180), optional tabs, title + close, content. Max 70 % of screen height, content scrolls; back gesture or scrim tap closes. |
+
+Desktop states: Hover uses `button/fill-hover` (or a darker edge on chips and slots); Focused adds a 1 px
+`focus/ring` outside the control, distinct from the gold selection frame.
 
 Also: `Glyph/Peso` (8 x 8) and `Icon/Tomato` (pack sprite, the pattern for every 16 x 16 item icon).
