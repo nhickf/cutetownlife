@@ -21,13 +21,15 @@ class BotsTest {
         SEEDS.forEach { seed ->
             assertEquals(FarmerBot(seed).play(30), FarmerBot(seed).play(30), "farmer seed $seed")
             assertEquals(VendorBot(seed).play(30), VendorBot(seed).play(30), "vendor seed $seed")
+            assertEquals(ButcherBot(seed).play(30), ButcherBot(seed).play(30), "butcher seed $seed")
+            assertEquals(WorkerBot(seed).play(30), WorkerBot(seed).play(30), "worker seed $seed")
         }
     }
 
     @Test
     fun botsNeverTryAnActionTheEngineRefuses() {
         SEEDS.forEach { seed ->
-            listOf(FarmerBot(seed), VendorBot(seed)).forEach { bot ->
+            bots(seed).forEach { bot ->
                 bot.play(60)
                 assertEquals(emptyList(), bot.rejections, "${bot.name} seed $seed")
             }
@@ -88,10 +90,12 @@ class BotsTest {
     fun theReportHasEveryBotAndSeedWithTheTargets() {
         val text = report(runAll())
         SEEDS.forEach { seed ->
-            assertTrue(Regex("""Farmer\s+$seed\s""").containsMatchIn(text), text)
-            assertTrue(Regex("""Vendor\s+$seed\s""").containsMatchIn(text), text)
+            listOf("Farmer", "Vendor", "Butcher", "Worker").forEach { bot ->
+                assertTrue(Regex("""$bot\s+$seed\s""").containsMatchIn(text), text)
+            }
         }
-        assertTrue("P300–P500" in text && "P1,800–P2,500" in text && "P400–P700" in text && "P2,000–P2,800" in text)
+        listOf("P300–P500", "P1,800–P2,500", "P400–P700", "P2,000–P2,800", "P0 or more", "P350–P500", "P700–P900")
+            .forEach { assertTrue(it in text, "$it\n$text") }
     }
 
     @Test
