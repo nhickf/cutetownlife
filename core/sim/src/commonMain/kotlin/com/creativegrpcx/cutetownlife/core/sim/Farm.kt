@@ -42,7 +42,10 @@ sealed interface Plot {
         val regrowsLeft: Int,
     ) : Plot
 
-    /** A crop to harvest for [yieldUnits]; with [regrowsLeft] above 0 it grows again in half of [daysNeeded]. */
+    /**
+     * A crop to harvest for [yieldUnits]. With [regrowsLeft] above 0 it grows again: ceil(catalog grow days / 2)
+     * watered days from the harvest, same yield.
+     */
     @Serializable
     @SerialName("ready")
     data class Ready(val cropId: String, val daysNeeded: Int, val yieldUnits: Long, val regrowsLeft: Int) : Plot
@@ -99,7 +102,7 @@ internal fun GameState.harvest(plot: Int): Outcome {
             cropId = current.cropId,
             daysGrown = 0,
             wateredToday = false,
-            daysNeeded = (current.daysNeeded + 1) / 2,
+            daysNeeded = (checkNotNull(Catalog.item(current.cropId).crop).growDays + 1) / 2,
             yieldUnits = current.yieldUnits,
             regrowsLeft = current.regrowsLeft - 1,
         )

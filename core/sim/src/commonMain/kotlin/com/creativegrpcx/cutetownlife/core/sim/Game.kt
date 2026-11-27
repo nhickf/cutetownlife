@@ -65,6 +65,9 @@ data class GameState(
  * [clock] is the player's time today. [mustChooseWake] is set the morning after passing out, until
  * [Action.ChooseWake] is played; every other activity is refused until then. [plots] are addressed by index.
  * [stall] is null without a stall lease; [regulars] are buyers who favour this player's stall.
+ * [debt] is owed to the Village Fund (rent the player couldn't pay); income pays it first. [unpaidRentDays] counts
+ * nights rent went unpaid since the debt was last cleared; at [Balance.SUSPEND_AFTER_UNPAID_DAYS] the stall is
+ * suspended until the debt is paid. Cash never goes negative.
  */
 @Serializable
 data class Player(
@@ -80,7 +83,19 @@ data class Player(
     val stall: Stall? = null,
     val regulars: Int = 0,
     val iceBox: Boolean = false,
-)
+    val debt: Long = 0,
+    val unpaidRentDays: Int = 0,
+) {
+    /** True while unpaid rent keeps the stall from being stocked. */
+    val stallSuspended: Boolean get() = debt > 0 && unpaidRentDays >= Balance.SUSPEND_AFTER_UNPAID_DAYS
+
+    /** [amount] pesos of income: debt is paid first, the rest goes to cash. Clearing the debt lifts a suspension. */
+    fun earn(amount: Long): Player {
+        val toDebt = minOf(debt, amount.coerceAtLeast(0))
+        val left = debt - toDebt
+        return copy(cash = cash + amount - toDebt, debt = left, unpaidRentDays = if (left == 0L) 0 else unpaidRentDays)
+    }
+}
 
 /** How a player who passed out recovers the next morning. */
 enum class WakeChoice {
@@ -179,6 +194,9 @@ sealed interface Rejection {
 
     /** The player has no stall lease. */
     data object NoStall : Rejection
+
+    /** Unpaid rent has suspended the stall; paying the debt lifts it. */
+    data class StallSuspended(val debt: Long) : Rejection
 }
 
 /** What [reduce] returns: the next state, or the same state and the [rejection] that refused the action. */
@@ -216,7 +234,7 @@ fun reduce(state: GameState, action: Action): Outcome {
 
         is Action.ChooseWake -> state.chooseWake(action.choice)
 
-        is Action.Pay -> Outcome(state.updateFirstPlayer { it.copy(cash = it.cash + action.amount) })
+        is Action.Pay -> Outcome(state.updateFirstPlayer { it.paid(action.amount) })
     }
 }
 
@@ -256,6 +274,9 @@ private fun GameState.chooseWake(choice: WakeChoice): Outcome {
 }
 
 internal fun GameState.reject(rejection: Rejection): Outcome = Outcome(this, rejection)
+
+/** [Action.Pay]: money in pays debt first ([Player.earn]); money out comes from cash. */
+private fun Player.paid(amount: Long): Player = if (amount > 0) earn(amount) else copy(cash = cash + amount)
 
 private fun GameState.updateFirstPlayer(change: (Player) -> Player): GameState =
     copy(players = listOf(change(players.first())) + players.drop(1))

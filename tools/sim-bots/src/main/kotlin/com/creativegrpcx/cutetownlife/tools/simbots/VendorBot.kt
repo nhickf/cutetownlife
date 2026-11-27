@@ -10,7 +10,6 @@ import com.creativegrpcx.cutetownlife.core.sim.StallListing
 import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
-import kotlin.math.floor
 
 /**
  * A vendor. At 05:00 it picks, within its cash, the goods and amounts the stall forecast says pay best, buys them
@@ -65,13 +64,12 @@ class VendorBot(seed: Int, start: GameState = GameState.newVendor(seed)) : Bot(s
     private fun plan(itemId: String, budget: Long): Plan? {
         val held = player.inventory.count(itemId)
         val stock = state.wholesaleStock.getValue(itemId)
-        val quote = Wholesale.buyPrice(itemId, stock, player.clock)
         val demand = Balance.VILLAGE_DEMAND.getValue(itemId)
 
         fun candidate(morning: Long, reserve: Long): Plan? {
             val toBuy = (morning + reserve - held).coerceAtLeast(0)
             if (toBuy > stock) return null
-            val cost = floor(quote * toBuy + 0.5).toLong()
+            val cost = if (toBuy == 0L) 0L else Wholesale.buyTotal(itemId, stock, toBuy, player.clock)
             if (cost > budget) return null
             return Plan(itemId, morning, reserve, toBuy, cost, forecast(itemId, morning, reserve) - cost)
         }

@@ -39,7 +39,10 @@ data class StallListing(val itemId: String, val batches: List<Batch>, val tier: 
 @Serializable
 data class Stall(val listings: List<StallListing> = emptyList())
 
-/** What one listing did in a day: units [sold] of the [stocked], gross [income] and the [tax] taken from it. */
+/**
+ * What one listing did in a day: units [sold] of the [stocked], gross [income] and the [tax] taken from it.
+ * [soldOutInMorning] is true when it was on display in the morning wave and had nothing left when it ended (10:00).
+ */
 @Serializable
 data class StallSale(
     val playerId: String,
@@ -49,6 +52,7 @@ data class StallSale(
     val sold: Long,
     val income: Long,
     val tax: Long,
+    val soldOutInMorning: Boolean = false,
 )
 
 /** The state after a day of stall sales, and what each listing sold. */
@@ -56,8 +60,9 @@ data class StallDay(val state: GameState, val sales: List<StallSale>)
 
 /**
  * The stall market. Each good has the village's daily demand D ([Balance.VILLAGE_DEMAND]), shopping in
- * [Balance.BUYER_WAVES]. In each wave the buyers split between every seller on display (player listings and the
- * NPC vendors) by weight `stock × priceMultiplier^-4 × (1 + regulars / 60)`.
+ * [Balance.BUYER_WAVES]. NPC vendors restock at the start of every wave with 70% of that wave's demand. In each wave
+ * the buyers split between every seller on display (player listings and the NPC vendors) by weight
+ * `stock × priceMultiplier^-4 × (1 + regulars / 60)`, × 1.05 for a vendor.
  */
 object StallSales {
     /** The day's retail reference price of [itemId] when players have listed [listed] units in total. */
@@ -90,11 +95,10 @@ object StallSales {
                 inventory.addAll(listing.itemId, splitOldest(listing.batches, sale.sold).first)
             }
             player.copy(
-                cash = player.cash + own.sumOf { (_, sale) -> sale.income - sale.tax },
                 inventory = inventory,
                 stall = Stall(),
                 regulars = nextRegulars(player.regulars, own.map { it.second }),
-            )
+            ).earn(own.sumOf { (_, sale) -> sale.income - sale.tax })
         }
         return StallDay(state.copy(players = players), results.map { it.second })
     }
@@ -104,32 +108,43 @@ object StallSales {
             player.stall?.listings.orEmpty().map { player to it }
         }
         return listings.groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
-            sellItem(itemId, ofItem, npcStock(itemId, npcSharePercent), until)
+            sellItem(itemId, ofItem, npcSharePercent, until)
         }
     }
 
     private fun sellItem(
         itemId: String,
         listings: List<Pair<Player, StallListing>>,
-        npcStock: Long,
+        npcSharePercent: Int,
         until: Clock,
     ): List<Pair<StallListing, StallSale>> {
         val demand = demandOf(itemId)
         val sellers = listings.map { (player, listing) ->
-            val bonus = if (player.role == Role.VENDOR) 1 + Balance.VENDOR_BUYER_BONUS_PERCENT / 100.0 else 1.0
-            val weight = weightFactor(listing.tier.priceFactor, player.regulars) * bonus
-            Seller(listing.quantity.toDouble(), weight, listing.stockedAt)
+            Seller(
+                listing.quantity.toDouble(),
+                buyerWeight(listing.tier, player.regulars, player.role),
+                listing.stockedAt,
+            )
         }
-        val npc = Seller(npcStock.toDouble(), weightFactor(Tier.FAIR.priceFactor, regulars = 0), Clock.DAY_START)
+        val npc = Seller(0.0, buyerWeight(Tier.FAIR, regulars = 0, role = null), Clock.DAY_START)
         val everyone = sellers + npc
-        Balance.BUYER_WAVES.forEach { wave -> sellWave(wave, demand, everyone, until) }
+        val morningEnd = Balance.BUYER_WAVES.first().end
+        var leftAtMorningEnd: List<Double>? = null
+        Balance.BUYER_WAVES.forEach { wave ->
+            // NPC vendors restock with their share of this wave's demand (what they didn't sell stays out).
+            if (wave.start < until) npc.remaining += demand * wave.sharePercent / 100.0 * npcSharePercent / 100.0
+            sellWave(wave, demand, everyone, until)
+            if (wave.end == morningEnd) leftAtMorningEnd = sellers.map { it.remaining }
+        }
 
-        val price = referencePrice(itemId, listings.sumOf { it.second.quantity }, npcStock)
-        return listings.zip(sellers) { (player, listing), seller ->
+        val price = referencePrice(itemId, listings.sumOf { it.second.quantity }, npcStock(itemId, npcSharePercent))
+        return listings.zip(sellers).mapIndexed { i, (pair, seller) ->
+            val (player, listing) = pair
             val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
             val income = total(price * listing.tier.priceFactor, sold)
             val tax = (income * Balance.SALES_TAX_PERCENT + 50) / 100
-            listing to StallSale(player.id, itemId, listing.tier, listing.quantity, sold, income, tax)
+            val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
+            listing to StallSale(player.id, itemId, listing.tier, listing.quantity, sold, income, tax, outInMorning)
         }
     }
 
@@ -170,19 +185,30 @@ object StallSales {
         }
     }
 
+    /**
+     * Regulars: −1 for a day with Premium sales; +1 for a Cheap or Fair day where nothing ran out before the
+     * morning wave ended (a sell-out later in the day is a good day); no change otherwise. Range 0..60.
+     */
     private fun nextRegulars(regulars: Int, sales: List<StallSale>): Int {
         val selling = sales.filter { it.sold > 0 }
         val change = when {
             selling.isEmpty() -> 0
             selling.any { it.tier == Tier.PREMIUM } -> -1
-            sales.none { it.sold == it.stocked } -> 1
+            sales.none { it.soldOutInMorning } -> 1
             else -> 0
         }
         return (regulars + change).coerceIn(0, Balance.MAX_REGULARS)
     }
 
-    private fun weightFactor(priceFactor: Double, regulars: Int): Double =
-        priceFactor.pow(-Balance.PRICE_WEIGHT_EXPONENT) * (1 + regulars.toDouble() / Balance.REGULARS_WEIGHT_DIVISOR)
+    /**
+     * How strongly a listing at [tier] draws buyers, before its stock: `priceMultiplier^-4 × (1 + regulars / 60)`,
+     * × 1.05 for a vendor (the vendor's perk is a bigger share; village demand stays the same).
+     */
+    internal fun buyerWeight(tier: Tier, regulars: Int, role: Role?): Double {
+        val base = tier.priceFactor.pow(-Balance.PRICE_WEIGHT_EXPONENT) *
+            (1 + regulars.toDouble() / Balance.REGULARS_WEIGHT_DIVISOR)
+        return if (role == Role.VENDOR) base * (100 + Balance.VENDOR_BUYER_BONUS_PERCENT) / 100 else base
+    }
 
     private fun referencePrice(itemId: String, listed: Long, npcStock: Long): Double =
         Pricing.retail(Catalog.item(itemId).basePrice, demandOf(itemId), npcStock.toDouble(), listed.toDouble())
@@ -209,6 +235,7 @@ object StallSales {
 internal fun GameState.stockStall(itemId: String, quantity: Long, tier: Tier): Outcome {
     val player = players.first()
     val stall = player.stall ?: return reject(Rejection.NoStall)
+    if (player.stallSuspended) return reject(Rejection.StallSuspended(player.debt))
     if (itemId !in Balance.VILLAGE_DEMAND) return reject(Rejection.NotTraded(itemId))
     if (quantity < 1) return reject(Rejection.InvalidQuantity(quantity))
     val held = player.inventory.count(itemId)

@@ -14,13 +14,17 @@ enum class Weather {
     RAIN,
 }
 
-/** One player's night: stall [sales], the [rent] paid, and the units [spoiled] per item. */
+/**
+ * One player's night: stall [sales], the [rent] charged, the units [spoiled] per item, and the [debt] owed to the
+ * Village Fund afterwards (rent the player couldn't pay).
+ */
 @Serializable
 data class PlayerNight(
     val playerId: String,
     val sales: List<StallSale>,
     val rent: Long,
     val spoiled: Map<String, Long>,
+    val debt: Long = 0,
 )
 
 /** What happened on the night of [night], for the UI and the bots. [weatherTomorrow] is the next day's weather. */
@@ -37,9 +41,9 @@ internal fun GameState.endDay(): GameState {
     val stallDay = StallSales.resolve(this)
     var state = stallDay.state
 
-    // 2. Rent (wages and animal feed join in sprint 2).
+    // 2. Rent (wages and animal feed join later). What cash can't cover becomes debt; cash never goes negative.
     val rent = state.players.associate { it.id to if (it.stall != null) Balance.STALL_RENT else 0L }
-    state = state.copy(players = state.players.map { it.copy(cash = it.cash - rent.getValue(it.id)) })
+    state = state.copy(players = state.players.map { it.charge(rent.getValue(it.id)) })
 
     // 3. Crops grow if they were watered (or it rained).
     state = state.copy(players = state.players.map { p -> p.copy(plots = p.plots.map { it.grownOvernight() }) })
@@ -72,6 +76,7 @@ internal fun GameState.endDay(): GameState {
                 sales = stallDay.sales.filter { it.playerId == player.id },
                 rent = rent.getValue(player.id),
                 spoiled = spoiled.getValue(player.id),
+                debt = player.debt,
             )
         },
         weatherTomorrow = weather,
@@ -86,4 +91,13 @@ internal fun GameState.endDay(): GameState {
             player.copy(clock = Clock.DAY_START, plots = plots)
         },
     )
+}
+
+/** Charges [amount] from cash; the part cash can't cover becomes debt and counts as an unpaid night. */
+internal fun Player.charge(amount: Long): Player {
+    if (amount <= 0) return this
+    val paid = minOf(cash.coerceAtLeast(0), amount)
+    val unpaid = amount - paid
+    if (unpaid == 0L) return copy(cash = cash - paid)
+    return copy(cash = cash - paid, debt = debt + unpaid, unpaidRentDays = unpaidRentDays + 1)
 }
