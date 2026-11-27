@@ -1,5 +1,9 @@
 # Roadmap
 
+> **PAUSED (2026-11-28) by the PO.** Don't start any ticket. The growth model (town, players, bots) is being
+> redesigned in the design doc; sprint 3 will be rewritten from it. Wait for the PO to lift this.
+
+
 Milestones from the design doc's Build order. Sprints are about a week of evenings: 5–8 tickets, each one fits a
 single CLI session.
 

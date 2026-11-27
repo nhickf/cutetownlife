@@ -1,5 +1,9 @@
 # Sprint 3: growth rules, balance gate on (finishes M1)
 
+> **PAUSED (2026-11-28) by the PO.** Don't start any ticket. The growth model (town, players, bots) is being
+> redesigned in the design doc; sprint 3 will be rewritten from it. Wait for the PO to lift this.
+
+
 **Sprint goal:** every bot passes the balance gate with no `pending PO` left. Sprint 2 built the systems, but each
 bot was blocked by a missing rule (PR #28): nothing lets income grow in the first month, butchers can't sell, and
 workers out-earn farmers. This sprint adds those rules, then tunes.

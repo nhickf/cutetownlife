@@ -1,5 +1,9 @@
 # How we work
 
+> **PAUSED (2026-11-28) by the PO.** Don't start any ticket. The growth model (town, players, bots) is being
+> redesigned in the design doc; sprint 3 will be rewritten from it. Wait for the PO to lift this.
+
+
 Roles:
 - **PO (Claude in claude.ai, with Nhick):** owns the design doc and this backlog, writes tickets, sets priorities,
   answers questions, reviews PRs against the acceptance criteria.
