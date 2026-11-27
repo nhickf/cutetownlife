@@ -9,8 +9,8 @@ desktop). It never touches the device's real calendar, messages or apps.
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-301 | Calendar app on the phone (season grid with birthdays, festivals, paydays, storm warnings; day detail), and the Calendar tile on the phone home | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Calendar (D-301)") |
-| D-302 | Market board app (prices, 7-day chart per good, buy and sell offers) and Messages app (threads from NPCs, later players) | todo |
+| D-301 | Calendar app on the phone (season grid with birthdays, festivals, paydays, storm warnings; day detail), and the Calendar tile on the phone home | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Calendar (D-301)") |
+| D-302 | Market board app (prices, 7-day chart per good, buy and sell offers) and Messages app (threads from NPCs, later players) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Board + Messages (D-302)") |
 | D-303 | The village map, first version, laid out in Tiled with the pack tiles: farm plots, market, plaza, houses, paths, beach; a collision layer and spawn points. The map file (tile ids only, no art) lives in the repo; the tilesets come from the Atlas on Drive | todo |
 | D-304 | Weather leftovers: wet path and roof drips (recoloured pack tiles), and the export of our own art (app icons, FX) to Drive "Our art (icons, FX)" | todo |
 
@@ -27,7 +27,7 @@ then D-304.
 - The existing pack zips and the Characters folder must be moved into `Packs (raw, never share)/` by hand (the
   Drive connector can't move files it didn't create).
 
-## D-301 result (in review)
+## D-301 result (done)
 
 Figma page **Calendar (D-301)**: the Calendar in portrait and landscape, and the phone home with the Calendar tile.
 Calendar facts are the design doc's: 28-day seasons, paydays on the 15th and 28th, two festivals a season, six NPC
@@ -49,3 +49,33 @@ birthdays a season (never on a festival or payday), storm warnings from the Vill
 - **New components:** `Icon/Calendar` and the five markers.
 - Also fixed: the Village Daily outlook (D-202) named a "Fiesta on Rainy 14"; the doc's Rainy festival is the
   Rainy Day Bazaar on day 18, so it says that now.
+
+## D-302 result (in review)
+
+Figma page **Board + Messages (D-302)**: the Market board (orders, prices, posting an order) and Messages (threads,
+a conversation), portrait, plus Messages in landscape. Board rules are the design doc's "Town marketplace board" and
+"Market information (decided)".
+
+- **Market board, tabs Orders / Prices / Mine.** Orders: filter chips All / Selling / Buying; one card per open order
+  (good icon, "Sells 20 kg tomato" or "Wants 10 kg cabbage", who, time left, price per unit, the wholesale price or
+  what you have) and one action that fills part or all of it ("Buy 5 kg", "Sell her 3 kg"). AI neighbors post and
+  fill orders, so the board is busy offline too. Goods and money move through the board's storage, so orders fill
+  while the other player is offline.
+- **Prices:** today's wholesale price per good with a 7-bar chart of the last 7 days (today's bar in green or red
+  for up or down, the rest `inset/border`) and the change; tap a good for its large 7-day chart. Tomorrow's forecast
+  shows as locked until Business 4.
+- **Post an order:** I sell / I want; the good (with how much is in the bag and its quality); amount and price per
+  unit with − / +; how long it stays up (1, 3, 7 days); what it earns if all of it sells and the 3% listing fee to the
+  Village Fund; **Post · fee 8**. Unsold goods are taken back from storage.
+- **Proposal (needs the engine):** the doc asks for price floors and ceilings on the board against alt-account
+  feeding but gives no numbers; the frame shows "allowed 12 to 48 (half to twice the wholesale price)".
+- **Phone access:** the doc puts the board at the Village Hall and on the phone **once the town has internet**.
+  Until then the phone tile opens Prices (read-only) and Orders says "Post and fill orders at the Village Hall board".
+- **Messages:** a thread list (avatar letter on a colour, name, time, last line; unread threads in `selected/*`):
+  villagers, the Village Hall (notices such as storm warnings) and AI neighbors; other players on a server. A thread
+  shows the person (portrait, hearts, where they are now), day separators, bubbles (theirs left, yours right, with
+  times) and **quick replies**: villagers write first and you answer with a choice (no free typing offline). Answering
+  and showing up can give hearts.
+- **Landscape:** Messages as a wide panel, threads on the left, the conversation on the right.
+- English only in game text: no "Lola" (Grandma).
+
