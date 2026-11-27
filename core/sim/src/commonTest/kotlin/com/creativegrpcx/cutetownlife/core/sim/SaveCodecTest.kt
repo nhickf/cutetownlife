@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.test.Test
@@ -36,6 +37,8 @@ class SaveCodecTest {
                     cash = 4_321,
                     stamina = 37,
                     inventory = mapOf(ItemIds.TOMATO to 18L, ItemIds.EGG to 12L),
+                    clock = Clock.at(14, 35),
+                    mustChooseWake = true,
                 ),
             ),
         )

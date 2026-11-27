@@ -16,14 +16,14 @@ class ReduceTest {
     @Test
     fun sleepingMovesToTheNextDay() {
         var state = GameState.new(seed = 1)
-        repeat(GameDate.DAYS_PER_SEASON) { state = reduce(state, Action.Sleep) }
+        repeat(GameDate.DAYS_PER_SEASON) { state = reduce(state, Action.Sleep).state }
         assertEquals(Season.RAINY, state.date.season)
         assertEquals(1, state.date.dayOfSeason)
     }
 
     @Test
     fun payChangesCash() {
-        val state = reduce(GameState.new(seed = 1), Action.Pay(-300))
+        val state = reduce(GameState.new(seed = 1), Action.Pay(-300)).state
         assertEquals(1_200L, state.players.single().cash)
     }
 }
