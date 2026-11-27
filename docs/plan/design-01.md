@@ -17,7 +17,7 @@ builds from the approved frames with the Figma MCP (design-to-code) in M2. Nothi
 | Id | Deliverable | Status |
 |---|---|---|
 | D-101 | Foundations: palette (light and dusk), pixel font + type scale, spacing, icon grid | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Foundations) |
-| D-102 | Components: 9-slice panel, buttons, bottom sheet, toast, tabs, item slot, quantity stepper, price-tier chips, progress bars | todo |
+| D-102 | Components: 9-slice panel, buttons, bottom sheet, toast, tabs, item slot, quantity stepper, price-tier chips, progress bars | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Components, frame "D-102 Review") |
 | D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button (portrait and landscape) | todo |
 | D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | todo |
 | D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | todo |
@@ -51,3 +51,24 @@ Figma file: [Cute Town Life](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2
   plus a 1 px sparkle, so the two differ by shape as well as colour (final star art in D-102).
 - **Carried into D-102:** button labels keep the pack's cream letters but get the 1 px dark outline
   (`text/on-button-outline`), because cream on mid-wood alone is about 2:1 contrast.
+
+## D-102 result (in review)
+
+Figma page **Components**: one component set per part, every visual property bound to the D-101 variables, so a
+frame switches between Light and Dusk by mode alone. Frame **D-102 Review** shows every state as instances in both
+modes, plus a 180 x 400 phone with the bottom sheet over the scrim.
+
+| Component | Variants / properties | Notes for M2 |
+|---|---|---|
+| Panel | Style = Panel, Inset | Notched 1 px corners; edges stretch like a 9-slice. Panel has a 2 px bottom shade, Inset a 1 px top shade. |
+| Button | State = Default, Pressed, Disabled; text `Label` | Min height 24. Default has a 2 px lip; Pressed drops it and moves the label 1 px down. Cream label with a 1 px dark outline. |
+| Progress bar | Level = High, Mid, Low, Critical | 80 x 6 default, any width. Value width = floor((w - 2) x fraction). Level from 75 / 40 / 15 % thresholds. |
+| Quality star | Tier = Silver, Gold | 8 x 8 corner badge. Gold adds a sparkle pixel (shape difference). Normal shows nothing. |
+| Item slot | State = Empty, Filled, Selected, Disabled x Quality (sparse); `Icon` swap, `Quantity`, `Show quantity` | 24 x 24, icon at 4,4, quantity bottom-right with a 1 px outline. Selected uses the gold frame. |
+| Quantity stepper | State = Default, At min, At max; text `Amount` | Minus and plus are Button instances; disabled at the bounds (stock, cash, carry weight). Hold-to-repeat is code. |
+| Price chip | Tier = Cheap, Fair, Premium x State = Default, Selected, Disabled | One, two or three peso marks, so the tier reads without colour. Body text so all three fit in 164 px. |
+| Tab | State = Default, Pressed, Selected, Disabled; text `Label` | Selected joins the panel below (sheet overlaps tabs by 1 px, tabs drawn on top) and has a gold top line. |
+| Toast | Type = Info, Positive, Warning, Danger; text `Message` | 164 px wide, 3 px accent bar; message must make sense without colour. Auto-hide 3 s; Danger waits for a tap. |
+| Bottom sheet | one component | Full layout width (180), optional tabs, title + close, content. Max 70 % of screen height, content scrolls; back gesture or scrim tap closes. |
+
+Also: `Glyph/Peso` (8 x 8) and `Icon/Tomato` (pack sprite, the pattern for every 16 x 16 item icon).
