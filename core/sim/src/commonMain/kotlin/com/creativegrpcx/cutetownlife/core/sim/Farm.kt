@@ -14,6 +14,9 @@ enum class Role {
 
     /** Runs a market stall (CTL-106). */
     VENDOR,
+
+    /** Keeps chickens and pigs with a coop, a pen and a meat stall; pays less for feed. */
+    BUTCHER,
 }
 
 /**

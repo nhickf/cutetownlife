@@ -32,7 +32,8 @@ data class PlayerNight(
 data class NightSummary(val night: GameDate, val players: List<PlayerNight>, val weatherTomorrow: Weather)
 
 /**
- * The night, in the design doc's order: 1. stall sales, 2. rent, 3. crops grow, 4. goods age and spoil,
+ * The night, in the design doc's order: 1. stall sales, 2. rent and permits, 3. crops grow and animals grow and
+ * lay, 4. goods age and spoil,
  * 5. wholesale stock drifts, 6. tomorrow's weather is rolled. Then the date moves on, the clock goes back to 05:00,
  * and rain waters the plots for the new day. The [NightSummary] is kept on the state.
  */
@@ -41,12 +42,25 @@ internal fun GameState.endDay(): GameState {
     val stallDay = StallSales.resolve(this)
     var state = stallDay.state
 
-    // 2. Rent (wages and animal feed join later). What cash can't cover becomes debt; cash never goes negative.
+    // 2. Rent (wages join later). What cash can't cover becomes debt; cash never goes negative. On the last night
+    // of a season the livestock permit is renewed for the next one (feed is bought ahead, at the cooperative).
     val rent = state.players.associate { it.id to if (it.stall != null) Balance.STALL_RENT else 0L }
-    state = state.copy(players = state.players.map { it.charge(rent.getValue(it.id)) })
+    val newSeason = date.next().season != date.season
+    state = state.copy(
+        players = state.players.map { player ->
+            val renewed = if (newSeason && player.livestockPermit) {
+                player.charge(Balance.LIVESTOCK_PERMIT_RENEWAL, unpaidRent = false)
+            } else {
+                player
+            }
+            renewed.charge(rent.getValue(player.id))
+        },
+    )
 
-    // 3. Crops grow if they were watered (or it rained).
-    state = state.copy(players = state.players.map { p -> p.copy(plots = p.plots.map { it.grownOvernight() }) })
+    // 3. Crops grow if they were watered (or it rained); fed animals grow, and adult chickens lay.
+    state = state.copy(
+        players = state.players.map { p -> p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(date) },
+    )
 
     // 4. Goods age; spoiled batches are removed.
     val spoiled = mutableMapOf<String, Map<String, Long>>()
@@ -104,11 +118,15 @@ private fun Player.wokenUp(bedtime: Bedtime?): Player = when {
     else -> copy(stamina = Balance.MAX_STAMINA)
 }
 
-/** Charges [amount] from cash; the part cash can't cover becomes debt and counts as an unpaid night. */
-internal fun Player.charge(amount: Long): Player {
+/**
+ * Charges [amount] from cash; the part cash can't cover becomes debt. For rent ([unpaidRent]) it also counts as an
+ * unpaid night towards suspending the stall.
+ */
+internal fun Player.charge(amount: Long, unpaidRent: Boolean = true): Player {
     if (amount <= 0) return this
     val paid = minOf(cash.coerceAtLeast(0), amount)
     val unpaid = amount - paid
     if (unpaid == 0L) return copy(cash = cash - paid)
-    return copy(cash = cash - paid, debt = debt + unpaid, unpaidRentDays = unpaidRentDays + 1)
+    val nights = if (unpaidRent) unpaidRentDays + 1 else unpaidRentDays
+    return copy(cash = cash - paid, debt = debt + unpaid, unpaidRentDays = nights)
 }

@@ -1,0 +1,207 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CHICKEN_MEAT
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGG
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.PORK
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class AnimalsTest {
+    @AfterTest
+    fun resetLivestockLevel() {
+        Balance.livestockLevelUntilSkills = 1
+    }
+
+    private val GameState.player: Player get() = players.single()
+
+    private fun GameState.withPlayer(change: (Player) -> Player) = copy(players = listOf(change(player)))
+
+    private fun GameState.act(action: Action): GameState {
+        val outcome = reduce(this, action)
+        assertNull(outcome.rejection, "$action")
+        return outcome.state
+    }
+
+    /** A butcher with a permit and plenty of feed. */
+    private val butcher = GameState.newButcher(seed = 1)
+        .withPlayer { it.copy(livestockPermit = true, feedGrams = 100_000) }
+
+    private fun eggsLaidOn(state: GameState): List<GameDate> =
+        state.player.inventory.batches[EGG].orEmpty().map { it.acquiredOn }
+
+    /** Plays [days] days, feeding every day except [skip], and returns the state after the last night. */
+    private fun play(start: GameState, days: Int, skip: Set<Int> = emptySet()): GameState {
+        var state = start
+        repeat(days) {
+            if (state.date.day !in skip) state = state.act(Action.FeedAnimals)
+            state = state.act(Action.Sleep)
+        }
+        return state
+    }
+
+    @Test
+    fun aButcherStartsWithACoopAPenAMeatStallAnd9000() {
+        val player = GameState.newButcher(seed = 1).player
+        assertEquals(9_000, player.cash)
+        assertEquals(Role.BUTCHER, player.role)
+        assertEquals(8, player.coopCapacity)
+        assertEquals(2, player.penCapacity)
+        assertEquals(Stall(), player.stall)
+        assertEquals(false, player.livestockPermit)
+    }
+
+    @Test
+    fun aChickFedEveryDayLaysItsFirstEggOnDayEight() {
+        val start = butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN))
+        assertEquals(emptyList(), eggsLaidOn(play(start, days = 7)))
+        assertEquals(listOf(GameDate(8)), eggsLaidOn(play(start, days = 8)))
+        val tenDays = play(start, days = 10)
+        assertEquals(3, tenDays.player.inventory[EGG]) // days 8, 9 and 10
+    }
+
+    @Test
+    fun anUnfedDayDelaysTheFirstEggByOneDay() {
+        val start = butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN))
+        assertEquals(emptyList(), eggsLaidOn(play(start, days = 8, skip = setOf(3))))
+        assertEquals(listOf(GameDate(9)), eggsLaidOn(play(start, days = 9, skip = setOf(3))))
+    }
+
+    @Test
+    fun aPigFedFor21DaysButchersInto32KgOfPork() {
+        Balance.livestockLevelUntilSkills = 2
+        val start = butcher.withPlayer { it.copy(feedGrams = 0) }
+            .act(Action.BuyAnimal(AnimalKind.PIG))
+            .act(Action.BuyFeed(42)) // 21 days x 2 kg
+        var state = play(start, days = 20)
+        val pig = state.player.animals.single()
+        assertEquals(Rejection.NotGrown(pig.id), reduce(state, Action.Butcher(pig.id)).rejection)
+
+        state = play(state, days = 1).act(Action.Butcher(pig.id))
+        assertEquals(32, state.player.inventory[PORK])
+        assertEquals(emptyList(), state.player.animals)
+        assertEquals(0, state.player.feedGrams)
+    }
+
+    @Test
+    fun feedCostsTwentyFivePesosAKgAndFifteenPercentLessForTheButcher() {
+        val anyone = GameState.newFarmer(seed = 1).player
+        assertEquals(21L * 2 * 25, feedPrice(anyone, kg = 42)) // P1,050
+        assertEquals(893, feedPrice(butcher.player, kg = 42)) // 1,050 x 0.85 = 892.5, rounded half up
+
+        val bought = butcher.withPlayer { it.copy(feedGrams = 0) }.act(Action.BuyFeed(42))
+        assertEquals(9_000 - 893, bought.player.cash)
+        assertEquals(42_000, bought.player.feedGrams)
+        assertEquals(Clock.at(5, 10), bought.player.clock)
+    }
+
+    @Test
+    fun unfedAnimalsLoseHappinessAndProduceNothingButNeverDie() {
+        var state = butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN))
+        state = play(state, days = 10) // an adult that lays
+        val before = state.player.animals.single()
+
+        state = state.act(Action.Sleep)
+        assertEquals(before.happiness - 20, state.player.animals.single().happiness)
+        repeat(30) { state = state.act(Action.Sleep) }
+        val after = state.player.animals.single()
+        assertEquals(0, after.happiness)
+        assertEquals(before.fedDays, after.fedDays)
+        assertTrue(eggsLaidOn(state).all { it.day <= 10 }, "no eggs after the last fed day: ${eggsLaidOn(state)}")
+    }
+
+    @Test
+    fun happinessRisesOnFedDaysUpToAHundred() {
+        val state = play(butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN)), days = 8)
+        assertEquals(100, state.player.animals.single().happiness) // 50 + 10 a day, capped
+    }
+
+    @Test
+    fun aPigletNeedsLivestockLevelTwo() {
+        assertEquals(
+            Outcome(butcher, Rejection.SkillTooLow("Livestock", needed = 2)),
+            reduce(butcher, Action.BuyAnimal(AnimalKind.PIG)),
+        )
+        Balance.livestockLevelUntilSkills = 2
+        assertEquals(1, butcher.act(Action.BuyAnimal(AnimalKind.PIG)).player.animals.size)
+    }
+
+    @Test
+    fun aButcheredChickenGivesOneKgOfMeat() {
+        val adult = play(butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN)), days = 7)
+        val chicken = adult.player.animals.single()
+        val state = adult.act(Action.Butcher(chicken.id))
+        assertEquals(1, state.player.inventory[CHICKEN_MEAT])
+        assertEquals(adult.player.clock + 30, state.player.clock)
+        assertEquals(adult.player.stamina - 10, state.player.stamina)
+    }
+
+    @Test
+    fun feedingIsOneActionForEveryAnimal() {
+        var state = butcher
+        repeat(3) { state = state.act(Action.BuyAnimal(AnimalKind.CHICKEN)) }
+        val fed = state.act(Action.FeedAnimals)
+        assertTrue(fed.player.animals.all { it.fedToday })
+        assertEquals(state.player.feedGrams - 3 * 200, fed.player.feedGrams)
+        assertEquals(state.player.clock + 15, fed.player.clock)
+        assertEquals(state.player.stamina - 5, fed.player.stamina)
+    }
+
+    @Test
+    fun invalidAnimalActionsAreTypedRejections() {
+        val withChicken = butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN))
+        var fullCoop = butcher
+        repeat(8) { fullCoop = fullCoop.act(Action.BuyAnimal(AnimalKind.CHICKEN)) }
+        val noFeed = withChicken.withPlayer { it.copy(feedGrams = 100) }
+        val cases = listOf(
+            GameState.newButcher(seed = 1) to Action.BuyAnimal(AnimalKind.CHICKEN) to Rejection.NoLivestockPermit,
+            butcher to Action.BuyPermit to Rejection.AlreadyHasPermit,
+            fullCoop to Action.BuyAnimal(AnimalKind.CHICKEN) to Rejection.NoRoom(AnimalKind.CHICKEN, capacity = 8),
+            GameState.newFarmer(seed = 1).withPlayer { it.copy(livestockPermit = true) } to
+                Action.BuyAnimal(AnimalKind.CHICKEN) to Rejection.NoRoom(AnimalKind.CHICKEN, capacity = 0),
+            butcher to Action.FeedAnimals to Rejection.NothingToFeed,
+            withChicken.act(Action.FeedAnimals) to Action.FeedAnimals to Rejection.AlreadyFed,
+            noFeed to Action.FeedAnimals to Rejection.NotEnoughFeed(neededGrams = 200, availableGrams = 100),
+            withChicken to Action.Butcher(99) to Rejection.NoSuchAnimal(99),
+            withChicken to Action.Butcher(1) to Rejection.NotGrown(1),
+            butcher to Action.BuyFeed(0) to Rejection.InvalidQuantity(0),
+            butcher.withPlayer { it.copy(cash = 100) } to Action.BuyAnimal(AnimalKind.CHICKEN) to
+                Rejection.NotEnoughCash(needed = 120, available = 100),
+        )
+        cases.forEach { (setup, rejection) ->
+            val (state, action) = setup
+            assertEquals(Outcome(state, rejection), reduce(state, action), "$action")
+        }
+    }
+
+    @Test
+    fun aPermitCosts2500AndRenewsFor250EachSeason() {
+        val state = GameState.newButcher(seed = 1).act(Action.BuyPermit)
+        assertEquals(9_000 - 2_500, state.player.cash)
+        assertTrue(state.player.livestockPermit)
+
+        val lastDryDay = state.copy(date = GameDate(GameDate.DAYS_PER_SEASON)).withPlayer { it.copy(cash = 1_000) }
+        val renewed = lastDryDay.act(Action.Sleep)
+        assertEquals(1_000 - 250 - 100, renewed.player.cash) // renewal and stall rent
+
+        val broke = lastDryDay.withPlayer { it.copy(cash = 0) }.act(Action.Sleep)
+        assertEquals(350, broke.player.debt)
+        assertEquals(1, broke.player.unpaidRentDays, "only the rent counts towards a stall suspension")
+    }
+
+    @Test
+    fun eachPlayerFeedsTheirOwnAnimals() {
+        val two = butcher.copy(players = butcher.players + butcher.player.copy(id = "p2", name = "Second"))
+        val state = reduce(two, PlayerAction("p2", Action.BuyAnimal(AnimalKind.CHICKEN))).state
+        assertEquals(0, state.players.first { it.id == "p1" }.animals.size)
+        assertEquals(1, state.players.first { it.id == "p2" }.animals.size)
+        assertEquals(
+            Rejection.NothingToFeed,
+            reduce(state, PlayerAction("p1", Action.FeedAnimals)).rejection,
+        )
+    }
+}

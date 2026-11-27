@@ -126,10 +126,85 @@ object Balance {
         Season.COOL to 30,
     )
 
+    /** A new butcher's cash; the butcher also starts with a coop and pen lease and a meat stall. */
+    const val BUTCHER_STARTING_CASH = 9_000L
+
+    /** Chickens a leased coop holds. */
+    const val COOP_CAPACITY = 8
+
+    /** Pigs a leased pen holds (bigger pens come in sprint 3). */
+    const val PEN_CAPACITY = 2
+
+    /** The livestock permit, needed to buy animals. */
+    const val LIVESTOCK_PERMIT_PRICE = 2_500L
+
+    /** Renewing the livestock permit: charged on the last night of every season, for the next one. */
+    const val LIVESTOCK_PERMIT_RENEWAL = 250L
+
+    /** A chick, on sale from day 1. */
+    const val CHICK_PRICE = 120L
+
+    /** A piglet, on sale from Livestock level [PIGLET_LIVESTOCK_LEVEL]. */
+    const val PIGLET_PRICE = 2_500L
+
+    /** The Livestock level a player needs to buy a piglet. */
+    const val PIGLET_LIVESTOCK_LEVEL = 2
+
+    /**
+     * Test-only stand-in for the Livestock skill until CTL-205 brings skills: every player counts as this level.
+     * Removed in CTL-205.
+     */
+    internal var livestockLevelUntilSkills: Int = 1
+
+    /** Animal feed at the cooperative, per kg. */
+    const val FEED_PRICE_PER_KG = 25
+
+    /** The butcher's core perk: feed costs this many percent less. */
+    const val BUTCHER_FEED_DISCOUNT_PERCENT = 15
+
+    /** A chicken eats this much feed a day, in grams (0.2 kg). */
+    const val CHICKEN_FEED_GRAMS = 200L
+
+    /** A pig eats this much feed a day, in grams (2 kg). */
+    const val PIG_FEED_GRAMS = 2_000L
+
+    /** Fed days until a chick is an adult that lays (one egg a fed day) and can be butchered. */
+    const val CHICKEN_ADULT_FED_DAYS = 7
+
+    /** Fed days until a pig is ready to butcher. */
+    const val PIG_READY_FED_DAYS = 21
+
+    /** Butchering an adult chicken yields this much chicken meat (kg). */
+    const val CHICKEN_MEAT_YIELD = 1L
+
+    /** Butchering a ready pig yields this much pork (kg), the prototype's tuned value. */
+    const val PORK_YIELD = 32L
+
+    /** Animal happiness runs 0..[MAX_HAPPINESS]. */
+    const val MAX_HAPPINESS = 100
+
+    /** A newly bought animal's happiness. */
+    const val STARTING_HAPPINESS = 50
+
+    /** Happiness gained on a fed day. */
+    const val FED_DAY_HAPPINESS = 10
+
+    /** Happiness lost on an unfed day (negative). */
+    const val UNFED_DAY_HAPPINESS = -20
+
     // Activity costs, per plot or per trade (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30).
     val PLANT = Cost(minutes = 5, stamina = 2)
     val WATER = Cost(minutes = 5, stamina = 2)
     val HARVEST = Cost(minutes = 5, stamina = 3)
     val WHOLESALE_TRADE = Cost(minutes = 10, stamina = 2)
     val STALL_SETUP = Cost(minutes = 15, stamina = 3)
+
+    /** Feeding every animal the player keeps: one action. */
+    val FEED_ANIMALS = Cost(minutes = 15, stamina = 5)
+
+    /** Butchering one animal. */
+    val BUTCHER = Cost(minutes = 30, stamina = 10)
+
+    /** A purchase at the cooperative or the village hall (feed, a permit, an animal): time only. */
+    val ERRAND = Cost(minutes = 10, stamina = 0)
 }
