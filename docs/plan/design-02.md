@@ -20,8 +20,8 @@ approved frames with the Figma MCP in M2. Nothing in D2 is code.
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-201 | Title screen and save slots (3 offline slots: continue, new game, delete with confirm, empty slot), entry to Settings; the app icon (Android adaptive, iOS, desktop) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Title + Saves (D-201)") |
-| D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | todo |
+| D-201 | Title screen and save slots (3 offline slots: continue, new game, delete with confirm, empty slot), entry to Settings; the app icon (Android adaptive, iOS, desktop) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Title + Saves (D-201)") |
+| D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | in progress |
 | D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | todo |
 | D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | todo |
 | D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | todo |
@@ -34,7 +34,7 @@ tickets land (203 animals, 204 jobs and skills, 205 cooperative, 206 storms), th
 **Done when:** each frame is in Figma with its states, named components in the library, and Nhick has approved
 it. Approved frames get a link in the matching M2 ticket.
 
-## D-201 result (in review)
+## D-201 result (done)
 
 Figma page **Title + Saves (D-201)**: title (with a save and first launch), saves, delete confirm, title and saves in
 landscape, and the app icon.
@@ -57,3 +57,26 @@ landscape, and the app icon.
 - **App icon** (`App icon/Art`, 36 x 36 art px): the player in front of a pack tree on sky and grass. Export by
   whole-number scale with no smoothing: Android adaptive foreground x3 = 108 dp (the player's head inside the safe
   circle), iOS 1024 = x28 (1008) on a sky-coloured tile, desktop 512 = x14 (504).
+
+## D-202 result (in review)
+
+Figma page **Phone (D-202)**: phone home, Village Daily and Map, each in portrait (bottom sheet, like the Village
+Guide) and landscape (right side panel over the world).
+
+- **Home:** date and time, then six apps in a 3 x 2 grid (`App tile`): Village Daily, Market board, Bank, Map,
+  Messages, Village Guide. Badges: "New" on the Village Daily until the morning paper is read, a count on Messages.
+  Under the grid, **Today**: the latest storm warning and the newest message. Desktop: Tab opens, Esc closes.
+- **Sub-screens** have a Back button (to the home) next to the title and keep Close.
+- **Village Daily:** date and edition; weather tomorrow (`Weather icon` + one line on what it means for crops); a
+  storm warning card (level, landing day, what to do) when there is one; **Market today**: one row per good
+  (pack icon, name, price with `Glyph/Peso`, change vs yesterday in `status/positive` / `status/danger`); a one-line
+  outlook (tomorrow's prices are a Business 4 unlock, so the line says so); **News**: category + headline cards
+  (new business, record harvest, later elections and scandals). The sheet scrolls.
+- **Map:** a schematic village map (forest, mine, market, plaza, chapel, your farm, beach, pier; river and sea),
+  place labels as small chips, the selected place outlined in `selected/border`, a red pin for You. Tapping a place
+  shows its card (hours, walking time, who is there). Pinch or scroll to zoom. Landscape: map left, card right.
+- **New components:** `App tile` (Label, Icon swap, Badge on/off, Badge text) and six 16 x 16 app icons in the pack
+  palette (new art, none in the packs): `Icon/Newspaper`, `Icon/Board`, `Icon/Coin`, `Icon/Map`, `Icon/Envelope`,
+  `Icon/Book`.
+- Out of scope here: the Market board, Bank and Messages screens (Bank is D-205; the board and messages come with
+  their engine tickets). The real map is drawn from the world's Tiled map in M2; this frame fixes the look.
