@@ -6,7 +6,7 @@ single CLI session.
 | Milestone | Goal | Sprints | Status |
 |---|---|---|---|
 | M0 Web prototype | Visual reference only | — | done (frozen) |
-| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 (2 weeks) | **now** |
+| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 (3 weeks) | **now** |
 | M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 4, 5, 6 | next |
 | M3 Village life | NPCs, dating, festivals, incidents, story, Cozy People characters | 6+ | later |
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | later | later |
@@ -30,13 +30,14 @@ resolution, with the farmer and vendor bots reporting their income.
 Rule fixes from sprint 1, animals, side jobs, skills and XP, the cooperative, storms, and the Balancing targets as
 a failing CI check for the farmer, vendor, butcher and worker.
 
-## Sprint 3: world simulator, then the growth rules (M1) → [sprint-03.md](sprint-03.md)
+## Sprint 3: the world simulator, and our growth decisions run through it (M1) → [sprint-03.md](sprint-03.md)
 
-Sprint 2's tickets are done, but its goal isn't: all four bots are `pending PO` because no rule lets income grow
-(PR #28). The design doc's Growth model now says how the town, players and bots grow. Sprint 3 first builds the world
-simulator (5-year runs for solo, 4 and 8 players, money ledger, alarms), then lands the growth rules against it: NPC
-fill-the-gap, population and demand, animal products, one shift a day with foreman pay, plot leasing and quality,
-stall upgrades, and AI neighbors on the bot brains (new `core:ai`). About two weeks; M2 starts after it.
+Sprint 2's bots are all `pending PO` because no rule lets income grow (PR #28). Sprint 3 first builds a world
+simulator: many players on the real engine for 5 years, scenarios as files, play styles (careful, casual, greedy,
+idle), CSV data, what-if overrides and sweeps, and checks for "not broken, balanced, satisfying". Then it codes the
+Growth model's rules (NPC fill-the-gap, population, animal products, one shift a day, plot leasing and quality, stall
+upgrades, AI neighbors in a new `core:ai`) and reports what the simulator finds. The output is findings that become
+design doc decisions. About three weeks; M2 starts after the fixes they lead to.
 
 ## Sprint 4–6: offline vertical slice (M2)
 
