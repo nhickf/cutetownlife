@@ -39,7 +39,7 @@ Sprint 2's bots are all `pending PO` because no rule lets income grow (PR #28). 
 simulator: many players on the real engine for 5 years, scenarios as files, play styles (careful, casual, greedy,
 idle), CSV data, what-if overrides and sweeps, and checks for "not broken, balanced, satisfying". Then it codes the
 Growth model's rules (NPC fill-the-gap, population, animal products, one shift a day, plot leasing and quality, stall
-upgrades, AI neighbors in a new `core:ai`) and reports what the simulator finds. The output is findings that become
+upgrades, AI neighbors in a new `core:ai`, selling live animals at a market price) and reports what the simulator finds. The output is findings that become
 design doc decisions. About three weeks; M2 starts after the fixes they lead to.
 
 ## Sprint 4–6: offline vertical slice (M2)
