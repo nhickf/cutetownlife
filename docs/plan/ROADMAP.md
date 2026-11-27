@@ -6,8 +6,8 @@ single CLI session.
 | Milestone | Goal | Sprints | Status |
 |---|---|---|---|
 | M0 Web prototype | Visual reference only | — | done (frozen) |
-| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓ | **now** |
-| M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 3, 4, 5 | next |
+| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 | **now** |
+| M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 4, 5, 6 | next |
 | M3 Village life | NPCs, dating, festivals, incidents, story, Cozy People characters | 6+ | later |
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | later | later |
 | M5 Growth and release | Transport, mining cave, Town level, shop, ads, store release | later | later |
@@ -30,7 +30,13 @@ resolution, with the farmer and vendor bots reporting their income.
 Rule fixes from sprint 1, animals, side jobs, skills and XP, the cooperative, storms, and the Balancing targets as
 a failing CI check for the farmer, vendor, butcher and worker.
 
-## Sprint 3–5: offline vertical slice (M2)
+## Sprint 3: growth rules, balance gate on (M1) → [sprint-03.md](sprint-03.md)
+
+Sprint 2's tickets are done, but its goal isn't: all four bots are `pending PO` because no rule lets income grow in
+the first month (PR #28). Sprint 3 adds animal products to the markets, one side-job shift a day with foreman pay,
+plot leasing with crop quality, and stall upgrades, then turns every bot's gate on. M2 starts after it.
+
+## Sprint 4–6: offline vertical slice (M2)
 
 Planned as epics, broken into tickets one sprint ahead:
 - **Saves** (core:saves): save files with okio, versions + migrations, autosave at day resolution.
@@ -44,5 +50,5 @@ Planned as epics, broken into tickets one sprint ahead:
 ## Open questions for Nhick
 
 1. **Sprite atlas in the repo.** The game build needs the sprites. Can a processed atlas (PNG + JSON, generated from
-   the packs) live in this private repo, or should the build pull it from your Drive? Needed before sprint 3.
+   the packs) live in this private repo, or should the build pull it from your Drive? Needed before sprint 4.
 2. **Sprint rhythm.** Planned as one week per sprint. Change it if your evenings say otherwise.
