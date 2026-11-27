@@ -192,9 +192,11 @@ Start on the last step; later steps are Disabled tabs until reached):
 - *You:* Name (`Text field`, 1-16 characters: letters, numbers, space, hyphen, apostrophe), pronouns He / She /
   They (`Choice chip`), birthday = season chips + day 1-28 (`Option picker`), with "Friends get a reminder the day
   before. Gifts count double on your birthday."
-- *Look:* character preview at x2 (x3 in landscape), `Option picker`s for body, hair, eyes and outfit (wrap around;
-  swipe on the preview does the same), `Swatch` rows for skin and hair colour. Placeholder art and placeholder
-  colours until the Cozy People pack is added; its own skin and hair colours replace the swatches.
+- *Look:* the character preview from the Cozy People pack at x2 (x3 in landscape), then `Option picker`s in three
+  groups: Body (Skin: 8 tones, Eyes: 14 colours), Hair (Style: 15, Colour: 14), Clothes (Top: 11 everyday tops,
+  Colour: 10). Values use the pack's own names ("Brown", "Ponytail", "Overalls", "Blue"); arrows wrap around and a
+  swipe on the preview does the same. Pickers instead of colour swatches: 16 px swatches are under the 24 art px
+  touch minimum, and 14 hair colours don't fit a phone row. Landscape: the options list scrolls beside the preview.
 - *Role:* six `Role card`s (Farmer 2,500 / Vendor 6,000 / Butcher 9,000 / Fisher 3,000 / Worker 1,500 /
   Student 1,000), each with what it starts with and its perk; the list scrolls.
 - *Home:* pet Cat / Dog / None ("A stray may show up in your first week"), house colour, a summary of the choices,
@@ -211,9 +213,18 @@ own tutorial on a server.
 
 **Village Guide** (phone): one row per tutorial day, Read / New / locked until that day, tap to read again.
 
-**New components:** `Text field`, `Choice chip`, `Option picker`, `Swatch`, `Role card`, `Tip panel`,
-`Placeholder/Character`, `Placeholder/Portrait Pilar`, role icons (`Icon/Bag`, `Icon/Hammer`, `Icon/Cow card`,
+**New components:** `Text field`, `Choice chip`, `Option picker`, `Swatch` (house colour only), `Role card`,
+`Tip panel`, `Character/Player example`, `Character/Pilar`, `Character/Portrait Pilar`, role icons (`Icon/Bag`, `Icon/Hammer`, `Icon/Cow card`,
 `Icon/Rod` from the fishing pack, `Icon/Star`).
 
 **Follow-up for D-103 (HUD):** the doc's controls also have a hotbar of 5 tools and long-press on the context
 button for an item wheel. They are not in the D-103 frames yet.
+
+**Cozy People pack (characters), as used in D-106:** in Drive as split parts (Characters/char1.z01 + char1.zip;
+join with `zip -s 0`). Characters use a **32 x 32 frame** (the world stays on 16 px tiles); every sheet is 256 px
+per colour column with the same frame grid, so layers stack 1:1: body (`characters/char1-8`, the 8 skin tones),
+`eyes/eyes.png` (14 colours, plus blush and lipstick), clothes (tops, `pants`, `skirt`, `shoes`; 10 colours each),
+`hair/*` (15 styles x 14 colours) and `acc/*` (hats, glasses, earrings, beard, masks). Animations are in
+`separate/` (walk, carry, hoe, water, axe, pickaxe, fish, pickup, hurt, die, ...); frame timings are in `info.txt`.
+Festival outfits and accessories (clown, pumpkin, witch, spooky, skull; hats, masks) suit festivals and the cosmetic
+shop. Grandma Pilar = tone 5, brown eyes, grey french curls, red dress, shoes.
