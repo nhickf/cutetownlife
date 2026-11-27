@@ -175,6 +175,20 @@ after landfall, the 01:30 warning, sleeping after midnight, and passing out. Num
   cards: **Pay the healer** (5% of cash shown in pesos, never more than ₱500, wake with 100) or **Rest** (free, wake
   with 70). The healer is pre-selected only when you can afford it; the button names the choice.
 
+## D-206 addendum: our own weather effects
+
+The packs have no rain or wind, so the effects are our own, drawn in the pack palette (colour variables, no new
+colours) on the Components page; the typhoon frame in **Weather + Nights (D-206)** uses them over the town scene.
+They are AI-drawn like the phone app icons, so the store "AI content" question applies (decide before release).
+
+- **Overlays (64 x 64, tileable, top world layer, under the HUD):** `FX/Rain light` (near-vertical, sparse),
+  `FX/Rain heavy` (slanted, denser; a typhoon stacks two offset copies), `FX/Wind` (streaks with a curl, scrolled
+  left fast).
+- **Ground and air sprites:** `FX/Splash` (4 frames 8 x 8), `FX/Puddle` (16 x 16), `FX/Ripple` (3 frames 16 x 16),
+  `FX/Leaf` (4 frames 8 x 8, tumbling; brown in the Cool season).
+- **By strength (renderer):** rain = light overlay; storm = heavy + wind + darker tint + splashes; typhoon = two heavy
+  layers + wind + leaves + puddles + the darkest tint; lightning is a one-frame white flash in code.
+
 ## D-207 result (in review)
 
 Figma page **Settings (D-207)**: Settings with tabs Display, Sound and Saves (phone portrait), the desktop Settings
