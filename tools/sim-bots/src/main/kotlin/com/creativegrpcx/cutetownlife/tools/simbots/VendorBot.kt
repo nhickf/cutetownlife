@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Batch
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Stall
 import com.creativegrpcx.cutetownlife.core.sim.StallListing
 import com.creativegrpcx.cutetownlife.core.sim.StallSales
@@ -19,7 +20,9 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * ([StallSales.soldBy]) and puts the reserve out if the morning listing really sold out. Leftovers count as worth
  * nothing in the plan, so it doesn't over-buy goods that spoil; what it still holds goes out first the next day.
  */
-class VendorBot(seed: Int, start: GameState = GameState.newVendor(seed)) : Bot(start) {
+class VendorBot(table: Table, playerId: String) : Bot(table, playerId) {
+    constructor(seed: Int, start: GameState = GameState.newVendor(seed)) : this(Table(start), SOLO_PLAYER_ID)
+
     override val name = "Vendor"
 
     override fun planDay() {
@@ -40,7 +43,7 @@ class VendorBot(seed: Int, start: GameState = GameState.newVendor(seed)) : Bot(s
         if (chosen.none { it.reserve > 0 } || player.clock >= RESTOCK_AT) return
         act(Action.Walk(RESTOCK_AT.minutes - player.clock.minutes))
         val soldOut = StallSales.soldBy(state, RESTOCK_AT)
-            .filter { it.sold >= it.stocked * SOLD_OUT_SHARE }
+            .filter { it.playerId == playerId && it.sold >= it.stocked * SOLD_OUT_SHARE }
             .map { it.itemId }
             .toSet()
         chosen.filter { it.reserve > 0 && it.itemId in soldOut }.forEach { plan ->

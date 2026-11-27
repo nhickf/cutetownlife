@@ -44,7 +44,7 @@ phases: money upgrades that pay back in 5–10 days (first season), skills (year
 | Id | Title | Depends on | Status |
 |---|---|---|---|
 | **Part A: the simulator** | | | |
-| CTL-301 | World runner: many players on one engine, scenarios as files | — | todo |
+| CTL-301 | World runner: many players on one engine, scenarios as files | — | in progress |
 | CTL-302 | Money ledger and CSV export | 301 | todo |
 | CTL-303 | What-if overrides and sweeps (tunables as data) | 301 | todo |
 | CTL-304 | Play styles: careful, casual, greedy, idle | 301 | todo |

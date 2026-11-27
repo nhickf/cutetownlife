@@ -1,0 +1,16 @@
+{
+  "name": "server-8",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "VENDOR" },
+    { "kind": "HUMAN", "role": "BUTCHER" },
+    { "kind": "HUMAN", "role": "WORKER" },
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "VENDOR" },
+    { "kind": "HUMAN", "role": "BUTCHER" },
+    { "kind": "HUMAN", "role": "WORKER" }
+  ],
+  "notes": "An 8-player server: the four core roles twice, no neighbors."
+}
