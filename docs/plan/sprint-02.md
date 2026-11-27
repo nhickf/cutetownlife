@@ -35,7 +35,7 @@ Doc fixes found while deciding (the doc is updated):
 | CTL-205 | Skills and XP | 203, 204 | done |
 | CTL-206 | Cooperative: savings and micro-loans | 202 | done |
 | CTL-207 | Storms and typhoons | 202 | done |
-| CTL-208 | Butcher and worker bots, balance gate in CI | 205, 206, 207 | in progress |
+| CTL-208 | Butcher and worker bots, balance gate in CI | 205, 206, 207 | in review |
 
 ---
 

@@ -11,10 +11,11 @@ class BalanceGateTest {
     /** The gate CI runs: every bot's mean over the 5 seeds in its range, unless the bot is `pending PO`. */
     @Test
     fun everyBotIsInRangeOrPendingPo() {
-        val results = gate(runAll())
+        val runs = runAll()
+        val results = gate(runs)
         assertEquals(TARGETS.keys, results.map { it.bot }.toSet())
         val failing = results.filterNot { it.passes }
-        assertTrue(failing.isEmpty(), "out of range: $failing\n${report(runAll())}")
+        assertTrue(failing.isEmpty(), "out of range: $failing\n${report(runs)}")
     }
 
     @Test
