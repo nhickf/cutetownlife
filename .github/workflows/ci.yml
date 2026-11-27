@@ -61,6 +61,62 @@ jobs:
           name: test-reports-checks
           path: '**/build/reports/tests/'
 
+  # The PO review: after the checks pass on a PR into develop, Claude reviews it against its ticket in docs/plan
+  # and posts one comment (verdict per acceptance criterion, then the prompt for the next ticket). It never
+  # pushes, approves or merges: Nhick merges.
+  po-review:
+    name: PO review
+    if: github.event_name == 'pull_request' && github.base_ref == 'develop' && github.event.action != 'labeled'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+          prompt: |
+            You are the Product Owner of Cute Town Life. Review pull request #${{ github.event.pull_request.number }}
+            in ${{ github.repository }} (base: develop). Formatting and unit tests already passed.
+
+            1. Read CLAUDE.md and docs/plan/README.md (the loop and the definition of done).
+            2. Find the ticket id in the PR title (CTL-<n>) and read that ticket in the current sprint file under
+               docs/plan/ (ROADMAP.md says which sprint is current). If the title has no ticket id, comment that the
+               PR must follow the loop and stop.
+            3. Read the PR body and the full diff (gh pr diff ${{ github.event.pull_request.number }}).
+            4. Judge the PR against the ticket only:
+               - every acceptance criterion: met or not, and the test that proves it (look at the test code);
+               - the numbers in the code match the ticket; values not in the ticket must be listed in the PR's
+                 "Numbers used" and kept in the Balance object;
+               - scope: nothing big beyond the ticket (small, clearly useful additions are fine; say so);
+               - CLAUDE.md rules: module and dependency rules, core:sim determinism (only SeededRandom, no clock,
+                 no kotlin.random, no platform APIs), state management, KDoc on public engine types;
+               - answer the PR's "Questions for PO" with a clear decision when the ticket or CLAUDE.md settles it;
+                 otherwise say the question goes to Nhick and the PO in claude.ai.
+            5. Post exactly one comment with gh pr comment, in this shape:
+               ## PO review: CTL-<n> — Approved | Changes requested
+               A table: acceptance criterion | verdict | evidence (test name).
+               **Must fix** (only when changes are requested): numbered, each with file and line.
+               **Notes** (non-blocking), **Answers** to the PR's questions.
+               When approved, end with:
+               **Next:** merge into develop, then paste this into the Claude CLI:
+               a fenced block telling the CLI to pull develop, set CTL-<n> to done in the sprint file, and take the
+               next ticket (the first `todo` ticket whose dependencies will be done after this merge; name it and
+               mention anything from this review it must take into account), following docs/plan/README.md.
+               If no ticket is left in the sprint, say the sprint is complete and that the PO in claude.ai writes the
+               next sprint.
+            Be specific and brief. Write in plain English. Never push commits, approve, request reviews or merge.
+
   build:
     name: Android + desktop build + bots
     # Builds only for main: a PR into main, or a manual run.

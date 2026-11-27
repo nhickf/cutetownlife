@@ -149,6 +149,9 @@ lanes and workflow are the next release-kit step now that `iosApp` exists. Store
     No APK, no jar.
   - PR `develop -> main`: the checks, then the full build: Android debug APK, desktop jar, Android unit tests
     and the sim-bots run. A PR into `main` fails unless it comes from `develop`. The merge doesn't build again.
+  - PR into `develop`, after the checks pass: the **PO review** job (claude-code-action, `CLAUDE_CODE_OAUTH_TOKEN`
+    secret) reviews the PR against its ticket and comments the verdict and the next ticket's prompt. It never
+    pushes, approves or merges.
   - Changes to only Markdown, `docs/` or `.claude/` don't run CI.
   - The iOS job is manual (Run workflow, or the `ios` label on a PR).
 - Cloud sessions may not reach Maven Central / Google Maven / the Gradle plugin portal. When Gradle can't resolve

@@ -23,7 +23,12 @@ needs.** If a ticket and the code disagree with something you believe the doc sa
    - **Acceptance criteria**, each one ticked, with the test that proves it
    - **Numbers used**, any value that isn't in the ticket (marked tunable)
    - **Questions for PO**, **Follow-ups**
-6. When CI is green, set the ticket to `in review`. After the merge into `develop`, set it to `done`.
+6. When CI is green, set the ticket to `in review`. CI's **PO review** job then reviews the PR against its ticket
+   and posts one comment: a verdict per acceptance criterion, any must-fix items, answers to your questions and,
+   when approved, the exact prompt for the next ticket.
+7. Changes requested: fix them on the same branch and push; the review runs again. Approved: Nhick merges into
+   `develop`, and the next session starts with the prompt from the review (it sets this ticket to `done` first).
+   Questions the review can't settle go to the PO in claude.ai.
 
 ## Definition of done
 
