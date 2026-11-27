@@ -25,8 +25,8 @@ approved frames with the Figma MCP in M2. Nothing in D2 is code.
 | D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Animals (D-203)") |
 | D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Jobs + Skills (D-204)") |
 | D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Bank (D-205)") |
-| D-206 | Weather and bad nights: storm and typhoon warnings (Village Daily and on the day), the pass-out screen (pay the healer 5% or rest and wake at 70 stamina), the late-sleep notice | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Weather + Nights (D-206)") |
-| D-207 | Settings: UI scale (desktop), text size, left-handed controls, high-contrast HUD, sound and music, language (English only for now), save backup | todo |
+| D-206 | Weather and bad nights: storm and typhoon warnings (Village Daily and on the day), the pass-out screen (pay the healer 5% or rest and wake at 70 stamina), the late-sleep notice | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Weather + Nights (D-206)") |
+| D-207 | Settings: UI scale (desktop), text size, left-handed controls, high-contrast HUD, sound and music, language (English only for now), save backup | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Settings (D-207)") |
 
 **Order:** D-201 first (first screen, needed by the saves epic), then D-202, then the rest in the order their engine
 tickets land (203 animals, 204 jobs and skills, 205 cooperative, 206 storms), then D-207.
@@ -155,7 +155,7 @@ Figma page **Bank (D-205)**: the Bank app on the phone, a missed payment morning
 - Landscape: the counter as a wide panel, two columns (your money and the amount on the left, the result and the
   button on the right).
 
-## D-206 result (in review)
+## D-206 result (done)
 
 Figma page **Weather + Nights (D-206)**: storm warning in the night summary, the HUD on a typhoon day, the morning
 after landfall, the 01:30 warning, sleeping after midnight, and passing out. Numbers are CTL-207's and sprint 1's
@@ -174,4 +174,25 @@ after landfall, the 01:30 warning, sleeping after midnight, and passing out. Num
 - **Passed out** (02:00 or 0 stamina): a dark screen, "You passed out", who brought you home, and two choices as
   cards: **Pay the healer** (5% of cash shown in pesos, never more than ₱500, wake with 100) or **Rest** (free, wake
   with 70). The healer is pre-selected only when you can afford it; the button names the choice.
+
+## D-207 result (in review)
+
+Figma page **Settings (D-207)**: Settings with tabs Display, Sound and Saves (phone portrait), the desktop Settings
+panel with UI scale, and two HUD variants (left-handed, high contrast).
+
+- **Display:** *Text and buttons* Normal / Large. Large is the next whole UI scale (3 dp per art px on phones and
+  tablets), never a fractional size, so every screen must also fit 120 x 266 art px portrait; the first value follows
+  the phone's font size (D1 rule). *Left-handed* swaps the joystick and the context button (hotbar and phone button
+  stay). *Vibration*. *High-contrast HUD*. *Language*: English only for now.
+- **High contrast = a third mode of the Color collection, `High contrast`** (next to Light and Dusk): light panels
+  (`cream/100`), `wood/900` borders and text, darker status colours (`leaf/700`, `gauge/rust`, `berry/800`). The HUD
+  and sheets switch to it whatever the time of day; the world keeps its own day/dusk tint (that is the renderer's
+  job, not a UI token).
+- **Sound:** Music, Sound effects and Ambience volumes (− bar +), Play in background, Mute all.
+- **Saves:** cloud backup each morning (Google Play Games on Android, iCloud on iPhone) with the last backup time
+  and **Back up now**; **Export** / **Import** a save file (import goes into an empty slot and never replaces a
+  save without asking). Server games are saved on the server.
+- **Desktop:** Settings opens as the right side panel. *UI scale* Auto / x2 / x3 / x4: Auto = max(2, floor(window
+  height / 270)); the options stop at what fits the screen. *Fullscreen*. The key list (rebinding later).
+- Toggles are two-option segmented chips (Off / On) so they work with touch, mouse and keyboard the same way.
 
