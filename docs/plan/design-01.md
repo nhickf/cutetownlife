@@ -23,8 +23,8 @@ builds from the approved frames with the Figma MCP (design-to-code) in M2. Nothi
 | D-102 | Components: 9-slice panel, buttons, bottom sheet, toast, tabs, item slot, quantity stepper, price-tier chips, progress bars | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Components, frame "D-102 Review") |
 | D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button. Portrait, landscape, tablet and desktop (mouse + keyboard: no joystick, key hints on the context button). Side-panel version of the bottom sheet for landscape and desktop | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "HUD (D-103)") |
 | D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Farm + Market (D-104)") |
-| D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Stall + Night (D-105)") |
-| D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | todo |
+| D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Stall + Night (D-105)") |
+| D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Character + Tutorial (D-106)") |
 
 **Done when:** each frame is in Figma with its states, named components in the library, and Nhick has approved
 it. Approved frames get a link in the matching M2 ticket.
@@ -149,7 +149,7 @@ on Dry 14 with ₱2,500 (the starting cash in `Balance`), prices from `Pricing` 
 crop icons (`Icon/Corn`, `Icon/Cabbage`, `Icon/Eggplant`, `Icon/Rice`) and seed packets (`Seed/*`) from the pack.
 The pack has no rice or cabbage: rice uses its wheat sprite and cabbage its lettuce sprite.
 
-## D-105 result (in review)
+## D-105 result (approved)
 
 Figma page **Stall + Night (D-105)**: stall stocking and stall-open (portrait), the night summary (portrait and
 landscape, Dusk) and the landscape stocking editor. The example is a player who bought 30 kg tomato (₱42) and
@@ -181,3 +181,50 @@ back to the bag at night.
 
 **Changes to earlier tickets:** Dusk `status/danger` now uses `peach/400` (berry red was too faint on dark wood).
 **New component:** `Summary line` (Kind = Plain, Income, Cost, Total; `Label`, `Amount`, `Show peso`).
+
+## D-106 result (in review)
+
+Figma page **Character + Tutorial (D-106)**: the four character-creation steps (portrait), the Look step in
+landscape, Grandma Pilar's day-1 tip with a spotlight (portrait and landscape) and the Village Guide on the phone.
+
+**Character creation** (full screen, panel background; step tabs You / Look / Role / Home, "N of 4", Back / Next,
+Start on the last step; later steps are Disabled tabs until reached):
+- *You:* Name (`Text field`, 1-16 characters: letters, numbers, space, hyphen, apostrophe), pronouns He / She /
+  They (`Choice chip`), birthday = season chips + day 1-28 (`Option picker`), with "Friends get a reminder the day
+  before. Gifts count double on your birthday."
+- *Look:* the character preview from the Cozy People pack at x2 (x3 in landscape), then `Option picker`s in three
+  groups: Body (Skin: 8 tones, Eyes: 14 colours), Hair (Style: 15, Colour: 14), Clothes (Top: 11 everyday tops,
+  Colour: 10). Values use the pack's own names ("Brown", "Ponytail", "Overalls", "Blue"); arrows wrap around and a
+  swipe on the preview does the same. Pickers instead of colour swatches: 16 px swatches are under the 24 art px
+  touch minimum, and 14 hair colours don't fit a phone row. Landscape: the options list scrolls beside the preview.
+- *Role:* six `Role card`s (Farmer 2,500 / Vendor 6,000 / Butcher 9,000 / Fisher 3,000 / Worker 1,500 /
+  Student 1,000), each with what it starts with and its perk; the list scrolls.
+- *Home:* pet Cat / Dog / None ("A stray may show up in your first week"), house colour, a summary of the choices,
+  "You can switch your role for free until the end of week 1." and **Start**.
+- Landscape: preview left, pickers right, Back / Next in the header row.
+- Out of scope here: the world creator's settings (village name, pace, climate years, etc.) belong to the setup /
+  host screens.
+
+**Tutorial** (`Tip panel`): Grandma Pilar's portrait, name, "Day 1 · tip 2 of 4", up to three lines of text, "Skip
+tutorial" (confirms once) and **Got it**. A tip that asks for an action also moves on when the player does it. The
+screen dims (`overlay/scrim`) except a hole around the control or place the tip is about, outlined in
+`selected/border`. The panel goes on the side away from the hole and the thing it mentions. Each player has their
+own tutorial on a server.
+
+**Village Guide** (phone): one row per tutorial day, Read / New / locked until that day, tap to read again.
+
+**New components:** `Text field`, `Choice chip`, `Option picker`, `Swatch` (house colour only), `Role card`,
+`Tip panel`, `Character/Player example`, `Character/Pilar`, `Character/Portrait Pilar`, role icons (`Icon/Bag`, `Icon/Hammer`, `Icon/Cow card`,
+`Icon/Rod` from the fishing pack, `Icon/Star`).
+
+**Follow-up for D-103 (HUD):** the doc's controls also have a hotbar of 5 tools and long-press on the context
+button for an item wheel. They are not in the D-103 frames yet.
+
+**Cozy People pack (characters), as used in D-106:** in Drive as split parts (Characters/char1.z01 + char1.zip;
+join with `zip -s 0`). Characters use a **32 x 32 frame** (the world stays on 16 px tiles); every sheet is 256 px
+per colour column with the same frame grid, so layers stack 1:1: body (`characters/char1-8`, the 8 skin tones),
+`eyes/eyes.png` (14 colours, plus blush and lipstick), clothes (tops, `pants`, `skirt`, `shoes`; 10 colours each),
+`hair/*` (15 styles x 14 colours) and `acc/*` (hats, glasses, earrings, beard, masks). Animations are in
+`separate/` (walk, carry, hoe, water, axe, pickaxe, fish, pickup, hurt, die, ...); frame timings are in `info.txt`.
+Festival outfits and accessories (clown, pumpkin, witch, spooky, skull; hats, masks) suit festivals and the cosmetic
+shop. Grandma Pilar = tone 5, brown eyes, grey french curls, red dress, shoes.
