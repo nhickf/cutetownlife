@@ -28,15 +28,19 @@ enum class Tier {
         }
 }
 
-/** Goods on a stall: [quantity] units of [itemId] at [tier], on display from [stockedAt]. */
+/** Goods on a stall: [batches] of [itemId] (oldest first, still aging) at [tier], on display from [stockedAt]. */
 @Serializable
-data class StallListing(val itemId: String, val quantity: Long, val tier: Tier, val stockedAt: Clock)
+data class StallListing(val itemId: String, val batches: List<Batch>, val tier: Tier, val stockedAt: Clock) {
+    /** Units on display. */
+    val quantity: Long get() = batches.sumOf { it.quantity }
+}
 
 /** A leased market stall and what is on it today. Sales resolve at night ([StallSales.resolve]). */
 @Serializable
 data class Stall(val listings: List<StallListing> = emptyList())
 
 /** What one listing did in a day: units [sold] of the [stocked], gross [income] and the [tax] taken from it. */
+@Serializable
 data class StallSale(
     val playerId: String,
     val itemId: String,
@@ -65,8 +69,8 @@ object StallSales {
 
     /**
      * Resolves every stall in [state] for the day: buyers shop, cash (income less sales tax) goes to the sellers,
-     * unsold goods go back to the inventory, the stalls are cleared and regulars move. Pure: the same state always
-     * gives the same day.
+     * unsold goods go back to the inventory with their dates (they keep aging), the stalls are cleared and regulars
+     * move. Sales take the oldest units first. Pure: the same state always gives the same day.
      */
     fun resolve(state: GameState): StallDay = resolve(state, Balance.NPC_VENDOR_SHARE_PERCENT)
 
@@ -74,24 +78,30 @@ object StallSales {
         val listings = state.players.flatMap { player ->
             player.stall?.listings.orEmpty().map { player to it }
         }
-        val sales = listings.groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
+        val results = listings.groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
             sellItem(itemId, ofItem, npcStock(itemId, npcSharePercent))
         }
         val players = state.players.map { player ->
-            val own = sales.filter { it.playerId == player.id }
             if (player.stall == null) return@map player
-            var next = player.copy(
-                cash = player.cash + own.sumOf { it.income - it.tax },
+            val own = results.filter { (_, sale) -> sale.playerId == player.id }
+            val inventory = own.fold(player.inventory) { inventory, (listing, sale) ->
+                inventory.addAll(listing.itemId, splitOldest(listing.batches, sale.sold).first)
+            }
+            player.copy(
+                cash = player.cash + own.sumOf { (_, sale) -> sale.income - sale.tax },
+                inventory = inventory,
                 stall = Stall(),
-                regulars = nextRegulars(player.regulars, own),
+                regulars = nextRegulars(player.regulars, own.map { it.second }),
             )
-            own.forEach { next = next.holding(it.itemId, it.stocked - it.sold) }
-            next
         }
-        return StallDay(state.copy(players = players), sales)
+        return StallDay(state.copy(players = players), results.map { it.second })
     }
 
-    private fun sellItem(itemId: String, listings: List<Pair<Player, StallListing>>, npcStock: Long): List<StallSale> {
+    private fun sellItem(
+        itemId: String,
+        listings: List<Pair<Player, StallListing>>,
+        npcStock: Long,
+    ): List<Pair<StallListing, StallSale>> {
         val demand = demandOf(itemId)
         val sellers = listings.map { (player, listing) ->
             val bonus = if (player.role == Role.VENDOR) 1 + Balance.VENDOR_BUYER_BONUS_PERCENT / 100.0 else 1.0
@@ -107,7 +117,7 @@ object StallSales {
             val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
             val income = total(price * listing.tier.priceFactor, sold)
             val tax = (income * Balance.SALES_TAX_PERCENT + 50) / 100
-            StallSale(player.id, itemId, listing.tier, listing.quantity, sold, income, tax)
+            listing to StallSale(player.id, itemId, listing.tier, listing.quantity, sold, income, tax)
         }
     }
 
@@ -184,10 +194,11 @@ internal fun GameState.stockStall(itemId: String, quantity: Long, tier: Tier): O
     val stall = player.stall ?: return reject(Rejection.NoStall)
     if (itemId !in Balance.VILLAGE_DEMAND) return reject(Rejection.NotTraded(itemId))
     if (quantity < 1) return reject(Rejection.InvalidQuantity(quantity))
-    val held = player.inventory[itemId] ?: 0L
+    val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     return spend(Balance.STALL_SETUP) { after ->
-        val listing = StallListing(itemId, quantity, tier, stockedAt = after.clock)
-        after.holding(itemId, -quantity).copy(stall = stall.copy(listings = stall.listings + listing))
+        val (left, taken) = after.inventory.take(itemId, quantity)
+        val listing = StallListing(itemId, taken, tier, stockedAt = after.clock)
+        after.copy(inventory = left, stall = stall.copy(listings = stall.listings + listing))
     }
 }

@@ -14,6 +14,10 @@ data class GameState(
     val rngState: Int,
     /** Units of each good at the wholesale market, shared by every player. */
     val wholesaleStock: Map<String, Long> = Wholesale.openingStock(),
+    /** Today's weather, rolled the night before. Day 1 is clear. */
+    val weather: Weather = Weather.CLEAR,
+    /** What the last night resolved, for the UI and the bots; null before the first night. */
+    val lastNight: NightSummary? = null,
 ) {
     companion object {
         const val STARTING_CASH = 1_500L
@@ -56,8 +60,8 @@ data class GameState(
 }
 
 /**
- * One person in the village. [inventory] maps an item id to a whole number of that item's units
- * (kg for KG items, pieces for PIECE items); there are no fractional kg in the state.
+ * One person in the village. [inventory] holds whole units (kg for KG items, pieces for PIECE items) in dated
+ * batches; there are no fractional kg in the state. [iceBox] keeps goods [Balance.ICE_BOX_EXTRA_DAYS] longer.
  * [clock] is the player's time today. [mustChooseWake] is set the morning after passing out, until
  * [Action.ChooseWake] is played; every other activity is refused until then. [plots] are addressed by index.
  * [stall] is null without a stall lease; [regulars] are buyers who favour this player's stall.
@@ -68,13 +72,14 @@ data class Player(
     val name: String,
     val cash: Long,
     val stamina: Int = Balance.MAX_STAMINA,
-    val inventory: Map<String, Long> = emptyMap(),
+    val inventory: Inventory = Inventory(),
     val clock: Clock = Clock.DAY_START,
     val mustChooseWake: Boolean = false,
     val role: Role? = null,
     val plots: List<Plot> = emptyList(),
     val stall: Stall? = null,
     val regulars: Int = 0,
+    val iceBox: Boolean = false,
 )
 
 /** How a player who passed out recovers the next morning. */
@@ -249,18 +254,6 @@ private fun GameState.chooseWake(choice: WakeChoice): Outcome {
     }
     return Outcome(updateFirstPlayer { woken.copy(mustChooseWake = false) })
 }
-
-/**
- * The night: watered crops grow, wholesale stock drifts back toward normal, the date moves on and the clock goes
- * back to 05:00. The full night resolution (CTL-107) grows here.
- */
-private fun GameState.endDay(): GameState = copy(
-    date = date.next(),
-    players = players.map { player ->
-        player.copy(clock = Clock.DAY_START, plots = player.plots.map { it.grownOvernight() })
-    },
-    wholesaleStock = wholesaleStock.mapValues { (itemId, stock) -> Wholesale.drifted(itemId, stock) },
-)
 
 internal fun GameState.reject(rejection: Rejection): Outcome = Outcome(this, rejection)
 

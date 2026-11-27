@@ -36,7 +36,11 @@ class SaveCodecTest {
                     name = "Nhick",
                     cash = 4_321,
                     stamina = 37,
-                    inventory = mapOf(ItemIds.TOMATO to 18L, ItemIds.EGG to 12L),
+                    inventory = Inventory.of(
+                        ItemIds.TOMATO to 18L,
+                        ItemIds.EGG to 12L,
+                    ).add(ItemIds.TOMATO, 4, GameDate(30)),
+                    iceBox = true,
                     clock = Clock.at(14, 35),
                     mustChooseWake = true,
                     role = Role.FARMER,
@@ -45,11 +49,28 @@ class SaveCodecTest {
                         Plot.Growing(ItemIds.RICE, daysGrown = 3, wateredToday = true, daysNeeded = 8, 28, 0),
                         Plot.Ready(ItemIds.EGGPLANT, daysNeeded = 5, yieldUnits = 16, regrowsLeft = 1),
                     ),
-                    stall = Stall(listOf(StallListing(ItemIds.CORN, 30, Tier.PREMIUM, Clock.at(6, 15)))),
+                    stall = Stall(
+                        listOf(
+                            StallListing(ItemIds.CORN, listOf(Batch(30, GameDate(29))), Tier.PREMIUM, Clock.at(6, 15)),
+                        ),
+                    ),
                     regulars = 12,
                 ),
             ),
             wholesaleStock = Wholesale.openingStock() + (ItemIds.TOMATO to 7L),
+            weather = Weather.RAIN,
+            lastNight = NightSummary(
+                night = GameDate(30),
+                players = listOf(
+                    PlayerNight(
+                        playerId = "p1",
+                        sales = listOf(StallSale("p1", ItemIds.CORN, Tier.FAIR, 40, 35, 2_100, 42)),
+                        rent = 100,
+                        spoiled = mapOf(ItemIds.TOMATO to 3L),
+                    ),
+                ),
+                weatherTomorrow = Weather.RAIN,
+            ),
         )
         assertEquals(state, roundTrip(state))
     }

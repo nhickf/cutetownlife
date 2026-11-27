@@ -1,0 +1,89 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import kotlinx.serialization.Serializable
+
+/** A day's weather. Rain waters every plot that day. Storms come in sprint 2. */
+@Serializable
+enum class Weather {
+    /** No rain: crops need watering. */
+    CLEAR,
+
+    /** Every growing plot is watered for the day. */
+    RAIN,
+}
+
+/** One player's night: stall [sales], the [rent] paid, and the units [spoiled] per item. */
+@Serializable
+data class PlayerNight(
+    val playerId: String,
+    val sales: List<StallSale>,
+    val rent: Long,
+    val spoiled: Map<String, Long>,
+)
+
+/** What happened on the night of [night], for the UI and the bots. [weatherTomorrow] is the next day's weather. */
+@Serializable
+data class NightSummary(val night: GameDate, val players: List<PlayerNight>, val weatherTomorrow: Weather)
+
+/**
+ * The night, in the design doc's order: 1. stall sales, 2. rent, 3. crops grow, 4. goods age and spoil,
+ * 5. wholesale stock drifts, 6. tomorrow's weather is rolled. Then the date moves on, the clock goes back to 05:00,
+ * and rain waters the plots for the new day. The [NightSummary] is kept on the state.
+ */
+internal fun GameState.endDay(): GameState {
+    // 1. Stall sales: income less tax paid, unsold goods back to the inventory (still aging), stalls cleared.
+    val stallDay = StallSales.resolve(this)
+    var state = stallDay.state
+
+    // 2. Rent (wages and animal feed join in sprint 2).
+    val rent = state.players.associate { it.id to if (it.stall != null) Balance.STALL_RENT else 0L }
+    state = state.copy(players = state.players.map { it.copy(cash = it.cash - rent.getValue(it.id)) })
+
+    // 3. Crops grow if they were watered (or it rained).
+    state = state.copy(players = state.players.map { p -> p.copy(plots = p.plots.map { it.grownOvernight() }) })
+
+    // 4. Goods age; spoiled batches are removed.
+    val spoiled = mutableMapOf<String, Map<String, Long>>()
+    state = state.copy(
+        players = state.players.map { player ->
+            val extra = if (player.iceBox) Balance.ICE_BOX_EXTRA_DAYS else 0
+            val (kept, gone) = player.inventory.spoil(date, extra)
+            spoiled[player.id] = gone
+            player.copy(inventory = kept)
+        },
+    )
+
+    // 5. Wholesale stock drifts back toward normal.
+    state = state.copy(wholesaleStock = state.wholesaleStock.mapValues { (id, stock) -> Wholesale.drifted(id, stock) })
+
+    // 6. Tomorrow's weather, from the game's own random stream.
+    val tomorrow = date.next()
+    val random = SeededRandom(rngState)
+    val rain = random.nextDouble() * 100 < Balance.RAIN_CHANCE_PERCENT.getValue(tomorrow.season)
+    val weather = if (rain) Weather.RAIN else Weather.CLEAR
+
+    val summary = NightSummary(
+        night = date,
+        players = state.players.map { player ->
+            PlayerNight(
+                playerId = player.id,
+                sales = stallDay.sales.filter { it.playerId == player.id },
+                rent = rent.getValue(player.id),
+                spoiled = spoiled.getValue(player.id),
+            )
+        },
+        weatherTomorrow = weather,
+    )
+    return state.copy(
+        date = tomorrow,
+        rngState = random.state,
+        weather = weather,
+        lastNight = summary,
+        players = state.players.map { player ->
+            val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
+            player.copy(clock = Clock.DAY_START, plots = plots)
+        },
+    )
+}

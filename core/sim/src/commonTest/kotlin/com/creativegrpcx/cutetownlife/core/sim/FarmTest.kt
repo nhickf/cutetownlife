@@ -25,12 +25,26 @@ class FarmTest {
         return outcome.state
     }
 
+    /** Waters plot [plot] unless rain already did. */
+    private fun GameState.waterIfDry(plot: Int = 0): GameState {
+        val current = player.plots[plot]
+        return if (current is Plot.Growing && !current.wateredToday) act(Action.Water(plot)) else this
+    }
+
+    /** The night's weather roll replaced by a clear day, so a test can leave crops unwatered. */
+    private fun GameState.dryMorning(): GameState = copy(
+        weather = Weather.CLEAR,
+        players = listOf(
+            player.copy(plots = player.plots.map { if (it is Plot.Growing) it.copy(wateredToday = false) else it }),
+        ),
+    )
+
     /** Plants [cropId] on plot 0, waters it every day, and returns the day it is ready. */
     private fun dayReady(start: GameState, cropId: String): Pair<Int, GameState> {
         var state = start.act(Action.Plant(0, cropId))
         repeat(40) {
             if (state.player.plots[0] is Plot.Ready) return state.date.day to state
-            state = state.act(Action.Water(0)).act(Action.Sleep)
+            state = state.waterIfDry().act(Action.Sleep)
         }
         fail("$cropId never got ready")
     }
@@ -94,12 +108,14 @@ class FarmTest {
     @Test
     fun anUnwateredDayNeitherGrowsNorKillsTheCrop() {
         var state = nonFarmer.act(Action.Plant(0, ItemIds.TOMATO))
-        repeat(20) { state = state.act(Action.Sleep) }
+        repeat(20) { state = state.act(Action.Sleep).dryMorning() }
         val plot = state.player.plots[0]
         assertIs<Plot.Growing>(plot)
         assertEquals(0, plot.daysGrown)
 
-        state = state.act(Action.Water(0)).act(Action.Sleep).act(Action.Sleep).act(Action.Water(0)).act(Action.Sleep)
+        state = state.act(Action.Water(0)).act(Action.Sleep).dryMorning()
+            .act(Action.Sleep).dryMorning()
+            .act(Action.Water(0)).act(Action.Sleep)
         assertEquals(2, (state.player.plots[0] as Plot.Growing).daysGrown)
     }
 
@@ -114,7 +130,7 @@ class FarmTest {
         assertEquals(16, state.player.inventory[ItemIds.EGGPLANT])
         assertEquals(3, (state.player.plots[0] as Plot.Growing).daysNeeded) // half of 5, rounded up
 
-        repeat(3) { state = state.act(Action.Water(0)).act(Action.Sleep) }
+        repeat(3) { state = state.waterIfDry().act(Action.Sleep) }
         assertIs<Plot.Ready>(state.player.plots[0])
         state = state.act(Action.Harvest(0))
         assertEquals(32, state.player.inventory[ItemIds.EGGPLANT])

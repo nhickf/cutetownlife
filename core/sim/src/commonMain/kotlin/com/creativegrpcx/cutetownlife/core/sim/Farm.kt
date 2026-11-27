@@ -76,7 +76,7 @@ internal fun GameState.plant(plot: Int, cropId: String): Outcome {
     val growing = Plot.Growing(
         cropId = cropId,
         daysGrown = 0,
-        wateredToday = false,
+        wateredToday = weather == Weather.RAIN,
         daysNeeded = growDays(crop, date.season, player.role),
         yieldUnits = yieldUnits(crop, date.season),
         regrowsLeft = checkNotNull(crop.crop).regrows,
@@ -107,8 +107,9 @@ internal fun GameState.harvest(plot: Int): Outcome {
         Plot.Empty
     }
     return spend(Balance.HARVEST) { player ->
-        val held = player.inventory[current.cropId] ?: 0L
-        player.copy(inventory = player.inventory + (current.cropId to held + current.yieldUnits)).withPlot(plot, after)
+        player.copy(
+            inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date),
+        ).withPlot(plot, after)
     }
 }
 
@@ -122,6 +123,9 @@ internal fun Plot.grownOvernight(): Plot = when (this) {
 
     else -> this
 }
+
+/** A rainy morning: every growing crop counts as watered today. */
+internal fun Plot.rainedOn(): Plot = if (this is Plot.Growing) copy(wateredToday = true) else this
 
 private fun Player.withPlot(index: Int, plot: Plot): Player =
     copy(plots = plots.mapIndexed { i, old -> if (i == index) plot else old })

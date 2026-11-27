@@ -55,19 +55,23 @@ internal fun GameState.buyWholesale(itemId: String, quantity: Long): Outcome {
     val cost = total(Wholesale.buyPrice(itemId, stock, player.clock), quantity)
     if (player.cash < cost) return reject(Rejection.NotEnoughCash(needed = cost, available = player.cash))
     return copy(wholesaleStock = wholesaleStock + (itemId to stock - quantity))
-        .spend(Balance.WHOLESALE_TRADE) { it.copy(cash = it.cash - cost).holding(itemId, quantity) }
+        .spend(Balance.WHOLESALE_TRADE) {
+            it.copy(cash = it.cash - cost, inventory = it.inventory.add(itemId, quantity, on = date))
+        }
         .unlessRejected(this)
 }
 
 internal fun GameState.sellWholesale(itemId: String, quantity: Long): Outcome {
     val player = players.first()
     checkTrade(itemId, quantity, player.clock)?.let { return reject(it) }
-    val held = player.inventory[itemId] ?: 0L
+    val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
     val income = total(Wholesale.sellPrice(itemId, stock), quantity)
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity))
-        .spend(Balance.WHOLESALE_TRADE) { it.copy(cash = it.cash + income).holding(itemId, -quantity) }
+        .spend(Balance.WHOLESALE_TRADE) {
+            it.copy(cash = it.cash + income, inventory = it.inventory.take(itemId, quantity).first)
+        }
         .unlessRejected(this)
 }
 
@@ -79,10 +83,4 @@ private fun checkTrade(itemId: String, quantity: Long, clock: Clock): Rejection?
     quantity < 1 -> Rejection.InvalidQuantity(quantity)
     !Wholesale.isOpen(clock) -> Rejection.MarketClosed
     else -> null
-}
-
-/** The player with [delta] more units of [itemId]; an item at 0 leaves the inventory. */
-internal fun Player.holding(itemId: String, delta: Long): Player {
-    val next = (inventory[itemId] ?: 0L) + delta
-    return copy(inventory = if (next == 0L) inventory - itemId else inventory + (itemId to next))
 }
