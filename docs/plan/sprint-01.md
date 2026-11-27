@@ -22,7 +22,7 @@ Rules for every ticket here:
 | CTL-104 | Farm plots: plant, water, grow, harvest | 103 | done |
 | CTL-105 | Wholesale market | 103 | done |
 | CTL-106 | Market stall and buyer waves | 105 | done |
-| CTL-107 | Night resolution and spoilage | 104, 106 | in progress |
+| CTL-107 | Night resolution and spoilage | 104, 106 | in review |
 | CTL-108 | Farmer and vendor bots with a balance report | 107 | todo |
 
 ---
