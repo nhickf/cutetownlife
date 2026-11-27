@@ -6,7 +6,7 @@ single CLI session.
 | Milestone | Goal | Sprints | Status |
 |---|---|---|---|
 | M0 Web prototype | Visual reference only | — | done (frozen) |
-| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1, 2 | **now** |
+| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 | **now** |
 | M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 3, 4, 5 | next |
 | M3 Village life | NPCs, dating, festivals, incidents, story, Cozy People characters | 6+ | later |
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | later | later |
@@ -22,15 +22,10 @@ sprints 1–2 build the engine. M2 tickets link to the approved frames.
 The engine plays a full day: action clock and stamina, a farm, the wholesale market, a stall, and the night
 resolution, with the farmer and vendor bots reporting their income.
 
-## Sprint 2: more ways to earn, balance gate (M1)
+## Sprint 2: more ways to earn, balance gate (M1) → [sprint-02.md](sprint-02.md)
 
-Planned, tickets written at the end of sprint 1:
-- Animals: chickens and pigs (feed, eggs, growth, butcher), livestock permit.
-- Side jobs: shifts with fixed start times and pay by Labor level.
-- Skills and XP: the 11 skills, XP table, half XP after 30 repeats of the same action in a season.
-- Cooperative: savings and micro-loans (fixed daily payment).
-- Weather and storms: daily weather by season, storm damage table, rain waters crops.
-- Butcher and side-job bots; the bots' day-1 and day-30 targets become CI failures instead of a report.
+Rule fixes from sprint 1, animals, side jobs, skills and XP, the cooperative, storms, and the Balancing targets as
+a failing CI check for the farmer, vendor, butcher and worker.
 
 ## Sprint 3–5: offline vertical slice (M2)
 
