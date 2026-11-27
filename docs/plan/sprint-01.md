@@ -16,7 +16,7 @@ Rules for every ticket here:
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-101 | Item catalog as data | — | todo |
+| CTL-101 | Item catalog as data | — | in progress |
 | CTL-102 | Serializable game state and save envelope | 101 | todo |
 | CTL-103 | Action clock, stamina and sleep | 102 | todo |
 | CTL-104 | Farm plots: plant, water, grow, harvest | 103 | todo |

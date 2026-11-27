@@ -59,6 +59,7 @@ iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar, items, ids. No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities
 core/sim                 ✓ the game engine: reduce(state, action), SeededRandom (mulberry32), Pricing
+                           Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)
