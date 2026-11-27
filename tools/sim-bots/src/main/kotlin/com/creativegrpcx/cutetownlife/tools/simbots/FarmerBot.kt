@@ -1,47 +1,49 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
-import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Item
+import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
-import com.creativegrpcx.cutetownlife.core.sim.Pricing
-import com.creativegrpcx.cutetownlife.core.sim.SeededRandom
-import com.creativegrpcx.cutetownlife.core.sim.reduce
-import kotlin.math.roundToLong
-
-/** One simulated day: what the bot sold, at what price, and the cash it ended with. */
-data class DayReport(val date: GameDate, val soldKg: Int, val pricePerKg: Double, val cashAfter: Long)
+import com.creativegrpcx.cutetownlife.core.sim.Plot
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.growDays
+import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
 /**
- * The first balance bot: a tomato farmer who harvests a fixed amount every day and sells it all at the wholesale
- * market, where the village's supply swings from day to day. It drives the real [reduce] so the numbers come from
- * the same engine the game uses. More bots (vendor, butcher, fisher, jobs) follow as the engine grows.
+ * A farmer with the starting 4 plots. Every morning it harvests what is ready, sells the whole harvest at the
+ * wholesale market (before 08:00, so no late hours), replants empty plots with the best crop for the season and
+ * waters every plot the rain hasn't.
  */
-class FarmerBot(
-    private val seed: Int,
-    private val dailyHarvestKg: Int = 20,
-    private val basePrice: Int = TOMATO_BASE_PRICE,
-) {
-    /** The engine state after the days played so far. */
-    var state: GameState = GameState.new(seed)
-        private set
+class FarmerBot(seed: Int) : Bot(GameState.newFarmer(seed)) {
+    override val name = "Farmer"
 
-    fun play(days: Int): List<DayReport> {
-        val random = SeededRandom(seed)
-        state = GameState.new(seed)
-        return List(days) {
-            val supply = random.nextInt(MIN_SUPPLY_KG, MAX_SUPPLY_KG).toDouble()
-            val price = Pricing.wholesaleSell(basePrice, demand = VILLAGE_DEMAND_KG, supply = supply)
-            val date = state.date
-            state = reduce(state, Action.Pay((price * dailyHarvestKg).roundToLong())).state
-            state = reduce(state, Action.Sleep).state
-            DayReport(date, dailyHarvestKg, price, state.players.first().cash)
+    override fun planDay() {
+        player.plots.forEachIndexed { i, plot -> if (plot is Plot.Ready) act(Action.Harvest(i)) }
+        player.inventory.totals.forEach { (itemId, units) ->
+            if (itemId in Wholesale.goods) act(Action.SellWholesale(itemId, units))
+        }
+        val crop = bestCrop(state.date.season, player.role)
+        player.plots.forEachIndexed { i, plot -> if (plot == Plot.Empty) act(Action.Plant(i, crop.id)) }
+        player.plots.forEachIndexed { i, plot ->
+            if (plot is Plot.Growing && !plot.wateredToday) act(Action.Water(i))
         }
     }
 
     companion object {
-        const val TOMATO_BASE_PRICE = 80
-        const val VILLAGE_DEMAND_KG = 100.0
-        const val MIN_SUPPLY_KG = 50
-        const val MAX_SUPPLY_KG = 150
+        /**
+         * The crop with the most wholesale pesos per plot-day in [season]: yield at the normal-stock sell price,
+         * less the seed pack, over the days needed (eggplant's regrow counted). In-season crops win when there are
+         * any, because off-season yields and days are worse; Typhoon has none, so it picks the best off-season one.
+         */
+        fun bestCrop(season: Season, role: Role?): Item = Catalog.crops.maxBy { crop ->
+            val info = crop.crop!!
+            val days = growDays(crop, season, role)
+            val harvests = 1 + info.regrows
+            val totalDays = days + info.regrows * ((days + 1) / 2)
+            val price = Wholesale.sellPrice(crop.id, Wholesale.normalStock(crop.id))
+            (price * yieldUnits(crop, season) * harvests - info.seedPrice) / totalDays
+        }
     }
 }

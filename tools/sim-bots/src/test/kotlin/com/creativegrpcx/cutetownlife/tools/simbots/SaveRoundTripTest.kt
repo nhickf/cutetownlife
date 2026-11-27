@@ -1,7 +1,7 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
-import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,7 +12,7 @@ class SaveRoundTripTest {
     fun tenDaysOfTheFarmerBotRoundTrip() {
         val state = FarmerBot(seed = 42).apply { play(days = 10) }.state
         assertEquals(11, state.date.day)
-        assertNotEquals(GameState.STARTING_CASH, state.players.single().cash)
+        assertNotEquals(Balance.FARMER_STARTING_CASH, state.players.single().cash)
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
     }
 }

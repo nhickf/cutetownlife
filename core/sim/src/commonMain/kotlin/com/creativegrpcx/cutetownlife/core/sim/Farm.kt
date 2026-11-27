@@ -49,7 +49,7 @@ sealed interface Plot {
 }
 
 /** The nights [crop] needs in [season] for a planter with [role]: off-season first, then the farmer perk. */
-internal fun growDays(crop: Item, season: Season, role: Role?): Int {
+fun growDays(crop: Item, season: Season, role: Role?): Int {
     val info = checkNotNull(crop.crop) { "${crop.id} is not a crop" }
     var days = info.growDays
     if (season != info.bestSeason) days = ceilPercent(days, Balance.OFF_SEASON_GROW_PERCENT)
@@ -58,7 +58,7 @@ internal fun growDays(crop: Item, season: Season, role: Role?): Int {
 }
 
 /** What one plot of [crop] yields in [season], in whole units (rounded half up). */
-internal fun yieldUnits(crop: Item, season: Season): Long {
+fun yieldUnits(crop: Item, season: Season): Long {
     val info = checkNotNull(crop.crop) { "${crop.id} is not a crop" }
     val percent = if (season == info.bestSeason) 100 else Balance.OFF_SEASON_YIELD_PERCENT
     return (info.yieldKgPerPlot.toLong() * percent + 50) / 100
