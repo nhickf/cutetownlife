@@ -42,10 +42,13 @@ object Wholesale {
         return stock + if (gap >= 0) step else -step
     }
 
-    /** What [quantity] units of [itemId] cost when the market holds [stock], at [clock]: the midpoint price. */
-    fun buyTotal(itemId: String, stock: Long, quantity: Long, clock: Clock): Long {
+    /**
+     * What [quantity] units of [itemId] cost when the market holds [stock], at [clock]: the midpoint price, less
+     * [discountPercent] (haggling, from Business 2).
+     */
+    fun buyTotal(itemId: String, stock: Long, quantity: Long, clock: Clock, discountPercent: Int = 0): Long {
         val midpoint = (buyPrice(itemId, stock, clock) + buyPrice(itemId, stock - quantity, clock)) / 2
-        return total(midpoint, quantity)
+        return total(midpoint * (100 - discountPercent) / 100, quantity)
     }
 
     /** What selling [quantity] units of [itemId] pays when the market holds [stock]: the midpoint price. */
@@ -65,11 +68,19 @@ internal fun GameState.buyWholesale(actor: String, itemId: String, quantity: Lon
     checkTrade(itemId, quantity, player.clock)?.let { return reject(it) }
     val stock = wholesaleStock.getValue(itemId)
     if (stock < quantity) return reject(Rejection.NotEnoughStock(itemId, available = stock))
-    val cost = Wholesale.buyTotal(itemId, stock, quantity, player.clock)
+    val haggle = if (player.level(Skill.BUSINESS) >=
+        Balance.HAGGLE_BUSINESS_LEVEL
+    ) {
+        Balance.HAGGLE_DISCOUNT_PERCENT
+    } else {
+        0
+    }
+    val cost = Wholesale.buyTotal(itemId, stock, quantity, player.clock, haggle)
     if (player.cash < cost) return reject(Rejection.NotEnoughCash(needed = cost, available = player.cash))
     return copy(wholesaleStock = wholesaleStock + (itemId to stock - quantity))
         .spend(Balance.WHOLESALE_TRADE, actor) {
             it.copy(cash = it.cash - cost, inventory = it.inventory.add(itemId, quantity, on = date))
+                .gainXp(XpAction.WHOLESALE_TRADE)
         }
         .unlessRejected(this)
 }
@@ -84,6 +95,7 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity))
         .spend(Balance.WHOLESALE_TRADE, actor) {
             it.copy(inventory = it.inventory.take(itemId, quantity).first).earn(income)
+                .gainXp(XpAction.WHOLESALE_TRADE)
         }
         .unlessRejected(this)
 }

@@ -6,9 +6,11 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.growDays
+import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
 /**
@@ -24,7 +26,7 @@ class FarmerBot(seed: Int) : Bot(GameState.newFarmer(seed)) {
         player.inventory.totals.forEach { (itemId, units) ->
             if (itemId in Wholesale.goods) act(Action.SellWholesale(itemId, units))
         }
-        val crop = bestCrop(state.date.season, player.role)
+        val crop = bestCrop(state.date.season, player.role, player.level(Skill.FARMING))
         player.plots.forEachIndexed { i, plot -> if (plot == Plot.Empty) act(Action.Plant(i, crop.id)) }
         player.plots.forEachIndexed { i, plot ->
             if (plot is Plot.Growing && !plot.wateredToday) act(Action.Water(i))
@@ -36,8 +38,11 @@ class FarmerBot(seed: Int) : Bot(GameState.newFarmer(seed)) {
          * The crop with the most wholesale pesos per plot-day in [season]: yield at the normal-stock sell price,
          * less the seed pack, over the days needed (eggplant's regrow counted). In-season crops win when there are
          * any, because off-season yields and days are worse; Typhoon has none, so it picks the best off-season one.
+         * Only crops the farmer can plant at [farmingLevel] and the wholesale market trades count.
          */
-        fun bestCrop(season: Season, role: Role?): Item = Catalog.crops.maxBy { crop ->
+        fun bestCrop(season: Season, role: Role?, farmingLevel: Int = 1): Item = Catalog.crops.filter { crop ->
+            crop.id in Wholesale.goods && crop.crop!!.farmingLevel <= farmingLevel
+        }.maxBy { crop ->
             val info = crop.crop!!
             val days = growDays(crop, season, role)
             val harvests = 1 + info.regrows

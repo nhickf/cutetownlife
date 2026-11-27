@@ -36,17 +36,15 @@ fun shiftCost(laborLevel: Int): Cost {
     return Balance.SHIFT.copy(stamina = stamina)
 }
 
-/** Every player is Labor level 1 until skills arrive (CTL-205). */
-private fun Player.laborLevel(): Int = 1
-
 /**
  * One shift of [job] for [actor], starting at their clock: only at the job's start times, and it must end by
- * 02:00 (the usual time and stamina check). The pay comes at once, through [Player.earn] (debt first).
+ * 02:00 (the usual time and stamina check). The pay comes at once, through [Player.earn] (debt first), and the
+ * shift gives 30 Labor XP. Pay and stamina follow the player's Labor level.
  */
 internal fun GameState.workShift(actor: String, job: Job): Outcome {
     val player = player(actor)
     if (player.clock !in Balance.SHIFT_STARTS.getValue(job)) return reject(Rejection.NotAStartTime(job, player.clock))
-    val level = player.laborLevel()
+    val level = player.level(Skill.LABOR)
     val pay = shiftPay(level, player.role)
-    return spend(shiftCost(level), actor) { it.earn(pay) }
+    return spend(shiftCost(level), actor) { it.earn(pay).gainXp(XpAction.SHIFT) }
 }

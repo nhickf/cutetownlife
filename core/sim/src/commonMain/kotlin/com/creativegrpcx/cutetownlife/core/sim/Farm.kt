@@ -78,6 +78,8 @@ private fun ceilPercent(value: Int, percent: Int): Int = (value * percent + 99) 
 internal fun GameState.plant(actor: String, plot: Int, cropId: String): Outcome {
     val player = player(actor)
     val crop = Catalog.crops.firstOrNull { it.id == cropId } ?: return reject(Rejection.NotACrop(cropId))
+    val needed = checkNotNull(crop.crop).farmingLevel
+    if (player.level(Skill.FARMING) < needed) return reject(Rejection.SkillTooLow(Skill.FARMING, needed))
     val current = player.plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current != Plot.Empty) return reject(Rejection.PlotNotEmpty(plot))
     val price = checkNotNull(crop.crop).seedPrice.toLong()
@@ -90,14 +92,18 @@ internal fun GameState.plant(actor: String, plot: Int, cropId: String): Outcome 
         yieldUnits = yieldUnits(crop, date.season),
         regrowsLeft = checkNotNull(crop.crop).regrows,
     )
-    return spend(Balance.PLANT, actor) { it.copy(cash = it.cash - price).withPlot(plot, growing) }
+    return spend(Balance.PLANT, actor) {
+        it.copy(cash = it.cash - price).withPlot(plot, growing).gainXp(XpAction.PLANT)
+    }
 }
 
 internal fun GameState.water(actor: String, plot: Int): Outcome {
     val current = player(actor).plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current !is Plot.Growing) return reject(Rejection.NothingToWater(plot))
     if (current.wateredToday) return reject(Rejection.AlreadyWatered(plot))
-    return spend(Balance.WATER, actor) { it.withPlot(plot, current.copy(wateredToday = true)) }
+    return spend(Balance.WATER, actor) {
+        it.withPlot(plot, current.copy(wateredToday = true)).gainXp(XpAction.WATER)
+    }
 }
 
 internal fun GameState.harvest(actor: String, plot: Int): Outcome {
@@ -118,7 +124,7 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
     return spend(Balance.HARVEST, actor) { player ->
         player.copy(
             inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date),
-        ).withPlot(plot, after)
+        ).withPlot(plot, after).gainXp(XpAction.HARVEST)
     }
 }
 

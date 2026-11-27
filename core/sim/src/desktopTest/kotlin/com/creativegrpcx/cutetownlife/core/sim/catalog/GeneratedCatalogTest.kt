@@ -30,6 +30,7 @@ class GeneratedCatalogTest {
             assertEquals(row.text("bestSeason"), item.crop?.bestSeason?.name, item.id)
             assertEquals(row.text("yieldKgPerPlot")?.toInt(), item.crop?.yieldKgPerPlot, item.id)
             assertEquals(row.text("regrows")?.toInt() ?: item.crop?.let { 0 }, item.crop?.regrows, item.id)
+            assertEquals(row.text("farmingLevel")?.toInt() ?: item.crop?.let { 1 }, item.crop?.farmingLevel, item.id)
         }
     }
 }

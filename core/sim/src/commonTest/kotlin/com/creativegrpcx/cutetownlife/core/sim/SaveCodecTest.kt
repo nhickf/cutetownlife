@@ -63,6 +63,8 @@ class SaveCodecTest {
                     penCapacity = 2,
                     animals = listOf(Animal(1, AnimalKind.CHICKEN, fedDays = 9, fedToday = true, happiness = 80)),
                     feedGrams = 1_800,
+                    skillMilliXp = mapOf(Skill.FARMING to 43_750L, Skill.LABOR to 37_500L),
+                    actionsToday = mapOf(XpAction.WATER to 31),
                 ),
             ),
             wholesaleStock = Wholesale.openingStock() + (ItemIds.TOMATO to 7L),
