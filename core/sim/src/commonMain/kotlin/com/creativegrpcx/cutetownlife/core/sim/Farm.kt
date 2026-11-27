@@ -69,8 +69,8 @@ fun yieldUnits(crop: Item, season: Season): Long {
 
 private fun ceilPercent(value: Int, percent: Int): Int = (value * percent + 99) / 100
 
-internal fun GameState.plant(plot: Int, cropId: String): Outcome {
-    val player = players.first()
+internal fun GameState.plant(actor: String, plot: Int, cropId: String): Outcome {
+    val player = player(actor)
     val crop = Catalog.crops.firstOrNull { it.id == cropId } ?: return reject(Rejection.NotACrop(cropId))
     val current = player.plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current != Plot.Empty) return reject(Rejection.PlotNotEmpty(plot))
@@ -84,18 +84,18 @@ internal fun GameState.plant(plot: Int, cropId: String): Outcome {
         yieldUnits = yieldUnits(crop, date.season),
         regrowsLeft = checkNotNull(crop.crop).regrows,
     )
-    return spend(Balance.PLANT) { it.copy(cash = it.cash - price).withPlot(plot, growing) }
+    return spend(Balance.PLANT, actor) { it.copy(cash = it.cash - price).withPlot(plot, growing) }
 }
 
-internal fun GameState.water(plot: Int): Outcome {
-    val current = players.first().plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
+internal fun GameState.water(actor: String, plot: Int): Outcome {
+    val current = player(actor).plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current !is Plot.Growing) return reject(Rejection.NothingToWater(plot))
     if (current.wateredToday) return reject(Rejection.AlreadyWatered(plot))
-    return spend(Balance.WATER) { it.withPlot(plot, current.copy(wateredToday = true)) }
+    return spend(Balance.WATER, actor) { it.withPlot(plot, current.copy(wateredToday = true)) }
 }
 
-internal fun GameState.harvest(plot: Int): Outcome {
-    val current = players.first().plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
+internal fun GameState.harvest(actor: String, plot: Int): Outcome {
+    val current = player(actor).plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current !is Plot.Ready) return reject(Rejection.NotReady(plot))
     val after = if (current.regrowsLeft > 0) {
         Plot.Growing(
@@ -109,7 +109,7 @@ internal fun GameState.harvest(plot: Int): Outcome {
     } else {
         Plot.Empty
     }
-    return spend(Balance.HARVEST) { player ->
+    return spend(Balance.HARVEST, actor) { player ->
         player.copy(
             inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date),
         ).withPlot(plot, after)

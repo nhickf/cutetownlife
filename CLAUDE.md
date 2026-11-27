@@ -58,7 +58,7 @@ composeApp               ✓ Android app, desktop main(), iOS MainViewController
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar and action clock, items, ids. No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities
-core/sim                 ✓ the game engine: reduce(state, action) -> Outcome, SeededRandom (mulberry32), Pricing,
+core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Outcome, SeededRandom (mulberry32), Pricing,
                            Balance (every tunable number),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)

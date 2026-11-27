@@ -88,9 +88,20 @@ internal fun GameState.endDay(): GameState {
         lastNight = summary,
         players = state.players.map { player ->
             val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
-            player.copy(clock = Clock.DAY_START, plots = plots)
+            player.copy(clock = Clock.DAY_START, plots = plots, bedtime = null).wokenUp(player.bedtime)
         },
     )
+}
+
+/**
+ * The morning after [bedtime]: full stamina after a night that started before midnight, less after a late one,
+ * and a pending wake choice (stamina 0) after passing out. No bedtime (a night forced on a player still awake)
+ * counts as passing out at 02:00.
+ */
+private fun Player.wokenUp(bedtime: Bedtime?): Player = when {
+    bedtime == null || bedtime.passedOut -> copy(stamina = 0, mustChooseWake = true)
+    bedtime.at.isAfterMidnight -> copy(stamina = Balance.LATE_SLEEP_STAMINA)
+    else -> copy(stamina = Balance.MAX_STAMINA)
 }
 
 /** Charges [amount] from cash; the part cash can't cover becomes debt and counts as an unpaid night. */
