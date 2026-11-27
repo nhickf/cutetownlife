@@ -16,7 +16,8 @@ enum class Weather {
 
 /**
  * One player's night: stall [sales], the [rent] charged, the units [spoiled] per item, and the [debt] owed to the
- * Village Fund afterwards (rent the player couldn't pay).
+ * Village Fund afterwards (rent or loan payments the player couldn't pay). [loanPayment] is the loan payment due
+ * tonight (paid or added to debt) and [interest] the savings interest paid on the season's last night.
  */
 @Serializable
 data class PlayerNight(
@@ -25,6 +26,8 @@ data class PlayerNight(
     val rent: Long,
     val spoiled: Map<String, Long>,
     val debt: Long = 0,
+    val loanPayment: Long = 0,
+    val interest: Long = 0,
 )
 
 /** What happened on the night of [night], for the UI and the bots. [weatherTomorrow] is the next day's weather. */
@@ -32,7 +35,8 @@ data class PlayerNight(
 data class NightSummary(val night: GameDate, val players: List<PlayerNight>, val weatherTomorrow: Weather)
 
 /**
- * The night, in the design doc's order: 1. stall sales, 2. rent and permits, 3. crops grow and animals grow and
+ * The night, in the design doc's order: 1. stall sales, 2. rent and permits, then loan payments and savings
+ * interest, 3. crops grow and animals grow and
  * lay, 4. goods age and spoil,
  * 5. wholesale stock drifts, 6. tomorrow's weather is rolled. Then the date moves on, the clock goes back to 05:00,
  * and rain waters the plots for the new day. The [NightSummary] is kept on the state.
@@ -44,6 +48,8 @@ internal fun GameState.endDay(): GameState {
 
     // 2. Rent (wages join later). What cash can't cover becomes debt; cash never goes negative. On the last night
     // of a season the livestock permit is renewed for the next one (feed is bought ahead, at the cooperative).
+    // After rent, the loan payment (unpaid: debt and a credit point), then savings: tonight's balance counts towards
+    // the season's lowest, and the season's last night pays interest on it.
     val rent = state.players.associate { it.id to if (it.stall != null) Balance.STALL_RENT else 0L }
     val newSeason = date.next().season != date.season
     state = state.copy(
@@ -53,9 +59,11 @@ internal fun GameState.endDay(): GameState {
             } else {
                 player
             }
-            renewed.charge(rent.getValue(player.id))
+            renewed.charge(rent.getValue(player.id)).loanPaid().savingsOvernight(date)
         },
     )
+    val loanPayment = players.associate { it.id to (it.loan?.dailyPayment ?: 0L) }
+    val interest = state.players.associate { player -> player.id to player.savings - player(player.id).savings }
 
     // 3. Crops grow if they were watered (or it rained); fed animals grow, and adult chickens lay.
     state = state.copy(
@@ -91,6 +99,8 @@ internal fun GameState.endDay(): GameState {
                 rent = rent.getValue(player.id),
                 spoiled = spoiled.getValue(player.id),
                 debt = player.debt,
+                loanPayment = loanPayment.getValue(player.id),
+                interest = interest.getValue(player.id),
             )
         },
         weatherTomorrow = weather,
