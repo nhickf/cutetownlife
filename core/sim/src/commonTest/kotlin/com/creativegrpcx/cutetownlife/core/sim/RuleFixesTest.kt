@@ -97,6 +97,9 @@ class RuleFixesTest {
 
     // Decision 6: the season at planting, and the eggplant regrow.
 
+    /** Sleeps with no storm on the way, so growth tests aren't hit by a landfall (see StormsTest). */
+    private fun GameState.sleepWithoutStorms(): GameState = copy(storms = emptyList()).act(Action.Sleep)
+
     private fun GameState.waterIfDry(plot: Int = 0): GameState {
         val current = player.plots[plot]
         return if (current is Plot.Growing && !current.wateredToday) act(Action.Water(plot)) else this
@@ -109,7 +112,7 @@ class RuleFixesTest {
         val planted = state.player.plots[0] as Plot.Growing
         assertEquals(4, planted.daysNeeded) // Dry is tomato's best season
         assertEquals(18, planted.yieldUnits)
-        while (state.player.plots[0] !is Plot.Ready) state = state.waterIfDry().act(Action.Sleep)
+        while (state.player.plots[0] !is Plot.Ready) state = state.waterIfDry().sleepWithoutStorms()
         assertEquals(Season.RAINY, state.date.season)
         assertEquals(GameDate.DAYS_PER_SEASON + 4, state.date.day)
         assertEquals(18, state.act(Action.Harvest(0)).player.inventory[TOMATO])
@@ -121,13 +124,13 @@ class RuleFixesTest {
         val rainy = GameState.newFarmer(seed = 1).copy(date = GameDate(GameDate.DAYS_PER_SEASON + 1))
         var state = rainy.act(Action.Plant(0, EGGPLANT))
         assertEquals(4, (state.player.plots[0] as Plot.Growing).daysNeeded)
-        while (state.player.plots[0] !is Plot.Ready) state = state.waterIfDry().act(Action.Sleep)
+        while (state.player.plots[0] !is Plot.Ready) state = state.waterIfDry().sleepWithoutStorms()
         state = state.act(Action.Harvest(0))
         val regrowing = state.player.plots[0]
         assertIs<Plot.Growing>(regrowing)
         assertEquals(3, regrowing.daysNeeded)
         val firstHarvest = state.date.day
-        while (state.player.plots[0] !is Plot.Ready) state = state.waterIfDry().act(Action.Sleep)
+        while (state.player.plots[0] !is Plot.Ready) state = state.waterIfDry().sleepWithoutStorms()
         assertEquals(firstHarvest + 3, state.date.day)
         assertEquals(32, state.act(Action.Harvest(0)).player.inventory[EGGPLANT]) // same 16 kg twice
     }

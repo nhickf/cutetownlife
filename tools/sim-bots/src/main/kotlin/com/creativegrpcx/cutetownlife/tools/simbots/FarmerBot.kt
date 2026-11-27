@@ -11,6 +11,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.level
+import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
 /**
@@ -23,8 +24,11 @@ class FarmerBot(seed: Int) : Bot(GameState.newFarmer(seed)) {
 
     override fun planDay() {
         player.plots.forEachIndexed { i, plot -> if (plot is Plot.Ready) act(Action.Harvest(i)) }
-        player.inventory.totals.forEach { (itemId, units) ->
-            if (itemId in Wholesale.goods) act(Action.SellWholesale(itemId, units))
+        // A super typhoon closes the market: the harvest waits for tomorrow.
+        if (!state.marketClosedByStorm) {
+            player.inventory.totals.forEach { (itemId, units) ->
+                if (itemId in Wholesale.goods) act(Action.SellWholesale(itemId, units))
+            }
         }
         val crop = bestCrop(state.date.season, player.role, player.level(Skill.FARMING))
         player.plots.forEachIndexed { i, plot -> if (plot == Plot.Empty) act(Action.Plant(i, crop.id)) }

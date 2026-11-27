@@ -109,8 +109,9 @@ object StallSales {
         val listings = state.players.flatMap { player ->
             player.stall?.listings.orEmpty().map { player to it }
         }
+        val buyerPercent = if (state.stormToday?.strength == StormStrength.STORM) Balance.STORM_BUYER_PERCENT else 100
         return listings.groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
-            sellItem(itemId, ofItem, npcSharePercent, until)
+            sellItem(itemId, ofItem, npcSharePercent, until, buyerPercent)
         }
     }
 
@@ -119,8 +120,11 @@ object StallSales {
         listings: List<Pair<Player, StallListing>>,
         npcSharePercent: Int,
         until: Clock,
+        buyerPercent: Int,
     ): List<Pair<StallListing, StallSale>> {
         val demand = demandOf(itemId)
+        // A storm day keeps buyers home; NPC vendors still bring their usual stock.
+        val buyers = demand * buyerPercent / 100
         val sellers = listings.map { (player, listing) ->
             Seller(
                 listing.quantity.toDouble(),
@@ -135,7 +139,7 @@ object StallSales {
         Balance.BUYER_WAVES.forEach { wave ->
             // NPC vendors restock with their share of this wave's demand (what they didn't sell stays out).
             if (wave.start < until) npc.remaining += demand * wave.sharePercent / 100.0 * npcSharePercent / 100.0
-            sellWave(wave, demand, everyone, until)
+            sellWave(wave, buyers, everyone, until)
             if (wave.end == morningEnd) leftAtMorningEnd = sellers.map { it.remaining }
         }
 
@@ -238,6 +242,7 @@ internal fun GameState.stockStall(actor: String, itemId: String, quantity: Long,
     val player = player(actor)
     val stall = player.stall ?: return reject(Rejection.NoStall)
     if (player.stallSuspended) return reject(Rejection.StallSuspended(player.debt))
+    if (marketClosedByStorm) return reject(Rejection.MarketClosed)
     if (itemId !in Balance.VILLAGE_DEMAND) return reject(Rejection.NotTraded(itemId))
     if (quantity < 1) return reject(Rejection.InvalidQuantity(quantity))
     val held = player.inventory.count(itemId)

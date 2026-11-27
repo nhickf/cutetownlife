@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StallListing
 import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 
 /**
  * A vendor. At 05:00 it picks, within its cash, the goods and amounts the stall forecast says pay best, buys them
@@ -22,6 +23,7 @@ class VendorBot(seed: Int, start: GameState = GameState.newVendor(seed)) : Bot(s
     override val name = "Vendor"
 
     override fun planDay() {
+        if (state.marketClosedByStorm) return // a super typhoon closes the market for the day
         val chosen = mutableListOf<Plan>()
         var budget = player.cash - CASH_BUFFER
         repeat(GOODS_BY_SIX) {

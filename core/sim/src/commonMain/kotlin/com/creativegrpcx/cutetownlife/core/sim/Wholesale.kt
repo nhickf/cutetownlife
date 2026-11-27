@@ -65,7 +65,7 @@ internal fun total(unitPrice: Double, quantity: Long): Long = floor(unitPrice * 
 
 internal fun GameState.buyWholesale(actor: String, itemId: String, quantity: Long): Outcome {
     val player = player(actor)
-    checkTrade(itemId, quantity, player.clock)?.let { return reject(it) }
+    checkTrade(itemId, quantity, player.clock, marketClosedByStorm)?.let { return reject(it) }
     val stock = wholesaleStock.getValue(itemId)
     if (stock < quantity) return reject(Rejection.NotEnoughStock(itemId, available = stock))
     val haggle = if (player.level(Skill.BUSINESS) >=
@@ -87,7 +87,7 @@ internal fun GameState.buyWholesale(actor: String, itemId: String, quantity: Lon
 
 internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Long): Outcome {
     val player = player(actor)
-    checkTrade(itemId, quantity, player.clock)?.let { return reject(it) }
+    checkTrade(itemId, quantity, player.clock, marketClosedByStorm)?.let { return reject(it) }
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
@@ -103,9 +103,9 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
 /** The market stock moves before [spend] runs, so a refused trade must hand back the state from [before]. */
 private fun Outcome.unlessRejected(before: GameState): Outcome = rejection?.let { Outcome(before, it) } ?: this
 
-private fun checkTrade(itemId: String, quantity: Long, clock: Clock): Rejection? = when {
+private fun checkTrade(itemId: String, quantity: Long, clock: Clock, closedByStorm: Boolean): Rejection? = when {
     itemId !in Wholesale.goods -> Rejection.NotTraded(itemId)
     quantity < 1 -> Rejection.InvalidQuantity(quantity)
-    !Wholesale.isOpen(clock) -> Rejection.MarketClosed
+    closedByStorm || !Wholesale.isOpen(clock) -> Rejection.MarketClosed
     else -> null
 }

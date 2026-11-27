@@ -4,7 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import kotlinx.serialization.Serializable
 
-/** A day's weather. Rain waters every plot that day. Storms come in sprint 2. */
+/** A day's weather. Rain waters every plot that day. Storms are rolled on top of it ([Storm]). */
 @Serializable
 enum class Weather {
     /** No rain: crops need watering. */
@@ -30,16 +30,26 @@ data class PlayerNight(
     val interest: Long = 0,
 )
 
-/** What happened on the night of [night], for the UI and the bots. [weatherTomorrow] is the next day's weather. */
+/**
+ * What happened on the night of [night], for the UI and the bots. [weatherTomorrow] is the next day's weather,
+ * [stormWarnings] the storms announced so far and still to land, and [landfall] the storm landing tomorrow morning.
+ */
 @Serializable
-data class NightSummary(val night: GameDate, val players: List<PlayerNight>, val weatherTomorrow: Weather)
+data class NightSummary(
+    val night: GameDate,
+    val players: List<PlayerNight>,
+    val weatherTomorrow: Weather,
+    val stormWarnings: List<Storm> = emptyList(),
+    val landfall: Storm? = null,
+)
 
 /**
  * The night, in the design doc's order: 1. stall sales, 2. rent and permits, then loan payments and savings
  * interest, 3. crops grow and animals grow and
  * lay, 4. goods age and spoil,
- * 5. wholesale stock drifts, 6. tomorrow's weather is rolled. Then the date moves on, the clock goes back to 05:00,
- * and rain waters the plots for the new day. The [NightSummary] is kept on the state.
+ * 5. wholesale stock drifts, 6. tomorrow's weather is rolled, then the storms for the coming days. Then the date
+ * moves on, a storm landing that morning makes landfall, the clock goes back to 05:00, and rain waters the plots for
+ * the new day. The [NightSummary] is kept on the state.
  */
 internal fun GameState.endDay(): GameState {
     // 1. Stall sales: income less tax paid, unsold goods back to the inventory (still aging), stalls cleared.
@@ -65,9 +75,13 @@ internal fun GameState.endDay(): GameState {
     val loanPayment = players.associate { it.id to (it.loan?.dailyPayment ?: 0L) }
     val interest = state.players.associate { player -> player.id to player.savings - player(player.id).savings }
 
-    // 3. Crops grow if they were watered (or it rained); fed animals grow, and adult chickens lay.
+    // 3. Crops grow if they were watered (or it rained); fed animals grow, and adult chickens lay (not on a
+    // typhoon day).
+    val lay = stormToday?.strength != StormStrength.TYPHOON
     state = state.copy(
-        players = state.players.map { p -> p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(date) },
+        players = state.players.map { p ->
+            p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(date, lay)
+        },
     )
 
     // 4. Goods age; spoiled batches are removed.
@@ -90,6 +104,10 @@ internal fun GameState.endDay(): GameState {
     val rain = random.nextDouble() * 100 < Balance.RAIN_CHANCE_PERCENT.getValue(tomorrow.season)
     val weather = if (rain) Weather.RAIN else Weather.CLEAR
 
+    // Then storms: one roll for a landing day a few days out; a storm landing tomorrow makes landfall below.
+    val storms = state.storms + listOfNotNull(rollStorm(random, tomorrow))
+    val landfall = storms.firstOrNull { it.landsOn == tomorrow }
+
     val summary = NightSummary(
         night = date,
         players = state.players.map { player ->
@@ -104,13 +122,18 @@ internal fun GameState.endDay(): GameState {
             )
         },
         weatherTomorrow = weather,
+        stormWarnings = storms.filter { it.announcedOn <= date && it.landsOn > tomorrow },
+        landfall = landfall,
     )
-    return state.copy(
+    val landed = if (landfall != null) state.landfall(landfall) else state
+    return landed.copy(
         date = tomorrow,
         rngState = random.state,
         weather = weather,
         lastNight = summary,
-        players = state.players.map { player ->
+        storms = storms.filter { it.landsOn > tomorrow },
+        stormToday = landfall,
+        players = landed.players.map { player ->
             val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
             player.copy(clock = Clock.DAY_START, plots = plots, bedtime = null, actionsToday = emptyMap())
                 .wokenUp(player.bedtime)

@@ -126,6 +126,45 @@ object Balance {
         Season.COOL to 30,
     )
 
+    /**
+     * Storms landing per season in a normal year, in tenths (25 = 2.5 a season), by the season of the landing day.
+     * Each day's chance is this / 280; a day has at most one storm. Super typhoon: about once a year, sometimes none.
+     */
+    val STORM_TENTHS_PER_SEASON: Map<Season, Map<StormStrength, Int>> = mapOf(
+        Season.RAINY to mapOf(StormStrength.STORM to 25),
+        Season.TYPHOON to mapOf(
+            StormStrength.STORM to 20,
+            StormStrength.TYPHOON to 25,
+            StormStrength.SUPER_TYPHOON to 10,
+        ),
+    )
+
+    /** A storm is announced at least this many days before the morning it lands. */
+    const val STORM_MIN_LEAD_DAYS = 2
+
+    /** ...and at most this many; each night rolls the landing day this many days after tomorrow. */
+    const val STORM_MAX_LEAD_DAYS = 3
+
+    /** The yield a landfall takes from crops still in the field, in percent (a range is rolled per storm). */
+    val STORM_CROP_LOSS_PERCENT: Map<StormStrength, IntRange> = mapOf(
+        StormStrength.STORM to 10..15,
+        StormStrength.TYPHOON to 30..50,
+        StormStrength.SUPER_TYPHOON to 100..100,
+    )
+
+    /** What a landfall does to every animal's happiness. */
+    val STORM_HAPPINESS: Map<StormStrength, Int> = mapOf(
+        StormStrength.STORM to -10,
+        StormStrength.TYPHOON to 0,
+        StormStrength.SUPER_TYPHOON to -40,
+    )
+
+    /** On a storm day the stall market gets this percent of its usual buyers. */
+    const val STORM_BUYER_PERCENT = 80
+
+    /** A typhoon leaves this percent of the wholesale market's vegetable stock (rounded half up). */
+    const val TYPHOON_VEGETABLE_STOCK_PERCENT = 70
+
     /** A new butcher's cash; the butcher also starts with a coop and pen lease and a meat stall. */
     const val BUTCHER_STARTING_CASH = 9_000L
 

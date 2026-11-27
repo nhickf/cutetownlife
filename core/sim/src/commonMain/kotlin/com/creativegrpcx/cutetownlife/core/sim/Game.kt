@@ -18,6 +18,10 @@ data class GameState(
     val weather: Weather = Weather.CLEAR,
     /** What the last night resolved, for the UI and the bots; null before the first night. */
     val lastNight: NightSummary? = null,
+    /** Storms rolled and still to land, soonest first, announced or not yet ([stormWarnings] are the announced). */
+    val storms: List<Storm> = emptyList(),
+    /** The storm that landed this morning, if any; its buyer and market effects last the day. */
+    val stormToday: Storm? = null,
 ) {
     companion object {
         const val STARTING_CASH = 1_500L
@@ -254,7 +258,10 @@ sealed interface Rejection {
     /** The plot has nothing ready to harvest. */
     data class NotReady(val plot: Int) : Rejection
 
-    /** The wholesale market is closed at this time (it takes trades until 10:00). */
+    /**
+     * The market is closed: wholesale trades stop at 10:00, and a super typhoon closes the stalls and the wholesale
+     * market for the day.
+     */
     data object MarketClosed : Rejection
 
     /** The wholesale market doesn't trade [itemId]. */
