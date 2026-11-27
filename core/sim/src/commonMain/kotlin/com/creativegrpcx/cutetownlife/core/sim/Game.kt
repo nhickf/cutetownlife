@@ -59,6 +59,14 @@ data class GameState(
             rngState = seed,
         )
 
+        /** A new game whose player is a worker, who earns from side jobs. */
+        fun newWorker(seed: Int): GameState = GameState(
+            players = listOf(
+                Player(id = SOLO_PLAYER_ID, name = "Player", cash = Balance.WORKER_STARTING_CASH, role = Role.WORKER),
+            ),
+            rngState = seed,
+        )
+
         /** A new game whose player is a farmer, with the farmer's cash and leased plots. */
         fun newFarmer(seed: Int): GameState = GameState(
             players = listOf(
@@ -182,6 +190,9 @@ sealed interface Action {
     /** Butcher the grown animal [animalId] into meat. */
     data class Butcher(val animalId: Int) : Action
 
+    /** Work one 4-hour shift of [job], starting now; the clock must be on one of the job's start times. */
+    data class WorkShift(val job: Job) : Action
+
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
 }
@@ -275,6 +286,9 @@ sealed interface Rejection {
     /** The animal isn't grown yet (an adult chicken, or a pig after 21 fed days). */
     data class NotGrown(val animalId: Int) : Rejection
 
+    /** [job] shifts don't start at [at]. */
+    data class NotAStartTime(val job: Job, val at: Clock) : Rejection
+
     /** Unpaid rent has suspended the stall; paying the debt lifts it. */
     data class StallSuspended(val debt: Long) : Rejection
 }
@@ -347,6 +361,8 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
         Action.FeedAnimals -> state.feedAnimals(actor)
 
         is Action.Butcher -> state.butcher(actor, action.animalId)
+
+        is Action.WorkShift -> state.workShift(actor, action.job)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

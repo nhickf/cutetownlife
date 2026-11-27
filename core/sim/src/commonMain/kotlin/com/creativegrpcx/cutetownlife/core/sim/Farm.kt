@@ -17,6 +17,9 @@ enum class Role {
 
     /** Keeps chickens and pigs with a coop, a pen and a meat stall; pays less for feed. */
     BUTCHER,
+
+    /** Earns from side-job shifts, which pay more. */
+    WORKER,
 }
 
 /**

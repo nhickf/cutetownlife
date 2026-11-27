@@ -192,6 +192,35 @@ object Balance {
     /** Happiness lost on an unfed day (negative). */
     const val UNFED_DAY_HAPPINESS = -20
 
+    /** A new worker's cash. */
+    const val WORKER_STARTING_CASH = 1_500L
+
+    /** A side-job shift's pay at Labor level 1. */
+    const val SHIFT_PAY_LEVEL_1 = 350L
+
+    /** What each Labor level above 1 adds to a shift's pay (₱890 at level 10). */
+    const val SHIFT_PAY_PER_LEVEL = 60L
+
+    /** The highest Labor level that raises pay. */
+    const val MAX_LABOR_LEVEL = 10
+
+    /** The worker's core perk: shifts pay this many percent more (rounded half up). */
+    const val WORKER_PAY_BONUS_PERCENT = 15
+
+    /** From this Labor level a shift costs [LABOR_SHIFT_STAMINA_PERCENT] of its stamina. */
+    const val LABOR_STAMINA_LEVEL = 2
+
+    /** A shift's stamina at [LABOR_STAMINA_LEVEL] and above, in percent (rounded half up). */
+    const val LABOR_SHIFT_STAMINA_PERCENT = 90
+
+    /** When each side job's shifts may start. */
+    val SHIFT_STARTS: Map<Job, List<Clock>> = mapOf(
+        Job.PORTER to listOf(Clock.at(5, 0)),
+        Job.CONSTRUCTION to listOf(Clock.at(7, 0), Clock.at(13, 0)),
+        Job.DELIVERY to (10..16).map { Clock.at(it, 0) },
+        Job.CORNER_STORE to listOf(Clock.at(8, 0), Clock.at(14, 0)),
+    )
+
     // Activity costs, per plot or per trade (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30).
     val PLANT = Cost(minutes = 5, stamina = 2)
     val WATER = Cost(minutes = 5, stamina = 2)
@@ -201,6 +230,9 @@ object Balance {
 
     /** Feeding every animal the player keeps: one action. */
     val FEED_ANIMALS = Cost(minutes = 15, stamina = 5)
+
+    /** One side-job shift: 4 hours and 25 stamina (less from Labor 2). */
+    val SHIFT = Cost(minutes = 4 * 60, stamina = 25)
 
     /** Butchering one animal. */
     val BUTCHER = Cost(minutes = 30, stamina = 10)
