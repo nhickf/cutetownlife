@@ -10,7 +10,7 @@ class ReduceTest {
     fun aNewGameStartsOnDryDayOneWith1500() {
         val state = GameState.new(seed = 1)
         assertEquals(GameDate.FIRST, state.date)
-        assertEquals(1_500L, state.cash)
+        assertEquals(1_500L, state.players.single().cash)
     }
 
     @Test
@@ -24,6 +24,6 @@ class ReduceTest {
     @Test
     fun payChangesCash() {
         val state = reduce(GameState.new(seed = 1), Action.Pay(-300))
-        assertEquals(1_200L, state.cash)
+        assertEquals(1_200L, state.players.single().cash)
     }
 }

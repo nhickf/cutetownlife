@@ -1,0 +1,64 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** A saved game: the [state] plus the save format [version] it was written with. */
+@Serializable
+data class SaveEnvelope(val version: Int, val state: GameState)
+
+/** A migration turns the JSON of a state saved at version `v` into the JSON of version `v + 1`. */
+typealias SaveMigration = (JsonObject) -> JsonObject
+
+/** What [SaveCodec.decode] returns: the state, or why the save can't be read. Decoding never throws. */
+sealed interface DecodeResult {
+    /** The save was read; [fromVersion] is the version it was written with (older ones were migrated). */
+    data class Ok(val state: GameState, val fromVersion: Int) : DecodeResult
+
+    /** The save comes from a newer game than this one. */
+    data class NewerVersion(val version: Int, val supported: Int) : DecodeResult
+
+    /** No migration exists from [fromVersion] to the next version. */
+    data class MissingMigration(val fromVersion: Int) : DecodeResult
+
+    /** The text isn't a save at all, or doesn't match the format. */
+    data class Corrupt(val reason: String) : DecodeResult
+}
+
+/** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
+object SaveCodec {
+    const val CURRENT_VERSION = 1
+
+    /** Keyed by the version a migration upgrades from. Empty until the format first changes. */
+    val MIGRATIONS: Map<Int, SaveMigration> = emptyMap()
+
+    // Defaults are written out so a later change of a default never changes what an old save means.
+    private val json = Json { encodeDefaults = true }
+
+    fun encode(state: GameState): String = json.encodeToString(SaveEnvelope(CURRENT_VERSION, state))
+
+    fun decode(text: String): DecodeResult = decode(text, MIGRATIONS, CURRENT_VERSION)
+
+    internal fun decode(text: String, migrations: Map<Int, SaveMigration>, currentVersion: Int): DecodeResult {
+        try {
+            val envelope = json.parseToJsonElement(text).jsonObject
+            val version = envelope.getValue("version").jsonPrimitive.int
+            if (version > currentVersion) return DecodeResult.NewerVersion(version, currentVersion)
+            var state = envelope.getValue("state").jsonObject
+            for (from in version until currentVersion) {
+                val migrate = migrations[from] ?: return DecodeResult.MissingMigration(from)
+                state = migrate(state)
+            }
+            return DecodeResult.Ok(json.decodeFromJsonElement(GameState.serializer(), state), version)
+        } catch (e: IllegalArgumentException) {
+            // SerializationException, a bad number and GameDate's own check all land here.
+            return DecodeResult.Corrupt(e.message ?: "unreadable save")
+        } catch (e: NoSuchElementException) {
+            return DecodeResult.Corrupt(e.message ?: "unreadable save")
+        }
+    }
+}
