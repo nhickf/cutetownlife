@@ -117,7 +117,7 @@ Worker at Labor 1, 12:40.
   4 h · 25 stamina · paid at the end, and **Take the 13:00 shift**.
 - **Starting early (decided, no engine change):** the engine only starts a shift on a start time
   (`WorkShift`, CTL-204) and has `Walk(minutes)` for time that costs no stamina. So there is no booking: when the
-  player is early, the button reads **Wait and start at 13:00** and the app sends `Walk(20)` then `WorkShift`. Two
+  player is early, the button reads **Wait, start 13:00** and the app sends `Walk(20)` then `WorkShift`. Two
   actions the engine already has, no reservation to save, cancel or break on a storm or a pass-out. On the start
   time it reads **Start shift**; it is disabled when stamina is too low or no start is left today.
 - **Working:** a panel over the dimmed world with the job, the hours, the current time and a progress bar;
