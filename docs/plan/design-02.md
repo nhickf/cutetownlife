@@ -101,5 +101,6 @@ plus the coop in landscape. Numbers are CTL-203's.
   − / + stepper, a total and **Buy feed**; the butcher's 15% feed discount shows as a line.
 - **New components:** `Animal/Chick`, `Animal/Piglet`, `Animal/Pig` (Cozy Farm animals, side frame), `Icon/Egg`,
   `Icon/Pork`, `Icon/Chicken meat` (Cozy Farm items). Adults chickens reuse `Scene/Chicken`.
-- **Open question for the engine:** CTL-203 has no price for **selling a live animal**. The design shows Sell at
-  "the day's price at the butcher shop"; it needs a number (or drop Sell and keep butcher-only).
+- **Sell (decided by the PO, engine ticket CTL-209):** grown animals only; adult chicken ₱150, ready pig ₱5,500, 5 min ·
+  1 stamina. The card shows the price on the button ("Sell ₱5,500"); for a growing animal Sell is disabled with
+  "Ready in N fed days".

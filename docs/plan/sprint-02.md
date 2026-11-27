@@ -35,7 +35,8 @@ Doc fixes found while deciding (the doc is updated):
 | CTL-205 | Skills and XP | 203, 204 | in review |
 | CTL-206 | Cooperative: savings and micro-loans | 202 | todo |
 | CTL-207 | Storms and typhoons | 202 | todo |
-| CTL-208 | Butcher and worker bots, balance gate in CI | 205, 206, 207 | todo |
+| CTL-208 | Butcher and worker bots, balance gate in CI | 205, 206, 207, 209 | todo |
+| CTL-209 | Sell a live animal (PO decision from D-203) | 203 | todo |
 
 ---
 
@@ -210,3 +211,30 @@ Doc fixes found while deciding (the doc is updated):
 - [ ] All four bots pass, by tuning `Balance` values only. Any value moved is listed in the PR with old → new.
 - [ ] If a target can't be met by tuning alone, the PR says which rule blocks it, and the gate for that bot is
   marked `pending PO` instead of being loosened.
+
+---
+
+## CTL-209: Sell a live animal
+
+Found in design review (D-203): the design doc says "any animal can be sold or butchered", but CTL-203 only built
+butchering. Selling live is for players who don't want to butcher (farmers, workers) or lack the stamina; the
+butcher still earns far more per animal by cutting and selling the meat.
+
+**Rules**
+- Only a grown animal can be sold: an adult chicken (7 fed days) or a ready pig (21 fed days). The Sell button
+  shows "Ready in N fed days" until then.
+- Fixed prices in `Balance` *(tunable)*: adult chicken **₱150**, ready pig **₱5,500**. Paid at once by the butcher
+  shop (the AI butcher, or the stall's owner when a human plays the butcher; the money doesn't come out of their
+  wallet in this sprint).
+- 5 min, 1 stamina. No skill needed. Gives Livestock XP like butchering does.
+- Why these numbers: a pig costs about ₱3,550 to raise (piglet ₱2,500 + 21 × 2 kg × ₱25 feed), so ₱5,500 leaves
+  about ₱1,950 profit. Butchering gives 32 kg pork (₱10,880 at base price) for the same pig, so the butcher role
+  keeps a clear edge for its work, stamina and spoilage risk. A hen costs about ₱155 to raise and earns through
+  eggs; ₱150 is a clearance price, not a profit.
+
+**Acceptance criteria**
+- [ ] Selling a ready pig adds ₱5,500 and removes it from the pen; selling a growing piglet is rejected with the
+  fed days still needed.
+- [ ] Selling an adult chicken adds ₱150; selling a chick is rejected.
+- [ ] Prices and the time and stamina cost live in `Balance`.
+
