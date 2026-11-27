@@ -101,8 +101,10 @@ plus the coop in landscape. Numbers are CTL-203's.
   − / + stepper, a total and **Buy feed**; the butcher's 15% feed discount shows as a line.
 - **New components:** `Animal/Chick`, `Animal/Piglet`, `Animal/Pig` (Cozy Farm animals, side frame), `Icon/Egg`,
   `Icon/Pork`, `Icon/Chicken meat` (Cozy Farm items). Adults chickens reuse `Scene/Chicken`.
-- **Open question for the engine:** CTL-203 has no price for **selling a live animal**. The design shows Sell at
-  "the day's price at the butcher shop"; it needs a number (or drop Sell and keep butcher-only).
+- **Sell (decided by the PO, engine ticket CTL-315 in sprint 3):** grown animals only, at **today's** price: half of
+  what the meat would fetch at the wholesale market today (about ₱5,440 for a ready pig, ₱100 for a hen at base
+  prices). The button shows today's price ("Sell 5,312"); a line says it changes with the meat market. A growing
+  animal's Sell is disabled with "Ready in N fed days". 5 min · 1 stamina.
 
 ## D-204 result (done)
 
@@ -209,4 +211,17 @@ panel with UI scale, and two HUD variants (left-handed, high contrast).
 - **Desktop:** Settings opens as the right side panel. *UI scale* Auto / x2 / x3 / x4: Auto = max(2, floor(window
   height / 270)); the options stop at what fits the screen. *Fullscreen*. The key list (rebinding later).
 - Toggles are two-option segmented chips (Off / On) so they work with touch, mouse and keyboard the same way.
+
+## Aligned with sprint 3 (Growth model)
+
+Sprint 3 changed rules that D2 screens show. The frames are updated to match:
+
+- **Animals (D-203):** feeding gives 1 Livestock XP per animal fed (CTL-308), so the Feed all line reads
+  "15 min · 5 stamina · +4 XP" (+25% for the butcher). Eggs, chicken meat and pork sell at the stall and at the
+  wholesale market like produce, so collected eggs go to the bag and show in the stall and market lists.
+- **Jobs (D-204):** one side-job shift a day (CTL-309). New frame "Jobs Board · already worked today": every start
+  time disabled, "Next shift: tomorrow", "Done today: …", and the button disabled as **Worked today**. Labor 4 unlocks foreman pay (+40%), listed in the Skills
+  ladder and on the pay line when it applies.
+- **Skills (D-204):** the Labor ladder lists Lv 4 foreman pay; Farming lists quality from Lv 3 (gold chance) per
+  CTL-310.
 

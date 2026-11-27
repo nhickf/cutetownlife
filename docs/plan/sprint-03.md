@@ -58,9 +58,10 @@ phases: money upgrades that pay back in 5–10 days (first season), skills (year
 | CTL-311 | Stall upgrades: display and ice box | 307 | todo |
 | CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311 | todo |
 | CTL-313 | AI neighbors in the world | 312 | todo |
-| CTL-314 | Findings run: all scenarios, 5 years, results committed | 313 | todo |
+| CTL-314 | Findings run: all scenarios, 5 years, results committed | 313, 315 | todo |
+| CTL-315 | Sell a live animal at a market-based price (PO decision from D-203) | 308 | todo |
 
-Suggested order: 301 → 302 → 303 → 304 → 305 → 309 → 306 → 307 → 308/310/311 → 312 → 313 → 314.
+Suggested order: 301 → 302 → 303 → 304 → 305 → 309 → 306 → 307 → 308/310/311 → 315 → 312 → 313 → 314.
 
 ---
 
@@ -432,6 +433,32 @@ they can't live in `tools`.
 **After it merges (PO, in claude.ai):** build a dashboard from the CSVs (income per role over 5 years, prices, the
 rich-to-poor gap, milestone gaps), sort each warn into a number problem (pick from what-if runs) or a rule problem
 (design decision), write the decisions into the design doc, and plan the fix tickets at the start of sprint 4.
+
+---
+
+## CTL-315: Sell a live animal at a market-based price
+
+Found in design review (D-203): the design doc says "any animal can be sold or butchered", but CTL-203 only built
+butchering. This was planned as CTL-209 in sprint 2 and got lost (its commit landed after PR #25 merged). It waits
+for CTL-308 so meat has a wholesale price. Same findings rules as the other Part B tickets.
+
+**Rules**
+- Only a grown animal can be sold: an adult chicken (7 fed days) or a ready pig (21 fed days).
+- **Live price = meat yield × today's wholesale sell price of that meat × `LIVE_SALE_SHARE`** *(tunable, 0.5)*,
+  rounded down to whole pesos (`Pricing.wholesaleSell` with the day's meat demand and supply). About ₱5,440 for a
+  ready pig and ₱100 for a hen at base prices; a glut lowers it, a shortage raises it. The animal does not add to
+  the day's meat supply.
+- Paid at once by the butcher shop. 5 min, 1 stamina, no skill needed; Livestock XP like butchering.
+- Why half: a pig costs about ₱3,550 to raise, so selling live leaves about ₱1,900; butchering and selling the pork
+  earns about twice that, which keeps the butcher's edge.
+
+**Acceptance criteria**
+- [ ] Selling a ready pig pays `floor(32 × wholesaleSell(pork) × 0.5)` for that day; more pork supply pays less.
+- [ ] Selling a growing piglet or a chick is rejected with the fed days still needed.
+- [ ] A pure function returns today's live price for the UI before selling.
+- [ ] `LIVE_SALE_SHARE`, the time and the stamina cost live in `Balance`.
+- [ ] Findings: the butcher and a farmer with pigs, `solo` and `server-4`, with and without live selling; a sweep of
+  `LIVE_SALE_SHARE` 0.4..0.6:0.1 (does selling live undercut the butcher role?).
 
 ---
 
