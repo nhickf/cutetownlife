@@ -24,8 +24,8 @@ approved frames with the Figma MCP in M2. Nothing in D2 is code.
 | D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Phone (D-202)") |
 | D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Animals (D-203)") |
 | D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Jobs + Skills (D-204)") |
-| D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Bank (D-205)") |
-| D-206 | Weather and bad nights: storm and typhoon warnings (Village Daily and on the day), the pass-out screen (pay the healer 5% or rest and wake at 70 stamina), the late-sleep notice | todo |
+| D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Bank (D-205)") |
+| D-206 | Weather and bad nights: storm and typhoon warnings (Village Daily and on the day), the pass-out screen (pay the healer 5% or rest and wake at 70 stamina), the late-sleep notice | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Weather + Nights (D-206)") |
 | D-207 | Settings: UI scale (desktop), text size, left-handed controls, high-contrast HUD, sound and music, language (English only for now), save backup | todo |
 
 **Order:** D-201 first (first screen, needed by the saves epic), then D-202, then the rest in the order their engine
@@ -132,7 +132,7 @@ Worker at Labor 1, 12:40.
 - **New component:** `Icon/Gem` (Mining, Cozy Farm items). Skill icons reuse pack art: Cabbage, Chick, Coin, Rod,
   Gem, Bag, Hammer, Phone, Star, Heart, Egg.
 
-## D-205 result (in review)
+## D-205 result (done)
 
 Figma page **Bank (D-205)**: the Bank app on the phone, a missed payment morning, and the cooperative counter
 (deposit, loan) in portrait, plus the deposit in landscape. Numbers are CTL-206's; the engine's `Deposit`,
@@ -154,4 +154,24 @@ Figma page **Bank (D-205)**: the Bank app on the phone, a missed payment morning
   protects tonight's payment. There is no "pay debt" button because the engine has no such action.
 - Landscape: the counter as a wide panel, two columns (your money and the amount on the left, the result and the
   button on the right).
+
+## D-206 result (in review)
+
+Figma page **Weather + Nights (D-206)**: storm warning in the night summary, the HUD on a typhoon day, the morning
+after landfall, the 01:30 warning, sleeping after midnight, and passing out. Numbers are CTL-207's and sprint 1's
+(day 05:00–02:00, late sleep 90, rest 70, healer 5% capped at ₱500).
+
+- **Warning ahead:** the night summary gets a **Storm warning** section (in `status/danger`) when a storm is
+  announced: strength, landing day ("Rainy 11, in 3 days") and what it does; the Village Daily (D-202) carries the
+  same card every morning until landfall; the tomorrow line shows tomorrow's weather icon.
+- **On the day:** the HUD clock shows `Weather=Typhoon`, the world is darker with rain, and a toast says what
+  changes ("Typhoon today: animals stay in"). A super typhoon adds "Market closed today".
+- **Morning after:** a panel lists what the storm did, grouped as Your field (per crop: yield −40%, or "harvested,
+  safe"), Animals and Village (market stock and prices), then OK. Nothing is shown for a storm that did nothing to
+  you.
+- **Late nights:** at 01:30 a toast "Bed by 02:00 or you pass out". Choosing Sleep after midnight asks once with
+  `Confirm dialog`: "It's past midnight, so you wake at 05:00 with 90 stamina instead of 100." (**Not yet** / **Sleep**).
+- **Passed out** (02:00 or 0 stamina): a dark screen, "You passed out", who brought you home, and two choices as
+  cards: **Pay the healer** (5% of cash shown in pesos, never more than ₱500, wake with 100) or **Rest** (free, wake
+  with 70). The healer is pre-selected only when you can afford it; the button names the choice.
 
