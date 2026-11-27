@@ -22,8 +22,8 @@ approved frames with the Figma MCP in M2. Nothing in D2 is code.
 |---|---|---|
 | D-201 | Title screen and save slots (3 offline slots: continue, new game, delete with confirm, empty slot), entry to Settings; the app icon (Android adaptive, iOS, desktop) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Title + Saves (D-201)") |
 | D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Phone (D-202)") |
-| D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Animals (D-203)") |
-| D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | todo |
+| D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Animals (D-203)") |
+| D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Jobs + Skills (D-204)") |
 | D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | todo |
 | D-206 | Weather and bad nights: storm and typhoon warnings (Village Daily and on the day), the pass-out screen (pay the healer 5% or rest and wake at 70 stamina), the late-sleep notice | todo |
 | D-207 | Settings: UI scale (desktop), text size, left-handed controls, high-contrast HUD, sound and music, language (English only for now), save backup | todo |
@@ -81,7 +81,7 @@ Guide) and landscape (right side panel over the world).
 - Out of scope here: the Market board, Bank and Messages screens (Bank is D-205; the board and messages come with
   their engine tickets). The real map is drawn from the world's Tiled map in M2; this frame fixes the look.
 
-## D-203 result (in review)
+## D-203 result (done)
 
 Figma page **Animals (D-203)**: coop, pen with a pig selected, butcher confirm, and buying animals and feed (portrait),
 plus the coop in landscape. Numbers are CTL-203's.
@@ -103,3 +103,31 @@ plus the coop in landscape. Numbers are CTL-203's.
   `Icon/Pork`, `Icon/Chicken meat` (Cozy Farm items). Adults chickens reuse `Scene/Chicken`.
 - **Open question for the engine:** CTL-203 has no price for **selling a live animal**. The design shows Sell at
   "the day's price at the butcher shop"; it needs a number (or drop Sell and keep butcher-only).
+
+## D-204 result (in review)
+
+Figma page **Jobs + Skills (D-204)**: Jobs Board, a shift in progress, shift done with a level up, and Skills, in
+portrait, plus the Jobs Board and Skills in landscape. Numbers are CTL-204 and CTL-205's; the example player is a
+Worker at Labor 1, 12:40.
+
+- **Jobs Board** (the board at the plaza): a header line with the time, stamina, Labor level and the worker's +15%;
+  one card per job (pack or app icon, name, where, pay with `Glyph/Peso`) with its start times as chips: past times
+  disabled, the chosen one in `selected/*`, the delivery rider's hourly window as one chip per hour. A job with no
+  start left today says "Next: 05:00 tomorrow". The chosen shift's card at the bottom: job and hours, where to be,
+  4 h · 25 stamina · paid at the end, and **Take the 13:00 shift**.
+- **Proposal for the engine (CTL-204 says nothing on it):** taking a shift before its start time books it; the
+  player walks to the place, and the shift starts at the start time. Until then other actions are blocked (one
+  action at a time). If you'd rather have "start only at the start time, at the board", the button simply stays
+  disabled until then.
+- **Working:** a panel over the dimmed world with the job, the hours, the current time and a progress bar;
+  **Watch** (time runs fast, the character works on the site, other players see it) or **Skip** to the end.
+- **Shift done:** pay (+₱403, with the worker perk named), stamina −25, Labor XP +37 (core +25%), and a level-up
+  card when it happens ("Labor level 2! Shifts now cost 10% less stamina", the new XP bar, 112 / 350 to level 3).
+- **Skills:** all 11 skills, the core skill highlighted with "(core)" and its +25% in the header. A started skill
+  shows its bar and the next unlock; a skill at 0 XP is one line, "not started", so the list stays short. The four
+  unlocks that exist now are named (Farming 2 seeds, Livestock 2 pigs, Business 2 −5% wholesale, Labor 2 −10%
+  stamina). Tapping a skill opens its card (landscape shows it beside the list): level, XP to the next level, what
+  earns XP, and the unlock ladder.
+- **New component:** `Icon/Gem` (Mining, Cozy Farm items). Skill icons reuse pack art: Cabbage, Chick, Coin, Rod,
+  Gem, Bag, Hammer, Phone, Star, Heart, Egg.
+
