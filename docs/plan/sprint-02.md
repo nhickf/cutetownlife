@@ -223,18 +223,22 @@ butcher still earns far more per animal by cutting and selling the meat.
 **Rules**
 - Only a grown animal can be sold: an adult chicken (7 fed days) or a ready pig (21 fed days). The Sell button
   shows "Ready in N fed days" until then.
-- Fixed prices in `Balance` *(tunable)*: adult chicken **₱150**, ready pig **₱5,500**. Paid at once by the butcher
-  shop (the AI butcher, or the stall's owner when a human plays the butcher; the money doesn't come out of their
-  wallet in this sprint).
+- The price follows the economy, not a fixed number: **live price = meat yield × today's wholesale sell price of that
+  meat × `LIVE_SALE_SHARE`** *(tunable, 0.5)*, rounded down to whole pesos, using `Pricing.wholesaleSell` with the
+  day's meat demand and supply. At base prices that is about ₱5,440 for a ready pig (32 kg pork at ₱340) and ₱100
+  for an adult chicken (1 kg at ₱200); a glut of pork lowers it, a shortage raises it.
+- Paid at once by the butcher shop (the AI butcher, or the stall's owner when a human plays the butcher; the money
+  doesn't come out of their wallet in this sprint). The animal does not add to the day's meat supply.
 - 5 min, 1 stamina. No skill needed. Gives Livestock XP like butchering does.
-- Why these numbers: a pig costs about ₱3,550 to raise (piglet ₱2,500 + 21 × 2 kg × ₱25 feed), so ₱5,500 leaves
-  about ₱1,950 profit. Butchering gives 32 kg pork (₱10,880 at base price) for the same pig, so the butcher role
-  keeps a clear edge for its work, stamina and spoilage risk. A hen costs about ₱155 to raise and earns through
-  eggs; ₱150 is a clearance price, not a profit.
+- Why half: a pig costs about ₱3,550 to raise (piglet ₱2,500 + 21 × 2 kg × ₱25 feed), so at base prices selling live
+  leaves about ₱1,900 profit, while butchering the same pig gives 32 kg of pork worth about twice as much. The
+  butcher role keeps a clear edge for its work, stamina and spoilage risk. A hen earns through eggs; its live price
+  is a clearance price, not a profit.
 
 **Acceptance criteria**
-- [ ] Selling a ready pig adds ₱5,500 and removes it from the pen; selling a growing piglet is rejected with the
-  fed days still needed.
-- [ ] Selling an adult chicken adds ₱150; selling a chick is rejected.
-- [ ] Prices and the time and stamina cost live in `Balance`.
+- [ ] Selling a ready pig pays `floor(32 × wholesaleSell(pork) × 0.5)` for that day; a day with more pork supply pays
+  less. Selling a growing piglet is rejected with the fed days still needed.
+- [ ] Selling an adult chicken pays the same formula with chicken meat; selling a chick is rejected.
+- [ ] The phone/stall UI can ask the engine for today's live price before selling (a pure function, no side effects).
+- [ ] `LIVE_SALE_SHARE` and the time and stamina cost live in `Balance`.
 
