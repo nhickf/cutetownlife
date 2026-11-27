@@ -23,8 +23,8 @@ approved frames with the Figma MCP in M2. Nothing in D2 is code.
 | D-201 | Title screen and save slots (3 offline slots: continue, new game, delete with confirm, empty slot), entry to Settings; the app icon (Android adaptive, iOS, desktop) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Title + Saves (D-201)") |
 | D-202 | In-game phone: home screen of apps (Village Daily, marketplace board, bank, map, messages, Village Guide), the Village Daily (prices, tomorrow's weather, news) and the Map | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Phone (D-202)") |
 | D-203 | Animals: coop and pen sheet (feed, collect, happiness, growth, sell or butcher), buying animals | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Animals (D-203)") |
-| D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Jobs + Skills (D-204)") |
-| D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | todo |
+| D-204 | Jobs Board and a shift (job, start times, pay, stamina, hours), and the Skills screen (11 skills, levels, XP bars, next unlock) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Jobs + Skills (D-204)") |
+| D-205 | Bank and cooperative on the phone: cash vs savings, deposit and withdraw, small loans (amount, interest, repayments, debt to the Village Fund) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Bank (D-205)") |
 | D-206 | Weather and bad nights: storm and typhoon warnings (Village Daily and on the day), the pass-out screen (pay the healer 5% or rest and wake at 70 stamina), the late-sleep notice | todo |
 | D-207 | Settings: UI scale (desktop), text size, left-handed controls, high-contrast HUD, sound and music, language (English only for now), save backup | todo |
 
@@ -104,7 +104,7 @@ plus the coop in landscape. Numbers are CTL-203's.
 - **Open question for the engine:** CTL-203 has no price for **selling a live animal**. The design shows Sell at
   "the day's price at the butcher shop"; it needs a number (or drop Sell and keep butcher-only).
 
-## D-204 result (in review)
+## D-204 result (done)
 
 Figma page **Jobs + Skills (D-204)**: Jobs Board, a shift in progress, shift done with a level up, and Skills, in
 portrait, plus the Jobs Board and Skills in landscape. Numbers are CTL-204 and CTL-205's; the example player is a
@@ -131,4 +131,27 @@ Worker at Labor 1, 12:40.
   earns XP, and the unlock ladder.
 - **New component:** `Icon/Gem` (Mining, Cozy Farm items). Skill icons reuse pack art: Cabbage, Chick, Coin, Rod,
   Gem, Bag, Hammer, Phone, Star, Heart, Egg.
+
+## D-205 result (in review)
+
+Figma page **Bank (D-205)**: the Bank app on the phone, a missed payment morning, and the cooperative counter
+(deposit, loan) in portrait, plus the deposit in landscape. Numbers are CTL-206's; the engine's `Deposit`,
+`Withdraw` and `TakeLoan` actions and its debt rule (income pays debt first) are what the screens call.
+
+- **Bank on the phone** (read-only, any time): cash vs savings, the season's interest so far ("2% of the lowest
+  savings this season, paid on Rainy 28"), the loan (amount, nightly payment, a bar for nights paid, what's left),
+  credit score /10 and debt to the Village Fund. Deposit / Withdraw are disabled with "at the cooperative counter,
+  08:00 to 17:00 (10 min, no stamina)".
+- **Cooperative counter:** tabs Deposit, Withdraw, Loan. Deposit / Withdraw: your money, the amount with − / + and
+  quick picks (500, 1,500, All), the balances after, and a warning when the cash left won't cover tonight's rent and
+  loan payment. Button "Deposit 1,500", 10 min · no stamina.
+- **Loan:** amount chips up to the limit (the limit names the credit score, and halves below 7), then what you pay
+  back shown before you borrow: each night (₱188 for ₱5,000), the total and the interest; a warning card with the
+  missed-payment rule (it becomes debt, −1 credit, a loan never takes the house or tools). One loan at a time: with a
+  loan running, this tab shows it instead.
+- **Missed payment:** the next morning's Bank shows a red card (how much, debt, the new credit score), the debt and
+  credit in red/amber, and that the next income pays the debt first; withdrawing savings doesn't pay debt but
+  protects tonight's payment. There is no "pay debt" button because the engine has no such action.
+- Landscape: the counter as a wide panel, two columns (your money and the amount on the left, the result and the
+  button on the right).
 
