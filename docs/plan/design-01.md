@@ -21,8 +21,8 @@ builds from the approved frames with the Figma MCP (design-to-code) in M2. Nothi
 |---|---|---|
 | D-101 | Foundations: palette (light and dusk), pixel font + type scale, spacing, icon grid | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Foundations) |
 | D-102 | Components: 9-slice panel, buttons, bottom sheet, toast, tabs, item slot, quantity stepper, price-tier chips, progress bars | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Components, frame "D-102 Review") |
-| D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button. Portrait, landscape, tablet and desktop (mouse + keyboard: no joystick, key hints on the context button). Side-panel version of the bottom sheet for landscape and desktop | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "HUD (D-103)") |
-| D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | todo |
+| D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button. Portrait, landscape, tablet and desktop (mouse + keyboard: no joystick, key hints on the context button). Side-panel version of the bottom sheet for landscape and desktop | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "HUD (D-103)") |
+| D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Farm + Market (D-104)") |
 | D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | todo |
 | D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | todo |
 
@@ -82,7 +82,7 @@ Desktop states: Hover uses `button/fill-hover` (or a darker edge on chips and sl
 
 Also: `Glyph/Peso` (8 x 8) and `Icon/Tomato` (pack sprite, the pattern for every 16 x 16 item icon).
 
-## D-103 result (in review)
+## D-103 result (approved)
 
 Figma page **HUD (D-103)**: 8 frames, all in art px at 1x. New components on the Components page.
 
@@ -111,3 +111,40 @@ corner, so wider screens only add map in the middle.
 
 **Desktop keys (proposal):** WASD or arrows move, E act, Tab phone, Esc menu / close panel, 1-9 tools.
 **New art (palette only, not from the packs):** weather icons and the phone icon. Heart and tomato are pack sprites.
+
+## D-104 result (in review)
+
+Figma page **Farm + Market (D-104)**: 7 portrait frames and 2 landscape side-panel frames. The example is a farmer
+on Dry 14 with ₱2,500 (the starting cash in `Balance`), prices from `Pricing` at normal stock.
+
+**Plot sheet** (opens from the context button on a plot; title "Plot N · <state>"):
+- *Empty:* "Choose a seed" list of `Seed row`s, then "5 min · 2 stamina" and **Plant**. Each row's meta is computed
+  for this plot today: days after season and the farmer perk, yield after the off-season cut, "best now" or
+  "off-season" (`status/warning`). Locked seeds are Disabled with the unlock ("Unlocks at Farming 3" for rice).
+  Example numbers: tomato 3 days / 18 kg, corn 4 / 20, cabbage 4 / 10 off-season, eggplant 7 / 11 x2 (regrows once).
+- *Growing:* crop icon, "Day 2 of 3 · harvest on Dry 16" with a High-level Progress bar, then status lines
+  ("Needs water today", "Rain tomorrow: 10%", "Unwatered days do not count toward growth"). **Water** and
+  **All (n)** for every plot that needs it; the cost line sits above the buttons.
+- *Ready:* "Ready to harvest", yield and "keeps N days once picked" (shelf days), a hint to sell before 10:00,
+  **Harvest** and **All (n)** (5 min · 3 stamina per plot).
+
+**Wholesale market sheet** (tabs Buy / Sell; one `Market row` per good, tap to select, footer sets the amount):
+- Hours line at the top: "Open until 10:00. Buying costs 10% more from 08:00." (`status/info`); 08:00-10:00 it
+  switches to "Late hours: buy prices +10% until 10:00." (`status/warning`) and the prices shown include it;
+  after 10:00 "Closed for today. Last trade is before 10:00." (`status/danger`), every row and button Disabled.
+- Row: icon, name, "Stock: plenty / low / sold out" (low in `status/warning`; sold out = Disabled), price per kg
+  with the Trend glyph since yesterday, "Have N". Sell tab: sell prices, "Market wants: some / a lot", rows you hold
+  none of are Disabled.
+- Footer: Quantity stepper (bounded by cash, stock, or what you hold) with "Total" / "You get" and the amount,
+  then "10 min · 2 stamina · cash N" and **Buy** / **Sell**. Example: 10 kg tomato at ₱42 = ₱420; selling 18 kg at
+  ₱38 = ₱684.
+- Landscape: the Buy / Sell tabs replace the title in the header row so 2-3 rows show above the footer; the list
+  scrolls. Tablet and desktop show more rows.
+
+**Changes to earlier tickets:** Light-mode `status/warning` now uses `gauge/rust` and `status/info` uses
+`water/700`, because the brighter colours were too faint as text on wood. Sheets may reach 75% of the screen height
+(the market with 5 goods needs it); content scrolls past that.
+
+**New components:** `Seed row` and `Market row` (Default, Hover, Selected, Disabled), `Trend` (Up, Down, Flat),
+crop icons (`Icon/Corn`, `Icon/Cabbage`, `Icon/Eggplant`, `Icon/Rice`) and seed packets (`Seed/*`) from the pack.
+The pack has no rice or cabbage: rice uses its wheat sprite and cabbage its lettuce sprite.
