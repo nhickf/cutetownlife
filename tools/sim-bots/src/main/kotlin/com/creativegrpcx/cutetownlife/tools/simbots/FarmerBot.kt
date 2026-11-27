@@ -32,8 +32,8 @@ class FarmerBot(
             val supply = random.nextInt(MIN_SUPPLY_KG, MAX_SUPPLY_KG).toDouble()
             val price = Pricing.wholesaleSell(basePrice, demand = VILLAGE_DEMAND_KG, supply = supply)
             val date = state.date
-            state = reduce(state, Action.Pay((price * dailyHarvestKg).roundToLong()))
-            state = reduce(state, Action.Sleep)
+            state = reduce(state, Action.Pay((price * dailyHarvestKg).roundToLong())).state
+            state = reduce(state, Action.Sleep).state
             DayReport(date, dailyHarvestKg, price, state.players.first().cash)
         }
     }

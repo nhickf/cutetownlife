@@ -56,9 +56,10 @@ build-logic/convention   ✓ cutetown.kmp.library | .kmp.compose | .kmp.feature
 build-logic/release-kit  ✓ mobile-release-kit convention (one app-version, signing; secrets prefix CTL)
 composeApp               ✓ Android app, desktop main(), iOS MainViewController; later Koin graph + Navigation 3 shell
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
-core/model               ✓ pure data: calendar, items, ids. No project deps   <- the center
+core/model               ✓ pure data: calendar and action clock, items, ids. No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities
-core/sim                 ✓ the game engine: reduce(state, action), SeededRandom (mulberry32), Pricing,
+core/sim                 ✓ the game engine: reduce(state, action) -> Outcome, SeededRandom (mulberry32), Pricing,
+                           Balance (every tunable number),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/netplay               source: Ktor client to a game server, LAN discovery

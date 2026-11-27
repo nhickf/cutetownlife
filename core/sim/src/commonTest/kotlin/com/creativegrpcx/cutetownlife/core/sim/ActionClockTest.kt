@@ -1,0 +1,149 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class ActionClockTest {
+    private fun at(clock: Clock, stamina: Int = Balance.MAX_STAMINA, cash: Long = 1_500): GameState {
+        val state = GameState.new(seed = 1)
+        val player = state.players.single().copy(clock = clock, stamina = stamina, cash = cash)
+        return state.copy(players = listOf(player))
+    }
+
+    private val GameState.player: Player get() = players.single()
+
+    private fun passedOut(cash: Long): GameState {
+        val outcome = reduce(at(Clock.at(1, 0), cash = cash), Action.Walk(60))
+        assertTrue(outcome.state.player.mustChooseWake)
+        return outcome.state
+    }
+
+    // The ticket's table: activity, minutes, stamina.
+    private val costTable = listOf(
+        Triple(Balance.PLANT, 5, 2),
+        Triple(Balance.WATER, 5, 2),
+        Triple(Balance.HARVEST, 5, 3),
+        Triple(Balance.WHOLESALE_TRADE, 10, 2),
+        Triple(Balance.STALL_SETUP, 15, 3),
+    )
+
+    @Test
+    fun everyActivityCostsTheTablesTimeAndStamina() {
+        costTable.forEach { (cost, minutes, stamina) ->
+            assertEquals(Cost(minutes, stamina), cost)
+            val outcome = at(Clock.at(7, 0)).spend(cost)
+            assertNull(outcome.rejection)
+            assertEquals(Clock.at(7, 0) + minutes, outcome.state.player.clock, "$cost")
+            assertEquals(Balance.MAX_STAMINA - stamina, outcome.state.player.stamina, "$cost")
+        }
+    }
+
+    @Test
+    fun walkingCostsTimeOnly() {
+        val outcome = reduce(at(Clock.at(7, 0), stamina = 40), Action.Walk(25))
+        assertEquals(Clock.at(7, 25), outcome.state.player.clock)
+        assertEquals(40, outcome.state.player.stamina)
+    }
+
+    @Test
+    fun aWalkMustTakeTime() {
+        val state = at(Clock.at(7, 0))
+        assertEquals(Outcome(state, Rejection.InvalidMinutes), reduce(state, Action.Walk(0)))
+    }
+
+    @Test
+    fun sleepingBeforeMidnightWakesWithFullStamina() {
+        val state = reduce(at(Clock.at(23, 30), stamina = 12), Action.Sleep).state
+        assertEquals(GameDate(2), state.date)
+        assertEquals(Clock.DAY_START, state.player.clock)
+        assertEquals(100, state.player.stamina)
+        assertFalse(state.player.mustChooseWake)
+    }
+
+    @Test
+    fun sleepingAfterMidnightWakesWithNinety() {
+        assertEquals(90, reduce(at(Clock.at(0, 30), stamina = 12), Action.Sleep).state.player.stamina)
+        assertEquals(90, reduce(at(Clock.MIDNIGHT), Action.Sleep).state.player.stamina)
+        assertEquals(100, reduce(at(Clock.at(23, 59)), Action.Sleep).state.player.stamina)
+    }
+
+    @Test
+    fun reachingTwoOClockEndsTheDayWithAWakeChoice() {
+        val state = reduce(at(Clock.at(1, 30)), Action.Walk(30)).state
+        assertEquals(GameDate(2), state.date)
+        assertEquals(Clock.DAY_START, state.player.clock)
+        assertTrue(state.player.mustChooseWake)
+    }
+
+    @Test
+    fun runningOutOfStaminaEndsTheDayWithAWakeChoice() {
+        val state = at(Clock.at(9, 0), stamina = 3).spend(Balance.HARVEST).state
+        assertEquals(GameDate(2), state.date)
+        assertTrue(state.player.mustChooseWake)
+    }
+
+    @Test
+    fun anActionPastTwoOClockIsTooLate() {
+        val state = at(Clock.at(1, 55))
+        assertEquals(Outcome(state, Rejection.TooLate(wouldEndAt = 1_270)), state.spend(Balance.STALL_SETUP))
+        assertEquals(Outcome(state, Rejection.TooLate(wouldEndAt = 1_265)), reduce(state, Action.Walk(10)))
+        assertTrue(reduce(state, Action.Sleep).accepted)
+    }
+
+    @Test
+    fun anActionNeedingMoreStaminaIsRefused() {
+        val state = at(Clock.at(9, 0), stamina = 2)
+        assertEquals(
+            Outcome(state, Rejection.NotEnoughStamina(needed = 3, available = 2)),
+            state.spend(Balance.HARVEST),
+        )
+    }
+
+    @Test
+    fun nothingElseHappensUntilTheWakeChoice() {
+        val state = passedOut(cash = 2_000)
+        assertEquals(Outcome(state, Rejection.WakeChoicePending), reduce(state, Action.Walk(10)))
+        assertEquals(Outcome(state, Rejection.WakeChoicePending), reduce(state, Action.Sleep))
+    }
+
+    @Test
+    fun theHealerChargesFivePercentCappedAt500() {
+        val rich = reduce(passedOut(cash = 20_000), Action.ChooseWake(WakeChoice.HEALER)).state.player
+        assertEquals(19_500, rich.cash)
+        assertEquals(100, rich.stamina)
+        assertFalse(rich.mustChooseWake)
+
+        val modest = reduce(passedOut(cash = 2_000), Action.ChooseWake(WakeChoice.HEALER)).state.player
+        assertEquals(1_900, modest.cash)
+    }
+
+    @Test
+    fun theHealerFeeRoundsHalfUp() {
+        assertEquals(1, healerFee(10)) // 0.5
+        assertEquals(0, healerFee(9)) // 0.45
+        assertEquals(500, healerFee(10_000))
+        assertEquals(0, healerFee(-50))
+    }
+
+    @Test
+    fun restingIsFreeAndWakesWithSeventy() {
+        val player = reduce(passedOut(cash = 2_000), Action.ChooseWake(WakeChoice.REST)).state.player
+        assertEquals(2_000, player.cash)
+        assertEquals(70, player.stamina)
+        assertFalse(player.mustChooseWake)
+    }
+
+    @Test
+    fun aWakeChoiceWithoutPassingOutIsRefused() {
+        val state = at(Clock.DAY_START)
+        val outcome = reduce(state, Action.ChooseWake(WakeChoice.HEALER))
+        assertSame(state, outcome.state)
+        assertEquals(Rejection.NoWakeChoicePending, outcome.rejection)
+    }
+}

@@ -39,8 +39,10 @@ object SaveCodec {
     // Defaults are written out so a later change of a default never changes what an old save means.
     private val json = Json { encodeDefaults = true }
 
+    /** The save JSON for [state], stamped with [CURRENT_VERSION]. */
     fun encode(state: GameState): String = json.encodeToString(SaveEnvelope(CURRENT_VERSION, state))
 
+    /** Reads save JSON, migrating older versions; any problem comes back as a typed [DecodeResult], never thrown. */
     fun decode(text: String): DecodeResult = decode(text, MIGRATIONS, CURRENT_VERSION)
 
     internal fun decode(text: String, migrations: Map<Int, SaveMigration>, currentVersion: Int): DecodeResult {
