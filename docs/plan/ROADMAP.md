@@ -1,16 +1,12 @@
 # Roadmap
 
-> **PAUSED (2026-11-28) by the PO.** Don't start any ticket. The growth model (town, players, bots) is being
-> redesigned in the design doc; sprint 3 will be rewritten from it. Wait for the PO to lift this.
-
-
 Milestones from the design doc's Build order. Sprints are about a week of evenings: 5–8 tickets, each one fits a
 single CLI session.
 
 | Milestone | Goal | Sprints | Status |
 |---|---|---|---|
 | M0 Web prototype | Visual reference only | — | done (frozen) |
-| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 | **now** |
+| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 (2 weeks) | **now** |
 | M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 4, 5, 6 | next |
 | M3 Village life | NPCs, dating, festivals, incidents, story, Cozy People characters | 6+ | later |
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | later | later |
@@ -34,11 +30,13 @@ resolution, with the farmer and vendor bots reporting their income.
 Rule fixes from sprint 1, animals, side jobs, skills and XP, the cooperative, storms, and the Balancing targets as
 a failing CI check for the farmer, vendor, butcher and worker.
 
-## Sprint 3: growth rules, balance gate on (M1) → [sprint-03.md](sprint-03.md)
+## Sprint 3: world simulator, then the growth rules (M1) → [sprint-03.md](sprint-03.md)
 
-Sprint 2's tickets are done, but its goal isn't: all four bots are `pending PO` because no rule lets income grow in
-the first month (PR #28). Sprint 3 adds animal products to the markets, one side-job shift a day with foreman pay,
-plot leasing with crop quality, and stall upgrades, then turns every bot's gate on. M2 starts after it.
+Sprint 2's tickets are done, but its goal isn't: all four bots are `pending PO` because no rule lets income grow
+(PR #28). The design doc's Growth model now says how the town, players and bots grow. Sprint 3 first builds the world
+simulator (5-year runs for solo, 4 and 8 players, money ledger, alarms), then lands the growth rules against it: NPC
+fill-the-gap, population and demand, animal products, one shift a day with foreman pay, plot leasing and quality,
+stall upgrades, and AI neighbors on the bot brains (new `core:ai`). About two weeks; M2 starts after it.
 
 ## Sprint 4–6: offline vertical slice (M2)
 
