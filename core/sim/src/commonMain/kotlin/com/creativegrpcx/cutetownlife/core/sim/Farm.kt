@@ -1,0 +1,127 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.Item
+import com.creativegrpcx.cutetownlife.core.model.Season
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** A player's job, which gives a core perk. Players without a role have none. */
+@Serializable
+enum class Role {
+    /** Starts with leased plots; crops grow faster. */
+    FARMER,
+
+    /** Runs a market stall (CTL-106). */
+    VENDOR,
+}
+
+/**
+ * One farm plot. A crop's days needed and yield are fixed when it is planted, from the season and the
+ * planter's perk, so a save always grows the same way.
+ */
+@Serializable
+sealed interface Plot {
+    /** Nothing planted. */
+    @Serializable
+    @SerialName("empty")
+    data object Empty : Plot
+
+    /**
+     * A crop on its way: [daysGrown] of [daysNeeded] nights grown, [wateredToday] if it grows tonight.
+     * [regrowsLeft] is how many more harvests follow the next one.
+     */
+    @Serializable
+    @SerialName("growing")
+    data class Growing(
+        val cropId: String,
+        val daysGrown: Int,
+        val wateredToday: Boolean,
+        val daysNeeded: Int,
+        val yieldUnits: Long,
+        val regrowsLeft: Int,
+    ) : Plot
+
+    /** A crop to harvest for [yieldUnits]; with [regrowsLeft] above 0 it grows again in half of [daysNeeded]. */
+    @Serializable
+    @SerialName("ready")
+    data class Ready(val cropId: String, val daysNeeded: Int, val yieldUnits: Long, val regrowsLeft: Int) : Plot
+}
+
+/** The nights [crop] needs in [season] for a planter with [role]: off-season first, then the farmer perk. */
+internal fun growDays(crop: Item, season: Season, role: Role?): Int {
+    val info = checkNotNull(crop.crop) { "${crop.id} is not a crop" }
+    var days = info.growDays
+    if (season != info.bestSeason) days = ceilPercent(days, Balance.OFF_SEASON_GROW_PERCENT)
+    if (role == Role.FARMER) days = (days * Balance.FARMER_GROW_PERCENT / 100).coerceAtLeast(1)
+    return days
+}
+
+/** What one plot of [crop] yields in [season], in whole units (rounded half up). */
+internal fun yieldUnits(crop: Item, season: Season): Long {
+    val info = checkNotNull(crop.crop) { "${crop.id} is not a crop" }
+    val percent = if (season == info.bestSeason) 100 else Balance.OFF_SEASON_YIELD_PERCENT
+    return (info.yieldKgPerPlot.toLong() * percent + 50) / 100
+}
+
+private fun ceilPercent(value: Int, percent: Int): Int = (value * percent + 99) / 100
+
+internal fun GameState.plant(plot: Int, cropId: String): Outcome {
+    val player = players.first()
+    val crop = Catalog.crops.firstOrNull { it.id == cropId } ?: return reject(Rejection.NotACrop(cropId))
+    val current = player.plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
+    if (current != Plot.Empty) return reject(Rejection.PlotNotEmpty(plot))
+    val price = checkNotNull(crop.crop).seedPrice.toLong()
+    if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
+    val growing = Plot.Growing(
+        cropId = cropId,
+        daysGrown = 0,
+        wateredToday = false,
+        daysNeeded = growDays(crop, date.season, player.role),
+        yieldUnits = yieldUnits(crop, date.season),
+        regrowsLeft = checkNotNull(crop.crop).regrows,
+    )
+    return spend(Balance.PLANT) { it.copy(cash = it.cash - price).withPlot(plot, growing) }
+}
+
+internal fun GameState.water(plot: Int): Outcome {
+    val current = players.first().plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
+    if (current !is Plot.Growing) return reject(Rejection.NothingToWater(plot))
+    if (current.wateredToday) return reject(Rejection.AlreadyWatered(plot))
+    return spend(Balance.WATER) { it.withPlot(plot, current.copy(wateredToday = true)) }
+}
+
+internal fun GameState.harvest(plot: Int): Outcome {
+    val current = players.first().plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
+    if (current !is Plot.Ready) return reject(Rejection.NotReady(plot))
+    val after = if (current.regrowsLeft > 0) {
+        Plot.Growing(
+            cropId = current.cropId,
+            daysGrown = 0,
+            wateredToday = false,
+            daysNeeded = (current.daysNeeded + 1) / 2,
+            yieldUnits = current.yieldUnits,
+            regrowsLeft = current.regrowsLeft - 1,
+        )
+    } else {
+        Plot.Empty
+    }
+    return spend(Balance.HARVEST) { player ->
+        val held = player.inventory[current.cropId] ?: 0L
+        player.copy(inventory = player.inventory + (current.cropId to held + current.yieldUnits)).withPlot(plot, after)
+    }
+}
+
+/** The night for one plot: a watered crop grows a day and may become ready; nothing ever dies. */
+internal fun Plot.grownOvernight(): Plot = when (this) {
+    is Plot.Growing -> when {
+        !wateredToday -> this
+        daysGrown + 1 >= daysNeeded -> Plot.Ready(cropId, daysNeeded, yieldUnits, regrowsLeft)
+        else -> copy(daysGrown = daysGrown + 1, wateredToday = false)
+    }
+
+    else -> this
+}
+
+private fun Player.withPlot(index: Int, plot: Plot): Player =
+    copy(plots = plots.mapIndexed { i, old -> if (i == index) plot else old })

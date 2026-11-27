@@ -39,6 +39,12 @@ class SaveCodecTest {
                     inventory = mapOf(ItemIds.TOMATO to 18L, ItemIds.EGG to 12L),
                     clock = Clock.at(14, 35),
                     mustChooseWake = true,
+                    role = Role.FARMER,
+                    plots = listOf(
+                        Plot.Empty,
+                        Plot.Growing(ItemIds.RICE, daysGrown = 3, wateredToday = true, daysNeeded = 8, 28, 0),
+                        Plot.Ready(ItemIds.EGGPLANT, daysNeeded = 5, yieldUnits = 16, regrowsLeft = 1),
+                    ),
                 ),
             ),
         )

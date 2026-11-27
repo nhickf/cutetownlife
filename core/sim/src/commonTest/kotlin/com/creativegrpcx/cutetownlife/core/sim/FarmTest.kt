@@ -1,0 +1,178 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Season
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+class FarmTest {
+    private val GameState.player: Player get() = players.single()
+
+    private val farmer = GameState.newFarmer(seed = 1)
+
+    /** Same plots and cash as the farmer, without the perk. */
+    private val nonFarmer = farmer.copy(players = listOf(farmer.player.copy(role = null)))
+
+    private fun GameState.act(action: Action): GameState {
+        val outcome = reduce(this, action)
+        assertEquals(null, outcome.rejection, "$action")
+        return outcome.state
+    }
+
+    /** Plants [cropId] on plot 0, waters it every day, and returns the day it is ready. */
+    private fun dayReady(start: GameState, cropId: String): Pair<Int, GameState> {
+        var state = start.act(Action.Plant(0, cropId))
+        repeat(40) {
+            if (state.player.plots[0] is Plot.Ready) return state.date.day to state
+            state = state.act(Action.Water(0)).act(Action.Sleep)
+        }
+        fail("$cropId never got ready")
+    }
+
+    @Test
+    fun aFarmerStartsWithFourPlotsAnd2500() {
+        assertEquals(2_500, farmer.player.cash)
+        assertEquals(Role.FARMER, farmer.player.role)
+        assertEquals(List(4) { Plot.Empty }, farmer.player.plots)
+        assertEquals(emptyList(), GameState.new(seed = 1).player.plots)
+    }
+
+    @Test
+    fun tomatoOnDryDayOneIsReadyOnDayFiveOrFourForTheFarmer() {
+        assertEquals(5, dayReady(nonFarmer, ItemIds.TOMATO).first)
+        assertEquals(4, dayReady(farmer, ItemIds.TOMATO).first)
+    }
+
+    @Test
+    fun offSeasonRiceNeedsNineDaysAndYields28() {
+        val (day, ready) = dayReady(nonFarmer, ItemIds.RICE)
+        assertEquals(Season.DRY, nonFarmer.date.season)
+        assertEquals(1 + 9, day)
+        assertEquals(28, ready.act(Action.Harvest(0)).player.inventory[ItemIds.RICE])
+
+        val (farmerDay, farmerReady) = dayReady(farmer, ItemIds.RICE)
+        assertEquals(1 + 8, farmerDay)
+        assertEquals(28, farmerReady.act(Action.Harvest(0)).player.inventory[ItemIds.RICE])
+    }
+
+    @Test
+    fun growDaysAndYieldsForEveryCrop() {
+        // crop to (best-season days, off-season days, farmer off-season days, best yield, off-season yield)
+        val expected = mapOf(
+            ItemIds.RICE to listOf(6, 9, 8, 40, 28),
+            ItemIds.TOMATO to listOf(4, 6, 5, 18, 13),
+            ItemIds.EGGPLANT to listOf(5, 8, 7, 16, 11),
+            ItemIds.CABBAGE to listOf(3, 5, 4, 14, 10),
+            ItemIds.CORN to listOf(5, 8, 7, 20, 14),
+        )
+        Catalog.crops.forEach { crop ->
+            val best = crop.crop!!.bestSeason
+            val off = Season.entries.first { it != best }
+            val actual = listOf(
+                growDays(crop, best, role = null),
+                growDays(crop, off, role = null),
+                growDays(crop, off, Role.FARMER),
+                yieldUnits(crop, best).toInt(),
+                yieldUnits(crop, off).toInt(),
+            )
+            assertEquals(expected.getValue(crop.id), actual, crop.id)
+        }
+    }
+
+    @Test
+    fun theFarmerPerkNeverDropsBelowOneDay() {
+        val oneDay = Catalog.item(ItemIds.CABBAGE).let { it.copy(crop = it.crop!!.copy(growDays = 1)) }
+        assertEquals(1, growDays(oneDay, Season.COOL, Role.FARMER))
+    }
+
+    @Test
+    fun anUnwateredDayNeitherGrowsNorKillsTheCrop() {
+        var state = nonFarmer.act(Action.Plant(0, ItemIds.TOMATO))
+        repeat(20) { state = state.act(Action.Sleep) }
+        val plot = state.player.plots[0]
+        assertIs<Plot.Growing>(plot)
+        assertEquals(0, plot.daysGrown)
+
+        state = state.act(Action.Water(0)).act(Action.Sleep).act(Action.Sleep).act(Action.Water(0)).act(Action.Sleep)
+        assertEquals(2, (state.player.plots[0] as Plot.Growing).daysGrown)
+    }
+
+    @Test
+    fun eggplantGivesTwoHarvestsThenThePlotIsEmpty() {
+        val rainy = nonFarmer.copy(date = GameDate(GameDate.DAYS_PER_SEASON + 1))
+        assertEquals(Season.RAINY, rainy.date.season)
+
+        val (firstDay, first) = dayReady(rainy, ItemIds.EGGPLANT)
+        assertEquals(rainy.date.day + 5, firstDay)
+        var state = first.act(Action.Harvest(0))
+        assertEquals(16, state.player.inventory[ItemIds.EGGPLANT])
+        assertEquals(3, (state.player.plots[0] as Plot.Growing).daysNeeded) // half of 5, rounded up
+
+        repeat(3) { state = state.act(Action.Water(0)).act(Action.Sleep) }
+        assertIs<Plot.Ready>(state.player.plots[0])
+        state = state.act(Action.Harvest(0))
+        assertEquals(32, state.player.inventory[ItemIds.EGGPLANT])
+        assertEquals(Plot.Empty, state.player.plots[0])
+    }
+
+    @Test
+    fun plantingPaysTheSeedPackAndSpendsTheActivityCost() {
+        val state = farmer.act(Action.Plant(2, ItemIds.TOMATO))
+        assertEquals(2_500 - 30, state.player.cash)
+        assertEquals(Clock.DAY_START + 5, state.player.clock)
+        assertEquals(100 - 2, state.player.stamina)
+        assertIs<Plot.Growing>(state.player.plots[2])
+
+        val watered = state.act(Action.Water(2))
+        assertEquals(100 - 4, watered.player.stamina)
+        assertEquals(Clock.DAY_START + 10, watered.player.clock)
+    }
+
+    @Test
+    fun invalidFarmActionsAreTypedRejections() {
+        val planted = farmer.act(Action.Plant(0, ItemIds.TOMATO))
+        val broke = farmer.copy(players = listOf(farmer.player.copy(cash = 20)))
+        val cases = listOf(
+            broke to Action.Plant(0, ItemIds.TOMATO) to Rejection.NotEnoughCash(needed = 30, available = 20),
+            farmer to Action.Plant(4, ItemIds.TOMATO) to Rejection.NoSuchPlot(4),
+            GameState.new(seed = 1) to Action.Water(0) to Rejection.NoSuchPlot(0),
+            planted to Action.Plant(0, ItemIds.CORN) to Rejection.PlotNotEmpty(0),
+            farmer to Action.Plant(0, ItemIds.EGG) to Rejection.NotACrop(ItemIds.EGG),
+            farmer to Action.Plant(0, "banana") to Rejection.NotACrop("banana"),
+            farmer to Action.Water(0) to Rejection.NothingToWater(0),
+            planted.act(Action.Water(0)) to Action.Water(0) to Rejection.AlreadyWatered(0),
+            planted to Action.Harvest(0) to Rejection.NotReady(0),
+            farmer to Action.Harvest(-1) to Rejection.NoSuchPlot(-1),
+        )
+        cases.forEach { (setup, rejection) ->
+            val (state, action) = setup
+            assertEquals(Outcome(state, rejection), reduce(state, action), "$action")
+        }
+    }
+
+    @Test
+    fun farmActionsWaitForTheWakeChoiceAndRespectTheClock() {
+        val late = farmer.copy(players = listOf(farmer.player.copy(clock = Clock.at(1, 58))))
+        assertEquals(Rejection.TooLate(wouldEndAt = 1_263), reduce(late, Action.Plant(0, ItemIds.TOMATO)).rejection)
+
+        val passedOut = late.act(Action.Walk(2))
+        assertTrue(passedOut.player.mustChooseWake)
+        assertEquals(Rejection.WakeChoicePending, reduce(passedOut, Action.Plant(0, ItemIds.TOMATO)).rejection)
+    }
+
+    @Test
+    fun theLastStaminaStillHarvestsBeforePassingOut() {
+        val (_, ready) = dayReady(farmer, ItemIds.TOMATO)
+        val tired = ready.copy(players = listOf(ready.player.copy(stamina = 3)))
+        val state = tired.act(Action.Harvest(0))
+        assertEquals(18, state.player.inventory[ItemIds.TOMATO])
+        assertTrue(state.player.mustChooseWake)
+        assertEquals(tired.date.next(), state.date)
+    }
+}
