@@ -41,8 +41,10 @@ landscape, and the app icon.
 
 - **Logo** (`Logo`, 149 x 98): "cute town life" built from the Cozy Farm pack's logo-maker letters on its wooden
   oval board (pack art; letters baseline-aligned with a 2 px overlap). 1x or whole-number scales only.
-- **Title screen:** a small scene (sky, hills, grass, a path, `Scene/Tree` from the pack, the player and Grandma
-  Pilar), the logo on top, and a menu: **Continue** (with "name · village · date" of the last save under it),
+- **Title screen:** a town scene built only from pack sprites (`Scene/Title portrait` / `Scene/Title landscape`:
+  a pine row on the horizon, the Market hall, a red-roof house, a dirt path to the market, trees, flowers,
+  chickens; grass `leaf/500` and sky `water/200` match the pack), the player and Grandma Pilar in front of the
+  market, the logo on top, and a menu: **Continue** (with "name · village · date" of the last save under it),
   **New game**, **Saves**, **Settings**, and "v0.1.0 · offline". First launch shows only New game and Settings.
   Landscape: logo and scene on the left, menu on the right. (Playing together on a server comes with M4.)
 - **Saves:** up to 3 offline slots (`Save slot`: Filled, Hover, Focused, Empty). A card shows the character's
