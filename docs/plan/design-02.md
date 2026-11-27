@@ -115,10 +115,11 @@ Worker at Labor 1, 12:40.
   disabled, the chosen one in `selected/*`, the delivery rider's hourly window as one chip per hour. A job with no
   start left today says "Next: 05:00 tomorrow". The chosen shift's card at the bottom: job and hours, where to be,
   4 h · 25 stamina · paid at the end, and **Take the 13:00 shift**.
-- **Proposal for the engine (CTL-204 says nothing on it):** taking a shift before its start time books it; the
-  player walks to the place, and the shift starts at the start time. Until then other actions are blocked (one
-  action at a time). If you'd rather have "start only at the start time, at the board", the button simply stays
-  disabled until then.
+- **Starting early (decided, no engine change):** the engine only starts a shift on a start time
+  (`WorkShift`, CTL-204) and has `Walk(minutes)` for time that costs no stamina. So there is no booking: when the
+  player is early, the button reads **Wait and start at 13:00** and the app sends `Walk(20)` then `WorkShift`. Two
+  actions the engine already has, no reservation to save, cancel or break on a storm or a pass-out. On the start
+  time it reads **Start shift**; it is disabled when stamina is too low or no start is left today.
 - **Working:** a panel over the dimmed world with the job, the hours, the current time and a progress bar;
   **Watch** (time runs fast, the character works on the site, other players see it) or **Skip** to the end.
 - **Shift done:** pay (+₱403, with the worker perk named), stamina −25, Labor XP +37 (core +25%), and a level-up
