@@ -20,8 +20,8 @@ builds from the approved frames with the Figma MCP (design-to-code) in M2. Nothi
 | Id | Deliverable | Status |
 |---|---|---|
 | D-101 | Foundations: palette (light and dusk), pixel font + type scale, spacing, icon grid | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Foundations) |
-| D-102 | Components: 9-slice panel, buttons, bottom sheet, toast, tabs, item slot, quantity stepper, price-tier chips, progress bars | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Components, frame "D-102 Review") |
-| D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button. Portrait, landscape, tablet and desktop (mouse + keyboard: no joystick, key hints on the context button). Side-panel version of the bottom sheet for landscape and desktop | todo |
+| D-102 | Components: 9-slice panel, buttons, bottom sheet, toast, tabs, item slot, quantity stepper, price-tier chips, progress bars | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page Components, frame "D-102 Review") |
+| D-103 | HUD + controls: clock, date and season, weather, stamina, wallet, phone button, joystick, context button. Portrait, landscape, tablet and desktop (mouse + keyboard: no joystick, key hints on the context button). Side-panel version of the bottom sheet for landscape and desktop | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "HUD (D-103)") |
 | D-104 | Farm plot sheet (plant / water / harvest, seed picker) and wholesale market sheet (buy and sell, price, open hours) | todo |
 | D-105 | Stall stocking (items, amounts, Cheap / Fair / Premium) and the night summary | todo |
 | D-106 | Character creation and the tutorial overlay (Grandma Pilar's tips) | todo |
@@ -58,7 +58,7 @@ Figma file: [Cute Town Life](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2
 - **Carried into D-102:** button labels keep the pack's cream letters but get the 1 px dark outline
   (`text/on-button-outline`), because cream on mid-wood alone is about 2:1 contrast.
 
-## D-102 result (in review)
+## D-102 result (approved)
 
 Figma page **Components**: one component set per part, every visual property bound to the D-101 variables, so a
 frame switches between Light and Dusk by mode alone. Frame **D-102 Review** shows every state as instances in both
@@ -81,3 +81,33 @@ Desktop states: Hover uses `button/fill-hover` (or a darker edge on chips and sl
 `focus/ring` outside the control, distinct from the gold selection frame.
 
 Also: `Glyph/Peso` (8 x 8) and `Icon/Tomato` (pack sprite, the pattern for every 16 x 16 item icon).
+
+## D-103 result (in review)
+
+Figma page **HUD (D-103)**: 8 frames, all in art px at 1x. New components on the Components page.
+
+| Frame | Size (art px) | Notes |
+|---|---|---|
+| Phone portrait, Light and Dusk (rain) | 180 x 400 | Safe area top 12, bottom 8 |
+| Phone landscape, closed and side panel open | 400 x 180 | Safe area left/right 16 (cutout side), bottom 6 |
+| Tablet portrait / landscape | 400 x 640 / 640 x 400 | Same anchors, more map |
+| Desktop 1280 x 720 window (x2), closed and side panel open (Dusk) | 640 x 360 | No joystick, key hints |
+
+**Layout (all sizes):** 4 art px margin inside the safe area. Top-left `HUD/Clock`; top-right `HUD/Status` with the
+`Phone button` 4 px below it; bottom-left floating `Joystick` (touch only); bottom-right `Context button`. Toasts
+sit under the top HUD. Left-handed setting mirrors joystick and context button. Every element is anchored to its
+corner, so wider screens only add map in the middle.
+
+| Component | Variants / properties | Notes for M2 |
+|---|---|---|
+| HUD/Clock | `Time`, `Date`, `Weather` swap | 24 h time (day runs 05:00-02:00). "Dry 14 · Thu" = season, day of season 1-28, weekday. Time turns `status/warning` after 00:00. |
+| HUD/Status | `Amount` | Peso glyph + amount (thousands separators), heart + stamina Progress bar (48 px). Tap shows exact stamina as a toast. |
+| Weather icon | Clear, Cloudy, Rain, Typhoon, Clear night | 16 x 16, new art in the pack palette. Clear night (moon) after 18:00. Code has CLEAR and RAIN today. |
+| Joystick | State = Idle, Active | 48 px (96 dp), floating: appears where the thumb lands in the left half. Knob travel 16 px. Hidden for keyboard / gamepad. |
+| Context button | Platform = Touch, Desktop x State = Default, Pressed, Disabled (+ Hover on desktop); `Icon` swap, `Action` text | Round, 34 px across + label. Icon and label follow what is in reach; Disabled when nothing is. Desktop shows the E keycap. |
+| Phone button | State = Default, Pressed, Notification, Hover; `Key hint` boolean | 24 x 24. Red badge for unread messages / the morning paper. Desktop shows Tab. |
+| Keycap | `Key` text | Desktop hints; shown when the last input was a keyboard. |
+| Side panel | one component | Landscape and desktop sheet: 180 px wide, full height, docked right; padding adds the safe-area inset. Tabs under the title. Right HUD cluster hides while it is open; the map stays walkable. |
+
+**Desktop keys (proposal):** WASD or arrows move, E act, Tab phone, Esc menu / close panel, 1-9 tools.
+**New art (palette only, not from the packs):** weather icons and the phone icon. Heart and tomato are pack sprites.
