@@ -11,8 +11,8 @@ desktop). It never touches the device's real calendar, messages or apps.
 |---|---|---|
 | D-301 | Calendar app on the phone (season grid with birthdays, festivals, paydays, storm warnings; day detail), and the Calendar tile on the phone home | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Calendar (D-301)") |
 | D-302 | Market board app (prices, 7-day chart per good, buy and sell offers) and Messages app (threads from NPCs, later players) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Board + Messages (D-302)") |
-| D-303 | The village map, first version, laid out in Tiled with the pack tiles: farm plots, market, plaza, houses, paths, beach; a collision layer and spawn points. The map file (tile ids only, no art) lives in the repo; the tilesets come from the Atlas on Drive | in review (`docs/design/maps/village-v1.tmj`) |
-| D-304 | Weather leftovers: wet path and roof drips (recoloured pack tiles), and the export of our own art (app icons, FX) to Drive "Our art (icons, FX)" | todo |
+| D-303 | The village map, first version, laid out in Tiled with the pack tiles: farm plots, market, plaza, houses, paths, beach; a collision layer and spawn points. The map file (tile ids only, no art) lives in the repo; the tilesets come from the Atlas on Drive | done (`docs/design/maps/village-v1.tmj`) |
+| D-304 | Weather leftovers: wet path and roof drips (recoloured pack tiles), and the export of our own art (app icons, FX) to Drive "Our art (icons, FX)" | in review (Figma `FX/Drip`, `docs/design/tools/wet_terrain.py`, Drive "Our art") |
 
 **Order:** D-301 and D-302 (the phone apps the M2 epics need), then D-303 before the world renderer epic (sprint 4) starts,
 then D-304.
@@ -79,7 +79,7 @@ a conversation), portrait, plus Messages in landscape. Board rules are the desig
 - **Landscape:** Messages as a wide panel, threads on the left, the conversation on the right.
 - English only in game text: no "Lola" (Grandma).
 
-## D-303 result (in review)
+## D-303 result (done)
 
 The first village map, as a Tiled JSON map the world renderer can load, plus the sprite list the atlas script will
 use. No art is in the repo: the map holds tile numbers and sprite names only.
@@ -115,4 +115,28 @@ use. No art is in the repo: the map holds tile numbers and sprite names only.
   river width exactly, and the Map app (D-202) redrawn from this map.
 - **Engine follow-up for sprint 4 (world renderer epic):** load Tiled JSON, the atlas from Drive by the version in
   the map's `atlas` property, depth sort, collision from `collision` + blocked tiles, spawns, places.
+
+## D-304 result (in review)
+
+The weather leftovers and our own art, ready for the atlas.
+
+- **Wet terrain (rain, storm, typhoon, and 2 in-game hours after):** a recoloured copy of the Cozy Farm terrain
+  block, so roads, soil and grass look wet. Dirt goes darker (× 0.86) with a hint of blue, grass slightly darker
+  (× 0.95), and a sparse diagonal of light pixels makes wet roads glint. `docs/design/tools/wet_terrain.py` makes it
+  from the pack image; the atlas script runs it and puts the result in the Atlas on Drive as a second terrain
+  sheet (`farm-terrain-wet`, same tile numbers), so the renderer only swaps the sheet. Recolouring is allowed by the
+  pack licence; the output is pack-derived, so it stays on Drive, never in git.
+- **Roof drips:** `FX/Drip` (Figma, 4 frames of 4 x 12, 120 ms a frame): a drop forms at the eave, hangs, falls and
+  splashes. The renderer spawns them every few tiles along each building's bottom roof edge while it rains and for
+  an hour after.
+- **Puddles** (`FX/Puddle`, `FX/Ripple` from D-206) appear on dirt tiles during heavy rain and dry by noon on a clear
+  day; this ticket only fixes their look.
+- **Our own art exported:** one sheet, `our-art-v1.png` (192 x 104, 1x), in Drive `Assets/Our art (icons, FX)/`,
+  with its rectangles in `docs/design/atlas/our-art-v1.json` (phone app icons, calendar markers, the peso glyph,
+  rain light/heavy, wind, splash, leaf, puddle, ripple, drip; frame counts and timings for the animated ones). The
+  atlas script merges it with the pack sprites. Re-export from the Figma frame "Export · our-art-v1" when any of
+  these change, as v2.
+
+**D3 is done once this merges.** The M2 screens, the first map and the art pipeline inputs are all in place for
+sprint 4.
 
