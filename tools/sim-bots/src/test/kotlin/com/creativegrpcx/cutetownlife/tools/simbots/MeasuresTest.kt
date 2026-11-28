@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
@@ -23,7 +24,7 @@ class MeasuresTest {
         // otherwise mostly used by the morning listing).
         val wide = mapOf("displayAllowance" to 200, "stallCap" to 200).mapValues { JsonPrimitive(it.value) }
         val tunables = Balance.DEFAULT.withOverrides(wide)
-        val vendor = VendorBot(seed = 1, start = GameState.newVendor(seed = 1, tunables)).apply {
+        val vendor = VendorBrain(seed = 1, start = GameState.newVendor(seed = 1, tunables)).apply {
             play(GameDate.DAYS_PER_YEAR)
         }
         val waits = vendor.log.filter { it.action is Action.Wait }
@@ -112,7 +113,7 @@ class MeasuresTest {
 
     @Test
     fun theGateUsesTheMedianOfTheSeeds() {
-        val runs = runAll { listOf(VendorBot(it)) }
+        val runs = runAll { listOf(VendorBrain(it)) }
         val result = gate(runs, mapOf("Vendor" to Target(0L..1L, 0L..1L))).single()
         assertEquals(median(runs.map { it.week1Average.toDouble() })!!.toLong(), result.week1)
         assertEquals(median(runs.map { it.lastWeekAverage.toDouble() })!!.toLong(), result.lastWeek)

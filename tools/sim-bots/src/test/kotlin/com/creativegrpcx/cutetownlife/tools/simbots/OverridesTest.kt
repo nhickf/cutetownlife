@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.Table
+import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -105,7 +107,7 @@ class OverridesTest {
     fun overridesSurviveASaveAndAWorldPlaysThem() {
         val tunables = Balance.DEFAULT.withOverrides(mapOf("stallRent" to JsonPrimitive(300)))
         val start = GameState.newVendor(seed = 1, tunables)
-        val bot = VendorBot(Table(start), "p1")
+        val bot = VendorBrain(Table(start), "p1")
         bot.play(3)
         assertEquals(300, bot.state.lastNight!!.players.single().rent)
         assertEquals(tunables, roundTrip(bot.state).tunables)

@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Rejection

@@ -1,4 +1,4 @@
-package com.creativegrpcx.cutetownlife.tools.simbots
+package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Item
 import com.creativegrpcx.cutetownlife.core.model.Season
@@ -25,8 +25,8 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * waters every plot the rain hasn't. When a typhoon or super typhoon is announced for tomorrow, a careful or greedy
  * farmer first harvests early every crop far enough along (Design Review B8).
  */
-class FarmerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
-    Bot(table, playerId, style, styleSeed) {
+class FarmerBrain(table: GameTable, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
+    Brain(table, playerId, style, styleSeed) {
     constructor(seed: Int) : this(Table(GameState.newFarmer(seed)), SOLO_PLAYER_ID)
 
     override val name = "Farmer"

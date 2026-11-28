@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import kotlin.test.Test
@@ -25,7 +26,7 @@ class BalanceGateTest {
         val band = mapOf("Vendor" to Target(week1 = 1_000L..1_300L, lastWeek = 750L..1_050L))
         fun vendorRuns(startingCash: Long) = runAll { seed ->
             val start = GameState.newVendor(seed)
-            listOf(VendorBot(seed, start.copy(players = listOf(start.players.single().copy(cash = startingCash)))))
+            listOf(VendorBrain(seed, start.copy(players = listOf(start.players.single().copy(cash = startingCash)))))
         }
 
         val normal = gate(vendorRuns(Balance.DEFAULT.vendorStartingCash), band).single()
@@ -39,11 +40,11 @@ class BalanceGateTest {
     @Test
     fun aPendingPoBotPassesTheGateButIsStillReported() {
         val pending = TARGETS.getValue("Vendor").copy(pendingPo = "a rule")
-        val result = gate(runAll { listOf(VendorBot(it)) }, mapOf("Vendor" to pending)).single()
+        val result = gate(runAll { listOf(VendorBrain(it)) }, mapOf("Vendor" to pending)).single()
         assertTrue(result.passes)
-        val text = report(runAll { listOf(VendorBot(it)) }, mapOf("Vendor" to pending))
+        val text = report(runAll { listOf(VendorBrain(it)) }, mapOf("Vendor" to pending))
         assertTrue("pending PO" in text && "Vendor pending PO: a rule." in text, text)
-        val failing = gate(runAll { listOf(VendorBot(it)) }, mapOf("Vendor" to pending.copy(pendingPo = null)))
+        val failing = gate(runAll { listOf(VendorBrain(it)) }, mapOf("Vendor" to pending.copy(pendingPo = null)))
         assertFalse(failing.single().passes)
     }
 }

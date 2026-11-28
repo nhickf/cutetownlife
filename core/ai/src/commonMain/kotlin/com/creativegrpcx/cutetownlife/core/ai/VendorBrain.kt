@@ -1,4 +1,4 @@
-package com.creativegrpcx.cutetownlife.tools.simbots
+package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -22,8 +22,8 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * reserve together stay within the day's display room ([displayRoom]). Leftovers count as worth
  * nothing in the plan, so it doesn't over-buy goods that spoil; what it still holds goes out first the next day.
  */
-class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
-    Bot(table, playerId, style, styleSeed) {
+class VendorBrain(table: GameTable, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
+    Brain(table, playerId, style, styleSeed) {
     constructor(seed: Int, start: GameState = GameState.newVendor(seed)) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "Vendor"

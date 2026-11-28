@@ -1,5 +1,8 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
+import com.creativegrpcx.cutetownlife.core.ai.Style
+import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -33,7 +36,7 @@ class EarlyHarvestBotTest {
     }
 
     private fun earlyHarvests(state: GameState, style: Style): Int =
-        FarmerBot(Table(state), SOLO_PLAYER_ID, style, 1).apply { play(1) }
+        FarmerBrain(Table(state), SOLO_PLAYER_ID, style, 1).apply { play(1) }
             .log.count { it.action is Action.EarlyHarvest && it.date == GameDate(57) }
 
     @Test
@@ -48,7 +51,7 @@ class EarlyHarvestBotTest {
 
     @Test
     fun theHarvestIsSoldAndThePlotsReplanted() {
-        val bot = FarmerBot(Table(farm(StormStrength.TYPHOON, landsOn = 58)), SOLO_PLAYER_ID).apply { play(1) }
+        val bot = FarmerBrain(Table(farm(StormStrength.TYPHOON, landsOn = 58)), SOLO_PLAYER_ID).apply { play(1) }
         val day = bot.log.filter { it.date == GameDate(57) }.map { it.action }
         assertTrue(day.any { it is Action.SellWholesale && it.itemId == ItemIds.TOMATO }, "$day ${bot.rejections}")
         assertEquals(4, day.count { it is Action.Plant })

@@ -1,5 +1,10 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
+import com.creativegrpcx.cutetownlife.core.ai.DayReport
+import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
+import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
+import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Season
@@ -20,10 +25,10 @@ class BotsTest {
     @Test
     fun botsAreDeterministicPerSeed() {
         SEEDS.forEach { seed ->
-            assertEquals(FarmerBot(seed).play(30), FarmerBot(seed).play(30), "farmer seed $seed")
-            assertEquals(VendorBot(seed).play(30), VendorBot(seed).play(30), "vendor seed $seed")
-            assertEquals(ButcherBot(seed).play(30), ButcherBot(seed).play(30), "butcher seed $seed")
-            assertEquals(WorkerBot(seed).play(30), WorkerBot(seed).play(30), "worker seed $seed")
+            assertEquals(FarmerBrain(seed).play(30), FarmerBrain(seed).play(30), "farmer seed $seed")
+            assertEquals(VendorBrain(seed).play(30), VendorBrain(seed).play(30), "vendor seed $seed")
+            assertEquals(ButcherBrain(seed).play(30), ButcherBrain(seed).play(30), "butcher seed $seed")
+            assertEquals(WorkerBrain(seed).play(30), WorkerBrain(seed).play(30), "worker seed $seed")
         }
     }
 
@@ -39,17 +44,17 @@ class BotsTest {
 
     @Test
     fun theFarmerPlantsTheBestInSeasonCrop() {
-        assertEquals(ItemIds.TOMATO, FarmerBot.bestCrop(Season.DRY, Role.FARMER).id)
-        assertEquals(Season.RAINY, FarmerBot.bestCrop(Season.RAINY, Role.FARMER).crop!!.bestSeason)
-        assertEquals(ItemIds.CABBAGE, FarmerBot.bestCrop(Season.COOL, Role.FARMER).id)
+        assertEquals(ItemIds.TOMATO, FarmerBrain.bestCrop(Season.DRY, Role.FARMER).id)
+        assertEquals(Season.RAINY, FarmerBrain.bestCrop(Season.RAINY, Role.FARMER).crop!!.bestSeason)
+        assertEquals(ItemIds.CABBAGE, FarmerBrain.bestCrop(Season.COOL, Role.FARMER).id)
 
-        val bot = FarmerBot(seed = 1).apply { play(1) }
+        val bot = FarmerBrain(seed = 1).apply { play(1) }
         assertTrue(bot.state.players.single().plots.all { it is Plot.Growing && it.cropId == ItemIds.TOMATO })
     }
 
     @Test
     fun theFarmerSellsEveryHarvestBeforeEight() {
-        val bot = FarmerBot(seed = 1).apply { play(30) }
+        val bot = FarmerBrain(seed = 1).apply { play(30) }
         val sales = bot.log.filter { it.action is Action.SellWholesale }
         assertTrue(sales.isNotEmpty())
         assertTrue(sales.all { it.at < Clock.at(8, 0) }, "$sales")
@@ -59,7 +64,7 @@ class BotsTest {
 
     @Test
     fun theFarmerOnlyWatersWhatTheRainDidnt() {
-        val bot = FarmerBot(seed = 3).apply { play(GameDate.DAYS_PER_SEASON * 2) }
+        val bot = FarmerBrain(seed = 3).apply { play(GameDate.DAYS_PER_SEASON * 2) }
         val rainyDays = bot.log.map { it.date }.distinct().filter { day ->
             bot.log.none { it.date == day && it.action is Action.Water }
         }
@@ -68,7 +73,7 @@ class BotsTest {
 
     @Test
     fun theVendorStocksAtFairByTheTimeBuyersArrive() {
-        val bot = VendorBot(seed = 1).apply { play(30) }
+        val bot = VendorBrain(seed = 1).apply { play(30) }
         val morning = bot.log.filter { it.action is Action.StockStall && it.at < Clock.at(12, 0) }
         assertTrue(morning.isNotEmpty())
         // Stocking takes 15 minutes, so a listing started by 05:45 is on display at 06:00.
@@ -84,7 +89,7 @@ class BotsTest {
         // room for the reserve (Design Review B2).
         val wide = GameState.newVendor(seed = 1, Balance.DEFAULT.copy(displayAllowance = 200, stallCap = 200))
         val poor = wide.let { it.copy(players = listOf(it.players.single().copy(cash = 900))) }
-        val bot = VendorBot(seed = 1, start = poor).apply { play(1) }
+        val bot = VendorBrain(seed = 1, start = poor).apply { play(1) }
         val restocks = bot.log.filter { it.action is Action.StockStall && it.at == Clock.at(14, 45) }
         assertTrue(restocks.isNotEmpty(), "${bot.log}")
     }

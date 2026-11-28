@@ -1,4 +1,4 @@
-package com.creativegrpcx.cutetownlife.tools.simbots
+package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
@@ -34,11 +34,23 @@ data class DayReport(
 data class Logged(val date: GameDate, val at: Clock, val action: Action, val playerId: String)
 
 /**
- * The one [GameState] that bots play on, changed only through [reduce]. A solo bot has its own; in a [World] every
- * actor shares the world's. [nights] counts the nights run, and [nightTriggers] the action that started each one.
+ * Where a [Brain] plays: the caller's [GameState] and the one way to change it. The brain proposes each action with
+ * [apply]; the caller runs it through [reduce] (or sends it to the server) and returns the outcome.
  */
-class Table(start: GameState) {
-    var state: GameState = start
+interface GameTable {
+    /** The state the brain decides on. */
+    val state: GameState
+
+    /** Applies [action] with [reduce] and returns what happened. */
+    fun apply(action: PlayerAction): Outcome
+}
+
+/**
+ * The plain [GameTable]: one [GameState] changed only through [reduce]. A solo brain has its own; in a shared world
+ * every actor shares one. [nights] counts the nights run, and [nightTriggers] the action that started each one.
+ */
+class Table(start: GameState) : GameTable {
+    override var state: GameState = start
         private set
 
     val nightTriggers = mutableListOf<PlayerAction>()
@@ -49,7 +61,7 @@ class Table(start: GameState) {
         state = change(state)
     }
 
-    fun apply(action: PlayerAction): Outcome {
+    override fun apply(action: PlayerAction): Outcome {
         val outcome = reduce(state, action)
         if (outcome.state.date != state.date) nightTriggers += action
         state = outcome.state
@@ -58,9 +70,10 @@ class Table(start: GameState) {
 }
 
 /**
- * A balance bot, the brain of one player ([playerId]) at a [Table]: it reads the shared state and acts only
- * through [reduce]. A refused action is counted in [rejections] and skipped, so a bot bug shows up in its tests
- * instead of crashing the report. [play] runs a solo game; a [World] calls [playDay] and [wake] for each actor.
+ * The brain of one player ([playerId]) at a [GameTable], for the balance bots and the game's AI neighbors alike: it
+ * reads the shared state and acts only through the table ([reduce]). A refused action is counted in [rejections] and
+ * skipped, so a brain bug shows up in its tests instead of crashing. [play] runs a solo game; a world runner calls
+ * [playDay] and [wake] for each actor.
  *
  * The [style] is layered on the role's brain, with its numbers from the world's tunables:
  * - [Style.CAREFUL] plays the brain as it is.
@@ -70,13 +83,13 @@ class Table(start: GameState) {
  * - [Style.GREEDY] plays the full day and then borrows the most it may when the brain says the extra cash earns
  *   more a day ([extraDailyProfit]) than the loan's interest costs a day.
  * - [Style.IDLE] plays one day in `idlePlaysOneDayIn`, until `idleSessionEnds`, and sleeps at once on the others.
- * - [Style.WAIT_AT_DAWN] plays the brain as it is; the [World] has it act last every day.
+ * - [Style.WAIT_AT_DAWN] plays the brain as it is; the world runner has it act last every day.
  *
  * Which day is skipped or played, and every mistake, comes from the actor's own [SeededRandom] ([styleSeed]),
  * never from the game's stream, so a style never moves the world's weather or storms.
  */
-abstract class Bot(
-    private val table: Table,
+abstract class Brain(
+    private val table: GameTable,
     val playerId: String,
     val style: Style = Style.CAREFUL,
     styleSeed: Int = 0,

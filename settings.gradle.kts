@@ -37,5 +37,6 @@ include(":composeApp")
 include(":core:model")
 include(":core:common")
 include(":core:sim")
+include(":core:ai")
 
 include(":tools:sim-bots")

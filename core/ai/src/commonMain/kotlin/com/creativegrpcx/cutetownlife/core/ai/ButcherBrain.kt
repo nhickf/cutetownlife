@@ -1,4 +1,4 @@
-package com.creativegrpcx.cutetownlife.tools.simbots
+package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
@@ -21,14 +21,14 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * ([Tunables.villageDemand]); on a super typhoon day the market is closed and it only feeds. A typhoon day lays no
  * eggs, which needs nothing from the bot.
  */
-class ButcherBot(
-    table: Table,
+class ButcherBrain(
+    table: GameTable,
     playerId: String,
     style: Style = Style.CAREFUL,
     styleSeed: Int = 0,
     /** Sells each ready pig live to the butcher shop (any day) instead of butchering it (CTL-315 findings). */
     private val sellLive: Boolean = false,
-) : Bot(table, playerId, style, styleSeed) {
+) : Brain(table, playerId, style, styleSeed) {
     constructor(seed: Int, start: GameState = GameState.newButcher(seed)) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "Butcher"
