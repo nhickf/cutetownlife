@@ -300,6 +300,7 @@ Balancing targets and its "Health and satisfaction targets".
 | Idle is safe | An idle player is never in debt and keeps a positive income (expected to warn until Design Review M6) |
 | Tycoon pace | Careful reaches ₱1,000,000 net worth in 2.5–3.5 years; casual in 4.5–6.5 |
 | Town pace (M8) | Town on days 190–260, City on days 560–672 (`n/a` until promotion exists) |
+| Phone-sized sessions (M3) | A careful actor makes at most 150 actions a day (median day per season) |
 
 Checks that need a later rule (population, AI, promotion) print `n/a` until it lands.
 
