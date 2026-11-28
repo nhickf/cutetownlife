@@ -24,7 +24,7 @@ Last updated: 2026-11-28 by the PO.
 | CTL-303 | What-if overrides and sweeps (tunables as data) | 301 | done (PR #38) |
 | CTL-304 | Play styles: careful, casual, greedy, idle | 301 | done (PR #40) |
 | CTL-305 | Checks: not broken, balanced, satisfying (report) | 302, 304 | done (PR #43) |
-| CTL-317 | Back-solve: find the value that puts a check in its band | 305 | in progress |
+| CTL-317 | Back-solve: find the value that puts a check in its band | 305 | in review (PR #44) |
 | **Part B: growth rules through the simulator** | | | |
 | CTL-316 | Design Review numbers: night order, pacing costs, slow staples, storm caps | 305 | todo (new: B3, B6, B7, B8) |
 | CTL-306 | NPC supply competes on price; effective listings | 305 | todo |
