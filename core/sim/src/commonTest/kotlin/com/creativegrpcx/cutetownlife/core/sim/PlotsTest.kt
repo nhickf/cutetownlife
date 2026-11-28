@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.math.abs
+import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -142,8 +143,8 @@ class PlotsTest {
         val gold = sale(Quality.GOLD)
         assertEquals(normal.sold, gold.sold) // quality goods count toward the same demand
         assertEquals(10, gold.sold)
-        assertEquals(Math.round(normal.income * 1.5), gold.income)
-        assertEquals(Math.round(normal.income * 1.25), sale(Quality.SILVER).income)
+        assertEquals((normal.income * 1.5).roundToLong(), gold.income)
+        assertEquals((normal.income * 1.25).roundToLong(), sale(Quality.SILVER).income)
 
         // The wholesale market pays the premium too.
         val price = Wholesale.sellPrice(t, t.basePopulation, ItemIds.TOMATO, 120)

@@ -51,6 +51,13 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
       - name: Check formatting (Spotless + ktlint)
         run: ./gradlew spotlessCheck --stacktrace
+      # Shared code must compile for iOS too: JVM-only APIs in commonMain/commonTest only fail on the Mac.
+      - name: No JVM-only APIs in shared code
+        run: |
+          if grep -rnE '\b(java\.|javax\.|Math\.|System\.)' --include='*.kt' core/*/src/common* composeApp/src/common* 2>/dev/null; then
+            echo "::error::JVM-only API in shared code (above). Use kotlin.math / kotlin stdlib instead."
+            exit 1
+          fi
       # JVM (desktop) unit tests of every multiplatform module, plus the bots' tests. No APK, no jar.
       - name: Unit tests
         run: ./gradlew desktopTest :tools:sim-bots:test --stacktrace
@@ -79,7 +86,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # A push that only touches docs (for example "Status: CTL-x in review") doesn't get a second review.
+      - name: Skip docs-only pushes
+        id: docsonly
+        run: |
+          if [ "${{ github.event.action }}" = "synchronize" ] && \
+             [ -z "$(git diff --name-only ${{ github.event.before }} ${{ github.event.after }} | grep -v '^docs/')" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: anthropics/claude-code-action@v1
+        if: steps.docsonly.outputs.skip != 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: >-
