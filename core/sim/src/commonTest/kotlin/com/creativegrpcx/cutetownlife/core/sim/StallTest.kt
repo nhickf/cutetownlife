@@ -11,9 +11,15 @@ import kotlin.test.assertTrue
 class StallTest {
     private val GameState.player: Player get() = players.single()
 
+    /**
+     * The buyer split is tested on any size of listing: the display room (Design Review B2, see [MarketTest]) is
+     * opened up so a listing shows what was stocked.
+     */
+    private val wide = Balance.DEFAULT.copy(displayAllowance = 10_000, stallCap = 10_000)
+
     /** A player with a stall and no perk, holding [tomatoes], at [clock]. */
     private fun seller(tomatoes: Long, clock: Clock = Clock.at(5, 45), regulars: Int = 0): GameState {
-        val state = GameState.new(seed = 1)
+        val state = GameState.new(seed = 1, wide)
         val player = state.player.copy(
             clock = clock,
             stall = Stall(),
@@ -29,15 +35,14 @@ class StallTest {
         return outcome.state
     }
 
-    /** Stocks every tomato at [tier] and resolves the day; [npcShare] 0 leaves the player alone at market. */
-    private fun day(
-        state: GameState,
-        tier: Tier = Tier.FAIR,
-        npcShare: Int = Balance.DEFAULT.npcVendorSharePercent,
-    ): StallDay {
+    /** Stocks every tomato at [tier] and resolves the day, with the day's market per good. */
+    private fun day(state: GameState, tier: Tier = Tier.FAIR): StallDay {
         val stocked = state.act(Action.StockStall(TOMATO, state.player.inventory.count(TOMATO), tier))
-        return StallSales.resolve(stocked, npcShare)
+        return StallSales.resolve(stocked, withGoods = true)
     }
+
+    /** The day's tomato reference price. */
+    private val StallDay.price: Double get() = goods.single { it.itemId == TOMATO }.price
 
     private val StallDay.sold: Long get() = sales.single().sold
 
@@ -51,26 +56,29 @@ class StallTest {
     }
 
     @Test
-    fun aStallAloneAtMarketSellsTheReachableShareOfD() {
-        // Tomato D = 100. Stocking takes 15 minutes, so 05:45 is on display at 06:00.
-        assertEquals(100, day(seller(1_000, Clock.at(5, 45)), npcShare = 0).sold)
-        assertEquals(46, day(seller(1_000, Clock.at(10, 45)), npcShare = 0).sold)
-        assertEquals(0, day(seller(1_000, Clock.at(18, 45)), npcShare = 0).sold)
-        assertEquals(0, day(seller(1_000, Clock.at(20, 0)), npcShare = 0).sold)
+    fun aStallHoldingTheWholeMarketSellsAllOfD() {
+        // Tomato D = 100. Stocking takes 15 minutes, so 05:45 is on display at 06:00. With no NPC floor and the
+        // player holding more than every wave's D, the NPC vendors bring nothing.
+        val alone = { clock: Clock ->
+            seller(1_000, clock).let { it.copy(tunables = it.tunables.copy(npcFloorPercent = 0)) }
+        }
+        assertEquals(100, day(alone(Clock.at(5, 45))).sold)
+        assertEquals(0, day(alone(Clock.at(20, 0))).sold)
     }
 
     @Test
-    fun withNpcVendorsEqualInStockAndTierThePlayerGetsHalf() {
-        // The NPC vendors bring 70% of the morning wave's 50 buyers = 35 tomatoes at Fair; the player brings 35.
+    fun npcVendorsFillTheGapThePlayerLeaves() {
+        // The morning wave is 50 tomatoes; the player shows 35, so the NPC vendors bring the other 15 and both sell
+        // out by 10:00.
         val stocked = seller(35).act(Action.StockStall(TOMATO, 35, Tier.FAIR))
-        assertEquals(25, StallSales.soldBy(stocked, Clock.at(10, 0)).single().sold)
+        assertEquals(35, StallSales.soldBy(stocked, Clock.at(10, 0)).single().sold)
     }
 
     @Test
     fun cheaperTiersSellMoreUnits() {
-        val cheap = day(seller(70), Tier.CHEAP).sold
-        val fair = day(seller(70), Tier.FAIR).sold
-        val premium = day(seller(70), Tier.PREMIUM).sold
+        val cheap = day(seller(200), Tier.CHEAP).sold
+        val fair = day(seller(200), Tier.FAIR).sold
+        val premium = day(seller(200), Tier.PREMIUM).sold
         assertTrue(cheap > fair && fair > premium, "cheap $cheap, fair $fair, premium $premium")
     }
 
@@ -83,19 +91,19 @@ class StallTest {
         assertEquals(200 - sale.sold, player.inventory[TOMATO])
         assertEquals(Stall(), player.stall)
 
-        val price = StallSales.referencePrice(Balance.DEFAULT, TOMATO, listed = 200)
-        assertEquals(total(price, sale.sold), sale.income)
+        assertEquals(total(result.price, sale.sold), sale.income)
         assertEquals((sale.income * 2 + 50) / 100, sale.tax)
         assertEquals(start.player.cash + sale.income - sale.tax, player.cash)
     }
 
     @Test
     fun tiersPriceOffTheReferencePrice() {
-        val cheap = day(seller(70), Tier.CHEAP).sales.single()
-        val premium = day(seller(70), Tier.PREMIUM).sales.single()
-        val reference = StallSales.referencePrice(Balance.DEFAULT, TOMATO, listed = 70)
-        assertEquals(total(reference * 0.88, cheap.sold), cheap.income)
-        assertEquals(total(reference * 1.15, premium.sold), premium.income)
+        val cheapDay = day(seller(70), Tier.CHEAP)
+        val premiumDay = day(seller(70), Tier.PREMIUM)
+        val cheap = cheapDay.sales.single()
+        val premium = premiumDay.sales.single()
+        assertEquals(total(cheapDay.price * 0.88, cheap.sold), cheap.income)
+        assertEquals(total(premiumDay.price * 1.15, premium.sold), premium.income)
     }
 
     @Test
@@ -121,7 +129,8 @@ class StallTest {
 
     @Test
     fun regularsBringBuyers() {
-        assertTrue(day(seller(70, regulars = 30)).sold > day(seller(70)).sold)
+        // More than the market (D = 100): the NPC vendors bring their floor and the split decides.
+        assertTrue(day(seller(200, regulars = 30)).sold > day(seller(200)).sold)
     }
 
     @Test
@@ -133,10 +142,17 @@ class StallTest {
         assertEquals(10, vendor.player.regulars)
 
         fun withTomatoes(state: GameState) = state.copy(
-            players = listOf(state.player.copy(clock = Clock.at(5, 45), inventory = Inventory.of(TOMATO to 70L))),
+            tunables = wide,
+            players = listOf(state.player.copy(clock = Clock.at(5, 45), inventory = Inventory.of(TOMATO to 60L))),
         )
-        val asVendor = day(withTomatoes(vendor)).sold
-        val sameRegulars = day(withTomatoes(vendor.copy(players = listOf(vendor.player.copy(role = null))))).sold
+
+        // 60 tomatoes against the morning's 50 buyers and the NPC floor: the vendor's weight wins a bigger share.
+        fun morning(state: GameState): Long {
+            val stocked = withTomatoes(state).act(Action.StockStall(TOMATO, 60, Tier.FAIR))
+            return StallSales.soldBy(stocked, Clock.at(10, 0)).single().sold
+        }
+        val asVendor = morning(vendor)
+        val sameRegulars = morning(vendor.copy(players = listOf(vendor.player.copy(role = null))))
         assertTrue(asVendor > sameRegulars, "vendor $asVendor, without the perk $sameRegulars")
     }
 

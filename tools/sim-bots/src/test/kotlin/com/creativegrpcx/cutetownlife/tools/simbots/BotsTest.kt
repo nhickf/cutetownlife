@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Plot
@@ -79,10 +80,12 @@ class BotsTest {
 
     @Test
     fun theVendorRestocksAtThreeWhenTheMorningSoldOut() {
-        // With little cash the vendor lists a few units, which are (nearly) gone by 15:00.
-        val poor = GameState.newVendor(seed = 1).let { it.copy(players = listOf(it.players.single().copy(cash = 900))) }
+        // With little cash the vendor lists a few units, which are (nearly) gone by 15:00. A wide display leaves it
+        // room for the reserve (Design Review B2).
+        val wide = GameState.newVendor(seed = 1, Balance.DEFAULT.copy(displayAllowance = 200, stallCap = 200))
+        val poor = wide.let { it.copy(players = listOf(it.players.single().copy(cash = 900))) }
         val bot = VendorBot(seed = 1, start = poor).apply { play(1) }
-        val restocks = bot.log.filter { it.action is Action.StockStall && it.at == Clock.at(15, 0) }
+        val restocks = bot.log.filter { it.action is Action.StockStall && it.at == Clock.at(14, 45) }
         assertTrue(restocks.isNotEmpty(), "${bot.log}")
     }
 

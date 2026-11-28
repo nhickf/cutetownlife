@@ -118,20 +118,21 @@ class LedgerTest {
     @Test
     fun theNightSummarisesEveryGoodsMarket() {
         val start = GameState.newVendor(seed = 1)
-        val stocked = start.withPlayer { it.copy(inventory = it.inventory.add(ItemIds.TOMATO, 30, GameDate(1))) }
-            .act(Action.StockStall(ItemIds.TOMATO, 30, Tier.FAIR))
+        val stocked = start.withPlayer { it.copy(inventory = it.inventory.add(ItemIds.TOMATO, 20, GameDate(1))) }
+            .act(Action.StockStall(ItemIds.TOMATO, 20, Tier.FAIR))
         val goods = stocked.act(Action.Sleep).lastNight!!.goods
         assertEquals(Balance.DEFAULT.villageDemand.keys, goods.map { it.itemId }.toSet())
 
         val tomato = goods.single { it.itemId == ItemIds.TOMATO }
-        assertEquals(30, tomato.listed)
+        assertEquals(20, tomato.listed)
         val sale = stocked.act(Action.Sleep).lastNight!!.players.single().sales.single()
         assertEquals(sale.sold, tomato.sold)
         assertEquals(sale.income, tomato.income)
 
         goods.filter { it.itemId != ItemIds.TOMATO }.forEach { good ->
             assertEquals(0, good.listed)
-            assertEquals((good.demand * Balance.DEFAULT.npcVendorSharePercent + 50) / 100, good.npcBrought, good.itemId)
+            // No player listing: the NPC vendors bring exactly the day's demand (Design Review B2).
+            assertEquals(good.demand, good.npcBrought, good.itemId)
             assertTrue(good.npcSold in 1..good.npcBrought, "$good")
             assertTrue(good.npcIncome > 0, "$good")
         }

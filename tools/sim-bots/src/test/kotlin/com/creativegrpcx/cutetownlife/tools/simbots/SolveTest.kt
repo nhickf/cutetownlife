@@ -15,14 +15,14 @@ import kotlinx.serialization.json.JsonElement
 class SolveTest {
     private val solo = Scenarios.named("solo")
 
-    private val vendorLastWeek = SolveTarget("npcVendorSharePercent", "early_targets: vendor days 24-30", 0L..70L)
+    private val vendorWeek1 = SolveTarget("displayAllowance", "early_targets: vendor week 1", 0L..20L)
 
     /** The vendor's days 24–30 measure in [run]'s checks. */
     private fun measureVendor(overrides: Map<String, JsonElement>): Measure {
         val runs = runWorld(solo, seeds = 1, years = 1, overrides = overrides)
         val spec = CheckBooks.load().checks.single { it.id == "early_targets" }
         return CheckRules.EarlyTargets.measures(runs.map(SeedTables::of), Band(spec.band))
-            .single { it.name == "vendor days 24–30" }
+            .single { it.name == "vendor week 1" }
     }
 
     @Test
@@ -51,9 +51,9 @@ class SolveTest {
         val blind = assertIs<Bisected.Stopped>(bisect(0L..10L, target = 5.0) { if (it == 10L) null else 1.0 })
         assertTrue("can't be measured at 10" in blind.reason, blind.reason)
 
-        // The real thing: stall rent can't lift the vendor's last week to the middle of its band.
-        val rent =
-            solve(solo, listOf(SolveTarget("stallRent", "early_targets: vendor days 24-30")), seeds = 1, years = 1)
+        // The real thing: stall rent up to P40 can't bring the vendor's last week down to the middle of its band.
+        val rentTarget = SolveTarget("stallRent", "early_targets: vendor days 24-30", 0L..40L)
+        val rent = solve(solo, listOf(rentTarget), seeds = 1, years = 1)
         val answer = rent.answers.single()
         assertTrue(answer.stopped && answer.value == null, answer.line)
         assertTrue("stallRent can't solve early_targets vendor days 24–30: out of range" in answer.line, answer.line)
@@ -65,37 +65,37 @@ class SolveTest {
 
     @Test
     fun aRealSolveConvergesAndItsValueIsInBandWithSet() {
-        val result = solve(solo, listOf(vendorLastWeek), seeds = 1, years = 1)
+        val result = solve(solo, listOf(vendorWeek1), seeds = 1, years = 1)
         val answer = result.answers.single()
         val value = assertNotNull(answer.value, answer.line)
-        assertTrue(value in 40L..65L, answer.line)
+        assertTrue(value in 1L..5L, answer.line)
         assertTrue(
-            answer.line.startsWith("npcVendorSharePercent = $value → early_targets vendor days 24–30 P"),
+            answer.line.startsWith("displayAllowance = $value → early_targets vendor week 1 P"),
             answer.line,
         )
-        assertTrue("band P2,000–P2,800, in band" in answer.line && answer.line.endsWith(" runs"), answer.line)
+        assertTrue("band P400–P700, in band" in answer.line && answer.line.endsWith(" runs"), answer.line)
         assertTrue(result.tries.size in 3..10, "${result.tries.size} tries")
 
         // What the solve proposes, run with --set, lands in the band; the default is untouched.
-        val command = WorldCommand.parse(listOf("world", "solo", "--set", "npcVendorSharePercent=$value"))
+        val command = WorldCommand.parse(listOf("world", "solo", "--set", "displayAllowance=$value"))
         val measure = measureVendor(command.overrides)
         assertEquals(true, measure.inBand, "$measure")
-        assertTrue(abs(measure.value!! - 2_400) < 100, "$measure")
-        assertEquals(70, Balance.DEFAULT.npcVendorSharePercent)
+        assertTrue(abs(measure.value!! - 550) < 100, "$measure")
+        assertEquals(20, Balance.DEFAULT.displayAllowance)
 
         val dir = Files.createTempDirectory("solve").toFile()
         val lines = writeSolve(result, emptyMap(), dir).readLines()
         assertEquals("# overrides: {}", lines[0])
-        assertEquals("# solve: npcVendorSharePercent for \"early_targets: vendor days 24-30\" in 0..70", lines[1])
+        assertEquals("# solve: displayAllowance for \"early_targets: vendor week 1\" in 0..20", lines[1])
         assertEquals("pass,tunable,value,check,measured,verdict", lines[2])
         assertEquals(result.tries.size, lines.size - 3)
-        assertTrue(File(dir, "solve.csv").readText().contains("npcVendorSharePercent,$value,"))
+        assertTrue(File(dir, "solve.csv").readText().contains("displayAllowance,$value,"))
     }
 
     @Test
     fun twoSolvesWithTheSameInputsGiveTheSameValue() {
-        val first = solve(solo, listOf(vendorLastWeek), seeds = 1, years = 1)
-        val second = solve(solo, listOf(vendorLastWeek), seeds = 1, years = 1)
+        val first = solve(solo, listOf(vendorWeek1), seeds = 1, years = 1)
+        val second = solve(solo, listOf(vendorWeek1), seeds = 1, years = 1)
         assertEquals(first.found, second.found)
         assertEquals(first.tries, second.tries)
     }
@@ -103,11 +103,11 @@ class SolveTest {
     @Test
     fun severalSolvesRunInOrderThenOnceMore() {
         val worker = SolveTarget("foremanRate", "early_targets: worker days 24-30", 0L..800L)
-        val result = solve(solo, listOf(vendorLastWeek, worker), seeds = 1, years = 1)
-        assertEquals(listOf("npcVendorSharePercent", "foremanRate"), result.answers.map { it.target.tunable })
+        val result = solve(solo, listOf(vendorWeek1, worker), seeds = 1, years = 1)
+        assertEquals(listOf("displayAllowance", "foremanRate"), result.answers.map { it.target.tunable })
         assertTrue(result.answers.none { it.stopped }, result.answers.joinToString { it.line })
         // The earlier target was solved a second time, with the worker's pay set.
-        assertTrue(result.tries.any { it.pass == 2 && it.tunable == "npcVendorSharePercent" })
+        assertTrue(result.tries.any { it.pass == 2 && it.tunable == "displayAllowance" })
         assertTrue(result.tries.none { it.pass == 2 && it.tunable == "foremanRate" })
         // Each line of secondPass names a value that moved more than 5%; none is a failure.
         result.secondPass.forEach { assertTrue("more than 5%" in it, it) }
@@ -117,12 +117,12 @@ class SolveTest {
     fun theCommandLineTakesTargetsAndRefusesBadOnes() {
         val command = WorldCommand.parse(
             listOf(
-                "world", "solo", "--solve", "npcVendorSharePercent", "--for", "early_targets: vendor days 24-30",
-                "--in", "0..70", "--solve", "villageDemand.tomato", "--for", "Price stability: highest",
+                "world", "solo", "--solve", "displayAllowance", "--for", "early_targets: vendor week 1",
+                "--in", "0..20", "--solve", "villageDemand.tomato", "--for", "Price stability: highest",
             ),
         )
         assertEquals(
-            listOf(vendorLastWeek, SolveTarget("villageDemand.tomato", "Price stability: highest")),
+            listOf(vendorWeek1, SolveTarget("villageDemand.tomato", "Price stability: highest")),
             command.solves,
         )
         fun fails(vararg args: String) =

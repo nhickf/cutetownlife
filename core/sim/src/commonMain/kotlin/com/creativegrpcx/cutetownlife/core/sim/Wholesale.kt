@@ -37,11 +37,15 @@ object Wholesale {
     fun sellPrice(tunables: Tunables, itemId: String, stock: Long): Double =
         Pricing.wholesaleSell(base(itemId), demand = normalStock(tunables, itemId).toDouble(), stock.toDouble())
 
-    /** A night's drift: [stock] moves [Tunables.stockDriftPercent] of the way back to R, in whole units. */
-    fun drifted(tunables: Tunables, itemId: String, stock: Long): Long {
+    /**
+     * A night's restock: [stock] moves [Tunables.stockDriftPercent] of the way back to R, in whole units. Below R the
+     * NPC farms top it up, and what players sold into the market today ([soldToday]) makes that top-up as much
+     * smaller (never below 0); above R it drifts down as before.
+     */
+    fun drifted(tunables: Tunables, itemId: String, stock: Long, soldToday: Long = 0): Long {
         val gap = normalStock(tunables, itemId) - stock
         val step = (abs(gap) * tunables.stockDriftPercent + 50) / 100
-        return stock + if (gap >= 0) step else -step
+        return if (gap >= 0) stock + (step - soldToday).coerceAtLeast(0) else stock - step
     }
 
     /**
@@ -97,7 +101,8 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
     val income = Wholesale.sellTotal(tunables, itemId, stock, quantity)
-    return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity))
+    val sold = wholesaleSoldToday + (itemId to (wholesaleSoldToday[itemId] ?: 0) + quantity)
+    return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity), wholesaleSoldToday = sold)
         .spend(tunables.wholesaleTradeCost, actor) {
             it.copy(inventory = it.inventory.take(itemId, quantity).first).earn(income)
                 .flow(MoneyFlow.WHOLESALE_SELL, income)

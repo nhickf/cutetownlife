@@ -10,13 +10,15 @@ import com.creativegrpcx.cutetownlife.core.sim.StallListing
 import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 
 /**
  * A vendor. At 05:00 it picks, within its cash, the goods and amounts the stall forecast says pay best, buys them
  * at the wholesale market, and has them on the stall at Fair by 06:00. When the forecast says a listing will be
- * (nearly) sold out by 15:00, it also buys a reserve, and at 15:00 it checks the day's sales so far
- * ([StallSales.soldBy]) and puts the reserve out if the morning listing really sold out. Leftovers count as worth
+ * (nearly) sold out by the afternoon, it also buys a reserve, and at 14:45 it checks the day's sales so far
+ * ([StallSales.soldBy]) and puts the reserve out for the 15:00 wave if the morning listing really sold out. Morning and
+ * reserve together stay within the day's display room ([displayRoom]). Leftovers count as worth
  * nothing in the plan, so it doesn't over-buy goods that spoil; what it still holds goes out first the next day.
  */
 class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
@@ -66,7 +68,7 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
     }
 
     /**
-     * One good's plan: [morning] units on the stall by 06:00, a [reserve] for the 15:00 restock, [toBuy] of them
+     * One good's plan: [morning] units on the stall by 06:00, a [reserve] for the 14:45 restock, [toBuy] of them
      * bought now for [cost], and the profit the forecast expects.
      */
     private data class Plan(
@@ -92,12 +94,13 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
             return Plan(itemId, morning, reserve, toBuy, cost, forecast(itemId, morning, reserve) - cost)
         }
 
-        return (STEP..demand * 2 step STEP).flatMap { morning ->
-            val canRestock = RESTOCK_AT.minutes + state.tunables.stallSetupCost.minutes <= dayEnds.minutes
-            val reserves = if (canRestock &&
-                soldOutByThree(itemId, morning)
-            ) {
-                (0L..demand step STEP).toList()
+        // The stall shows at most the day's display room of each good (Design Review B2), morning and reserve together.
+        val room = state.displayRoom(playerId, itemId)
+        val canRestock = RESTOCK_AT.minutes + state.tunables.stallSetupCost.minutes <= dayEnds.minutes
+        return steps(minOf(demand * 2, room)).flatMap { morning ->
+            val left = room - morning
+            val reserves = if (canRestock && left > 0 && soldOutByThree(itemId, morning)) {
+                listOf(0L) + steps(minOf(demand, left))
             } else {
                 listOf(0L)
             }
@@ -105,7 +108,10 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
         }.maxByOrNull { it.profit }
     }
 
-    /** Whether [morning] units listed at 06:00 would be (nearly) gone by 15:00 today. */
+    /** STEP, 2 × STEP, … up to [most], and [most] itself: the amounts a plan tries. */
+    private fun steps(most: Long): List<Long> = ((STEP..most step STEP).toList() + most).filter { it > 0 }.distinct()
+
+    /** Whether [morning] units listed at 06:00 would be (nearly) gone by 14:45 today. */
     private fun soldOutByThree(itemId: String, morning: Long): Boolean {
         val sale = StallSales.soldBy(trial(listOfNotNull(listing(itemId, morning, Clock.at(6, 0)))), RESTOCK_AT)
         return sale.single().sold >= morning * SOLD_OUT_SHARE
@@ -113,7 +119,7 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
 
     /**
      * Income less tax if [morning] units of [itemId] were on the stall at Fair from 06:00 and [reserve] more from
-     * the end of the 15:00 restock.
+     * the end of the 14:45 restock (on display for the 15:00 wave).
      */
     private fun forecast(itemId: String, morning: Long, reserve: Long): Long {
         val listings = listOfNotNull(
@@ -131,14 +137,18 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
         if (units > 0) StallListing(itemId, listOf(Batch(units, state.date)), Tier.FAIR, from) else null
 
     private companion object {
-        val RESTOCK_AT: Clock = Clock.at(15, 0)
+        /**
+         * When the vendor checks the day's sales and restocks: 14:45, so the reserve is on display when the 15:00
+         * wave starts and counts toward what the NPC vendors leave it (Design Review B2: they top up at a wave's start).
+         */
+        val RESTOCK_AT: Clock = Clock.at(14, 45)
 
         /** A buy (10 min) and a stocking (15 min) per good: two goods fit between 05:00 and 06:00. */
         const val GOODS_BY_SIX = 2
 
         /**
-         * A listing counts as sold out at 15:00 once this share is gone: buyers split by remaining stock, so the
-         * last units of a stall go slowly and an exact sell-out by 15:00 almost never happens.
+         * A listing counts as sold out at the restock once this share is gone: buyers split by remaining stock, so
+         * the last units of a stall go slowly and an exact sell-out by then almost never happens.
          */
         const val SOLD_OUT_SHARE = 0.9
 

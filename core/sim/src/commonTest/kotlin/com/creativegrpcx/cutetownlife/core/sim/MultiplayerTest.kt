@@ -67,8 +67,9 @@ class MultiplayerTest {
             .act("p2", Action.StockStall(TOMATO, 1_000, Tier.FAIR))
         assertEquals(Clock.at(11, 0), state.p("p2").stall!!.listings.single().stockedAt)
         assertEquals(0.46, StallSales.reachableShare(Balance.DEFAULT, Clock.at(11, 0)), 1e-9)
-        // Alone at market (no NPC vendors) the listing meets 46% of tomato's D = 100.
-        assertEquals(46, StallSales.resolve(state, npcSharePercent = 0).sales.single { it.playerId == "p2" }.sold)
+        // From 11:00 it meets the buyers still to come (46% of the day's), beside the NPC vendors.
+        val sold = StallSales.resolve(state).sales.single { it.playerId == "p2" }.sold
+        assertTrue(sold in 1..46, "$sold")
     }
 
     @Test

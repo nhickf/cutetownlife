@@ -91,7 +91,7 @@ class WorldTest {
         }
         val message = error.message.orEmpty()
         assertTrue("bad.json" in message && "overrides" in message && "npcFillPercent" in message, message)
-        assertTrue("npcVendorSharePercent" in message, message)
+        assertTrue("npcFloorPercent" in message, message)
     }
 
     @Test
@@ -121,6 +121,6 @@ class WorldTest {
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private companion object {
-        const val SOLO_SEED_1_DAY_112 = "f4c9b9463bf2bf63486ecdd56e3e815c0a1e687ff55607794622a7c37db13d03"
+        const val SOLO_SEED_1_DAY_112 = "c49fe152efd0d3ab4e106e1fc72f7bbb1b725b831d13cd6ba66cd711b1cb87d9"
     }
 }

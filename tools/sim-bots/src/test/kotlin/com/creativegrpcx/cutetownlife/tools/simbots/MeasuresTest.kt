@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.FlowClass
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
@@ -12,17 +13,24 @@ import com.creativegrpcx.cutetownlife.core.sim.reduce
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonPrimitive
 
 /** What the checks measure: active time, milestones, the money supply, and the gate's median. */
 class MeasuresTest {
     @Test
     fun theVendorWaitsInsteadOfWalkingAndEarnsTheSame() {
-        val vendor = VendorBot(seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }
+        // A wide display, so the vendor has room for a 15:00 reserve and waits for it (Design Review B2's room is
+        // otherwise mostly used by the morning listing).
+        val wide = mapOf("displayAllowance" to 200, "stallCap" to 200).mapValues { JsonPrimitive(it.value) }
+        val tunables = Balance.DEFAULT.withOverrides(wide)
+        val vendor = VendorBot(seed = 1, start = GameState.newVendor(seed = 1, tunables)).apply {
+            play(GameDate.DAYS_PER_YEAR)
+        }
         val waits = vendor.log.filter { it.action is Action.Wait }
         assertTrue(waits.size > 20, "${waits.size} waits")
 
         // The same days played with Walk in place of Wait: the same money, more active time.
-        var walked = GameState.newVendor(seed = 1)
+        var walked = GameState.newVendor(seed = 1, tunables)
         var walkedMinutes = 0
         vendor.log.forEach { logged ->
             val action = (logged.action as? Action.Wait)?.let { Action.Walk(it.minutes) } ?: logged.action
@@ -38,7 +46,7 @@ class MeasuresTest {
         assertEquals(vendor.state.players.single().cash, walked.players.single().cash)
         assertEquals(vendor.state.players.single().lastSeasonFlows, walked.players.single().lastSeasonFlows)
         val waitedMinutes = waits.sumOf { (it.action as Action.Wait).minutes }
-        val activeMinutes = runWorld(Scenario("vendor", 1, 1, listOf(ActorSpec(Kind.HUMAN, Role.VENDOR))))
+        val activeMinutes = runWorld(Scenario("vendor", 1, 1, listOf(ActorSpec(Kind.HUMAN, Role.VENDOR)), wide))
             .single().recorder.days.column("active_minutes").sumOf { it.toInt() }
         assertEquals(walkedMinutes - waitedMinutes, activeMinutes)
     }

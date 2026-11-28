@@ -29,10 +29,10 @@ class TunablesTest {
     @Test
     fun everyTunableHasAStableNameAndTheDefaultsAreTheDocs() {
         assertEquals(Tunables.NAMES.size, Tunables.NAMES.toSet().size)
-        assertTrue("npcVendorSharePercent" in Tunables.NAMES && "errandCost" in Tunables.NAMES)
+        assertTrue("npcFloorPercent" in Tunables.NAMES && "errandCost" in Tunables.NAMES)
         assertEquals(Balance.DEFAULT, Balance.DEFAULT.withOverrides(emptyMap()))
         assertEquals(emptyMap(), Balance.DEFAULT.changes())
-        assertEquals(70, Balance.DEFAULT.npcVendorSharePercent)
+        assertEquals(25, Balance.DEFAULT.npcFloorPercent)
         assertEquals(GameState.new(seed = 1).tunables, Balance.DEFAULT)
     }
 
@@ -88,7 +88,7 @@ class TunablesTest {
 
     @Test
     fun aSaveKeepsItsOverridesAndAnOldSaveLoadsTheDefaults() {
-        val tunables = set("npcVendorSharePercent" to 85, "rainChancePercent" to """{"DRY":0}""")
+        val tunables = set("npcFloorPercent" to 30, "rainChancePercent" to """{"DRY":0}""")
         val state = GameState.newFarmer(seed = 4, tunables).act(Action.Sleep)
         val loaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(state))).state
         assertEquals(tunables, loaded.tunables)

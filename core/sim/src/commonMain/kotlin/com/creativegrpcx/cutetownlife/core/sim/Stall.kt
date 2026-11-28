@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import kotlin.math.floor
 import kotlin.math.pow
@@ -59,7 +60,8 @@ data class StallDay(val state: GameState, val sales: List<StallSale>, val goods:
 
 /**
  * One good's stall market for a day: the village's [demand], the units players [listed] and [sold] (and their gross
- * [income]), and the units NPC vendors [npcBrought] and [npcSold] at Fair for [npcIncome]. Units rounded half up.
+ * [income]), and the units NPC vendors [npcBrought] and [npcSold] at Fair for [npcIncome]; [price] is the day's
+ * reference price. Units rounded half up.
  */
 @Serializable
 data class GoodDay(
@@ -71,45 +73,60 @@ data class GoodDay(
     val npcBrought: Long,
     val npcSold: Long,
     val npcIncome: Long,
+    val price: Double = 0.0,
 )
 
 /**
- * The stall market. Each good has the village's daily demand D ([Tunables.villageDemand]), shopping in
- * [Tunables.buyerWaves]. NPC vendors restock at the start of every wave with 70% of that wave's demand. In each wave
- * the buyers split between every seller on display (player listings and the NPC vendors) by weight
- * `stock × priceMultiplier^-4 × (1 + regulars / 60)`, × 1.05 for a vendor.
+ * The stall market (Design Review B2). Each good has the village's daily demand ([Tunables.villageDemand]) × the
+ * day's demand multiplier ([demandMultiplierPercent]), shopping in [Tunables.buyerWaves]. Players show only their
+ * effective listings ([displayLimit]). At the start of every wave NPC vendors top their stock up to clamp(D − L,
+ * floor × D, D) of that wave's demand D, L being the players' stock still on display ([npcTopUp]). In each wave the
+ * buyers split between every seller on display by weight `stock × priceMultiplier^-4 × (1 + regulars / 60)`, × 1.05
+ * for a vendor. The day's price is [Pricing.retail] on the day's demand and all the stock that was on sale: what the
+ * NPCs brought plus the players' effective listings.
  */
 object StallSales {
-    /** The day's retail reference price of [itemId] when players have listed [listed] units in total. */
-    fun referencePrice(tunables: Tunables, itemId: String, listed: Long): Double =
-        referencePrice(tunables, itemId, listed, npcStock(tunables, itemId, tunables.npcVendorSharePercent))
+    /**
+     * The day's retail reference price of [itemId] when players have [listed] units on display from the day's start,
+     * on an ordinary day (no demand multiplier).
+     */
+    fun referencePrice(tunables: Tunables, itemId: String, listed: Long): Double {
+        val seller = Player(id = "", name = "", cash = 0)
+        val listing = StallListing(itemId, listOf(Batch(listed, GameDate.FIRST)), Tier.FAIR, Clock.DAY_START)
+        val listings = if (listed > 0) listOf(seller to listing) else emptyList()
+        return sellItem(tunables, itemId, listings, Clock.DAY_END, multiplierPercent = 100).price
+    }
 
     /** The share of a day's buyers (0..1) a listing on display from [stockedAt] can still meet. */
     fun reachableShare(tunables: Tunables, stockedAt: Clock): Double =
         tunables.buyerWaves.sumOf { it.sharePercent / 100.0 * it.fractionFrom(stockedAt) }
 
     /**
+     * The NPC vendors' top-up at a wave's start: what brings their stock on display ([npcOnDisplay]) to clamp(D − L,
+     * [floorPercent] × D, D) for the wave's demand [waveDemand] and the players' stock on display [playerStock].
+     * Never negative: NPCs don't take stock away.
+     */
+    fun npcTopUp(waveDemand: Double, playerStock: Double, npcOnDisplay: Double, floorPercent: Int): Double {
+        val target = (waveDemand - playerStock).coerceIn(waveDemand * floorPercent / 100.0, waveDemand)
+        return (target - npcOnDisplay).coerceAtLeast(0.0)
+    }
+
+    /**
      * Resolves every stall in [state] for the day: buyers shop, cash (income less sales tax) goes to the sellers,
      * unsold goods go back to the inventory with their dates (they keep aging), the stalls are cleared and regulars
      * move. Sales take the oldest units first. Pure: the same state always gives the same day.
      */
-    fun resolve(state: GameState): StallDay = resolve(state, state.tunables.npcVendorSharePercent)
+    fun resolve(state: GameState): StallDay = resolve(state, withGoods = false)
 
     /**
      * What each listing in [state] has sold by [at] today, on the same split as [resolve]. Read-only: a player (or
      * a bot) can check mid-day whether a stall sold out; the real sales still resolve at night.
      */
-    fun soldBy(state: GameState, at: Clock): List<StallSale> =
-        sell(state, state.tunables.npcVendorSharePercent, until = at).map { it.second }
+    fun soldBy(state: GameState, at: Clock): List<StallSale> = sell(state, until = at).map { it.second }
 
     /** As [resolve]; [withGoods] also summarises every good's market ([GoodDay]), which the night keeps. */
     internal fun resolve(state: GameState, withGoods: Boolean): StallDay {
-        val day = resolve(state, state.tunables.npcVendorSharePercent)
-        return if (withGoods) day.copy(goods = goods(state, state.tunables.npcVendorSharePercent)) else day
-    }
-
-    internal fun resolve(state: GameState, npcSharePercent: Int): StallDay {
-        val results = sell(state, npcSharePercent, until = Clock.DAY_END)
+        val results = sell(state, until = Clock.DAY_END)
         val players = state.players.map { player ->
             if (player.stall == null) return@map player
             val own = results.filter { (_, sale) -> sale.playerId == player.id }
@@ -126,21 +143,21 @@ object StallSales {
                 .flow(MoneyFlow.SALES_TAX, -own.sumOf { (_, sale) -> sale.tax })
                 .gainBonusXp(state.tunables, Skill.BUSINESS, state.tunables.premiumSaleXp * premiumSales)
         }
-        return StallDay(state.copy(players = players), results.map { it.second })
+        val day = StallDay(state.copy(players = players), results.map { it.second })
+        return if (withGoods) day.copy(goods = goods(state)) else day
     }
 
-    private fun sell(state: GameState, npcSharePercent: Int, until: Clock): List<Pair<StallListing, StallSale>> =
+    private fun sell(state: GameState, until: Clock): List<Pair<StallListing, StallSale>> =
         state.listings().groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
-            sellItem(state.tunables, itemId, ofItem, npcSharePercent, until, state.buyerPercent()).sales
+            sellItem(state.tunables, itemId, ofItem, until, state.demandMultiplierPercent()).sales
         }
 
     /** Every good's day, listed by players or not, on the same split as [sell]. */
-    private fun goods(state: GameState, npcSharePercent: Int): List<GoodDay> {
+    private fun goods(state: GameState): List<GoodDay> {
         val byItem = state.listings().groupBy { (_, listing) -> listing.itemId }
         val t = state.tunables
         return t.villageDemand.keys.map { itemId ->
-            val item =
-                sellItem(t, itemId, byItem[itemId].orEmpty(), npcSharePercent, Clock.DAY_END, state.buyerPercent())
+            val item = sellItem(t, itemId, byItem[itemId].orEmpty(), Clock.DAY_END, state.demandMultiplierPercent())
             GoodDay(
                 itemId = itemId,
                 demand = t.villageDemand.getValue(itemId),
@@ -150,15 +167,13 @@ object StallSales {
                 npcBrought = floor(item.npcBrought + 0.5).toLong(),
                 npcSold = item.npcSold,
                 npcIncome = total(item.price * Tier.FAIR.priceFactor(t), item.npcSold),
+                price = item.price,
             )
         }
     }
 
     private fun GameState.listings(): List<Pair<Player, StallListing>> =
         players.flatMap { player -> player.stall?.listings.orEmpty().map { player to it } }
-
-    private fun GameState.buyerPercent(): Int =
-        if (stormToday?.strength == StormStrength.STORM) tunables.stormBuyerPercent else 100
 
     /** One good's day: each listing's sale, the reference [price], and what the NPC vendors brought and sold. */
     private class ItemDay(
@@ -172,13 +187,11 @@ object StallSales {
         t: Tunables,
         itemId: String,
         listings: List<Pair<Player, StallListing>>,
-        npcSharePercent: Int,
         until: Clock,
-        buyerPercent: Int,
+        multiplierPercent: Int,
     ): ItemDay {
-        val demand = demandOf(t, itemId)
-        // A storm day keeps buyers home; NPC vendors still bring their usual stock.
-        val buyers = demand * buyerPercent / 100
+        // D: the day's demand × the day's multiplier (a storm keeps buyers home). NPC supply and price use it too.
+        val demand = demandOf(t, itemId) * multiplierPercent / 100.0
         val sellers = listings.map { (player, listing) ->
             Seller(
                 listing.quantity.toDouble(),
@@ -192,18 +205,19 @@ object StallSales {
         var leftAtMorningEnd: List<Double>? = null
         var npcBrought = 0.0
         t.buyerWaves.forEach { wave ->
-            // NPC vendors restock with their share of this wave's demand (what they didn't sell stays out).
             if (wave.start < until) {
-                val restock = demand * wave.sharePercent / 100.0 * npcSharePercent / 100.0
-                npc.remaining += restock
-                npcBrought += restock
+                val waveDemand = demand * wave.sharePercent / 100.0
+                val onDisplay = sellers.filter { it.from <= wave.start }.sumOf { it.remaining }
+                val topUp = npcTopUp(waveDemand, onDisplay, npc.remaining, t.npcFloorPercent)
+                npc.remaining += topUp
+                npcBrought += topUp
             }
-            sellWave(wave, buyers, everyone, until)
+            sellWave(wave, demand, everyone, until)
             if (wave.end == morningEnd) leftAtMorningEnd = sellers.map { it.remaining }
         }
 
         val listed = listings.sumOf { it.second.quantity }
-        val price = referencePrice(t, itemId, listed, npcStock(t, itemId, npcSharePercent))
+        val price = Pricing.retail(Catalog.item(itemId).basePrice, demand, npcBrought, listed.toDouble())
         val sales = listings.zip(sellers).mapIndexed { i, (pair, seller) ->
             val (player, listing) = pair
             val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
@@ -276,13 +290,7 @@ object StallSales {
         return if (role == Role.VENDOR) base * (100 + t.vendorBuyerBonusPercent) / 100 else base
     }
 
-    private fun referencePrice(t: Tunables, itemId: String, listed: Long, npcStock: Long): Double =
-        Pricing.retail(Catalog.item(itemId).basePrice, demandOf(t, itemId), npcStock.toDouble(), listed.toDouble())
-
     private fun demandOf(t: Tunables, itemId: String): Double = t.villageDemand.getValue(itemId).toDouble()
-
-    private fun npcStock(t: Tunables, itemId: String, sharePercent: Int): Long =
-        (t.villageDemand.getValue(itemId) * sharePercent + 50) / 100
 
     private fun BuyerWave.fractionFrom(stockedAt: Clock): Double {
         val from = maxOf(start.minutes, stockedAt.minutes)
@@ -297,7 +305,42 @@ object StallSales {
     private const val EPSILON = 1e-9
 }
 
-/** Puts [quantity] units of [itemId] from the inventory on the stall at [tier]; on display once setup is done. */
+/**
+ * How many units of [itemId] a player who sold [soldYesterday] of it yesterday may show today (Design Review B2):
+ * min(max(1.5 × sold yesterday rounded half up, the allowance), the stall cap), per good.
+ */
+fun Tunables.displayLimit(itemId: String, soldYesterday: Long): Long {
+    val allowance = displayAllowanceByGood[itemId] ?: displayAllowance
+    val cap = stallCapByGood[itemId] ?: stallCap
+    return maxOf((soldYesterday * effectiveListingPercent + 50) / 100, allowance).coerceAtMost(cap)
+}
+
+/** What player [playerId] may still put on display of [itemId] today: the limit less what they already showed. */
+fun GameState.displayRoom(playerId: String, itemId: String): Long {
+    val player = player(playerId)
+    val limit = tunables.displayLimit(itemId, player.soldYesterday[itemId] ?: 0)
+    return (limit - (player.shownToday[itemId] ?: 0)).coerceAtLeast(0)
+}
+
+/**
+ * The day's demand multiplier in percent: every multiplier of the day multiplied together, capped at
+ * [Tunables.maxDemandMultiplierPercent]. Only a storm's ([Tunables.stormBuyerPercent]) exists today; paydays and
+ * festivals join here.
+ */
+fun GameState.demandMultiplierPercent(): Int = tunables.combinedMultiplierPercent(
+    listOfNotNull(if (stormToday?.strength == StormStrength.STORM) tunables.stormBuyerPercent else null),
+)
+
+/** [percents] multiplied together (100 = 1.0×), capped at [Tunables.maxDemandMultiplierPercent]. */
+fun Tunables.combinedMultiplierPercent(percents: List<Int>): Int = percents.fold(100L) { acc, percent ->
+    acc * percent / 100
+}.coerceAtMost(maxDemandMultiplierPercent.toLong()).toInt()
+
+/**
+ * Puts [quantity] units of [itemId] from the inventory on the stall at [tier], as far as the day's display room
+ * allows ([displayRoom]): the units shown leave the inventory, the rest stay there (and age as usual). The listing
+ * is on display once setup is done; its size is fixed for the day.
+ */
 internal fun GameState.stockStall(actor: String, itemId: String, quantity: Long, tier: Tier): Outcome {
     val player = player(actor)
     val stall = player.stall ?: return reject(Rejection.NoStall)
@@ -307,10 +350,19 @@ internal fun GameState.stockStall(actor: String, itemId: String, quantity: Long,
     if (quantity < 1) return reject(Rejection.InvalidQuantity(quantity))
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
+    val room = displayRoom(actor, itemId)
+    if (room == 0L) {
+        val limit = tunables.displayLimit(itemId, player.soldYesterday[itemId] ?: 0)
+        return reject(Rejection.DisplayFull(itemId, limit))
+    }
+    val shown = minOf(quantity, room)
     return spend(tunables.stallSetupCost, actor) { after ->
-        val (left, taken) = after.inventory.take(itemId, quantity)
+        val (left, taken) = after.inventory.take(itemId, shown)
         val listing = StallListing(itemId, taken, tier, stockedAt = after.clock)
-        after.copy(inventory = left, stall = stall.copy(listings = stall.listings + listing))
-            .gainXp(tunables, XpAction.STOCK_STALL)
+        after.copy(
+            inventory = left,
+            stall = stall.copy(listings = stall.listings + listing),
+            shownToday = after.shownToday + (itemId to (after.shownToday[itemId] ?: 0) + shown),
+        ).gainXp(tunables, XpAction.STOCK_STALL)
     }
 }

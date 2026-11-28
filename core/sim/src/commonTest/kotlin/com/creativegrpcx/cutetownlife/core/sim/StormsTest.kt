@@ -153,8 +153,10 @@ class StormsTest {
 
     @Test
     fun aStormDayHasTwentyPercentFewerBuyers() {
-        val vendor = GameState.newVendor(seed = 1).withPlayer {
-            it.copy(clock = Clock.at(6, 0), inventory = it.inventory.add(ItemIds.TOMATO, 1_000, on = GameDate.FIRST))
+        // A vendor holding the whole market, with no NPC floor and an open display: it sells every buyer there is.
+        val open = Balance.DEFAULT.copy(npcFloorPercent = 0, displayAllowance = 10_000, stallCap = 10_000)
+        val vendor = GameState.newVendor(seed = 1, open).withPlayer {
+            it.copy(clock = Clock.at(5, 0), inventory = it.inventory.add(ItemIds.TOMATO, 1_000, on = GameDate.FIRST))
         }.act(Action.StockStall(ItemIds.TOMATO, 1_000, Tier.FAIR))
         val normal = StallSales.resolve(vendor).sales.single().sold
         val storm = StallSales.resolve(vendor.copy(stormToday = storm(StormStrength.STORM))).sales.single().sold

@@ -79,7 +79,7 @@ enum class NightStep {
     /** Incidents such as theft or sickness (hook: none yet). */
     INCIDENTS,
 
-    /** The wholesale stock drifts back toward normal. */
+    /** NPC farms top the wholesale stock back toward normal, less what players sold into it today. */
     WHOLESALE_RESTOCK,
 
     /**
@@ -129,6 +129,12 @@ private class Night(private val evening: GameState) {
                 state = day.state
                 sales = day.sales
                 goods = day.goods
+                // Tonight's sales set tomorrow's effective listings; today's display starts again.
+                players { player ->
+                    val sold = sales.filter { it.playerId == player.id }.groupBy { it.itemId }
+                        .mapValues { (_, ofItem) -> ofItem.sumOf { it.sold } }
+                    player.copy(soldYesterday = sold, shownToday = emptyMap())
+                }
             }
 
             NightStep.CASH_FLOWS -> players { player ->
@@ -152,7 +158,10 @@ private class Night(private val evening: GameState) {
             NightStep.OVERNIGHT_JOBS, NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
 
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
-                wholesaleStock = state.wholesaleStock.mapValues { (id, stock) -> Wholesale.drifted(t, id, stock) },
+                wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
+                    Wholesale.drifted(t, id, stock, soldToday = state.wholesaleSoldToday[id] ?: 0)
+                },
+                wholesaleSoldToday = emptyMap(),
             )
 
             NightStep.WEATHER_QUEUE -> {

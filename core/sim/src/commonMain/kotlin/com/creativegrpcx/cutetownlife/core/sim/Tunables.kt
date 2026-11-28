@@ -78,10 +78,23 @@ data class Tunables(
     /** The vendor's core perk: this many percent more buyers, applied to the vendor's weight in every wave. */
     val vendorBuyerBonusPercent: Int = 5,
     /**
-     * What NPC vendors bring (C), in percent of demand, at the Fair tier. They restock at the start of every buyer
-     * wave with this share of that wave's demand, so over a day they bring this share of the village demand.
+     * NPC vendors compete (Design Review B2): at each buyer wave's start they bring stock until theirs on display is
+     * clamp(D − L, this percent of D, D), where D is the wave's demand and L the players' effective stock still
+     * unsold. They sell at Fair and never take stock away.
      */
-    val npcVendorSharePercent: Int = 70,
+    val npcFloorPercent: Int = 25,
+    /** A player's effective listing of a good: at most this percent of what they sold of it yesterday... */
+    val effectiveListingPercent: Int = 150,
+    /** ...but never less than this allowance (units)... */
+    val displayAllowance: Long = 20,
+    /** ...and never more than the stall cap (units), per player, good and day. */
+    val stallCap: Long = 60,
+    /** Per-good allowances, by item id, in place of [displayAllowance] (none by default). */
+    val displayAllowanceByGood: Map<String, Long> = emptyMap(),
+    /** Per-good stall caps, by item id, in place of [stallCap] (none by default). */
+    val stallCapByGood: Map<String, Long> = emptyMap(),
+    /** The day's demand multipliers (only the storm's today) multiply, capped at this percent (2.0×). */
+    val maxDemandMultiplierPercent: Int = 200,
     /** The day's stall buyers, in order. Shares add up to 100% of village demand. */
     val buyerWaves: List<BuyerWave> = listOf(
         BuyerWave(Clock.at(6, 0), Clock.at(10, 0), sharePercent = 50),
