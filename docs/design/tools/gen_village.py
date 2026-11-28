@@ -13,9 +13,9 @@ def bbox(path, box):
 FB=f'{FARM}/Buildings/buildings.png'; TB=f'{TOWN}/buildings/buildings_all.png'; FT=f'{FARM}/tiles/tiles.png'; TT=f'{TOWN}/tiles/tiles.png'
 spr_src={
  'house/player':      ('farm','Buildings/buildings.png',FB,(0,36,66,114)),
- 'building/barn':     ('farm','Buildings/buildings.png',FB,(0,108,72,194)),
+ 'building/barn':     ('farm','Buildings/buildings.png',FB,(0,114,72,194)),
  'building/coop':     ('farm','Buildings/buildings.png',FB,(0,200,64,276)),
- 'house/timber':      ('farm','Buildings/buildings.png',FB,(0,445,76,532)),
+ 'house/timber':      ('farm','Buildings/buildings.png',FB,(0,452,76,532)),
  'house/thatched':    ('farm','Buildings/buildings.png',FB,(0,532,78,612)),
  'house/blue':        ('farm','Buildings/buildings.png',FB,(0,612,98,692)),
  'house/mossy':       ('farm','Buildings/buildings.png',FB,(0,698,96,772)),
@@ -28,7 +28,7 @@ spr_src={
  'prop/fountain':     ('town','tiles/tiles.png',TT,(0,256,40,290)),
  'prop/bridge':       ('town','tiles/tiles.png',TT,(0,547,82,596)),
  'prop/dock':         ('town','tiles/tiles.png',TT,(0,624,46,716)),
- 'prop/playground':   ('town','tiles/tiles.png',TT,(0,446,78,504)),
+ 'prop/playground':   ('town','tiles/tiles.png',TT,(0,452,78,504)),
  'prop/lamp':         ('town','tiles/tiles.png',TT,(288,256,304,290)),
  'tree/round':        ('farm','tiles/tiles.png',FT,(0,384,32,456)),
  'tree/pine':         ('farm','tiles/tiles.png',FT,(64,384,96,456)),
@@ -41,16 +41,62 @@ V=[['G']*(W+1) for _ in range(H+1)]
 def rect(t,x0,y0,x1,y1):
     for y in range(y0,y1+1):
         for x in range(x0,x1+1): V[y][x]=t
-rect('D',5,22,19,31)            # your farm field (tilled)
-rect('S',22,13,40,25)           # plaza
-rect('S',30,25,32,47)           # main road N-S (south)
-rect('S',30,4,32,13)            # main road north
-rect('S',2,33,46,35)            # main road W-E, stops at the bridge
-rect('S',54,33,63,35)           # road continues east of the river
-rect('S',21,15,23,33)           # farm lane
-rect('S',2,15,23,17)            # lane past your house
-rect('W',48,0,52,48)            # river (4 tiles)
-rect('W',55,39,62,46)           # pond
+# Grid plan (vertex coords). Roads are 3 tiles wide and straight; every building sits on a lot facing a road.
+rect('S',18,10,46,22)           # plaza (28 x 12), centred on x = 32
+rect('S',30,22,34,48)           # main street south from the plaza (4 wide, centre 32)
+rect('S',0,30,46,33)            # main road west-east (3 wide), ends at the river bank
+rect('S',54,30,64,33)           # main road east of the bridge
+rect('S',2,16,18,19)            # farm lane to the plaza
+rect('S',0,44,30,47)            # south street
+rect('D',3,21,16,28)            # your field (13 x 7)
+rect('W',48,0,52,48)            # river (4 wide)
+rect('W',55,37,63,46)           # fishing pond
+PATHS=[]                        # door paths are added when buildings are placed
+# ---------- objects ----------
+objs=[]; coll=[]; oid=[1]
+def nid(): oid[0]+=1; return oid[0]
+def put(name,x,y_bottom,label=None,collide=True):
+    s=sprites[name]; x=int(round(x)); y=int(y_bottom)
+    objs.append({'id':nid(),'name':label or name,'type':'sprite','x':x,'y':y-s['h'],'width':s['w'],'height':s['h'],'properties':[{'name':'sprite','type':'string','value':name}]})
+    if collide:
+        tree=name.startswith('tree')
+        fh=8 if tree else min(s['h']//2,48); fw=12 if tree else s['w']; fx=x+(s['w']//2-6 if tree else 0)
+        coll.append({'id':nid(),'name':label or name,'x':fx,'y':y-fh,'width':fw,'height':fh})
+def lot(name,tx0,tx1,ty_bottom,label,path_to=None):
+    """Centre a building on a lot of whole tiles; its bottom edge sits on tile row ty_bottom. A 2-tile path runs
+    from the door (centre of the front) down to row path_to."""
+    s=sprites[name]; cx=(tx0+tx1)*8
+    put(name,cx-s['w']/2,ty_bottom*16,label)
+    if path_to is not None:
+        c=(tx0+tx1)//2; rect('S',c-1,ty_bottom,c+1,path_to)
+# north of the plaza: Village Hall, Market, Cooperative (symmetric about x = 32)
+lot('building/village-hall',19,28,10,'Village Hall')
+lot('building/market',29,35,10,'Market')
+lot('building/cooperative',36,45,10,'Cooperative')
+put('prop/fountain',32*16-sprites['prop/fountain']['w']/2,16*16+sprites['prop/fountain']['h']//2,'Fountain')
+for tx,ty in [(19,22),(45,22),(19,11),(45,11)]: put('prop/lamp',tx*16-8,ty*16,'Lamp',False)
+# between the plaza and the main road, facing the road
+lot('building/eatery',22,28,29,'Eatery (Mel)',30)
+lot('building/library',36,46,29,'Library (Iris)',30)
+# your farm on the lane
+lot('house/player',3,8,15,'Your house',16)
+lot('building/coop',9,13,15,'Coop',16)
+lot('building/barn',13,18,15,'Pen and barn',16)
+# south of the main road, facing the south street
+lot('building/school',16,29,43,'School',44)
+lot('house/thatched',2,7,43,'Nita\'s house',44)
+lot('house/mossy',8,14,43,'Ben\'s house',44)
+put('prop/playground',35*16,43*16,'Playground',False)
+# east of the river, facing the east road
+put('prop/bridge',48*16-(sprites['prop/bridge']['w']-64)/2,30*16+sprites['prop/bridge']['h'],'Bridge',False)
+lot('house/timber',53,57,29,'Raf\'s house',30)
+lot('house/blue',56,62,18,'Marco\'s house',30)
+put('prop/dock',59*16-sprites['prop/dock']['w']/2,46*16,'Fishing dock',False)
+# trees: two straight rows along the north edge, evenly spaced; pairs flank the main street
+for tx in range(0,47,2): put('tree/pine' if (tx//2)%3 else 'tree/round',tx*16,3*16)
+for tx in range(1,47,2): put('tree/pine',tx*16,1*16+8)
+for tx in range(53,64,2): put('tree/pine',tx*16,3*16)
+for ty in (26,38): put('tree/round',28*16,ty*16); put('tree/round',35*16,ty*16)
 # ---------- tile lookup from corner patterns ----------
 P=json.load(open(os.environ.get('CTL_PATTERNS','patterns.json')))
 COLS=864//16
@@ -75,41 +121,6 @@ for y in range(H):
         t=sorted(others)[0]; pat=''.join(c if c==t else 'G' for c in cs)
         ground.append(random.choice(look[t].get(pat,[GRASS[0]])))
 assert bad==0, bad
-# ---------- objects ----------
-objs=[]; coll=[]; oid=[1]
-def nid(): oid[0]+=1; return oid[0]
-def place(name,tx,ty,label=None,collide=True):
-    s=sprites[name]; x=round(tx*16); y=round(ty*16)  # bottom-left anchor at tile (tx,ty)
-    o={'id':nid(),'name':label or name,'type':'sprite','x':x,'y':y-s['h'],'width':s['w'],'height':s['h'],'properties':[{'name':'sprite','type':'string','value':name}]}
-    objs.append(o)
-    if collide:
-        fh=min(s['h']//2,32) if not name.startswith('tree') else 8
-        fx=x+(0 if not name.startswith('tree') else s['w']//2-6); fw=s['w'] if not name.startswith('tree') else 12
-        coll.append({'id':nid(),'name':label or name,'x':fx,'y':y-fh,'width':fw,'height':fh})
-# plaza and town
-place('building/market',27,14,'Market')
-place('prop/fountain',30,20,'Fountain')
-place('building/village-hall',34,13,'Village Hall')
-place('building/cooperative',35,32,'Cooperative')
-place('building/eatery',22,32,'Eatery (Mel)')
-place('building/library',13,46,'Library (Iris)')
-place('building/school',34,47,'School')
-place('prop/playground',22,46,'Playground',False)
-for tx,ty in [(23,26),(39,26),(29,36),(33,36)]: place('prop/lamp',tx,ty,'Lamp')
-# your farm
-place('house/player',3,20,'Your house')
-place('building/coop',14,21,'Coop')
-place('building/barn',19,20,'Pen and barn')
-# east of the river
-place('prop/bridge',47,36.2,'Bridge',False)
-place('house/timber',55,14,'Raf\'s house'); place('house/thatched',57,26,'Nita\'s house'); place('house/blue',54,32,'Marco\'s house')
-place('house/mossy',2,46,'Ben\'s house')
-place('prop/dock',57,44,'Fishing dock',False)
-# trees: north edge, west edge, scattered
-for tx in range(0,46,3):
-    place(random.choice(['tree/pine','tree/pine','tree/round']),tx,3+(tx//3)%2)
-for tx in range(55,64,3): place('tree/pine',tx,4+(tx//3)%2)
-for (tx,ty) in [(0,10),(0,14),(42,10),(44,20),(25,30),(40,30),(45,44),(60,22),(62,30),(20,40),(8,40)]: place('tree/round',tx,ty)
 # spawn points and places
 spawns=[{'id':nid(),'name':'player-start','x':5*16,'y':21*16,'width':0,'height':0,'point':True},
         {'id':nid(),'name':'market-door','x':31*16,'y':14*16,'width':0,'height':0,'point':True}]

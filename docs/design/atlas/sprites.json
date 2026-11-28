@@ -18,9 +18,9 @@
    "pack": "farm",
    "file": "Buildings/buildings.png",
    "x": 7,
-   "y": 108,
+   "y": 114,
    "w": 65,
-   "h": 84
+   "h": 78
   },
   "building/coop": {
    "pack": "farm",
@@ -33,10 +33,10 @@
   "house/timber": {
    "pack": "farm",
    "file": "Buildings/buildings.png",
-   "x": 1,
-   "y": 445,
-   "w": 75,
-   "h": 83
+   "x": 3,
+   "y": 452,
+   "w": 73,
+   "h": 76
   },
   "house/thatched": {
    "pack": "farm",
@@ -138,9 +138,9 @@
    "pack": "town",
    "file": "tiles/tiles.png",
    "x": 4,
-   "y": 446,
+   "y": 452,
    "w": 74,
-   "h": 58
+   "h": 52
   },
   "prop/lamp": {
    "pack": "town",

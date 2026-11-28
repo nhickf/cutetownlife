@@ -98,12 +98,18 @@ use. No art is in the repo: the map holds tile numbers and sprite names only.
 - **Terrain is generated, not hand-painted:** a vertex grid of 4 terrains (grass, light dirt for roads and the plaza,
   tilled soil for the farm, water), and each tile picked from the pack by its four corners (a corner Wang set). The
   pack only has grass to X transitions, so roads, soil and water never touch directly; there is always grass between.
-- **Layout:** forest along the north edge; the plaza in the middle with the fountain, the Market on its north side
-  and the Village Hall beside it; the Eatery and the Cooperative south of the plaza; your house, coop, pen and a
-  14 x 9 field in the west; the main road west to east across a brick bridge over the river; NPC houses (Raf, Nita,
-  Marco) east of the river with the fishing pond and its dock; the Library, playground and School in the south; Ben's
-  house in the south-west. Buildings come from Cozy Farm (houses, barn, coop, Village Hall, Cooperative, Market) and
-  Cozy Town (School, Library, Eatery, fountain, bridge, dock, playground, lamps); both are shubibubi, same style.
+- **Layout rules (redone after review: "not aligned"):** everything on the 16 px grid; roads straight and 3 tiles
+  wide (the main street 4); every building centred on a lot of whole tiles with its front on a road or the plaza
+  (doors face down in ¾ view, so buildings sit north of the street they use), and a 2-tile path from the door when
+  there is a gap; the plaza symmetric about the main street (x = 32): Village Hall, Market, Cooperative along its
+  north edge, the fountain in the centre, lamps at the four corners; trees in two straight, evenly spaced rows along
+  the north edge and in pairs flanking the main street; the bridge centred on the road and the river; the dock centred
+  on the pond.
+- **Layout:** the plaza at the top centre; Eatery and Library between the plaza and the main road; your house, coop
+  and pen on the farm lane with the field below; School, Nita's and Ben's houses on the south street with the
+  playground by the main street; across the bridge, Raf's house on the east road and Marco's house up a short lane;
+  the fishing pond with its dock in the south-east. Buildings come from Cozy Farm (houses, barn, coop, Village Hall,
+  Cooperative, Market) and Cozy Town (School, Library, Eatery, fountain, bridge, dock, playground, lamps).
 - **Not in v1 (later tickets):** the beach and sea (the packs have no sand-to-water edge), the mine entrance, the
   chapel, fences and flowers, crops on the field (drawn by the farm system), the bridge's middle pieces to match the
   river width exactly, and the Map app (D-202) redrawn from this map.
