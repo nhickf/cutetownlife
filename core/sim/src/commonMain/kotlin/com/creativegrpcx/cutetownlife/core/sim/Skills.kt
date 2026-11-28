@@ -18,15 +18,32 @@ enum class Skill {
     COOKING,
 }
 
-/** The activities that give XP, each in one [skill]; repeats of each are counted per day. */
+/**
+ * The activities that give XP, each in one [skill] (Design Review B5). Each pays [Tunables.xpPerAction] per unit:
+ * per plot, per animal fed, per product collected, per animal butchered, per unit sold, per trade, per shift.
+ * Repeats are counted per unit and per day.
+ */
 @Serializable
 enum class XpAction(val skill: Skill) {
     PLANT(Skill.FARMING),
     WATER(Skill.FARMING),
     HARVEST(Skill.FARMING),
+
+    /** Per animal fed. */
     FEED(Skill.LIVESTOCK),
+
+    /** Per product collected (an egg laid overnight). */
+    COLLECT(Skill.LIVESTOCK),
+
+    /** Per animal butchered. */
     BUTCHER(Skill.LIVESTOCK),
     STOCK_STALL(Skill.BUSINESS),
+
+    /** Per unit sold at the stall (paid with the night's sales). */
+    SELL(Skill.BUSINESS),
+
+    /** Per haggle (haggles don't exist yet: nothing pays it). */
+    HAGGLE(Skill.BUSINESS),
     WHOLESALE_TRADE(Skill.BUSINESS),
     SHIFT(Skill.LABOR),
 }
@@ -44,15 +61,27 @@ fun Player.xp(skill: Skill): Long = (skillMilliXp[skill] ?: 0L) / MILLI
 fun Player.level(skill: Skill): Int = levelFor(xp(skill))
 
 /**
- * XP for one [action]: its [Tunables.xpPerAction], halved once the same action passed
- * [Tunables.fullXpRepeatsADay] today, and +25% in the role's core skill. Counts the repeat.
+ * XP for [units] of [action] (one plot, animal, product, unit sold…): its [Tunables.xpPerAction] each, halved for
+ * the units past [Tunables.fullXpRepeatsADay] of the same action today, and +25% in the role's core skill. Work
+ * done [automated] pays [Tunables.automatedXpPercent] of that. Counts the repeats.
  */
-internal fun Player.gainXp(t: Tunables, action: XpAction): Player {
+internal fun Player.gainXp(t: Tunables, action: XpAction, units: Int = 1, automated: Boolean = false): Player {
+    if (units <= 0) return this
     val done = actionsToday[action] ?: 0
-    val halved = done >= t.fullXpRepeatsADay
+    val full = (t.fullXpRepeatsADay - done).coerceIn(0, units)
     val base = t.xpPerAction.getValue(action) * MILLI
-    val milli = if (halved) base * t.repeatXpPercent / 100 else base
-    return addXp(t, action.skill, milli).copy(actionsToday = actionsToday + (action to done + 1))
+    val earned = base * full + base * (units - full) * t.repeatXpPercent / 100
+    val milli = if (automated) earned * t.automatedXpPercent / 100 else earned
+    return addXp(t, action.skill, milli).copy(actionsToday = actionsToday + (action to done + units))
+}
+
+/**
+ * The tutorial bonus (Design Review B5): [Tunables.tutorialBonusXp] in the role's core skill on a new player's first
+ * day, so a new player reaches level 2 that day. Flat: the core skill's +25% doesn't apply to it.
+ */
+fun Player.withTutorialBonus(t: Tunables): Player {
+    val skill = role?.let { Balance.CORE_SKILL[it] } ?: return this
+    return copy(skillMilliXp = skillMilliXp + (skill to (skillMilliXp[skill] ?: 0L) + t.tutorialBonusXp * MILLI))
 }
 
 /** A good-result bonus of [xp] in [skill] (+25% in the core skill); not counted as a repeat. */

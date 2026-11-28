@@ -134,6 +134,13 @@ class SolveTest {
 
         // A map entry is a whole number on its own, and --set takes back the whole map.
         assertEquals(100, currentValue(Balance.DEFAULT, "villageDemand.tomato"))
+        // Two entries of one map go in one --set, or the second would overwrite the first.
+        val both = WorldCommand.setArguments(
+            mapOf("villageDemand.tomato" to 140L, "villageDemand.rice" to 150L),
+            emptyMap(),
+        )
+        assertEquals(1, both.size)
+        assertTrue("\"tomato\":140" in both.single() && "\"rice\":150" in both.single(), both.single())
         assertTrue(
             WorldCommand.setArgument("villageDemand.tomato", 140, emptyMap()).let {
                 it.startsWith("villageDemand={") && "\"tomato\":140" in it && "\"rice\":120" in it

@@ -149,6 +149,7 @@ object StallSales {
                 .flow(MoneyFlow.TOWN_BUYERS, own.sumOf { (_, sale) -> sale.income })
                 .flow(MoneyFlow.SALES_TAX, -own.sumOf { (_, sale) -> sale.tax })
                 .gainBonusXp(state.tunables, Skill.BUSINESS, state.tunables.premiumSaleXp * premiumSales)
+                .gainXp(state.tunables, XpAction.SELL, units = own.sumOf { (_, sale) -> sale.sold }.toInt())
         }
         val day = StallDay(state.copy(players = players), results.map { it.second })
         return if (withGoods) day.copy(goods = goods(state)) else day

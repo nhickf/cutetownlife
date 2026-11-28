@@ -20,6 +20,9 @@ class SkillsTest {
         return outcome.state
     }
 
+    /** The XP table (Design Review B5): the tests check the rules on whatever values it holds. */
+    private val xp = Balance.DEFAULT.xpPerAction.mapValues { it.value * 1_000 }
+
     /** [skill] at exactly [xp] whole points. */
     private fun GameState.withXp(skill: Skill, xp: Long) =
         withPlayer { it.copy(skillMilliXp = it.skillMilliXp + (skill to xp * 1_000)) }
@@ -57,54 +60,67 @@ class SkillsTest {
     @Test
     fun watering40PlotsInADayGives35XpAndTheFarmer43() {
         val anyone = waterAll(withGrowingPlots(role = null, plots = 40)).player
-        assertEquals(35_000, anyone.skillMilliXp[Skill.FARMING]) // 30 x 1 + 10 x 0.5
-        assertEquals(35, anyone.xp(Skill.FARMING))
+        val water = xp.getValue(XpAction.WATER)
+        assertEquals(30 * water + 10 * water / 2, anyone.skillMilliXp[Skill.FARMING]) // 30 full, 10 at half
+        assertEquals(35 * water / 1_000, anyone.xp(Skill.FARMING))
 
         val farmer = waterAll(withGrowingPlots(Role.FARMER, plots = 40)).player
-        assertEquals(43_750, farmer.skillMilliXp[Skill.FARMING]) // 35 x 1.25
-        assertEquals(43, farmer.xp(Skill.FARMING)) // rounded down
+        assertEquals(35 * water * 125 / 100, farmer.skillMilliXp[Skill.FARMING]) // x 1.25 in the core skill
+        assertEquals(35 * water * 125 / 100 / 1_000, farmer.xp(Skill.FARMING)) // rounded down
     }
 
     @Test
     fun theRepeatCountStartsAgainEachDay() {
         val first = waterAll(withGrowingPlots(role = null, plots = 31))
-        assertEquals(30_500, first.player.skillMilliXp[Skill.FARMING])
+        val day = 30 * xp.getValue(XpAction.WATER) + xp.getValue(XpAction.WATER) / 2
+        assertEquals(day, first.player.skillMilliXp[Skill.FARMING])
         val nextDay = first.act(Action.Sleep).withPlayer { player ->
             player.copy(plots = player.plots.map { (it as Plot.Growing).copy(wateredToday = false) })
         }
         assertEquals(emptyMap(), nextDay.player.actionsToday)
-        assertEquals(30_500 + 30_500, waterAll(nextDay).player.skillMilliXp[Skill.FARMING])
+        assertEquals(day + day, waterAll(nextDay).player.skillMilliXp[Skill.FARMING])
     }
 
     @Test
     fun eachActivityGivesItsXpInItsSkill() {
-        val farm = GameState.newFarmer(seed = 1).withPlayer { it.copy(role = null) }
+        fun whole(vararg actions: XpAction) = actions.sumOf { xp.getValue(it) } / 1_000
+        val farm = GameState.newFarmer(seed = 1).withPlayer { it.copy(role = null, skillMilliXp = emptyMap()) }
             .act(Action.Plant(0, TOMATO))
             .act(Action.Water(0))
-        assertEquals(2, farm.player.xp(Skill.FARMING)) // plant 1 + water 1
+        assertEquals(whole(XpAction.PLANT, XpAction.WATER), farm.player.xp(Skill.FARMING))
         val ready = farm.withPlayer { p -> p.copy(plots = listOf(Plot.Ready(TOMATO, 4, 18, 0)) + p.plots.drop(1)) }
-        assertEquals(4, ready.act(Action.Harvest(0)).player.xp(Skill.FARMING)) // + harvest 2
+        assertEquals(
+            whole(XpAction.PLANT, XpAction.WATER, XpAction.HARVEST),
+            ready.act(Action.Harvest(0)).player.xp(Skill.FARMING),
+        )
 
         val barn = GameState.newButcher(seed = 1).withPlayer {
             it.copy(
                 role = null,
+                skillMilliXp = emptyMap(),
                 livestockPermit = true,
                 feedGrams = 10_000,
                 animals = listOf(Animal(1, AnimalKind.CHICKEN, fedDays = 7)),
             )
         }
         val fed = barn.act(Action.FeedAnimals)
-        assertEquals(1, fed.player.xp(Skill.LIVESTOCK))
-        assertEquals(3, fed.act(Action.Butcher(1)).player.xp(Skill.LIVESTOCK)) // + butcher 2
+        assertEquals(whole(XpAction.FEED), fed.player.xp(Skill.LIVESTOCK)) // one animal fed
+        assertEquals(whole(XpAction.FEED, XpAction.BUTCHER), fed.act(Action.Butcher(1)).player.xp(Skill.LIVESTOCK))
 
         val trader = GameState.new(seed = 1).withPlayer {
             it.copy(clock = Clock.at(6, 0), cash = 5_000, stall = Stall(), inventory = Inventory.of(TOMATO to 10L))
         }
         val traded = trader.act(Action.BuyWholesale(TOMATO, 5)).act(Action.SellWholesale(TOMATO, 5))
-        assertEquals(2, traded.player.xp(Skill.BUSINESS)) // two trades
-        assertEquals(4, traded.act(Action.StockStall(TOMATO, 5, Tier.FAIR)).player.xp(Skill.BUSINESS)) // + stock 2
+        assertEquals(whole(XpAction.WHOLESALE_TRADE, XpAction.WHOLESALE_TRADE), traded.player.xp(Skill.BUSINESS))
+        assertEquals(
+            whole(XpAction.WHOLESALE_TRADE, XpAction.WHOLESALE_TRADE, XpAction.STOCK_STALL),
+            traded.act(Action.StockStall(TOMATO, 5, Tier.FAIR)).player.xp(Skill.BUSINESS),
+        )
 
-        assertEquals(30, GameState.new(seed = 1).act(Action.WorkShift(Job.PORTER)).player.xp(Skill.LABOR))
+        assertEquals(
+            whole(XpAction.SHIFT),
+            GameState.new(seed = 1).act(Action.WorkShift(Job.PORTER)).player.xp(Skill.LABOR),
+        )
     }
 
     @Test
@@ -112,25 +128,38 @@ class SkillsTest {
         val stall = GameState.new(seed = 1).withPlayer {
             it.copy(clock = Clock.at(5, 45), stall = Stall(), inventory = Inventory.of(TOMATO to 30L))
         }
-        val premium = stall.act(Action.StockStall(TOMATO, 30, Tier.PREMIUM)).act(Action.Sleep)
-        assertEquals(2 + 5, premium.player.xp(Skill.BUSINESS))
-        val fair = stall.act(Action.StockStall(TOMATO, 30, Tier.FAIR)).act(Action.Sleep)
-        assertEquals(2, fair.player.xp(Skill.BUSINESS))
+
+        // The stocking, 1 per unit sold, and 5 more for a Premium listing that sold.
+        fun business(tier: Tier): Pair<Long, Long> {
+            val night = stall.act(Action.StockStall(TOMATO, 30, tier)).act(Action.Sleep)
+            val sold = night.lastNight!!.players.single().sales.sumOf { it.sold }
+            return night.player.xp(Skill.BUSINESS) to
+                (xp.getValue(XpAction.STOCK_STALL) + sold * xp.getValue(XpAction.SELL)) / 1_000
+        }
+        val (premium, premiumBase) = business(Tier.PREMIUM)
+        assertEquals(premiumBase + 5, premium)
+        val (fair, fairBase) = business(Tier.FAIR)
+        assertEquals(fairBase, fair)
     }
 
     @Test
     fun aCoreRoleEarnsAQuarterMoreInItsCoreSkill() {
+        val bonus = Balance.DEFAULT.tutorialBonusXp * 1_000
         val worker = GameState.newWorker(seed = 1).act(Action.WorkShift(Job.PORTER)).player
-        assertEquals(37_500, worker.skillMilliXp[Skill.LABOR]) // 30 x 1.25
+        assertEquals(bonus + xp.getValue(XpAction.SHIFT) * 125 / 100, worker.skillMilliXp[Skill.LABOR]) // x 1.25
         val farmerShift = GameState.newFarmer(seed = 1).act(Action.WorkShift(Job.PORTER)).player
-        assertEquals(30_000, farmerShift.skillMilliXp[Skill.LABOR], "Labor isn't the farmer's core skill")
+        assertEquals(
+            xp.getValue(XpAction.SHIFT),
+            farmerShift.skillMilliXp[Skill.LABOR],
+            "Labor isn't the farmer's core skill",
+        )
     }
 
     // The four unlocks, each refused one XP below its level and allowed at it.
 
     @Test
     fun farmingTwoUnlocksCarrotAndPumpkinSeeds() {
-        val farm = GameState.newFarmer(seed = 1).withPlayer { it.copy(role = null) }
+        val farm = GameState.newFarmer(seed = 1).withPlayer { it.copy(role = null, skillMilliXp = emptyMap()) }
         listOf(CARROT, PUMPKIN).forEach { crop ->
             val below = farm.withXp(Skill.FARMING, 99)
             assertEquals(
@@ -143,7 +172,7 @@ class SkillsTest {
             )
         }
         // Day-1 seeds need no level.
-        assertEquals(1, farm.act(Action.Plant(0, TOMATO)).player.xp(Skill.FARMING))
+        assertEquals(xp.getValue(XpAction.PLANT) / 1_000, farm.act(Action.Plant(0, TOMATO)).player.xp(Skill.FARMING))
     }
 
     @Test
@@ -198,7 +227,8 @@ class SkillsTest {
     fun shiftsLevelLaborUpOverTime() {
         var state = GameState.newWorker(seed = 1)
         repeat(3) { state = state.act(Action.WorkShift(Job.PORTER)).act(Action.Sleep) }
-        assertEquals(112, state.player.xp(Skill.LABOR)) // 3 x 37.5
+        val milli = Balance.DEFAULT.tutorialBonusXp * 1_000 + 3 * xp.getValue(XpAction.SHIFT) * 125 / 100
+        assertEquals(milli / 1_000, state.player.xp(Skill.LABOR)) // the bonus + 3 core-skill shifts
         assertEquals(2, state.player.level(Skill.LABOR))
         assertEquals(GameDate(4), state.date)
         assertEquals(100 - 23, state.act(Action.WorkShift(Job.PORTER)).player.stamina)

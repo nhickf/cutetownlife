@@ -32,8 +32,12 @@ class NewBotsTest {
         val player = bot.state.players.single()
         assertTrue(player.livestockPermit)
         assertEquals(player.coopCapacity, player.animals.count { it.kind == AnimalKind.CHICKEN })
-        assertEquals(30, bot.log.count { it.action == Action.FeedAnimals })
-        assertTrue(player.animals.all { it.fedDays == 30 })
+        // It feeds every day while it can pay for feed. Since CTL-318 it reaches Livestock 2 on day 1 and buys a pig,
+        // and with nothing it makes sellable (CTL-308) rent and feed empty its cash by the third week.
+        val fedDays = bot.log.filter { it.action == Action.FeedAnimals }.map { it.date.day }
+        assertEquals((1..fedDays.size).toList(), fedDays)
+        assertTrue(fedDays.size >= 14, "$fedDays")
+        assertTrue(player.animals.any { it.kind == AnimalKind.PIG })
     }
 
     @Test

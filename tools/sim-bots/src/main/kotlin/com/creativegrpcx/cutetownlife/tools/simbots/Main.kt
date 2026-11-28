@@ -218,9 +218,7 @@ data class WorldCommand(
                 result.answers.forEach { println(it.line) }
                 result.secondPass.forEach { println("Second pass: $it") }
                 if (result.found.isNotEmpty()) {
-                    val sets = result.found.entries.joinToString(" ") {
-                        "--set ${setArgument(it.key, it.value, overrides)}"
-                    }
+                    val sets = setArguments(result.found, overrides).joinToString(" ") { "--set $it" }
                     println("Proposal only (no default changed); to rerun: $sets")
                 }
                 println("Tries: " + writeSolve(result, overrides, simOutputDir(scenario.name)).path)
@@ -300,6 +298,23 @@ data class WorldCommand(
             val (from, to) = match.destructured
             if (to.toLong() <= from.toLong()) throw ScenarioException("--in '$text' needs from < to")
             return from.toLong()..to.toLong()
+        }
+
+        /**
+         * The `--set` arguments for [found] values: one per tunable, and one per map with all its solved entries
+         * together (separate ones would overwrite each other).
+         */
+        fun setArguments(found: Map<String, Long>, overrides: Map<String, JsonElement>): List<String> {
+            val plain = found.filterKeys { '.' !in it }.map { (tunable, value) -> "$tunable=$value" }
+            val maps = found.filterKeys {
+                '.' in it
+            }.entries.groupBy { it.key.substringBefore('.') }.map { (name, entries) ->
+                val current = Balance.DEFAULT.withOverrides(overrides)
+                val map = Json { encodeDefaults = true }.encodeToJsonElement(Tunables.serializer(), current)
+                    .jsonObject.getValue(name).jsonObject
+                "$name=" + JsonObject(map + entries.associate { it.key.substringAfter('.') to JsonPrimitive(it.value) })
+            }
+            return plain + maps
         }
 
         /** `name=value` for `--set`: a map entry `name.key` becomes the whole map with that entry changed. */

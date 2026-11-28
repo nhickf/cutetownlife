@@ -44,6 +44,10 @@ data class GameState(
     val stormToday: Storm? = null,
 ) {
     companion object {
+        /** A new game's players get the tutorial bonus in their core skill ([withTutorialBonus]). */
+        private fun GameState.withTutorialBonuses(): GameState =
+            copy(players = players.map { it.withTutorialBonus(tunables) })
+
         const val STARTING_CASH = 1_500L
 
         /** The wage index of a town at its starting size: 1.0, in thousandths. */
@@ -54,7 +58,7 @@ data class GameState(
             players = listOf(Player(id = "p1", name = "Player", cash = STARTING_CASH)),
             rngState = seed,
             tunables = tunables,
-        )
+        ).withTutorialBonuses()
 
         /** A new game whose player is a vendor, with the vendor's cash, a stall lease and starting regulars. */
         fun newVendor(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
@@ -70,7 +74,7 @@ data class GameState(
             ),
             rngState = seed,
             tunables = tunables,
-        )
+        ).withTutorialBonuses()
 
         /** A new game whose player is a butcher: the butcher's cash, a coop and pen lease and a meat stall. */
         fun newButcher(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
@@ -87,7 +91,7 @@ data class GameState(
             ),
             rngState = seed,
             tunables = tunables,
-        )
+        ).withTutorialBonuses()
 
         /** A new game whose player is a worker, who earns from side jobs. */
         fun newWorker(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
@@ -96,7 +100,7 @@ data class GameState(
             ),
             rngState = seed,
             tunables = tunables,
-        )
+        ).withTutorialBonuses()
 
         /** A new game whose player is a farmer, with the farmer's cash and leased plots. */
         fun newFarmer(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
@@ -111,7 +115,7 @@ data class GameState(
             ),
             rngState = seed,
             tunables = tunables,
-        )
+        ).withTutorialBonuses()
     }
 }
 
