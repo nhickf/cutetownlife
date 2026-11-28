@@ -9,34 +9,39 @@ Last updated: 2026-11-28 by the PO.
 ## Now
 
 - **Sprint:** 3, the world simulator → [plan/sprint-03.md](plan/sprint-03.md) (milestone M1)
-- **Next ticket for the CLI:** **CTL-304** Play styles: careful, casual, greedy, idle
-- **Waiting on the PO:** Design Review round 1 (design doc, Design Review tab). Settle **M3** and **M8** before
-  CTL-305 starts, because they set the check bands. Settle **B5** before CTL-308, and **B7** and **M10** before
-  CTL-310.
+- **Next ticket for the CLI:** **CTL-305** Checks: not broken, balanced, satisfying (M3 and M8 are decided, so its
+  bands are set; it also adds `Wait`, the M3 net worth and milestones, answering the Part A PR questions)
+- **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure; CTL-305 keeps that check advisory),
+  **M6** (away rules; "idle is safe" will warn until then), **M10** (sub-roles; before any sub-role ticket). The rest
+  (M4, M5, M9, M11–M15, N1, N2) have no sprint 3 ticket.
 
 ## Sprint 3 tickets
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
 | **Part A: the simulator** | | | |
-| CTL-301 | World runner: many players on one engine, scenarios as files | — | done |
+| CTL-301 | World runner: many players on one engine, scenarios as files | — | done (PR #34) |
 | CTL-302 | Money ledger and CSV export | 301 | done (PR #35) |
 | CTL-303 | What-if overrides and sweeps (tunables as data) | 301 | done (PR #38) |
-| CTL-304 | Play styles: careful, casual, greedy, idle | 301 | in review (PR #40) |
-| CTL-305 | Checks: not broken, balanced, satisfying (report) | 302, 304 | todo |
+| CTL-304 | Play styles: careful, casual, greedy, idle | 301 | done (PR #40) |
+| CTL-305 | Checks: not broken, balanced, satisfying (report) | 302, 304 | todo (updated 2026-11-28: M3, M8, B5, B8) |
+| CTL-317 | Back-solve: find the value that puts a check in its band | 305 | todo (new: B1, B5) |
 | **Part B: growth rules through the simulator** | | | |
-| CTL-306 | NPC supply competes on price; effective listings | 305 | todo (rewritten 2026-11-28) |
-| CTL-307 | Population, ratcheting size factor, wage index, late joiners | 306 | todo (rewritten 2026-11-28) |
-| CTL-308 | Animal products in the markets, Livestock XP per animal | 307 | todo (B5 may change it) |
-| CTL-309 | Side jobs: flat rates, two shifts a day, wage index | 305 | todo (rewritten 2026-11-28) |
-| CTL-310 | Plot leasing and crop quality from Farming level | 307 | todo (B7, M10 may change it) |
+| CTL-316 | Design Review numbers: night order, pacing costs, slow staples, storm caps | 305 | todo (new: B3, B6, B7, B8) |
+| CTL-306 | NPC supply competes on price; effective listings | 305 | todo |
+| CTL-307 | Population, ratcheting size factor, wage index, late joiners | 306 | todo |
+| CTL-318 | XP per action, back-solved to 110–130 a focused day | 317 | todo (new: B5) |
+| CTL-308 | Animal products in the markets | 307, 318 | todo (XP moved to 318) |
+| CTL-309 | Side jobs: flat rates, two shifts a day, wage index | 305 | todo |
+| CTL-310 | Plot leasing, crop yields and quality from Farming level | 307, 316, 317 | todo (yields back-solved; M10 still open) |
 | CTL-311 | Stall upgrades: display and ice box | 307 | todo |
-| CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311 | todo |
-| CTL-313 | AI neighbors in the world | 312 | todo |
-| CTL-314 | Findings run: all scenarios, 5 years, results committed | 313, 315 | todo |
 | CTL-315 | Sell a live animal at a market-based price | 308 | todo |
+| CTL-319 | Shared stock on servers: real-time order, price by own hour | 305 | todo (new: B4) |
+| CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311, 318 | todo |
+| CTL-313 | AI neighbors in the world | 312 | todo |
+| CTL-314 | Findings run: all scenarios, 5 and 8 years, results committed | 313, 315, 316, 319 | todo |
 
-Suggested order: 303 → 304 → 305 → 309 → 306 → 307 → 308/310/311 → 315 → 312 → 313 → 314.
+Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 310 / 311 → 315 → 319 → 312 → 313 → 314.
 
 ## Design track
 
@@ -48,9 +53,17 @@ Suggested order: 303 → 304 → 305 → 309 → 306 → 307 → 308/310/311 →
 
 | Item | Decision | Tickets |
 |---|---|---|
-| B1 | Missing yields and costs are back-solved by the simulator from the Balancing targets; the PO approves | 308, 310, 315 |
+| B1 | Missing yields and costs are back-solved by the simulator from the Balancing targets; the PO approves | 317, 308, 310, 315 |
 | B2 | NPC supply = clamp(D − L, 25% D, D), effective listings capped, neutral price = exactly base | 306 |
+| B3 | One canonical night order; sales settle at night; weather rolled for day + 3 | 316 |
+| B4 | Shared pools in real-time order; wholesale price by the buyer's own hour (+5% from 06:00, +10% from 08:00) | 319 |
+| B5 | XP per action tuned to 110–130 a focused day per skill; automation 50%; 50 XP on day 1 | 318 |
+| B6 | Plot action 5 min / 3 stamina; walk 1 min per 6 tiles; cast 20 / 8; shift 240 / 25; wholesale 05:00–10:00; second stall Business 6; deep sea Fishing 8; fertilizer Farming 2 | 316 |
+| B7 | Fast vegetables, slow staples (rice 26 days, corn 20) | 316, 310 |
+| B8 | Early harvest on a typhoon warning (60%); super typhoon at most −70%; projects never lose progress | 316, 305 |
 | M1 | Side jobs: ₱280 a shift, ₱400 foreman at Labor 4, max 2 shifts a day, × town wage index | 309, 307 |
+| M3 | Fairness on net worth gained since day 1; net worth definition; careful = played well; median of 5 seeds; milestones exclude purchases | 305 |
 | M7 | Size factor ratchets each season from active humans; late-joiner kit | 307 |
+| M8 | Money-supply alarm 25% (year 2) / 12% (year 3+); more Town projects; mastery stars in v1; 8-year scenario | 305, 314 |
 
-Open: B3–B8, M2–M6, M8–M15, N1, N2.
+Open: M2, M4–M6, M9–M15, N1, N2.
