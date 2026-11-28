@@ -122,12 +122,16 @@ for y in range(H):
         ground.append(random.choice(look[t].get(pat,[GRASS[0]])))
 assert bad==0, bad
 # spawn points and places
-spawns=[{'id':nid(),'name':'player-start','x':5*16,'y':21*16,'width':0,'height':0,'point':True},
-        {'id':nid(),'name':'market-door','x':31*16,'y':14*16,'width':0,'height':0,'point':True}]
+spawns=[{'id':nid(),'name':'player-start','x':int(5.5*16),'y':16*16+8,'width':0,'height':0,'point':True},
+        {'id':nid(),'name':'market-door','x':32*16,'y':10*16+8,'width':0,'height':0,'point':True}]
 places=[]
-for n,(x0,y0,x1,y1) in {'Your farm':(2,15,22,32),'Plaza':(22,13,41,26),'Market':(27,9,33,14),'Village Hall':(34,7,42,13),'Cooperative':(35,27,44,32),
-  'Eatery':(22,27,28,32),'School':(34,40,46,47),'Library':(13,40,23,46),'River':(48,0,52,48),'Fishing dock':(55,38,63,47),'Forest':(0,0,46,4)}.items():
-    places.append({'id':nid(),'name':n,'x':x0*16,'y':y0*16,'width':(x1-x0)*16,'height':(y1-y0)*16})
+# Named areas in tiles (x, y, w, h); they follow the lots above. Used by the Map app and NPC routines.
+for n,(x0,y0,w,h) in {'Your farm':(2,9,16,20),'Your house':(3,10,5,6),'Plaza':(18,10,28,12),'Market':(29,5,6,6),
+  'Village Hall':(19,3,9,8),'Cooperative':(36,3,9,8),'Eatery':(22,23,6,7),'Library':(36,22,10,8),
+  'School':(16,36,13,8),'Playground':(35,39,5,5),'Nita\'s house':(2,38,5,6),'Ben\'s house':(8,39,6,5),
+  'River':(48,0,4,48),'Bridge':(47,30,6,3),'Raf\'s house':(53,24,5,6),'Marco\'s house':(56,13,6,6),
+  'Fishing dock':(55,37,8,9),'Forest':(0,0,47,3)}.items():
+    places.append({'id':nid(),'name':n,'x':x0*16,'y':y0*16,'width':w*16,'height':h*16})
 tileset={'firstgid':1,'name':'farm-terrain','image':'packs/farm/tiles/tiles.png','imagewidth':864,'imageheight':800,'tilewidth':16,'tileheight':16,'columns':COLS,'tilecount':COLS*50,'margin':0,'spacing':0,
  'tiles':[{'id':g-1,'properties':[{'name':'blocked','type':'bool','value':True}]} for g in sorted(water_gids)]}
 tmj={'type':'map','version':'1.10','tiledversion':'1.10.2','orientation':'orthogonal','renderorder':'right-down','width':W,'height':H,'tilewidth':16,'tileheight':16,'infinite':False,

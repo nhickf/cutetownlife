@@ -42,11 +42,18 @@ Last updated: 2026-11-28 by the PO.
 
 Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 310 / 311 → 315 → 319 → 312 → 313 → 314.
 
+## Sprint 4 (draft, starts M2)
+
+| Id | Title | Depends on | Status |
+|---|---|---|---|
+| CTL-401 | Sprite atlas: build it from the packs, fetch it into the app → [plan/sprint-04.md](plan/sprint-04.md) | — | todo |
+
 ## Design track
 
 | Id | Title | Status |
 |---|---|---|
-| D3 | Calendar, market board, messages, first village map → [plan/design-03.md](plan/design-03.md) | in progress |
+| D3 | Calendar, market board, messages, first village map → [plan/design-03.md](plan/design-03.md) | done |
+| D3+ | Map app redrawn from the real village map; map places and spawns fixed to the redone layout | in review |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 
