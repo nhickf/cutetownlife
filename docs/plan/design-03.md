@@ -140,3 +140,14 @@ The weather leftovers and our own art, ready for the atlas.
 **D3 is done once this merges.** The M2 screens, the first map and the art pipeline inputs are all in place for
 sprint 4.
 
+## After D3: Map app redrawn, map places fixed
+
+- **Map app (D-202 frames, portrait and landscape):** the sketch is replaced by `Map/Village v1`, drawn from
+  `village-v1.tmj` at 3 px per tile (192 x 144): roads, plaza, field, river, pond, building footprints coloured by
+  kind (homes red, public buildings brown, market blue, eatery teal), the forest edge and street trees. The view is
+  a window onto the map (pan and pinch), labels for the main places, the selected place outlined, a red pin for you.
+  Regenerate the component when the map changes.
+- **Map file fix:** the `places` and `spawns` layers still had the first layout's coordinates; they now match the
+  redone lots (player start in front of your house, the market door on the plaza; places for every lot, the bridge
+  and the river).
+- **Sprint 4:** the atlas builder and fetch task are drafted as CTL-401 in [sprint-04.md](sprint-04.md).
