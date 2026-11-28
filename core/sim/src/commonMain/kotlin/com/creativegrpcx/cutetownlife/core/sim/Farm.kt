@@ -60,7 +60,7 @@ sealed interface Plot {
 /** The nights [crop] needs in [season] for a planter with [role]: off-season first, then the farmer perk. */
 fun Tunables.growDays(crop: Item, season: Season, role: Role?): Int {
     val info = checkNotNull(crop.crop) { "${crop.id} is not a crop" }
-    var days = info.growDays
+    var days = bestSeasonDays(crop)
     if (season != info.bestSeason) days = ceilPercent(days, offSeasonGrowPercent)
     if (role == Role.FARMER) days = (days * farmerGrowPercent / 100).coerceAtLeast(1)
     return days
@@ -72,6 +72,9 @@ fun Tunables.yieldUnits(crop: Item, season: Season): Long {
     val percent = if (season == info.bestSeason) 100 else offSeasonYieldPercent
     return (info.yieldKgPerPlot.toLong() * percent + 50) / 100
 }
+
+/** The days [crop] needs in its best season: [Tunables.cropGrowDays], or the catalog's for a crop it doesn't list. */
+fun Tunables.bestSeasonDays(crop: Item): Int = cropGrowDays[crop.id] ?: checkNotNull(crop.crop).growDays
 
 private fun ceilPercent(value: Int, percent: Int): Int = (value * percent + 99) / 100
 
@@ -115,7 +118,7 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
             cropId = current.cropId,
             daysGrown = 0,
             wateredToday = false,
-            daysNeeded = (checkNotNull(Catalog.item(current.cropId).crop).growDays + 1) / 2,
+            daysNeeded = (tunables.bestSeasonDays(Catalog.item(current.cropId)) + 1) / 2,
             yieldUnits = current.yieldUnits,
             regrowsLeft = current.regrowsLeft - 1,
         )
@@ -126,6 +129,27 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
         player.copy(
             inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date),
         ).withPlot(plot, after).gainXp(tunables, XpAction.HARVEST)
+    }
+}
+
+/**
+ * Harvests the growing crop on [plot] before a typhoon (Design Review B8): only while a typhoon or super typhoon is
+ * announced, and only once [Tunables.earlyHarvestMinGrowthPercent] of its days are grown. It gives
+ * [Tunables.earlyHarvestYieldPercent] of the yield (rounded half up), costs what a harvest costs and clears the plot.
+ */
+internal fun GameState.earlyHarvest(actor: String, plot: Int): Outcome {
+    val current = player(actor).plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
+    if (current !is Plot.Growing) return reject(Rejection.NotGrowing(plot))
+    val warned = stormWarnings.any {
+        it.strength == StormStrength.TYPHOON || it.strength == StormStrength.SUPER_TYPHOON
+    }
+    if (!warned) return reject(Rejection.NoTyphoonWarning)
+    val grown = current.daysGrown * 100 / current.daysNeeded
+    if (grown < tunables.earlyHarvestMinGrowthPercent) return reject(Rejection.TooEarly(plot, grown))
+    val units = (current.yieldUnits * tunables.earlyHarvestYieldPercent + 50) / 100
+    return spend(tunables.harvestCost, actor) { player ->
+        player.copy(inventory = player.inventory.add(current.cropId, units, on = date))
+            .withPlot(plot, Plot.Empty).gainXp(tunables, XpAction.HARVEST)
     }
 }
 

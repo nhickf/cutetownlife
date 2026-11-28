@@ -48,114 +48,191 @@ data class NightSummary(
     val goods: List<GoodDay> = emptyList(),
 )
 
+/** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
+@Serializable
+data class Forecast(val date: GameDate, val weather: Weather)
+
 /**
- * The night, in the design doc's order: 1. stall sales, 2. rent and permits, then loan payments and savings
- * interest, 3. crops grow and animals grow and
- * lay, 4. goods age and spoil,
- * 5. wholesale stock drifts, 6. tomorrow's weather is rolled, then the storms for the coming days. Then the date
- * moves on, a storm landing that morning makes landfall, the clock goes back to 05:00, and rain waters the plots for
- * the new day. The [NightSummary] is kept on the state.
+ * The steps of a night, in the design doc's canonical order (Design Review B3). [endDay] runs them in this order;
+ * a step whose system doesn't exist yet is a named hook that does nothing, so later tickets plug in without
+ * reordering the night.
+ */
+enum class NightStep {
+    /** AI neighbors and helpers act (hook until CTL-313). */
+    AI_AND_HELPERS,
+
+    /** Stall sales settle, wave by wave: income less tax, unsold goods back to the inventory, stalls cleared. */
+    STALL_SALES,
+
+    /** Rent, then loan payments (wages, feed contracts, paydays and taxes join here later). Unpaid: debt. */
+    CASH_FLOWS,
+
+    /** Crops grow if watered; fed animals grow, and adult chickens lay (not on a typhoon day). */
+    PRODUCTION,
+
+    /** Goods age and spoil, after the sales: an item sold on its last shelf day counts as sold. */
+    AGEING,
+
+    /** Work that runs overnight (hook: no overnight jobs yet). */
+    OVERNIGHT_JOBS,
+
+    /** Incidents such as theft or sickness (hook: none yet). */
+    INCIDENTS,
+
+    /** The wholesale stock drifts back toward normal. */
+    WHOLESALE_RESTOCK,
+
+    /**
+     * The weather for [Tunables.weatherDaysAhead] days ahead is rolled (rain, then a storm, which is announced at
+     * once); tomorrow's forecast is confirmed.
+     */
+    WEATHER_QUEUE,
+
+    /** Savings count tonight's balance; on a season's last night interest is paid and the livestock permit renews. */
+    SEASON_END,
+
+    /** Year-end accounts (hook: none yet). */
+    YEAR_END,
+}
+
+/**
+ * The night: every [NightStep] in order, then the date moves on, a storm landing that morning makes landfall, the
+ * clock goes back to 05:00 and rain waters the plots for the new day. The [NightSummary] is kept on the state.
  */
 internal fun GameState.endDay(): GameState {
-    // 1. Stall sales: income less tax paid, unsold goods back to the inventory (still aging), stalls cleared.
-    val stallDay = StallSales.resolve(this, withGoods = true)
-    var state = stallDay.state
+    val night = Night(this)
+    NightStep.entries.forEach(night::run)
+    return night.morning()
+}
 
-    // 2. Rent (wages join later). What cash can't cover becomes debt; cash never goes negative. On the last night
-    // of a season the livestock permit is renewed for the next one (feed is bought ahead, at the cooperative).
-    // After rent, the loan payment (unpaid: debt and a credit point), then savings: tonight's balance counts towards
-    // the season's lowest, and the season's last night pays interest on it.
-    val rent = state.players.associate { it.id to if (it.stall != null) tunables.stallRent else 0L }
-    val newSeason = date.next().season != date.season
-    state = state.copy(
-        players = state.players.map { player ->
-            val renewed = if (newSeason && player.livestockPermit) {
-                player.charge(tunables.livestockPermitRenewal, unpaidRent = false)
-                    .flow(MoneyFlow.PERMITS, -tunables.livestockPermitRenewal)
-            } else {
-                player
+/** One night in progress: [run] does a step on [state]; what the summary needs is kept as the steps run. */
+private class Night(private val evening: GameState) {
+    var state = evening
+    private val t = evening.tunables
+    private val date = evening.date
+    private val tomorrow = date.next()
+    private val newSeason = tomorrow.season != date.season
+    private val random = SeededRandom(evening.rngState)
+    private var sales: List<StallSale> = emptyList()
+    private var goods: List<GoodDay> = emptyList()
+    private val rent = mutableMapOf<String, Long>()
+    private val loanPayment = evening.players.associate { it.id to (it.loan?.dailyPayment ?: 0L) }
+    private val interest = mutableMapOf<String, Long>()
+    private val spoiled = mutableMapOf<String, Map<String, Long>>()
+
+    fun run(step: NightStep) {
+        when (step) {
+            NightStep.AI_AND_HELPERS -> Unit
+
+            NightStep.STALL_SALES -> {
+                val day = StallSales.resolve(state, withGoods = true)
+                state = day.state
+                sales = day.sales
+                goods = day.goods
             }
-            renewed.charge(rent.getValue(player.id)).flow(MoneyFlow.RENT, -rent.getValue(player.id))
-                .loanPaid(tunables)
-                .savingsOvernight(tunables, date)
-        },
-    )
-    val loanPayment = players.associate { it.id to (it.loan?.dailyPayment ?: 0L) }
-    val interest = state.players.associate { player -> player.id to player.savings - player(player.id).savings }
 
-    // 3. Crops grow if they were watered (or it rained); fed animals grow, and adult chickens lay (not on a
-    // typhoon day).
-    val lay = stormToday?.strength != StormStrength.TYPHOON
-    state = state.copy(
-        players = state.players.map { p ->
-            p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(tunables, date, lay)
-        },
-    )
+            NightStep.CASH_FLOWS -> players { player ->
+                val due = if (player.stall != null) t.stallRent else 0L
+                rent[player.id] = due
+                player.charge(due).flow(MoneyFlow.RENT, -due).loanPaid(t)
+            }
 
-    // 4. Goods age; spoiled batches are removed.
-    val spoiled = mutableMapOf<String, Map<String, Long>>()
-    state = state.copy(
-        players = state.players.map { player ->
-            val extra = if (player.iceBox) tunables.iceBoxExtraDays else 0
-            val (kept, gone) = player.inventory.spoil(date, extra)
-            spoiled[player.id] = gone
-            player.copy(inventory = kept)
-        },
-    )
+            NightStep.PRODUCTION -> {
+                val lay = state.stormToday?.strength != StormStrength.TYPHOON
+                players { p -> p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(t, date, lay) }
+            }
 
-    // 5. Wholesale stock drifts back toward normal.
-    state =
-        state.copy(
-            wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
-                Wholesale.drifted(tunables, id, stock)
+            NightStep.AGEING -> players { player ->
+                val extra = if (player.iceBox) t.iceBoxExtraDays else 0
+                val (kept, gone) = player.inventory.spoil(date, extra)
+                spoiled[player.id] = gone
+                player.copy(inventory = kept)
+            }
+
+            NightStep.OVERNIGHT_JOBS, NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
+
+            NightStep.WHOLESALE_RESTOCK -> state = state.copy(
+                wholesaleStock = state.wholesaleStock.mapValues { (id, stock) -> Wholesale.drifted(t, id, stock) },
+            )
+
+            NightStep.WEATHER_QUEUE -> {
+                var forecast = state.forecast.filter { it.date > date }
+                var storms = state.storms
+                for (day in tomorrow.day..date.day + t.weatherDaysAhead) {
+                    val on = GameDate(day)
+                    if (forecast.any { it.date == on }) continue
+                    val rain = random.nextDouble() * 100 < t.rainChancePercent.getValue(on.season)
+                    forecast = forecast + Forecast(on, if (rain) Weather.RAIN else Weather.CLEAR)
+                    val storm = rollStorm(t, random, landsOn = on, announcedOn = date)
+                    if (storm != null && storms.none { it.landsOn == on }) storms = storms + storm
+                }
+                state =
+                    state.copy(
+                        forecast = forecast.sortedBy {
+                            it.date.day
+                        },
+                        storms = storms.sortedBy { it.landsOn.day },
+                    )
+            }
+
+            NightStep.SEASON_END -> players { player ->
+                val before = player.savings
+                val renewed = if (newSeason && player.livestockPermit) {
+                    player.charge(t.livestockPermitRenewal, unpaidRent = false)
+                        .flow(MoneyFlow.PERMITS, -t.livestockPermitRenewal)
+                } else {
+                    player
+                }
+                renewed.savingsOvernight(t, date).also { interest[player.id] = it.savings - before }
+            }
+        }
+    }
+
+    /** The new day: the summary is kept, the date moves on, a storm lands, everyone wakes, rain waters the plots. */
+    fun morning(): GameState {
+        val weather = state.forecast.first { it.date == tomorrow }.weather
+        val landfall = state.storms.firstOrNull { it.landsOn == tomorrow }
+        val summary = NightSummary(
+            night = date,
+            players = state.players.map { player ->
+                PlayerNight(
+                    playerId = player.id,
+                    sales = sales.filter { it.playerId == player.id },
+                    rent = rent.getValue(player.id),
+                    spoiled = spoiled.getValue(player.id),
+                    debt = player.debt,
+                    loanPayment = loanPayment.getValue(player.id),
+                    interest = interest.getValue(player.id),
+                    flows = player.flowsToday,
+                    activeMinutes = player.activeMinutesToday,
+                )
+            },
+            weatherTomorrow = weather,
+            stormWarnings = state.storms.filter { it.announcedOn <= date && it.landsOn > tomorrow },
+            landfall = landfall,
+            goods = goods,
+        )
+        val landed = if (landfall != null) state.landfall(landfall) else state
+        return landed.copy(
+            date = tomorrow,
+            rngState = random.state,
+            weather = weather,
+            lastNight = summary,
+            storms = landed.storms.filter { it.landsOn > tomorrow },
+            stormToday = landfall,
+            players = landed.players.map { player ->
+                val rain = weather == Weather.RAIN
+                val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
+                player.copy(clock = Clock.DAY_START, plots = plots, bedtime = null, actionsToday = emptyMap())
+                    .wokenUp(t, player.bedtime)
+                    .ledgerOvernight(newSeason)
             },
         )
+    }
 
-    // 6. Tomorrow's weather, from the game's own random stream.
-    val tomorrow = date.next()
-    val random = SeededRandom(rngState)
-    val rain = random.nextDouble() * 100 < tunables.rainChancePercent.getValue(tomorrow.season)
-    val weather = if (rain) Weather.RAIN else Weather.CLEAR
-
-    // Then storms: one roll for a landing day a few days out; a storm landing tomorrow makes landfall below.
-    val storms = state.storms + listOfNotNull(rollStorm(tunables, random, tomorrow))
-    val landfall = storms.firstOrNull { it.landsOn == tomorrow }
-
-    val summary = NightSummary(
-        night = date,
-        players = state.players.map { player ->
-            PlayerNight(
-                playerId = player.id,
-                sales = stallDay.sales.filter { it.playerId == player.id },
-                rent = rent.getValue(player.id),
-                spoiled = spoiled.getValue(player.id),
-                debt = player.debt,
-                loanPayment = loanPayment.getValue(player.id),
-                interest = interest.getValue(player.id),
-                flows = player.flowsToday,
-                activeMinutes = player.activeMinutesToday,
-            )
-        },
-        weatherTomorrow = weather,
-        stormWarnings = storms.filter { it.announcedOn <= date && it.landsOn > tomorrow },
-        landfall = landfall,
-        goods = stallDay.goods,
-    )
-    val landed = if (landfall != null) state.landfall(landfall) else state
-    return landed.copy(
-        date = tomorrow,
-        rngState = random.state,
-        weather = weather,
-        lastNight = summary,
-        storms = storms.filter { it.landsOn > tomorrow },
-        stormToday = landfall,
-        players = landed.players.map { player ->
-            val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
-            player.copy(clock = Clock.DAY_START, plots = plots, bedtime = null, actionsToday = emptyMap())
-                .wokenUp(tunables, player.bedtime)
-                .ledgerOvernight(newSeason)
-        },
-    )
+    private fun players(change: (Player) -> Player) {
+        state = state.copy(players = state.players.map(change))
+    }
 }
 
 /**

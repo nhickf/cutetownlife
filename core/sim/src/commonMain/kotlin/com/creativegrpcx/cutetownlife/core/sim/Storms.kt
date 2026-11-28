@@ -14,13 +14,14 @@ enum class StormStrength {
     /** Field crops lose 30–50%, animals produce nothing that day, wholesale vegetable stock −30%. */
     TYPHOON,
 
-    /** Field crops are destroyed, animals −40 happiness, the market is closed that day. */
+    /** Field crops lose 70% (Design Review B8: at most 70%), animals −40 happiness, the market is closed that day. */
     SUPER_TYPHOON,
 }
 
 /**
- * A storm rolled at night: it lands on [landsOn] and is announced on the night of [announcedOn], 2–3 days before
- * the morning it lands. [cropLossPercent] is the yield it takes from crops still in the field (100: destroyed).
+ * A storm rolled at night: it lands on [landsOn] and is announced on the night of [announcedOn], when it was rolled
+ * ([Tunables.weatherDaysAhead] days before the morning it lands, fewer in a game's first days). [cropLossPercent]
+ * is the yield it takes from crops still in the field (100 would destroy them; a super typhoon takes at most 70).
  */
 @Serializable
 data class Storm(
@@ -37,24 +38,22 @@ val GameState.stormWarnings: List<Storm> get() = storms.filter { it.announcedOn 
 val GameState.marketClosedByStorm: Boolean get() = stormToday?.strength == StormStrength.SUPER_TYPHOON
 
 /**
- * Tonight's storm roll, after the weather: one roll for the landing day [Tunables.stormMaxLeadDays] after
- * [tomorrow], by that day's season ([Tunables.stormTenthsPerSeason]). A storm that forms is announced tonight or
- * the next night (2–3 days ahead) and gets its crop loss now. Every landing day is rolled exactly once.
+ * The storm roll for the morning of [landsOn], made with that day's weather on the night of [announcedOn] (Design
+ * Review B3: announced as soon as it's rolled). The chance comes from [landsOn]'s season
+ * ([Tunables.stormTenthsPerSeason]); a day has at most one storm, and its crop loss is rolled now.
  */
-internal fun rollStorm(t: Tunables, random: SeededRandom, tomorrow: GameDate): Storm? {
-    val landsOn = GameDate(tomorrow.day + t.stormMaxLeadDays)
+internal fun rollStorm(t: Tunables, random: SeededRandom, landsOn: GameDate, announcedOn: GameDate): Storm? {
     val odds = t.stormTenthsPerSeason[landsOn.season].orEmpty()
     var roll = random.nextDouble() * GameDate.DAYS_PER_SEASON * 10
     val strength = StormStrength.entries.firstOrNull { strength ->
         val tenths = odds[strength] ?: 0
         (roll < tenths).also { roll -= tenths }
     } ?: return null
-    val lead = random.nextInt(t.stormMinLeadDays, t.stormMaxLeadDays + 1)
     val loss = t.stormCropLossPercent.getValue(strength)
     return Storm(
         strength = strength,
         landsOn = landsOn,
-        announcedOn = GameDate(landsOn.day - lead - 1),
+        announcedOn = announcedOn,
         cropLossPercent = random.nextInt(loss.from, loss.to + 1),
     )
 }

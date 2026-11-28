@@ -46,7 +46,9 @@ class SkillsTest {
             yieldUnits = 18,
             regrowsLeft = 0,
         )
+        // Watering is cheapened to 1 stamina here: 40 plots at the real 3 need more than a day's stamina.
         return GameState.new(seed = 1).withPlayer { it.copy(role = role, plots = List(plots) { growing }) }
+            .let { it.copy(tunables = it.tunables.copy(waterCost = Cost(minutes = 5, stamina = 1))) }
     }
 
     private fun waterAll(start: GameState): GameState =
