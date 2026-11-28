@@ -60,12 +60,16 @@ class NetWorthTest {
                 debt = 300,
                 loan = loan,
                 animals = listOf(Animal(1, AnimalKind.CHICKEN), Animal(2, AnimalKind.PIG)),
-                // Eggs aren't traded at the wholesale market yet: they count for nothing.
-                inventory = it.inventory.add(ItemIds.EGG, 12, GameDate(1)),
+                // Eggs trade at the wholesale market (CTL-308) and count at its quote; carrots don't, so count 0.
+                inventory = it.inventory.add(ItemIds.EGG, 12, GameDate(1)).add(ItemIds.CARROT, 5, GameDate(1)),
             )
         }
         val animals = (Balance.DEFAULT.chickPrice + Balance.DEFAULT.pigletPrice) * 80 / 100
-        assertEquals(2_000 + 500 + animals - 2_500 - 300, state.netWorth(SOLO_PLAYER_ID))
+        val t = Balance.DEFAULT
+        val eggs =
+            total(Wholesale.sellPrice(t, t.basePopulation, ItemIds.EGG, state.wholesaleStock.getValue(ItemIds.EGG)), 12)
+        assertTrue(eggs > 0)
+        assertEquals(2_000 + 500 + eggs + animals - 2_500 - 300, state.netWorth(SOLO_PLAYER_ID))
     }
 
     @Test

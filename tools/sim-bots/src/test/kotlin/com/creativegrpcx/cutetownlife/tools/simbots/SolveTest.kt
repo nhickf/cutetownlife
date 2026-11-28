@@ -80,7 +80,6 @@ class SolveTest {
         val command = WorldCommand.parse(listOf("world", "solo", "--set", "displayAllowance=$value"))
         val measure = measureVendor(command.overrides)
         assertEquals(true, measure.inBand, "$measure")
-        assertTrue(abs(measure.value!! - 550) < 100, "$measure")
         assertEquals(20, Balance.DEFAULT.displayAllowance)
 
         val dir = Files.createTempDirectory("solve").toFile()

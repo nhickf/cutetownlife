@@ -43,10 +43,10 @@ class LateJoinTest {
         val grants = run.recorder.days.records().filter { it.getValue("flow_join_grant") != "0" }
         assertEquals((2..8).map { "p$it" }, grants.map { it.getValue("actor") })
         assertTrue(grants.all { it.getValue("flow_join_grant").toLong() > 0 }, "$grants")
-        // Eight humans by year 2, but the two butchers go broke (nothing they make sells until CTL-308) and stop
-        // playing before the ratchet counts them all: a factor of 3.0, and the village ceiling with it.
-        assertEquals(9, world.state.sizeFactorThirds)
-        assertEquals(900, world.state.villageCeiling)
+        // Eight humans by year 2, all still playing (the butchers sell their eggs and meat since CTL-308): a factor
+        // of 3.33, and the village ceiling with it.
+        assertEquals(10, world.state.sizeFactorThirds)
+        assertEquals(1_000, world.state.villageCeiling)
         // The CSVs cover joiners from their join day only.
         val firstDays = run.recorder.days.records().groupBy {
             it.getValue("actor")

@@ -2,7 +2,7 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
-import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGG
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CARROT
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.TOMATO
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -174,7 +174,7 @@ class StallTest {
         val noStall = GameState.new(seed = 1)
         assertEquals(Outcome(noStall, Rejection.NoStall), reduce(noStall, Action.StockStall(TOMATO, 1, Tier.FAIR)))
         val cases = listOf(
-            Action.StockStall(EGG, 1, Tier.FAIR) to Rejection.NotTraded(EGG),
+            Action.StockStall(CARROT, 1, Tier.FAIR) to Rejection.NotTraded(CARROT),
             Action.StockStall(TOMATO, 0, Tier.FAIR) to Rejection.InvalidQuantity(0),
             Action.StockStall(TOMATO, 41, Tier.FAIR) to Rejection.NotEnoughGoods(TOMATO, available = 40),
         )

@@ -75,6 +75,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            the town (Design Review M7): population, ratcheting size factor, prosperity, growth,
                            projects, wage index, late joiners with a join grant (Town.kt),
                            XP per unit (Design Review B5: per plot, animal fed, egg, unit sold, shift; back-solved),
+                           animal products (egg, chicken meat, pork) in the village demand: stall and wholesale,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/netplay               source: Ktor client to a game server, LAN discovery

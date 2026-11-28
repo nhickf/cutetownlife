@@ -63,6 +63,10 @@ data class Tunables(
         ItemIds.EGGPLANT to 80,
         ItemIds.CABBAGE to 90,
         ItemIds.CORN to 70,
+        // Animal products (CTL-308): sold at the stall and traded at the wholesale market like produce.
+        ItemIds.EGG to 240,
+        ItemIds.CHICKEN_MEAT to 25,
+        ItemIds.PORK to 35,
     ),
     /** The residents the village demand table is for, and a 1-human village's starting population. */
     val basePopulation: Int = 120,
@@ -224,6 +228,8 @@ data class Tunables(
     val chickenAdultFedDays: Int = 7,
     /** Fed days until a pig is ready to butcher. */
     val pigReadyFedDays: Int = 21,
+    /** An adult hen lays this many eggs on a fed day (not on a typhoon day). */
+    val eggsPerHenPerDay: Int = 1,
     /** Butchering an adult chicken yields this much chicken meat (kg). */
     val chickenMeatYield: Long = 1,
     /** Butchering a ready pig yields this much pork (kg), the prototype's tuned value. */
@@ -270,8 +276,9 @@ data class Tunables(
         XpAction.PLANT to 15,
         XpAction.WATER to 15,
         XpAction.HARVEST to 15,
-        XpAction.FEED to 11,
-        XpAction.COLLECT to 11,
+        // Re-solved in CTL-308: with sellable products the butcher keeps feeding and collecting all season.
+        XpAction.FEED to 6,
+        XpAction.COLLECT to 6,
         XpAction.BUTCHER to 60,
         XpAction.STOCK_STALL to 11,
         XpAction.SELL to 1,

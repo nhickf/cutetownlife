@@ -2,7 +2,9 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.model.Season
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.math.abs
 import kotlin.test.Test
@@ -174,7 +176,9 @@ class StormsTest {
         val calm = state.act(Action.Sleep).wholesaleStock
         val hit = stormTomorrow(state, StormStrength.TYPHOON, 30).act(Action.Sleep).wholesaleStock
         Wholesale.goods(Balance.DEFAULT).forEach { id ->
-            assertEquals((calm.getValue(id) * 70 + 50) / 100, hit.getValue(id), id)
+            val vegetable = Catalog.item(id).category == ItemCategory.CROP
+            val expected = if (vegetable) (calm.getValue(id) * 70 + 50) / 100 else calm.getValue(id)
+            assertEquals(expected, hit.getValue(id), id) // animal products keep their stock
         }
         assertEquals(calm, stormTomorrow(state, StormStrength.STORM, 10).act(Action.Sleep).wholesaleStock)
     }
