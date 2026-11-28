@@ -33,7 +33,7 @@ class StallTest {
     private fun day(
         state: GameState,
         tier: Tier = Tier.FAIR,
-        npcShare: Int = Balance.NPC_VENDOR_SHARE_PERCENT,
+        npcShare: Int = Balance.DEFAULT.npcVendorSharePercent,
     ): StallDay {
         val stocked = state.act(Action.StockStall(TOMATO, state.player.inventory.count(TOMATO), tier))
         return StallSales.resolve(stocked, npcShare)
@@ -43,11 +43,11 @@ class StallTest {
 
     @Test
     fun theReachableShareFollowsTheWaves() {
-        assertEquals(1.0, StallSales.reachableShare(Clock.at(6, 0)), 1e-9)
-        assertEquals(1.0, StallSales.reachableShare(Clock.at(5, 15)), 1e-9)
-        assertEquals(0.46, StallSales.reachableShare(Clock.at(11, 0)), 1e-9) // 4/5 x 20% + 30%
-        assertEquals(0.0, StallSales.reachableShare(Clock.at(19, 0)), 1e-9)
-        assertEquals(0.0, StallSales.reachableShare(Clock.at(22, 0)), 1e-9)
+        assertEquals(1.0, StallSales.reachableShare(Balance.DEFAULT, Clock.at(6, 0)), 1e-9)
+        assertEquals(1.0, StallSales.reachableShare(Balance.DEFAULT, Clock.at(5, 15)), 1e-9)
+        assertEquals(0.46, StallSales.reachableShare(Balance.DEFAULT, Clock.at(11, 0)), 1e-9) // 4/5 x 20% + 30%
+        assertEquals(0.0, StallSales.reachableShare(Balance.DEFAULT, Clock.at(19, 0)), 1e-9)
+        assertEquals(0.0, StallSales.reachableShare(Balance.DEFAULT, Clock.at(22, 0)), 1e-9)
     }
 
     @Test
@@ -83,7 +83,7 @@ class StallTest {
         assertEquals(200 - sale.sold, player.inventory[TOMATO])
         assertEquals(Stall(), player.stall)
 
-        val price = StallSales.referencePrice(TOMATO, listed = 200)
+        val price = StallSales.referencePrice(Balance.DEFAULT, TOMATO, listed = 200)
         assertEquals(total(price, sale.sold), sale.income)
         assertEquals((sale.income * 2 + 50) / 100, sale.tax)
         assertEquals(start.player.cash + sale.income - sale.tax, player.cash)
@@ -93,7 +93,7 @@ class StallTest {
     fun tiersPriceOffTheReferencePrice() {
         val cheap = day(seller(70), Tier.CHEAP).sales.single()
         val premium = day(seller(70), Tier.PREMIUM).sales.single()
-        val reference = StallSales.referencePrice(TOMATO, listed = 70)
+        val reference = StallSales.referencePrice(Balance.DEFAULT, TOMATO, listed = 70)
         assertEquals(total(reference * 0.88, cheap.sold), cheap.income)
         assertEquals(total(reference * 1.15, premium.sold), premium.income)
     }

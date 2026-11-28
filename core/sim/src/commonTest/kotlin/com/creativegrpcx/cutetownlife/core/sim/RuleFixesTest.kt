@@ -144,7 +144,8 @@ class RuleFixesTest {
     @Test
     fun aBigSalePaysTheMidpointOfTheQuotesBeforeAndAfter() {
         val state = seller(100).act(Action.SellWholesale(TOMATO, 100))
-        val midpoint = (Wholesale.sellPrice(TOMATO, 120) + Wholesale.sellPrice(TOMATO, 220)) / 2
+        val midpoint =
+            (Wholesale.sellPrice(Balance.DEFAULT, TOMATO, 120) + Wholesale.sellPrice(Balance.DEFAULT, TOMATO, 220)) / 2
         assertEquals(total(midpoint, 100), state.player.cash)
         assertEquals(220, state.wholesaleStock[TOMATO])
     }
@@ -161,7 +162,11 @@ class RuleFixesTest {
         val state = GameState.new(seed = 1).withPlayer { it.copy(clock = Clock.at(6, 0), cash = 10_000) }
             .act(Action.BuyWholesale(TOMATO, 60))
         val midpoint =
-            (Wholesale.buyPrice(TOMATO, 120, Clock.at(6, 0)) + Wholesale.buyPrice(TOMATO, 60, Clock.at(6, 0))) / 2
+            (
+                Wholesale.buyPrice(Balance.DEFAULT, TOMATO, 120, Clock.at(6, 0)) +
+                    Wholesale.buyPrice(Balance.DEFAULT, TOMATO, 60, Clock.at(6, 0))
+                ) /
+                2
         assertEquals(10_000 - total(midpoint, 60), state.player.cash)
     }
 
@@ -170,8 +175,8 @@ class RuleFixesTest {
     @Test
     fun theVendorsBuyerWeightIsOnePointZeroFiveTimesANonVendors() {
         Tier.entries.forEach { tier ->
-            val vendor = StallSales.buyerWeight(tier, regulars = 10, role = Role.VENDOR)
-            val other = StallSales.buyerWeight(tier, regulars = 10, role = null)
+            val vendor = StallSales.buyerWeight(Balance.DEFAULT, tier, regulars = 10, role = Role.VENDOR)
+            val other = StallSales.buyerWeight(Balance.DEFAULT, tier, regulars = 10, role = null)
             assertEquals(1.05, vendor / other, 1e-12, "$tier")
         }
         // Equal to the NPC vendors' morning stock (35 at Fair): the vendor's bigger share shows in the split.
@@ -255,7 +260,7 @@ class RuleFixesTest {
             )
         }
         val state = owing.act(Action.SellWholesale(TOMATO, 10))
-        val income = Wholesale.sellTotal(TOMATO, 120, 10)
+        val income = Wholesale.sellTotal(Balance.DEFAULT, TOMATO, 120, 10)
         assertEquals(0, state.player.debt)
         assertEquals(income - 100, state.player.cash)
     }

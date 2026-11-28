@@ -2,7 +2,6 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
-import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Batch
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
@@ -30,7 +29,7 @@ class VendorBot(table: Table, playerId: String) : Bot(table, playerId) {
         val chosen = mutableListOf<Plan>()
         var budget = player.cash - CASH_BUFFER
         repeat(GOODS_BY_SIX) {
-            val best = (Wholesale.goods - chosen.map { it.itemId }.toSet())
+            val best = (Wholesale.goods(state.tunables) - chosen.map { it.itemId }.toSet())
                 .mapNotNull { plan(it, budget) }
                 .filter { it.profit > 0 }
                 .maxByOrNull { it.profit } ?: return@repeat
@@ -69,12 +68,12 @@ class VendorBot(table: Table, playerId: String) : Bot(table, playerId) {
     private fun plan(itemId: String, budget: Long): Plan? {
         val held = player.inventory.count(itemId)
         val stock = state.wholesaleStock.getValue(itemId)
-        val demand = Balance.VILLAGE_DEMAND.getValue(itemId)
+        val demand = state.tunables.villageDemand.getValue(itemId)
 
         fun candidate(morning: Long, reserve: Long): Plan? {
             val toBuy = (morning + reserve - held).coerceAtLeast(0)
             if (toBuy > stock) return null
-            val cost = if (toBuy == 0L) 0L else Wholesale.buyTotal(itemId, stock, toBuy, player.clock)
+            val cost = if (toBuy == 0L) 0L else Wholesale.buyTotal(state.tunables, itemId, stock, toBuy, player.clock)
             if (cost > budget) return null
             return Plan(itemId, morning, reserve, toBuy, cost, forecast(itemId, morning, reserve) - cost)
         }
@@ -98,7 +97,7 @@ class VendorBot(table: Table, playerId: String) : Bot(table, playerId) {
     private fun forecast(itemId: String, morning: Long, reserve: Long): Long {
         val listings = listOfNotNull(
             listing(itemId, morning, Clock.at(6, 0)),
-            listing(itemId, reserve, RESTOCK_AT + Balance.STALL_SETUP.minutes),
+            listing(itemId, reserve, RESTOCK_AT + state.tunables.stallSetupCost.minutes),
         )
         if (listings.isEmpty()) return 0
         return StallSales.resolve(trial(listings)).sales.sumOf { it.income - it.tax }

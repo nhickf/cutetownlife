@@ -67,7 +67,7 @@ class SaveCodecTest {
                     actionsToday = mapOf(XpAction.WATER to 31),
                 ),
             ),
-            wholesaleStock = Wholesale.openingStock() + (ItemIds.TOMATO to 7L),
+            wholesaleStock = Wholesale.openingStock(Balance.DEFAULT) + (ItemIds.TOMATO to 7L),
             weather = Weather.RAIN,
             lastNight = NightSummary(
                 night = GameDate(30),

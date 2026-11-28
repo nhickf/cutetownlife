@@ -12,8 +12,10 @@ data class GameState(
     val players: List<Player>,
     /** The [SeededRandom] state, saved so a loaded game rolls the same numbers. */
     val rngState: Int,
+    /** The world's numbers, fixed when it is created (what-if overrides included); old saves load the defaults. */
+    val tunables: Tunables = Balance.DEFAULT,
     /** Units of each good at the wholesale market, shared by every player. */
-    val wholesaleStock: Map<String, Long> = Wholesale.openingStock(),
+    val wholesaleStock: Map<String, Long> = Wholesale.openingStock(tunables),
     /** Today's weather, rolled the night before. Day 1 is clear. */
     val weather: Weather = Weather.CLEAR,
     /** What the last night resolved, for the UI and the bots; null before the first night. */
@@ -27,74 +29,79 @@ data class GameState(
         const val STARTING_CASH = 1_500L
 
         /** A new game with one player at 05:00 on day 1. */
-        fun new(seed: Int): GameState = GameState(
+        fun new(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(Player(id = "p1", name = "Player", cash = STARTING_CASH)),
             rngState = seed,
+            tunables = tunables,
         )
 
         /** A new game whose player is a vendor, with the vendor's cash, a stall lease and starting regulars. */
-        fun newVendor(seed: Int): GameState = GameState(
+        fun newVendor(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(
                 Player(
                     id = "p1",
                     name = "Player",
-                    cash = Balance.VENDOR_STARTING_CASH,
+                    cash = tunables.vendorStartingCash,
                     role = Role.VENDOR,
                     stall = Stall(),
-                    regulars = Balance.VENDOR_STARTING_REGULARS,
+                    regulars = tunables.vendorStartingRegulars,
                 ),
             ),
             rngState = seed,
+            tunables = tunables,
         )
 
         /** A new game whose player is a butcher: the butcher's cash, a coop and pen lease and a meat stall. */
-        fun newButcher(seed: Int): GameState = GameState(
+        fun newButcher(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(
                 Player(
                     id = SOLO_PLAYER_ID,
                     name = "Player",
-                    cash = Balance.BUTCHER_STARTING_CASH,
+                    cash = tunables.butcherStartingCash,
                     role = Role.BUTCHER,
                     stall = Stall(),
-                    coopCapacity = Balance.COOP_CAPACITY,
-                    penCapacity = Balance.PEN_CAPACITY,
+                    coopCapacity = tunables.coopCapacity,
+                    penCapacity = tunables.penCapacity,
                 ),
             ),
             rngState = seed,
+            tunables = tunables,
         )
 
         /** A new game whose player is a worker, who earns from side jobs. */
-        fun newWorker(seed: Int): GameState = GameState(
+        fun newWorker(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(
-                Player(id = SOLO_PLAYER_ID, name = "Player", cash = Balance.WORKER_STARTING_CASH, role = Role.WORKER),
+                Player(id = SOLO_PLAYER_ID, name = "Player", cash = tunables.workerStartingCash, role = Role.WORKER),
             ),
             rngState = seed,
+            tunables = tunables,
         )
 
         /** A new game whose player is a farmer, with the farmer's cash and leased plots. */
-        fun newFarmer(seed: Int): GameState = GameState(
+        fun newFarmer(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(
                 Player(
                     id = "p1",
                     name = "Player",
-                    cash = Balance.FARMER_STARTING_CASH,
+                    cash = tunables.farmerStartingCash,
                     role = Role.FARMER,
-                    plots = List(Balance.FARMER_STARTING_PLOTS) { Plot.Empty },
+                    plots = List(tunables.farmerStartingPlots) { Plot.Empty },
                 ),
             ),
             rngState = seed,
+            tunables = tunables,
         )
     }
 }
 
 /**
  * One person in the village. [inventory] holds whole units (kg for KG items, pieces for PIECE items) in dated
- * batches; there are no fractional kg in the state. [iceBox] keeps goods [Balance.ICE_BOX_EXTRA_DAYS] longer.
+ * batches; there are no fractional kg in the state. [iceBox] keeps goods [Tunables.iceBoxExtraDays] longer.
  * [clock] is the player's time today. [mustChooseWake] is set the morning after passing out, until
  * [Action.ChooseWake] is played; every other activity is refused until then. [plots] are addressed by index.
  * [stall] is null without a stall lease; [regulars] are buyers who favour this player's stall.
  * [debt] is owed to the Village Fund (rent the player couldn't pay); income pays it first. [unpaidRentDays] counts
- * nights rent went unpaid since the debt was last cleared; at [Balance.SUSPEND_AFTER_UNPAID_DAYS] the stall is
+ * nights rent went unpaid since the debt was last cleared; at [Tunables.suspendAfterUnpaidDays] the stall is
  * suspended until the debt is paid. Cash never goes negative. [bedtime] is set once the player is asleep for the
  * night; the night resolves when every player has one. Livestock: [animals] live in a leased coop and pen
  * ([coopCapacity] chickens, [penCapacity] pigs, 0 without a lease), buying them needs the [livestockPermit], and
@@ -139,8 +146,8 @@ data class Player(
     val lastSeasonFlows: Map<MoneyFlow, Long> = emptyMap(),
     val activeMinutesToday: Int = 0,
 ) {
-    /** True while unpaid rent keeps the stall from being stocked. */
-    val stallSuspended: Boolean get() = debt > 0 && unpaidRentDays >= Balance.SUSPEND_AFTER_UNPAID_DAYS
+    /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
+    fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
 
     /** [amount] pesos of income: debt is paid first, the rest goes to cash. Clearing the debt lifts a suspension. */
     fun earn(amount: Long): Player {
@@ -219,7 +226,7 @@ sealed interface Action {
     /** Move [amount] pesos of savings back to cash at the cooperative. */
     data class Withdraw(val amount: Long) : Action
 
-    /** Borrow [amount] pesos from the cooperative, repaid at night by [loanDailyPayment] for 28 nights. */
+    /** Borrow [amount] pesos from the cooperative, repaid at night by [loanDailyPayment] for [Tunables.loanDays] nights. */
     data class TakeLoan(val amount: Long) : Action
 
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
@@ -450,18 +457,18 @@ private fun GameState.goToBed(actor: String, passedOut: Boolean): GameState {
 }
 
 /** What the healer charges a player with [cash]: 5% rounded half up, capped. */
-internal fun healerFee(cash: Long): Long =
-    ((cash.coerceAtLeast(0) * Balance.HEALER_FEE_PERCENT + 50) / 100).coerceAtMost(Balance.HEALER_MAX_FEE)
+internal fun Tunables.healerFee(cash: Long): Long =
+    ((cash.coerceAtLeast(0) * healerFeePercent + 50) / 100).coerceAtMost(healerMaxFee)
 
 private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
     val player = player(actor)
     if (!player.mustChooseWake) return reject(Rejection.NoWakeChoicePending)
     val woken = when (choice) {
         WakeChoice.HEALER ->
-            player.copy(cash = player.cash - healerFee(player.cash), stamina = Balance.MAX_STAMINA)
-                .flow(MoneyFlow.HILOT, -healerFee(player.cash))
+            player.copy(cash = player.cash - tunables.healerFee(player.cash), stamina = Balance.MAX_STAMINA)
+                .flow(MoneyFlow.HILOT, -tunables.healerFee(player.cash))
 
-        WakeChoice.REST -> player.copy(stamina = Balance.REST_STAMINA)
+        WakeChoice.REST -> player.copy(stamina = tunables.restStamina)
     }
     return Outcome(updatePlayer(actor) { woken.copy(mustChooseWake = false) })
 }

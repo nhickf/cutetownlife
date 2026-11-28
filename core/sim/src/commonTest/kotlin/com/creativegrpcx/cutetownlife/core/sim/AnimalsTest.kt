@@ -86,8 +86,8 @@ class AnimalsTest {
     @Test
     fun feedCostsTwentyFivePesosAKgAndFifteenPercentLessForTheButcher() {
         val anyone = GameState.newFarmer(seed = 1).player
-        assertEquals(21L * 2 * 25, feedPrice(anyone, kg = 42)) // P1,050
-        assertEquals(893, feedPrice(butcher.player, kg = 42)) // 1,050 x 0.85 = 892.5, rounded half up
+        assertEquals(21L * 2 * 25, Balance.DEFAULT.feedPrice(anyone, kg = 42)) // P1,050
+        assertEquals(893, Balance.DEFAULT.feedPrice(butcher.player, kg = 42)) // 1,050 x 0.85 = 892.5, rounded half up
 
         val bought = butcher.withPlayer { it.copy(feedGrams = 0) }.act(Action.BuyFeed(42))
         assertEquals(9_000 - 893, bought.player.cash)

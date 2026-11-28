@@ -85,12 +85,13 @@ class WorldTest {
     }
 
     @Test
-    fun anOverrideFailsUntilTunablesExist() {
+    fun anUnknownOverrideFailsWithTheValidNames() {
         val error = assertFailsWith<ScenarioException> {
             Scenarios.parse("bad.json", scenario(extra = """"overrides": { "npcFillPercent": 85 },"""))
         }
         val message = error.message.orEmpty()
         assertTrue("bad.json" in message && "overrides" in message && "npcFillPercent" in message, message)
+        assertTrue("npcVendorSharePercent" in message, message)
     }
 
     @Test
@@ -120,6 +121,6 @@ class WorldTest {
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private companion object {
-        const val SOLO_SEED_1_DAY_112 = "cb4698842d04a2cce5854ac5d4ccfba2633d44602e227808440e6ecc6f4720dd"
+        const val SOLO_SEED_1_DAY_112 = "db3c82a2ca05b7ce054ffb938846fb07add5eab8f4aece4297af24ab3e1f2242"
     }
 }

@@ -21,8 +21,22 @@ class CsvTable(val header: List<String>) {
         rows += values.map { it.toString() }
     }
 
-    /** The file's text: UTF-8, comma-separated, `\n` line ends; a value with a comma or a quote is quoted. */
-    fun text(): String = (listOf(header) + rows).joinToString("") { row -> row.joinToString(",") { quoted(it) } + "\n" }
+    /** Every row's value in the column [name]. */
+    fun column(name: String): List<String> {
+        val index = header.indexOf(name)
+        require(index >= 0) { "no column '$name'" }
+        return rows.map { it[index] }
+    }
+
+    /** The rows as column name → value. */
+    fun records(): List<Map<String, String>> = rows.map { header.zip(it).toMap() }
+
+    /**
+     * The file's text: UTF-8, comma-separated, `\n` line ends; a value with a comma or a quote is quoted. Each of
+     * [comments] comes first as a `# ` line (readers skip them with `comment='#'`).
+     */
+    fun text(comments: List<String> = emptyList()): String = comments.joinToString("") { "# $it\n" } +
+        (listOf(header) + rows).joinToString("") { row -> row.joinToString(",") { quoted(it) } + "\n" }
 
     private fun quoted(value: String): String =
         if (value.any { it == ',' || it == '"' || it == '\n' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
@@ -103,6 +117,9 @@ class Recorder(private val scenario: String, private val seed: Int, private val 
 
     private fun Actor.columns(): List<Any> = listOf(playerId, spec.kind.name, spec.role.name, spec.style.name)
 
+    /** The actors.csv rows of player [playerId], one per season, as column name → value. */
+    fun actorRows(playerId: String): List<Map<String, String>> = actors.records().filter { it["actor"] == playerId }
+
     /** One good's stall market summed over a season. */
     private class GoodSeason {
         var demand = 0L
@@ -129,13 +146,15 @@ class Recorder(private val scenario: String, private val seed: Int, private val 
         private const val UPGRADES_BOUGHT = 0
 
         private val WHO = listOf("actor", "kind", "role", "style")
-        private val FLOWS = MoneyFlow.entries.map { "flow_" + it.name.lowercase() }
+
+        /** One column per [MoneyFlow], in its order. */
+        val FLOW_COLUMNS = MoneyFlow.entries.map { "flow_" + it.name.lowercase() }
 
         val ACTORS_HEADER = listOf("scenario", "seed", "year", "season") + WHO +
             listOf("cash", "savings", "loans", "debt", "net_worth", "income", "active_hours", "income_per_hour") +
             listOf("upgrades_bought") + Skill.entries.map { "level_" + it.name.lowercase() }
 
-        val TOWN_HEADER = listOf("scenario", "seed", "year", "season", "money_supply") + FLOWS
+        val TOWN_HEADER = listOf("scenario", "seed", "year", "season", "money_supply") + FLOW_COLUMNS
 
         val GOODS_HEADER = listOf(
             "scenario", "seed", "year", "season", "good", "demand", "players_listed", "players_sold", "npc_brought",
@@ -143,7 +162,7 @@ class Recorder(private val scenario: String, private val seed: Int, private val 
         )
 
         val DAYS_HEADER = listOf("scenario", "seed", "day", "year", "season") + WHO +
-            listOf("cash", "savings", "loans", "debt", "net_flow", "active_minutes") + FLOWS
+            listOf("cash", "savings", "loans", "debt", "net_flow", "active_minutes") + FLOW_COLUMNS
 
         fun year(date: GameDate): Int = (date.day - 1) / GameDate.DAYS_PER_YEAR + 1
 
@@ -156,8 +175,12 @@ private fun GameState.player(id: String): Player = players.first { it.id == id }
 /** Where a scenario's CSVs go: `build/sim/<scenario>/` in the module. */
 fun simOutputDir(scenario: String): File = File("build/sim/$scenario")
 
-/** Writes a scenario's runs (every seed in one file) to [dir]; `days.csv` only when it has rows. The files written. */
+/**
+ * Writes a scenario's runs (every seed in one file) to [dir]; `days.csv` only when it has rows. Each file starts
+ * with the overrides used (`# overrides: {...}`). The files written.
+ */
 fun writeCsvs(runs: List<WorldRun>, dir: File): List<File> {
+    val comments = listOf("overrides: " + overridesLine(runs.first().overrides))
     dir.mkdirs()
     val tables = listOf(
         "actors.csv" to runs.map { it.recorder.actors },
@@ -171,6 +194,6 @@ fun writeCsvs(runs: List<WorldRun>, dir: File): List<File> {
             File(dir, name).delete()
             return@mapNotNull null
         }
-        File(dir, name).apply { writeText(merged.text()) }
+        File(dir, name).apply { writeText(merged.text(comments)) }
     }
 }

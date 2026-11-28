@@ -26,11 +26,11 @@ class ActionClockTest {
 
     // The ticket's table: activity, minutes, stamina.
     private val costTable = listOf(
-        Triple(Balance.PLANT, 5, 2),
-        Triple(Balance.WATER, 5, 2),
-        Triple(Balance.HARVEST, 5, 3),
-        Triple(Balance.WHOLESALE_TRADE, 10, 2),
-        Triple(Balance.STALL_SETUP, 15, 3),
+        Triple(Balance.DEFAULT.plantCost, 5, 2),
+        Triple(Balance.DEFAULT.waterCost, 5, 2),
+        Triple(Balance.DEFAULT.harvestCost, 5, 3),
+        Triple(Balance.DEFAULT.wholesaleTradeCost, 10, 2),
+        Triple(Balance.DEFAULT.stallSetupCost, 15, 3),
     )
 
     @Test
@@ -83,7 +83,7 @@ class ActionClockTest {
 
     @Test
     fun runningOutOfStaminaEndsTheDayWithAWakeChoice() {
-        val state = at(Clock.at(9, 0), stamina = 3).spend(Balance.HARVEST).state
+        val state = at(Clock.at(9, 0), stamina = 3).spend(Balance.DEFAULT.harvestCost).state
         assertEquals(GameDate(2), state.date)
         assertTrue(state.player.mustChooseWake)
     }
@@ -91,7 +91,7 @@ class ActionClockTest {
     @Test
     fun anActionPastTwoOClockIsTooLate() {
         val state = at(Clock.at(1, 55))
-        assertEquals(Outcome(state, Rejection.TooLate(wouldEndAt = 1_270)), state.spend(Balance.STALL_SETUP))
+        assertEquals(Outcome(state, Rejection.TooLate(wouldEndAt = 1_270)), state.spend(Balance.DEFAULT.stallSetupCost))
         assertEquals(Outcome(state, Rejection.TooLate(wouldEndAt = 1_265)), reduce(state, Action.Walk(10)))
         assertTrue(reduce(state, Action.Sleep).accepted)
     }
@@ -101,7 +101,7 @@ class ActionClockTest {
         val state = at(Clock.at(9, 0), stamina = 2)
         assertEquals(
             Outcome(state, Rejection.NotEnoughStamina(needed = 3, available = 2)),
-            state.spend(Balance.HARVEST),
+            state.spend(Balance.DEFAULT.harvestCost),
         )
     }
 
@@ -125,10 +125,10 @@ class ActionClockTest {
 
     @Test
     fun theHealerFeeRoundsHalfUp() {
-        assertEquals(1, healerFee(10)) // 0.5
-        assertEquals(0, healerFee(9)) // 0.45
-        assertEquals(500, healerFee(10_000))
-        assertEquals(0, healerFee(-50))
+        assertEquals(1, Balance.DEFAULT.healerFee(10)) // 0.5
+        assertEquals(0, Balance.DEFAULT.healerFee(9)) // 0.45
+        assertEquals(500, Balance.DEFAULT.healerFee(10_000))
+        assertEquals(0, Balance.DEFAULT.healerFee(-50))
     }
 
     @Test

@@ -94,11 +94,11 @@ class FarmTest {
             val best = crop.crop!!.bestSeason
             val off = Season.entries.first { it != best }
             val actual = listOf(
-                growDays(crop, best, role = null),
-                growDays(crop, off, role = null),
-                growDays(crop, off, Role.FARMER),
-                yieldUnits(crop, best).toInt(),
-                yieldUnits(crop, off).toInt(),
+                Balance.DEFAULT.growDays(crop, best, role = null),
+                Balance.DEFAULT.growDays(crop, off, role = null),
+                Balance.DEFAULT.growDays(crop, off, Role.FARMER),
+                Balance.DEFAULT.yieldUnits(crop, best).toInt(),
+                Balance.DEFAULT.yieldUnits(crop, off).toInt(),
             )
             assertEquals(expected.getValue(crop.id), actual, crop.id)
         }
@@ -107,7 +107,7 @@ class FarmTest {
     @Test
     fun theFarmerPerkNeverDropsBelowOneDay() {
         val oneDay = Catalog.item(ItemIds.CABBAGE).let { it.copy(crop = it.crop!!.copy(growDays = 1)) }
-        assertEquals(1, growDays(oneDay, Season.COOL, Role.FARMER))
+        assertEquals(1, Balance.DEFAULT.growDays(oneDay, Season.COOL, Role.FARMER))
     }
 
     @Test

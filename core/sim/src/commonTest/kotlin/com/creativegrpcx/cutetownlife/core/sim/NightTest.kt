@@ -155,7 +155,7 @@ class NightTest {
             if (state.weather == Weather.RAIN) rainy[season] = (rainy[season] ?: 0) + 1
             assertEquals(state.lastNight!!.weatherTomorrow, state.weather)
         }
-        Balance.RAIN_CHANCE_PERCENT.forEach { (season, percent) ->
+        Balance.DEFAULT.rainChancePercent.forEach { (season, percent) ->
             val share = 100.0 * (rainy[season] ?: 0) / days.getValue(season)
             assertTrue(share in percent - 4.0..percent + 4.0, "$season rained $share% of days, expected $percent%")
         }

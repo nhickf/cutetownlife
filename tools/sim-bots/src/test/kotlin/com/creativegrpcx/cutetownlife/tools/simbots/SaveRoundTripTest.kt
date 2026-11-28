@@ -12,7 +12,7 @@ class SaveRoundTripTest {
     fun tenDaysOfTheFarmerBotRoundTrip() {
         val state = FarmerBot(seed = 42).apply { play(days = 10) }.state
         assertEquals(11, state.date.day)
-        assertNotEquals(Balance.FARMER_STARTING_CASH, state.players.single().cash)
+        assertNotEquals(Balance.DEFAULT.farmerStartingCash, state.players.single().cash)
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
     }
 }

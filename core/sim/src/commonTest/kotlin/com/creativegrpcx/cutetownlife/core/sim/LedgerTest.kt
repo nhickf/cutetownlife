@@ -29,7 +29,7 @@ class LedgerTest {
      */
     private fun GameState.sleepChecked(dayStart: Player = player): GameState {
         val before = dayStart
-        val after = act(Action.Sleep).at(Balance.COOPERATIVE_OPENS)
+        val after = act(Action.Sleep).at(Balance.DEFAULT.cooperativeOpens)
         val flows = after.dayFlows
         assertEquals(after.player.money - before.money, flows.values.sum(), "${after.date}: $flows")
         assertEquals(
@@ -47,7 +47,7 @@ class LedgerTest {
         var state = opening.act(Action.TakeLoan(5_000))
         assertEquals(mapOf(MoneyFlow.LOAN_OUT to 5_000L), state.player.flowsToday)
         assertEquals(5_000, state.player.loanLeft)
-        repeat(Balance.LOAN_DAYS) { night ->
+        repeat(Balance.DEFAULT.loanDays) { night ->
             state =
                 state.sleepChecked(if (night == 0) opening.player else state.player)
         }
@@ -55,7 +55,10 @@ class LedgerTest {
         assertNull(state.player.loan)
         val season = state.player.lastSeasonFlows // 28 nights from day 1 end the season
         assertEquals(-5_000, season.getValue(MoneyFlow.LOAN_REPAY))
-        assertEquals(-(loanDailyPayment(5_000) * Balance.LOAN_DAYS - 5_000), season.getValue(MoneyFlow.LOAN_INTEREST))
+        assertEquals(
+            -(Balance.DEFAULT.loanDailyPayment(5_000) * Balance.DEFAULT.loanDays - 5_000),
+            season.getValue(MoneyFlow.LOAN_INTEREST),
+        )
     }
 
     @Test
@@ -63,9 +66,9 @@ class LedgerTest {
         var state = opening.act(Action.TakeLoan(5_000)).act(Action.Pay(-15_000))
         assertEquals(0, state.player.cash)
         state = state.sleepChecked(dayStart = opening.player)
-        assertEquals(loanDailyPayment(5_000), state.player.debt)
+        assertEquals(Balance.DEFAULT.loanDailyPayment(5_000), state.player.debt)
         assertEquals(
-            -loanDailyPayment(5_000),
+            -Balance.DEFAULT.loanDailyPayment(5_000),
             state.dayFlows.filterKeys {
                 it != MoneyFlow.LOAN_OUT &&
                     it.name.startsWith("LOAN")
@@ -93,22 +96,22 @@ class LedgerTest {
     fun theHealerAndAPaymentAreTagged() {
         val woken = opening.withPlayer { it.copy(stamina = 0, mustChooseWake = true) }
             .act(Action.ChooseWake(WakeChoice.HEALER))
-        assertEquals(-healerFee(10_000), woken.player.flowsToday.getValue(MoneyFlow.HILOT))
+        assertEquals(-Balance.DEFAULT.healerFee(10_000), woken.player.flowsToday.getValue(MoneyFlow.HILOT))
         assertEquals(-300, woken.act(Action.Pay(-300)).player.flowsToday.getValue(MoneyFlow.OTHER))
     }
 
     @Test
     fun rentUnpaidIsStillAFlowAndTheNightClosesTheDay() {
         val state = GameState.newVendor(seed = 1).withPlayer { it.copy(cash = 50) }.sleepChecked()
-        assertEquals(mapOf(MoneyFlow.RENT to -Balance.STALL_RENT), state.dayFlows)
-        assertEquals(Balance.STALL_RENT - 50, state.player.debt)
+        assertEquals(mapOf(MoneyFlow.RENT to -Balance.DEFAULT.stallRent), state.dayFlows)
+        assertEquals(Balance.DEFAULT.stallRent - 50, state.player.debt)
         assertEquals(emptyMap(), state.player.flowsToday)
     }
 
     @Test
     fun activeMinutesCountActionsNotSleep() {
         val state = opening.act(Action.Walk(30)).act(Action.Deposit(100)).sleepChecked(dayStart = opening.player)
-        assertEquals(30 + Balance.ERRAND.minutes, state.lastNight!!.players.single().activeMinutes)
+        assertEquals(30 + Balance.DEFAULT.errandCost.minutes, state.lastNight!!.players.single().activeMinutes)
         assertEquals(0, state.player.activeMinutesToday)
     }
 
@@ -118,7 +121,7 @@ class LedgerTest {
         val stocked = start.withPlayer { it.copy(inventory = it.inventory.add(ItemIds.TOMATO, 30, GameDate(1))) }
             .act(Action.StockStall(ItemIds.TOMATO, 30, Tier.FAIR))
         val goods = stocked.act(Action.Sleep).lastNight!!.goods
-        assertEquals(Balance.VILLAGE_DEMAND.keys, goods.map { it.itemId }.toSet())
+        assertEquals(Balance.DEFAULT.villageDemand.keys, goods.map { it.itemId }.toSet())
 
         val tomato = goods.single { it.itemId == ItemIds.TOMATO }
         assertEquals(30, tomato.listed)
@@ -128,7 +131,7 @@ class LedgerTest {
 
         goods.filter { it.itemId != ItemIds.TOMATO }.forEach { good ->
             assertEquals(0, good.listed)
-            assertEquals((good.demand * Balance.NPC_VENDOR_SHARE_PERCENT + 50) / 100, good.npcBrought, good.itemId)
+            assertEquals((good.demand * Balance.DEFAULT.npcVendorSharePercent + 50) / 100, good.npcBrought, good.itemId)
             assertTrue(good.npcSold in 1..good.npcBrought, "$good")
             assertTrue(good.npcIncome > 0, "$good")
         }

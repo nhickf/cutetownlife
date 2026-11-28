@@ -37,25 +37,25 @@ val GameState.stormWarnings: List<Storm> get() = storms.filter { it.announcedOn 
 val GameState.marketClosedByStorm: Boolean get() = stormToday?.strength == StormStrength.SUPER_TYPHOON
 
 /**
- * Tonight's storm roll, after the weather: one roll for the landing day [Balance.STORM_MAX_LEAD_DAYS] after
- * [tomorrow], by that day's season ([Balance.STORM_TENTHS_PER_SEASON]). A storm that forms is announced tonight or
+ * Tonight's storm roll, after the weather: one roll for the landing day [Tunables.stormMaxLeadDays] after
+ * [tomorrow], by that day's season ([Tunables.stormTenthsPerSeason]). A storm that forms is announced tonight or
  * the next night (2–3 days ahead) and gets its crop loss now. Every landing day is rolled exactly once.
  */
-internal fun rollStorm(random: SeededRandom, tomorrow: GameDate): Storm? {
-    val landsOn = GameDate(tomorrow.day + Balance.STORM_MAX_LEAD_DAYS)
-    val odds = Balance.STORM_TENTHS_PER_SEASON[landsOn.season].orEmpty()
+internal fun rollStorm(t: Tunables, random: SeededRandom, tomorrow: GameDate): Storm? {
+    val landsOn = GameDate(tomorrow.day + t.stormMaxLeadDays)
+    val odds = t.stormTenthsPerSeason[landsOn.season].orEmpty()
     var roll = random.nextDouble() * GameDate.DAYS_PER_SEASON * 10
     val strength = StormStrength.entries.firstOrNull { strength ->
         val tenths = odds[strength] ?: 0
         (roll < tenths).also { roll -= tenths }
     } ?: return null
-    val lead = random.nextInt(Balance.STORM_MIN_LEAD_DAYS, Balance.STORM_MAX_LEAD_DAYS + 1)
-    val loss = Balance.STORM_CROP_LOSS_PERCENT.getValue(strength)
+    val lead = random.nextInt(t.stormMinLeadDays, t.stormMaxLeadDays + 1)
+    val loss = t.stormCropLossPercent.getValue(strength)
     return Storm(
         strength = strength,
         landsOn = landsOn,
         announcedOn = GameDate(landsOn.day - lead - 1),
-        cropLossPercent = random.nextInt(loss.first, loss.last + 1),
+        cropLossPercent = random.nextInt(loss.from, loss.to + 1),
     )
 }
 
@@ -65,11 +65,11 @@ internal fun rollStorm(random: SeededRandom, tomorrow: GameDate): Storm? {
  * hours follow from [GameState.stormToday].
  */
 internal fun GameState.landfall(storm: Storm): GameState {
-    val happiness = Balance.STORM_HAPPINESS.getValue(storm.strength)
+    val happiness = tunables.stormHappiness.getValue(storm.strength)
     val stock = if (storm.strength == StormStrength.TYPHOON) {
         wholesaleStock.mapValues { (id, units) ->
             if (Catalog.item(id).category == ItemCategory.CROP) {
-                (units * Balance.TYPHOON_VEGETABLE_STOCK_PERCENT + 50) / 100
+                (units * tunables.typhoonVegetableStockPercent + 50) / 100
             } else {
                 units
             }

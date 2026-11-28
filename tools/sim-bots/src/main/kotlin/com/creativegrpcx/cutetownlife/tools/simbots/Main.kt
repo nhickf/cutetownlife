@@ -1,5 +1,13 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.sim.Balance
+import java.io.File
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+
 /**
  * A bot's Balancing targets from the design doc: 7-day averages of daily net in pesos, for week 1 (days 1–7) and
  * days 24–30. [pendingPo] names the rule that keeps a target out of reach by tuning alone; the gate then reports
@@ -50,7 +58,7 @@ val TARGETS: Map<String, Target> = mapOf(
         week1 = 0L..NO_LIMIT,
         lastWeek = 2_000L..2_800L,
         pendingPo = "nothing a butcher makes can be sold: the stall and the wholesale market only take goods in " +
-            "Balance.VILLAGE_DEMAND (no egg, chicken meat or pork); and pigs need Livestock 2 (100 XP), " +
+            "the village demand table (no egg, chicken meat or pork); and pigs need Livestock 2 (100 XP), " +
             "about 80 days at 1.25 XP a day from feeding",
     ),
     "Worker" to Target(
@@ -160,39 +168,64 @@ private fun range(range: LongRange): String =
 
 /**
  * With no arguments, prints the balance report (CI runs it on PRs into main: `./gradlew :tools:sim-bots:run`).
- * `world [scenario ...] [--seeds N] [--years N] [--daily]` plays scenario files instead: every file, or the ones
- * named, and writes each one's CSVs to `build/sim/<scenario>/` (`--daily` adds `days.csv`).
+ * `world ...` plays scenario files instead ([WorldCommand.USAGE]): every file, or the ones named, and writes each
+ * one's CSVs to `build/sim/<scenario>/` (`--daily` adds `days.csv`; a sweep writes `sweep.csv` and a folder a value).
  */
 fun main(args: Array<String>) {
     if (args.isEmpty()) {
         print(report(runAll()))
         return
     }
-    val command = try {
-        WorldCommand.parse(args.toList())
+    try {
+        val command = WorldCommand.parse(args.toList())
+        command.scenarios().forEach { scenario -> command.run(scenario) }
     } catch (e: ScenarioException) {
         System.err.println(e.message)
         System.err.println(WorldCommand.USAGE)
         kotlin.system.exitProcess(2)
     }
-    command.scenarios().forEach { scenario ->
-        val runs = runWorld(scenario, command.seeds ?: scenario.seeds, command.years ?: scenario.years, command.daily)
-        print(worldReport(runs))
-        val files = writeCsvs(runs, simOutputDir(scenario.name))
-        println("CSVs: " + files.joinToString { it.path })
-        println()
-    }
 }
 
 /**
- * `world` arguments: scenario names (none: all), [seeds] / [years] in place of each scenario's own, and [daily] for
- * a `days.csv` row per actor per day.
+ * `world` arguments: scenario names (none: all), [seeds] / [years] in place of each scenario's own, [daily] for a
+ * `days.csv` row per actor per day, and what-if numbers: [overrides] go on top of each scenario's own (from
+ * `--overrides file.json`, then each `--set name=value`, later ones winning), and [sweep] runs once per value.
  */
-data class WorldCommand(val names: List<String>, val seeds: Int?, val years: Int?, val daily: Boolean = false) {
+data class WorldCommand(
+    val names: List<String>,
+    val seeds: Int?,
+    val years: Int?,
+    val daily: Boolean = false,
+    val overrides: Map<String, JsonElement> = emptyMap(),
+    val sweep: Sweep? = null,
+) {
     fun scenarios(): List<Scenario> = if (names.isEmpty()) Scenarios.all() else names.map { Scenarios.named(it) }
 
+    /** Plays [scenario] as asked, prints its report and writes its CSVs. */
+    fun run(scenario: Scenario) {
+        val seeds = seeds ?: scenario.seeds
+        val years = years ?: scenario.years
+        val overrides = scenario.overrides + overrides
+        try {
+            if (sweep == null) {
+                val runs = runWorld(scenario, seeds, years, daily, overrides)
+                print(worldReport(runs))
+                println("CSVs: " + writeCsvs(runs, simOutputDir(scenario.name)).joinToString { it.path })
+            } else {
+                val result = runSweep(scenario, sweep, seeds, years, daily, overrides)
+                result.runs.values.forEach { print(worldReport(it)) }
+                val files = writeSweep(result, overrides, simOutputDir(scenario.name))
+                println("Sweep $sweep: ${files.first().path}, each value's CSVs in ${files.first().parent}/")
+            }
+        } catch (e: IllegalArgumentException) {
+            throw ScenarioException("${scenario.name}: ${e.message}")
+        }
+        println()
+    }
+
     companion object {
-        const val USAGE = "usage: world [scenario ...] [--seeds N] [--years N] [--daily]"
+        const val USAGE = "usage: world [scenario ...] [--seeds N] [--years N] [--daily] [--set name=value ...] " +
+            "[--overrides file.json] [--sweep name=from..to:step]"
 
         fun parse(args: List<String>): WorldCommand {
             if (args.firstOrNull() != "world") throw ScenarioException("unknown command '${args.firstOrNull()}'")
@@ -200,22 +233,62 @@ data class WorldCommand(val names: List<String>, val seeds: Int?, val years: Int
             var seeds: Int? = null
             var years: Int? = null
             var daily = false
+            var fromFile = emptyMap<String, JsonElement>()
+            val sets = mutableMapOf<String, JsonElement>()
+            var sweep: Sweep? = null
             val rest = args.drop(1).iterator()
             while (rest.hasNext()) {
                 when (val arg = rest.next()) {
                     "--seeds" -> seeds = count(arg, rest)
                     "--years" -> years = count(arg, rest)
                     "--daily" -> daily = true
+                    "--set" -> sets += set(value(arg, rest))
+                    "--overrides" -> fromFile = overridesFile(File(value(arg, rest)))
+                    "--sweep" -> sweep = Sweep.parse(value(arg, rest))
                     else -> if (arg.startsWith("--")) throw ScenarioException("unknown option '$arg'") else names += arg
                 }
             }
-            return WorldCommand(names, seeds, years, daily)
+            val overrides = fromFile + sets
+            try {
+                Balance.DEFAULT.withOverrides(overrides)
+                sweep?.let { Balance.DEFAULT.withOverrides(overrides + (it.name to JsonPrimitive(it.from))) }
+            } catch (e: IllegalArgumentException) {
+                throw ScenarioException(e.message.orEmpty())
+            }
+            return WorldCommand(names, seeds, years, daily, overrides, sweep)
         }
+
+        private fun value(option: String, rest: Iterator<String>): String =
+            if (rest.hasNext()) rest.next() else throw ScenarioException("$option needs a value")
 
         private fun count(option: String, rest: Iterator<String>): Int {
             val value = if (rest.hasNext()) rest.next() else null
             return value?.toIntOrNull()?.takeIf { it >= 1 }
                 ?: throw ScenarioException("$option needs a number of 1 or more, got '${value.orEmpty()}'")
+        }
+
+        /** `name=value`: the value is JSON (`85`, `{"rice":150}`), or a plain string when it isn't. */
+        private fun set(text: String): Pair<String, JsonElement> {
+            val name = text.substringBefore('=', missingDelimiterValue = "")
+            if (name.isEmpty()) throw ScenarioException("--set needs name=value, got '$text'")
+            val raw = text.substringAfter('=')
+            val value = try {
+                Json.parseToJsonElement(raw)
+            } catch (e: SerializationException) {
+                JsonPrimitive(raw)
+            }
+            return name to value
+        }
+
+        private fun overridesFile(file: File): Map<String, JsonElement> {
+            if (!file.exists()) throw ScenarioException("--overrides: no file $file")
+            return try {
+                Json.parseToJsonElement(file.readText()).jsonObject
+            } catch (e: SerializationException) {
+                throw ScenarioException("--overrides $file: ${e.message.orEmpty().lineSequence().first()}")
+            } catch (e: IllegalArgumentException) {
+                throw ScenarioException("--overrides $file must be a JSON object of tunable name to value")
+            }
         }
     }
 }
