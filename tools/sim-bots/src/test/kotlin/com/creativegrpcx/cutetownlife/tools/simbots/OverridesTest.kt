@@ -30,12 +30,11 @@ class OverridesTest {
 
     @Test
     fun aHigherStallBuyerShareGivesTheVendorBotMoreSales() {
+        // Since Design Review B2 a vendor showing less than the demand sells it all (the NPC vendors only fill the
+        // gap), so its share of buyers is what its display allows: a bigger allowance shows, and sells, more.
         val normal = vendorUnitsSold()
-        val bigger = vendorUnitsSold("--set", "vendorBuyerBonusPercent=50")
-        assertTrue(bigger > normal, "bonus 50%: $bigger units, default 5%: $normal")
-        // Fewer NPC vendors leave more buyers to the players too.
-        val fewerNpcs = vendorUnitsSold("--set", "npcVendorSharePercent=40")
-        assertTrue(fewerNpcs > normal, "NPC share 40%: $fewerNpcs units, default 70%: $normal")
+        val biggerDisplay = vendorUnitsSold("--set", "displayAllowance=40")
+        assertTrue(biggerDisplay > normal, "allowance 40: $biggerDisplay units, default 20: $normal")
     }
 
     @Test
@@ -87,7 +86,7 @@ class OverridesTest {
     @Test
     fun anUnknownNameOrAWrongTypeFailsWithTheValidNames() {
         val unknown = assertFailsWith<ScenarioException> { parse("--set", "npcFillPercent=85") }.message.orEmpty()
-        assertTrue("npcFillPercent" in unknown && "npcVendorSharePercent" in unknown && "stallRent" in unknown, unknown)
+        assertTrue("npcFillPercent" in unknown && "npcFloorPercent" in unknown && "stallRent" in unknown, unknown)
 
         val wrongType = assertFailsWith<ScenarioException> { parse("--set", "stallRent=cheap") }.message.orEmpty()
         assertTrue("stallRent" in wrongType && "cheap" in wrongType && "Long" in wrongType, wrongType)
@@ -113,17 +112,17 @@ class OverridesTest {
 
     @Test
     fun aSweepOverThreeValuesWritesThreeRows() {
-        val command = parse("solo", "--sweep", "npcVendorSharePercent=50..70:10")
+        val command = parse("solo", "--sweep", "displayAllowance=10..30:10")
         val sweep = command.sweep!!
-        assertEquals(listOf(50L, 60L, 70L), sweep.values)
+        assertEquals(listOf(10L, 20L, 30L), sweep.values)
         val result = runSweep(Scenarios.named("solo"), sweep, seeds = 1, years = 1)
         val dir = Files.createTempDirectory("sweep").toFile()
         val files = writeSweep(result, emptyMap(), dir)
 
         val lines = File(dir, "sweep.csv").readLines()
-        assertEquals(listOf("# overrides: {}", "# sweep: npcVendorSharePercent=50..70:10"), lines.take(2))
-        assertEquals("npcVendorSharePercent,money_supply,flow_town_buyers", lines[2].substringBefore(",flow_wholesale"))
-        assertEquals(listOf("50", "60", "70"), lines.drop(3).map { it.substringBefore(',') })
+        assertEquals(listOf("# overrides: {}", "# sweep: displayAllowance=10..30:10"), lines.take(2))
+        assertEquals("displayAllowance,money_supply,flow_town_buyers", lines[2].substringBefore(",flow_wholesale"))
+        assertEquals(listOf("10", "20", "30"), lines.drop(3).map { it.substringBefore(',') })
         assertEquals(3, lines.size - 3)
         val parsed = CsvTable.parse(File(dir, "sweep.csv").readText())
         assertEquals(result.table.header, parsed.header)
@@ -133,18 +132,15 @@ class OverridesTest {
         }
 
         // Each value's own CSVs, starting with the overrides that value ran with.
-        val sixty = File(dir, "npcVendorSharePercent=60/actors.csv")
+        val sixty = File(dir, "displayAllowance=30/actors.csv")
         assertTrue(sixty in files, "$files")
-        assertEquals("# overrides: {\"npcVendorSharePercent\":60}", sixty.readLines().first())
+        assertEquals("# overrides: {\"displayAllowance\":30}", sixty.readLines().first())
 
-        // The swept value reaches the world: fewer NPC vendors, more stall sales for the players.
+        // The swept value reaches the world: a bigger display allowance, more stall sales for the players.
         val townBuyers = result.table.column("flow_town_buyers").map { it.toLong() }
-        assertTrue(townBuyers[0] > townBuyers[2], "$townBuyers")
-        assertEquals(
-            60,
-            result.runs.getValue(60).single().world.state.tunables.npcVendorSharePercent,
-        )
-        assertEquals(Balance.DEFAULT, result.runs.getValue(70).single().world.state.tunables)
+        assertTrue(townBuyers[0] < townBuyers[2], "$townBuyers")
+        assertEquals(30, result.runs.getValue(30).single().world.state.tunables.displayAllowance)
+        assertEquals(Balance.DEFAULT, result.runs.getValue(20).single().world.state.tunables)
     }
 
     @Test

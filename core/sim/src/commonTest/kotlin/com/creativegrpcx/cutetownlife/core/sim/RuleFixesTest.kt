@@ -23,9 +23,12 @@ class RuleFixesTest {
         return outcome.state
     }
 
-    /** A player with a stall holding [units] tomatoes at 05:45, so a stocking is on display at 06:00. */
+    /**
+     * A player with a stall holding [units] tomatoes at 05:45, so a stocking is on display at 06:00. The display
+     * room is opened up: these rules are about regulars and the buyer split, not effective listings (MarketTest).
+     */
     private fun stallWith(units: Long, regulars: Int = 5, role: Role? = null, at: Clock = Clock.at(5, 45)) =
-        GameState.new(seed = 1).withPlayer {
+        GameState.new(seed = 1, Balance.DEFAULT.copy(displayAllowance = 10_000, stallCap = 10_000)).withPlayer {
             it.copy(
                 clock = at,
                 stall = Stall(),
@@ -75,11 +78,13 @@ class RuleFixesTest {
     // Decision 3: NPC vendors restock every wave.
 
     @Test
-    fun npcVendorsRestockAtTheStartOfEveryWave() {
-        // The afternoon wave is 30 buyers of tomato; the NPC vendors bring 70% of it = 21 at 15:00. A player with
-        // the same 21 at Fair, on display from 15:00, gets half of that wave.
+    fun npcVendorsTopUpAtTheStartOfEveryWave() {
+        // The afternoon wave is 30 buyers of tomato. A player showing 21 from 15:00 leaves the NPC vendors 9 to
+        // bring then (Design Review B2); the morning and noon waves they fill alone (50 + 20).
         val stocked = stallWith(21, regulars = 0, at = Clock.at(14, 45)).act(Action.StockStall(TOMATO, 21, Tier.FAIR))
-        assertEquals(15, StallSales.resolve(stocked).sales.single().sold)
+        val day = StallSales.resolve(stocked, withGoods = true)
+        assertEquals(21, day.sales.single().sold)
+        assertEquals(50 + 20 + 9, day.goods.single { it.itemId == TOMATO }.npcBrought)
     }
 
     @Test
@@ -180,13 +185,14 @@ class RuleFixesTest {
             val other = StallSales.buyerWeight(Balance.DEFAULT, tier, regulars = 10, role = null)
             assertEquals(1.05, vendor / other, 1e-12, "$tier")
         }
-        // Equal to the NPC vendors' morning stock (35 at Fair): the vendor's bigger share shows in the split.
+        // 60 at Fair against the morning wave's 50 buyers and the NPC vendors' 25% floor (12.5): the vendor's
+        // bigger share shows in the split.
         fun morningSales(role: Role?): Long {
-            val stocked = stallWith(35, regulars = 0, role = role).act(Action.StockStall(TOMATO, 35, Tier.FAIR))
+            val stocked = stallWith(60, regulars = 0, role = role).act(Action.StockStall(TOMATO, 60, Tier.FAIR))
             return StallSales.soldBy(stocked, Clock.at(10, 0)).single().sold
         }
-        assertEquals(25, morningSales(role = null))
-        assertEquals(26, morningSales(Role.VENDOR)) // 50 buyers x 1.05 / 2.05 = 25.6
+        assertEquals(41, morningSales(role = null)) // 50 x 60 / 72.5 = 41.4
+        assertEquals(42, morningSales(Role.VENDOR)) // 50 x 63 / 75.5 = 41.7
     }
 
     // Decision 9: rent becomes debt; three unpaid nights suspend the stall.

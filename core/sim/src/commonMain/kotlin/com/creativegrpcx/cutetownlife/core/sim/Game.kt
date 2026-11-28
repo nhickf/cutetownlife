@@ -21,6 +21,8 @@ data class GameState(
     val wageIndexPermille: Int = WAGE_INDEX_BASE,
     /** Units of each good at the wholesale market, shared by every player. */
     val wholesaleStock: Map<String, Long> = Wholesale.openingStock(tunables),
+    /** Units of each good players sold into the wholesale market today (the NPC farms' top-up is that much less). */
+    val wholesaleSoldToday: Map<String, Long> = emptyMap(),
     /** Today's weather, confirmed the night before from the [forecast]. Day 1 is clear. */
     val weather: Weather = Weather.CLEAR,
     /** The weather rolled for today and the coming days, soonest first ([Tunables.weatherDaysAhead] ahead). */
@@ -123,7 +125,9 @@ data class GameState(
  * and this season (a day's totals go to [PlayerNight.flows] at night, then start again), [lastSeasonFlows] holds the
  * season before's, and [activeMinutesToday] is the clock time spent on actions and travel today (sleep and [Action.Wait] aren't).
  * Side jobs: [shiftsToday] counts today's shifts (at most [Tunables.maxShiftsADay]), [wagesDue] is their pay, paid
- * at night, and [permitsBought] counts business permits bought (the worker's first costs less).
+ * at night, and [permitsBought] counts business permits bought (the worker's first costs less). The stall's
+ * effective listings: [soldYesterday] is what the player sold of each good yesterday and [shownToday] what they put
+ * on display of it today ([displayLimit]).
  */
 @Serializable
 data class Player(
@@ -160,6 +164,8 @@ data class Player(
     val shiftsToday: Int = 0,
     val wagesDue: Long = 0,
     val permitsBought: Int = 0,
+    val soldYesterday: Map<String, Long> = emptyMap(),
+    val shownToday: Map<String, Long> = emptyMap(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -378,6 +384,9 @@ sealed interface Rejection {
 
     /** Unpaid rent has suspended the stall; paying the debt lifts it. */
     data class StallSuspended(val debt: Long) : Rejection
+
+    /** The player already shows [limit] units of [itemId] today, the most their stall may show of it. */
+    data class DisplayFull(val itemId: String, val limit: Long) : Rejection
 
     /** The player already worked [limit] side-job shifts today, the most a day allows. */
     data class ShiftLimitReached(val limit: Int) : Rejection

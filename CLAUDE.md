@@ -70,6 +70,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            the NightSummary), netWorth (Design Review M3),
                            the night as NightStep in the canonical order (Design Review B3; hooks for later steps),
                            side jobs (Design Review M1): flat rate x wage index, 2 shifts a day, wages paid at night,
+                           the stall market (Design Review B2): NPC vendors top each wave up to clamp(D - L, 25% D, D),
+                           players show effective listings (1.5x yesterday's sales, 20..60), one demand multiplier,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/netplay               source: Ktor client to a game server, LAN discovery
