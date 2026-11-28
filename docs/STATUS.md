@@ -38,7 +38,7 @@ Last updated: 2026-11-28 by the PO.
 | CTL-319 | Shared stock on servers: real-time order, price by own hour | 305 | done (PR #55) |
 | CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311, 318 | done (PR #56) |
 | CTL-313 | AI neighbors in the world | 312 | done (PR #57) |
-| CTL-314 | Findings run: all scenarios, 5 and 8 years, results committed | 313, 315, 316, 319 | in progress |
+| CTL-314 | Findings run: all scenarios, 5 and 8 years, results committed | 313, 315, 316, 319 | in review (PR #58) |
 
 Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 310 / 311 → 315 → 319 → 312 → 313 → 314.
 
