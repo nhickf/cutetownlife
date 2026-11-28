@@ -90,6 +90,8 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
         fun candidate(morning: Long, reserve: Long): Plan? {
             val toBuy = (morning + reserve - held).coerceAtLeast(0)
             if (toBuy > stock) return null
+            // A vendor that starts after the market closes sells only what it holds (CTL-319's clock-skew).
+            if (toBuy > 0 && !Wholesale.isOpen(state.tunables, player.clock)) return null
             val cost = if (toBuy ==
                 0L
             ) {

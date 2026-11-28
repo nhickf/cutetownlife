@@ -146,7 +146,14 @@ data class Tunables(
     val stockDriftPercent: Int = 30,
     /** The wholesale market takes its last trade before this time (it opens before anyone wakes). */
     val wholesaleCloses: Clock = Clock.at(10, 0),
-    /** From this time until closing, buying at the wholesale market costs [lateBuySurchargePercent] more. */
+    /**
+     * Wholesale buys are priced by the buyer's own hour (Design Review B4): from this time they cost
+     * [earlyBuySurchargePercent] more...
+     */
+    val wholesaleEarlyFrom: Clock = Clock.at(6, 0),
+    /** ...the surcharge from [wholesaleEarlyFrom], in percent... */
+    val earlyBuySurchargePercent: Int = 5,
+    /** ...and from this time until closing, [lateBuySurchargePercent] more (in place of the early surcharge). */
     val wholesaleLateFrom: Clock = Clock.at(8, 0),
     /** The late-hours surcharge on wholesale buys, in percent. */
     val lateBuySurchargePercent: Int = 10,

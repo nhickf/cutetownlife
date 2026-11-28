@@ -25,12 +25,21 @@ object Wholesale {
     /** Whether a trade can start at [clock]. */
     fun isOpen(tunables: Tunables, clock: Clock): Boolean = clock < tunables.wholesaleCloses
 
-    /** What a player pays per unit of [itemId] when the market holds [stock], at [clock]. */
+    /**
+     * What a player pays per unit of [itemId] when the market holds [stock], at [clock], the buyer's own hour: the
+     * quote, +5% from 06:00 and +10% from 08:00 ([buySurchargePercent]).
+     */
     fun buyPrice(tunables: Tunables, population: Int, itemId: String, stock: Long, clock: Clock): Double {
         val normal = normalStock(tunables, population, itemId).toDouble()
         val price = Pricing.wholesaleBuy(base(itemId), demand = normal, stock.toDouble())
-        val late = clock >= tunables.wholesaleLateFrom
-        return if (late) price * (100 + tunables.lateBuySurchargePercent) / 100 else price
+        return price * (100 + buySurchargePercent(tunables, clock)) / 100
+    }
+
+    /** The surcharge on a wholesale buy at the buyer's own [clock], in percent (Design Review B4). */
+    fun buySurchargePercent(tunables: Tunables, clock: Clock): Int = when {
+        clock >= tunables.wholesaleLateFrom -> tunables.lateBuySurchargePercent
+        clock >= tunables.wholesaleEarlyFrom -> tunables.earlyBuySurchargePercent
+        else -> 0
     }
 
     /** What a player gets per unit of [itemId] when the market holds [stock]. */
