@@ -1,0 +1,13 @@
+{
+  "name": "solo-live",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "NORMAL", "sellLive": true },
+    { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+  ],
+  "notes": "solo with the butcher selling its ready pigs live instead of butchering them (CTL-315 findings)."
+}

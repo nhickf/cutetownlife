@@ -1,0 +1,13 @@
+{
+  "name": "server-4-live",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "VENDOR" },
+    { "kind": "HUMAN", "role": "BUTCHER", "sellLive": true },
+    { "kind": "HUMAN", "role": "WORKER" },
+    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+  ],
+  "notes": "server-4 with the butcher selling its ready pigs live instead of butchering them (CTL-315 findings)."
+}

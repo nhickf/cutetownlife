@@ -284,6 +284,11 @@ data class Tunables(
     val chickenMeatYield: Long = 1,
     /** Butchering a ready pig yields this much pork (kg), the prototype's tuned value. */
     val porkYield: Long = 32,
+    /**
+     * A grown animal sold live pays this percent of its meat at today's wholesale sell price (CTL-315): half, so
+     * butchering and selling the meat keeps about twice the profit.
+     */
+    val liveSaleSharePercent: Int = 50,
     /** A newly bought animal's happiness. */
     val startingHappiness: Int = 50,
     /** Happiness gained on a fed day. */
@@ -386,6 +391,8 @@ data class Tunables(
     val shiftCost: Cost = Cost(minutes = 4 * 60, stamina = 25),
     /** Butchering one animal. */
     val butcherCost: Cost = Cost(minutes = 30, stamina = 10),
+    /** Selling a grown animal live to the butcher shop. */
+    val liveSaleCost: Cost = Cost(minutes = 5, stamina = 1),
     /** A purchase or a visit at the cooperative or the village hall (feed, a permit, an animal, savings, a loan). */
     val errandCost: Cost = Cost(minutes = 10, stamina = 0),
     // Play styles (CTL-304): how the simulator's casual and idle players play. The engine never reads these; they
