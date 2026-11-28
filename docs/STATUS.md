@@ -29,7 +29,7 @@ Last updated: 2026-11-28 by the PO.
 | CTL-316 | Design Review numbers: night order, pacing costs, slow staples, storm caps | 305 | done (PR #45) |
 | CTL-306 | NPC supply competes on price; effective listings | 305 | done (PR #47) |
 | CTL-307 | Population, ratcheting size factor, wage index, late joiners | 306 | done (PR #48) |
-| CTL-318 | XP per action, back-solved to 110–130 a focused day | 317 | in progress |
+| CTL-318 | XP per action, back-solved to 110–130 a focused day | 317 | in review (PR #49) |
 | CTL-308 | Animal products in the markets | 307, 318 | todo (XP moved to 318) |
 | CTL-309 | Side jobs: flat rates, two shifts a day, wage index | 305 | done (PR #46) |
 | CTL-310 | Plot leasing, crop yields and quality from Farming level | 307, 316, 317 | todo (yields back-solved; M10 still open) |
