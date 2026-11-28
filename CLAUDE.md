@@ -41,6 +41,8 @@ Hard rules:
                                                   # CSVs to tools/sim-bots/build/sim/<scenario>/; --daily adds days.csv
                                                   # what-ifs: --set name=value (repeatable), --overrides file.json,
                                                   # --sweep name=from..to:step (writes sweep.csv, one row a value)
+                                                  # back-solve: --solve tunable[.key] --for "check[: measure]"
+                                                  # [--in from..to] (repeatable; writes solve.csv, changes no default)
 ./gradlew :composeApp:run                         # desktop app
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
 ./gradlew spotlessApply                           # format every .kt / .kts (ktlint)
