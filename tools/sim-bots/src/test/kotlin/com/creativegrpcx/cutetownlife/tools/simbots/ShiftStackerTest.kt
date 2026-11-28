@@ -1,0 +1,56 @@
+package com.creativegrpcx.cutetownlife.tools.simbots
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ShiftStackerTest {
+    private fun run(start: (Int) -> GameState): List<BotRun> = SEEDS.map { seed ->
+        ShiftStackerBot(start(seed)).let { BotRun("stacker", seed, it.play(30), it.rejections.size) }
+    }
+
+    @Test
+    fun itWorksTwoShiftsEveryDayAndNothingElse() {
+        val bot = ShiftStackerBot(GameState.newFarmer(seed = 1)).apply { play(14) }
+        val byDay = bot.log.groupBy { it.date }
+        assertEquals(14, byDay.size)
+        byDay.values.forEach { day ->
+            assertEquals(
+                listOf(Clock.at(5, 0), Clock.at(10, 0)),
+                day.filter {
+                    it.action is Action.WorkShift
+                }.map { it.at },
+            )
+            assertTrue(
+                day.all {
+                    it.action is Action.WorkShift || it.action is Action.Walk || it.action == Action.Sleep
+                },
+            )
+        }
+        assertEquals(0, bot.rejections.size)
+    }
+
+    /** The doc's side-job targets: week 1 P450–650, days 24–30 P700–950 (the medians of 5 seeds). */
+    @Test
+    fun sideJobsAloneMeetTheDocsSideJobTargets() {
+        listOf<
+            (
+                Int,
+            ) -> GameState,
+            >({ GameState.newWorker(it) }, { GameState.newFarmer(it) }, { GameState.newVendor(it) })
+            .forEach { start ->
+                val runs = run(start)
+                val week1 = median(runs.map { it.week1Average.toDouble() })!!
+                val lastWeek = median(runs.map { it.lastWeekAverage.toDouble() })!!
+                assertTrue(week1 in 450.0..650.0, "week 1 $week1")
+                assertTrue(lastWeek in 700.0..950.0, "days 24-30 $lastWeek")
+            }
+        // The worker: 2 x 322 at Labor 1, 2 x 460 as foreman (Labor 4 by day 14).
+        val worker = run { GameState.newWorker(it) }
+        assertEquals(644, worker.first().days.first().net)
+        assertEquals(920, worker.first().days[29].net)
+    }
+}

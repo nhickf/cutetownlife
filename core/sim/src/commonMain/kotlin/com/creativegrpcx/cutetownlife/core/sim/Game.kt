@@ -14,6 +14,11 @@ data class GameState(
     val rngState: Int,
     /** The world's numbers, fixed when it is created (what-if overrides included); old saves load the defaults. */
     val tunables: Tunables = Balance.DEFAULT,
+    /**
+     * The town wage index in thousandths (1000 = 1.0): side-job pay follows it ([shiftPay]). CTL-307 moves it each
+     * season; until then it stays 1000, which old saves load with.
+     */
+    val wageIndexPermille: Int = WAGE_INDEX_BASE,
     /** Units of each good at the wholesale market, shared by every player. */
     val wholesaleStock: Map<String, Long> = Wholesale.openingStock(tunables),
     /** Today's weather, confirmed the night before from the [forecast]. Day 1 is clear. */
@@ -29,6 +34,9 @@ data class GameState(
 ) {
     companion object {
         const val STARTING_CASH = 1_500L
+
+        /** The wage index of a town at its starting size: 1.0, in thousandths. */
+        const val WAGE_INDEX_BASE = 1_000
 
         /** A new game with one player at 05:00 on day 1. */
         fun new(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
@@ -114,6 +122,8 @@ data class GameState(
  * 0..[Balance.MAX_CREDIT_SCORE]. The ledger: [flowsToday] and [flowsSeason] total each [MoneyFlow] so far today
  * and this season (a day's totals go to [PlayerNight.flows] at night, then start again), [lastSeasonFlows] holds the
  * season before's, and [activeMinutesToday] is the clock time spent on actions and travel today (sleep and [Action.Wait] aren't).
+ * Side jobs: [shiftsToday] counts today's shifts (at most [Tunables.maxShiftsADay]), [wagesDue] is their pay, paid
+ * at night, and [permitsBought] counts business permits bought (the worker's first costs less).
  */
 @Serializable
 data class Player(
@@ -147,6 +157,9 @@ data class Player(
     val flowsSeason: Map<MoneyFlow, Long> = emptyMap(),
     val lastSeasonFlows: Map<MoneyFlow, Long> = emptyMap(),
     val activeMinutesToday: Int = 0,
+    val shiftsToday: Int = 0,
+    val wagesDue: Long = 0,
+    val permitsBought: Int = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -365,6 +378,9 @@ sealed interface Rejection {
 
     /** Unpaid rent has suspended the stall; paying the debt lifts it. */
     data class StallSuspended(val debt: Long) : Rejection
+
+    /** The player already worked [limit] side-job shifts today, the most a day allows. */
+    data class ShiftLimitReached(val limit: Int) : Rejection
 }
 
 /**

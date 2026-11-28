@@ -17,8 +17,22 @@ class StylesTest {
     private fun vendor(style: Style, start: GameState = GameState.newVendor(seed = 1), seed: Int = 1) =
         VendorBot(Table(start), SOLO_PLAYER_ID, style, seed)
 
-    private fun worker(style: Style, seed: Int = 1) =
-        WorkerBot(Table(GameState.newWorker(seed = 1)), SOLO_PLAYER_ID, style, seed)
+    /** A worker allowed 3 shifts a day, so a careful one works past 14:00 (the styles are tested, not the cap). */
+    private fun worker(style: Style, seed: Int = 1, overrides: Map<String, Int> = emptyMap()) = WorkerBot(
+        Table(
+            GameState.newWorker(
+                seed = 1,
+                Balance.DEFAULT.withOverrides(
+                    (mapOf("maxShiftsADay" to 3) + overrides).mapValues {
+                        JsonPrimitive(it.value)
+                    },
+                ),
+            ),
+        ),
+        SOLO_PLAYER_ID,
+        style,
+        seed,
+    )
 
     /** Each day's bedtime: when the bot's Sleep started. */
     private fun Bot.bedtimes(): Map<GameDate, Clock> = log.filter { it.action == Action.Sleep }.associate {
@@ -118,10 +132,7 @@ class StylesTest {
 
     @Test
     fun styleNumbersAreTunables() {
-        val late = Balance.DEFAULT.withOverrides(mapOf("casualBedtime" to JsonPrimitive(Clock.at(18, 0).minutes)))
-        val bot = WorkerBot(Table(GameState.newWorker(seed = 1, late)), SOLO_PLAYER_ID, Style.CASUAL, 1).apply {
-            play(7)
-        }
+        val bot = worker(Style.CASUAL, overrides = mapOf("casualBedtime" to Clock.at(18, 0).minutes)).apply { play(7) }
         assertTrue(bot.bedtimes().values.any { it > Clock.at(14, 0) }, "${bot.bedtimes()}")
         assertTrue(bot.bedtimes().values.all { it <= Clock.at(18, 0) }, "${bot.bedtimes()}")
     }

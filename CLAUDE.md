@@ -69,6 +69,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            MoneyFlow ledger (every peso tagged, each kind a faucet, sink or transfer; day totals in
                            the NightSummary), netWorth (Design Review M3),
                            the night as NightStep in the canonical order (Design Review B3; hooks for later steps),
+                           side jobs (Design Review M1): flat rate x wage index, 2 shifts a day, wages paid at night,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/netplay               source: Ktor client to a game server, LAN discovery

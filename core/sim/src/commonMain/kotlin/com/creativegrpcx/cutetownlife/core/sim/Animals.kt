@@ -39,6 +39,18 @@ data class Animal(
     }
 }
 
+/**
+ * What a business permit listed at [price] costs [player]: the worker's first one costs
+ * [Tunables.workerFirstPermitPercent] of it (rounded half up), every other one the full price.
+ */
+fun Tunables.permitPrice(player: Player, price: Long): Long = if (player.role == Role.WORKER &&
+    player.permitsBought == 0
+) {
+    (price * workerFirstPermitPercent + 50) / 100
+} else {
+    price
+}
+
 /** What [kg] of feed costs [player] at the cooperative: ₱25 a kg, 15% less for the butcher, rounded half up once. */
 fun Tunables.feedPrice(player: Player, kg: Long): Long {
     val percent = if (player.role == Role.BUTCHER) 100 - butcherFeedDiscountPercent else 100
@@ -48,10 +60,11 @@ fun Tunables.feedPrice(player: Player, kg: Long): Long {
 internal fun GameState.buyPermit(actor: String): Outcome {
     val player = player(actor)
     if (player.livestockPermit) return reject(Rejection.AlreadyHasPermit)
-    val price = tunables.livestockPermitPrice
+    val price = tunables.permitPrice(player, tunables.livestockPermitPrice)
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
     return spend(tunables.errandCost, actor) {
-        it.copy(cash = it.cash - price, livestockPermit = true).flow(MoneyFlow.PERMITS, -price)
+        it.copy(cash = it.cash - price, livestockPermit = true, permitsBought = it.permitsBought + 1)
+            .flow(MoneyFlow.PERMITS, -price)
     }
 }
 

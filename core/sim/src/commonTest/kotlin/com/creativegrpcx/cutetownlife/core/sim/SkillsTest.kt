@@ -168,10 +168,10 @@ class SkillsTest {
     }
 
     @Test
-    fun laborLevelsRaiseShiftPay() {
+    fun laborFourMakesAForeman() {
         val anyone = GameState.new(seed = 1)
-        val labor5 = anyone.withXp(Skill.LABOR, 3_500).act(Action.WorkShift(Job.PORTER))
-        assertEquals(1_500 + 590, labor5.player.cash)
+        assertEquals(280, anyone.withXp(Skill.LABOR, 999).act(Action.WorkShift(Job.PORTER)).player.wagesDue)
+        assertEquals(400, anyone.withXp(Skill.LABOR, 1_000).act(Action.WorkShift(Job.PORTER)).player.wagesDue)
     }
 
     @Test
