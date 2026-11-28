@@ -1,0 +1,1 @@
+world solo server-4 --set salesTaxPercent=6 --set stallRent=300 --set plotRentPerSeason=775

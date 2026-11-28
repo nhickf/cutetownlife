@@ -1,0 +1,63 @@
+name: What-if sweeps
+
+# Runs every experiment in tools/sim-bots/what-if/*.args (one job each, in parallel) on the real engine.
+# Advisory only: it changes no default and never blocks a merge. Push a branch named sim/<anything> to run it.
+on:
+  push:
+    branches: ['sim/**']
+    paths: ['tools/sim-bots/what-if/**', '.github/workflows/what-if.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: what-if-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  list:
+    name: List experiments
+    runs-on: ubuntu-latest
+    outputs:
+      files: ${{ steps.list.outputs.files }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          files=$(ls tools/sim-bots/what-if/*.args | xargs -n1 basename | sed 's/\.args$//' | jq -R . | jq -sc .)
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+
+  run:
+    name: ${{ matrix.experiment }}
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        experiment: ${{ fromJson(needs.list.outputs.files) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Run
+        run: |
+          args=$(tr -d '\n' < "tools/sim-bots/what-if/${{ matrix.experiment }}.args")
+          echo "args: $args"
+          ./gradlew -q :tools:sim-bots:run --args="$args" --stacktrace | tee report.txt
+      - name: Job summary
+        if: always()
+        run: |
+          { echo "## ${{ matrix.experiment }}"; echo '```'; cat report.txt 2>/dev/null | tail -200; echo '```'; } \
+            >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: what-if-${{ matrix.experiment }}
+          path: |
+            report.txt
+            tools/sim-bots/build/sim/
+          retention-days: 30
