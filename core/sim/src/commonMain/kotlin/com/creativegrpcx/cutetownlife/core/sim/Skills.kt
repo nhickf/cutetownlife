@@ -44,22 +44,22 @@ fun Player.xp(skill: Skill): Long = (skillMilliXp[skill] ?: 0L) / MILLI
 fun Player.level(skill: Skill): Int = levelFor(xp(skill))
 
 /**
- * XP for one [action]: its [Balance.XP_PER_ACTION], halved once the same action passed
- * [Balance.FULL_XP_REPEATS_A_DAY] today, and +25% in the role's core skill. Counts the repeat.
+ * XP for one [action]: its [Tunables.xpPerAction], halved once the same action passed
+ * [Tunables.fullXpRepeatsADay] today, and +25% in the role's core skill. Counts the repeat.
  */
-internal fun Player.gainXp(action: XpAction): Player {
+internal fun Player.gainXp(t: Tunables, action: XpAction): Player {
     val done = actionsToday[action] ?: 0
-    val halved = done >= Balance.FULL_XP_REPEATS_A_DAY
-    val base = Balance.XP_PER_ACTION.getValue(action) * MILLI
-    val milli = if (halved) base * Balance.REPEAT_XP_PERCENT / 100 else base
-    return addXp(action.skill, milli).copy(actionsToday = actionsToday + (action to done + 1))
+    val halved = done >= t.fullXpRepeatsADay
+    val base = t.xpPerAction.getValue(action) * MILLI
+    val milli = if (halved) base * t.repeatXpPercent / 100 else base
+    return addXp(t, action.skill, milli).copy(actionsToday = actionsToday + (action to done + 1))
 }
 
 /** A good-result bonus of [xp] in [skill] (+25% in the core skill); not counted as a repeat. */
-internal fun Player.gainBonusXp(skill: Skill, xp: Long): Player = addXp(skill, xp * MILLI)
+internal fun Player.gainBonusXp(t: Tunables, skill: Skill, xp: Long): Player = addXp(t, skill, xp * MILLI)
 
-private fun Player.addXp(skill: Skill, milli: Long): Player {
+private fun Player.addXp(t: Tunables, skill: Skill, milli: Long): Player {
     val core = role?.let { Balance.CORE_SKILL[it] } == skill
-    val earned = if (core) milli * (100 + Balance.CORE_SKILL_XP_BONUS_PERCENT) / 100 else milli
+    val earned = if (core) milli * (100 + t.coreSkillXpBonusPercent) / 100 else milli
     return copy(skillMilliXp = skillMilliXp + (skill to (skillMilliXp[skill] ?: 0L) + earned))
 }

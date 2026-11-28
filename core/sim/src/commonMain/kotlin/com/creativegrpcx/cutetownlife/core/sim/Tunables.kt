@@ -1,0 +1,295 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.Season
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+
+/**
+ * Every tunable number of the engine, with the design doc's values as defaults ([Balance.DEFAULT]). A world carries
+ * its own ([GameState.tunables], saved with it, so a server keeps the numbers it was created with) and the engine
+ * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
+ * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
+ */
+@Serializable
+data class Tunables(
+    /** Going to bed between midnight and 02:00 wakes the player with this much stamina instead of the maximum. */
+    val lateSleepStamina: Int = 90,
+    /** After passing out, resting is free and wakes with this much stamina. */
+    val restStamina: Int = 70,
+    /** After passing out, the healer charges this percent of cash (rounded half up), at most [healerMaxFee]. */
+    val healerFeePercent: Int = 5,
+    /** The most the healer ever charges. */
+    val healerMaxFee: Long = 500,
+    /** A new farmer's cash. */
+    val farmerStartingCash: Long = 2_500,
+    /** A new farmer's leased plots. Other roles start with none. */
+    val farmerStartingPlots: Int = 4,
+    /** Off-season (the season isn't the crop's best): days needed in percent, rounded up. */
+    val offSeasonGrowPercent: Int = 150,
+    /** Off-season yield in percent, rounded half up to whole units. */
+    val offSeasonYieldPercent: Int = 70,
+    /** The farmer's core perk: days needed in percent, rounded down, at least 1. Applied after the season. */
+    val farmerGrowPercent: Int = 90,
+    /** What the village eats per day, in units, for each good the wholesale market trades. */
+    val villageDemand: Map<String, Long> = mapOf(
+        ItemIds.RICE to 120,
+        ItemIds.TOMATO to 100,
+        ItemIds.EGGPLANT to 80,
+        ItemIds.CABBAGE to 90,
+        ItemIds.CORN to 70,
+    ),
+    /** The wholesale market's normal stock R, in percent of a day's village demand (1.2 days). */
+    val normalStockPercent: Int = 120,
+    /** Each night the wholesale stock moves this percent of the way back to R (rounded half up). */
+    val stockDriftPercent: Int = 30,
+    /** The wholesale market takes its last trade before this time (it opens before anyone wakes). */
+    val wholesaleCloses: Clock = Clock.at(10, 0),
+    /** From this time until closing, buying at the wholesale market costs [lateBuySurchargePercent] more. */
+    val wholesaleLateFrom: Clock = Clock.at(8, 0),
+    /** The late-hours surcharge on wholesale buys, in percent. */
+    val lateBuySurchargePercent: Int = 10,
+    /** A new vendor's cash; the vendor also starts with a stall lease. */
+    val vendorStartingCash: Long = 6_000,
+    /** The vendor's core perk: regulars at the start of the game. */
+    val vendorStartingRegulars: Int = 10,
+    /** The vendor's core perk: this many percent more buyers, applied to the vendor's weight in every wave. */
+    val vendorBuyerBonusPercent: Int = 5,
+    /**
+     * What NPC vendors bring (C), in percent of demand, at the Fair tier. They restock at the start of every buyer
+     * wave with this share of that wave's demand, so over a day they bring this share of the village demand.
+     */
+    val npcVendorSharePercent: Int = 70,
+    /** The day's stall buyers, in order. Shares add up to 100% of village demand. */
+    val buyerWaves: List<BuyerWave> = listOf(
+        BuyerWave(Clock.at(6, 0), Clock.at(10, 0), sharePercent = 50),
+        BuyerWave(Clock.at(10, 0), Clock.at(15, 0), sharePercent = 20),
+        BuyerWave(Clock.at(15, 0), Clock.at(19, 0), sharePercent = 30),
+    ),
+    /** The Cheap tier's price, in percent of the day's retail reference price. */
+    val cheapPricePercent: Int = 88,
+    /** The Premium tier's price, in percent of the day's retail reference price. */
+    val premiumPricePercent: Int = 115,
+    /** A seller's buyer weight falls with price as `priceMultiplier^-priceWeightExponent` (the prototype's 4). */
+    val priceWeightExponent: Int = 4,
+    /** A seller's buyer weight grows as `1 + regulars / regularsWeightDivisor` (the prototype's 60). */
+    val regularsWeightDivisor: Int = 60,
+    /** A player never has more regulars than this. */
+    val maxRegulars: Int = 60,
+    /** Sales tax on stall income, in percent (rounded half up). */
+    val salesTaxPercent: Int = 2,
+    /** Stall rent, charged every night to each player with a stall lease. Unpaid rent becomes debt. */
+    val stallRent: Long = 100,
+    /** After this many nights of unpaid rent the stall is suspended until the debt is paid. */
+    val suspendAfterUnpaidDays: Int = 3,
+    /** An ice box keeps goods this many days longer before they spoil. */
+    val iceBoxExtraDays: Int = 2,
+    /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
+    val rainChancePercent: Map<Season, Int> = mapOf(
+        Season.DRY to 10,
+        Season.RAINY to 60,
+        Season.TYPHOON to 70,
+        Season.COOL to 30,
+    ),
+    /**
+     * Storms landing per season in a normal year, in tenths (25 = 2.5 a season), by the season of the landing day.
+     * Each day's chance is this / 280; a day has at most one storm. Super typhoon: about once a year, sometimes none.
+     */
+    val stormTenthsPerSeason: Map<Season, Map<StormStrength, Int>> = mapOf(
+        Season.RAINY to mapOf(StormStrength.STORM to 25),
+        Season.TYPHOON to mapOf(
+            StormStrength.STORM to 20,
+            StormStrength.TYPHOON to 25,
+            StormStrength.SUPER_TYPHOON to 10,
+        ),
+    ),
+    /** A storm is announced at least this many days before the morning it lands. */
+    val stormMinLeadDays: Int = 2,
+    /** ...and at most this many; each night rolls the landing day this many days after tomorrow. */
+    val stormMaxLeadDays: Int = 3,
+    /** The yield a landfall takes from crops still in the field, in percent (a range is rolled per storm). */
+    val stormCropLossPercent: Map<StormStrength, PercentRange> = mapOf(
+        StormStrength.STORM to PercentRange(10, 15),
+        StormStrength.TYPHOON to PercentRange(30, 50),
+        StormStrength.SUPER_TYPHOON to PercentRange(100, 100),
+    ),
+    /** What a landfall does to every animal's happiness. */
+    val stormHappiness: Map<StormStrength, Int> = mapOf(
+        StormStrength.STORM to -10,
+        StormStrength.TYPHOON to 0,
+        StormStrength.SUPER_TYPHOON to -40,
+    ),
+    /** On a storm day the stall market gets this percent of its usual buyers. */
+    val stormBuyerPercent: Int = 80,
+    /** A typhoon leaves this percent of the wholesale market's vegetable stock (rounded half up). */
+    val typhoonVegetableStockPercent: Int = 70,
+    /** A new butcher's cash; the butcher also starts with a coop and pen lease and a meat stall. */
+    val butcherStartingCash: Long = 9_000,
+    /** Chickens a leased coop holds. */
+    val coopCapacity: Int = 8,
+    /** Pigs a leased pen holds (bigger pens come in sprint 3). */
+    val penCapacity: Int = 2,
+    /** The livestock permit, needed to buy animals. */
+    val livestockPermitPrice: Long = 2_500,
+    /** Renewing the livestock permit: charged on the last night of every season, for the next one. */
+    val livestockPermitRenewal: Long = 250,
+    /** A chick, on sale from day 1. */
+    val chickPrice: Long = 120,
+    /** A piglet, on sale from Livestock level [pigletLivestockLevel]. */
+    val pigletPrice: Long = 2_500,
+    /** The Livestock level a player needs to buy a piglet. */
+    val pigletLivestockLevel: Int = 2,
+    /** Animal feed at the cooperative, per kg. */
+    val feedPricePerKg: Int = 25,
+    /** The butcher's core perk: feed costs this many percent less. */
+    val butcherFeedDiscountPercent: Int = 15,
+    /** A chicken eats this much feed a day, in grams (0.2 kg). */
+    val chickenFeedGrams: Long = 200,
+    /** A pig eats this much feed a day, in grams (2 kg). */
+    val pigFeedGrams: Long = 2_000,
+    /** Fed days until a chick is an adult that lays (one egg a fed day) and can be butchered. */
+    val chickenAdultFedDays: Int = 7,
+    /** Fed days until a pig is ready to butcher. */
+    val pigReadyFedDays: Int = 21,
+    /** Butchering an adult chicken yields this much chicken meat (kg). */
+    val chickenMeatYield: Long = 1,
+    /** Butchering a ready pig yields this much pork (kg), the prototype's tuned value. */
+    val porkYield: Long = 32,
+    /** A newly bought animal's happiness. */
+    val startingHappiness: Int = 50,
+    /** Happiness gained on a fed day. */
+    val fedDayHappiness: Int = 10,
+    /** Happiness lost on an unfed day (negative). */
+    val unfedDayHappiness: Int = -20,
+    /** A new worker's cash. */
+    val workerStartingCash: Long = 1_500,
+    /** A side-job shift's pay at Labor level 1. */
+    val shiftPayLevel1: Long = 350,
+    /** What each Labor level above 1 adds to a shift's pay (₱890 at level 10). */
+    val shiftPayPerLevel: Long = 60,
+    /** The highest Labor level that raises pay. */
+    val maxLaborLevel: Int = 10,
+    /** The worker's core perk: shifts pay this many percent more (rounded half up). */
+    val workerPayBonusPercent: Int = 15,
+    /** From this Labor level a shift costs [laborShiftStaminaPercent] of its stamina. */
+    val laborStaminaLevel: Int = 2,
+    /** A shift's stamina at [laborStaminaLevel] and above, in percent (rounded half up). */
+    val laborShiftStaminaPercent: Int = 90,
+    /** When each side job's shifts may start. */
+    val shiftStarts: Map<Job, List<Clock>> = mapOf(
+        Job.PORTER to listOf(Clock.at(5, 0)),
+        Job.CONSTRUCTION to listOf(Clock.at(7, 0), Clock.at(13, 0)),
+        Job.DELIVERY to (10..16).map { Clock.at(it, 0) },
+        Job.CORNER_STORE to listOf(Clock.at(8, 0), Clock.at(14, 0)),
+    ),
+    /** XP each activity gives, in its skill (the doc's 1–5 range; a shift gives 30 Labor). */
+    val xpPerAction: Map<XpAction, Long> = mapOf(
+        XpAction.PLANT to 1,
+        XpAction.WATER to 1,
+        XpAction.FEED to 1,
+        XpAction.HARVEST to 2,
+        XpAction.BUTCHER to 2,
+        XpAction.STOCK_STALL to 2,
+        XpAction.WHOLESALE_TRADE to 1,
+        XpAction.SHIFT to 30,
+    ),
+    /** The same activity gives full XP this many times a day; after that, [repeatXpPercent] for the rest of the day. */
+    val fullXpRepeatsADay: Int = 30,
+    /** XP for an activity repeated more than [fullXpRepeatsADay] times in a day, in percent. */
+    val repeatXpPercent: Int = 50,
+    /** A role's core skill earns this many percent more XP (XP rounds down only when shown or compared). */
+    val coreSkillXpBonusPercent: Int = 25,
+    /** A good result: a stall listing that sold at the Premium tier gives this much Business XP that night. */
+    val premiumSaleXp: Long = 5,
+    /** From this Business level the wholesale market sells to the player for [haggleDiscountPercent] less. */
+    val haggleBusinessLevel: Int = 2,
+    /** Haggling: how much less a wholesale buy costs, in percent. */
+    val haggleDiscountPercent: Int = 5,
+    /** The cooperative opens for savings and loans at this time. */
+    val cooperativeOpens: Clock = Clock.at(8, 0),
+    /** The cooperative closes at this time: a visit must end by then. */
+    val cooperativeCloses: Clock = Clock.at(17, 0),
+    /** Savings interest per season, in percent of the lowest balance held that season (rounded down). */
+    val savingsInterestPercent: Int = 2,
+    /** The largest micro-loan, with a good credit score. */
+    val maxLoan: Long = 5_000,
+    /** A micro-loan's total interest, in percent of the principal, over its whole term. */
+    val loanInterestPercent: Int = 5,
+    /** A micro-loan is repaid in this many nightly payments (a loan keeps the term it was taken with). */
+    val loanDays: Int = 28,
+    /** A missed loan payment lowers the credit score by this much. */
+    val missedPaymentCreditPenalty: Int = 1,
+    /** Below this credit score the loan limit is [lowCreditLimitPercent] of [maxLoan]. */
+    val goodCreditScore: Int = 7,
+    /** The loan limit with a credit score below [goodCreditScore], in percent of [maxLoan]. */
+    val lowCreditLimitPercent: Int = 50,
+    /** Planting one plot (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30). */
+    val plantCost: Cost = Cost(minutes = 5, stamina = 2),
+    /** Watering one plot. */
+    val waterCost: Cost = Cost(minutes = 5, stamina = 2),
+    /** Harvesting one plot. */
+    val harvestCost: Cost = Cost(minutes = 5, stamina = 3),
+    /** One trade at the wholesale market. */
+    val wholesaleTradeCost: Cost = Cost(minutes = 10, stamina = 2),
+    /** Putting one listing on the stall. */
+    val stallSetupCost: Cost = Cost(minutes = 15, stamina = 3),
+    /** Feeding every animal the player keeps: one action. */
+    val feedAnimalsCost: Cost = Cost(minutes = 15, stamina = 5),
+    /** One side-job shift: 4 hours and 25 stamina (less from Labor 2). */
+    val shiftCost: Cost = Cost(minutes = 4 * 60, stamina = 25),
+    /** Butchering one animal. */
+    val butcherCost: Cost = Cost(minutes = 30, stamina = 10),
+    /** A purchase or a visit at the cooperative or the village hall (feed, a permit, an animal, savings, a loan). */
+    val errandCost: Cost = Cost(minutes = 10, stamina = 0),
+) {
+    /**
+     * These numbers with [overrides] (tunable name → JSON value) applied; a map or list replaces the whole value.
+     * An unknown name or a value of the wrong type throws an [IllegalArgumentException] that names the valid ones.
+     */
+    fun withOverrides(overrides: Map<String, JsonElement>): Tunables {
+        val unknown = overrides.keys - NAMES.toSet()
+        require(unknown.isEmpty()) { "Unknown tunable ${unknown.joinToString()}. Valid names: ${NAMES.joinToString()}" }
+        val base = JSON.encodeToJsonElement(serializer(), this).jsonObject
+        overrides.forEach { (name, value) ->
+            try {
+                JSON.decodeFromJsonElement(serializer(), JsonObject(base + (name to value)))
+            } catch (e: IllegalArgumentException) {
+                // SerializationException, a bad number and a value class's own check (a Clock past 02:00) land here.
+                throw IllegalArgumentException("Tunable $name can't be $value: it is ${typeOf(name)}", e)
+            }
+        }
+        return JSON.decodeFromJsonElement(serializer(), JsonObject(base + overrides))
+    }
+
+    /** The values that differ from [Balance.DEFAULT], by name: what to print so a run can be reproduced. */
+    fun changes(): Map<String, JsonElement> {
+        val default = JSON.encodeToJsonElement(serializer(), Balance.DEFAULT).jsonObject
+        return JSON.encodeToJsonElement(serializer(), this).jsonObject.filter { (name, value) ->
+            default[name] != value
+        }
+    }
+
+    companion object {
+        private val JSON = Json { encodeDefaults = true }
+
+        /** Every tunable's stable name, in declaration order. */
+        @OptIn(ExperimentalSerializationApi::class)
+        val NAMES: List<String> = serializer().descriptor.let { d -> List(d.elementsCount) { d.getElementName(it) } }
+
+        @OptIn(ExperimentalSerializationApi::class)
+        private fun typeOf(name: String): String = serializer().descriptor.let { d ->
+            d.getElementDescriptor(d.getElementIndex(name)).serialName.substringAfterLast('.').removeSuffix("?")
+        }
+    }
+}
+
+/** An inclusive range of percents, rolled per event ([Tunables.stormCropLossPercent]). */
+@Serializable
+data class PercentRange(val from: Int, val to: Int) {
+    operator fun contains(percent: Int): Boolean = percent in from..to
+}

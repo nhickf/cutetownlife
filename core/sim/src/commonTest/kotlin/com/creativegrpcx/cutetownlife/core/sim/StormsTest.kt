@@ -74,7 +74,7 @@ class StormsTest {
     @Test
     fun rolledCropLossStaysInTheTableRanges() {
         Simulation.landfalls.forEach { storm ->
-            assertTrue(storm.cropLossPercent in Balance.STORM_CROP_LOSS_PERCENT.getValue(storm.strength), "$storm")
+            assertTrue(storm.cropLossPercent in Balance.DEFAULT.stormCropLossPercent.getValue(storm.strength), "$storm")
         }
     }
 
@@ -165,10 +165,12 @@ class StormsTest {
 
     @Test
     fun aTyphoonTakesThirtyPercentOfTheWholesaleVegetableStock() {
-        val state = rainySeason(GameState.new(seed = 1)).copy(wholesaleStock = Wholesale.openingStock())
+        val state = rainySeason(GameState.new(seed = 1)).copy(wholesaleStock = Wholesale.openingStock(Balance.DEFAULT))
         val calm = state.act(Action.Sleep).wholesaleStock
         val hit = stormTomorrow(state, StormStrength.TYPHOON, 30).act(Action.Sleep).wholesaleStock
-        Wholesale.goods.forEach { id -> assertEquals((calm.getValue(id) * 70 + 50) / 100, hit.getValue(id), id) }
+        Wholesale.goods(Balance.DEFAULT).forEach { id ->
+            assertEquals((calm.getValue(id) * 70 + 50) / 100, hit.getValue(id), id)
+        }
         assertEquals(calm, stormTomorrow(state, StormStrength.STORM, 10).act(Action.Sleep).wholesaleStock)
     }
 

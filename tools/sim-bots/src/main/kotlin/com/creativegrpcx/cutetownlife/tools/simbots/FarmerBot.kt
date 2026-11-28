@@ -3,11 +3,13 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.model.Item
 import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.growDays
@@ -30,10 +32,10 @@ class FarmerBot(table: Table, playerId: String) : Bot(table, playerId) {
         // A super typhoon closes the market: the harvest waits for tomorrow.
         if (!state.marketClosedByStorm) {
             player.inventory.totals.forEach { (itemId, units) ->
-                if (itemId in Wholesale.goods) act(Action.SellWholesale(itemId, units))
+                if (itemId in Wholesale.goods(state.tunables)) act(Action.SellWholesale(itemId, units))
             }
         }
-        val crop = bestCrop(state.date.season, player.role, player.level(Skill.FARMING))
+        val crop = bestCrop(state.date.season, player.role, player.level(Skill.FARMING), state.tunables)
         player.plots.forEachIndexed { i, plot -> if (plot == Plot.Empty) act(Action.Plant(i, crop.id)) }
         player.plots.forEachIndexed { i, plot ->
             if (plot is Plot.Growing && !plot.wateredToday) act(Action.Water(i))
@@ -47,15 +49,16 @@ class FarmerBot(table: Table, playerId: String) : Bot(table, playerId) {
          * any, because off-season yields and days are worse; Typhoon has none, so it picks the best off-season one.
          * Only crops the farmer can plant at [farmingLevel] and the wholesale market trades count.
          */
-        fun bestCrop(season: Season, role: Role?, farmingLevel: Int = 1): Item = Catalog.crops.filter { crop ->
-            crop.id in Wholesale.goods && crop.crop!!.farmingLevel <= farmingLevel
-        }.maxBy { crop ->
-            val info = crop.crop!!
-            val days = growDays(crop, season, role)
-            val harvests = 1 + info.regrows
-            val totalDays = days + info.regrows * ((days + 1) / 2)
-            val price = Wholesale.sellPrice(crop.id, Wholesale.normalStock(crop.id))
-            (price * yieldUnits(crop, season) * harvests - info.seedPrice) / totalDays
-        }
+        fun bestCrop(season: Season, role: Role?, farmingLevel: Int = 1, tunables: Tunables = Balance.DEFAULT): Item =
+            Catalog.crops.filter { crop ->
+                crop.id in Wholesale.goods(tunables) && crop.crop!!.farmingLevel <= farmingLevel
+            }.maxBy { crop ->
+                val info = crop.crop!!
+                val days = tunables.growDays(crop, season, role)
+                val harvests = 1 + info.regrows
+                val totalDays = days + info.regrows * ((days + 1) / 2)
+                val price = Wholesale.sellPrice(tunables, crop.id, Wholesale.normalStock(tunables, crop.id))
+                (price * tunables.yieldUnits(crop, season) * harvests - info.seedPrice) / totalDays
+            }
     }
 }

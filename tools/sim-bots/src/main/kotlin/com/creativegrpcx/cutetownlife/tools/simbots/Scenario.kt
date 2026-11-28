@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import java.io.File
 import kotlinx.serialization.Serializable
@@ -27,7 +28,8 @@ data class ActorSpec(
 
 /**
  * A world to simulate, read from `tools/sim-bots/scenarios/<name>.json`: [actors] play [years] years on each of
- * [seeds] seeds (1..seeds). [overrides] are tunable name → value (CTL-303); [notes] are free text for the reader.
+ * [seeds] seeds (1..seeds). [overrides] are tunable name → value on top of the design doc's numbers
+ * ([com.creativegrpcx.cutetownlife.core.sim.Tunables]); [notes] are free text for the reader.
  */
 @Serializable
 data class Scenario(
@@ -42,7 +44,7 @@ data class Scenario(
 /** A scenario file that can't be used; the message names the file and the field. */
 class ScenarioException(message: String) : Exception(message)
 
-/** Reads scenario files. Unknown fields, roles, kinds or styles fail with a [ScenarioException]. */
+/** Reads scenario files. Unknown fields, roles, kinds, styles or tunables fail with a [ScenarioException]. */
 object Scenarios {
     /** Where the files live, relative to the module (the working directory of `run` and `test`). */
     val DIR = File("scenarios")
@@ -81,8 +83,10 @@ object Scenarios {
         if (scenario.years < 1) fail("years", "must be 1 or more")
         if (scenario.seeds < 1) fail("seeds", "must be 1 or more")
         if (scenario.actors.isEmpty()) fail("actors", "must list at least one actor")
-        scenario.overrides.keys.firstOrNull()?.let {
-            fail("overrides", "names an unknown tunable '$it' (no tunables yet; overrides arrive with CTL-303)")
+        try {
+            Balance.DEFAULT.withOverrides(scenario.overrides)
+        } catch (e: IllegalArgumentException) {
+            fail("overrides", "is wrong: ${e.message}")
         }
         return scenario
     }

@@ -1,0 +1,112 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+
+class TunablesTest {
+    private fun set(vararg pairs: Pair<String, Any>): Tunables = Balance.DEFAULT.withOverrides(
+        pairs.associate { (name, value) ->
+            name to if (value is String) Json.parseToJsonElement(value) else JsonPrimitive(value as Number)
+        },
+    )
+
+    private fun GameState.act(action: Action): GameState {
+        val outcome = reduce(this, action)
+        assertNull(outcome.rejection, "$action")
+        return outcome.state
+    }
+
+    @Test
+    fun everyTunableHasAStableNameAndTheDefaultsAreTheDocs() {
+        assertEquals(Tunables.NAMES.size, Tunables.NAMES.toSet().size)
+        assertTrue("npcVendorSharePercent" in Tunables.NAMES && "errandCost" in Tunables.NAMES)
+        assertEquals(Balance.DEFAULT, Balance.DEFAULT.withOverrides(emptyMap()))
+        assertEquals(emptyMap(), Balance.DEFAULT.changes())
+        assertEquals(70, Balance.DEFAULT.npcVendorSharePercent)
+        assertEquals(GameState.new(seed = 1).tunables, Balance.DEFAULT)
+    }
+
+    @Test
+    fun overridesChangeOnlyTheNamedNumbers() {
+        val tunables = set("stallRent" to 250, "villageDemand" to """{"rice":10}""")
+        assertEquals(250, tunables.stallRent)
+        assertEquals(mapOf(ItemIds.RICE to 10L), tunables.villageDemand)
+        assertEquals(setOf("stallRent", "villageDemand"), tunables.changes().keys)
+        assertEquals(Balance.DEFAULT.copy(stallRent = 250, villageDemand = mapOf(ItemIds.RICE to 10L)), tunables)
+    }
+
+    @Test
+    fun anUnknownNameOrAWrongTypeNamesTheValidOnes() {
+        val unknown = assertFailsWith<IllegalArgumentException> { set("npcFillPercent" to 85) }.message.orEmpty()
+        assertTrue("npcFillPercent" in unknown, unknown)
+        Tunables.NAMES.forEach { assertTrue(it in unknown, "$it missing from: $unknown") }
+
+        val wrong = assertFailsWith<IllegalArgumentException> { set("stallRent" to """"cheap"""") }.message.orEmpty()
+        assertTrue("stallRent" in wrong && "Long" in wrong, wrong)
+        val notAMap = assertFailsWith<IllegalArgumentException> { set("villageDemand" to 5) }.message.orEmpty()
+        assertTrue("villageDemand" in notAMap, notAMap)
+        assertFailsWith<IllegalArgumentException> { set("salesTaxPercent" to 2.5) }
+    }
+
+    @Test
+    fun theEngineReadsTheWorldsNumbers() {
+        val tunables = set(
+            "stallRent" to 333,
+            "errandCost" to """{"minutes":25,"stamina":4}""",
+            "vendorStartingCash" to 1_000,
+            "villageDemand" to """{"tomato":50}""",
+            "loanDays" to 10,
+        )
+        val start = GameState.newVendor(seed = 1, tunables)
+        assertEquals(1_000, start.players.single().cash)
+        assertEquals(mapOf(ItemIds.TOMATO to 60L), start.wholesaleStock) // normal stock: 1.2 days of 50
+
+        val visited = start.copy(players = start.players.map { it.copy(clock = Clock.at(8, 0)) })
+            .act(Action.TakeLoan(1_000))
+        val player = visited.players.single()
+        assertEquals(Clock.at(8, 25), player.clock)
+        assertEquals(Balance.MAX_STAMINA - 4, player.stamina)
+        assertEquals(Loan(1_000, tunables.loanDailyPayment(1_000), 10, days = 10), player.loan)
+        assertEquals(105, tunables.loanDailyPayment(1_000))
+
+        val night = visited.act(Action.Sleep)
+        assertEquals(333, night.lastNight!!.players.single().rent)
+        assertEquals(listOf(ItemIds.TOMATO), night.lastNight!!.goods.map { it.itemId })
+        assertEquals(1_000 - 100, night.players.single().loanLeft) // 1 of 10 payments made
+        assertIs<Rejection.NotTraded>(reduce(night, Action.BuyWholesale(ItemIds.RICE, 1)).rejection)
+    }
+
+    @Test
+    fun aSaveKeepsItsOverridesAndAnOldSaveLoadsTheDefaults() {
+        val tunables = set("npcVendorSharePercent" to 85, "rainChancePercent" to """{"DRY":0}""")
+        val state = GameState.newFarmer(seed = 4, tunables).act(Action.Sleep)
+        val loaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(state))).state
+        assertEquals(tunables, loaded.tunables)
+        assertEquals(state, loaded)
+
+        // A save from before CTL-303 has no tunables, and its loans no term: they load with the defaults.
+        val loan = Loan(5_000, Balance.DEFAULT.loanDailyPayment(5_000), paymentsLeft = 20)
+        val withLoan = GameState.new(seed = 1).let { it.copy(players = it.players.map { p -> p.copy(loan = loan) }) }
+        val save = Json.parseToJsonElement(SaveCodec.encode(withLoan)).jsonObject
+        val inner = save.getValue("state").jsonObject
+        val players = Json.parseToJsonElement(
+            inner.getValue("players").toString().replace(""","days":28""", ""),
+        )
+        val old = JsonObject(save + ("state" to JsonObject(inner - "tunables" + ("players" to players)))).toString()
+        assertTrue("tunables" !in old && "\"days\"" !in old, old)
+        val oldLoaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(old)).state
+        assertEquals(Balance.DEFAULT, oldLoaded.tunables)
+        assertEquals(withLoan, oldLoaded)
+        assertEquals(5_000 - 5_000 * 8 / 28, oldLoaded.players.single().loanLeft)
+    }
+}

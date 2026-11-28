@@ -2,7 +2,6 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
-import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
@@ -31,9 +30,9 @@ class WorkerBot(table: Table, playerId: String) : Bot(table, playerId) {
     /** The earliest shift from now that fits the stamina left and ends by 02:00, leaving the bot awake. */
     private fun nextShift(): Pair<Job, Clock>? {
         val level = player.level(Skill.LABOR)
-        val cost = shiftCost(level)
+        val cost = state.tunables.shiftCost(level)
         if (cost.stamina >= player.stamina) return null // ending at 0 stamina would pass out
-        return Balance.SHIFT_STARTS.flatMap { (job, starts) -> starts.map { job to it } }
+        return state.tunables.shiftStarts.flatMap { (job, starts) -> starts.map { job to it } }
             .filter { (_, at) -> at >= player.clock && at.minutes + cost.minutes < Clock.DAY_END.minutes }
             .minByOrNull { (_, at) -> at }
     }

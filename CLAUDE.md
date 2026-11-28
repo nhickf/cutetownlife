@@ -39,6 +39,8 @@ Hard rules:
 ./gradlew :tools:sim-bots:run                     # balance bots, prints a season report
 ./gradlew :tools:sim-bots:run --args="world solo --seeds 1 --years 1"   # world runner: scenarios/*.json
                                                   # CSVs to tools/sim-bots/build/sim/<scenario>/; --daily adds days.csv
+                                                  # what-ifs: --set name=value (repeatable), --overrides file.json,
+                                                  # --sweep name=from..to:step (writes sweep.csv, one row a value)
 ./gradlew :composeApp:run                         # desktop app
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
 ./gradlew spotlessApply                           # format every .kt / .kts (ktlint)
@@ -61,7 +63,7 @@ iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar and action clock, items, ids. No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities
 core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Outcome, SeededRandom (mulberry32), Pricing,
-                           Balance (every tunable number),
+                           Tunables (every tunable number, carried and saved by GameState; Balance.DEFAULT = the doc's),
                            MoneyFlow ledger (every peso tagged; day totals in the NightSummary),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
@@ -81,6 +83,7 @@ feature/<name>             world, phone, setup, host, photo, collections, shop, 
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/
+                           (a scenario's "overrides" are tunable name -> value; reports and CSVs start with them)
                            CSV export: actors.csv, town.csv, goods.csv (+ days.csv with --daily)
 ```
 

@@ -175,8 +175,8 @@ class SkillsTest {
     @Test
     fun businessTwoHagglesFivePercentOffWholesaleBuys() {
         val buyer = GameState.new(seed = 1).withPlayer { it.copy(clock = Clock.at(6, 0), cash = 10_000) }
-        val full = Wholesale.buyTotal(TOMATO, 120, 20, Clock.at(6, 0))
-        val haggled = Wholesale.buyTotal(TOMATO, 120, 20, Clock.at(6, 0), discountPercent = 5)
+        val full = Wholesale.buyTotal(Balance.DEFAULT, TOMATO, 120, 20, Clock.at(6, 0))
+        val haggled = Wholesale.buyTotal(Balance.DEFAULT, TOMATO, 120, 20, Clock.at(6, 0), discountPercent = 5)
         fun paidAt(xp: Long) =
             10_000 - buyer.withXp(Skill.BUSINESS, xp).act(Action.BuyWholesale(TOMATO, 20)).player.cash
         assertEquals(full, paidAt(99))

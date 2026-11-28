@@ -2,7 +2,7 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import kotlinx.serialization.Serializable
 
-/** The side jobs, each with fixed shift start times ([Balance.SHIFT_STARTS]). */
+/** The side jobs, each with fixed shift start times ([Tunables.shiftStarts]). */
 @Serializable
 enum class Job {
     /** At the wholesale market, from 05:00. */
@@ -22,18 +22,18 @@ enum class Job {
  * What a shift pays a player with [role] at Labor [laborLevel]: ₱350 at level 1 plus ₱60 a level (₱890 at 10),
  * 15% more for the worker, rounded half up.
  */
-fun shiftPay(laborLevel: Int, role: Role?): Long {
-    val level = laborLevel.coerceIn(1, Balance.MAX_LABOR_LEVEL)
-    val base = Balance.SHIFT_PAY_LEVEL_1 + (level - 1) * Balance.SHIFT_PAY_PER_LEVEL
-    val percent = if (role == Role.WORKER) 100 + Balance.WORKER_PAY_BONUS_PERCENT else 100
+fun Tunables.shiftPay(laborLevel: Int, role: Role?): Long {
+    val level = laborLevel.coerceIn(1, maxLaborLevel)
+    val base = shiftPayLevel1 + (level - 1) * shiftPayPerLevel
+    val percent = if (role == Role.WORKER) 100 + workerPayBonusPercent else 100
     return (base * percent + 50) / 100
 }
 
 /** A shift's time and stamina at Labor [laborLevel]: 10% less stamina from level 2, rounded half up. */
-fun shiftCost(laborLevel: Int): Cost {
-    if (laborLevel < Balance.LABOR_STAMINA_LEVEL) return Balance.SHIFT
-    val stamina = (Balance.SHIFT.stamina * Balance.LABOR_SHIFT_STAMINA_PERCENT + 50) / 100
-    return Balance.SHIFT.copy(stamina = stamina)
+fun Tunables.shiftCost(laborLevel: Int): Cost {
+    if (laborLevel < laborStaminaLevel) return shiftCost
+    val stamina = (shiftCost.stamina * laborShiftStaminaPercent + 50) / 100
+    return shiftCost.copy(stamina = stamina)
 }
 
 /**
@@ -43,10 +43,10 @@ fun shiftCost(laborLevel: Int): Cost {
  */
 internal fun GameState.workShift(actor: String, job: Job): Outcome {
     val player = player(actor)
-    if (player.clock !in Balance.SHIFT_STARTS.getValue(job)) return reject(Rejection.NotAStartTime(job, player.clock))
+    if (player.clock !in tunables.shiftStarts.getValue(job)) return reject(Rejection.NotAStartTime(job, player.clock))
     val level = player.level(Skill.LABOR)
-    val pay = shiftPay(level, player.role)
-    return spend(shiftCost(level), actor) {
-        it.earn(pay).flow(MoneyFlow.SALARY, pay).gainXp(XpAction.SHIFT)
+    val pay = tunables.shiftPay(level, player.role)
+    return spend(tunables.shiftCost(level), actor) {
+        it.earn(pay).flow(MoneyFlow.SALARY, pay).gainXp(tunables, XpAction.SHIFT)
     }
 }

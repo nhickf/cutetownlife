@@ -12,33 +12,35 @@ import kotlin.math.floor
  */
 object Wholesale {
     /** The goods the market trades (the village demand table). */
-    val goods: Set<String> get() = Balance.VILLAGE_DEMAND.keys
+    fun goods(tunables: Tunables): Set<String> = tunables.villageDemand.keys
 
     /** The normal stock R of [itemId]: 1.2 days of village demand, in whole units. */
-    fun normalStock(itemId: String): Long =
-        (Balance.VILLAGE_DEMAND.getValue(itemId) * Balance.NORMAL_STOCK_PERCENT + 50) / 100
+    fun normalStock(tunables: Tunables, itemId: String): Long =
+        (tunables.villageDemand.getValue(itemId) * tunables.normalStockPercent + 50) / 100
 
     /** Every good at its normal stock: how the market opens on day 1. */
-    fun openingStock(): Map<String, Long> = goods.associateWith(::normalStock)
+    fun openingStock(tunables: Tunables): Map<String, Long> =
+        goods(tunables).associateWith { normalStock(tunables, it) }
 
     /** Whether a trade can start at [clock]. */
-    fun isOpen(clock: Clock): Boolean = clock < Balance.WHOLESALE_CLOSES
+    fun isOpen(tunables: Tunables, clock: Clock): Boolean = clock < tunables.wholesaleCloses
 
     /** What a player pays per unit of [itemId] when the market holds [stock], at [clock]. */
-    fun buyPrice(itemId: String, stock: Long, clock: Clock): Double {
-        val price = Pricing.wholesaleBuy(base(itemId), demand = normalStock(itemId).toDouble(), stock.toDouble())
-        val late = clock >= Balance.WHOLESALE_LATE_FROM
-        return if (late) price * (100 + Balance.LATE_BUY_SURCHARGE_PERCENT) / 100 else price
+    fun buyPrice(tunables: Tunables, itemId: String, stock: Long, clock: Clock): Double {
+        val normal = normalStock(tunables, itemId).toDouble()
+        val price = Pricing.wholesaleBuy(base(itemId), demand = normal, stock.toDouble())
+        val late = clock >= tunables.wholesaleLateFrom
+        return if (late) price * (100 + tunables.lateBuySurchargePercent) / 100 else price
     }
 
     /** What a player gets per unit of [itemId] when the market holds [stock]. */
-    fun sellPrice(itemId: String, stock: Long): Double =
-        Pricing.wholesaleSell(base(itemId), demand = normalStock(itemId).toDouble(), stock.toDouble())
+    fun sellPrice(tunables: Tunables, itemId: String, stock: Long): Double =
+        Pricing.wholesaleSell(base(itemId), demand = normalStock(tunables, itemId).toDouble(), stock.toDouble())
 
-    /** A night's drift: [stock] moves [Balance.STOCK_DRIFT_PERCENT] of the way back to R, in whole units. */
-    fun drifted(itemId: String, stock: Long): Long {
-        val gap = normalStock(itemId) - stock
-        val step = (abs(gap) * Balance.STOCK_DRIFT_PERCENT + 50) / 100
+    /** A night's drift: [stock] moves [Tunables.stockDriftPercent] of the way back to R, in whole units. */
+    fun drifted(tunables: Tunables, itemId: String, stock: Long): Long {
+        val gap = normalStock(tunables, itemId) - stock
+        val step = (abs(gap) * tunables.stockDriftPercent + 50) / 100
         return stock + if (gap >= 0) step else -step
     }
 
@@ -46,14 +48,22 @@ object Wholesale {
      * What [quantity] units of [itemId] cost when the market holds [stock], at [clock]: the midpoint price, less
      * [discountPercent] (haggling, from Business 2).
      */
-    fun buyTotal(itemId: String, stock: Long, quantity: Long, clock: Clock, discountPercent: Int = 0): Long {
-        val midpoint = (buyPrice(itemId, stock, clock) + buyPrice(itemId, stock - quantity, clock)) / 2
+    fun buyTotal(
+        tunables: Tunables,
+        itemId: String,
+        stock: Long,
+        quantity: Long,
+        clock: Clock,
+        discountPercent: Int = 0,
+    ): Long {
+        val midpoint =
+            (buyPrice(tunables, itemId, stock, clock) + buyPrice(tunables, itemId, stock - quantity, clock)) / 2
         return total(midpoint * (100 - discountPercent) / 100, quantity)
     }
 
     /** What selling [quantity] units of [itemId] pays when the market holds [stock]: the midpoint price. */
-    fun sellTotal(itemId: String, stock: Long, quantity: Long): Long {
-        val midpoint = (sellPrice(itemId, stock) + sellPrice(itemId, stock + quantity)) / 2
+    fun sellTotal(tunables: Tunables, itemId: String, stock: Long, quantity: Long): Long {
+        val midpoint = (sellPrice(tunables, itemId, stock) + sellPrice(tunables, itemId, stock + quantity)) / 2
         return total(midpoint, quantity)
     }
 
@@ -65,39 +75,33 @@ internal fun total(unitPrice: Double, quantity: Long): Long = floor(unitPrice * 
 
 internal fun GameState.buyWholesale(actor: String, itemId: String, quantity: Long): Outcome {
     val player = player(actor)
-    checkTrade(itemId, quantity, player.clock, marketClosedByStorm)?.let { return reject(it) }
+    checkTrade(tunables, itemId, quantity, player.clock, marketClosedByStorm)?.let { return reject(it) }
     val stock = wholesaleStock.getValue(itemId)
     if (stock < quantity) return reject(Rejection.NotEnoughStock(itemId, available = stock))
-    val haggle = if (player.level(Skill.BUSINESS) >=
-        Balance.HAGGLE_BUSINESS_LEVEL
-    ) {
-        Balance.HAGGLE_DISCOUNT_PERCENT
-    } else {
-        0
-    }
-    val cost = Wholesale.buyTotal(itemId, stock, quantity, player.clock, haggle)
+    val haggle = if (player.level(Skill.BUSINESS) >= tunables.haggleBusinessLevel) tunables.haggleDiscountPercent else 0
+    val cost = Wholesale.buyTotal(tunables, itemId, stock, quantity, player.clock, haggle)
     if (player.cash < cost) return reject(Rejection.NotEnoughCash(needed = cost, available = player.cash))
     return copy(wholesaleStock = wholesaleStock + (itemId to stock - quantity))
-        .spend(Balance.WHOLESALE_TRADE, actor) {
+        .spend(tunables.wholesaleTradeCost, actor) {
             it.copy(cash = it.cash - cost, inventory = it.inventory.add(itemId, quantity, on = date))
                 .flow(MoneyFlow.WHOLESALE_BUY, -cost)
-                .gainXp(XpAction.WHOLESALE_TRADE)
+                .gainXp(tunables, XpAction.WHOLESALE_TRADE)
         }
         .unlessRejected(this)
 }
 
 internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Long): Outcome {
     val player = player(actor)
-    checkTrade(itemId, quantity, player.clock, marketClosedByStorm)?.let { return reject(it) }
+    checkTrade(tunables, itemId, quantity, player.clock, marketClosedByStorm)?.let { return reject(it) }
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
-    val income = Wholesale.sellTotal(itemId, stock, quantity)
+    val income = Wholesale.sellTotal(tunables, itemId, stock, quantity)
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity))
-        .spend(Balance.WHOLESALE_TRADE, actor) {
+        .spend(tunables.wholesaleTradeCost, actor) {
             it.copy(inventory = it.inventory.take(itemId, quantity).first).earn(income)
                 .flow(MoneyFlow.WHOLESALE_SELL, income)
-                .gainXp(XpAction.WHOLESALE_TRADE)
+                .gainXp(tunables, XpAction.WHOLESALE_TRADE)
         }
         .unlessRejected(this)
 }
@@ -105,9 +109,10 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
 /** The market stock moves before [spend] runs, so a refused trade must hand back the state from [before]. */
 private fun Outcome.unlessRejected(before: GameState): Outcome = rejection?.let { Outcome(before, it) } ?: this
 
-private fun checkTrade(itemId: String, quantity: Long, clock: Clock, closedByStorm: Boolean): Rejection? = when {
-    itemId !in Wholesale.goods -> Rejection.NotTraded(itemId)
-    quantity < 1 -> Rejection.InvalidQuantity(quantity)
-    closedByStorm || !Wholesale.isOpen(clock) -> Rejection.MarketClosed
-    else -> null
-}
+private fun checkTrade(t: Tunables, itemId: String, quantity: Long, clock: Clock, closedByStorm: Boolean): Rejection? =
+    when {
+        itemId !in Wholesale.goods(t) -> Rejection.NotTraded(itemId)
+        quantity < 1 -> Rejection.InvalidQuantity(quantity)
+        closedByStorm || !Wholesale.isOpen(t, clock) -> Rejection.MarketClosed
+        else -> null
+    }

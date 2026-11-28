@@ -65,14 +65,16 @@ class LedgerTest {
         val files = writeCsvs(runWorld(Scenarios.named("solo"), seeds = 1, years = 1), dir)
         assertEquals(listOf("actors.csv", "town.csv", "goods.csv"), files.map { it.name })
 
-        fun firstLines(name: String) = File(dir, name).readLines().take(2)
+        // Each file starts with the overrides used: none here.
+        files.forEach { assertEquals("# overrides: {}", it.readLines().first(), it.name) }
+        fun firstLines(name: String) = File(dir, name).readLines().drop(1).take(2)
         assertEquals(ACTORS, firstLines("actors.csv"))
         assertEquals(TOWN, firstLines("town.csv"))
         assertEquals(GOODS, firstLines("goods.csv"))
 
         // One row per actor per season, per good per season, per season.
-        assertEquals(1 + 5 * 4, File(dir, "actors.csv").readLines().size)
-        assertEquals(1 + 4, File(dir, "town.csv").readLines().size)
+        assertEquals(2 + 5 * 4, File(dir, "actors.csv").readLines().size)
+        assertEquals(2 + 4, File(dir, "town.csv").readLines().size)
     }
 
     @Test

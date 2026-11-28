@@ -65,19 +65,19 @@ internal fun GameState.endDay(): GameState {
     // of a season the livestock permit is renewed for the next one (feed is bought ahead, at the cooperative).
     // After rent, the loan payment (unpaid: debt and a credit point), then savings: tonight's balance counts towards
     // the season's lowest, and the season's last night pays interest on it.
-    val rent = state.players.associate { it.id to if (it.stall != null) Balance.STALL_RENT else 0L }
+    val rent = state.players.associate { it.id to if (it.stall != null) tunables.stallRent else 0L }
     val newSeason = date.next().season != date.season
     state = state.copy(
         players = state.players.map { player ->
             val renewed = if (newSeason && player.livestockPermit) {
-                player.charge(Balance.LIVESTOCK_PERMIT_RENEWAL, unpaidRent = false)
-                    .flow(MoneyFlow.PERMITS, -Balance.LIVESTOCK_PERMIT_RENEWAL)
+                player.charge(tunables.livestockPermitRenewal, unpaidRent = false)
+                    .flow(MoneyFlow.PERMITS, -tunables.livestockPermitRenewal)
             } else {
                 player
             }
             renewed.charge(rent.getValue(player.id)).flow(MoneyFlow.RENT, -rent.getValue(player.id))
-                .loanPaid()
-                .savingsOvernight(date)
+                .loanPaid(tunables)
+                .savingsOvernight(tunables, date)
         },
     )
     val loanPayment = players.associate { it.id to (it.loan?.dailyPayment ?: 0L) }
@@ -88,7 +88,7 @@ internal fun GameState.endDay(): GameState {
     val lay = stormToday?.strength != StormStrength.TYPHOON
     state = state.copy(
         players = state.players.map { p ->
-            p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(date, lay)
+            p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(tunables, date, lay)
         },
     )
 
@@ -96,7 +96,7 @@ internal fun GameState.endDay(): GameState {
     val spoiled = mutableMapOf<String, Map<String, Long>>()
     state = state.copy(
         players = state.players.map { player ->
-            val extra = if (player.iceBox) Balance.ICE_BOX_EXTRA_DAYS else 0
+            val extra = if (player.iceBox) tunables.iceBoxExtraDays else 0
             val (kept, gone) = player.inventory.spoil(date, extra)
             spoiled[player.id] = gone
             player.copy(inventory = kept)
@@ -104,16 +104,21 @@ internal fun GameState.endDay(): GameState {
     )
 
     // 5. Wholesale stock drifts back toward normal.
-    state = state.copy(wholesaleStock = state.wholesaleStock.mapValues { (id, stock) -> Wholesale.drifted(id, stock) })
+    state =
+        state.copy(
+            wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
+                Wholesale.drifted(tunables, id, stock)
+            },
+        )
 
     // 6. Tomorrow's weather, from the game's own random stream.
     val tomorrow = date.next()
     val random = SeededRandom(rngState)
-    val rain = random.nextDouble() * 100 < Balance.RAIN_CHANCE_PERCENT.getValue(tomorrow.season)
+    val rain = random.nextDouble() * 100 < tunables.rainChancePercent.getValue(tomorrow.season)
     val weather = if (rain) Weather.RAIN else Weather.CLEAR
 
     // Then storms: one roll for a landing day a few days out; a storm landing tomorrow makes landfall below.
-    val storms = state.storms + listOfNotNull(rollStorm(random, tomorrow))
+    val storms = state.storms + listOfNotNull(rollStorm(tunables, random, tomorrow))
     val landfall = storms.firstOrNull { it.landsOn == tomorrow }
 
     val summary = NightSummary(
@@ -147,7 +152,7 @@ internal fun GameState.endDay(): GameState {
         players = landed.players.map { player ->
             val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
             player.copy(clock = Clock.DAY_START, plots = plots, bedtime = null, actionsToday = emptyMap())
-                .wokenUp(player.bedtime)
+                .wokenUp(tunables, player.bedtime)
                 .ledgerOvernight(newSeason)
         },
     )
@@ -158,9 +163,9 @@ internal fun GameState.endDay(): GameState {
  * and a pending wake choice (stamina 0) after passing out. No bedtime (a night forced on a player still awake)
  * counts as passing out at 02:00.
  */
-private fun Player.wokenUp(bedtime: Bedtime?): Player = when {
+private fun Player.wokenUp(t: Tunables, bedtime: Bedtime?): Player = when {
     bedtime == null || bedtime.passedOut -> copy(stamina = 0, mustChooseWake = true)
-    bedtime.at.isAfterMidnight -> copy(stamina = Balance.LATE_SLEEP_STAMINA)
+    bedtime.at.isAfterMidnight -> copy(stamina = t.lateSleepStamina)
     else -> copy(stamina = Balance.MAX_STAMINA)
 }
 

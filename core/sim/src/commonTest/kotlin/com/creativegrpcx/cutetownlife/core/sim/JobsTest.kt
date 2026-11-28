@@ -71,17 +71,17 @@ class JobsTest {
 
     @Test
     fun payRisesSixtyALevelTo890() {
-        assertEquals(350, shiftPay(laborLevel = 1, role = null))
-        assertEquals(590, shiftPay(laborLevel = 5, role = null))
-        assertEquals(890, shiftPay(laborLevel = 10, role = null))
-        assertEquals(890, shiftPay(laborLevel = 12, role = null)) // no raise above 10
-        assertEquals(679, shiftPay(laborLevel = 5, role = Role.WORKER)) // 590 x 1.15 = 678.5
+        assertEquals(350, Balance.DEFAULT.shiftPay(laborLevel = 1, role = null))
+        assertEquals(590, Balance.DEFAULT.shiftPay(laborLevel = 5, role = null))
+        assertEquals(890, Balance.DEFAULT.shiftPay(laborLevel = 10, role = null))
+        assertEquals(890, Balance.DEFAULT.shiftPay(laborLevel = 12, role = null)) // no raise above 10
+        assertEquals(679, Balance.DEFAULT.shiftPay(laborLevel = 5, role = Role.WORKER)) // 590 x 1.15 = 678.5
     }
 
     @Test
     fun laborTwoCostsTenPercentLessStamina() {
-        assertEquals(Cost(240, 25), shiftCost(laborLevel = 1))
-        assertEquals(Cost(240, 23), shiftCost(laborLevel = 2)) // 22.5, rounded half up
+        assertEquals(Cost(240, 25), Balance.DEFAULT.shiftCost(laborLevel = 1))
+        assertEquals(Cost(240, 23), Balance.DEFAULT.shiftCost(laborLevel = 2)) // 22.5, rounded half up
     }
 
     @Test

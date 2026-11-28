@@ -58,18 +58,18 @@ sealed interface Plot {
 }
 
 /** The nights [crop] needs in [season] for a planter with [role]: off-season first, then the farmer perk. */
-fun growDays(crop: Item, season: Season, role: Role?): Int {
+fun Tunables.growDays(crop: Item, season: Season, role: Role?): Int {
     val info = checkNotNull(crop.crop) { "${crop.id} is not a crop" }
     var days = info.growDays
-    if (season != info.bestSeason) days = ceilPercent(days, Balance.OFF_SEASON_GROW_PERCENT)
-    if (role == Role.FARMER) days = (days * Balance.FARMER_GROW_PERCENT / 100).coerceAtLeast(1)
+    if (season != info.bestSeason) days = ceilPercent(days, offSeasonGrowPercent)
+    if (role == Role.FARMER) days = (days * farmerGrowPercent / 100).coerceAtLeast(1)
     return days
 }
 
 /** What one plot of [crop] yields in [season], in whole units (rounded half up). */
-fun yieldUnits(crop: Item, season: Season): Long {
+fun Tunables.yieldUnits(crop: Item, season: Season): Long {
     val info = checkNotNull(crop.crop) { "${crop.id} is not a crop" }
-    val percent = if (season == info.bestSeason) 100 else Balance.OFF_SEASON_YIELD_PERCENT
+    val percent = if (season == info.bestSeason) 100 else offSeasonYieldPercent
     return (info.yieldKgPerPlot.toLong() * percent + 50) / 100
 }
 
@@ -88,13 +88,13 @@ internal fun GameState.plant(actor: String, plot: Int, cropId: String): Outcome 
         cropId = cropId,
         daysGrown = 0,
         wateredToday = weather == Weather.RAIN,
-        daysNeeded = growDays(crop, date.season, player.role),
-        yieldUnits = yieldUnits(crop, date.season),
+        daysNeeded = tunables.growDays(crop, date.season, player.role),
+        yieldUnits = tunables.yieldUnits(crop, date.season),
         regrowsLeft = checkNotNull(crop.crop).regrows,
     )
-    return spend(Balance.PLANT, actor) {
+    return spend(tunables.plantCost, actor) {
         it.copy(cash = it.cash - price).flow(MoneyFlow.FEED_AND_SEED, -price).withPlot(plot, growing)
-            .gainXp(XpAction.PLANT)
+            .gainXp(tunables, XpAction.PLANT)
     }
 }
 
@@ -102,8 +102,8 @@ internal fun GameState.water(actor: String, plot: Int): Outcome {
     val current = player(actor).plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current !is Plot.Growing) return reject(Rejection.NothingToWater(plot))
     if (current.wateredToday) return reject(Rejection.AlreadyWatered(plot))
-    return spend(Balance.WATER, actor) {
-        it.withPlot(plot, current.copy(wateredToday = true)).gainXp(XpAction.WATER)
+    return spend(tunables.waterCost, actor) {
+        it.withPlot(plot, current.copy(wateredToday = true)).gainXp(tunables, XpAction.WATER)
     }
 }
 
@@ -122,10 +122,10 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
     } else {
         Plot.Empty
     }
-    return spend(Balance.HARVEST, actor) { player ->
+    return spend(tunables.harvestCost, actor) { player ->
         player.copy(
             inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date),
-        ).withPlot(plot, after).gainXp(XpAction.HARVEST)
+        ).withPlot(plot, after).gainXp(tunables, XpAction.HARVEST)
     }
 }
 

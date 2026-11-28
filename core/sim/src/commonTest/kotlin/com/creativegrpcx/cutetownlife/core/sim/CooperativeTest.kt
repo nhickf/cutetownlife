@@ -23,7 +23,7 @@ class CooperativeTest {
     /** Sleeps [nights] nights; each morning the player is back at the cooperative's opening time. */
     private fun GameState.sleep(nights: Int): GameState {
         var state = this
-        repeat(nights) { state = state.act(Action.Sleep).at(Balance.COOPERATIVE_OPENS) }
+        repeat(nights) { state = state.act(Action.Sleep).at(Balance.DEFAULT.cooperativeOpens) }
         return state
     }
 
@@ -94,9 +94,9 @@ class CooperativeTest {
 
     @Test
     fun theDailyPaymentIsPrincipalTimes105Over28RoundedUp() {
-        assertEquals(188, loanDailyPayment(5_000)) // 187.5
-        assertEquals(75, loanDailyPayment(2_000)) // 75 exactly
-        assertEquals(1, loanDailyPayment(1))
+        assertEquals(188, Balance.DEFAULT.loanDailyPayment(5_000)) // 187.5
+        assertEquals(75, Balance.DEFAULT.loanDailyPayment(2_000)) // 75 exactly
+        assertEquals(1, Balance.DEFAULT.loanDailyPayment(1))
     }
 
     @Test
@@ -142,8 +142,8 @@ class CooperativeTest {
         assertEquals(0, state.player.cash)
         assertEquals(26, state.player.loan!!.paymentsLeft)
 
-        assertEquals(5_000, loanLimit(creditScore = 7))
-        assertEquals(2_500, loanLimit(creditScore = 6))
+        assertEquals(5_000, Balance.DEFAULT.loanLimit(creditScore = 7))
+        assertEquals(2_500, Balance.DEFAULT.loanLimit(creditScore = 6))
         val lowCredit = opening.withPlayer { it.copy(creditScore = 6) }
         assertEquals(Rejection.OverLoanLimit(2_501, 2_500), reduce(lowCredit, Action.TakeLoan(2_501)).rejection)
         assertTrue(reduce(lowCredit, Action.TakeLoan(2_500)).accepted)

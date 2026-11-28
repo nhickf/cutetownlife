@@ -1,8 +1,12 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** One seat in a [World]: its scenario [spec] and the brain that plays player [Bot.playerId]. */
 class Actor(val spec: ActorSpec, val bot: Bot) {
@@ -12,10 +16,10 @@ class Actor(val spec: ActorSpec, val bot: Bot) {
 /**
  * Many players on one engine: every actor plays player `p1`, `p2`, … of one [GameState], in scenario order. A day:
  * each actor plans its day and goes to bed, the first actor rotating by one each day so no one always shops first;
- * the night runs once, when the last one is asleep; then whoever passed out wakes.
+ * the night runs once, when the last one is asleep; then whoever passed out wakes. The world plays by [tunables].
  */
-class World(val actors: List<ActorSpec>, seed: Int) {
-    private val table = Table(start(actors, seed))
+class World(val actors: List<ActorSpec>, seed: Int, tunables: Tunables = Balance.DEFAULT) {
+    private val table = Table(start(actors, seed, tunables))
 
     /** The actors in scenario order. */
     val seats: List<Actor> = actors.mapIndexed { i, spec -> Actor(spec, brain(spec.role, table, playerId(i))) }
@@ -45,18 +49,20 @@ class World(val actors: List<ActorSpec>, seed: Int) {
         fun playerId(index: Int): String = "p${index + 1}"
 
         /** The world on day 1: each actor's player is that role's new-game player, renumbered. */
-        fun start(actors: List<ActorSpec>, seed: Int): GameState = GameState(
+        fun start(actors: List<ActorSpec>, seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = actors.mapIndexed { i, spec ->
-                newGame(spec.role, seed).players.single().copy(id = playerId(i), name = "${spec.role.label} ${i + 1}")
+                newGame(spec.role, seed, tunables).players.single()
+                    .copy(id = playerId(i), name = "${spec.role.label} ${i + 1}")
             },
             rngState = seed,
+            tunables = tunables,
         )
 
-        private fun newGame(role: Role, seed: Int): GameState = when (role) {
-            Role.FARMER -> GameState.newFarmer(seed)
-            Role.VENDOR -> GameState.newVendor(seed)
-            Role.BUTCHER -> GameState.newButcher(seed)
-            Role.WORKER -> GameState.newWorker(seed)
+        private fun newGame(role: Role, seed: Int, tunables: Tunables): GameState = when (role) {
+            Role.FARMER -> GameState.newFarmer(seed, tunables)
+            Role.VENDOR -> GameState.newVendor(seed, tunables)
+            Role.BUTCHER -> GameState.newButcher(seed, tunables)
+            Role.WORKER -> GameState.newWorker(seed, tunables)
         }
 
         private fun brain(role: Role, table: Table, playerId: String): Bot = when (role) {
@@ -71,36 +77,47 @@ class World(val actors: List<ActorSpec>, seed: Int) {
 /** "Farmer" for [Role.FARMER]. */
 val Role.label: String get() = name.lowercase().replaceFirstChar { it.uppercase() }
 
-/** One scenario on one seed, played to the end, with its CSV rows in [recorder]. */
+/** One scenario on one seed, played to the end with [overrides] applied, with its CSV rows in [recorder]. */
 class WorldRun(
     val scenario: Scenario,
     val seed: Int,
     val days: Int,
+    val overrides: Map<String, JsonElement>,
     val world: World,
     val recorder: Recorder,
     val millis: Long,
 )
 
 /**
- * Plays [scenario] for [years] years on each seed 1..[seeds] (the scenario's own unless given), recording the CSV
- * rows; [daily] adds a row per actor per day.
+ * Plays [scenario] for [years] years on each seed 1..[seeds] (the scenario's own unless given), on the default
+ * numbers with [overrides] applied (the scenario's own unless given), recording the CSV rows; [daily] adds a row per
+ * actor per day. An unknown tunable or a wrong type throws an [IllegalArgumentException].
  */
 fun runWorld(
     scenario: Scenario,
     seeds: Int = scenario.seeds,
     years: Int = scenario.years,
     daily: Boolean = false,
-): List<WorldRun> = (1..seeds).map { seed ->
-    val days = years * GameDate.DAYS_PER_YEAR
-    val started = System.nanoTime()
-    val recorder = Recorder(scenario.name, seed, daily)
-    val world = World(scenario.actors, seed).apply { play(days, recorder::afterNight) }
-    WorldRun(scenario, seed, days, world, recorder, (System.nanoTime() - started) / 1_000_000)
+    overrides: Map<String, JsonElement> = scenario.overrides,
+): List<WorldRun> {
+    val tunables = Balance.DEFAULT.withOverrides(overrides)
+    return (1..seeds).map { seed ->
+        val days = years * GameDate.DAYS_PER_YEAR
+        val started = System.nanoTime()
+        val recorder = Recorder(scenario.name, seed, daily)
+        val world = World(scenario.actors, seed, tunables).apply { play(days, recorder::afterNight) }
+        WorldRun(scenario, seed, days, overrides, world, recorder, (System.nanoTime() - started) / 1_000_000)
+    }
 }
 
-/** A world run as text: per seed, each actor's end state, then every refused action by actor and kind. */
+/** [overrides] as one line of JSON (`{}` for none): what a run's report and CSVs start with, to reproduce it. */
+fun overridesLine(overrides: Map<String, JsonElement>): String = JsonObject(overrides).toString()
+
+/** A world run as text: the overrides, per seed each actor's end state, then every refused action by actor and kind. */
 fun worldReport(runs: List<WorldRun>): String = buildString {
     val scenario = runs.first().scenario
+    val overrides = runs.first().overrides
+    appendLine("Overrides: " + if (overrides.isEmpty()) "none" else overridesLine(overrides))
     appendLine("World: ${scenario.name}, ${runs.first().days} days x ${runs.size} seeds")
     if (scenario.notes.isNotBlank()) appendLine(scenario.notes)
     runs.forEach { run ->
