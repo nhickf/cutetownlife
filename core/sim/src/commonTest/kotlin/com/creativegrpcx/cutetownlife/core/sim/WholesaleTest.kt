@@ -2,9 +2,12 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CABBAGE
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CARROT
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CHICKEN_MEAT
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CORN
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGG
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGGPLANT
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.PORK
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.RICE
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.TOMATO
 import kotlin.test.Test
@@ -36,7 +39,16 @@ class WholesaleTest {
     @Test
     fun normalStockIsOnePointTwoDaysOfDemand() {
         assertEquals(
-            mapOf(RICE to 144L, TOMATO to 120L, EGGPLANT to 96L, CABBAGE to 108L, CORN to 84L),
+            mapOf(
+                RICE to 144L,
+                TOMATO to 120L,
+                EGGPLANT to 96L,
+                CABBAGE to 108L,
+                CORN to 84L,
+                EGG to 288L,
+                CHICKEN_MEAT to 30L,
+                PORK to 42L,
+            ),
             Wholesale.openingStock(Balance.DEFAULT, pop),
         )
         assertEquals(Wholesale.openingStock(Balance.DEFAULT, pop), GameState.new(seed = 1).wholesaleStock)
@@ -140,7 +152,7 @@ class WholesaleTest {
     fun invalidTradesAreTypedRejections() {
         val open = at(Clock.at(7, 0), cash = 100, inventory = Inventory.of(TOMATO to 5L))
         val cases = listOf(
-            Action.BuyWholesale(EGG, 1) to Rejection.NotTraded(EGG),
+            Action.BuyWholesale(CARROT, 1) to Rejection.NotTraded(CARROT),
             Action.SellWholesale("banana", 1) to Rejection.NotTraded("banana"),
             Action.BuyWholesale(TOMATO, 0) to Rejection.InvalidQuantity(0),
             Action.SellWholesale(TOMATO, -3) to Rejection.InvalidQuantity(-3),

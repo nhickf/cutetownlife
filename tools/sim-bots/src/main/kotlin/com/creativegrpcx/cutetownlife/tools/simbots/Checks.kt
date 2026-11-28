@@ -181,6 +181,9 @@ private fun atMost(max: Double) = Double.NEGATIVE_INFINITY..max
 
 private fun atLeast(min: Double) = min..Double.POSITIVE_INFINITY
 
+/** A band's top at or above this is "no limit" (checks.json writes 1e9 for "₱0 or more"). */
+private const val NO_TOP = 1e9
+
 /** The median of [values] (the mean of the middle two for an even count); null when empty. */
 fun median(values: List<Double>): Double? {
     if (values.isEmpty()) return null
@@ -482,6 +485,10 @@ object CheckRules {
                     )
                 }
                 val target = roles.getValue(role).jsonObject
+
+                // A range's top of 1e9 or more means "or more" (checks.json has no infinity): open at the top.
+                fun open(range: ClosedFloatingPointRange<Double>) =
+                    if (range.endInclusive >= NO_TOP) atLeast(range.start) else range
                 val name = role.lowercase()
                 listOf(
                     Measure(
@@ -489,7 +496,7 @@ object CheckRules {
                         seeds.medianOf {
                             average(it, 1..7)
                         },
-                        band.ranges(target, "week1"),
+                        open(band.ranges(target, "week1")),
                         show = ::peso,
                     ),
                     Measure(
@@ -497,7 +504,7 @@ object CheckRules {
                         seeds.medianOf {
                             average(it, 24..30)
                         },
-                        band.ranges(target, "lastWeek"),
+                        open(band.ranges(target, "lastWeek")),
                         show = ::peso,
                     ),
                 )

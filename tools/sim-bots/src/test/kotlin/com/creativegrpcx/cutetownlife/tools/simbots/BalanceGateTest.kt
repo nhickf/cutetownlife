@@ -22,7 +22,7 @@ class BalanceGateTest {
     fun theGateFailsWhenABalanceValueIsPushedOutOfRange() {
         // Today's vendor numbers sit inside this band; Balance.DEFAULT.vendorStartingCash enters the game through
         // GameState.newVendor, so pushing it down is done on the start state.
-        val band = mapOf("Vendor" to Target(week1 = 600L..900L, lastWeek = 650L..950L))
+        val band = mapOf("Vendor" to Target(week1 = 1_000L..1_300L, lastWeek = 750L..1_050L))
         fun vendorRuns(startingCash: Long) = runAll { seed ->
             val start = GameState.newVendor(seed)
             listOf(VendorBot(seed, start.copy(players = listOf(start.players.single().copy(cash = startingCash)))))

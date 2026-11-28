@@ -140,7 +140,8 @@ internal fun GameState.butcher(actor: String, animalId: Int): Outcome {
  * Nobody dies.
  */
 internal fun Player.animalsOvernight(t: Tunables, night: GameDate, lay: Boolean = true): Player {
-    val eggs = if (!lay) 0L else animals.count { it.fedToday && it.kind == AnimalKind.CHICKEN && it.grown(t) }.toLong()
+    val hens = animals.count { it.fedToday && it.kind == AnimalKind.CHICKEN && it.grown(t) }
+    val eggs = if (!lay) 0L else hens.toLong() * t.eggsPerHenPerDay
     val next = animals.map { animal ->
         if (animal.fedToday) {
             animal.copy(

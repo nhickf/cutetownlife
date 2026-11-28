@@ -15,9 +15,12 @@ internal fun roundDiv(a: Long, b: Long): Long = (2 * a + b) / (2 * b)
 fun Tunables.demandPerResidentMilli(itemId: String): Long =
     roundDiv(villageDemand.getValue(itemId) * 1_000, basePopulation.toLong())
 
-/** The village's daily demand for [itemId] at [population] residents: per resident × population, rounded half up. */
+/**
+ * The village's daily demand for [itemId] at [population] residents: the table's demand per resident × population,
+ * rounded half up once (so 300 residents give exactly 2.5× the table, 25 kg giving 63).
+ */
 fun Tunables.dailyDemand(itemId: String, population: Int): Long =
-    roundDiv(demandPerResidentMilli(itemId) * population, 1_000)
+    roundDiv(villageDemand.getValue(itemId) * population, basePopulation.toLong())
 
 /** Today's daily demand for [itemId], from the world's [GameState.population]. */
 fun GameState.dailyDemand(itemId: String): Long = tunables.dailyDemand(itemId, population)
