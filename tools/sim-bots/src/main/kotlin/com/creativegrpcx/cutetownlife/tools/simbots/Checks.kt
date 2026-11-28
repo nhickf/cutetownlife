@@ -135,7 +135,51 @@ abstract class CheckRule {
 
     /** The verdict and the measured text. */
     abstract fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String>
+
+    /** The check's numbers, each with its own band, for the back-solver ([solve]); empty when it has none. */
+    open fun measures(seeds: List<SeedTables>, band: Band): List<Measure> = emptyList()
 }
+
+/**
+ * One number a check measures: its [name] within the check (empty for a check with one number), the [value] (null
+ * when the run can't tell: too short, or no actor to measure), and the [band] it must be in. A one-sided band is open
+ * on the other side. [show] formats the value for the table. A measure that isn't [judged] only informs (and can
+ * still be solved for): it never decides the verdict.
+ */
+class Measure(
+    val name: String,
+    val value: Double?,
+    val band: ClosedFloatingPointRange<Double>,
+    val judged: Boolean = true,
+    val show: (Double) -> String = { fmt(it) },
+) {
+    val inBand: Boolean? get() = value?.let { it in band }
+
+    override fun toString(): String = (if (name.isEmpty()) "" else "$name ") + (value?.let(show) ?: "n/a")
+}
+
+/**
+ * A check made of [Measure]s: `n/a` when none can be measured, pass when every measured one is in its band, and the
+ * measured text lists them (an out-of-band one marked ✗), then [detail].
+ */
+abstract class MeasuredRule : CheckRule() {
+    open fun detail(seeds: List<SeedTables>, band: Band): String = ""
+
+    override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        val measures = measures(seeds, band)
+        val measured = measures.filter { it.judged && it.value != null }
+        if (measured.isEmpty()) return Verdict.NA to "n/a"
+        val text = measures.joinToString { "$it" + if (it.inBand == false) " ✗" else "" }
+        val detail = detail(seeds, band)
+        return verdict(measured.all { it.inBand == true }) to text + if (detail.isEmpty()) "" else "; $detail"
+    }
+}
+
+private val ANY = Double.NEGATIVE_INFINITY..Double.POSITIVE_INFINITY
+
+private fun atMost(max: Double) = Double.NEGATIVE_INFINITY..max
+
+private fun atLeast(min: Double) = min..Double.POSITIVE_INFINITY
 
 /** The median of [values] (the mean of the middle two for an even count); null when empty. */
 fun median(values: List<Double>): Double? {
@@ -203,42 +247,57 @@ object CheckRules {
         "phone_sessions" to PhoneSessions,
     )
 
-    /** Every good's season average stall price within `min`–`max` × base. */
-    object PriceStability : CheckRule() {
+    /** Every good's season average stall price within `min`–`max` × base: the lowest and the highest. */
+    object PriceStability : MeasuredRule() {
         override fun bandText(band: Band) = "${fmt(band.num("min"))}–${fmt(band.num("max"))}× base"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             fun prices(seed: SeedTables) = seed.goods.mapNotNull { it.getValue("avg_price_to_base").toDoubleOrNull() }
-            val low = seeds.medianOf { prices(it).minOrNull() } ?: return na
-            val high = seeds.medianOf { prices(it).maxOrNull() } ?: return na
-            return verdict(low >= band.num("min") && high <= band.num("max")) to "${fmt(low)}–${fmt(high)}×"
+            val times = { v: Double -> fmt(v) + "×" }
+            return listOf(
+                Measure("lowest", seeds.medianOf { prices(it).minOrNull() }, atLeast(band.num("min")), show = times),
+                Measure("highest", seeds.medianOf { prices(it).maxOrNull() }, atMost(band.num("max")), show = times),
+            )
         }
     }
 
     /** The money supply grows at most `year2Percent` a season in year 2 and `laterPercent` from year 3. */
-    object MoneySupply : CheckRule() {
+    object MoneySupply : MeasuredRule() {
         override fun bandText(band: Band) = "≤ ${fmt(
             band.num("year2Percent"),
             0,
         )}%/season in year 2, ≤ ${fmt(band.num("laterPercent"), 0)}% from year 3"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             fun growth(seed: SeedTables, years: (Int) -> Boolean): Double? = seed.town.zipWithNext { before, after ->
                 if (!years(after.getValue("year").toInt())) return@zipWithNext null
                 val from = before.num("money_supply")
-                if (from <= 0) Double.POSITIVE_INFINITY else after.num("money_supply") / from - 1
+                if (from <= 0) Double.POSITIVE_INFINITY else (after.num("money_supply") / from - 1) * 100
             }.filterNotNull().maxOrNull()
-            val year2 = seeds.medianOf { growth(it) { year -> year == 2 } }
-            val later = seeds.medianOf { growth(it) { year -> year >= 3 } }
-            if (year2 == null && later == null) return na
-            val pass = (year2 == null || year2 * 100 <= band.num("year2Percent")) &&
-                (later == null || later * 100 <= band.num("laterPercent"))
-            return verdict(pass) to "year 2 ${year2?.let(::pct) ?: "n/a"}, year 3+ ${later?.let(::pct) ?: "n/a"}"
+            val percent = { v: Double -> if (v.isInfinite()) "∞" else fmt(v, 0) + "%" }
+            return listOf(
+                Measure(
+                    "year 2",
+                    seeds.medianOf {
+                        growth(it) { y -> y == 2 }
+                    },
+                    atMost(band.num("year2Percent")),
+                    show = percent,
+                ),
+                Measure(
+                    "year 3+",
+                    seeds.medianOf {
+                        growth(it) { y -> y >= 3 }
+                    },
+                    atMost(band.num("laterPercent")),
+                    show = percent,
+                ),
+            )
         }
     }
 
     /** Top ÷ bottom gained net worth at day 30 and each year end, among humans and among everyone. */
-    object NoRunaway : CheckRule() {
+    object NoRunaway : MeasuredRule() {
         override fun bandText(band: Band) = "top/bottom gained ≤ ${fmt(band.num("maxRatio"), 1)}×"
 
         private fun ratio(rows: List<Map<String, String>>): Double? {
@@ -253,43 +312,40 @@ object CheckRules {
             }
         }
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val ratio = seeds.medianOf { seed ->
-                val checkpoints = (
-                    listOf(30) +
-                        (1..seed.days / GameDate.DAYS_PER_YEAR).map { it * GameDate.DAYS_PER_YEAR }
-                    )
-                    .filter { it <= seed.days }
-                checkpoints.flatMap { day ->
+                val ends = (1..seed.days / GameDate.DAYS_PER_YEAR).map { it * GameDate.DAYS_PER_YEAR }
+                (listOf(30) + ends).filter { it <= seed.days }.flatMap { day ->
                     val rows = seed.daily.filter { it.dayNumber == day }
                     listOf(ratio(rows.filter { it.human }), ratio(rows))
                 }.filterNotNull().maxOrNull()
-            } ?: return na
-            val text = if (ratio.isInfinite()) "∞ (someone gained ≤ P0)" else fmt(ratio, 1) + "×"
-            return verdict(ratio <= band.num("maxRatio")) to text
+            }
+            val show = { v: Double -> if (v.isInfinite()) "∞ (someone gained ≤ P0)" else fmt(v, 1) + "×" }
+            return listOf(Measure("", ratio, atMost(band.num("maxRatio")), show = show))
         }
     }
 
     /** No careful actor's season income below `minIncome`. */
-    object NoLosingRole : CheckRule() {
+    object NoLosingRole : MeasuredRule() {
         override fun bandText(band: Band) = "careful season income ≥ ${peso(band.num("minIncome"))}"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
-            val careful = seeds.flatMap { seed -> seed.actors.filter { it.careful } }
-            if (careful.isEmpty()) return na
-            val lowest = seeds.medianOf { seed -> seed.actors.filter { it.careful }.minOfOrNull { it.num("income") } }!!
-            val losing = careful.filter { it.num("income") < band.num("minIncome") }.map { it.getValue("role") }
-                .distinct().sorted()
-            val text = peso(lowest) + if (losing.isEmpty()) "" else "; losing: " + losing.joinToString()
-            return verdict(lowest >= band.num("minIncome")) to text
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val lowest = seeds.medianOf { seed -> seed.actors.filter { it.careful }.minOfOrNull { it.num("income") } }
+            return listOf(Measure("", lowest, atLeast(band.num("minIncome")), show = ::peso))
+        }
+
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val losing = seeds.flatMap { seed -> seed.actors.filter { it.careful } }
+                .filter { it.num("income") < band.num("minIncome") }.map { it.getValue("role") }.distinct().sorted()
+            return if (losing.isEmpty()) "" else "losing: " + losing.joinToString()
         }
     }
 
     /** No actor's income per active hour above `maxRatio` × the scenario's median. */
-    object NoExploit : CheckRule() {
+    object NoExploit : MeasuredRule() {
         override fun bandText(band: Band) = "best per hour ≤ ${fmt(band.num("maxRatio"), 1)}× median"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val ratio = seeds.medianOf { seed ->
                 val perHour = seed.actors.byActor().values.mapNotNull { seasons ->
                     val hours = seasons.sumOf { it.num("active_hours") }
@@ -297,8 +353,8 @@ object CheckRules {
                 }
                 val mid = median(perHour) ?: return@medianOf null
                 if (mid <= 0) null else perHour.max() / mid
-            } ?: return na
-            return verdict(ratio <= band.num("maxRatio")) to fmt(ratio, 2) + "× median"
+            }
+            return listOf(Measure("", ratio, atMost(band.num("maxRatio"))) { fmt(it, 2) + "× median" })
         }
     }
 
@@ -331,59 +387,70 @@ object CheckRules {
     }
 
     /** Actors with the same role, style and difficulty end within `maxGapPercent` of each other's gained net worth. */
-    object SameSeat : CheckRule() {
+    object SameSeat : MeasuredRule() {
         override fun bandText(band: Band) = "same brain within ${fmt(band.num("maxGapPercent"), 0)}%"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
-            var worst = ""
-            val gap = seeds.medianOf { seed ->
-                val last = seed.actors.byActor().values.map { it.last() }
-                last.groupBy { it.brain }.filterValues { it.size >= 2 }.map { (brain, group) ->
-                    val gained = group.map { it.num("gained_net_worth") }
-                    val top = gained.maxOf { abs(it) }
-                    val value = if (top == 0.0) 0.0 else (gained.max() - gained.min()) / top
-                    if (value * 100 > band.num("maxGapPercent")) worst = brain
-                    value
-                }.maxOrNull()
-            } ?: return na
-            return verdict(gap * 100 <= band.num("maxGapPercent")) to
-                pct(gap) + if (worst.isEmpty()) "" else " ($worst)"
+        private fun gaps(seed: SeedTables): Map<String, Double> {
+            val last = seed.actors.byActor().values.map { it.last() }
+            return last.groupBy { it.brain }.filterValues { it.size >= 2 }.mapValues { (_, group) ->
+                val gained = group.map { it.num("gained_net_worth") }
+                val top = gained.maxOf { abs(it) }
+                if (top == 0.0) 0.0 else (gained.max() - gained.min()) / top * 100
+            }
         }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> = listOf(
+            Measure("", seeds.medianOf { gaps(it).values.maxOrNull() }, atMost(band.num("maxGapPercent"))) {
+                fmt(it, 0) + "%"
+            },
+        )
+
+        override fun detail(seeds: List<SeedTables>, band: Band): String = seeds.flatMap { seed ->
+            gaps(seed).filterValues { it > band.num("maxGapPercent") }.keys
+        }.distinct().sorted().joinToString()
     }
 
     /** Careful income per active hour by role, after season 1: every role within ±`maxDeviationPercent` of the median. */
-    object RolesEven : CheckRule() {
+    object RolesEven : MeasuredRule() {
         override fun bandText(band: Band) = "each role ±${fmt(band.num("maxDeviationPercent"), 0)}% of the median"
-
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
-            val byRole = mutableMapOf<String, MutableList<Double>>()
-            val deviation = seeds.medianOf { seed ->
-                val perRole = careful(seed).groupBy { it.getValue("role") }.mapValues { (_, rows) ->
-                    val hours = rows.sumOf { it.num("active_hours") }
-                    if (hours <= 0) null else rows.sumOf { it.num("income") } / hours
-                }.filterValues { it != null }.mapValues { it.value!! }
-                perRole.forEach { (role, value) -> byRole.getOrPut(role) { mutableListOf() } += value }
-                if (perRole.size < 2) return@medianOf null
-                val mid = median(perRole.values.toList())!!
-                if (mid <= 0) Double.POSITIVE_INFINITY else perRole.values.maxOf { abs(it - mid) / mid }
-            } ?: return na
-            val roles = byRole.entries.sortedBy { it.key }
-                .joinToString { (role, values) -> "${role.lowercase()} ${peso(median(values)!!)}/h" }
-            return verdict(deviation * 100 <= band.num("maxDeviationPercent")) to "${pct(deviation)} off ($roles)"
-        }
 
         /** Careful actors' seasons from the end of season 1. */
         fun careful(seed: SeedTables) = seed.actors.filter { it.careful }.filterNot {
             it.getValue("year") == "1" && it.getValue("season") == "DRY"
         }
+
+        /** Each role's careful income per active hour in [seed]. */
+        fun perRole(seed: SeedTables): Map<String, Double> = careful(seed).groupBy { it.getValue("role") }
+            .mapValues { (_, rows) ->
+                val hours = rows.sumOf { it.num("active_hours") }
+                if (hours <= 0) null else rows.sumOf { it.num("income") } / hours
+            }.filterValues { it != null }.mapValues { it.value!! }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val deviation = seeds.medianOf { seed ->
+                val perRole = perRole(seed)
+                if (perRole.size < 2) return@medianOf null
+                val mid = median(perRole.values.toList())!!
+                if (mid <= 0) Double.POSITIVE_INFINITY else perRole.values.maxOf { abs(it - mid) / mid * 100 }
+            }
+            val off = { v: Double -> if (v.isInfinite()) "∞ off" else fmt(v, 0) + "% off" }
+            val roles = seeds.flatMap { perRole(it).keys }.distinct().sorted()
+            // Each role's own number, for solving one role's pay or price; its band is the check's around the median.
+            val perRoleMeasures = roles.map { role ->
+                Measure("$role per hour".lowercase(), seeds.medianOf { perRole(it)[role] }, ANY, judged = false) {
+                    peso(it) + "/h"
+                }
+            }
+            return listOf(Measure("", deviation, atMost(band.num("maxDeviationPercent")), show = off)) + perRoleMeasures
+        }
     }
 
     /** Side-job income per active hour as a share of business income per hour (advisory until Design Review M2). */
-    object JobsVsBusiness : CheckRule() {
+    object JobsVsBusiness : MeasuredRule() {
         override fun bandText(band: Band) =
             "${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% (advisory)"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val share = seeds.medianOf { seed ->
                 val perRole = RolesEven.careful(seed).groupBy { it.getValue("role") }.mapValues { (_, rows) ->
                     rows.sumOf { it.num("income") } / rows.sumOf { it.num("active_hours") }.coerceAtLeast(1e-9)
@@ -391,21 +458,21 @@ object CheckRules {
                 val jobs = perRole[Role.WORKER.name] ?: return@medianOf null
                 val business =
                     median(perRole.filterKeys { it != Role.WORKER.name }.values.toList()) ?: return@medianOf null
-                if (business <= 0) null else jobs / business
-            } ?: return na
-            return verdict(share * 100 in band.num("minPercent")..band.num("maxPercent")) to pct(share)
+                if (business <= 0) null else jobs / business * 100
+            }
+            return listOf(Measure("", share, band.num("minPercent")..band.num("maxPercent")) { fmt(it, 0) + "%" })
         }
     }
 
     /** Careful actors' week 1 and days 24–30 daily net, per role, in the doc's ranges (`roles`). */
-    object EarlyTargets : CheckRule() {
+    object EarlyTargets : MeasuredRule() {
         override fun bandText(band: Band) = "per role, week 1 and days 24–30 (checks.json)"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
-            if (seeds.all { it.days < 30 }) return na
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val roles = band.obj("roles")
-            val results = roles.keys.mapNotNull { role ->
+            return roles.keys.flatMap { role ->
                 fun average(seed: SeedTables, range: IntRange): Double? {
+                    if (seed.days < range.last) return null
                     val actors = seed.daily.filter { it.careful && it["role"] == role }.groupBy { it.getValue("actor") }
                     return median(
                         actors.values.map { days ->
@@ -413,20 +480,32 @@ object CheckRules {
                         },
                     )
                 }
-                val week1 = seeds.medianOf { average(it, 1..7) } ?: return@mapNotNull null
-                val last = seeds.medianOf { average(it, 24..30) } ?: return@mapNotNull null
                 val target = roles.getValue(role).jsonObject
-                val ok = week1 in band.ranges(target, "week1") && last in band.ranges(target, "lastWeek")
-                Triple(role, ok, "${role.lowercase()} ${peso(week1)}/${peso(last)}")
-            }
-            if (results.isEmpty()) return na
-            val off = results.filterNot { it.second }
-            return verdict(off.isEmpty()) to results.joinToString { it.third + if (it.second) "" else " ✗" }
+                val name = role.lowercase()
+                listOf(
+                    Measure(
+                        "$name week 1",
+                        seeds.medianOf {
+                            average(it, 1..7)
+                        },
+                        band.ranges(target, "week1"),
+                        show = ::peso,
+                    ),
+                    Measure(
+                        "$name days 24–30",
+                        seeds.medianOf {
+                            average(it, 24..30)
+                        },
+                        band.ranges(target, "lastWeek"),
+                        show = ::peso,
+                    ),
+                )
+            }.filter { it.value != null }
         }
     }
 
     /** Core skill level 5 on days `level5`, level 8 on days `level8`; a Farmer's Rainy and Typhoon XP vs its Dry XP. */
-    object SkillPace : CheckRule() {
+    object SkillPace : MeasuredRule() {
         override fun bandText(band: Band) = band.range("level5").let { l5 ->
             band.range("level8").let { l8 ->
                 "L5 days ${l5.start.toInt()}–${l5.endInclusive.toInt()}, L8 days ${l8.start.toInt()}–" +
@@ -455,21 +534,19 @@ object CheckRules {
                 if (year1.size < 3) return@mapNotNull null
                 val dry = year1[0]
                 val wet = minOf(year1[1] - year1[0], year1[2] - year1[1])
-                if (dry <= 0) null else wet / dry
+                if (dry <= 0) null else wet / dry * 100
             }.let { median(it) }
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val l5 = band.range("level5")
             val l8 = band.range("level8")
-            val five = seeds.medianOf { reached(it, 5, l5.endInclusive) }
-            val eight = seeds.medianOf { reached(it, 8, l8.endInclusive) }
-            val wet = seeds.medianOf(::wetXp)
-            if (five == null && eight == null && wet == null) return na
-            val pass = (five == null || five in l5) && (eight == null || eight in l8) &&
-                (wet == null || wet * 100 >= band.num("farmerWetXpPercent"))
-            val text = "L5 ${five?.let(::days) ?: "n/a"}, L8 ${eight?.let(::days) ?: "n/a"}, farmer wet XP " +
-                (wet?.let(::pct) ?: "n/a")
-            return verdict(pass) to text
+            return listOf(
+                Measure("L5", seeds.medianOf { reached(it, 5, l5.endInclusive) }, l5, show = ::days),
+                Measure("L8", seeds.medianOf { reached(it, 8, l8.endInclusive) }, l8, show = ::days),
+                Measure("farmer wet XP", seeds.medianOf(::wetXp), atLeast(band.num("farmerWetXpPercent"))) {
+                    fmt(it, 0) + "%"
+                },
+            )
         }
     }
 
@@ -497,7 +574,7 @@ object CheckRules {
     }
 
     /** Gaps between a careful actor's milestones: median in season 1, median in years 1–2, longest through year 6. */
-    object LookForward : CheckRule() {
+    object LookForward : MeasuredRule() {
         override fun bandText(band: Band) = "median gap ≤ ${band.num("season1MedianDays").toInt()} d (season 1), " +
             "≤ ${band.num("years12MedianDays").toInt()} d (years 1–2); longest ≤ ${band.num("longestDays").toInt()} d"
 
@@ -507,7 +584,7 @@ object CheckRules {
             return points.zipWithNext { a, b -> (b - a).toDouble() }
         }
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             fun worst(seed: SeedTables, end: Int, measure: (List<Double>) -> Double): Double? {
                 if (seed.days < end) return null
                 val careful = seed.actors.filter { it.careful }.map { it.getValue("actor") }.distinct()
@@ -516,15 +593,27 @@ object CheckRules {
                 }
             }
             val year = GameDate.DAYS_PER_YEAR
-            val season1 = seeds.medianOf { worst(it, GameDate.DAYS_PER_SEASON) { gaps -> median(gaps)!! } }
-            val years12 = seeds.medianOf { worst(it, 2 * year) { gaps -> median(gaps)!! } }
-            val longest = seeds.medianOf { worst(it, minOf(it.days, 6 * year)) { gaps -> gaps.max() } }
-            if (season1 == null && years12 == null && longest == null) return na
-            val pass = (season1 == null || season1 <= band.num("season1MedianDays")) &&
-                (years12 == null || years12 <= band.num("years12MedianDays")) &&
-                (longest == null || longest <= band.num("longestDays"))
-            fun d(value: Double?) = value?.let { fmt(it, 0) + " d" } ?: "n/a"
-            return verdict(pass) to "season 1 ${d(season1)}, years 1–2 ${d(years12)}, longest ${d(longest)}"
+            val d = { v: Double -> fmt(v, 0) + " d" }
+            return listOf(
+                Measure(
+                    "season 1",
+                    seeds.medianOf { worst(it, GameDate.DAYS_PER_SEASON) { gaps -> median(gaps)!! } },
+                    atMost(band.num("season1MedianDays")),
+                    show = d,
+                ),
+                Measure(
+                    "years 1–2",
+                    seeds.medianOf { worst(it, 2 * year) { gaps -> median(gaps)!! } },
+                    atMost(band.num("years12MedianDays")),
+                    show = d,
+                ),
+                Measure(
+                    "longest",
+                    seeds.medianOf { worst(it, minOf(it.days, 6 * year)) { gaps -> gaps.max() } },
+                    atMost(band.num("longestDays")),
+                    show = d,
+                ),
+            )
         }
     }
 
@@ -548,24 +637,24 @@ object CheckRules {
     }
 
     /** Careful and greedy net worth after `years` years within `maxGapPercent` of each other. */
-    object ChoicesMatter : CheckRule() {
+    object ChoicesMatter : MeasuredRule() {
         override fun bandText(band: Band) =
             "greedy vs careful within ${fmt(band.num("maxGapPercent"), 0)}% at year ${band.num("years").toInt()}"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val day = band.num("years").toInt() * GameDate.DAYS_PER_YEAR
             val gap = seeds.medianOf { seed ->
                 styleVsCareful(seed, Style.GREEDY, day) { greedy, careful ->
                     val top = maxOf(abs(greedy), abs(careful))
-                    if (top == 0.0) 0.0 else abs(greedy - careful) / top
+                    if (top == 0.0) 0.0 else abs(greedy - careful) / top * 100
                 }?.max()
-            } ?: return na
-            return verdict(gap * 100 <= band.num("maxGapPercent")) to pct(gap)
+            }
+            return listOf(Measure("", gap, atMost(band.num("maxGapPercent"))) { fmt(it, 0) + "%" })
         }
     }
 
     /** A storm's lost income ÷ a good day (the median daily income of the 14 days before), and the days to recover. */
-    object BadLuck : CheckRule() {
+    object BadLuck : MeasuredRule() {
         override fun bandText(band: Band) = "loss ≤ ${fmt(band.num("maxDays"), 1)} good days " +
             "(${fmt(band.num("maxDaysSuper"), 1)} super), back within ${band.num("recoverDays").toInt()} d"
 
@@ -583,39 +672,39 @@ object CheckRules {
                     }
             }
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val recover = band.num("recoverDays").toInt()
             val all = seeds.map { losses(it, recover) }
-            if (all.all { it.isEmpty() }) return na
+            if (all.all { it.isEmpty() }) return emptyList()
             fun worst(superTyphoon: Boolean) = median(
                 all.mapNotNull { storms ->
                     storms.filter { (it.first == "SUPER_TYPHOON") == superTyphoon }.maxOfOrNull { it.second }
                 },
             )
-            val normal = worst(superTyphoon = false)
-            val heavy = worst(superTyphoon = true)
-            val unrecovered = median(all.map { storms -> storms.count { !it.third }.toDouble() })!!
-            val pass = (normal == null || normal <= band.num("maxDays")) &&
-                (heavy == null || heavy <= band.num("maxDaysSuper")) && unrecovered == 0.0
-            val text = "storms ${normal?.let { fmt(it, 1) } ?: "n/a"}, super ${heavy?.let { fmt(it, 1) } ?: "n/a"} " +
-                "good days; ${fmt(unrecovered, 0)} not back in $recover d"
-            return verdict(pass) to text
+            val goodDays = { v: Double -> fmt(v, 1) + " good days" }
+            return listOf(
+                Measure("storms", worst(superTyphoon = false), atMost(band.num("maxDays")), show = goodDays),
+                Measure("super", worst(superTyphoon = true), atMost(band.num("maxDaysSuper")), show = goodDays),
+                Measure("not back in $recover d", median(all.map { s -> s.count { !it.third }.toDouble() }), 0.0..0.0) {
+                    fmt(it, 0)
+                },
+            )
         }
 
         const val GOOD_DAY_SPAN = 14
     }
 
     /** Casual net worth after year 1 at least `minPercent` of careful (same role). */
-    object CasualWelcome : CheckRule() {
+    object CasualWelcome : MeasuredRule() {
         override fun bandText(band: Band) = "casual ≥ ${fmt(band.num("minPercent"), 0)}% of careful after year 1"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val share = seeds.medianOf { seed ->
                 styleVsCareful(seed, Style.CASUAL, GameDate.DAYS_PER_YEAR) { casual, careful ->
-                    if (careful <= 0) 1.0 else casual / careful
+                    if (careful <= 0) 100.0 else casual / careful * 100
                 }?.min()
-            } ?: return na
-            return verdict(share * 100 >= band.num("minPercent")) to pct(share)
+            }
+            return listOf(Measure("", share, atLeast(band.num("minPercent"))) { fmt(it, 0) + "%" })
         }
     }
 
@@ -637,7 +726,7 @@ object CheckRules {
     }
 
     /** The day careful (and casual) actors first reach `netWorth`, in years. */
-    object TycoonPace : CheckRule() {
+    object TycoonPace : MeasuredRule() {
         override fun bandText(band: Band) = band.range("carefulYears").let { careful ->
             band.range("casualYears").let { casual ->
                 "${peso(band.num("netWorth"))}: careful ${fmt(careful.start, 1)}–${fmt(careful.endInclusive, 1)} y, " +
@@ -645,7 +734,8 @@ object CheckRules {
             }
         }
 
-        private fun firstDay(seed: SeedTables, style: Style, goal: Double, by: Double): Double? {
+        private fun firstYear(seed: SeedTables, style: Style, goal: Double, by: Double): Double? {
+            val year = GameDate.DAYS_PER_YEAR.toDouble()
             val actors = seed.daily.filter { it["style"] == style.name }.groupBy { it.getValue("actor") }
             if (actors.isEmpty()) return null
             val day = median(
@@ -653,39 +743,46 @@ object CheckRules {
                     days.firstOrNull { it.num("net_worth") >= goal }?.dayNumber?.toDouble() ?: Double.POSITIVE_INFINITY
                 },
             )!!
-            return if (day.isInfinite() && seed.days < by) null else day
+            return if (day.isInfinite() && seed.days < by * year) null else day / year
         }
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
-            val year = GameDate.DAYS_PER_YEAR.toDouble()
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val goal = band.num("netWorth")
-            val carefulBand = band.range("carefulYears")
-            val casualBand = band.range("casualYears")
-            val careful = seeds.medianOf { firstDay(it, Style.CAREFUL, goal, carefulBand.endInclusive * year) }
-            val casual = seeds.medianOf { firstDay(it, Style.CASUAL, goal, casualBand.endInclusive * year) }
-            if (careful == null && casual == null) return na
-            val pass =
-                (careful == null || careful / year in carefulBand) && (casual == null || casual / year in casualBand)
-            fun y(value: Double?) = when {
-                value == null -> "n/a"
-                value.isInfinite() -> "not reached"
-                else -> fmt(value / year, 1) + " y"
-            }
-            return verdict(pass) to "careful ${y(careful)}, casual ${y(casual)}"
+            val careful = band.range("carefulYears")
+            val casual = band.range("casualYears")
+            val years = { v: Double -> if (v.isInfinite()) "not reached" else fmt(v, 1) + " y" }
+            return listOf(
+                Measure(
+                    "careful",
+                    seeds.medianOf {
+                        firstYear(it, Style.CAREFUL, goal, careful.endInclusive)
+                    },
+                    careful,
+                    show = years,
+                ),
+                Measure(
+                    "casual",
+                    seeds.medianOf {
+                        firstYear(it, Style.CASUAL, goal, casual.endInclusive)
+                    },
+                    casual,
+                    show = years,
+                ),
+            )
         }
     }
 
     /** A careful actor's median actions a day in each season, at most `maxActions`. */
-    object PhoneSessions : CheckRule() {
+    object PhoneSessions : MeasuredRule() {
         override fun bandText(band: Band) = "≤ ${band.num("maxActions").toInt()} actions a day (median day)"
 
-        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val most = seeds.medianOf { seed ->
                 seed.daily.filter { it.careful }
                     .groupBy { it.getValue("actor") to (it.getValue("year") + it.getValue("season")) }
                     .values.maxOfOrNull { days -> median(days.map { it.num("actions") })!! }
-            } ?: return na
-            return verdict(most <= band.num("maxActions")) to "${fmt(most, 0)} actions"
+            }
+            return listOf(Measure("", most, atMost(band.num("maxActions"))) { fmt(it, 0) + " actions" })
         }
     }
 

@@ -1,10 +1,13 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import java.io.File
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
@@ -198,6 +201,7 @@ data class WorldCommand(
     val daily: Boolean = false,
     val overrides: Map<String, JsonElement> = emptyMap(),
     val sweep: Sweep? = null,
+    val solves: List<SolveTarget> = emptyList(),
 ) {
     fun scenarios(): List<Scenario> = if (names.isEmpty()) Scenarios.all() else names.map { Scenarios.named(it) }
 
@@ -208,7 +212,20 @@ data class WorldCommand(
         val overrides = scenario.overrides + overrides
         try {
             val book = CheckBooks.load()
-            if (sweep == null) {
+            if (solves.isNotEmpty()) {
+                val result = solve(scenario, solves, seeds, years, overrides, book)
+                println("Solve on ${scenario.name}, ${years * GameDate.DAYS_PER_YEAR} days x $seeds seeds")
+                println("Overrides: " + if (overrides.isEmpty()) "none" else overridesLine(overrides))
+                result.answers.forEach { println(it.line) }
+                result.secondPass.forEach { println("Second pass: $it") }
+                if (result.found.isNotEmpty()) {
+                    val sets = result.found.entries.joinToString(" ") {
+                        "--set ${setArgument(it.key, it.value, overrides)}"
+                    }
+                    println("Proposal only (no default changed); to rerun: $sets")
+                }
+                println("Tries: " + writeSolve(result, overrides, simOutputDir(scenario.name)).path)
+            } else if (sweep == null) {
                 val runs = runWorld(scenario, seeds, years, daily, overrides)
                 print(worldReport(runs))
                 println()
@@ -225,13 +242,16 @@ data class WorldCommand(
             }
         } catch (e: IllegalArgumentException) {
             throw ScenarioException("${scenario.name}: ${e.message}")
+        } catch (e: SolveException) {
+            throw ScenarioException("${scenario.name}: ${e.message}")
         }
         println()
     }
 
     companion object {
         const val USAGE = "usage: world [scenario ...] [--seeds N] [--years N] [--daily] [--set name=value ...] " +
-            "[--overrides file.json] [--sweep name=from..to:step]"
+            "[--overrides file.json] [--sweep name=from..to:step] " +
+            "[--solve tunable[.key] --for \"check[: measure]\" [--in from..to] ...]"
 
         fun parse(args: List<String>): WorldCommand {
             if (args.firstOrNull() != "world") throw ScenarioException("unknown command '${args.firstOrNull()}'")
@@ -242,6 +262,7 @@ data class WorldCommand(
             var fromFile = emptyMap<String, JsonElement>()
             val sets = mutableMapOf<String, JsonElement>()
             var sweep: Sweep? = null
+            val solves = mutableListOf<SolveTarget>()
             val rest = args.drop(1).iterator()
             while (rest.hasNext()) {
                 when (val arg = rest.next()) {
@@ -251,9 +272,16 @@ data class WorldCommand(
                     "--set" -> sets += set(value(arg, rest))
                     "--overrides" -> fromFile = overridesFile(File(value(arg, rest)))
                     "--sweep" -> sweep = Sweep.parse(value(arg, rest))
+                    "--solve" -> solves += SolveTarget(value(arg, rest), check = "")
+                    "--for" -> solves[lastSolve(solves, arg)] = solves.last().copy(check = value(arg, rest))
+                    "--in" -> solves[lastSolve(solves, arg)] = solves.last().copy(range = range(value(arg, rest)))
                     else -> if (arg.startsWith("--")) throw ScenarioException("unknown option '$arg'") else names += arg
                 }
             }
+            solves.firstOrNull { it.check.isEmpty() }?.let {
+                throw ScenarioException("--solve ${it.tunable} needs --for \"check\" after it")
+            }
+            if (solves.isNotEmpty() && sweep != null) throw ScenarioException("--solve and --sweep can't run together")
             val overrides = fromFile + sets
             try {
                 Balance.DEFAULT.withOverrides(overrides)
@@ -261,7 +289,28 @@ data class WorldCommand(
             } catch (e: IllegalArgumentException) {
                 throw ScenarioException(e.message.orEmpty())
             }
-            return WorldCommand(names, seeds, years, daily, overrides, sweep)
+            return WorldCommand(names, seeds, years, daily, overrides, sweep, solves)
+        }
+
+        private fun lastSolve(solves: List<SolveTarget>, option: String): Int =
+            if (solves.isEmpty()) throw ScenarioException("$option goes after a --solve") else solves.lastIndex
+
+        private fun range(text: String): LongRange {
+            val match = Regex("""(-?\d+)\.\.(-?\d+)""").matchEntire(text)
+                ?: throw ScenarioException("--in needs from..to with whole numbers, got '$text'")
+            val (from, to) = match.destructured
+            if (to.toLong() <= from.toLong()) throw ScenarioException("--in '$text' needs from < to")
+            return from.toLong()..to.toLong()
+        }
+
+        /** `name=value` for `--set`: a map entry `name.key` becomes the whole map with that entry changed. */
+        fun setArgument(tunable: String, value: Long, overrides: Map<String, JsonElement>): String {
+            if ('.' !in tunable) return "$tunable=$value"
+            val name = tunable.substringBefore('.')
+            val current = Balance.DEFAULT.withOverrides(overrides)
+            val map = Json { encodeDefaults = true }.encodeToJsonElement(Tunables.serializer(), current)
+                .jsonObject.getValue(name).jsonObject
+            return "$name=" + JsonObject(map + (tunable.substringAfter('.') to JsonPrimitive(value)))
         }
 
         private fun value(option: String, rest: Iterator<String>): String =
