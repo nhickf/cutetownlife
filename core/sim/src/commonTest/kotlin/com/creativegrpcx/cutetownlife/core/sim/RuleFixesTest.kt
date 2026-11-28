@@ -117,11 +117,11 @@ class RuleFixesTest {
         var state = farm.copy(date = GameDate(GameDate.DAYS_PER_SEASON)).act(Action.Plant(0, TOMATO))
         val planted = state.player.plots[0] as Plot.Growing
         assertEquals(4, planted.daysNeeded) // Dry is tomato's best season
-        assertEquals(18, planted.yieldUnits)
+        assertEquals(25, planted.yieldUnits)
         while (state.player.plots[0] !is Plot.Ready) state = state.waterIfDry().sleepWithoutStorms()
         assertEquals(Season.RAINY, state.date.season)
         assertEquals(GameDate.DAYS_PER_SEASON + 4, state.date.day)
-        assertEquals(18, state.act(Action.Harvest(0)).player.inventory[TOMATO])
+        assertEquals(25, state.act(Action.Harvest(0)).player.inventory[TOMATO])
     }
 
     @Test
@@ -138,7 +138,7 @@ class RuleFixesTest {
         val firstHarvest = state.date.day
         while (state.player.plots[0] !is Plot.Ready) state = state.waterIfDry().sleepWithoutStorms()
         assertEquals(firstHarvest + 3, state.date.day)
-        assertEquals(32, state.act(Action.Harvest(0)).player.inventory[EGGPLANT]) // same 16 kg twice
+        assertEquals(44, state.act(Action.Harvest(0)).player.inventory[EGGPLANT]) // same 22 kg twice
     }
 
     // Decision 7: midpoint pricing.

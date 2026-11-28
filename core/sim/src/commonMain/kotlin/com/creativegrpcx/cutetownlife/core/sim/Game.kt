@@ -233,6 +233,9 @@ sealed interface Action {
     /** Harvest the ready crop on [plot] into the inventory. */
     data class Harvest(val plot: Int) : Action
 
+    /** Lease one more plot at the Village Hall, up to the plot cap. */
+    data object LeasePlot : Action
+
     /** Harvest the growing crop on [plot] early, for part of its yield, while a typhoon is announced. */
     data class EarlyHarvest(val plot: Int) : Action
 
@@ -316,6 +319,9 @@ sealed interface Rejection {
 
     /** The plot has nothing ready to harvest. */
     data class NotReady(val plot: Int) : Rejection
+
+    /** The player already leases [cap] plots, the most the village allows. */
+    data class PlotCapReached(val cap: Int) : Rejection
 
     /** An early harvest needs a growing crop on [plot]. */
     data class NotGrowing(val plot: Int) : Rejection
@@ -474,6 +480,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.Harvest -> state.harvest(actor, action.plot)
 
         is Action.EarlyHarvest -> state.earlyHarvest(actor, action.plot)
+
+        Action.LeasePlot -> state.leasePlot(actor)
 
         is Action.BuyWholesale -> state.buyWholesale(actor, action.itemId, action.quantity)
 

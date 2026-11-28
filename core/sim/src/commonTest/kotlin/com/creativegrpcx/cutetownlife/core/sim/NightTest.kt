@@ -109,9 +109,12 @@ class NightTest {
         assertEquals(6_000 - 100, vendor.player.cash)
         assertEquals(100, vendor.night.rent)
 
+        // No stall, but 4 leased plots: plot rent on the season's first night (CTL-310), then none until the next.
+        val plotRent = 4 * Balance.DEFAULT.plotRentPerSeason
         val farmer = GameState.newFarmer(seed = 1).act(Action.Sleep)
-        assertEquals(2_500, farmer.player.cash)
-        assertEquals(0, farmer.night.rent)
+        assertEquals(2_500 - plotRent, farmer.player.cash)
+        assertEquals(plotRent, farmer.night.rent)
+        assertEquals(0, farmer.act(Action.Sleep).night.rent)
     }
 
     @Test

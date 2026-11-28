@@ -39,11 +39,13 @@ class ShiftStackerTest {
     /** The doc's side-job targets: week 1 P450–650, days 24–30 P700–950 (the medians of 5 seeds). */
     @Test
     fun sideJobsAloneMeetTheDocsSideJobTargets() {
-        listOf<
-            (
-                Int,
-            ) -> GameState,
-            >({ GameState.newWorker(it) }, { GameState.newFarmer(it) }, { GameState.newVendor(it) })
+        // A farmer pays rent on its 4 starting plots on each season's first night (days 1 and 29, CTL-310), side jobs
+        // or not: its shifts alone are the week's net with that rent added back.
+        val plotRent = 4 * Balance.DEFAULT.plotRentPerSeason / 7.0
+        val farmer = run { GameState.newFarmer(it) }
+        assertTrue(median(farmer.map { it.week1Average + plotRent })!! in 450.0..650.0, "farmer week 1")
+        assertTrue(median(farmer.map { it.lastWeekAverage + plotRent })!! in 700.0..950.0, "farmer days 24-30")
+        listOf<(Int) -> GameState>({ GameState.newWorker(it) }, { GameState.newVendor(it) })
             .forEach { start ->
                 val runs = run(start)
                 val week1 = median(runs.map { it.week1Average.toDouble() })!!

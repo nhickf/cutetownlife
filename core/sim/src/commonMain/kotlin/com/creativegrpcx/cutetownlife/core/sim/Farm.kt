@@ -69,8 +69,9 @@ fun Tunables.growDays(crop: Item, season: Season, role: Role?): Int {
 /** What one plot of [crop] yields in [season], in whole units (rounded half up). */
 fun Tunables.yieldUnits(crop: Item, season: Season): Long {
     val info = checkNotNull(crop.crop) { "${crop.id} is not a crop" }
+    val base = cropYieldKg[crop.id] ?: info.yieldKgPerPlot.toLong()
     val percent = if (season == info.bestSeason) 100 else offSeasonYieldPercent
-    return (info.yieldKgPerPlot.toLong() * percent + 50) / 100
+    return roundDiv(base * cropYieldPercent * percent, 10_000)
 }
 
 /** The days [crop] needs in its best season: [Tunables.cropGrowDays], or the catalog's for a crop it doesn't list. */
@@ -125,10 +126,32 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
     } else {
         Plot.Empty
     }
-    return spend(tunables.harvestCost, actor) { player ->
+    // The harvest's quality comes from the game's random stream (CTL-310), so a save harvests the same way.
+    val random = SeededRandom(rngState)
+    val quality = tunables.rollQuality(random, player(actor).level(Skill.FARMING))
+    val outcome = spend(tunables.harvestCost, actor) { player ->
         player.copy(
-            inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date),
+            inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date, quality = quality),
         ).withPlot(plot, after).gainXp(tunables, XpAction.HARVEST)
+    }
+    return if (outcome.accepted) outcome.copy(state = outcome.state.copy(rngState = random.state)) else outcome
+}
+
+/** The most plots [player] may lease: [Tunables.villagePlotCap] × the size factor (rounded half up). */
+fun GameState.plotCap(): Int = roundDiv(tunables.villagePlotCap.toLong() * sizeFactorThirds, 3).toInt()
+
+/**
+ * Leases one more plot at the Village Hall (CTL-310): [Tunables.plotLeasePrice] once, then plot rent each season.
+ * The starting plots count toward the cap ([plotCap]).
+ */
+internal fun GameState.leasePlot(actor: String): Outcome {
+    val player = player(actor)
+    val cap = plotCap()
+    if (player.plots.size >= cap) return reject(Rejection.PlotCapReached(cap))
+    val price = tunables.plotLeasePrice
+    if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
+    return spend(tunables.errandCost, actor) {
+        it.copy(cash = it.cash - price, plots = it.plots + Plot.Empty).flow(MoneyFlow.UPGRADES, -price)
     }
 }
 

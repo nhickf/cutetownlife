@@ -9,7 +9,7 @@ Last updated: 2026-11-28 by the PO.
 ## Now
 
 - **Sprint:** 3, the world simulator → [plan/sprint-03.md](plan/sprint-03.md) (milestone M1)
-- **Next ticket for the CLI:** **CTL-308** Animal products in the markets
+- **Next ticket for the CLI:** **CTL-310** Plot leasing, crop yields and quality from Farming level
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure; CTL-305 keeps that check advisory),
   **M6** (away rules; "idle is safe" will warn until then), **M10** (sub-roles; before any sub-role ticket). The rest
   (M4, M5, M9, M11–M15, N1, N2) have no sprint 3 ticket.
@@ -30,9 +30,9 @@ Last updated: 2026-11-28 by the PO.
 | CTL-306 | NPC supply competes on price; effective listings | 305 | done (PR #47) |
 | CTL-307 | Population, ratcheting size factor, wage index, late joiners | 306 | done (PR #48) |
 | CTL-318 | XP per action, back-solved to 110–130 a focused day | 317 | done (PR #49) |
-| CTL-308 | Animal products in the markets | 307, 318 | in review (PR #50) |
+| CTL-308 | Animal products in the markets | 307, 318 | done (PR #50) |
 | CTL-309 | Side jobs: flat rates, two shifts a day, wage index | 305 | done (PR #46) |
-| CTL-310 | Plot leasing, crop yields and quality from Farming level | 307, 316, 317 | todo (yields back-solved; M10 still open) |
+| CTL-310 | Plot leasing, crop yields and quality from Farming level | 307, 316, 317 | in progress (yields back-solved; M10 still open) |
 | CTL-311 | Stall upgrades: display and ice box | 307 | todo |
 | CTL-315 | Sell a live animal at a market-based price | 308 | todo |
 | CTL-319 | Shared stock on servers: real-time order, price by own hour | 305 | todo (new: B4) |

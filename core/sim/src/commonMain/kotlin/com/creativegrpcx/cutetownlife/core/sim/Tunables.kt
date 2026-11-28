@@ -49,6 +49,48 @@ data class Tunables(
         ItemIds.CARROT to 4,
         ItemIds.PUMPKIN to 8,
     ),
+    /**
+     * Kilos (or pieces) one plot of each crop yields per harvest in its best season, by item id (the catalog's
+     * `yieldKgPerPlot`, which this replaces in the engine). Off-season yields take [offSeasonYieldPercent].
+     */
+    val cropYieldKg: Map<String, Long> = mapOf(
+        // Back-solved (CTL-310, Design Review B1): every crop earns the same at base price per plot-day in its best
+        // season, so the slow staples' one harvest is worth their wait (B7), scaled to 140% so an extra tomato plot
+        // pays back its lease in 7.5 days (the 5-10 band's middle) at Farming 1.
+        ItemIds.RICE to 252,
+        ItemIds.TOMATO to 25,
+        ItemIds.EGGPLANT to 22,
+        ItemIds.CABBAGE to 25,
+        ItemIds.CORN to 183,
+        ItemIds.CARROT to 29,
+        ItemIds.PUMPKIN to 67,
+    ),
+    /** Every crop's yield in percent of [cropYieldKg] (100: the table as it is), for sweeps and solves. */
+    val cropYieldPercent: Int = 100,
+    /** Leasing one more plot at the Village Hall costs this once ([MoneyFlow.UPGRADES]). */
+    val plotLeasePrice: Long = 1_500,
+    /** Rent per leased plot per season, charged on the season's first night ([MoneyFlow.RENT]). */
+    val plotRentPerSeason: Long = 275,
+    /** A player leases at most this many plots in a village, × the size factor (the starting plots count). */
+    val villagePlotCap: Int = 12,
+    /** ...in a town (stored for promotion, later). */
+    val townPlotCap: Int = 20,
+    /** ...in a city (stored for promotion, later). */
+    val cityPlotCap: Int = 30,
+    /** A harvest's chance of silver: this percent... */
+    val silverBasePercent: Int = 5,
+    /** ...plus this percent a Farming level. */
+    val silverPerLevelPercent: Int = 3,
+    /** A harvest can be gold from this Farming level... */
+    val goldFromLevel: Int = 3,
+    /** ...with this percent chance there... */
+    val goldFirstPercent: Int = 1,
+    /** ...rising evenly to this percent at Farming 10. */
+    val goldMaxPercent: Int = 15,
+    /** Silver goods sell for this percent of normal, at the stall and the wholesale market. */
+    val silverPricePercent: Int = 125,
+    /** Gold goods sell for this percent of normal. */
+    val goldPricePercent: Int = 150,
     /** An early harvest (only while a typhoon or super typhoon is announced) needs this much of the growth done. */
     val earlyHarvestMinGrowthPercent: Int = 50,
     /** ...and gives this percent of the crop's yield, rounded half up (Design Review B8). */
