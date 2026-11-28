@@ -1,0 +1,14 @@
+# overrides: {}
+# solve: pigReadyFedDays for "early_targets: butcher days 24-30" in 5..21
+# solve: porkYield for "early_targets: butcher days 24-30" in 20..80
+# solve: eggsPerHenPerDay for "early_targets: butcher days 24-30" in 1..10
+# solve: chickenAdultFedDays for "early_targets: butcher week 1" in 1..7
+pass,tunable,value,check,measured,verdict
+1,pigReadyFedDays,5,early_targets butcher days 24–30,2180.43,pass
+1,pigReadyFedDays,21,early_targets butcher days 24–30,-334.29,warn
+1,porkYield,20,early_targets butcher days 24–30,-905.43,warn
+1,porkYield,80,early_targets butcher days 24–30,-53.71,warn
+1,eggsPerHenPerDay,1,early_targets butcher days 24–30,-334.29,warn
+1,eggsPerHenPerDay,10,early_targets butcher days 24–30,1388.00,warn
+1,chickenAdultFedDays,1,early_targets butcher week 1,-1009.71,warn
+1,chickenAdultFedDays,7,early_targets butcher week 1,-1054.71,warn

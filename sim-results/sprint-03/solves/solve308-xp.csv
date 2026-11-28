@@ -1,0 +1,9 @@
+# overrides: {"xpPerAction":{"PLANT":15,"WATER":15,"HARVEST":15,"FEED":6,"COLLECT":6,"BUTCHER":60,"STOCK_STALL":11,"SELL":1,"HAGGLE":5,"WHOLESALE_TRADE":1,"SHIFT":47}}
+# solve: xpPerAction.FEED for "focused_xp:butcher" in 0..20
+pass,tunable,value,check,measured,verdict
+1,xpPerAction.FEED,0,focused_xp butcher,38.21,warn
+1,xpPerAction.FEED,20,focused_xp butcher,277.14,warn
+1,xpPerAction.FEED,10,focused_xp butcher,163.29,warn
+1,xpPerAction.FEED,5,focused_xp butcher,106.36,warn
+1,xpPerAction.FEED,7,focused_xp butcher,129.14,pass
+1,xpPerAction.FEED,6,focused_xp butcher,117.75,pass

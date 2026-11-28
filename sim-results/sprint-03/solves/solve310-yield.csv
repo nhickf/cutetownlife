@@ -1,0 +1,15 @@
+# overrides: {}
+# solve: cropYieldPercent for "early_targets: farmer days 24-30" in 50..600
+pass,tunable,value,check,measured,verdict
+1,cropYieldPercent,50,early_targets farmer days 24–30,425.93,warn
+1,cropYieldPercent,600,early_targets farmer days 24–30,3559.43,warn
+1,cropYieldPercent,325,early_targets farmer days 24–30,1952.50,pass
+1,cropYieldPercent,462,early_targets farmer days 24–30,2721.71,warn
+1,cropYieldPercent,393,early_targets farmer days 24–30,2328.00,pass
+1,cropYieldPercent,359,early_targets farmer days 24–30,2152.00,pass
+1,cropYieldPercent,342,early_targets farmer days 24–30,2063.64,pass
+1,cropYieldPercent,350,early_targets farmer days 24–30,2107.43,pass
+1,cropYieldPercent,354,early_targets farmer days 24–30,2128.64,pass
+1,cropYieldPercent,356,early_targets farmer days 24–30,2128.64,pass
+1,cropYieldPercent,357,early_targets farmer days 24–30,2128.64,pass
+1,cropYieldPercent,358,early_targets farmer days 24–30,2152.00,pass
