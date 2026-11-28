@@ -22,7 +22,8 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * wholesale market (before 08:00, so no late hours), replants empty plots with the best crop for the season and
  * waters every plot the rain hasn't.
  */
-class FarmerBot(table: Table, playerId: String) : Bot(table, playerId) {
+class FarmerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
+    Bot(table, playerId, style, styleSeed) {
     constructor(seed: Int) : this(Table(GameState.newFarmer(seed)), SOLO_PLAYER_ID)
 
     override val name = "Farmer"

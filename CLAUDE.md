@@ -84,6 +84,8 @@ server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/
                            (a scenario's "overrides" are tunable name -> value; reports and CSVs start with them)
+                           Play styles per actor ("style"): CAREFUL, CASUAL, GREEDY, IDLE, layered on each role's
+                           brain in Bot.kt; their numbers are Tunables (casual*, idle*), their rolls the actor's own
                            CSV export: actors.csv, town.csv, goods.csv (+ days.csv with --daily)
 ```
 

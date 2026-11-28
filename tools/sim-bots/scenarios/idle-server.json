@@ -1,0 +1,16 @@
+{
+  "name": "idle-server",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "VENDOR" },
+    { "kind": "HUMAN", "role": "FARMER", "style": "IDLE" },
+    { "kind": "HUMAN", "role": "VENDOR", "style": "IDLE" },
+    { "kind": "HUMAN", "role": "BUTCHER", "style": "IDLE" },
+    { "kind": "HUMAN", "role": "WORKER", "style": "IDLE" },
+    { "kind": "HUMAN", "role": "FARMER", "style": "IDLE" },
+    { "kind": "HUMAN", "role": "VENDOR", "style": "IDLE" }
+  ],
+  "notes": "An 8-player server where 6 players are IDLE (one short morning a week) and 2 play carefully."
+}

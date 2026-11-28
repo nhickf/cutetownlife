@@ -11,8 +11,20 @@ import kotlinx.serialization.json.JsonElement
 /** Whether an actor stands for a human player or an AI neighbor (neighbors are only a tag until CTL-313). */
 enum class Kind { HUMAN, NEIGHBOR }
 
-/** How an actor plays its role (CTL-304 adds the other styles). */
-enum class Style { CAREFUL, }
+/** How an actor plays its role: a brain setting layered on the role's brain ([Bot] describes each). */
+enum class Style {
+    /** A full day, the role's brain as it is. */
+    CAREFUL,
+
+    /** About half the day, skips a day a week, and lists some goods at the wrong tier. */
+    CASUAL,
+
+    /** A full day, and borrows whenever a loan pays more than its interest. */
+    GREEDY,
+
+    /** Logs in one day a week for a short morning. */
+    IDLE,
+}
 
 /** How well a neighbor decides (used from CTL-312). */
 enum class Difficulty { EASY, NORMAL, HARD }

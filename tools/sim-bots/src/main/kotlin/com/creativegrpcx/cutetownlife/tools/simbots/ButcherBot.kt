@@ -21,7 +21,8 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * ([Tunables.villageDemand]); on a super typhoon day the market is closed and it only feeds. A typhoon day lays no
  * eggs, which needs nothing from the bot.
  */
-class ButcherBot(table: Table, playerId: String) : Bot(table, playerId) {
+class ButcherBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
+    Bot(table, playerId, style, styleSeed) {
     constructor(seed: Int, start: GameState = GameState.newButcher(seed)) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "Butcher"

@@ -9,7 +9,7 @@ Last updated: 2026-11-28 by the PO.
 ## Now
 
 - **Sprint:** 3, the world simulator → [plan/sprint-03.md](plan/sprint-03.md) (milestone M1)
-- **Next ticket for the CLI:** **CTL-303** What-if overrides and sweeps
+- **Next ticket for the CLI:** **CTL-304** Play styles: careful, casual, greedy, idle
 - **Waiting on the PO:** Design Review round 1 (design doc, Design Review tab). Settle **M3** and **M8** before
   CTL-305 starts, because they set the check bands. Settle **B5** before CTL-308, and **B7** and **M10** before
   CTL-310.
@@ -21,8 +21,8 @@ Last updated: 2026-11-28 by the PO.
 | **Part A: the simulator** | | | |
 | CTL-301 | World runner: many players on one engine, scenarios as files | — | done |
 | CTL-302 | Money ledger and CSV export | 301 | done (PR #35) |
-| CTL-303 | What-if overrides and sweeps (tunables as data) | 301 | in review (PR #38) |
-| CTL-304 | Play styles: careful, casual, greedy, idle | 301 | todo |
+| CTL-303 | What-if overrides and sweeps (tunables as data) | 301 | done (PR #38) |
+| CTL-304 | Play styles: careful, casual, greedy, idle | 301 | in review (PR #40) |
 | CTL-305 | Checks: not broken, balanced, satisfying (report) | 302, 304 | todo |
 | **Part B: growth rules through the simulator** | | | |
 | CTL-306 | NPC supply competes on price; effective listings | 305 | todo (rewritten 2026-11-28) |

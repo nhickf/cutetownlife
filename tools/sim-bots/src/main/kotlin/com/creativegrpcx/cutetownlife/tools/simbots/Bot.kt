@@ -9,8 +9,13 @@ import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.SeededRandom
+import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
+import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
+import com.creativegrpcx.cutetownlife.core.sim.loanLimit
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 
 /** One simulated day: cash at its start and after its night, the day's weather and what the night resolved. */
@@ -51,8 +56,25 @@ class Table(start: GameState) {
  * A balance bot, the brain of one player ([playerId]) at a [Table]: it reads the shared state and acts only
  * through [reduce]. A refused action is counted in [rejections] and skipped, so a bot bug shows up in its tests
  * instead of crashing the report. [play] runs a solo game; a [World] calls [playDay] and [wake] for each actor.
+ *
+ * The [style] is layered on the role's brain, with its numbers from the world's tunables:
+ * - [Style.CAREFUL] plays the brain as it is.
+ * - [Style.CASUAL] skips one day in `casualSkipOneDayIn` (sleeps at once), is in bed by `casualBedtime` (the day
+ *   ends at the first action that would end later), and lists `casualTierMistakePercent` of its stall listings one
+ *   tier off (Cheap or Premium instead of Fair).
+ * - [Style.GREEDY] plays the full day and then borrows the most it may when the brain says the extra cash earns
+ *   more a day ([extraDailyProfit]) than the loan's interest costs a day.
+ * - [Style.IDLE] plays one day in `idlePlaysOneDayIn`, until `idleSessionEnds`, and sleeps at once on the others.
+ *
+ * Which day is skipped or played, and every mistake, comes from the actor's own [SeededRandom] ([styleSeed]),
+ * never from the game's stream, so a style never moves the world's weather or storms.
  */
-abstract class Bot(private val table: Table, val playerId: String) {
+abstract class Bot(
+    private val table: Table,
+    val playerId: String,
+    val style: Style = Style.CAREFUL,
+    styleSeed: Int = 0,
+) {
     /** The engine state after the days played so far. */
     val state: GameState get() = table.state
 
@@ -65,12 +87,25 @@ abstract class Bot(private val table: Table, val playerId: String) {
     /** The bot's name in the report. */
     abstract val name: String
 
+    private val random = SeededRandom(styleSeed)
+
+    /** The day of the week (0..n-1, n from the style's tunable) the style skips (casual) or plays (idle). */
+    private val styleDay: Int = when (style) {
+        Style.CASUAL -> random.nextInt(0, state.tunables.casualSkipOneDayIn)
+        Style.IDLE -> random.nextInt(0, state.tunables.idlePlaysOneDayIn)
+        Style.CAREFUL, Style.GREEDY -> 0
+    }
+
+    /** Today's last minute for actions: the style's bedtime, or the end of the day. */
+    protected var dayEnds: Clock = Clock.DAY_END
+        private set
+
     /** Plays [days] days alone at the table and reports each one. */
     fun play(days: Int): List<DayReport> = List(days) {
         val date = state.date
         val weather = state.weather
         val before = player.cash
-        planDay()
+        styledDay()
         act(Action.Sleep)
         wake()
         DayReport(date, before, player.cash, weather, state.lastNight!!)
@@ -78,9 +113,56 @@ abstract class Bot(private val table: Table, val playerId: String) {
 
     /** The day in a shared world: everything the bot does, then bed (unless it already passed out). */
     fun playDay() {
-        planDay()
+        styledDay()
         if (player.bedtime == null) act(Action.Sleep)
     }
+
+    /** The brain's day as the [style] plays it (see the class doc). */
+    private fun styledDay() {
+        val t = state.tunables
+        val dayIndex = state.date.day - 1
+        when (style) {
+            Style.CAREFUL -> planDay()
+
+            Style.CASUAL -> if (dayIndex % t.casualSkipOneDayIn != styleDay) until(t.casualBedtime)
+
+            Style.IDLE -> if (dayIndex % t.idlePlaysOneDayIn == styleDay) until(t.idleSessionEnds)
+
+            Style.GREEDY -> {
+                val amount = if (player.loan == null) t.loanLimit(player.creditScore) else 0L
+                val gain = if (amount > 0) extraDailyProfit(amount) else 0L
+                planDay()
+                if (amount > 0 && player.bedtime == null) borrowIfWorthIt(amount, gain)
+            }
+        }
+    }
+
+    /** Plays the brain's day until the first action that would end after [bedtime]. */
+    private fun until(bedtime: Clock) {
+        dayEnds = bedtime
+        try {
+            planDay()
+        } catch (_: DayOver) {
+            // In bed: the rest of the brain's plan waits for another day.
+        } finally {
+            dayEnds = Clock.DAY_END
+        }
+    }
+
+    /** A loan of [amount] when [gainPerDay] beats its interest per day; walks to the cooperative if it isn't open yet. */
+    private fun borrowIfWorthIt(amount: Long, gainPerDay: Long) {
+        val t = state.tunables
+        val interestPerDay = (t.loanDailyPayment(amount) * t.loanDays - amount + t.loanDays - 1) / t.loanDays
+        if (gainPerDay <= interestPerDay) return
+        if (player.clock < t.cooperativeOpens) act(Action.Walk(t.cooperativeOpens.minutes - player.clock.minutes))
+        if (player.bedtime == null && t.cooperativeOpen(player.clock)) act(Action.TakeLoan(amount))
+    }
+
+    /**
+     * What [extraCash] more would earn the brain a day, by its own plan for today (0 when cash isn't what holds it
+     * back). [Style.GREEDY] borrows on it.
+     */
+    protected open fun extraDailyProfit(extraCash: Long): Long = 0
 
     /** The morning after a night: a player who passed out rests (the healer costs money). */
     fun wake() {
@@ -95,8 +177,29 @@ abstract class Bot(private val table: Table, val playerId: String) {
     protected fun act(action: Action) {
         val date = state.date
         val at = player.clock
-        val outcome = table.apply(PlayerAction(playerId, action))
-        if (outcome.rejection == null) log += Logged(date, at, action, playerId)
-        outcome.rejection?.let { rejections += action to it }
+        val styled = if (style == Style.CASUAL && action is Action.StockStall) mistaken(action) else action
+        if (dayEnds < Clock.DAY_END) {
+            val preview = reduce(state, PlayerAction(playerId, styled))
+            val after = preview.state.players.first { it.id == playerId }
+            if (preview.accepted && (preview.state.date != date || after.clock > dayEnds)) throw DayOver()
+        }
+        val outcome = table.apply(PlayerAction(playerId, styled))
+        if (outcome.rejection == null) log += Logged(date, at, styled, playerId)
+        outcome.rejection?.let { rejections += styled to it }
     }
+
+    /** A casual listing: one tier off on `casualTierMistakePercent` of them, Cheap or Premium alike. */
+    private fun mistaken(action: Action.StockStall): Action.StockStall {
+        if (random.nextDouble() * 100 >= state.tunables.casualTierMistakePercent) return action
+        val off = random.nextDouble() < 0.5
+        val tier = when (action.tier) {
+            Tier.CHEAP -> Tier.FAIR
+            Tier.FAIR -> if (off) Tier.CHEAP else Tier.PREMIUM
+            Tier.PREMIUM -> Tier.FAIR
+        }
+        return action.copy(tier = tier)
+    }
+
+    /** Thrown by [act] when the next action would end after today's [dayEnds]: the style goes to bed. */
+    private class DayOver : RuntimeException()
 }

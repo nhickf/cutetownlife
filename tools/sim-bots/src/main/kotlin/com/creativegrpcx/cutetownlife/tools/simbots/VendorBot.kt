@@ -19,23 +19,15 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * ([StallSales.soldBy]) and puts the reserve out if the morning listing really sold out. Leftovers count as worth
  * nothing in the plan, so it doesn't over-buy goods that spoil; what it still holds goes out first the next day.
  */
-class VendorBot(table: Table, playerId: String) : Bot(table, playerId) {
+class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
+    Bot(table, playerId, style, styleSeed) {
     constructor(seed: Int, start: GameState = GameState.newVendor(seed)) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "Vendor"
 
     override fun planDay() {
         if (state.marketClosedByStorm) return // a super typhoon closes the market for the day
-        val chosen = mutableListOf<Plan>()
-        var budget = player.cash - CASH_BUFFER
-        repeat(GOODS_BY_SIX) {
-            val best = (Wholesale.goods(state.tunables) - chosen.map { it.itemId }.toSet())
-                .mapNotNull { plan(it, budget) }
-                .filter { it.profit > 0 }
-                .maxByOrNull { it.profit } ?: return@repeat
-            budget -= best.cost
-            chosen += best
-        }
+        val chosen = choose(player.cash - CASH_BUFFER)
         chosen.forEach { if (it.toBuy > 0) act(Action.BuyWholesale(it.itemId, it.toBuy)) }
         chosen.forEach { act(Action.StockStall(it.itemId, it.morning, Tier.FAIR)) }
 
@@ -49,6 +41,28 @@ class VendorBot(table: Table, playerId: String) : Bot(table, playerId) {
             val units = minOf(plan.reserve, player.inventory.count(plan.itemId))
             if (units > 0) act(Action.StockStall(plan.itemId, units, Tier.FAIR))
         }
+    }
+
+    /** Today's plans within [budget]: the most profitable good, then the next, up to [GOODS_BY_SIX]. */
+    private fun choose(budget: Long): List<Plan> {
+        val chosen = mutableListOf<Plan>()
+        var left = budget
+        repeat(GOODS_BY_SIX) {
+            val best = (Wholesale.goods(state.tunables) - chosen.map { it.itemId }.toSet())
+                .mapNotNull { plan(it, left) }
+                .filter { it.profit > 0 }
+                .maxByOrNull { it.profit } ?: return@repeat
+            left -= best.cost
+            chosen += best
+        }
+        return chosen
+    }
+
+    /** More cash buys a bigger plan today: the forecast profit of [extraCash] more budget. */
+    override fun extraDailyProfit(extraCash: Long): Long {
+        if (state.marketClosedByStorm) return 0
+        val budget = player.cash - CASH_BUFFER
+        return choose(budget + extraCash).sumOf { it.profit } - choose(budget).sumOf { it.profit }
     }
 
     /**
@@ -79,7 +93,14 @@ class VendorBot(table: Table, playerId: String) : Bot(table, playerId) {
         }
 
         return (STEP..demand * 2 step STEP).flatMap { morning ->
-            val reserves = if (soldOutByThree(itemId, morning)) (0L..demand step STEP).toList() else listOf(0L)
+            val canRestock = RESTOCK_AT.minutes + state.tunables.stallSetupCost.minutes <= dayEnds.minutes
+            val reserves = if (canRestock &&
+                soldOutByThree(itemId, morning)
+            ) {
+                (0L..demand step STEP).toList()
+            } else {
+                listOf(0L)
+            }
             reserves.mapNotNull { candidate(morning, it) }
         }.maxByOrNull { it.profit }
     }
