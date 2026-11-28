@@ -41,7 +41,7 @@ enum class MoneyFlow {
     /** Animal feed and seed packs. */
     FEED_AND_SEED,
 
-    /** Upgrades bought with money (none yet; plot leases and stall upgrades come in CTL-310 and CTL-311). */
+    /** Upgrades bought with money: plot leases, the stall display, the ice box. */
     UPGRADES,
 
     /** The interest part of a nightly loan payment. */
@@ -61,6 +61,9 @@ enum class MoneyFlow {
 
     /** A late joiner's grant: a share of the median net worth of the players already in the world ([join]). */
     JOIN_GRANT,
+
+    /** A grown animal sold live to the butcher shop ([Action.SellAnimal]). */
+    ANIMAL_SALES,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -69,7 +72,8 @@ enum class MoneyFlow {
     /** Where this kind's money comes from or goes: the town's money supply only moves through faucets and sinks. */
     val flowClass: FlowClass
         get() = when (this) {
-            TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT -> FlowClass.FAUCET
+            TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES,
+            -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER,
@@ -102,9 +106,9 @@ val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
 
 /**
  * What player [playerId] is worth (Design Review M3): cash + savings + goods at today's wholesale sell quote (by
- * quality; goods
- * the market doesn't trade count 0) + assets at [Tunables.assetResalePercent] of what they cost (animals, the ice
- * box, the stall display; the starting coop and pen were never bought, so they count 0) − loan principal still owed − debt.
+ * quality; goods the market doesn't trade count 0) + assets at [Tunables.assetResalePercent] of what they cost
+ * (animals, the ice box, the stall display; the starting coop and pen were never bought, so they count 0) − loan
+ * principal still owed − debt.
  */
 fun GameState.netWorth(playerId: String): Long {
     val player = player(playerId)

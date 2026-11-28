@@ -271,6 +271,9 @@ sealed interface Action {
     /** Butcher the grown animal [animalId] into meat. */
     data class Butcher(val animalId: Int) : Action
 
+    /** Sell the grown animal [animalId] live to the butcher shop, at [livePrice]. */
+    data class SellAnimal(val animalId: Int) : Action
+
     /** Work one 4-hour shift of [job], starting now; the clock must be on one of the job's start times. */
     data class WorkShift(val job: Job) : Action
 
@@ -397,6 +400,9 @@ sealed interface Rejection {
     /** The animal isn't grown yet (an adult chicken, or a pig after 21 fed days). */
     data class NotGrown(val animalId: Int) : Rejection
 
+    /** The animal can't be sold live yet: it needs [fedDaysNeeded] more fed days. */
+    data class StillGrowing(val animalId: Int, val fedDaysNeeded: Int) : Rejection
+
     /** [job] shifts don't start at [at]. */
     data class NotAStartTime(val job: Job, val at: Clock) : Rejection
 
@@ -513,6 +519,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.FeedAnimals -> state.feedAnimals(actor)
 
         is Action.Butcher -> state.butcher(actor, action.animalId)
+
+        is Action.SellAnimal -> state.sellAnimal(actor, action.animalId)
 
         is Action.WorkShift -> state.workShift(actor, action.job)
 

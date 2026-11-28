@@ -30,7 +30,10 @@ enum class Style {
 /** How well a neighbor decides (used from CTL-312). */
 enum class Difficulty { EASY, NORMAL, HARD }
 
-/** One seat in a scenario: who plays it, in which role and how, and the day it joins (1: from the start). */
+/**
+ * One seat in a scenario: who plays it, in which role and how, and the day it joins (1: from the start).
+ * [sellLive]: a butcher sells its ready pigs live to the butcher shop instead of butchering them (CTL-315 findings).
+ */
 @Serializable
 data class ActorSpec(
     val kind: Kind,
@@ -38,6 +41,7 @@ data class ActorSpec(
     val style: Style = Style.CAREFUL,
     val difficulty: Difficulty? = null,
     val joinDay: Int = 1,
+    val sellLive: Boolean = false,
 )
 
 /** A town project the scenario finishes on the morning of [day] (no action builds projects yet). */

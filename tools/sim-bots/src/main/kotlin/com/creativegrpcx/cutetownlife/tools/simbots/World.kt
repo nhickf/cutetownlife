@@ -36,7 +36,7 @@ class World(
 
     /** The actors in scenario order, joined or not yet. */
     val seats: List<Actor> = actors.mapIndexed { i, spec ->
-        Actor(spec, brain(spec.role, table, playerId(i), spec.style, styleSeed(seed, i)))
+        Actor(spec, brain(spec, table, playerId(i), styleSeed(seed, i)))
     }
 
     val state: GameState get() = table.state
@@ -110,11 +110,11 @@ class World(
         /** The seed of the [index]-th actor's own style stream in a world on [seed]: one stream per actor and seed. */
         fun styleSeed(seed: Int, index: Int): Int = seed * 1_000 + index + 1
 
-        private fun brain(role: Role, table: Table, playerId: String, style: Style, styleSeed: Int): Bot = when (role) {
-            Role.FARMER -> FarmerBot(table, playerId, style, styleSeed)
-            Role.VENDOR -> VendorBot(table, playerId, style, styleSeed)
-            Role.BUTCHER -> ButcherBot(table, playerId, style, styleSeed)
-            Role.WORKER -> WorkerBot(table, playerId, style, styleSeed)
+        private fun brain(spec: ActorSpec, table: Table, playerId: String, styleSeed: Int): Bot = when (spec.role) {
+            Role.FARMER -> FarmerBot(table, playerId, spec.style, styleSeed)
+            Role.VENDOR -> VendorBot(table, playerId, spec.style, styleSeed)
+            Role.BUTCHER -> ButcherBot(table, playerId, spec.style, styleSeed, sellLive = spec.sellLive)
+            Role.WORKER -> WorkerBot(table, playerId, spec.style, styleSeed)
         }
     }
 }

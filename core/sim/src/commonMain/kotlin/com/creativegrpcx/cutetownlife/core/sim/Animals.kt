@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlin.math.floor
 import kotlinx.serialization.Serializable
 
 /** The kinds of livestock. Chickens live in a coop, pigs in a pen. */
@@ -119,15 +120,54 @@ internal fun GameState.feedAnimals(actor: String): Outcome {
     }
 }
 
+/** The meat [kind] butchers into, and how many units. */
+private fun Tunables.meatOf(kind: AnimalKind): Pair<String, Long> = when (kind) {
+    AnimalKind.CHICKEN -> ItemIds.CHICKEN_MEAT to chickenMeatYield
+    AnimalKind.PIG -> ItemIds.PORK to porkYield
+}
+
+/** Fed days [animal] still needs to be grown (0 when it is). */
+fun Tunables.fedDaysNeeded(animal: Animal): Int = (
+    when (animal.kind) {
+        AnimalKind.CHICKEN -> chickenAdultFedDays
+        AnimalKind.PIG -> pigReadyFedDays
+    } - animal.fedDays
+    ).coerceAtLeast(0)
+
+/**
+ * What the butcher shop pays today for a grown animal of [kind] (CTL-315), for the UI before selling: its meat
+ * yield × today's wholesale sell price of that meat (the market's stock as it is now) ×
+ * [Tunables.liveSaleSharePercent], rounded down to whole pesos. A glut of meat lowers it, a shortage raises it.
+ */
+fun GameState.livePrice(kind: AnimalKind): Long {
+    val (meat, units) = tunables.meatOf(kind)
+    val stock = wholesaleStock[meat] ?: Wholesale.normalStock(tunables, population, meat)
+    val perUnit = Wholesale.sellPrice(tunables, population, meat, stock)
+    return floor(units * perUnit * tunables.liveSaleSharePercent / 100).toLong()
+}
+
+/**
+ * Sells a grown animal live to the butcher shop: paid [livePrice] at once ([MoneyFlow.ANIMAL_SALES]), Livestock XP
+ * as for butchering. The animal doesn't add to the meat market's stock.
+ */
+internal fun GameState.sellAnimal(actor: String, animalId: Int): Outcome {
+    val player = player(actor)
+    val animal = player.animals.firstOrNull { it.id == animalId } ?: return reject(Rejection.NoSuchAnimal(animalId))
+    val needed = tunables.fedDaysNeeded(animal)
+    if (needed > 0) return reject(Rejection.StillGrowing(animalId, needed))
+    val price = livePrice(animal.kind)
+    return spend(tunables.liveSaleCost, actor) {
+        it.copy(animals = it.animals - animal, cash = it.cash + price).flow(MoneyFlow.ANIMAL_SALES, price)
+            .gainXp(tunables, XpAction.BUTCHER)
+    }
+}
+
 /** Butchers a grown animal into meat in the inventory (dated today); the animal is gone. */
 internal fun GameState.butcher(actor: String, animalId: Int): Outcome {
     val player = player(actor)
     val animal = player.animals.firstOrNull { it.id == animalId } ?: return reject(Rejection.NoSuchAnimal(animalId))
     if (!animal.grown(tunables)) return reject(Rejection.NotGrown(animalId))
-    val (meat, units) = when (animal.kind) {
-        AnimalKind.CHICKEN -> ItemIds.CHICKEN_MEAT to tunables.chickenMeatYield
-        AnimalKind.PIG -> ItemIds.PORK to tunables.porkYield
-    }
+    val (meat, units) = tunables.meatOf(animal.kind)
     return spend(tunables.butcherCost, actor) {
         it.copy(animals = it.animals - animal, inventory = it.inventory.add(meat, units, on = date))
             .gainXp(tunables, XpAction.BUTCHER)
