@@ -1,0 +1,13 @@
+{
+  "name": "solo-8y",
+  "years": 8,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+  ],
+  "notes": "The solo world for 8 years (Design Review M8: the longest-gap and tycoon checks see years 6 to 8). Runs in CTL-314 and the main job, not on every develop push."
+}

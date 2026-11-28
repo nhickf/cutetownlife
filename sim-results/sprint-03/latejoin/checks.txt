@@ -1,0 +1,89 @@
+World: latejoin, 560 days x 5 seeds
+A server that grows: 1 human Farmer on day 1, then one more human every 14 days (Vendor, Butcher, Worker, Farmer, ...) up to 8. Each joiner gets the join grant.
+
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,276,072  P0       7648     0
+p2     HUMAN  Vendor   CAREFUL  P1,426,947  P0       4309     0
+p3     HUMAN  Butcher  CAREFUL  P294,527    P0       1847     0
+p4     HUMAN  Worker   CAREFUL  P572,396    P0       2072     0
+p5     HUMAN  Farmer   CAREFUL  P1,117,559  P0       6789     0
+p6     HUMAN  Vendor   CAREFUL  P1,323,492  P0       3871     0
+p7     HUMAN  Butcher  CAREFUL  P256,502    P0       1634     0
+p8     HUMAN  Worker   CAREFUL  P515,967    P0       1848     0
+
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,282,889  P0       7461     0
+p2     HUMAN  Vendor   CAREFUL  P1,493,877  P0       4332     0
+p3     HUMAN  Butcher  CAREFUL  P290,115    P0       1844     0
+p4     HUMAN  Worker   CAREFUL  P572,475    P0       2072     0
+p5     HUMAN  Farmer   CAREFUL  P1,123,369  P0       6635     0
+p6     HUMAN  Vendor   CAREFUL  P1,309,942  P0       3884     0
+p7     HUMAN  Butcher  CAREFUL  P261,325    P0       1647     0
+p8     HUMAN  Worker   CAREFUL  P515,800    P0       1848     0
+
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,306,194  P0       7514     0
+p2     HUMAN  Vendor   CAREFUL  P1,497,554  P0       4318     0
+p3     HUMAN  Butcher  CAREFUL  P297,598    P0       1852     0
+p4     HUMAN  Worker   CAREFUL  P572,688    P0       2072     0
+p5     HUMAN  Farmer   CAREFUL  P1,157,393  P0       6662     0
+p6     HUMAN  Vendor   CAREFUL  P1,289,839  P0       3869     0
+p7     HUMAN  Butcher  CAREFUL  P253,119    P0       1644     0
+p8     HUMAN  Worker   CAREFUL  P516,303    P0       1848     0
+
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,294,428  P0       7519     0
+p2     HUMAN  Vendor   CAREFUL  P1,475,724  P0       4330     0
+p3     HUMAN  Butcher  CAREFUL  P297,082    P0       1854     0
+p4     HUMAN  Worker   CAREFUL  P572,087    P0       2072     0
+p5     HUMAN  Farmer   CAREFUL  P1,165,099  P0       6688     0
+p6     HUMAN  Vendor   CAREFUL  P1,310,356  P0       3882     0
+p7     HUMAN  Butcher  CAREFUL  P261,791    P0       1659     0
+p8     HUMAN  Worker   CAREFUL  P513,246    P0       1848     0
+
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,296,512  P0       7420     0
+p2     HUMAN  Vendor   CAREFUL  P1,489,910  P0       4324     0
+p3     HUMAN  Butcher  CAREFUL  P297,926    P0       1854     0
+p4     HUMAN  Worker   CAREFUL  P572,738    P0       2072     0
+p5     HUMAN  Farmer   CAREFUL  P1,147,576  P0       6652     0
+p6     HUMAN  Vendor   CAREFUL  P1,365,631  P0       3878     0
+p7     HUMAN  Butcher  CAREFUL  P258,938    P0       1638     0
+p8     HUMAN  Worker   CAREFUL  P514,956    P0       1848     0
+
+
+Group       Check                         Measured                                                                                                                                                                          Band                                                             Verdict
+----------  ----------------------------  --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------  ---------------------------------------------------------------  -------
+Not broken  Price stability               lowest 0.93×, highest 1.00×                                                                                                                                                       0.70–1.40× base                                                  pass
+Not broken  Money supply                  year 2 49% ✗, year 3+ 19% ✗                                                                                                                                                       ≤ 25%/season in year 2, ≤ 12% from year 3                        warn
+Not broken  No runaway player             ∞ (someone gained ≤ P0) ✗                                                                                                                                                         top/bottom gained ≤ 3.0×                                         warn
+Not broken  No losing role                P10,428                                                                                                                                                                           careful season income ≥ P0                                       pass
+Not broken  No exploit                    1.50× median                                                                                                                                                                      best per hour ≤ 2.0× median                                      pass
+Not broken  No debt spiral                0 seasons                                                                                                                                                                         debt grows ≤ 1 season in a row                                   pass
+Not broken  Same brain, any seat          14% ✗; BUTCHER/CAREFUL/, FARMER/CAREFUL/, VENDOR/CAREFUL/                                                                                                                         same brain within 10%                                            warn
+Balanced    Roles even                    92% off ✗, butcher per hour P861/h, farmer per hour P2,186/h, vendor per hour P2,034/h, worker per hour P123/h                                                                    each role ±20% of the median                                     warn
+Balanced    Jobs vs business              6% ✗                                                                                                                                                                              55–85% (advisory)                                                warn
+Balanced    Early targets                 farmer week 1 P0 ✗, farmer days 24–30 P0 ✗, vendor week 1 P0 ✗, vendor days 24–30 P0 ✗, butcher week 1 P0 ✗, butcher days 24–30 P0 ✗, worker week 1 P0 ✗, worker days 24–30 P0 ✗  per role, week 1 and days 24–30 (checks.json)                    warn
+Balanced    Skill pace                    L5 day 83 ✗, L8 day 199 ✗, farmer wet XP 54% ✗                                                                                                                                    L5 days 25–35, L8 days 150–185, farmer wet XP ≥ 80%              warn
+Balanced    Focused XP a day              butcher n/a, farmer 233 XP/day ✗, vendor 61 XP/day ✗, worker n/a                                                                                                                  110–130 core XP a day, days 1–28                                 warn
+Balanced    AI fair                       n/a                                                                                                                                                                               neighbors within ±15% of a careful human                         n/a
+Satisfying  Steady progress               35 drops                                                                                                                                                                          no season below the one it follows                               warn
+Satisfying  Something to look forward to  season 1 28 d ✗, years 1–2 33 d ✗, longest 353 d ✗                                                                                                                                median gap ≤ 7 d (season 1), ≤ 14 d (years 1–2); longest ≤ 28 d  warn
+Satisfying  Choices matter                n/a                                                                                                                                                                               greedy vs careful within 30% at year 3                           n/a
+Satisfying  Bad luck hurts, doesn't ruin  storms 6.1 good days ✗, super 6.1 good days ✗, not back in 7 d 10 ✗                                                                                                               loss ≤ 2.0 good days (3.0 super), back within 7 d                warn
+Satisfying  Casual welcome                n/a                                                                                                                                                                               casual ≥ 50% of careful after year 1                             n/a
+Satisfying  Idle is safe                  n/a                                                                                                                                                                               never in debt, income > P0 (advisory until Design Review M6)     n/a
+Satisfying  Tycoon pace                   careful not reached ✗, casual n/a                                                                                                                                                 P1,000,000: careful 2.5–3.5 y, casual 4.5–6.5 y                  warn
+Satisfying  Town pace                     n/a                                                                                                                                                                               n/a: promotion to Town and City doesn't exist yet                n/a
+Satisfying  Phone-sized sessions          17 actions                                                                                                                                                                        ≤ 150 actions a day (median day)                                 pass
+  Jobs vs business: advisory until Design Review M2 settles how it is measured; workers' income per hour vs the other careful roles' median
+  Idle is safe: expected to warn until Design Review M6 (away rules)
+Checks: 5 passed, 12 warned, 5 n/a
+CSVs: build/sim/latejoin/actors.csv, build/sim/latejoin/town.csv, build/sim/latejoin/goods.csv, build/sim/latejoin/milestones.csv
+
+Overrides: none

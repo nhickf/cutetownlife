@@ -1,0 +1,66 @@
+# overrides: {"xpPerAction":{"PLANT":15,"WATER":15,"HARVEST":15,"FEED":11,"COLLECT":11,"BUTCHER":60,"STOCK_STALL":11,"SELL":1,"HAGGLE":5,"WHOLESALE_TRADE":1,"SHIFT":47}}
+# solve: xpPerAction.SHIFT for "focused_xp:worker" in 0..100
+# solve: xpPerAction.STOCK_STALL for "focused_xp:vendor" in 0..60
+# solve: xpPerAction.WATER for "focused_xp:farmer" in 0..80
+# solve: xpPerAction.FEED for "focused_xp:butcher" in 0..60
+pass,tunable,value,check,measured,verdict
+1,xpPerAction.SHIFT,0,focused_xp worker,1.79,warn
+1,xpPerAction.SHIFT,100,focused_xp worker,251.79,warn
+1,xpPerAction.SHIFT,50,focused_xp worker,126.79,pass
+1,xpPerAction.SHIFT,25,focused_xp worker,64.29,warn
+1,xpPerAction.SHIFT,37,focused_xp worker,94.29,warn
+1,xpPerAction.SHIFT,43,focused_xp worker,109.29,warn
+1,xpPerAction.SHIFT,46,focused_xp worker,116.79,pass
+1,xpPerAction.SHIFT,48,focused_xp worker,121.79,pass
+1,xpPerAction.SHIFT,47,focused_xp worker,119.29,pass
+1,xpPerAction.STOCK_STALL,0,focused_xp vendor,64.79,warn
+1,xpPerAction.STOCK_STALL,60,focused_xp vendor,364.79,warn
+1,xpPerAction.STOCK_STALL,30,focused_xp vendor,214.79,warn
+1,xpPerAction.STOCK_STALL,15,focused_xp vendor,139.79,warn
+1,xpPerAction.STOCK_STALL,7,focused_xp vendor,99.79,warn
+1,xpPerAction.STOCK_STALL,11,focused_xp vendor,119.79,pass
+1,xpPerAction.STOCK_STALL,13,focused_xp vendor,129.79,pass
+1,xpPerAction.STOCK_STALL,12,focused_xp vendor,124.79,pass
+1,xpPerAction.WATER,0,focused_xp farmer,52.68,warn
+1,xpPerAction.WATER,80,focused_xp farmer,424.11,warn
+1,xpPerAction.WATER,40,focused_xp farmer,238.39,warn
+1,xpPerAction.WATER,20,focused_xp farmer,145.54,warn
+1,xpPerAction.WATER,10,focused_xp farmer,99.11,warn
+1,xpPerAction.WATER,15,focused_xp farmer,122.32,pass
+1,xpPerAction.WATER,12,focused_xp farmer,108.39,warn
+1,xpPerAction.WATER,13,focused_xp farmer,113.04,pass
+1,xpPerAction.WATER,14,focused_xp farmer,117.68,pass
+1,xpPerAction.FEED,0,focused_xp butcher,41.07,warn
+1,xpPerAction.FEED,60,focused_xp butcher,448.21,warn
+1,xpPerAction.FEED,30,focused_xp butcher,244.64,warn
+1,xpPerAction.FEED,15,focused_xp butcher,142.86,warn
+1,xpPerAction.FEED,7,focused_xp butcher,88.57,warn
+1,xpPerAction.FEED,11,focused_xp butcher,115.71,pass
+1,xpPerAction.FEED,13,focused_xp butcher,129.29,pass
+1,xpPerAction.FEED,12,focused_xp butcher,122.50,pass
+2,xpPerAction.SHIFT,0,focused_xp worker,1.79,warn
+2,xpPerAction.SHIFT,100,focused_xp worker,251.79,warn
+2,xpPerAction.SHIFT,50,focused_xp worker,126.79,pass
+2,xpPerAction.SHIFT,25,focused_xp worker,64.29,warn
+2,xpPerAction.SHIFT,37,focused_xp worker,94.29,warn
+2,xpPerAction.SHIFT,43,focused_xp worker,109.29,warn
+2,xpPerAction.SHIFT,46,focused_xp worker,116.79,pass
+2,xpPerAction.SHIFT,48,focused_xp worker,121.79,pass
+2,xpPerAction.SHIFT,47,focused_xp worker,119.29,pass
+2,xpPerAction.STOCK_STALL,0,focused_xp vendor,64.79,warn
+2,xpPerAction.STOCK_STALL,60,focused_xp vendor,364.79,warn
+2,xpPerAction.STOCK_STALL,30,focused_xp vendor,214.79,warn
+2,xpPerAction.STOCK_STALL,15,focused_xp vendor,139.79,warn
+2,xpPerAction.STOCK_STALL,7,focused_xp vendor,99.79,warn
+2,xpPerAction.STOCK_STALL,11,focused_xp vendor,119.79,pass
+2,xpPerAction.STOCK_STALL,13,focused_xp vendor,129.79,pass
+2,xpPerAction.STOCK_STALL,12,focused_xp vendor,124.79,pass
+2,xpPerAction.WATER,0,focused_xp farmer,52.68,warn
+2,xpPerAction.WATER,80,focused_xp farmer,424.11,warn
+2,xpPerAction.WATER,40,focused_xp farmer,238.39,warn
+2,xpPerAction.WATER,20,focused_xp farmer,145.54,warn
+2,xpPerAction.WATER,10,focused_xp farmer,99.11,warn
+2,xpPerAction.WATER,15,focused_xp farmer,122.32,pass
+2,xpPerAction.WATER,12,focused_xp farmer,108.39,warn
+2,xpPerAction.WATER,13,focused_xp farmer,113.04,pass
+2,xpPerAction.WATER,14,focused_xp farmer,117.68,pass

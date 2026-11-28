@@ -1,0 +1,4 @@
+pigReadyFedDays can't solve early_targets butcher days 24–30: out of range: from P2,180 at 5 to -P334 at 21, it never reaches P2,400 (5..21, 2 runs)
+porkYield can't solve early_targets butcher days 24–30: out of range: from -P905 at 20 to -P54 at 80, it never reaches P2,400 (20..80, 2 runs)
+eggsPerHenPerDay can't solve early_targets butcher days 24–30: out of range: from -P334 at 1 to P1,388 at 10, it never reaches P2,400 (1..10, 2 runs)
+chickenAdultFedDays can't solve early_targets butcher week 1: out of range: from -P1,010 at 1 to -P1,055 at 7, it never reaches P0 (1..7, 2 runs)

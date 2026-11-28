@@ -1,0 +1,5 @@
+# overrides: {}
+# solve: plotRentPerSeason for "early_targets: farmer days 24-30" in 150..400
+pass,tunable,value,check,measured,verdict
+1,plotRentPerSeason,150,early_targets farmer days 24–30,831.07,warn
+1,plotRentPerSeason,400,early_targets farmer days 24–30,688.21,warn
