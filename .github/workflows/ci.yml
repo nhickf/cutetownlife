@@ -110,8 +110,8 @@ jobs:
                **Notes** (non-blocking), **Answers** to the PR's questions.
                When approved, end with:
                **Next:** merge into develop, then paste this into the Claude CLI:
-               a fenced block telling the CLI to pull develop, set CTL-<n> to done in the sprint file, and take the
-               next ticket (the first `todo` ticket whose dependencies will be done after this merge; name it and
+               a fenced block telling the CLI to pull develop, set CTL-<n> to done in docs/STATUS.md, and take the
+               next ticket (the first `todo` ticket in docs/STATUS.md whose dependencies will be done after this merge; name it and
                mention anything from this review it must take into account), following docs/plan/README.md.
                If no ticket is left in the sprint, say the sprint is complete and that the PO in claude.ai writes the
                next sprint.
