@@ -235,6 +235,7 @@ object CheckRules {
         "jobs_vs_business" to JobsVsBusiness,
         "early_targets" to EarlyTargets,
         "skill_pace" to SkillPace,
+        "focused_xp" to FocusedXp,
         "ai_fair" to NotYet("neighbors play by brains from CTL-313"),
         "steady_progress" to SteadyProgress,
         "look_forward" to LookForward,
@@ -547,6 +548,34 @@ object CheckRules {
                     fmt(it, 0) + "%"
                 },
             )
+        }
+    }
+
+    /**
+     * A focused careful actor's core-skill XP a day over days 1–28 (Design Review B5): its core XP at the end of the
+     * first season ÷ 28, per role (the tutorial bonus included).
+     */
+    object FocusedXp : MeasuredRule() {
+        override fun bandText(band: Band) =
+            "${band.num("min").toInt()}–${band.num("max").toInt()} core XP a day, days 1–28"
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val roles = seeds.flatMap { seed ->
+                seed.actors.filter { it.careful }.map { it.getValue("role") }
+            }.distinct()
+            return roles.sorted().map { role ->
+                val perDay = seeds.medianOf { seed ->
+                    if (seed.days < GameDate.DAYS_PER_SEASON) return@medianOf null
+                    median(
+                        seed.actors.filter {
+                            it.careful && it["role"] == role && it["year"] == "1" &&
+                                it["season"] == "DRY"
+                        }
+                            .map { it.num("core_xp") / GameDate.DAYS_PER_SEASON },
+                    )
+                }
+                Measure(role.lowercase(), perDay, band.num("min")..band.num("max"), show = { fmt(it, 0) + " XP/day" })
+            }
         }
     }
 

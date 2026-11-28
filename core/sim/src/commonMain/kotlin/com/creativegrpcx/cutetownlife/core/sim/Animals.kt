@@ -115,7 +115,7 @@ internal fun GameState.feedAnimals(actor: String): Outcome {
     }
     return spend(tunables.feedAnimalsCost, actor) {
         it.copy(feedGrams = it.feedGrams - needed, animals = it.animals.map { animal -> animal.copy(fedToday = true) })
-            .gainXp(tunables, XpAction.FEED)
+            .gainXp(tunables, XpAction.FEED, units = hungry.size)
     }
 }
 
@@ -153,5 +153,5 @@ internal fun Player.animalsOvernight(t: Tunables, night: GameDate, lay: Boolean 
         }
     }
     val inventory = if (eggs > 0) inventory.add(ItemIds.EGG, eggs, on = night) else inventory
-    return copy(animals = next, inventory = inventory)
+    return copy(animals = next, inventory = inventory).gainXp(t, XpAction.COLLECT, units = eggs.toInt())
 }

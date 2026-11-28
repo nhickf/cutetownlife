@@ -74,8 +74,8 @@ class JobsTest {
         assertEquals(1_500 + 560, nextDay.player.cash)
         val again = nextDay.act(Action.WorkShift(Job.PORTER)).at(Clock.at(10, 0)).act(Action.WorkShift(Job.DELIVERY))
         assertEquals(2, again.player.shiftsToday)
-        // Two shifts and a farmer's 4 plots fit a day's stamina: 2 x 25 + 12 plot actions x 3 = 86 of 100.
-        assertEquals(100 - 50, again.player.stamina)
+        // Two shifts fit a day's stamina: 25 each, 23 once the first day's shifts reached Labor 2 (Design Review B5).
+        assertEquals(100 - 25 - 23, again.player.stamina)
     }
 
     @Test

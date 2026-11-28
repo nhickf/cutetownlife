@@ -27,6 +27,7 @@
       "id": "skill_pace", "group": "Balanced", "name": "Skill pace",
       "band": { "level5": [25, 35], "level8": [150, 185], "farmerWetXpPercent": 80 }
     },
+    { "id": "focused_xp", "group": "Balanced", "name": "Focused XP a day", "band": { "min": 110, "max": 130 } },
     { "id": "ai_fair", "group": "Balanced", "name": "AI fair", "band": { "maxGapPercent": 15 } },
     { "id": "steady_progress", "group": "Satisfying", "name": "Steady progress", "band": { "maxDrops": 0 } },
     {

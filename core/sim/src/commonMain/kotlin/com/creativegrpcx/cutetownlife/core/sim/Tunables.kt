@@ -263,21 +263,30 @@ data class Tunables(
         Job.DELIVERY to (10..16).map { Clock.at(it, 0) },
         Job.CORNER_STORE to listOf(Clock.at(8, 0), Clock.at(14, 0)),
     ),
-    /** XP each activity gives, in its skill (the doc's 1–5 range; a shift gives 30 Labor). */
+    /** XP each activity gives per unit (per plot, animal fed, egg collected, unit sold, shift…), in its skill. */
     val xpPerAction: Map<XpAction, Long> = mapOf(
-        XpAction.PLANT to 1,
-        XpAction.WATER to 1,
-        XpAction.FEED to 1,
-        XpAction.HARVEST to 2,
-        XpAction.BUTCHER to 2,
-        XpAction.STOCK_STALL to 2,
+        // Back-solved (CTL-318, Design Review B5) so a focused careful actor of each core role earns 110–130 XP a
+        // day in its core skill over days 1–28; one value per skill's actions, the ticket's fixed ones kept.
+        XpAction.PLANT to 15,
+        XpAction.WATER to 15,
+        XpAction.HARVEST to 15,
+        XpAction.FEED to 11,
+        XpAction.COLLECT to 11,
+        XpAction.BUTCHER to 60,
+        XpAction.STOCK_STALL to 11,
+        XpAction.SELL to 1,
+        XpAction.HAGGLE to 5,
         XpAction.WHOLESALE_TRADE to 1,
-        XpAction.SHIFT to 30,
+        XpAction.SHIFT to 47,
     ),
     /** The same activity gives full XP this many times a day; after that, [repeatXpPercent] for the rest of the day. */
     val fullXpRepeatsADay: Int = 30,
     /** XP for an activity repeated more than [fullXpRepeatsADay] times in a day, in percent. */
     val repeatXpPercent: Int = 50,
+    /** Automated work (helpers, machines) pays this percent of the XP of the actions it replaces. */
+    val automatedXpPercent: Int = 50,
+    /** XP in the core skill a new player starts with on day 1 (Design Review B5): enough with the day's for level 2. */
+    val tutorialBonusXp: Long = 50,
     /** A role's core skill earns this many percent more XP (XP rounds down only when shown or compared). */
     val coreSkillXpBonusPercent: Int = 25,
     /** A good result: a stall listing that sold at the Premium tier gives this much Business XP that night. */
