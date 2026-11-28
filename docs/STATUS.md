@@ -33,7 +33,7 @@ Last updated: 2026-11-28 by the PO.
 | CTL-308 | Animal products in the markets | 307, 318 | done (PR #50) |
 | CTL-309 | Side jobs: flat rates, two shifts a day, wage index | 305 | done (PR #46) |
 | CTL-310 | Plot leasing, crop yields and quality from Farming level | 307, 316, 317 | done (PR #52) |
-| CTL-311 | Stall upgrades: display and ice box | 307 | in progress |
+| CTL-311 | Stall upgrades: display and ice box | 307 | in review (PR #53) |
 | CTL-315 | Sell a live animal at a market-based price | 308 | todo |
 | CTL-319 | Shared stock on servers: real-time order, price by own hour | 305 | todo (new: B4) |
 | CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311, 318 | todo |
