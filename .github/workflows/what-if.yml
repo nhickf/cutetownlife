@@ -61,3 +61,35 @@ jobs:
             report.txt
             tools/sim-bots/build/sim/
           retention-days: 30
+
+  # Commits every experiment's report and CSVs to sim-results/<branch without sim/>/ on the same branch, so the
+  # results can be read with git (pushes made with GITHUB_TOKEN start no new workflow run).
+  collect:
+    name: Commit results
+    needs: run
+    if: always() && startsWith(github.ref_name, 'sim/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: what-if-*
+          path: artifacts
+      - name: Commit
+        run: |
+          out="sim-results/${GITHUB_REF_NAME#sim/}"
+          rm -rf -- "$out" && mkdir -p -- "$out"
+          for dir in artifacts/what-if-*; do
+            name="${dir#artifacts/what-if-}"
+            mkdir -p "$out/$name"
+            cp "$dir/report.txt" "$out/$name/" 2>/dev/null || true
+            [ -d "$dir/tools/sim-bots/build/sim" ] && cp -r "$dir/tools/sim-bots/build/sim/." "$out/$name/"
+          done
+          du -sh "$out"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898319+github-actions[bot]@users.noreply.github.com"
+          git add -- "$out"
+          git commit -m "What-if results: ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" || exit 0
+          git push
