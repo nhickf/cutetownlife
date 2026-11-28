@@ -64,7 +64,10 @@ enum class NightStep {
     /** Stall sales settle, wave by wave: income less tax, unsold goods back to the inventory, stalls cleared. */
     STALL_SALES,
 
-    /** Wages for the day's shifts (debt first), then rent, then loan payments (feed contracts and taxes join later). */
+    /**
+     * Wages for the day's shifts (debt first), then stall rent and, on a season's first night, plot rent, then loan
+     * payments (feed contracts and taxes join later).
+     */
     CASH_FLOWS,
 
     /** Crops grow if watered; fed animals grow, and adult chickens lay (not on a typhoon day). */
@@ -143,8 +146,12 @@ private class Night(private val evening: GameState) {
 
             NightStep.CASH_FLOWS -> players { player ->
                 val due = if (player.stall != null) t.stallRent else 0L
-                rent[player.id] = due
-                player.paidWages().charge(due).flow(MoneyFlow.RENT, -due).loanPaid(t)
+                // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
+                val plotRent = if (date.dayOfSeason == 1) t.plotRentPerSeason * player.plots.size else 0L
+                rent[player.id] = due + plotRent
+                player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
+                    .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
+                    .loanPaid(t)
             }
 
             NightStep.PRODUCTION -> {

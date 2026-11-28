@@ -4,9 +4,15 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import kotlinx.serialization.Serializable
 
-/** [quantity] units of one good that arrived on [acquiredOn]; goods age (and spoil) per batch. */
+/** A harvest's quality (CTL-310): silver and gold sell for more at the stall and the wholesale market. */
 @Serializable
-data class Batch(val quantity: Long, val acquiredOn: GameDate)
+enum class Quality { NORMAL, SILVER, GOLD }
+
+/**
+ * [quantity] units of one good that arrived on [acquiredOn], of one [quality]; goods age (and spoil) per batch.
+ */
+@Serializable
+data class Batch(val quantity: Long, val acquiredOn: GameDate, val quality: Quality = Quality.NORMAL)
 
 /**
  * What a player holds: per item id, batches of whole units, oldest first. Goods leave oldest first (FIFO), so the
@@ -23,15 +29,19 @@ data class Inventory(val batches: Map<String, List<Batch>> = emptyMap()) {
     /** Every item held with its total units. */
     val totals: Map<String, Long> get() = batches.mapValues { (_, list) -> list.sumOf { it.quantity } }
 
-    /** [quantity] more units of [itemId] that arrived on [on]; goods from the same day share a batch. */
-    fun add(itemId: String, quantity: Long, on: GameDate): Inventory = addAll(itemId, listOf(Batch(quantity, on)))
+    /**
+     * [quantity] more units of [itemId] of [quality] that arrived on [on]; goods from the same day and of the same
+     * quality share a batch.
+     */
+    fun add(itemId: String, quantity: Long, on: GameDate, quality: Quality = Quality.NORMAL): Inventory =
+        addAll(itemId, listOf(Batch(quantity, on, quality)))
 
-    /** These [incoming] batches of [itemId] back in the inventory, keeping their dates. */
+    /** These [incoming] batches of [itemId] back in the inventory, keeping their dates and qualities. */
     fun addAll(itemId: String, incoming: List<Batch>): Inventory {
         val merged = (batches[itemId].orEmpty() + incoming.filter { it.quantity > 0 })
-            .groupBy { it.acquiredOn }
-            .map { (day, same) -> Batch(same.sumOf { it.quantity }, day) }
-            .sortedBy { it.acquiredOn }
+            .groupBy { it.acquiredOn to it.quality }
+            .map { (key, same) -> Batch(same.sumOf { it.quantity }, key.first, key.second) }
+            .sortedWith(compareBy({ it.acquiredOn.day }, { it.quality.ordinal }))
         return withItem(itemId, merged)
     }
 

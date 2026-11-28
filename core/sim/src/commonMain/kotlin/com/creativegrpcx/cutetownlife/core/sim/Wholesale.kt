@@ -75,6 +75,17 @@ object Wholesale {
         return total((before + after) / 2, quantity)
     }
 
+    /**
+     * What selling [batches] of [itemId] pays when the market holds [stock]: the lot's midpoint price, silver and gold
+     * units at their quality's factor (CTL-310).
+     */
+    fun sellTotal(tunables: Tunables, population: Int, itemId: String, stock: Long, batches: List<Batch>): Long {
+        val quantity = batches.sumOf { it.quantity }
+        val before = sellPrice(tunables, population, itemId, stock)
+        val after = sellPrice(tunables, population, itemId, stock + quantity)
+        return tunables.valueOf(batches, (before + after) / 2)
+    }
+
     private fun base(itemId: String): Int = Catalog.item(itemId).basePrice
 }
 
@@ -104,7 +115,13 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
-    val income = Wholesale.sellTotal(tunables, population, itemId, stock, quantity)
+    val income = Wholesale.sellTotal(
+        tunables,
+        population,
+        itemId,
+        stock,
+        player.inventory.take(itemId, quantity).second,
+    )
     val sold = wholesaleSoldToday + (itemId to (wholesaleSoldToday[itemId] ?: 0) + quantity)
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity), wholesaleSoldToday = sold)
         .spend(tunables.wholesaleTradeCost, actor) {

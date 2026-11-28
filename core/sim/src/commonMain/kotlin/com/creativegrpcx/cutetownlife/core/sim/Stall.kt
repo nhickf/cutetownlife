@@ -237,7 +237,8 @@ object StallSales {
         val sales = listings.zip(sellers).mapIndexed { i, (pair, seller) ->
             val (player, listing) = pair
             val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
-            val income = total(price * listing.tier.priceFactor(t), sold)
+            // The units sold leave oldest first; silver and gold ones sell for more (CTL-310).
+            val income = t.valueOf(splitOldest(listing.batches, sold).second, price * listing.tier.priceFactor(t))
             val tax = (income * t.salesTaxPercent + 50) / 100
             val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
             listing to StallSale(player.id, itemId, listing.tier, listing.quantity, sold, income, tax, outInMorning)
