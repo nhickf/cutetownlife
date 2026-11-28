@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.Brain
+import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -18,7 +20,7 @@ import kotlin.test.assertTrue
  */
 class PlotPaybackTest {
     /** A farmer that grows tomatoes on every plot and sells each harvest at the wholesale market the same morning. */
-    private class TomatoFarmer(table: Table) : Bot(table, "p1") {
+    private class TomatoFarmer(table: Table) : Brain(table, "p1") {
         override val name = "Tomato farmer"
 
         override fun planDay() {

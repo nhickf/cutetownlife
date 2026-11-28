@@ -1,10 +1,11 @@
-package com.creativegrpcx.cutetownlife.tools.simbots
+package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
@@ -21,14 +22,15 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * ([Tunables.villageDemand]); on a super typhoon day the market is closed and it only feeds. A typhoon day lays no
  * eggs, which needs nothing from the bot.
  */
-class ButcherBot(
-    table: Table,
+class ButcherBrain(
+    table: GameTable,
     playerId: String,
     style: Style = Style.CAREFUL,
     styleSeed: Int = 0,
     /** Sells each ready pig live to the butcher shop (any day) instead of butchering it (CTL-315 findings). */
     private val sellLive: Boolean = false,
-) : Bot(table, playerId, style, styleSeed) {
+    difficulty: Difficulty? = null,
+) : Brain(table, playerId, style, styleSeed, difficulty) {
     constructor(seed: Int, start: GameState = GameState.newButcher(seed)) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "Butcher"
@@ -70,16 +72,51 @@ class ButcherBot(
             if (player.cash < t.livestockPermitPrice + CASH_BUFFER) return
             act(Action.BuyPermit)
         }
+        // The coop that comes with the role is filled as before: a hen kept for eggs pays back in about 32 days, so
+        // the purchase rule would never stock it, and without hens there is no Livestock XP to reach piglets.
         while (player.animals.count { it.kind == AnimalKind.CHICKEN } < player.coopCapacity &&
             player.cash >= t.chickPrice + CASH_BUFFER
         ) {
             act(Action.BuyAnimal(AnimalKind.CHICKEN))
         }
+        // Piglets go through the shared purchase rule ([purchaseOptions], [expectedGain]); without it, as before.
+        if (t.brainPurchaseRule) return
         while (player.level(Skill.LIVESTOCK) >= t.pigletLivestockLevel &&
             player.animals.count { it.kind == AnimalKind.PIG } < player.penCapacity &&
             player.cash >= t.pigletPrice + CASH_BUFFER
         ) {
             act(Action.BuyAnimal(AnimalKind.PIG))
+        }
+    }
+
+    /** A piglet from Livestock 2 while the pen has room (one a day), plus the ice box. */
+    override fun purchaseOptions(): List<Purchase> {
+        val t = state.tunables
+        val piglet = player.livestockPermit && player.level(Skill.LIVESTOCK) >= t.pigletLivestockLevel &&
+            player.animals.count { it.kind == AnimalKind.PIG } < player.penCapacity
+        return super.purchaseOptions() + listOfNotNull(Purchase.Animal(AnimalKind.PIG).takeIf { piglet })
+    }
+
+    /**
+     * An animal's extra profit a day before the brain owns one to learn from: what this brain does with it, at the
+     * stall's reference price after tax, less its feed. A hen lays [Tunables.eggsPerHenPerDay] eggs a day; a pig is
+     * butchered into [Tunables.porkYield] kg of pork after [Tunables.pigReadyFedDays] fed days.
+     */
+    override fun expectedGain(purchase: Purchase): Double {
+        if (purchase !is Purchase.Animal) return super.expectedGain(purchase)
+        val t = state.tunables
+        val afterTax = (100 - t.salesTaxPercent) / 100.0
+        return when (purchase.kind) {
+            AnimalKind.CHICKEN -> {
+                val eggs = t.eggsPerHenPerDay.toLong()
+                eggs * StallSales.referencePrice(t, ItemIds.EGG, eggs * player.coopCapacity) * afterTax -
+                    t.feedPrice(player, 1) * t.chickenFeedGrams / 1_000.0
+            }
+
+            AnimalKind.PIG -> {
+                val pork = t.porkYield * StallSales.referencePrice(t, ItemIds.PORK, t.porkYield) * afterTax
+                pork / t.pigReadyFedDays - t.feedPrice(player, 1) * t.pigFeedGrams / 1_000.0
+            }
         }
     }
 

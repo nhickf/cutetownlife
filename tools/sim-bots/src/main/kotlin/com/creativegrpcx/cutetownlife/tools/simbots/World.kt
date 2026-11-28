@@ -1,5 +1,12 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.Brain
+import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
+import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
+import com.creativegrpcx.cutetownlife.core.ai.Style
+import com.creativegrpcx.cutetownlife.core.ai.Table
+import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
+import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -13,8 +20,8 @@ import com.creativegrpcx.cutetownlife.core.sim.sizedFor
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-/** One seat in a [World]: its scenario [spec] and the brain that plays player [Bot.playerId]. */
-class Actor(val spec: ActorSpec, val bot: Bot) {
+/** One seat in a [World]: its scenario [spec] and the brain that plays player [Brain.playerId]. */
+class Actor(val spec: ActorSpec, val bot: Brain) {
     val playerId: String get() = bot.playerId
 }
 
@@ -131,11 +138,11 @@ class World(
         /** The seed of the [index]-th actor's own style stream in a world on [seed]: one stream per actor and seed. */
         fun styleSeed(seed: Int, index: Int): Int = seed * 1_000 + index + 1
 
-        private fun brain(spec: ActorSpec, table: Table, playerId: String, styleSeed: Int): Bot = when (spec.role) {
-            Role.FARMER -> FarmerBot(table, playerId, spec.style, styleSeed)
-            Role.VENDOR -> VendorBot(table, playerId, spec.style, styleSeed)
-            Role.BUTCHER -> ButcherBot(table, playerId, spec.style, styleSeed, sellLive = spec.sellLive)
-            Role.WORKER -> WorkerBot(table, playerId, spec.style, styleSeed)
+        private fun brain(spec: ActorSpec, table: Table, playerId: String, styleSeed: Int): Brain = when (spec.role) {
+            Role.FARMER -> FarmerBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
+            Role.VENDOR -> VendorBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
+            Role.BUTCHER -> ButcherBrain(table, playerId, spec.style, styleSeed, spec.sellLive, spec.difficulty)
+            Role.WORKER -> WorkerBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
         }
     }
 }

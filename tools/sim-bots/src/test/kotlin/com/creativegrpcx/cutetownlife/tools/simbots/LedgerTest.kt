@@ -104,8 +104,8 @@ class LedgerTest {
                 "gained_net_worth,income,active_hours,income_per_hour,upgrades_bought,level_farming,level_livestock," +
                 "level_business,level_fishing,level_mining,level_labor,level_trades,level_tech,level_public_service," +
                 "level_health,level_cooking,milestones,core_xp",
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,29137,0,0,0,29137,26637,26637,16.83,1582.40,0," +
-                "5,1,1,1,1,1,1,1,1,1,1,6,3500",
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,33380,0,0,0,33380,30880,30880,29.92,1032.20,6," +
+                "5,1,1,1,1,1,1,1,1,1,1,12,5843",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -113,8 +113,8 @@ class LedgerTest {
                 "flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed," +
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
                 "flow_join_grant,flow_animal_sales",
-            "solo,1,1,DRY,167324,0,120,1.00,100,1000,287196,141372,0,196784,66998,23414,0,0,-113395,-3931," +
-                "-7800,-2750,-8460,-5036,0,0,0,0,0,0,0,0",
+            "solo,1,1,DRY,190642,0,120,1.00,100,1000,323403,154261,0,207198,92791,23414,0,0,-105976,-4139," +
+                "-7800,-2750,-8460,-7136,-18000,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

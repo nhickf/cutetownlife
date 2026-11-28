@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
+import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -16,7 +18,7 @@ import kotlin.test.assertTrue
 class NewBotsTest {
     @Test
     fun theWorkerWorksTheDaysTwoShiftsWithoutPassingOut() {
-        val bot = WorkerBot(seed = 1).apply { play(30) }
+        val bot = WorkerBrain(seed = 1).apply { play(30) }
         val byDay = bot.log.filter { it.action is Action.WorkShift }.groupBy { it.date }
         assertEquals(30, byDay.size)
         byDay.values.forEach { shifts ->
@@ -28,7 +30,7 @@ class NewBotsTest {
 
     @Test
     fun theButcherBuysThePermitFillsTheCoopAndFeedsEveryDay() {
-        val bot = ButcherBot(seed = 1).apply { play(30) }
+        val bot = ButcherBrain(seed = 1).apply { play(30) }
         val player = bot.state.players.single()
         assertTrue(player.livestockPermit)
         assertEquals(player.coopCapacity, player.animals.count { it.kind == AnimalKind.CHICKEN })
@@ -56,7 +58,7 @@ class NewBotsTest {
                 ),
             )
         }
-        val bot = ButcherBot(seed = 1, start = start).apply { play(1) }
+        val bot = ButcherBrain(seed = 1, start = start).apply { play(1) }
         val day1 = bot.log.filter { it.date == GameDate(1) }.map { it.action }
         assertTrue(day1.none { it is Action.Butcher || it is Action.StockStall || it is Action.SellWholesale }, "$day1")
         assertTrue(Action.FeedAnimals in day1)
@@ -66,7 +68,7 @@ class NewBotsTest {
     @Test
     fun theButcherNeverTriesToSellWhatTheMarketDoesNotTake() {
         SEEDS.forEach { seed ->
-            val bot = ButcherBot(seed).apply { play(60) }
+            val bot = ButcherBrain(seed).apply { play(60) }
             assertEquals(emptyList(), bot.rejections, "seed $seed")
         }
     }

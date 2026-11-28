@@ -1,5 +1,11 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.Brain
+import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
+import com.creativegrpcx.cutetownlife.core.ai.DayReport
+import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
+import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
+import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
@@ -77,10 +83,10 @@ val SEEDS: List<Int> = listOf(1, 2, 3, 4, 5)
 const val REPORT_DAYS = 30
 
 /** The bots in the report, one of each role, for [seed]. */
-fun bots(seed: Int): List<Bot> = listOf(FarmerBot(seed), VendorBot(seed), ButcherBot(seed), WorkerBot(seed))
+fun bots(seed: Int): List<Brain> = listOf(FarmerBrain(seed), VendorBrain(seed), ButcherBrain(seed), WorkerBrain(seed))
 
 /** Plays every bot on every seed for [REPORT_DAYS] days. */
-fun runAll(play: (Int) -> List<Bot> = ::bots): List<BotRun> = SEEDS.flatMap { seed ->
+fun runAll(play: (Int) -> List<Brain> = ::bots): List<BotRun> = SEEDS.flatMap { seed ->
     play(seed).map { bot -> BotRun(bot.name, seed, bot.play(REPORT_DAYS), bot.rejections.size) }
 }
 

@@ -1,5 +1,11 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.Brain
+import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
+import com.creativegrpcx.cutetownlife.core.ai.Style
+import com.creativegrpcx.cutetownlife.core.ai.Table
+import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
+import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -15,10 +21,10 @@ import kotlinx.serialization.json.JsonPrimitive
 
 class StylesTest {
     private fun vendor(style: Style, start: GameState = GameState.newVendor(seed = 1), seed: Int = 1) =
-        VendorBot(Table(start), SOLO_PLAYER_ID, style, seed)
+        VendorBrain(Table(start), SOLO_PLAYER_ID, style, seed)
 
     /** A worker allowed 3 shifts a day, so a careful one works past 14:00 (the styles are tested, not the cap). */
-    private fun worker(style: Style, seed: Int = 1, overrides: Map<String, Int> = emptyMap()) = WorkerBot(
+    private fun worker(style: Style, seed: Int = 1, overrides: Map<String, Int> = emptyMap()) = WorkerBrain(
         Table(
             GameState.newWorker(
                 seed = 1,
@@ -35,13 +41,13 @@ class StylesTest {
     )
 
     /** Each day's bedtime: when the bot's Sleep started. */
-    private fun Bot.bedtimes(): Map<GameDate, Clock> = log.filter { it.action == Action.Sleep }.associate {
+    private fun Brain.bedtimes(): Map<GameDate, Clock> = log.filter { it.action == Action.Sleep }.associate {
         it.date to
             it.at
     }
 
     /** The days on which the bot did something besides going to bed. */
-    private fun Bot.activeDays(): Set<GameDate> = log.filter { it.action != Action.Sleep }.map { it.date }.toSet()
+    private fun Brain.activeDays(): Set<GameDate> = log.filter { it.action != Action.Sleep }.map { it.date }.toSet()
 
     @Test
     fun casualIsInBedByTwoAndSkipsADayAWeek() {
@@ -88,7 +94,7 @@ class StylesTest {
         assertEquals(1, onDays.distinct().size)
 
         // The farmer keeps the business ticking in that morning: it plants.
-        val farmer = FarmerBot(Table(GameState.newFarmer(seed = 1)), SOLO_PLAYER_ID, Style.IDLE, 1).apply { play(7) }
+        val farmer = FarmerBrain(Table(GameState.newFarmer(seed = 1)), SOLO_PLAYER_ID, Style.IDLE, 1).apply { play(7) }
         assertTrue(farmer.log.any { it.action is Action.Plant }, "${farmer.log}")
     }
 
@@ -106,7 +112,9 @@ class StylesTest {
 
         assertTrue(vendor(Style.CAREFUL, poor).apply { play(7) }.log.none { it.action is Action.TakeLoan })
         // A farmer's plots, not its cash, hold it back: more cash earns nothing, so no loan.
-        val farmer = FarmerBot(Table(GameState.newFarmer(seed = 1)), SOLO_PLAYER_ID, Style.GREEDY, 1).apply { play(7) }
+        val farmer = FarmerBrain(Table(GameState.newFarmer(seed = 1)), SOLO_PLAYER_ID, Style.GREEDY, 1).apply {
+            play(7)
+        }
         assertTrue(farmer.log.none { it.action is Action.TakeLoan })
         // With interest made dear, the same vendor doesn't borrow.
         val dear = poor.copy(tunables = poor.tunables.copy(loanInterestPercent = 2_000))

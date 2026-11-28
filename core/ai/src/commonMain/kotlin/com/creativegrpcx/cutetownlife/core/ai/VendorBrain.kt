@@ -1,4 +1,4 @@
-package com.creativegrpcx.cutetownlife.tools.simbots
+package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Stall
 import com.creativegrpcx.cutetownlife.core.sim.StallListing
 import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
+import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.dailyDemand
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
@@ -22,8 +23,13 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * reserve together stay within the day's display room ([displayRoom]). Leftovers count as worth
  * nothing in the plan, so it doesn't over-buy goods that spoil; what it still holds goes out first the next day.
  */
-class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
-    Bot(table, playerId, style, styleSeed) {
+class VendorBrain(
+    table: GameTable,
+    playerId: String,
+    style: Style = Style.CAREFUL,
+    styleSeed: Int = 0,
+    difficulty: Difficulty? = null,
+) : Brain(table, playerId, style, styleSeed, difficulty) {
     constructor(seed: Int, start: GameState = GameState.newVendor(seed)) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "Vendor"
@@ -31,6 +37,7 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
     override fun planDay() {
         if (state.marketClosedByStorm) return // a super typhoon closes the market for the day
         val chosen = choose(player.cash - CASH_BUFFER)
+        if (!player.stallDisplay) noteGain(DISPLAY, chosen.sumOf { displayGain(it) }.toDouble())
         chosen.forEach { if (it.toBuy > 0) act(Action.BuyWholesale(it.itemId, it.toBuy)) }
         chosen.forEach { act(Action.StockStall(it.itemId, it.morning, Tier.FAIR)) }
 
@@ -60,6 +67,14 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
         }
         return chosen
     }
+
+    /** The stall display while the vendor has none, plus the ice box. */
+    override fun purchaseOptions(): List<Purchase> =
+        super.purchaseOptions() + if (player.stall != null && !player.stallDisplay) listOf(DISPLAY) else emptyList()
+
+    /** What the display would add to [plan]'s forecast today: the same listings with and without it. */
+    private fun displayGain(plan: Plan): Long = forecast(plan.itemId, plan.morning, plan.reserve, display = true) -
+        forecast(plan.itemId, plan.morning, plan.reserve)
 
     /** More cash buys a bigger plan today: the forecast profit of [extraCash] more budget. */
     override fun extraDailyProfit(extraCash: Long): Long {
@@ -130,22 +145,24 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
      * Income less tax if [morning] units of [itemId] were on the stall at Fair from 06:00 and [reserve] more from
      * the end of the 14:45 restock (on display for the 15:00 wave).
      */
-    private fun forecast(itemId: String, morning: Long, reserve: Long): Long {
+    private fun forecast(itemId: String, morning: Long, reserve: Long, display: Boolean = player.stallDisplay): Long {
         val listings = listOfNotNull(
             listing(itemId, morning, Clock.at(6, 0)),
             listing(itemId, reserve, RESTOCK_AT + state.tunables.stallSetupCost.minutes),
         )
         if (listings.isEmpty()) return 0
-        return StallSales.resolve(trial(listings)).sales.sumOf { it.income - it.tax }
+        return StallSales.resolve(trial(listings, display)).sales.sumOf { it.income - it.tax }
     }
 
-    private fun trial(listings: List<StallListing>): GameState =
-        state.copy(players = listOf(player.copy(stall = Stall(listings))))
+    private fun trial(listings: List<StallListing>, display: Boolean = player.stallDisplay): GameState =
+        state.copy(players = listOf(player.copy(stall = Stall(listings), stallDisplay = display)))
 
     private fun listing(itemId: String, units: Long, from: Clock): StallListing? =
         if (units > 0) StallListing(itemId, listOf(Batch(units, state.date)), Tier.FAIR, from) else null
 
     private companion object {
+        val DISPLAY = Purchase.Store(Upgrade.STALL_DISPLAY)
+
         /**
          * When the vendor checks the day's sales and restocks: 14:45, so the reserve is on display when the 15:00
          * wave starts and counts toward what the NPC vendors leave it (Design Review B2: they top up at a wave's start).

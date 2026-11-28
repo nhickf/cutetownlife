@@ -22,6 +22,7 @@ java {
 
 dependencies {
     implementation(projects.core.sim)
+    implementation(projects.core.ai)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlin.test)
 }

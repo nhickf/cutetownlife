@@ -1,10 +1,12 @@
-package com.creativegrpcx.cutetownlife.tools.simbots
+package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Item
 import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
@@ -16,6 +18,7 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.plotCap
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
@@ -25,13 +28,19 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * waters every plot the rain hasn't. When a typhoon or super typhoon is announced for tomorrow, a careful or greedy
  * farmer first harvests early every crop far enough along (Design Review B8).
  */
-class FarmerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
-    Bot(table, playerId, style, styleSeed) {
+class FarmerBrain(
+    table: GameTable,
+    playerId: String,
+    style: Style = Style.CAREFUL,
+    styleSeed: Int = 0,
+    difficulty: Difficulty? = null,
+) : Brain(table, playerId, style, styleSeed, difficulty) {
     constructor(seed: Int) : this(Table(GameState.newFarmer(seed)), SOLO_PLAYER_ID)
 
     override val name = "Farmer"
 
     override fun planDay() {
+        noteYesterdaysPlotProfit()
         player.plots.forEachIndexed { i, plot -> if (plot is Plot.Ready) act(Action.Harvest(i)) }
         if (typhoonTomorrow() && (style == Style.CAREFUL || style == Style.GREEDY)) {
             val t = state.tunables
@@ -55,6 +64,22 @@ class FarmerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
         }
     }
 
+    /** One more plot while under the cap and a day's stamina still covers it, plus the ice box. */
+    override fun purchaseOptions(): List<Purchase> {
+        val more = player.plots.size < minOf(state.plotCap(), plotsByStamina(state.tunables))
+        return super.purchaseOptions() + if (more) listOf(Purchase.Plot) else emptyList()
+    }
+
+    /** A plot's share of yesterday's farm profit (sales less seeds), less its rent spread over the season. */
+    private fun noteYesterdaysPlotProfit() {
+        val night = state.lastNight?.players?.firstOrNull { it.playerId == playerId } ?: return
+        if (player.plots.isEmpty()) return
+        val farm = listOf(MoneyFlow.WHOLESALE_SELL, MoneyFlow.TOWN_BUYERS, MoneyFlow.FEED_AND_SEED)
+            .sumOf { night.flows[it] ?: 0L }
+        val rent = state.tunables.plotRentPerSeason.toDouble() / GameDate.DAYS_PER_SEASON
+        noteGain(Purchase.Plot, farm.toDouble() / player.plots.size - rent)
+    }
+
     /** True when a typhoon or super typhoon is announced to land tomorrow morning. */
     private fun typhoonTomorrow(): Boolean = state.stormWarnings.any {
         it.landsOn == state.date.next() &&
@@ -62,6 +87,18 @@ class FarmerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
     }
 
     companion object {
+        /**
+         * The most plots a day's stamina covers when every plot is harvested, replanted and watered on the same day,
+         * with [SALES_A_DAY] wholesale sales on top.
+         */
+        fun plotsByStamina(t: Tunables): Int {
+            val perPlot = t.harvestCost.stamina + t.plantCost.stamina + t.waterCost.stamina
+            return (Balance.MAX_STAMINA - SALES_A_DAY * t.wholesaleTradeCost.stamina) / perPlot
+        }
+
+        /** Wholesale sales a farmer's day allows for in [plotsByStamina]. */
+        private const val SALES_A_DAY = 4
+
         /**
          * The crop with the most wholesale pesos per plot-day in [season]: yield at the normal-stock sell price,
          * less the seed pack, over the days needed (eggplant's regrow counted). In-season crops win when there are

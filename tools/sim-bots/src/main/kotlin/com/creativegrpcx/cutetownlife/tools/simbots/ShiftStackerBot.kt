@@ -1,5 +1,8 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.ai.Brain
+import com.creativegrpcx.cutetownlife.core.ai.Style
+import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -13,7 +16,7 @@ import com.creativegrpcx.cutetownlife.core.sim.shiftCost
  * start times and does nothing else, so its income is what side jobs alone pay a player of that role.
  */
 class ShiftStackerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
-    Bot(table, playerId, style, styleSeed) {
+    Brain(table, playerId, style, styleSeed) {
     constructor(start: GameState) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "ShiftStacker"

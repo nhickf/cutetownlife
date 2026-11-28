@@ -1,4 +1,4 @@
-package com.creativegrpcx.cutetownlife.tools.simbots
+package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -14,8 +14,13 @@ import com.creativegrpcx.cutetownlife.core.sim.shiftCost
  * shifts as the day allows: from its clock it walks to the next start time of any job, works it, and repeats up to
  * the daily limit (2: 05:00 porter, then 10:00 delivery) while the stamina and the 02:00 limit allow.
  */
-class WorkerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
-    Bot(table, playerId, style, styleSeed) {
+class WorkerBrain(
+    table: GameTable,
+    playerId: String,
+    style: Style = Style.CAREFUL,
+    styleSeed: Int = 0,
+    difficulty: Difficulty? = null,
+) : Brain(table, playerId, style, styleSeed, difficulty) {
     constructor(seed: Int, start: GameState = GameState.newWorker(seed)) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "Worker"

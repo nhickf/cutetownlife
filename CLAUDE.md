@@ -78,6 +78,9 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            animal products (egg, chicken meat, pork) in the village demand: stall and wholesale,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
+core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
+                           propose actions for a player id that the caller applies with reduce (GameTable). The
+                           balance bots and the game's AI neighbors run the same brains. Deterministic (SeededRandom)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)
@@ -96,8 +99,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/
                            (a scenario's "overrides" are tunable name -> value; reports and CSVs start with them)
                            Actors may join late ("joinDay"); scenarios may schedule town "projects" ({day, size})
-                           Play styles per actor ("style"): CAREFUL, CASUAL, GREEDY, IDLE, layered on each role's
-                           brain in Bot.kt; their numbers are Tunables (casual*, idle*), their rolls the actor's own
+                           Play styles per actor ("style"): CAREFUL, CASUAL, GREEDY, IDLE, WAIT_AT_DAWN, layered on each
+                           role's brain in core:ai; their numbers are Tunables (casual*, idle*), their rolls the actor's own
                            CSV export: actors.csv, town.csv, goods.csv, milestones.csv (+ days.csv with --daily)
                            Checks: every world run prints a checks table (median of seeds, advisory), bands in
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns
@@ -112,6 +115,8 @@ Enforced by `KmpFeatureConventionPlugin` (the build fails on a violation):
 By convention:
 - `core:model` has no project dependencies. `core:sim` depends only on `core:model` and `core:common`, so the
   phone, the server and the bots run the same engine.
+- `core:ai` depends only on `core:sim`, `core:model` and `core:common` (enforced in `core/ai/build.gradle.kts`: the
+  build fails on any other project dependency), so the game's AI neighbors and the bots run the same brains.
 - Source modules never depend on each other. Only `composeApp` depends on everything.
 - `server` and `tools/sim-bots` never depend on UI modules.
 
