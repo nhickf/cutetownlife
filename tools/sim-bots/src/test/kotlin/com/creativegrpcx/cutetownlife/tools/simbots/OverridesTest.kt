@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import java.io.File
@@ -154,7 +155,7 @@ class OverridesTest {
         assertEquals(Math.round(townBuyers.average()).toString(), row["flow_town_buyers"])
         val farmerIncome = runs.map { run -> run.recorder.actorRows("p1").sumOf { it.getValue("income").toLong() } }
         assertEquals(Math.round(farmerIncome.average()).toString(), row["p1_income"])
-        assertEquals(1 + 1 + 17 + 5 * 4 + 2 * CheckBooks.load().checks.size, row.size)
+        assertEquals(1 + 1 + MoneyFlow.entries.size + 5 * 4 + 2 * CheckBooks.load().checks.size, row.size)
     }
 
     private fun roundTrip(state: GameState): GameState {

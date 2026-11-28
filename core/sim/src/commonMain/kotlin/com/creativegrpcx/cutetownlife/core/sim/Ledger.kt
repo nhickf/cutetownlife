@@ -58,6 +58,9 @@ enum class MoneyFlow {
 
     /** [Action.Pay]: a payment priced by the caller, for systems the engine doesn't tag yet. */
     OTHER,
+
+    /** A late joiner's grant: a share of the median net worth of the players already in the world ([join]). */
+    JOIN_GRANT,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -66,7 +69,7 @@ enum class MoneyFlow {
     /** Where this kind's money comes from or goes: the town's money supply only moves through faucets and sinks. */
     val flowClass: FlowClass
         get() = when (this) {
-            TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST -> FlowClass.FAUCET
+            TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER,
@@ -107,7 +110,7 @@ fun GameState.netWorth(playerId: String): Long {
     val t = tunables
     val goods = player.inventory.totals.entries.sumOf { (itemId, units) ->
         val stock = wholesaleStock[itemId] ?: return@sumOf 0L
-        total(Wholesale.sellPrice(t, itemId, stock), units)
+        total(Wholesale.sellPrice(t, population, itemId, stock), units)
     }
     val paid = player.animals.sumOf { if (it.kind == AnimalKind.CHICKEN) t.chickPrice else t.pigletPrice } +
         if (player.iceBox) t.iceBoxPrice else 0

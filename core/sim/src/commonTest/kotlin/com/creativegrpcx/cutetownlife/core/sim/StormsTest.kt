@@ -168,7 +168,9 @@ class StormsTest {
 
     @Test
     fun aTyphoonTakesThirtyPercentOfTheWholesaleVegetableStock() {
-        val state = rainySeason(GameState.new(seed = 1)).copy(wholesaleStock = Wholesale.openingStock(Balance.DEFAULT))
+        val state = rainySeason(
+            GameState.new(seed = 1),
+        ).copy(wholesaleStock = Wholesale.openingStock(Balance.DEFAULT, Balance.DEFAULT.basePopulation))
         val calm = state.act(Action.Sleep).wholesaleStock
         val hit = stormTomorrow(state, StormStrength.TYPHOON, 30).act(Action.Sleep).wholesaleStock
         Wholesale.goods(Balance.DEFAULT).forEach { id ->

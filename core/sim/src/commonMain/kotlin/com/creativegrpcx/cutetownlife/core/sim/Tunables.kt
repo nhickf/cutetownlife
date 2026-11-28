@@ -53,7 +53,10 @@ data class Tunables(
     val earlyHarvestMinGrowthPercent: Int = 50,
     /** ...and gives this percent of the crop's yield, rounded half up (Design Review B8). */
     val earlyHarvestYieldPercent: Int = 60,
-    /** What the village eats per day, in units, for each good the wholesale market trades. */
+    /**
+     * What the village eats per day, in units, for each good the wholesale market trades, at [basePopulation]
+     * residents. Demand follows the population ([dailyDemand]).
+     */
     val villageDemand: Map<String, Long> = mapOf(
         ItemIds.RICE to 120,
         ItemIds.TOMATO to 100,
@@ -61,6 +64,36 @@ data class Tunables(
         ItemIds.CABBAGE to 90,
         ItemIds.CORN to 70,
     ),
+    /** The residents the village demand table is for, and a 1-human village's starting population. */
+    val basePopulation: Int = 120,
+    /** The village's population ceiling per unit of size factor (1 human: 300, 8: 1,000). */
+    val villageCeilingPerFactor: Int = 300,
+    /** The town's ceiling per unit of size factor, stored for promotion (later). */
+    val townCeilingPerFactor: Int = 1_000,
+    /** The city's ceiling per unit of size factor, stored for promotion (later). */
+    val cityCeilingPerFactor: Int = 3_000,
+    /** A human counts towards the size factor with an action in this many days before a season's first night. */
+    val activeHumanDays: Int = 28,
+    /** Natural growth needs the season's average prosperity at least this high (0–100). */
+    val growthProsperityMin: Int = 70,
+    /** Growth at that prosperity, in tenths of a percent of the population a season (10 = 1%). */
+    val growthMinPermille: Int = 10,
+    /** Growth at prosperity 100, in tenths of a percent (30 = 3%); linear in between, rounded down. */
+    val growthMaxPermille: Int = 30,
+    /** "Goods at fair prices": a good's day price counts as fair within this percent of base... */
+    val fairPriceLowPercent: Int = 85,
+    /** ...up to this percent. */
+    val fairPriceHighPercent: Int = 115,
+    /** Residents a finished small project adds, per unit of size factor. */
+    val smallProjectResidents: Int = 10,
+    /** Residents a finished medium project adds, per unit of size factor. */
+    val mediumProjectResidents: Int = 20,
+    /** Residents a finished big project adds, per unit of size factor. */
+    val bigProjectResidents: Int = 40,
+    /** A late joiner gets this percent of the median net worth of the players already in the world, as cash... */
+    val joinGrantPercent: Int = 25,
+    /** ...but at most this much. */
+    val joinGrantMax: Long = 50_000,
     /** The wholesale market's normal stock R, in percent of a day's village demand (1.2 days). */
     val normalStockPercent: Int = 120,
     /** Each night the wholesale stock moves this percent of the way back to R (rounded half up). */

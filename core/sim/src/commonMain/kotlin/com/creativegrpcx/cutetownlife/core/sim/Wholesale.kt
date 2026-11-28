@@ -14,36 +14,38 @@ object Wholesale {
     /** The goods the market trades (the village demand table). */
     fun goods(tunables: Tunables): Set<String> = tunables.villageDemand.keys
 
-    /** The normal stock R of [itemId]: 1.2 days of village demand, in whole units. */
-    fun normalStock(tunables: Tunables, itemId: String): Long =
-        (tunables.villageDemand.getValue(itemId) * tunables.normalStockPercent + 50) / 100
+    /** The normal stock R of [itemId] for a village of [population]: 1.2 days of its demand, in whole units. */
+    fun normalStock(tunables: Tunables, population: Int, itemId: String): Long =
+        (tunables.dailyDemand(itemId, population) * tunables.normalStockPercent + 50) / 100
 
     /** Every good at its normal stock: how the market opens on day 1. */
-    fun openingStock(tunables: Tunables): Map<String, Long> =
-        goods(tunables).associateWith { normalStock(tunables, it) }
+    fun openingStock(tunables: Tunables, population: Int): Map<String, Long> =
+        goods(tunables).associateWith { normalStock(tunables, population, it) }
 
     /** Whether a trade can start at [clock]. */
     fun isOpen(tunables: Tunables, clock: Clock): Boolean = clock < tunables.wholesaleCloses
 
     /** What a player pays per unit of [itemId] when the market holds [stock], at [clock]. */
-    fun buyPrice(tunables: Tunables, itemId: String, stock: Long, clock: Clock): Double {
-        val normal = normalStock(tunables, itemId).toDouble()
+    fun buyPrice(tunables: Tunables, population: Int, itemId: String, stock: Long, clock: Clock): Double {
+        val normal = normalStock(tunables, population, itemId).toDouble()
         val price = Pricing.wholesaleBuy(base(itemId), demand = normal, stock.toDouble())
         val late = clock >= tunables.wholesaleLateFrom
         return if (late) price * (100 + tunables.lateBuySurchargePercent) / 100 else price
     }
 
     /** What a player gets per unit of [itemId] when the market holds [stock]. */
-    fun sellPrice(tunables: Tunables, itemId: String, stock: Long): Double =
-        Pricing.wholesaleSell(base(itemId), demand = normalStock(tunables, itemId).toDouble(), stock.toDouble())
+    fun sellPrice(tunables: Tunables, population: Int, itemId: String, stock: Long): Double {
+        val normal = normalStock(tunables, population, itemId).toDouble()
+        return Pricing.wholesaleSell(base(itemId), demand = normal, stock.toDouble())
+    }
 
     /**
      * A night's restock: [stock] moves [Tunables.stockDriftPercent] of the way back to R, in whole units. Below R the
      * NPC farms top it up, and what players sold into the market today ([soldToday]) makes that top-up as much
      * smaller (never below 0); above R it drifts down as before.
      */
-    fun drifted(tunables: Tunables, itemId: String, stock: Long, soldToday: Long = 0): Long {
-        val gap = normalStock(tunables, itemId) - stock
+    fun drifted(tunables: Tunables, population: Int, itemId: String, stock: Long, soldToday: Long = 0): Long {
+        val gap = normalStock(tunables, population, itemId) - stock
         val step = (abs(gap) * tunables.stockDriftPercent + 50) / 100
         return if (gap >= 0) stock + (step - soldToday).coerceAtLeast(0) else stock - step
     }
@@ -54,21 +56,23 @@ object Wholesale {
      */
     fun buyTotal(
         tunables: Tunables,
+        population: Int,
         itemId: String,
         stock: Long,
         quantity: Long,
         clock: Clock,
         discountPercent: Int = 0,
     ): Long {
-        val midpoint =
-            (buyPrice(tunables, itemId, stock, clock) + buyPrice(tunables, itemId, stock - quantity, clock)) / 2
-        return total(midpoint * (100 - discountPercent) / 100, quantity)
+        val before = buyPrice(tunables, population, itemId, stock, clock)
+        val after = buyPrice(tunables, population, itemId, stock - quantity, clock)
+        return total((before + after) / 2 * (100 - discountPercent) / 100, quantity)
     }
 
     /** What selling [quantity] units of [itemId] pays when the market holds [stock]: the midpoint price. */
-    fun sellTotal(tunables: Tunables, itemId: String, stock: Long, quantity: Long): Long {
-        val midpoint = (sellPrice(tunables, itemId, stock) + sellPrice(tunables, itemId, stock + quantity)) / 2
-        return total(midpoint, quantity)
+    fun sellTotal(tunables: Tunables, population: Int, itemId: String, stock: Long, quantity: Long): Long {
+        val before = sellPrice(tunables, population, itemId, stock)
+        val after = sellPrice(tunables, population, itemId, stock + quantity)
+        return total((before + after) / 2, quantity)
     }
 
     private fun base(itemId: String): Int = Catalog.item(itemId).basePrice
@@ -83,7 +87,7 @@ internal fun GameState.buyWholesale(actor: String, itemId: String, quantity: Lon
     val stock = wholesaleStock.getValue(itemId)
     if (stock < quantity) return reject(Rejection.NotEnoughStock(itemId, available = stock))
     val haggle = if (player.level(Skill.BUSINESS) >= tunables.haggleBusinessLevel) tunables.haggleDiscountPercent else 0
-    val cost = Wholesale.buyTotal(tunables, itemId, stock, quantity, player.clock, haggle)
+    val cost = Wholesale.buyTotal(tunables, population, itemId, stock, quantity, player.clock, haggle)
     if (player.cash < cost) return reject(Rejection.NotEnoughCash(needed = cost, available = player.cash))
     return copy(wholesaleStock = wholesaleStock + (itemId to stock - quantity))
         .spend(tunables.wholesaleTradeCost, actor) {
@@ -100,7 +104,7 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
-    val income = Wholesale.sellTotal(tunables, itemId, stock, quantity)
+    val income = Wholesale.sellTotal(tunables, population, itemId, stock, quantity)
     val sold = wholesaleSoldToday + (itemId to (wholesaleSoldToday[itemId] ?: 0) + quantity)
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity), wholesaleSoldToday = sold)
         .spend(tunables.wholesaleTradeCost, actor) {

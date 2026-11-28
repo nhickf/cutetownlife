@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StallListing
 import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.dailyDemand
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 
@@ -84,12 +85,18 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
     private fun plan(itemId: String, budget: Long): Plan? {
         val held = player.inventory.count(itemId)
         val stock = state.wholesaleStock.getValue(itemId)
-        val demand = state.tunables.villageDemand.getValue(itemId)
+        val demand = state.dailyDemand(itemId)
 
         fun candidate(morning: Long, reserve: Long): Plan? {
             val toBuy = (morning + reserve - held).coerceAtLeast(0)
             if (toBuy > stock) return null
-            val cost = if (toBuy == 0L) 0L else Wholesale.buyTotal(state.tunables, itemId, stock, toBuy, player.clock)
+            val cost = if (toBuy ==
+                0L
+            ) {
+                0L
+            } else {
+                Wholesale.buyTotal(state.tunables, state.population, itemId, stock, toBuy, player.clock)
+            }
             if (cost > budget) return null
             return Plan(itemId, morning, reserve, toBuy, cost, forecast(itemId, morning, reserve) - cost)
         }

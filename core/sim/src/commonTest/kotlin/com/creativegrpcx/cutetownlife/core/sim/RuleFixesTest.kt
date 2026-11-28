@@ -151,7 +151,11 @@ class RuleFixesTest {
     fun aBigSalePaysTheMidpointOfTheQuotesBeforeAndAfter() {
         val state = seller(100).act(Action.SellWholesale(TOMATO, 100))
         val midpoint =
-            (Wholesale.sellPrice(Balance.DEFAULT, TOMATO, 120) + Wholesale.sellPrice(Balance.DEFAULT, TOMATO, 220)) / 2
+            (
+                Wholesale.sellPrice(Balance.DEFAULT, Balance.DEFAULT.basePopulation, TOMATO, 120) +
+                    Wholesale.sellPrice(Balance.DEFAULT, Balance.DEFAULT.basePopulation, TOMATO, 220)
+                ) /
+                2
         assertEquals(total(midpoint, 100), state.player.cash)
         assertEquals(220, state.wholesaleStock[TOMATO])
     }
@@ -169,8 +173,8 @@ class RuleFixesTest {
             .act(Action.BuyWholesale(TOMATO, 60))
         val midpoint =
             (
-                Wholesale.buyPrice(Balance.DEFAULT, TOMATO, 120, Clock.at(6, 0)) +
-                    Wholesale.buyPrice(Balance.DEFAULT, TOMATO, 60, Clock.at(6, 0))
+                Wholesale.buyPrice(Balance.DEFAULT, Balance.DEFAULT.basePopulation, TOMATO, 120, Clock.at(6, 0)) +
+                    Wholesale.buyPrice(Balance.DEFAULT, Balance.DEFAULT.basePopulation, TOMATO, 60, Clock.at(6, 0))
                 ) /
                 2
         assertEquals(10_000 - total(midpoint, 60), state.player.cash)
@@ -267,7 +271,7 @@ class RuleFixesTest {
             )
         }
         val state = owing.act(Action.SellWholesale(TOMATO, 10))
-        val income = Wholesale.sellTotal(Balance.DEFAULT, TOMATO, 120, 10)
+        val income = Wholesale.sellTotal(Balance.DEFAULT, Balance.DEFAULT.basePopulation, TOMATO, 120, 10)
         assertEquals(0, state.player.debt)
         assertEquals(income - 100, state.player.cash)
     }

@@ -88,7 +88,11 @@ enum class NightStep {
      */
     WEATHER_QUEUE,
 
-    /** Savings count tonight's balance; on a season's last night interest is paid and the livestock permit renews. */
+    /**
+     * Savings count tonight's balance; on a season's last night interest is paid and the livestock permit renews.
+     * Then the town ([townOvernight]): tonight's prosperity, and on a season's first night the size factor's ratchet,
+     * natural growth and the wage index.
+     */
     SEASON_END,
 
     /** Year-end accounts (hook: none yet). */
@@ -159,7 +163,7 @@ private class Night(private val evening: GameState) {
 
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
                 wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
-                    Wholesale.drifted(t, id, stock, soldToday = state.wholesaleSoldToday[id] ?: 0)
+                    Wholesale.drifted(t, state.population, id, stock, soldToday = state.wholesaleSoldToday[id] ?: 0)
                 },
                 wholesaleSoldToday = emptyMap(),
             )
@@ -184,15 +188,19 @@ private class Night(private val evening: GameState) {
                     )
             }
 
-            NightStep.SEASON_END -> players { player ->
-                val before = player.savings
-                val renewed = if (newSeason && player.livestockPermit) {
-                    player.charge(t.livestockPermitRenewal, unpaidRent = false)
-                        .flow(MoneyFlow.PERMITS, -t.livestockPermitRenewal)
-                } else {
-                    player
+            NightStep.SEASON_END -> {
+                players { player ->
+                    val before = player.savings
+                    val renewed = if (newSeason && player.livestockPermit) {
+                        player.charge(t.livestockPermitRenewal, unpaidRent = false)
+                            .flow(MoneyFlow.PERMITS, -t.livestockPermitRenewal)
+                    } else {
+                        player
+                    }
+                    renewed.savingsOvernight(t, date).also { interest[player.id] = it.savings - before }
                 }
-                renewed.savingsOvernight(t, date).also { interest[player.id] = it.savings - before }
+                // The town: prosperity tonight; on a season's first night the ratchet, growth and the wage index.
+                state = state.townOvernight(goods)
             }
         }
     }

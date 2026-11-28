@@ -134,19 +134,19 @@ class MarketTest {
     fun playersSalesIntoTheWholesaleMarketShrinkTheNpcTopUp() {
         val t = Balance.DEFAULT
         // Tomato's normal stock is 120; at 60 the NPC farms top up 30% of the gap (18)...
-        assertEquals(60 + 18, Wholesale.drifted(t, TOMATO, 60))
+        assertEquals(60 + 18, Wholesale.drifted(t, t.basePopulation, TOMATO, 60))
         // ...and after players sold 10 kg into it, 10 less; never below nothing.
-        assertEquals(60 + 8, Wholesale.drifted(t, TOMATO, 60, soldToday = 10))
-        assertEquals(60, Wholesale.drifted(t, TOMATO, 60, soldToday = 60))
+        assertEquals(60 + 8, Wholesale.drifted(t, t.basePopulation, TOMATO, 60, soldToday = 10))
+        assertEquals(60, Wholesale.drifted(t, t.basePopulation, TOMATO, 60, soldToday = 60))
         // Above normal it drifts down as before.
-        assertEquals(190, Wholesale.drifted(t, TOMATO, 220, soldToday = 60))
+        assertEquals(190, Wholesale.drifted(t, t.basePopulation, TOMATO, 220, soldToday = 60))
 
         // A day where players sold 60 kg of tomato: the night's top-up is 60 kg smaller than on a day without the
         // sale, from the same stock. (A full restock speed, so the top-up is big enough to show all 60.)
         val fast = t.copy(stockDriftPercent = 100)
         val low = GameState.new(seed = 1, fast).noStorms().copy(
             wholesaleStock =
-                Wholesale.openingStock(fast) + (TOMATO to 0L),
+                Wholesale.openingStock(fast, fast.basePopulation) + (TOMATO to 0L),
         )
         val sold = low.withPlayer {
             it.copy(inventory = Inventory.of(TOMATO to 60L))

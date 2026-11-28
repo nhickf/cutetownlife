@@ -2,7 +2,10 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.shiftPay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -48,9 +51,11 @@ class ShiftStackerTest {
                 assertTrue(week1 in 450.0..650.0, "week 1 $week1")
                 assertTrue(lastWeek in 700.0..950.0, "days 24-30 $lastWeek")
             }
-        // The worker: 2 x 322 at Labor 1, 2 x 460 as foreman (Labor 4 by day 14).
+        // The worker: 2 x 322 at Labor 1, 2 x 460 as foreman (Labor 4 by day 14); from day 29 the town has grown
+        // (120 to 123 residents) and the wage index with it (1012), so 2 x 466.
         val worker = run { GameState.newWorker(it) }
         assertEquals(644, worker.first().days.first().net)
-        assertEquals(920, worker.first().days[29].net)
+        assertEquals(2 * Balance.DEFAULT.shiftPay(4, Role.WORKER, 1_012), worker.first().days[29].net)
+        assertEquals(932, worker.first().days[29].net)
     }
 }

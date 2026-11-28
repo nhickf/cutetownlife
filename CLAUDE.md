@@ -72,6 +72,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            side jobs (Design Review M1): flat rate x wage index, 2 shifts a day, wages paid at night,
                            the stall market (Design Review B2): NPC vendors top each wave up to clamp(D - L, 25% D, D),
                            players show effective listings (1.5x yesterday's sales, 20..60), one demand multiplier,
+                           the town (Design Review M7): population, ratcheting size factor, prosperity, growth,
+                           projects, wage index, late joiners with a join grant (Town.kt),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/netplay               source: Ktor client to a game server, LAN discovery
@@ -91,6 +93,7 @@ server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/
                            (a scenario's "overrides" are tunable name -> value; reports and CSVs start with them)
+                           Actors may join late ("joinDay"); scenarios may schedule town "projects" ({day, size})
                            Play styles per actor ("style"): CAREFUL, CASUAL, GREEDY, IDLE, layered on each role's
                            brain in Bot.kt; their numbers are Tunables (casual*, idle*), their rolls the actor's own
                            CSV export: actors.csv, town.csv, goods.csv, milestones.csv (+ days.csv with --daily)

@@ -44,6 +44,11 @@ class Table(start: GameState) {
     val nightTriggers = mutableListOf<PlayerAction>()
     val nights: Int get() = nightTriggers.size
 
+    /** A change to the world that isn't a player's action: a late joiner, a finished project (the scenario's). */
+    fun update(change: (GameState) -> GameState) {
+        state = change(state)
+    }
+
     fun apply(action: PlayerAction): Outcome {
         val outcome = reduce(state, action)
         if (outcome.state.date != state.date) nightTriggers += action

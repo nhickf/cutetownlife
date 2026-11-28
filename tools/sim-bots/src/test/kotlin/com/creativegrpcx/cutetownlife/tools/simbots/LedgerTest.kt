@@ -108,12 +108,13 @@ class LedgerTest {
                 "2,1,1,1,1,1,1,1,1,1,1,3,275",
         )
         val TOWN = listOf(
-            "scenario,seed,year,season,money_supply,debt,faucets,sinks,transfers,flow_town_buyers," +
-                "flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest,flow_wholesale_buy," +
-                "flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades," +
-                "flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other",
-            "solo,1,1,DRY,131923,0,220214,109791,0,145917,52263,22034,0,0,-94203,-2921," +
-                "-5600,-2750,-960,-3357,0,0,0,0,0,0",
+            "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
+                "transfers,flow_town_buyers,flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest," +
+                "flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed," +
+                "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
+                "flow_join_grant",
+            "solo,1,1,DRY,131923,0,120,1.00,100,1000,220214,109791,0,145917,52263,22034,0,0,-94203,-2921," +
+                "-5600,-2750,-960,-3357,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +
