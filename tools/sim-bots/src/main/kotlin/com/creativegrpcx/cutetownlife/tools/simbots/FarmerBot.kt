@@ -9,18 +9,21 @@ import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
 /**
  * A farmer with the starting 4 plots. Every morning it harvests what is ready, sells the whole harvest at the
  * wholesale market (before 08:00, so no late hours), replants empty plots with the best crop for the season and
- * waters every plot the rain hasn't.
+ * waters every plot the rain hasn't. When a typhoon or super typhoon is announced for tomorrow, a careful or greedy
+ * farmer first harvests early every crop far enough along (Design Review B8).
  */
 class FarmerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
     Bot(table, playerId, style, styleSeed) {
@@ -30,6 +33,14 @@ class FarmerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
 
     override fun planDay() {
         player.plots.forEachIndexed { i, plot -> if (plot is Plot.Ready) act(Action.Harvest(i)) }
+        if (typhoonTomorrow() && (style == Style.CAREFUL || style == Style.GREEDY)) {
+            val t = state.tunables
+            player.plots.forEachIndexed { i, plot ->
+                if (plot is Plot.Growing && plot.daysGrown * 100 / plot.daysNeeded >= t.earlyHarvestMinGrowthPercent) {
+                    act(Action.EarlyHarvest(i))
+                }
+            }
+        }
         // A super typhoon closes the market: the harvest waits for tomorrow.
         if (!state.marketClosedByStorm) {
             player.inventory.totals.forEach { (itemId, units) ->
@@ -41,6 +52,12 @@ class FarmerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
         player.plots.forEachIndexed { i, plot ->
             if (plot is Plot.Growing && !plot.wateredToday) act(Action.Water(i))
         }
+    }
+
+    /** True when a typhoon or super typhoon is announced to land tomorrow morning. */
+    private fun typhoonTomorrow(): Boolean = state.stormWarnings.any {
+        it.landsOn == state.date.next() &&
+            (it.strength == StormStrength.TYPHOON || it.strength == StormStrength.SUPER_TYPHOON)
     }
 
     companion object {

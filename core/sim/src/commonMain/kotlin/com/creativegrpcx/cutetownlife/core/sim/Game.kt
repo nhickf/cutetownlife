@@ -16,8 +16,10 @@ data class GameState(
     val tunables: Tunables = Balance.DEFAULT,
     /** Units of each good at the wholesale market, shared by every player. */
     val wholesaleStock: Map<String, Long> = Wholesale.openingStock(tunables),
-    /** Today's weather, rolled the night before. Day 1 is clear. */
+    /** Today's weather, confirmed the night before from the [forecast]. Day 1 is clear. */
     val weather: Weather = Weather.CLEAR,
+    /** The weather rolled for today and the coming days, soonest first ([Tunables.weatherDaysAhead] ahead). */
+    val forecast: List<Forecast> = emptyList(),
     /** What the last night resolved, for the UI and the bots; null before the first night. */
     val lastNight: NightSummary? = null,
     /** Storms rolled and still to land, soonest first, announced or not yet ([stormWarnings] are the announced). */
@@ -196,6 +198,9 @@ sealed interface Action {
     /** Harvest the ready crop on [plot] into the inventory. */
     data class Harvest(val plot: Int) : Action
 
+    /** Harvest the growing crop on [plot] early, for part of its yield, while a typhoon is announced. */
+    data class EarlyHarvest(val plot: Int) : Action
+
     /** Buy [quantity] units of [itemId] at the wholesale market, at the current quote. */
     data class BuyWholesale(val itemId: String, val quantity: Long) : Action
 
@@ -276,6 +281,15 @@ sealed interface Rejection {
 
     /** The plot has nothing ready to harvest. */
     data class NotReady(val plot: Int) : Rejection
+
+    /** An early harvest needs a growing crop on [plot]. */
+    data class NotGrowing(val plot: Int) : Rejection
+
+    /** An early harvest is only allowed while a typhoon or super typhoon is announced. */
+    data object NoTyphoonWarning : Rejection
+
+    /** The crop on [plot] is only [grownPercent]% grown, short of what an early harvest needs. */
+    data class TooEarly(val plot: Int, val grownPercent: Int) : Rejection
 
     /**
      * The market is closed: wholesale trades stop at 10:00, and a super typhoon closes the stalls and the wholesale
@@ -410,6 +424,8 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
         is Action.Water -> state.water(actor, action.plot)
 
         is Action.Harvest -> state.harvest(actor, action.plot)
+
+        is Action.EarlyHarvest -> state.earlyHarvest(actor, action.plot)
 
         is Action.BuyWholesale -> state.buyWholesale(actor, action.itemId, action.quantity)
 

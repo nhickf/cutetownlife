@@ -9,7 +9,7 @@ Last updated: 2026-11-28 by the PO.
 ## Now
 
 - **Sprint:** 3, the world simulator → [plan/sprint-03.md](plan/sprint-03.md) (milestone M1)
-- **Next ticket for the CLI:** **CTL-317** Back-solve: find the value that puts a check in its band
+- **Next ticket for the CLI:** **CTL-316** Design Review numbers: night order, pacing costs, slow staples, storm caps
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure; CTL-305 keeps that check advisory),
   **M6** (away rules; "idle is safe" will warn until then), **M10** (sub-roles; before any sub-role ticket). The rest
   (M4, M5, M9, M11–M15, N1, N2) have no sprint 3 ticket.
@@ -24,9 +24,9 @@ Last updated: 2026-11-28 by the PO.
 | CTL-303 | What-if overrides and sweeps (tunables as data) | 301 | done (PR #38) |
 | CTL-304 | Play styles: careful, casual, greedy, idle | 301 | done (PR #40) |
 | CTL-305 | Checks: not broken, balanced, satisfying (report) | 302, 304 | done (PR #43) |
-| CTL-317 | Back-solve: find the value that puts a check in its band | 305 | in review (PR #44) |
+| CTL-317 | Back-solve: find the value that puts a check in its band | 305 | done (PR #44) |
 | **Part B: growth rules through the simulator** | | | |
-| CTL-316 | Design Review numbers: night order, pacing costs, slow staples, storm caps | 305 | todo (new: B3, B6, B7, B8) |
+| CTL-316 | Design Review numbers: night order, pacing costs, slow staples, storm caps | 305 | in progress |
 | CTL-306 | NPC supply competes on price; effective listings | 305 | todo |
 | CTL-307 | Population, ratcheting size factor, wage index, late joiners | 306 | todo |
 | CTL-318 | XP per action, back-solved to 110–130 a focused day | 317 | todo (new: B5) |

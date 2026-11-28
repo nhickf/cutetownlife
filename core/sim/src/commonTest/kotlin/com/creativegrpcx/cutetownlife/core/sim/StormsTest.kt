@@ -118,9 +118,10 @@ class StormsTest {
 
     @Test
     fun landfallTakesAnimalHappiness() {
+        // Only the storm each case sets up lands: the season's own odds are off.
         val coop = rainySeason(GameState.newButcher(seed = 1)).withPlayer {
             it.copy(animals = listOf(Animal(id = 1, kind = AnimalKind.CHICKEN, happiness = 50)))
-        }
+        }.let { it.copy(tunables = it.tunables.copy(stormTenthsPerSeason = emptyMap())) }
         // Unfed overnight: −20 before landfall, then the storm's own loss.
         assertEquals(30, coop.act(Action.Sleep).player.animals.single().happiness)
         assertEquals(

@@ -98,7 +98,8 @@ class RuleFixesTest {
     // Decision 6: the season at planting, and the eggplant regrow.
 
     /** Sleeps with no storm on the way, so growth tests aren't hit by a landfall (see StormsTest). */
-    private fun GameState.sleepWithoutStorms(): GameState = copy(storms = emptyList()).act(Action.Sleep)
+    private fun GameState.sleepWithoutStorms(): GameState =
+        copy(storms = emptyList(), tunables = tunables.copy(stormTenthsPerSeason = emptyMap())).act(Action.Sleep)
 
     private fun GameState.waterIfDry(plot: Int = 0): GameState {
         val current = player.plots[plot]

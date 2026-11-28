@@ -24,10 +24,10 @@ class ActionClockTest {
         return outcome.state
     }
 
-    // The ticket's table: activity, minutes, stamina.
+    // The ticket's table: activity, minutes, stamina (plot actions 5 min / 3 stamina, Design Review B6).
     private val costTable = listOf(
-        Triple(Balance.DEFAULT.plantCost, 5, 2),
-        Triple(Balance.DEFAULT.waterCost, 5, 2),
+        Triple(Balance.DEFAULT.plantCost, 5, 3),
+        Triple(Balance.DEFAULT.waterCost, 5, 3),
         Triple(Balance.DEFAULT.harvestCost, 5, 3),
         Triple(Balance.DEFAULT.wholesaleTradeCost, 10, 2),
         Triple(Balance.DEFAULT.stallSetupCost, 15, 3),

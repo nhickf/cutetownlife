@@ -36,6 +36,23 @@ data class Tunables(
     val offSeasonYieldPercent: Int = 70,
     /** The farmer's core perk: days needed in percent, rounded down, at least 1. Applied after the season. */
     val farmerGrowPercent: Int = 90,
+    /**
+     * Days each crop needs in its best season, by item id (the catalog's `growDays`, which this replaces in the
+     * engine). Design Review B7: fast vegetables, slow staples (rice 26 days, Rainy into Typhoon; corn 20).
+     */
+    val cropGrowDays: Map<String, Int> = mapOf(
+        ItemIds.RICE to 26,
+        ItemIds.TOMATO to 4,
+        ItemIds.EGGPLANT to 5,
+        ItemIds.CABBAGE to 3,
+        ItemIds.CORN to 20,
+        ItemIds.CARROT to 4,
+        ItemIds.PUMPKIN to 8,
+    ),
+    /** An early harvest (only while a typhoon or super typhoon is announced) needs this much of the growth done. */
+    val earlyHarvestMinGrowthPercent: Int = 50,
+    /** ...and gives this percent of the crop's yield, rounded half up (Design Review B8). */
+    val earlyHarvestYieldPercent: Int = 60,
     /** What the village eats per day, in units, for each good the wholesale market trades. */
     val villageDemand: Map<String, Long> = mapOf(
         ItemIds.RICE to 120,
@@ -112,15 +129,16 @@ data class Tunables(
             StormStrength.SUPER_TYPHOON to 10,
         ),
     ),
-    /** A storm is announced at least this many days before the morning it lands. */
-    val stormMinLeadDays: Int = 2,
-    /** ...and at most this many; each night rolls the landing day this many days after tomorrow. */
-    val stormMaxLeadDays: Int = 3,
+    /**
+     * Each night rolls the weather (rain, then a storm) for the day this many days ahead, so a storm is announced
+     * this many days before the morning it lands (Design Review B3).
+     */
+    val weatherDaysAhead: Int = 3,
     /** The yield a landfall takes from crops still in the field, in percent (a range is rolled per storm). */
     val stormCropLossPercent: Map<StormStrength, PercentRange> = mapOf(
         StormStrength.STORM to PercentRange(10, 15),
         StormStrength.TYPHOON to PercentRange(30, 50),
-        StormStrength.SUPER_TYPHOON to PercentRange(100, 100),
+        StormStrength.SUPER_TYPHOON to PercentRange(70, 70),
     ),
     /** What a landfall does to every animal's happiness. */
     val stormHappiness: Map<StormStrength, Int> = mapOf(
@@ -232,11 +250,11 @@ data class Tunables(
     val goodCreditScore: Int = 7,
     /** The loan limit with a credit score below [goodCreditScore], in percent of [maxLoan]. */
     val lowCreditLimitPercent: Int = 50,
-    /** Planting one plot (the doc's detailed table: 5 and 10 minutes, not the intro's 10 and 30). */
-    val plantCost: Cost = Cost(minutes = 5, stamina = 2),
+    /** Planting one plot (Design Review B6: every plot action is 5 minutes and 3 stamina). */
+    val plantCost: Cost = Cost(minutes = 5, stamina = 3),
     /** Watering one plot. */
-    val waterCost: Cost = Cost(minutes = 5, stamina = 2),
-    /** Harvesting one plot. */
+    val waterCost: Cost = Cost(minutes = 5, stamina = 3),
+    /** Harvesting one plot (an early harvest costs the same). */
     val harvestCost: Cost = Cost(minutes = 5, stamina = 3),
     /** One trade at the wholesale market. */
     val wholesaleTradeCost: Cost = Cost(minutes = 10, stamina = 2),

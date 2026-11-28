@@ -18,11 +18,12 @@ import kotlin.test.assertTrue
 class CatalogTest {
     // The sprint 1 table (CTL-101), written out by hand so a wrong JSON value fails here.
     private val expected = listOf(
-        Item("rice", CROP, KG, 52, 1.0, 30, CropInfo(40, 6, RAINY, 40)),
+        // Rice 26 days and corn 20 (Design Review B7: slow staples).
+        Item("rice", CROP, KG, 52, 1.0, 30, CropInfo(40, 26, RAINY, 40)),
         Item("tomato", CROP, KG, 80, 1.0, 3, CropInfo(30, 4, DRY, 18)),
         Item("eggplant", CROP, KG, 90, 1.0, 4, CropInfo(35, 5, RAINY, 16, regrows = 1)),
         Item("cabbage", CROP, KG, 60, 1.0, 3, CropInfo(25, 3, COOL, 14)),
-        Item("corn", CROP, KG, 55, 1.0, 5, CropInfo(30, 5, DRY, 20)),
+        Item("corn", CROP, KG, 55, 1.0, 5, CropInfo(30, 20, DRY, 20)),
         // Sprint 2 (CTL-205): Farming 2 seeds. Placeholder numbers until the PO sets them.
         Item("carrot", CROP, KG, 70, 1.0, 7, CropInfo(30, 4, COOL, 16, farmingLevel = 2)),
         Item("pumpkin", CROP, KG, 60, 1.0, 30, CropInfo(45, 8, TYPHOON, 30, farmingLevel = 2)),

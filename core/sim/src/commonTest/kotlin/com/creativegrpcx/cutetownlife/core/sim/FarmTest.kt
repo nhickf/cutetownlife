@@ -26,7 +26,8 @@ class FarmTest {
     }
 
     /** Sleeps with no storm on the way, so growth tests aren't hit by a landfall (see StormsTest). */
-    private fun GameState.sleepWithoutStorms(): GameState = copy(storms = emptyList()).act(Action.Sleep)
+    private fun GameState.sleepWithoutStorms(): GameState =
+        copy(storms = emptyList(), tunables = tunables.copy(stormTenthsPerSeason = emptyMap())).act(Action.Sleep)
 
     /** Waters plot [plot] unless rain already did. */
     private fun GameState.waterIfDry(plot: Int = 0): GameState {
@@ -67,14 +68,15 @@ class FarmTest {
     }
 
     @Test
-    fun offSeasonRiceNeedsNineDaysAndYields28() {
+    fun offSeasonRiceNeeds39DaysAndYields28() {
+        // Rice is a slow staple (26 days in Rainy); planted in Dry it takes half again, into the next season.
         val (day, ready) = dayReady(nonFarmer, ItemIds.RICE)
         assertEquals(Season.DRY, nonFarmer.date.season)
-        assertEquals(1 + 9, day)
+        assertEquals(1 + 39, day)
         assertEquals(28, ready.act(Action.Harvest(0)).player.inventory[ItemIds.RICE])
 
         val (farmerDay, farmerReady) = dayReady(farmer, ItemIds.RICE)
-        assertEquals(1 + 8, farmerDay)
+        assertEquals(1 + 35, farmerDay)
         assertEquals(28, farmerReady.act(Action.Harvest(0)).player.inventory[ItemIds.RICE])
     }
 
@@ -82,11 +84,11 @@ class FarmTest {
     fun growDaysAndYieldsForEveryCrop() {
         // crop to (best-season days, off-season days, farmer off-season days, best yield, off-season yield)
         val expected = mapOf(
-            ItemIds.RICE to listOf(6, 9, 8, 40, 28),
+            ItemIds.RICE to listOf(26, 39, 35, 40, 28),
             ItemIds.TOMATO to listOf(4, 6, 5, 18, 13),
             ItemIds.EGGPLANT to listOf(5, 8, 7, 16, 11),
             ItemIds.CABBAGE to listOf(3, 5, 4, 14, 10),
-            ItemIds.CORN to listOf(5, 8, 7, 20, 14),
+            ItemIds.CORN to listOf(20, 30, 27, 20, 14),
             ItemIds.CARROT to listOf(4, 6, 5, 16, 11),
             ItemIds.PUMPKIN to listOf(8, 12, 10, 30, 21),
         )
@@ -106,8 +108,16 @@ class FarmTest {
 
     @Test
     fun theFarmerPerkNeverDropsBelowOneDay() {
-        val oneDay = Catalog.item(ItemIds.CABBAGE).let { it.copy(crop = it.crop!!.copy(growDays = 1)) }
-        assertEquals(1, Balance.DEFAULT.growDays(oneDay, Season.COOL, Role.FARMER))
+        val oneDay = Balance.DEFAULT.copy(cropGrowDays = mapOf(ItemIds.CABBAGE to 1))
+        assertEquals(1, oneDay.growDays(Catalog.item(ItemIds.CABBAGE), Season.COOL, Role.FARMER))
+    }
+
+    @Test
+    fun theTunableGrowDaysAreTheCatalogs() {
+        // The engine reads Tunables.cropGrowDays (so a sweep can try them); its defaults are the catalog's.
+        assertEquals(Catalog.crops.associate { it.id to it.crop!!.growDays }, Balance.DEFAULT.cropGrowDays)
+        assertEquals(26, Balance.DEFAULT.cropGrowDays[ItemIds.RICE])
+        assertEquals(20, Balance.DEFAULT.cropGrowDays[ItemIds.CORN])
     }
 
     @Test
@@ -147,11 +157,11 @@ class FarmTest {
         val state = farmer.act(Action.Plant(2, ItemIds.TOMATO))
         assertEquals(2_500 - 30, state.player.cash)
         assertEquals(Clock.DAY_START + 5, state.player.clock)
-        assertEquals(100 - 2, state.player.stamina)
+        assertEquals(100 - 3, state.player.stamina)
         assertIs<Plot.Growing>(state.player.plots[2])
 
         val watered = state.act(Action.Water(2))
-        assertEquals(100 - 4, watered.player.stamina)
+        assertEquals(100 - 6, watered.player.stamina)
         assertEquals(Clock.DAY_START + 10, watered.player.clock)
     }
 
