@@ -62,6 +62,30 @@ enum class MoneyFlow {
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
     val isLoanPrincipal: Boolean get() = this == LOAN_OUT || this == LOAN_REPAY
+
+    /** Where this kind's money comes from or goes: the town's money supply only moves through faucets and sinks. */
+    val flowClass: FlowClass
+        get() = when (this) {
+            TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST -> FlowClass.FAUCET
+
+            WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
+            OTHER,
+            -> FlowClass.SINK
+
+            PLAYER_TO_PLAYER -> FlowClass.TRANSFER
+        }
+}
+
+/** How a [MoneyFlow] moves the town's money supply (every actor's cash and savings). */
+enum class FlowClass {
+    /** In from the town: residents, the markets, employers, the cooperative. */
+    FAUCET,
+
+    /** Out to the town: purchases, rent, fees, taxes, loan payments. [Action.Pay] counts here, whatever its sign. */
+    SINK,
+
+    /** Between actors: nets to zero across the town. */
+    TRANSFER,
 }
 
 /**
@@ -72,6 +96,23 @@ val Player.money: Long get() = cash + savings - debt
 
 /** The loan principal still to repay (0 without a loan). [money] less this changes by every non-principal flow. */
 val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
+
+/**
+ * What player [playerId] is worth (Design Review M3): cash + savings + goods at today's wholesale sell quote (goods
+ * the market doesn't trade count 0) + assets at [Tunables.assetResalePercent] of what they cost (animals, the ice
+ * box; the starting coop and pen were never bought, so they count 0) − loan principal still owed − debt.
+ */
+fun GameState.netWorth(playerId: String): Long {
+    val player = player(playerId)
+    val t = tunables
+    val goods = player.inventory.totals.entries.sumOf { (itemId, units) ->
+        val stock = wholesaleStock[itemId] ?: return@sumOf 0L
+        total(Wholesale.sellPrice(t, itemId, stock), units)
+    }
+    val paid = player.animals.sumOf { if (it.kind == AnimalKind.CHICKEN) t.chickPrice else t.pigletPrice } +
+        if (player.iceBox) t.iceBoxPrice else 0
+    return player.cash + player.savings + goods + paid * t.assetResalePercent / 100 - player.loanLeft - player.debt
+}
 
 /** Adds [amount] pesos of [kind] to today's and the season's totals. */
 internal fun Player.flow(kind: MoneyFlow, amount: Long): Player {

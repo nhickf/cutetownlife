@@ -32,7 +32,7 @@ class VendorBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
         chosen.forEach { act(Action.StockStall(it.itemId, it.morning, Tier.FAIR)) }
 
         if (chosen.none { it.reserve > 0 } || player.clock >= RESTOCK_AT) return
-        act(Action.Walk(RESTOCK_AT.minutes - player.clock.minutes))
+        act(Action.Wait(RESTOCK_AT.minutes - player.clock.minutes)) // waiting at the stall isn't active time
         val soldOut = StallSales.soldBy(state, RESTOCK_AT)
             .filter { it.playerId == playerId && it.sold >= it.stocked * SOLD_OUT_SHARE }
             .map { it.itemId }

@@ -111,7 +111,7 @@ data class GameState(
  * (null until the first night of the season), [loan] is the micro-loan being repaid, and [creditScore] runs
  * 0..[Balance.MAX_CREDIT_SCORE]. The ledger: [flowsToday] and [flowsSeason] total each [MoneyFlow] so far today
  * and this season (a day's totals go to [PlayerNight.flows] at night, then start again), [lastSeasonFlows] holds the
- * season before's, and [activeMinutesToday] is the clock time spent on actions today (sleep isn't one).
+ * season before's, and [activeMinutesToday] is the clock time spent on actions and travel today (sleep and [Action.Wait] aren't).
  */
 @Serializable
 data class Player(
@@ -180,6 +180,12 @@ sealed interface Action {
 
     /** Spend [minutes] on the clock without stamina, for walking between places (the caller knows the distance). */
     data class Walk(val minutes: Int) : Action
+
+    /**
+     * Let [minutes] pass doing nothing (waiting for a shop to open or a stall round): like [Walk], but it isn't
+     * active time ([Player.activeMinutesToday]).
+     */
+    data class Wait(val minutes: Int) : Action
 
     /** Plant [cropId] on the empty [plot], paying the seed pack. */
     data class Plant(val plot: Int, val cropId: String) : Action
@@ -392,6 +398,13 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
                 state.spend(Cost(action.minutes, 0), actor)
             }
 
+        is Action.Wait ->
+            if (action.minutes < 1) {
+                state.reject(Rejection.InvalidMinutes)
+            } else {
+                state.spend(Cost(action.minutes, 0), actor, active = false)
+            }
+
         is Action.Plant -> state.plant(actor, action.plot, action.cropId)
 
         is Action.Water -> state.water(actor, action.plot)
@@ -431,9 +444,15 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
 /**
  * Charges [cost] to the player [actor] and applies the activity's [effect]. Refused if it would end after 02:00 or
  * needs more stamina than is left. Ending exactly at 02:00 or at 0 stamina is allowed: the activity still happens,
- * then the player passes out (and the night resolves once everyone is asleep).
+ * then the player passes out (and the night resolves once everyone is asleep). The minutes count as active time
+ * unless [active] is false ([Action.Wait]).
  */
-internal fun GameState.spend(cost: Cost, actor: String = SOLO_PLAYER_ID, effect: (Player) -> Player = { it }): Outcome {
+internal fun GameState.spend(
+    cost: Cost,
+    actor: String = SOLO_PLAYER_ID,
+    active: Boolean = true,
+    effect: (Player) -> Player = { it },
+): Outcome {
     val player = player(actor)
     val endsAt = player.clock.minutes + cost.minutes
     if (endsAt > Clock.DAY_LENGTH) return reject(Rejection.TooLate(endsAt))
@@ -442,7 +461,7 @@ internal fun GameState.spend(cost: Cost, actor: String = SOLO_PLAYER_ID, effect:
         player.copy(
             clock = player.clock + cost.minutes,
             stamina = player.stamina - cost.stamina,
-            activeMinutesToday = player.activeMinutesToday + cost.minutes,
+            activeMinutesToday = player.activeMinutesToday + if (active) cost.minutes else 0,
         ),
     )
     val state = updatePlayer(actor) { after }

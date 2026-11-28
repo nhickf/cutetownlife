@@ -63,7 +63,7 @@ class LedgerTest {
     fun aQuickSoloRunWritesTheCsvs() {
         val dir = Files.createTempDirectory("sim").toFile()
         val files = writeCsvs(runWorld(Scenarios.named("solo"), seeds = 1, years = 1), dir)
-        assertEquals(listOf("actors.csv", "town.csv", "goods.csv"), files.map { it.name })
+        assertEquals(listOf("actors.csv", "town.csv", "goods.csv", "milestones.csv"), files.map { it.name })
 
         // Each file starts with the overrides used: none here.
         files.forEach { assertEquals("# overrides: {}", it.readLines().first(), it.name) }
@@ -71,6 +71,7 @@ class LedgerTest {
         assertEquals(ACTORS, firstLines("actors.csv"))
         assertEquals(TOWN, firstLines("town.csv"))
         assertEquals(GOODS, firstLines("goods.csv"))
+        assertEquals(MILESTONES, firstLines("milestones.csv"))
 
         // One row per actor per season, per good per season, per season.
         assertEquals(2 + 5 * 4, File(dir, "actors.csv").readLines().size)
@@ -86,7 +87,7 @@ class LedgerTest {
         }
         val first = run()
         val second = run()
-        assertEquals(listOf("actors.csv", "town.csv", "goods.csv", "days.csv"), first.keys.toList())
+        assertEquals(listOf("actors.csv", "town.csv", "goods.csv", "milestones.csv", "days.csv"), first.keys.toList())
         first.forEach { (name, bytes) -> assertTrue(bytes.contentEquals(second.getValue(name)), name) }
     }
 
@@ -99,22 +100,26 @@ class LedgerTest {
 
     private companion object {
         val ACTORS = listOf(
-            "scenario,seed,year,season,actor,kind,role,style,cash,savings,loans,debt,net_worth,income,active_hours," +
-                "income_per_hour,upgrades_bought,level_farming,level_livestock,level_business,level_fishing," +
-                "level_mining,level_labor,level_trades,level_tech,level_public_service,level_health,level_cooking",
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,23561,0,0,0,23561,21061,16.83,1251.15,0,2,1,1,1,1,1,1,1,1,1,1",
+            "scenario,seed,year,season,actor,kind,role,style,difficulty,cash,savings,loans,debt,net_worth," +
+                "gained_net_worth,income,active_hours,income_per_hour,upgrades_bought,level_farming,level_livestock," +
+                "level_business,level_fishing,level_mining,level_labor,level_trades,level_tech,level_public_service," +
+                "level_health,level_cooking,milestones,core_xp",
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,23561,0,0,0,23561,21061,21061,16.83,1251.15,0," +
+                "2,1,1,1,1,1,1,1,1,1,1,3,275",
         )
         val TOWN = listOf(
-            "scenario,seed,year,season,money_supply,flow_town_buyers,flow_wholesale_sell,flow_salary,flow_loan_out," +
-                "flow_savings_interest,flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals," +
-                "flow_feed_and_seed,flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot," +
-                "flow_player_to_player,flow_other",
-            "solo,1,1,DRY,161857,153425,49997,48480,0,0,-95815,-3063,-5600,-2750,-960,-3357,0,0,0,0,0,0",
+            "scenario,seed,year,season,money_supply,debt,faucets,sinks,transfers,flow_town_buyers," +
+                "flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest,flow_wholesale_buy," +
+                "flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades," +
+                "flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other",
+            "solo,1,1,DRY,161857,0,251902,111545,0,153425,49997,48480,0,0,-95815,-3063,-5600,-2750,-960,-3357,0," +
+                "0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +
                 "avg_price_to_base,npc_share_sold",
             "solo,1,1,DRY,cabbage,2520,270,270,1764,1710,1.099,0.864",
         )
+        val MILESTONES = listOf("scenario,seed,day,actor,kind,what", "solo,1,1,p4,SKILL_LEVEL,labor 2")
     }
 }
