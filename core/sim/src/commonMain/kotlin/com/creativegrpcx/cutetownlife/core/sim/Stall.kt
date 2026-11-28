@@ -211,7 +211,7 @@ object StallSales {
         val sellers = listings.map { (player, listing) ->
             Seller(
                 listing.quantity.toDouble(),
-                buyerWeight(t, listing.tier, player.regulars, player.role),
+                buyerWeight(t, listing.tier, player.regulars, player.role, player.stallDisplay),
                 listing.stockedAt,
             )
         }
@@ -302,9 +302,10 @@ object StallSales {
      * How strongly a listing at [tier] draws buyers, before its stock: `priceMultiplier^-4 × (1 + regulars / 60)`,
      * × 1.05 for a vendor (the vendor's perk is a bigger share; village demand stays the same).
      */
-    internal fun buyerWeight(t: Tunables, tier: Tier, regulars: Int, role: Role?): Double {
+    internal fun buyerWeight(t: Tunables, tier: Tier, regulars: Int, role: Role?, display: Boolean = false): Double {
         val base = tier.priceFactor(t).pow(-t.priceWeightExponent) * (1 + regulars.toDouble() / t.regularsWeightDivisor)
-        return if (role == Role.VENDOR) base * (100 + t.vendorBuyerBonusPercent) / 100 else base
+        val vendor = if (role == Role.VENDOR) base * (100 + t.vendorBuyerBonusPercent) / 100 else base
+        return if (display) vendor * t.stallDisplayWeightPercent / 100 else vendor
     }
 
     private fun BuyerWave.fractionFrom(stockedAt: Clock): Double {

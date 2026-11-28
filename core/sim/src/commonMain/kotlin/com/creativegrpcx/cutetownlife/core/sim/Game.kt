@@ -157,6 +157,8 @@ data class Player(
     val stall: Stall? = null,
     val regulars: Int = 0,
     val iceBox: Boolean = false,
+    /** The stall display (CTL-311): buyers weigh this player's stall × [Tunables.stallDisplayWeightPercent]. */
+    val stallDisplay: Boolean = false,
     val debt: Long = 0,
     val unpaidRentDays: Int = 0,
     val bedtime: Bedtime? = null,
@@ -235,6 +237,9 @@ sealed interface Action {
 
     /** Lease one more plot at the Village Hall, up to the plot cap. */
     data object LeasePlot : Action
+
+    /** Buy [upgrade] at the Hardware Store. */
+    data class BuyUpgrade(val upgrade: Upgrade) : Action
 
     /** Harvest the growing crop on [plot] early, for part of its yield, while a typhoon is announced. */
     data class EarlyHarvest(val plot: Int) : Action
@@ -322,6 +327,12 @@ sealed interface Rejection {
 
     /** The player already leases [cap] plots, the most the village allows. */
     data class PlotCapReached(val cap: Int) : Rejection
+
+    /** The player already owns [upgrade]; each is bought once. */
+    data class AlreadyOwned(val upgrade: Upgrade) : Rejection
+
+    /** The Hardware Store is closed (it takes visits from 08:00 that end by 18:00). */
+    data object HardwareStoreClosed : Rejection
 
     /** An early harvest needs a growing crop on [plot]. */
     data class NotGrowing(val plot: Int) : Rejection
@@ -482,6 +493,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.EarlyHarvest -> state.earlyHarvest(actor, action.plot)
 
         Action.LeasePlot -> state.leasePlot(actor)
+
+        is Action.BuyUpgrade -> state.buyUpgrade(actor, action.upgrade)
 
         is Action.BuyWholesale -> state.buyWholesale(actor, action.itemId, action.quantity)
 
