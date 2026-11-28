@@ -125,7 +125,12 @@ class OverridesTest {
         assertEquals("npcVendorSharePercent,money_supply,flow_town_buyers", lines[2].substringBefore(",flow_wholesale"))
         assertEquals(listOf("50", "60", "70"), lines.drop(3).map { it.substringBefore(',') })
         assertEquals(3, lines.size - 3)
-        assertEquals(result.table.header.size, lines[3].split(',').size)
+        val parsed = CsvTable.parse(File(dir, "sweep.csv").readText())
+        assertEquals(result.table.header, parsed.header)
+        assertEquals(result.table.rows, parsed.rows)
+        CheckBooks.load().checks.forEach { check ->
+            assertTrue(parsed.column("check_" + check.id).all { it in setOf("pass", "warn", "n/a") }, check.id)
+        }
 
         // Each value's own CSVs, starting with the overrides that value ran with.
         val sixty = File(dir, "npcVendorSharePercent=60/actors.csv")
@@ -153,7 +158,7 @@ class OverridesTest {
         assertEquals(Math.round(townBuyers.average()).toString(), row["flow_town_buyers"])
         val farmerIncome = runs.map { run -> run.recorder.actorRows("p1").sumOf { it.getValue("income").toLong() } }
         assertEquals(Math.round(farmerIncome.average()).toString(), row["p1_income"])
-        assertEquals(1 + 1 + 17 + 5 * 4, row.size)
+        assertEquals(1 + 1 + 17 + 5 * 4 + 2 * CheckBooks.load().checks.size, row.size)
     }
 
     private fun roundTrip(state: GameState): GameState {

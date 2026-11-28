@@ -64,7 +64,8 @@ core/model               ✓ pure data: calendar and action clock, items, ids. N
 core/common              ✓ AppFeatures flags and small utilities
 core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Outcome, SeededRandom (mulberry32), Pricing,
                            Tunables (every tunable number, carried and saved by GameState; Balance.DEFAULT = the doc's),
-                           MoneyFlow ledger (every peso tagged; day totals in the NightSummary),
+                           MoneyFlow ledger (every peso tagged, each kind a faucet, sink or transfer; day totals in
+                           the NightSummary), netWorth (Design Review M3),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/netplay               source: Ktor client to a game server, LAN discovery
@@ -86,7 +87,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            (a scenario's "overrides" are tunable name -> value; reports and CSVs start with them)
                            Play styles per actor ("style"): CAREFUL, CASUAL, GREEDY, IDLE, layered on each role's
                            brain in Bot.kt; their numbers are Tunables (casual*, idle*), their rolls the actor's own
-                           CSV export: actors.csv, town.csv, goods.csv (+ days.csv with --daily)
+                           CSV export: actors.csv, town.csv, goods.csv, milestones.csv (+ days.csv with --daily)
+                           Checks: every world run prints a checks table (median of seeds, advisory), bands in
+                           tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns
 ```
 
 ## Dependency rules

@@ -110,7 +110,9 @@ fun runWorld(
         val days = years * GameDate.DAYS_PER_YEAR
         val started = System.nanoTime()
         val recorder = Recorder(scenario.name, seed, daily)
-        val world = World(scenario.actors, seed, tunables).apply { play(days, recorder::afterNight) }
+        val world = World(scenario.actors, seed, tunables)
+        recorder.begin(world)
+        world.play(days, recorder::afterNight)
         WorldRun(scenario, seed, days, overrides, world, recorder, (System.nanoTime() - started) / 1_000_000)
     }
 }

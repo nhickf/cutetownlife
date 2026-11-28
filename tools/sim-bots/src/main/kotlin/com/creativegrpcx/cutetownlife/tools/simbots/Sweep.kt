@@ -1,7 +1,6 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
-import com.creativegrpcx.cutetownlife.core.sim.loanLeft
 import java.io.File
 import kotlin.math.roundToLong
 import kotlinx.serialization.json.JsonElement
@@ -36,7 +35,8 @@ class SweepResult(val sweep: Sweep, val runs: Map<Long, List<WorldRun>>, val tab
  * Plays [scenario] once per value of [sweep], with [overrides] and the swept value on top, and sums each value's
  * run up in one `sweep.csv` row: the value, the money supply at the end and the run's flow totals (town.csv's
  * columns), and per actor the end net worth, the run's income and active hours, and income per hour (actors.csv's
- * columns). Every number is the mean over the seeds. CTL-305's checks join these columns when they exist.
+ * columns), every number the mean over the seeds; then each check of [book]: `check_<id>` (pass, warn or n/a) and
+ * `check_<id>_measured`.
  */
 fun runSweep(
     scenario: Scenario,
@@ -45,6 +45,7 @@ fun runSweep(
     years: Int = scenario.years,
     daily: Boolean = false,
     overrides: Map<String, JsonElement> = scenario.overrides,
+    book: CheckBook = CheckBooks.load(),
 ): SweepResult {
     val runs = sweep.values.associateWith { value ->
         runWorld(scenario, seeds, years, daily, overrides + (sweep.name to JsonPrimitive(value)))
@@ -52,9 +53,13 @@ fun runSweep(
     val actorIds = runs.values.first().first().world.seats.map { it.playerId }
     val table = CsvTable(
         listOf(sweep.name, "money_supply") + Recorder.FLOW_COLUMNS +
-            actorIds.flatMap { id -> SWEEP_ACTOR_COLUMNS.map { "${id}_$it" } },
+            actorIds.flatMap { id -> SWEEP_ACTOR_COLUMNS.map { "${id}_$it" } } +
+            book.checks.flatMap { listOf("check_" + it.id, "check_${it.id}_measured") },
     )
-    runs.forEach { (value, ofValue) -> table.add(listOf(value) + sweepRow(ofValue, actorIds)) }
+    runs.forEach { (value, ofValue) ->
+        val checks = runChecks(ofValue.map(SeedTables::of), book).flatMap { listOf(it.verdict.label, it.measured) }
+        table.add(listOf(value) + sweepRow(ofValue, actorIds) + checks)
+    }
     return SweepResult(sweep, runs, table)
 }
 
@@ -62,7 +67,7 @@ private val SWEEP_ACTOR_COLUMNS = listOf("net_worth", "income", "active_hours", 
 
 private fun sweepRow(runs: List<WorldRun>, actorIds: List<String>): List<Any> {
     fun mean(values: List<Long>): Long = values.average().roundToLong()
-    val supply = mean(runs.map { run -> run.world.state.players.sumOf { it.cash + it.savings - it.loanLeft } })
+    val supply = mean(runs.map { run -> Recorder.moneySupply(run.world.state) })
     val flows = MoneyFlow.entries.map { kind ->
         mean(runs.map { run -> run.recorder.town.column("flow_" + kind.name.lowercase()).sumOf { it.toLong() } })
     }

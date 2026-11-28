@@ -89,6 +89,10 @@ data class Tunables(
     val suspendAfterUnpaidDays: Int = 3,
     /** An ice box keeps goods this many days longer before they spoil. */
     val iceBoxExtraDays: Int = 2,
+    /** The ice box's price (CTL-311 sells it; net worth counts one already). */
+    val iceBoxPrice: Long = 4_000,
+    /** What an asset counts for in net worth, in percent of what it cost (Design Review M3: 80% buy-back). */
+    val assetResalePercent: Int = 80,
     /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
     val rainChancePercent: Map<Season, Int> = mapOf(
         Season.DRY to 10,

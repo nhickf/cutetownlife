@@ -29,12 +29,12 @@ data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val
     private fun average(range: IntRange): Long = range.map { days[it].net }.average().toLong()
 }
 
-/** One bot's result over every seed: the mean of the seeds' 7-day averages, and whether each is in its range. */
+/** One bot's result over every seed: the median of the seeds' 7-day averages, and whether each is in its range. */
 data class GateResult(val bot: String, val target: Target, val week1: Long, val lastWeek: Long) {
     val week1Ok: Boolean get() = week1 in target.week1
     val lastWeekOk: Boolean get() = lastWeek in target.lastWeek
 
-    /** True when both means are in range; a `pending PO` bot passes the gate whatever its numbers. */
+    /** True when both medians are in range; a `pending PO` bot passes the gate whatever its numbers. */
     val passes: Boolean get() = target.pendingPo != null || (week1Ok && lastWeekOk)
 }
 
@@ -82,21 +82,21 @@ fun runAll(play: (Int) -> List<Bot> = ::bots): List<BotRun> = SEEDS.flatMap { se
     play(seed).map { bot -> BotRun(bot.name, seed, bot.play(REPORT_DAYS), bot.rejections.size) }
 }
 
-/** The balance gate: each bot's mean over the seeds against its [targets]. */
+/** The balance gate: each bot's median over the seeds (Design Review M3) against its [targets]. */
 fun gate(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): List<GateResult> =
     runs.groupBy { it.bot }.map { (bot, ofBot) ->
         GateResult(
             bot = bot,
             target = targets.getValue(bot),
-            week1 = ofBot.map { it.week1Average }.average().toLong(),
-            lastWeek = ofBot.map { it.lastWeekAverage }.average().toLong(),
+            week1 = median(ofBot.map { it.week1Average.toDouble() })!!.toLong(),
+            lastWeek = median(ofBot.map { it.lastWeekAverage.toDouble() })!!.toLong(),
         )
     }
 
 /** The report as text: one row per bot and seed, then the gate per bot, and flags for negative cash and refusals. */
 fun report(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): String = buildString {
     appendLine("Balance report: 7-day averages of daily net (cash change, night included) vs the design doc's targets")
-    appendLine("The gate (:tools:sim-bots:test) checks each bot's mean over ${SEEDS.size} seeds.")
+    appendLine("The gate (:tools:sim-bots:test) checks each bot's median over ${SEEDS.size} seeds.")
     appendLine()
     val header = listOf("Bot", "Seed", "Week 1", "Days 24-30", "Cash day 30", "Lowest cash")
     val rows = runs.map { run ->
@@ -207,13 +207,19 @@ data class WorldCommand(
         val years = years ?: scenario.years
         val overrides = scenario.overrides + overrides
         try {
+            val book = CheckBooks.load()
             if (sweep == null) {
                 val runs = runWorld(scenario, seeds, years, daily, overrides)
                 print(worldReport(runs))
+                println()
+                print(checksReport(runChecks(runs.map(SeedTables::of), book)))
                 println("CSVs: " + writeCsvs(runs, simOutputDir(scenario.name)).joinToString { it.path })
             } else {
-                val result = runSweep(scenario, sweep, seeds, years, daily, overrides)
-                result.runs.values.forEach { print(worldReport(it)) }
+                val result = runSweep(scenario, sweep, seeds, years, daily, overrides, book)
+                result.runs.values.forEach { runs ->
+                    print(worldReport(runs))
+                    println(checksSummary(runChecks(runs.map(SeedTables::of), book)))
+                }
                 val files = writeSweep(result, overrides, simOutputDir(scenario.name))
                 println("Sweep $sweep: ${files.first().path}, each value's CSVs in ${files.first().parent}/")
             }

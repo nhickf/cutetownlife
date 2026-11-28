@@ -1,0 +1,331 @@
+package com.creativegrpcx.cutetownlife.tools.simbots
+
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/** Every check on hand-made CSVs: one that passes it and one that warns. */
+class ChecksTest {
+    private val book = CheckBooks.load()
+
+    private fun rows(text: String) = CsvTable.parse(text.trimIndent()).records()
+
+    private fun verdict(id: String, vararg seeds: SeedTables): Verdict {
+        val spec = book.checks.single { it.id == id }
+        return runChecks(seeds.toList(), CheckBook(listOf(spec))).single().verdict
+    }
+
+    private fun assertPassAndWarn(id: String, pass: SeedTables, warn: SeedTables) {
+        assertEquals(Verdict.PASS, verdict(id, pass), "$id: the passing table")
+        assertEquals(Verdict.WARN, verdict(id, warn), "$id: the warning table")
+    }
+
+    /** One day's rows for actors given as `actor,kind,role,style,gained_net_worth`-style lines. */
+    private fun daily(header: String, vararg lines: String) = rows(header + "\n" + lines.joinToString("\n"))
+
+    @Test
+    fun priceStability() = assertPassAndWarn(
+        "price_stability",
+        SeedTables(112, goods = rows("good,avg_price_to_base\nrice,0.9\ncorn,1.3\ntomato,")),
+        SeedTables(112, goods = rows("good,avg_price_to_base\nrice,0.9\ncorn,1.5")),
+    )
+
+    @Test
+    fun moneySupply() {
+        val header = "year,season,money_supply"
+        fun town(vararg supply: Int) = rows(
+            header + "\n" +
+                supply.mapIndexed { i, s -> "${i / 4 + 1},${listOf("DRY", "RAINY", "TYPHOON", "COOL")[i % 4]},$s" }
+                    .joinToString("\n"),
+        )
+        assertPassAndWarn(
+            "money_supply",
+            // Year 1 may jump (everyone starts poor); year 2 +20% a season, year 3 +10%.
+            SeedTables(336, town = town(1_000, 5_000, 9_000, 10_000, 12_000, 14_000, 16_000, 18_000, 19_800, 21_000)),
+            SeedTables(336, town = town(1_000, 5_000, 9_000, 10_000, 12_000, 14_000, 16_000, 18_000, 21_000, 23_000)),
+        )
+        assertEquals(Verdict.NA, verdict("money_supply", SeedTables(112, town = town(1_000, 2_000, 3_000, 4_000))))
+    }
+
+    @Test
+    fun noRunaway() {
+        val header = "day,actor,kind,gained_net_worth"
+        assertPassAndWarn(
+            "no_runaway",
+            SeedTables(30, daily = daily(header, "30,p1,HUMAN,3000", "30,p2,HUMAN,1500", "30,p3,NEIGHBOR,1000")),
+            SeedTables(30, daily = daily(header, "30,p1,HUMAN,3000", "30,p2,HUMAN,1500", "30,p3,NEIGHBOR,900")),
+        )
+        // Someone who gained nothing makes the ratio endless.
+        assertEquals(
+            Verdict.WARN,
+            verdict("no_runaway", SeedTables(30, daily = daily(header, "30,p1,HUMAN,3000", "30,p2,HUMAN,0"))),
+        )
+    }
+
+    @Test
+    fun noLosingRole() {
+        val header = "actor,role,style,income"
+        assertPassAndWarn(
+            "no_losing_role",
+            SeedTables(112, actors = rows("$header\np1,FARMER,CAREFUL,500\np2,BUTCHER,CASUAL,-900")),
+            SeedTables(112, actors = rows("$header\np1,FARMER,CAREFUL,500\np2,BUTCHER,CAREFUL,-900")),
+        )
+    }
+
+    @Test
+    fun noExploit() {
+        val header = "actor,income,active_hours"
+        assertPassAndWarn(
+            "no_exploit",
+            SeedTables(112, actors = rows("$header\np1,1000,10\np2,1500,10\np3,1900,10")),
+            SeedTables(112, actors = rows("$header\np1,1000,10\np2,1500,10\np3,3100,10")),
+        )
+    }
+
+    @Test
+    fun noDebtSpiral() {
+        val header = "actor,role,style,difficulty,debt"
+        assertPassAndWarn(
+            "no_debt_spiral",
+            SeedTables(336, actors = rows("$header\np1,VENDOR,IDLE,,100\np1,VENDOR,IDLE,,0\np1,VENDOR,IDLE,,200")),
+            SeedTables(336, actors = rows("$header\np1,VENDOR,IDLE,,0\np1,VENDOR,IDLE,,100\np1,VENDOR,IDLE,,200")),
+        )
+    }
+
+    @Test
+    fun sameSeat() {
+        val header = "actor,role,style,difficulty,gained_net_worth"
+        assertPassAndWarn(
+            "same_seat",
+            SeedTables(
+                112,
+                actors = rows("$header\np1,VENDOR,CAREFUL,,1000\np2,VENDOR,CAREFUL,,950\np3,VENDOR,CAREFUL,NORMAL,500"),
+            ),
+            SeedTables(112, actors = rows("$header\np1,VENDOR,CAREFUL,,1000\np2,VENDOR,CAREFUL,,850")),
+        )
+        val alone = SeedTables(112, actors = rows("$header\np1,VENDOR,CAREFUL,,1"))
+        assertEquals(Verdict.NA, verdict("same_seat", alone))
+    }
+
+    @Test
+    fun rolesEven() {
+        val header = "actor,role,style,year,season,income,active_hours"
+        // Season 1 (year 1, Dry) is left out, whatever it earned.
+        assertPassAndWarn(
+            "roles_even",
+            SeedTables(
+                224,
+                actors = rows(
+                    "$header\np1,FARMER,CAREFUL,1,DRY,99999,1\np1,FARMER,CAREFUL,1,RAINY,1000,10\n" +
+                        "p2,VENDOR,CAREFUL,1,RAINY,1100,10\np3,WORKER,CAREFUL,1,RAINY,900,10",
+                ),
+            ),
+            SeedTables(
+                224,
+                actors = rows(
+                    "$header\np1,FARMER,CAREFUL,1,RAINY,1000,10\np2,VENDOR,CAREFUL,1,RAINY,1500,10\n" +
+                        "p3,WORKER,CAREFUL,1,RAINY,900,10",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun jobsVsBusiness() {
+        val header = "actor,role,style,year,season,income,active_hours"
+        fun seed(workerIncome: Int) = SeedTables(
+            224,
+            actors = rows(
+                "$header\np1,FARMER,CAREFUL,1,RAINY,1000,10\np2,VENDOR,CAREFUL,1,RAINY,1000,10\n" +
+                    "p3,WORKER,CAREFUL,1,RAINY,$workerIncome,10",
+            ),
+        )
+        assertPassAndWarn("jobs_vs_business", seed(700), seed(400))
+    }
+
+    @Test
+    fun earlyTargets() {
+        val header = "day,actor,role,style,net_flow"
+        fun seed(week1: Int, lastWeek: Int) = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..7).map { "$it,p1,WORKER,CAREFUL,$week1" } +
+                        (24..30).map { "$it,p1,WORKER,CAREFUL,$lastWeek" }
+                    ).toTypedArray(),
+            ),
+        )
+        assertPassAndWarn("early_targets", seed(400, 800), seed(400, 1_000))
+    }
+
+    @Test
+    fun skillPace() {
+        val actors = "actor,role,style,year,season,core_xp"
+        val farmer =
+            rows(
+                "$actors\np1,FARMER,CAREFUL,1,DRY,1000\np1,FARMER,CAREFUL,1,RAINY,1900\np1,FARMER,CAREFUL,1,TYPHOON,2800",
+            )
+        fun seed(level5: Int, level8: Int, actorRows: List<Map<String, String>> = farmer) = SeedTables(
+            200,
+            actors = actorRows,
+            milestones = rows(
+                "day,actor,kind,what\n$level5,p1,SKILL_LEVEL,farming 5\n$level8,p1,SKILL_LEVEL,farming 8",
+            ),
+        )
+        assertPassAndWarn("skill_pace", seed(30, 170), seed(20, 170))
+        // A Farmer whose wet seasons earn half the Dry season's XP warns too.
+        val dryHeavy =
+            rows(
+                "$actors\np1,FARMER,CAREFUL,1,DRY,1000\np1,FARMER,CAREFUL,1,RAINY,1500\np1,FARMER,CAREFUL,1,TYPHOON,2000",
+            )
+        assertEquals(Verdict.WARN, verdict("skill_pace", seed(30, 170, dryHeavy)))
+    }
+
+    @Test
+    fun aiFairAndTownPaceWaitForTheirRules() {
+        val anything = SeedTables(672, actors = rows("actor,style\np1,CAREFUL"))
+        assertEquals(Verdict.NA, verdict("ai_fair", anything))
+        assertEquals(Verdict.NA, verdict("town_pace", anything))
+    }
+
+    @Test
+    fun steadyProgress() {
+        val header = "actor,style,income"
+        fun seed(vararg income: Int) = SeedTables(
+            448,
+            actors = rows(
+                header + "\n" + income.joinToString("\n") {
+                    "p1,CAREFUL,$it"
+                },
+            ),
+        )
+        // Typhoon (the 3rd season) may dip; year 2 is compared with year 1, season by season.
+        assertPassAndWarn(
+            "steady_progress",
+            seed(100, 200, 50, 250, 110, 210, 60, 260),
+            seed(100, 200, 50, 250, 90, 210, 60, 260),
+        )
+        assertEquals(1, CheckRules.SteadyProgress.drops(listOf(100.0, 90.0)))
+    }
+
+    @Test
+    fun lookForward() {
+        fun seed(vararg days: Int) = SeedTables(
+            224,
+            actors = rows("actor,style\np1,CAREFUL"),
+            milestones = rows("day,actor,kind,what\n" + days.joinToString("\n") { "$it,p1,SKILL_LEVEL,farming $it" }),
+        )
+        val everyWeek = (1..32).map { it * 7 }.toIntArray()
+        assertPassAndWarn("look_forward", seed(*everyWeek), seed(*everyWeek.filter { it !in 50..100 }.toIntArray()))
+        assertEquals(listOf(5.0, 5.0, 18.0), CheckRules.LookForward.gaps(listOf(5, 10, 10), 28))
+    }
+
+    @Test
+    fun choicesMatterAndCasualWelcome() {
+        val header = "day,actor,role,style,net_worth"
+        fun seed(day: Int, careful: Int, other: String, otherWorth: Int) = SeedTables(
+            day,
+            daily = daily(header, "$day,p1,FARMER,CAREFUL,$careful", "$day,p2,FARMER,$other,$otherWorth"),
+        )
+        assertPassAndWarn("choices_matter", seed(336, 10_000, "GREEDY", 8_000), seed(336, 10_000, "GREEDY", 6_000))
+        assertPassAndWarn("casual_welcome", seed(112, 10_000, "CASUAL", 6_000), seed(112, 10_000, "CASUAL", 4_000))
+        assertEquals(Verdict.NA, verdict("choices_matter", seed(112, 10_000, "GREEDY", 1)))
+    }
+
+    @Test
+    fun badLuck() {
+        val header = "day,actor,style,income,landfall"
+
+        // 14 good days at P100, then a storm, then [after].
+        fun seed(vararg after: Int) = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..14).map { "$it,p1,CAREFUL,100," } +
+                        after.mapIndexed { i, income -> "${15 + i},p1,CAREFUL,$income,${if (i == 0) "STORM" else ""}" }
+                    )
+                    .toTypedArray(),
+            ),
+        )
+        assertPassAndWarn("bad_luck", seed(0, 50, 100, 100), seed(0, 0, 0, 50, 100))
+        // Never back to a good day within 7 days warns too.
+        assertEquals(Verdict.WARN, verdict("bad_luck", seed(90, 90, 90, 90, 90, 90, 90, 100)))
+    }
+
+    @Test
+    fun idleSafe() {
+        val header = "day,actor,style,debt,income"
+        assertPassAndWarn(
+            "idle_safe",
+            SeedTables(14, daily = daily(header, "1,p1,IDLE,0,50", "2,p1,IDLE,0,-10")),
+            SeedTables(14, daily = daily(header, "1,p1,IDLE,0,50", "2,p1,IDLE,100,-10")),
+        )
+    }
+
+    @Test
+    fun tycoonPace() {
+        val header = "day,actor,style,net_worth"
+        fun seed(day: Int) = SeedTables(400, daily = daily(header, "1,p1,CAREFUL,0", "$day,p1,CAREFUL,1000000"))
+        assertPassAndWarn("tycoon_pace", seed(336), seed(150))
+        // Not reached by the end of the band: warns; a run too short to tell: n/a.
+        assertEquals(Verdict.WARN, verdict("tycoon_pace", SeedTables(400, daily = daily(header, "1,p1,CAREFUL,0"))))
+        assertEquals(Verdict.NA, verdict("tycoon_pace", SeedTables(112, daily = daily(header, "1,p1,CAREFUL,0"))))
+    }
+
+    @Test
+    fun phoneSessions() {
+        val header = "day,actor,style,year,season,actions"
+        assertPassAndWarn(
+            "phone_sessions",
+            SeedTables(
+                3,
+                daily = daily(header, "1,p1,CAREFUL,1,DRY,100", "2,p1,CAREFUL,1,DRY,200", "3,p1,CAREFUL,1,DRY,120"),
+            ),
+            SeedTables(
+                3,
+                daily = daily(header, "1,p1,CAREFUL,1,DRY,160", "2,p1,CAREFUL,1,DRY,200", "3,p1,CAREFUL,1,DRY,120"),
+            ),
+        )
+    }
+
+    @Test
+    fun everyCheckIsTheMedianOfTheSeeds() {
+        val header = "good,avg_price_to_base"
+        val bad = SeedTables(112, goods = rows("$header\nrice,2.0"))
+        val good = SeedTables(112, goods = rows("$header\nrice,1.0"))
+        assertEquals(Verdict.WARN, verdict("price_stability", bad, bad, good))
+        assertEquals(Verdict.PASS, verdict("price_stability", bad, good, good))
+        assertEquals(2.0, median(listOf(1.0, 2.0, 9.0)))
+        assertEquals(1.5, median(listOf(1.0, 2.0)))
+    }
+
+    @Test
+    fun aBandInTheFileChangesTheVerdictWithoutARebuild() {
+        val seed = SeedTables(112, goods = rows("good,avg_price_to_base\nrice,1.3"))
+        assertEquals(Verdict.PASS, runChecks(listOf(seed), book).first { it.spec.id == "price_stability" }.verdict)
+        val file = Files.createTempFile("checks", ".json").toFile()
+        file.writeText(CheckBooks.FILE.readText().replace(""""min": 0.7, "max": 1.4""", """"min": 0.7, "max": 1.2"""))
+        val tighter = CheckBooks.load(file)
+        assertEquals(Verdict.WARN, runChecks(listOf(seed), tighter).first { it.spec.id == "price_stability" }.verdict)
+
+        file.writeText("""{ "checks": [ { "id": "no_such_check", "group": "x", "name": "x" } ] }""")
+        val error = assertFailsWith<ScenarioException> { CheckBooks.load(file) }
+        assertTrue("no_such_check" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun theReportPrintsEveryCheckAndASummary() {
+        val runs = runWorld(Scenarios.named("solo"), seeds = 1, years = 1)
+        val results = runChecks(runs.map(SeedTables::of), book)
+        assertEquals(book.checks.map { it.id }, results.map { it.spec.id })
+        val report = checksReport(results)
+        book.checks.forEach { assertTrue(it.name in report, it.name) }
+        val summary = checksSummary(results)
+        assertTrue(report.trimEnd().endsWith(summary), report)
+        assertTrue(Regex("""Checks: \d+ passed, \d+ warned, \d+ n/a""").matches(summary), summary)
+    }
+}
