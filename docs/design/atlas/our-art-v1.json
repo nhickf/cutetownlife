@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "image": "Our art (icons, FX)/our-art-v1.png",
+ "note": "Art we drew in the pack palette (AI-drawn, counts for the store AI-content question). Exported 1x from the Figma components of the same names.",
+ "sprites": {
+  "Icon/Newspaper": {"x":0,"y":0,"w":16,"h":16}, "Icon/Board": {"x":16,"y":0,"w":16,"h":16},
+  "Icon/Coin": {"x":32,"y":0,"w":16,"h":16}, "Icon/Map": {"x":48,"y":0,"w":16,"h":16},
+  "Icon/Envelope": {"x":64,"y":0,"w":16,"h":16}, "Icon/Book": {"x":80,"y":0,"w":16,"h":16},
+  "Icon/Calendar": {"x":96,"y":0,"w":16,"h":16},
+  "Mark/Birthday": {"x":0,"y":16,"w":7,"h":7}, "Mark/Festival": {"x":8,"y":16,"w":7,"h":7},
+  "Mark/Payday": {"x":16,"y":16,"w":7,"h":7}, "Mark/Storm": {"x":24,"y":16,"w":7,"h":7},
+  "Mark/School": {"x":32,"y":16,"w":7,"h":7}, "Glyph/Peso": {"x":40,"y":16,"w":8,"h":8},
+  "FX/Rain light": {"x":0,"y":24,"w":64,"h":64,"tileable":true},
+  "FX/Rain heavy": {"x":64,"y":24,"w":64,"h":64,"tileable":true},
+  "FX/Wind": {"x":128,"y":24,"w":64,"h":64,"tileable":true},
+  "FX/Splash": {"x":0,"y":88,"w":32,"h":8,"frames":4,"frameMs":80},
+  "FX/Leaf": {"x":32,"y":88,"w":32,"h":8,"frames":4,"frameMs":120},
+  "FX/Puddle": {"x":64,"y":88,"w":16,"h":16},
+  "FX/Ripple": {"x":80,"y":88,"w":48,"h":16,"frames":3,"frameMs":120},
+  "FX/Drip": {"x":128,"y":88,"w":16,"h":12,"frames":4,"frameMs":120}
+ }
+}

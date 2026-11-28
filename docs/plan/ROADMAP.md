@@ -21,7 +21,7 @@ sprints 1–2 build the engine. M2 tickets link to the approved frames. **D1 don
 skills, bank and cooperative, storms and pass-out, settings). **D2 done.**
 
 [design-03.md](design-03.md): D3, the rest of the phone (calendar, market board, messages), the first village map
-in Tiled, and weather leftovers, ready before sprint 4 starts M2. **Now.**
+in Tiled, and weather leftovers, ready before sprint 4 starts M2. **D3 done** when D-304 is merged.
 
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
