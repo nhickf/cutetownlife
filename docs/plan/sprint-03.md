@@ -51,9 +51,16 @@ decided):
 | B2 | NPC supply = clamp(D − L, 25% D, D) on **effective listings**; neutral price = exactly base | 306 |
 | M1 | Side jobs ₱280, foreman ₱400 at Labor 4, **2 shifts a day**, × the **town wage index** √(population ÷ starting population) | 309, 307 |
 | M7 | The size factor **ratchets** each season from active humans; late-joiner kit | 307 |
+| B3 | Sales settle at night; one canonical night order; a 3-day weather queue | 316 |
+| B4 | Servers: shared stock taken in real-time order, price by the buyer's own hour (multiplayer, M4) | later |
+| B5 | Per-action XP tuned per skill: 110–130 XP a focused day; day-1 bonus 50 XP; automation 50% | 317, 308 |
+| B6 | One source for action costs and unlocks; plot actions 5 min / 3 stamina | 318 |
+| B7 | Fast vegetables, slow staples: rice 26 days, corn 20 | 318 |
+| B8 | Super typhoon ≤ 70% of standing yield; early harvest 60% at ≥ 50% growth; projects never set back | 319 |
+| M3 | Fairness on **net worth gained since day 1**; net worth definition; median of 5 seeds; purchases aren't milestones | 305 |
+| M8 | Money-supply alarm 25% (year 2) / 12% (year 3+); more Town projects, mastery stars in v1, an 8-year scenario | 305 |
 
-Still open, and may change these tickets: B5 (XP per action, CTL-308), B7 and M10 (crop speed, sub-roles, CTL-310),
-M3 and M8 (check definitions and bands, CTL-305).
+Still open: M2, M4–M6, M9–M15, N1, N2. M10 (sub-role scale) may change CTL-310.
 
 ## Tickets
 
@@ -70,16 +77,21 @@ M3 and M8 (check definitions and bands, CTL-305).
 | **Part B: growth rules through the simulator** |  |  |
 | CTL-306 | NPC supply competes on price; effective listings | 305 |
 | CTL-307 | Population, ratcheting size factor, wage index, late joiners | 306 |
-| CTL-308 | Animal products in the markets, Livestock XP per animal | 307 |
+| CTL-308 | Animal products in the markets, Livestock XP per animal | 307, 317 |
 | CTL-309 | Side jobs: flat rates, two shifts a day, wage index | 305 |
 | CTL-310 | Plot leasing and crop quality from Farming level | 307 |
 | CTL-311 | Stall upgrades: display and ice box | 307 |
-| CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311 |
+| CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311, 319 |
 | CTL-313 | AI neighbors in the world | 312 |
 | CTL-314 | Findings run: all scenarios, 5 years, results committed | 313, 315 |
 | CTL-315 | Sell a live animal at a market-based price (PO decision from D-203) | 308 |
+| **Part C: rule fixes from Design Review round 1** |  |  |
+| CTL-316 | Night order and the weather queue (B3) | 305 |
+| CTL-317 | XP per action tuned per skill (B5) | 318 |
+| CTL-318 | Plot stamina and slow staple crops (B6, B7) | 316 |
+| CTL-319 | Storm loss cap and early harvest (B8) | 316 |
 
-Suggested order: 303 → 304 → 305 → 309 → 306 → 307 → 308/310/311 → 315 → 312 → 313 → 314.
+Suggested order: 305 → 316 → 318 → 319 → 317 → 309 → 306 → 307 → 308/310/311 → 315 → 312 → 313 → 314.
 
 ---
 
@@ -216,16 +228,22 @@ number, its band, and pass / warn. Checks are advisory this sprint (they never f
 `tools/sim-bots/checks.json` so the PO can change them without code. They come from the design doc's Balancing
 targets (the health and satisfaction ones are a proposal there).
 
-**Milestones** (used by the satisfying checks): an upgrade bought, a skill level reached, an unlock (a new crop,
-animal, job band, stall), or a net worth step (each doubling from ₱1,500). Logged per actor in `actors.csv`.
+**Definitions (Design Review M3, 2026-11-28):**
+- **Net worth** = cash + savings + goods in inventory at today's wholesale sell price + owned assets (upgrades,
+  animals, leased plots' fees) at 80% of what was paid − loans − debt. `actors.csv` uses this from now on and adds
+  `netWorthGained` = net worth − net worth on the actor's first morning (day 1, or its join day).
+- **Played well** = the `CAREFUL` style. Every check is measured on the **median of 5 seeds**.
+- **Milestones** (used by the satisfying checks): a skill level reached, an unlock (a new crop, animal, job band,
+  stall), a rank step (until ranks exist: each doubling of net worth from ₱1,500), a finished project, or a heart
+  (when relationships exist). **Purchases don't count.** Logged per actor in `actors.csv`.
 
 **1. Not broken**
 
 | Check | Band |
 |---|---|
 | Price stability | Every good's season average stall price within 0.7–1.4× base |
-| Money supply | From year 2 on, up no more than 10% a season (year 1 growth is expected: everyone starts at ₱1,500) |
-| No runaway player | Top / bottom net worth ≤ 3× at day 30 and at each year end (humans; and humans + neighbors) |
+| Money supply | Up at most 25% a season in year 2 and 12% a season from year 3 (year 1 growth is expected). Money supply = all players' and neighbors' cash + savings − loans; every flow is tagged faucet, sink or transfer (Design Review M8) |
+| No runaway player | Top / bottom **net worth gained since day 1** (or join day) ≤ 3× at day 30 and at each year end (humans; and humans + neighbors) |
 | No losing role | No role's careful player loses money over a whole season |
 | No exploit | No actor's income per active hour above 2× the scenario's median |
 | No debt spiral | No actor's debt grows for 2 seasons in a row |
@@ -246,17 +264,24 @@ animal, job band, stall), or a net worth step (each doubling from ₱1,500). Log
 | Steady progress | Year 1: each season's income ≥ the season before (the typhoon season may dip, but recovers the next); from year 2: each season ≥ the same season last year |
 | Something to look forward to | Careful player's median gap between milestones ≤ 7 days in season 1, ≤ 14 days in years 1–2; longest gap ≤ 28 days in years 1–3 |
 | Choices matter | Careful vs greedy net worth after 3 years within 30% of each other |
-| Bad luck hurts, doesn't ruin | A storm day costs at most 2 good days of income, and income is back to its pre-storm 7-day average within 7 days |
+| Bad luck hurts, doesn't ruin | A storm or typhoon costs at most 2 good days, a super typhoon at most 3 (good day = the player's median daily net over the previous 14 days); income is back to its pre-storm 7-day average within 7 days |
 | Casual welcome | Casual net worth after year 1 at least 50% of careful |
 | Idle is safe | An idle player is never in debt and keeps a positive income |
 | Tycoon pace | Careful reaches ₱1,000,000 net worth in 2.5–3.5 years; casual in 4.5–6.5 (doc: about 3, and 5+ relaxed) |
+| Phone-sized sessions | The careful player makes at most 150 actions a day |
 
 Checks that need a later rule (population, AI) print `n/a` until it lands.
+
+New scenario: `long-8y.json` (`solo`, 8 years × 2 seeds) for the late game (Design Review M8). It runs only when
+named (`world long-8y`), not in the default `world` run or CI.
 
 **Acceptance criteria**
 - [ ] Each check has a unit test with a hand-made CSV that passes it and one that warns.
 - [ ] `world` prints a checks table per scenario and a summary line: passed / warned / n/a.
 - [ ] Changing a band in `checks.json` changes the verdict without a rebuild.
+- [ ] Net worth test: a hand-made actor with ₱1,000 cash, 10 kg tomato (wholesale sell ₱20/kg), a ₱3,000 upgrade and
+      a ₱500 loan has net worth ₱1,000 + ₱200 + ₱2,400 − ₱500 = ₱3,100.
+- [ ] A purchase alone never logs a milestone.
 - [ ] The PR pastes the **baseline**: every scenario's checks table on today's engine. This is the "before" for Part B.
 
 ---
@@ -372,13 +397,14 @@ ever goes up, as people actually play.
 **Rules**
 - Demand at 120 residents *(tunable)*: egg 240 pieces a day, chicken_meat 25 kg, pork 35 kg. They sell at the stall
   like produce and trade at the wholesale market (same formulas, NPC fill-the-gap).
-- Feeding gives 1 Livestock XP **per animal fed**; the half-XP-past-30-repeats rule counts per animal fed.
+- Feeding gives Livestock XP **per animal fed**, at the rate CTL-317 set (Design Review B5); the
+  half-XP-past-30-repeats rule counts per animal fed.
 - Remove eggs from `NotTraded`; update `StallTest`.
 
 **Acceptance criteria**
 - [ ] A stall stocked with 30 eggs at 06:00 sells eggs against egg demand; wholesale buys and sells eggs and pork.
-- [ ] Feeding 8 chickens gives 8 Livestock XP (10 for the butcher, +25%).
-- [ ] With 8 chickens fed daily, the butcher reaches Livestock 2 (100 XP) by about day 10.
+- [ ] Feeding 8 chickens gives 8 × the CTL-317 per-animal XP (+25% for the butcher).
+- [ ] The butcher's careful bot meets CTL-317's level-5 window (days 25–35) once animal products sell.
 - [ ] Findings: butcher early targets (week 1 ₱0 or more, days 24–30 ₱2,000–2,800) and the "roles even" check.
 
 ---
@@ -551,7 +577,121 @@ a back-solved meat yield if not.
 
 ---
 
+# Part C: rule fixes from Design Review round 1
+
+These change rules the engine already has, so they come **right after CTL-305** (they change the baseline every
+Part B ticket measures against). Same findings rules as Part B: checks before and after in the PR.
+
+## CTL-316: Night order and the weather queue (Design Review B3)
+
+**Why:** the doc's night had 6 steps and the engine has grown past it. One canonical order makes the night
+deterministic and gives every later system (helpers, contracts, incidents, population) a fixed slot.
+
+**Rules**
+- `endDay` runs these named steps in this order, each a private function with a KDoc naming its step number:
+  1. AI neighbors and hired helpers act (empty until CTL-313; the slot exists).
+  2. Stall sales, wave by wave (as today). Haggles, when they exist, are seeded rolls here.
+  3. Cash flows: rent, permit renewals, loan payments, savings interest (as today); wages, contracts, paydays and
+     tax take this slot later. Debt is allowed, cash never goes negative (as today).
+  4. Production: crops grow, animals grow and lay.
+  5. Ageing and spoilage, **after** sales: a good sold on its last shelf day counts as sold, not spoiled.
+  6. Overnight jobs (empty slot: smelting, crafting).
+  7. Incidents and sickness (empty slot).
+  8. Wholesale stock drift.
+  9. **Weather queue:** the engine keeps the weather for the next 3 days. Each night it rolls day +3 (rain and any
+     storm landing that day) and moves the queue on, so tomorrow's weather is the one announced 3 days ago and a
+     storm is announced 3 days ahead. This replaces rolling tomorrow's weather each night and the separate 2–3 day
+     storm lead (`stormMinLeadDays` / `stormMaxLeadDays` go; storms always come with a 3-day warning).
+  10. Season end on a season's last night, year end on the year's last night (hooks; CTL-307 fills the season one).
+- `NightSummary` gets `forecast`: the 3 queued days.
+
+**Acceptance criteria**
+- [ ] A test calls the night and checks the step order through a recorded trace (test-only hook, not in saves).
+- [ ] Golden determinism: `solo`, seed 1, 112 days → the pinned state hash (update the CTL-301 hash once, in this PR,
+      and say why).
+- [ ] A tomato listed on its last shelf day and sold counts as sold; one left unsold spoils.
+- [ ] The weather for day N is fixed 3 nights before N and never changes; every storm has exactly 3 days of
+      warning; a new world starts with a rolled 3-day queue.
+- [ ] Save codec: the queue is saved; old saves load with a queue rolled from their seed.
+- [ ] Findings: storm counts per season match the doc's rates over 5 years × 5 seeds (before and after).
+
+---
+
+## CTL-317: XP per action tuned per skill (Design Review B5)
+
+**Why:** the XP curve needs about 110–130 XP a focused day, but actions give 1–5 XP, so a Butcher would take
+decades to reach level 10. The level table stays; the XP per action changes.
+
+**Rules** *(tunable, in `Tunables.xpPerAction` and new fields)*
+- Target: a focused day in a skill earns **110–130 XP** in it (before the +25% core bonus), at any level.
+- Back-solve the per-action XP with the CTL-303 sweeps and the careful brains, and put the result in "Numbers used".
+  First guesses from the review: Livestock XP per animal fed and per product collected, plus 60 per animal
+  butchered; Business 1 per unit sold at the stall (paid at night) and 5 per haggle; Farming per plot planted,
+  watered and harvested; Labor per shift as today unless the back-solve says otherwise.
+- **Day-1 bonus:** 50 XP in the player's core skill on the first morning (a new player reaches level 2 on day 1
+  with a normal first day).
+- Automated work pays 50% of the XP of the actions it replaces: a `Tunables` field now (`automationXpPercent = 50`),
+  used when automation arrives.
+- The variety and anti-grind rules stay as they are.
+
+**Acceptance criteria**
+- [ ] For each core role with a brain, the careful bot reaches level 5 in its core skill on days 25–35 and level 8 on
+      days 150–185 (median of 5 seeds; advisory like the other checks, printed in the report).
+- [ ] A Farmer's Rainy and Typhoon season XP is at least 80% of its Dry season XP.
+- [ ] Day 1: a careful bot of each role is level 2 in its core skill by the first night.
+- [ ] Changing one action's XP through `--set` moves the level-5 day in the expected direction (test).
+- [ ] Findings: days to level 5 and 8 per role, before and after, and the per-action table you chose with its sweep.
+
+---
+
+## CTL-318: Plot stamina and slow staple crops (Design Review B6, B7)
+
+**Rules** *(tunable)*
+- **Plot actions:** plant, water and harvest each cost **5 min and 3 stamina** (water and plant were 2).
+  The doc's other pacing values (walking 1 min per 6 tiles, cast 20 min / 8 stamina, second stall at Business 6,
+  deep sea at Fishing 8, fertilizer at Farming 2, wholesale open 05:00–10:00) are recorded for when those systems
+  are built; nothing else changes here.
+- **Staples are slow:** rice `growDays` 6 → **26** (best season Rainy; rice planted in Rainy is still in season when
+  it lands in Typhoon), corn 5 → **20**. Vegetables keep their days.
+- **Staple yields:** rice and corn yields per plot are back-solved so that a staple plot earns, per plot-day at base
+  price, within ±20% of the average in-season vegetable. Put the new `yieldKgPerPlot` in `items.json` and the run in
+  "Numbers used".
+- The farmer bot plants staples only when the crop can finish inside its in-season window (it already plans by
+  season; check it handles a 26-day crop).
+
+**Acceptance criteria**
+- [ ] A watered rice plot planted on Rainy day 1 is ready on Rainy day 27 and in season through Typhoon.
+- [ ] Plant, water and harvest each charge 3 stamina.
+- [ ] Rice and corn revenue per plot-day is within ±20% of the in-season vegetable average (test from the catalog).
+- [ ] Findings: farmer early targets (week 1 ₱300–500, days 24–30 ₱1,800–2,500), harvests per plot per season, and
+      the "roles even" check, before and after.
+
+---
+
+## CTL-319: Storm loss cap and early harvest (Design Review B8)
+
+**Rules** *(tunable)*
+- Super typhoon crop loss: **70%** of the standing yield (was 100%). Typhoon and storm unchanged.
+- **Early harvest:** while a typhoon or super typhoon is announced and hasn't landed, a plot whose crop has reached
+  **50% of its growth or more** can be harvested early for **60% of its yield** (normal quality). Same cost as a
+  harvest. A crop under 50% is rejected (`TooYoungForEarlyHarvest`, with the growth reached). Without a typhoon
+  warning it's rejected (`NoStormWarning`).
+- Town projects never lose progress (nothing to change yet; projects don't exist. Note it in KDoc where storms
+  apply damage).
+- **Good day** (for the storm check, CTL-305): a player's median daily net over the previous 14 days.
+- The farmer bot early-harvests crops at 50% or more when a typhoon or super typhoon is announced, if early harvest
+  beats the expected loss.
+
+**Acceptance criteria**
+- [ ] A super typhoon takes exactly 70% of a standing plot's yield (rounded half up).
+- [ ] Early harvest at 50% growth gives 60% of the yield; at 49% it's rejected; with no warning it's rejected.
+- [ ] `la-nina` findings: storm loss ÷ good-day income ≤ 2.0 for storms and typhoons and ≤ 3.0 for a super typhoon,
+      across all seeds, before and after.
+
+---
+
 ## After this sprint (not in scope)
 
-Scenarios for systems that don't exist yet: next generation saves (risk 7), rewarded ads (risk 8), Town projects you
+Design Review B4 (shared stock on servers, clock-skew scenario) needs the server (M4). Scenarios for systems that
+don't exist yet: next generation saves (risk 7), rewarded ads (risk 8), Town projects you
 can build and promotion to Town, job vacancies and storm repairs for prosperity, Fisher and Student brains.
