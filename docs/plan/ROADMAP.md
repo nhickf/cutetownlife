@@ -6,7 +6,7 @@ single CLI session.
 | Milestone | Goal | Sprints | Status |
 |---|---|---|---|
 | M0 Web prototype | Visual reference only | — | done (frozen) |
-| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 (3 weeks) | **now** |
+| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 (4 weeks) | **now** |
 | M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 4, 5, 6 | next |
 | M3 Village life | NPCs, dating, festivals, incidents, story, Cozy People characters | 6+ | later |
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | later | later |
@@ -40,7 +40,7 @@ simulator: many players on the real engine for 5 years, scenarios as files, play
 idle), CSV data, what-if overrides and sweeps, and checks for "not broken, balanced, satisfying". Then it codes the
 Growth model's rules (NPC fill-the-gap, population, animal products, one shift a day, plot leasing and quality, stall
 upgrades, AI neighbors in a new `core:ai`, selling live animals at a market price) and reports what the simulator finds. The output is findings that become
-design doc decisions. About three weeks; M2 starts after the fixes they lead to.
+design doc decisions. About four weeks; M2 starts after the fixes they lead to.
 
 ## Sprint 4–6: offline vertical slice (M2)
 
