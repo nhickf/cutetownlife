@@ -22,7 +22,7 @@ Last updated: 2026-11-28 by the PO.
 | CTL-301 | World runner: many players on one engine, scenarios as files | — | done |
 | CTL-302 | Money ledger and CSV export | 301 | done (PR #35) |
 | CTL-303 | What-if overrides and sweeps (tunables as data) | 301 | done (PR #38) |
-| CTL-304 | Play styles: careful, casual, greedy, idle | 301 | in progress |
+| CTL-304 | Play styles: careful, casual, greedy, idle | 301 | in review (PR #40) |
 | CTL-305 | Checks: not broken, balanced, satisfying (report) | 302, 304 | todo |
 | **Part B: growth rules through the simulator** | | | |
 | CTL-306 | NPC supply competes on price; effective listings | 305 | todo (rewritten 2026-11-28) |
