@@ -240,7 +240,7 @@ object CheckRules {
         "early_targets" to EarlyTargets,
         "skill_pace" to SkillPace,
         "focused_xp" to FocusedXp,
-        "ai_fair" to NotYet("neighbors play by brains from CTL-313"),
+        "ai_fair" to AiFair,
         "steady_progress" to SteadyProgress,
         "look_forward" to LookForward,
         "choices_matter" to ChoicesMatter,
@@ -327,6 +327,42 @@ object CheckRules {
             }
             val show = { v: Double -> if (v.isInfinite()) "∞ (someone gained ≤ P0)" else fmt(v, 1) + "×" }
             return listOf(Measure("", ratio, atMost(band.num("maxRatio")), show = show))
+        }
+    }
+
+    /**
+     * AI fair (CTL-313): a neighbor's income over the run within ±`maxGapPercent` of a careful human's of the same
+     * role, for every role with both (the median actor of each kind, then the median of seeds). The band is the
+     * doc's for Normal neighbors; Easy and Hard scenarios show how far they sit from it.
+     */
+    object AiFair : MeasuredRule() {
+        override fun bandText(band: Band) = "neighbors within ±${fmt(band.num("maxGapPercent"), 0)}% of a careful human"
+
+        /** Each role's median run income of careful actors that are [human] (or neighbors). */
+        private fun incomes(seed: SeedTables, human: Boolean): Map<String, Double> =
+            seed.actors.filter { it.careful && it.human == human }.groupBy { it.getValue("role") }
+                .mapValues { (_, rows) ->
+                    median(rows.groupBy { it.getValue("actor") }.values.map { a -> a.sumOf { it.num("income") } })!!
+                }
+
+        /** Each role's neighbor gap in [seed], in percent of the human's income. */
+        private fun gaps(seed: SeedTables): Map<String, Double> {
+            val humans = incomes(seed, human = true)
+            return incomes(seed, human = false).filterKeys { it in humans }.mapValues { (role, neighbor) ->
+                val human = humans.getValue(role)
+                if (human <= 0) Double.POSITIVE_INFINITY else (neighbor - human) / human * 100
+            }
+        }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val max = band.num("maxGapPercent")
+            val roles = seeds.flatMap { gaps(it).keys }.distinct().sorted()
+            if (roles.isEmpty()) return listOf(Measure("", null, -max..max))
+            val signed = { v: Double -> if (v.isInfinite()) "∞" else (if (v >= 0) "+" else "") + fmt(v, 0) + "%" }
+            val perRole = roles.map { role ->
+                Measure(role.lowercase(), seeds.medianOf { gaps(it)[role] }, -max..max, show = signed)
+            }
+            return perRole
         }
     }
 

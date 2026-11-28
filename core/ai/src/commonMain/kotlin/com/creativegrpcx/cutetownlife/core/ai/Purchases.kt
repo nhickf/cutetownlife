@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.ai
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
+import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.price

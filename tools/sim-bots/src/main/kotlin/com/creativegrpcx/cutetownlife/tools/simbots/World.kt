@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
+import com.creativegrpcx.cutetownlife.core.ai.brainFor
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -66,22 +67,23 @@ class World(
     fun joined(actor: Actor): Boolean = state.players.any { it.id == actor.playerId }
 
     /**
-     * The actors in the real-time order they play on the [day]-th day (0 is day 1), those not joined yet left out:
-     * actors with a [ActorSpec.realTimeOrder] first, in that order; then the rest, rotating by one each day; and
-     * [Style.WAIT_AT_DAWN] actors last of all.
+     * The actors in the order they play on the [day]-th day (0 is day 1), those not joined yet left out: the AI
+     * neighbors first, in seat order, as the game drives them at the start of each day (core:ai `Neighbors`, CTL-313);
+     * then the humans in real time: those with a [ActorSpec.realTimeOrder] first, in that order, the rest rotating by
+     * one each day, and [Style.WAIT_AT_DAWN] actors last of all.
      */
-    fun order(day: Int): List<Actor> = seats.indices.map { seats[(it + day) % seats.size] }.filter(::joined)
-        .sortedWith(
-            compareBy({
-                if (it.spec.style ==
-                    Style.WAIT_AT_DAWN
-                ) {
-                    1
-                } else {
-                    0
-                }
-            }, { it.spec.realTimeOrder ?: Int.MAX_VALUE }),
-        )
+    fun order(day: Int): List<Actor> {
+        val neighbors = seats.filter { it.spec.kind == Kind.NEIGHBOR && joined(it) }
+        val humans = seats.indices.map { seats[(it + day) % seats.size] }
+            .filter { it.spec.kind == Kind.HUMAN && joined(it) }
+            .sortedWith(
+                compareBy(
+                    { if (it.spec.style == Style.WAIT_AT_DAWN) 1 else 0 },
+                    { it.spec.realTimeOrder ?: Int.MAX_VALUE },
+                ),
+            )
+        return neighbors + humans
+    }
 
     /** Plays [days] days; [afterNight] sees the world each morning, after the night and the wake-ups. */
     fun play(days: Int, afterNight: (World) -> Unit = {}) = repeat(days) {
@@ -126,7 +128,12 @@ class World(
         /** The [index]-th actor's player: its role's starter kit, renumbered, human or neighbor. */
         private fun newPlayer(spec: ActorSpec, index: Int, seed: Int, tunables: Tunables): Player =
             newGame(spec.role, seed, tunables).players.single()
-                .copy(id = playerId(index), name = "${spec.role.label} ${index + 1}", human = spec.kind == Kind.HUMAN)
+                .copy(
+                    id = playerId(index),
+                    name = "${spec.role.label} ${index + 1}",
+                    human = spec.kind == Kind.HUMAN,
+                    difficulty = if (spec.kind == Kind.NEIGHBOR) spec.difficulty else null,
+                )
 
         private fun newGame(role: Role, seed: Int, tunables: Tunables): GameState = when (role) {
             Role.FARMER -> GameState.newFarmer(seed, tunables)
@@ -138,12 +145,8 @@ class World(
         /** The seed of the [index]-th actor's own style stream in a world on [seed]: one stream per actor and seed. */
         fun styleSeed(seed: Int, index: Int): Int = seed * 1_000 + index + 1
 
-        private fun brain(spec: ActorSpec, table: Table, playerId: String, styleSeed: Int): Brain = when (spec.role) {
-            Role.FARMER -> FarmerBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
-            Role.VENDOR -> VendorBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
-            Role.BUTCHER -> ButcherBrain(table, playerId, spec.style, styleSeed, spec.sellLive, spec.difficulty)
-            Role.WORKER -> WorkerBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
-        }
+        private fun brain(spec: ActorSpec, table: Table, playerId: String, styleSeed: Int): Brain =
+            brainFor(spec.role, table, playerId, spec.style, styleSeed, spec.difficulty, spec.sellLive)
     }
 }
 

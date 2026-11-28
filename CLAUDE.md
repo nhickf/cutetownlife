@@ -76,11 +76,15 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            projects, wage index, late joiners with a join grant (Town.kt),
                            XP per unit (Design Review B5: per plot, animal fed, egg, unit sold, shift; back-solved),
                            animal products (egg, chicken meat, pork) in the village demand: stall and wholesale,
+                           AI neighbors (CTL-313): real players flagged isNeighbor with a Difficulty, not counted
+                           toward the size factor; GameState.newSolo (human + 4 neighbors) and newServer (neighbors
+                           fill empty core roles),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
-                           balance bots and the game's AI neighbors run the same brains. Deterministic (SeededRandom)
+                           balance bots and the game's AI neighbors run the same brains (brainFor). Neighbors drives
+                           every neighbor's day at the start of the day, before humans act. Deterministic (SeededRandom)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)

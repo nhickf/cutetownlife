@@ -20,6 +20,3 @@ enum class Style {
      */
     WAIT_AT_DAWN,
 }
-
-/** How well a neighbor decides (used from CTL-312). */
-enum class Difficulty { EASY, NORMAL, HARD }

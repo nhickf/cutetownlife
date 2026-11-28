@@ -1,0 +1,13 @@
+{
+  "name": "solo-hard",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "HARD" },
+    { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "HARD" },
+    { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "HARD" },
+    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "HARD" }
+  ],
+  "notes": "Solo with Hard neighbors (CTL-313): the human farmer and the same 4 neighbors, deciding at Hard."
+}

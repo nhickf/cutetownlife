@@ -1,8 +1,11 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.sim.Difficulty
+import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.newSolo
 import com.creativegrpcx.cutetownlife.core.sim.villageCeiling
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,6 +92,28 @@ class LateJoinTest {
                     "actors": [ { "kind": "HUMAN", "role": "FARMER" } ] }""",
             )
         }
+    }
+
+    @Test
+    fun soloIsTheGamesNewSoloWorldAndItsNeighborsPlayFirst() {
+        // The runner's solo world is the game's (CTL-313): the human farmer and the 4 Normal neighbors.
+        assertEquals(
+            GameState.newSolo(seed = 1, role = Role.FARMER),
+            World.start(Scenarios.named("solo").actors, seed = 1),
+        )
+        assertEquals(
+            GameState.newSolo(seed = 1, role = Role.FARMER, difficulty = Difficulty.HARD),
+            World.start(Scenarios.named("solo-hard").actors, seed = 1),
+        )
+        // Every day the neighbors play first, in seat order, then the humans (rotating).
+        val world = World(Scenarios.named("server-4").actors, seed = 1)
+        (0..5).forEach { day -> assertEquals("p5", world.order(day).first().playerId) }
+        assertEquals(
+            listOf("p2", "p3", "p4", "p5", "p1"),
+            World(Scenarios.named("solo").actors, seed = 1).order(3).map {
+                it.playerId
+            },
+        )
     }
 
     @Test

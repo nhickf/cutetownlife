@@ -1,9 +1,9 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
-import com.creativegrpcx.cutetownlife.core.ai.Difficulty
 import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.ProjectSize
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import java.io.File
