@@ -70,6 +70,7 @@ class Table(start: GameState) {
  * - [Style.GREEDY] plays the full day and then borrows the most it may when the brain says the extra cash earns
  *   more a day ([extraDailyProfit]) than the loan's interest costs a day.
  * - [Style.IDLE] plays one day in `idlePlaysOneDayIn`, until `idleSessionEnds`, and sleeps at once on the others.
+ * - [Style.WAIT_AT_DAWN] plays the brain as it is; the [World] has it act last every day.
  *
  * Which day is skipped or played, and every mistake, comes from the actor's own [SeededRandom] ([styleSeed]),
  * never from the game's stream, so a style never moves the world's weather or storms.
@@ -98,7 +99,7 @@ abstract class Bot(
     private val styleDay: Int = when (style) {
         Style.CASUAL -> random.nextInt(0, state.tunables.casualSkipOneDayIn)
         Style.IDLE -> random.nextInt(0, state.tunables.idlePlaysOneDayIn)
-        Style.CAREFUL, Style.GREEDY -> 0
+        Style.CAREFUL, Style.GREEDY, Style.WAIT_AT_DAWN -> 0
     }
 
     /** Today's last minute for actions: the style's bedtime, or the end of the day. */
@@ -116,8 +117,12 @@ abstract class Bot(
         DayReport(date, before, player.cash, weather, state.lastNight!!)
     }
 
-    /** The day in a shared world: everything the bot does, then bed (unless it already passed out). */
+    /** Minutes the bot waits on its own clock before its first action of the day (a player who starts later). */
+    var startDelayMinutes: Int = 0
+
+    /** The day in a shared world: the start delay, everything the bot does, then bed (unless it already passed out). */
     fun playDay() {
+        if (startDelayMinutes > 0 && player.bedtime == null) act(Action.Wait(startDelayMinutes))
         styledDay()
         if (player.bedtime == null) act(Action.Sleep)
     }
@@ -127,7 +132,7 @@ abstract class Bot(
         val t = state.tunables
         val dayIndex = state.date.day - 1
         when (style) {
-            Style.CAREFUL -> planDay()
+            Style.CAREFUL, Style.WAIT_AT_DAWN -> planDay()
 
             Style.CASUAL -> if (dayIndex % t.casualSkipOneDayIn != styleDay) until(t.casualBedtime)
 

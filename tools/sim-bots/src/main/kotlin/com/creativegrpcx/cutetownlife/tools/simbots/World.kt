@@ -36,7 +36,13 @@ class World(
 
     /** The actors in scenario order, joined or not yet. */
     val seats: List<Actor> = actors.mapIndexed { i, spec ->
-        Actor(spec, brain(spec, table, playerId(i), styleSeed(seed, i)))
+        Actor(
+            spec,
+            brain(spec, table, playerId(i), styleSeed(seed, i)).apply {
+                startDelayMinutes =
+                    spec.startDelayMinutes
+            },
+        )
     }
 
     val state: GameState get() = table.state
@@ -52,8 +58,23 @@ class World(
     /** Whether [actor] is in the world yet. */
     fun joined(actor: Actor): Boolean = state.players.any { it.id == actor.playerId }
 
-    /** The actors in the order they play on the [day]-th day (0 is day 1), those not joined yet left out. */
+    /**
+     * The actors in the real-time order they play on the [day]-th day (0 is day 1), those not joined yet left out:
+     * actors with a [ActorSpec.realTimeOrder] first, in that order; then the rest, rotating by one each day; and
+     * [Style.WAIT_AT_DAWN] actors last of all.
+     */
     fun order(day: Int): List<Actor> = seats.indices.map { seats[(it + day) % seats.size] }.filter(::joined)
+        .sortedWith(
+            compareBy({
+                if (it.spec.style ==
+                    Style.WAIT_AT_DAWN
+                ) {
+                    1
+                } else {
+                    0
+                }
+            }, { it.spec.realTimeOrder ?: Int.MAX_VALUE }),
+        )
 
     /** Plays [days] days; [afterNight] sees the world each morning, after the night and the wake-ups. */
     fun play(days: Int, afterNight: (World) -> Unit = {}) = repeat(days) {

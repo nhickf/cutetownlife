@@ -1,0 +1,13 @@
+{
+  "name": "clock-skew",
+  "years": 1,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "VENDOR", "realTimeOrder": 1 },
+    { "kind": "HUMAN", "role": "VENDOR", "realTimeOrder": 2, "startDelayMinutes": 120 },
+    { "kind": "HUMAN", "role": "VENDOR", "realTimeOrder": 3, "startDelayMinutes": 240 },
+    { "kind": "HUMAN", "role": "VENDOR", "realTimeOrder": 4, "startDelayMinutes": 360 },
+    { "kind": "HUMAN", "role": "VENDOR", "style": "WAIT_AT_DAWN" }
+  ],
+  "notes": "Design Review B4: four vendors whose own clocks run 0, 2, 4 and 6 hours behind, acting in that real-time order (05:00, 07:00, 09:00, 11:00 on their own clocks), and one that waits at 05:00 until all of them have acted, then buys."
+}

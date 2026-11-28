@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.ProjectSize
 import com.creativegrpcx.cutetownlife.core.sim.Role
@@ -25,6 +26,12 @@ enum class Style {
 
     /** Logs in one day a week for a short morning. */
     IDLE,
+
+    /**
+     * Plays the brain as it is, but waits at 05:00 until every other actor has acted that day (the last in real
+     * time), then buys: the shared stock is what the others left, at the dawn price (Design Review B4).
+     */
+    WAIT_AT_DAWN,
 }
 
 /** How well a neighbor decides (used from CTL-312). */
@@ -33,6 +40,9 @@ enum class Difficulty { EASY, NORMAL, HARD }
 /**
  * One seat in a scenario: who plays it, in which role and how, and the day it joins (1: from the start).
  * [sellLive]: a butcher sells its ready pigs live to the butcher shop instead of butchering them (CTL-315 findings).
+ * [startDelayMinutes]: its first action of the day waits that long on its own clock (a player who starts later in
+ * the day). [realTimeOrder]: its place in every day's real-time order (lower acts first; actors without one keep the
+ * daily rotation after them). Together they model players acting at different real times (CTL-319).
  */
 @Serializable
 data class ActorSpec(
@@ -42,6 +52,8 @@ data class ActorSpec(
     val difficulty: Difficulty? = null,
     val joinDay: Int = 1,
     val sellLive: Boolean = false,
+    val startDelayMinutes: Int = 0,
+    val realTimeOrder: Int? = null,
 )
 
 /** A town project the scenario finishes on the morning of [day] (no action builds projects yet). */
@@ -109,6 +121,10 @@ object Scenarios {
         if (scenario.actors.isEmpty()) fail("actors", "must list at least one actor")
         if (scenario.actors.any { it.joinDay < 1 }) fail("actors", "has a joinDay below 1")
         if (scenario.actors.none { it.joinDay == 1 }) fail("actors", "needs at least one actor from day 1")
+        val dayLength = Clock.DAY_END.minutes - Clock.DAY_START.minutes
+        if (scenario.actors.any { it.startDelayMinutes !in 0 until dayLength }) {
+            fail("actors", "has a startDelayMinutes outside 0..${dayLength - 1}")
+        }
         if (scenario.projects.any { it.day < 1 }) fail("projects", "has a day below 1")
         try {
             Balance.DEFAULT.withOverrides(scenario.overrides)

@@ -56,10 +56,10 @@ class WholesaleTest {
 
     @Test
     fun atNormalStockTomatoBuysAt46AndSellsAt42() {
-        assertEquals(46.2, Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, stock = 120, Clock.at(7, 0)), 1e-9)
+        assertEquals(46.2, Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, stock = 120, Clock.at(5, 30)), 1e-9)
         assertEquals(41.8, Wholesale.sellPrice(Balance.DEFAULT, pop, TOMATO, stock = 120), 1e-9)
 
-        val bought = at(Clock.at(7, 0)).act(Action.BuyWholesale(TOMATO, 1))
+        val bought = at(Clock.at(5, 30)).act(Action.BuyWholesale(TOMATO, 1))
         assertEquals(10_000 - 46, bought.player.cash)
         val sold = at(Clock.at(7, 0), inventory = Inventory.of(TOMATO to 1L)).act(Action.SellWholesale(TOMATO, 1))
         assertEquals(10_000 + 42, sold.player.cash)
@@ -67,11 +67,11 @@ class WholesaleTest {
 
     @Test
     fun aTradeMovesCashStockAndInventoryAndCostsTenMinutesAndTwoStamina() {
-        val state = at(Clock.at(6, 0)).act(Action.BuyWholesale(TOMATO, 10))
+        val state = at(Clock.at(5, 0)).act(Action.BuyWholesale(TOMATO, 10))
         assertEquals(10_000 - 472, state.player.cash) // midpoint of the quotes at stock 120 and 110, x 10
         assertEquals(110, state.wholesaleStock[TOMATO])
         assertEquals(10, state.player.inventory[TOMATO])
-        assertEquals(Clock.at(6, 10), state.player.clock)
+        assertEquals(Clock.at(5, 10), state.player.clock)
         assertEquals(98, state.player.stamina)
 
         val sold = state.act(Action.SellWholesale(TOMATO, 10))
@@ -107,21 +107,44 @@ class WholesaleTest {
     }
 
     @Test
-    fun buyingAtNineCostsTenPercentMoreThanAtSeven() {
-        val early = 10_000 - at(Clock.at(7, 0)).act(Action.BuyWholesale(TOMATO, 10)).player.cash
-        val late = 10_000 - at(Clock.at(9, 0)).act(Action.BuyWholesale(TOMATO, 10)).player.cash
-        assertEquals(472, early)
-        assertEquals(519, late) // the same midpoint x 1.1 = 519.2
-        assertEquals(
-            1.1,
-            Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, Clock.at(9, 0)) /
-                Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, Clock.at(7, 0)),
-            1e-9,
-        )
-        assertEquals(
-            Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, Clock.at(7, 59)),
-            Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, Clock.at(7, 0)),
-        )
+    fun theBuyPriceFollowsTheBuyersOwnHour() {
+        // Design Review B4: base before 06:00, +5% from 06:00, +10% from 08:00.
+        fun paid(clock: Clock) = 10_000 - at(clock).act(Action.BuyWholesale(TOMATO, 10)).player.cash
+        assertEquals(472, paid(Clock.at(5, 30)))
+        assertEquals(496, paid(Clock.at(7, 0))) // the same midpoint x 1.05 = 495.6
+        assertEquals(519, paid(Clock.at(9, 0))) // x 1.1 = 519.2
+        fun quote(clock: Clock) = Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, clock)
+        assertEquals(1.05, quote(Clock.at(7, 0)) / quote(Clock.at(5, 30)), 1e-9)
+        assertEquals(1.10, quote(Clock.at(9, 0)) / quote(Clock.at(5, 30)), 1e-9)
+        // The steps fall on the hour.
+        assertEquals(quote(Clock.at(5, 30)), quote(Clock.at(5, 59)))
+        assertEquals(quote(Clock.at(7, 0)), quote(Clock.at(6, 0)))
+        assertEquals(quote(Clock.at(7, 0)), quote(Clock.at(7, 59)))
+        assertEquals(quote(Clock.at(9, 0)), quote(Clock.at(8, 0)))
+    }
+
+    @Test
+    fun sharedStockGoesInTheOrderActionsReachTheEngine() {
+        // Two players at one market: p1 is at 09:00 on its own clock, p2 still at 05:00. Whoever reaches reduce
+        // first takes the stock; the other's own early clock doesn't hold any back for it, and stock never goes below 0.
+        val two = at(Clock.at(9, 0), cash = 100_000).let { state ->
+            state.copy(players = state.players + state.player.copy(id = "p2", clock = Clock.at(5, 0)))
+        }
+        fun buy(state: GameState, id: String, units: Long) =
+            reduce(state, PlayerAction(id, Action.BuyWholesale(TOMATO, units)))
+        val first = buy(two, "p1", 100).state
+        assertEquals(20, first.wholesaleStock[TOMATO])
+        assertEquals(Rejection.NotEnoughStock(TOMATO, available = 20), buy(first, "p2", 21).rejection)
+        val second = buy(first, "p2", 20).state
+        assertEquals(0, second.wholesaleStock[TOMATO])
+        // The other order: p2 first, at the dawn price but the same stock rule.
+        val swapped = buy(two, "p2", 100).state
+        assertEquals(20, swapped.wholesaleStock[TOMATO])
+        assertEquals(Rejection.NotEnoughStock(TOMATO, available = 20), buy(swapped, "p1", 21).rejection)
+        // Each pays by its own hour: p1's 100 at 09:00 cost 10% more than p2's 100 at 05:00 from the same stock.
+        val p1Paid = 100_000 - first.players.first { it.id == "p1" }.cash
+        val p2Paid = 100_000 - swapped.players.first { it.id == "p2" }.cash
+        assertEquals(p2Paid * 1.1, p1Paid.toDouble(), 1.0)
     }
 
     @Test
@@ -150,7 +173,7 @@ class WholesaleTest {
 
     @Test
     fun invalidTradesAreTypedRejections() {
-        val open = at(Clock.at(7, 0), cash = 100, inventory = Inventory.of(TOMATO to 5L))
+        val open = at(Clock.at(5, 30), cash = 100, inventory = Inventory.of(TOMATO to 5L))
         val cases = listOf(
             Action.BuyWholesale(CARROT, 1) to Rejection.NotTraded(CARROT),
             Action.SellWholesale("banana", 1) to Rejection.NotTraded("banana"),
