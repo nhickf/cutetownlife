@@ -219,9 +219,11 @@ Sprint 3 changed rules that D2 screens show. The frames are updated to match:
 - **Animals (D-203):** feeding gives 1 Livestock XP per animal fed (CTL-308), so the Feed all line reads
   "15 min · 5 stamina · +4 XP" (+25% for the butcher). Eggs, chicken meat and pork sell at the stall and at the
   wholesale market like produce, so collected eggs go to the bag and show in the stall and market lists.
-- **Jobs (D-204):** one side-job shift a day (CTL-309). New frame "Jobs Board · already worked today": every start
-  time disabled, "Next shift: tomorrow", "Done today: …", and the button disabled as **Worked today**. Labor 4 unlocks foreman pay (+40%), listed in the Skills
-  ladder and on the pay line when it applies.
-- **Skills (D-204):** the Labor ladder lists Lv 4 foreman pay; Farming lists quality from Lv 3 (gold chance) per
-  CTL-310.
+- **Jobs (D-204), re-aligned with the rewritten CTL-309 (Design Review M1):** flat rates, ₱280 a shift below Labor 4
+  and ₱400 as foreman from Labor 4, times the town wage index and the worker's +15% (Labor 1 worker ₱322, Labor 4
+  worker ₱460); Labor levels no longer raise the rate. **Two shifts a day**: the header counts "shift 1 of 2", and the
+  frame "Jobs Board · both shifts done today" disables every start with **Worked today** after the second. The
+  worker perk is now also a half-price first business permit (shown where permits are bought).
+- **Skills (D-204):** the Labor ladder lists Lv 4 as the foreman rate (₱400 instead of ₱280); Farming lists quality
+  from Lv 3 (gold chance) per CTL-310.
 
