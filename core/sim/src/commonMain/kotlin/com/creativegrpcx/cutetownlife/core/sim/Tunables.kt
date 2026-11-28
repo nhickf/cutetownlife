@@ -408,6 +408,25 @@ data class Tunables(
     val casualBedtime: Clock = Clock.at(14, 0),
     /** A casual player skips one day in this many (the day is rolled per player). */
     val casualSkipOneDayIn: Int = 7,
+    /**
+     * Brains (core:ai, CTL-312): an Easy neighbor buys an upgrade when its expected payback (price ÷ expected extra
+     * profit a day) is within this many days...
+     */
+    val easyPaybackDays: Int = 15,
+    /** ...a Normal neighbor (and every human bot) within this many; a Hard one within the days left in the season. */
+    val normalPaybackDays: Int = 10,
+    /** Brains buy by the shared purchase rule (false: as before CTL-312, for comparisons and starter-kit checks). */
+    val brainPurchaseRule: Boolean = true,
+    /** A brain's expected gains and daily costs are the average of its last this many days. */
+    val brainHistoryDays: Int = 7,
+    /** After a purchase, at least this many days of the brain's average costs stay in cash. */
+    val reserveCostDays: Int = 7,
+    /** An Easy neighbor lists this percent of its stall listings one tier off... */
+    val easyTierMistakePercent: Int = 25,
+    /** ...a Normal one this percent (a Hard one none). */
+    val normalTierMistakePercent: Int = 10,
+    /** A Normal or Hard neighbor keeps this many days of its costs in cash and puts the rest in savings. */
+    val savingsKeepDays: Int = 28,
     /** This percent of a casual player's stall listings go out one tier off (Cheap or Premium instead of Fair). */
     val casualTierMistakePercent: Int = 25,
     /** An idle player logs in one day in this many (the day is rolled per player). */

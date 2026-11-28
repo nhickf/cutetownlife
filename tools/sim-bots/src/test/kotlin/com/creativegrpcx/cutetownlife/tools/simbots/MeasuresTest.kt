@@ -67,7 +67,16 @@ class MeasuresTest {
             }
         }
         assertTrue(logged.any { it["kind"] == Recorder.KIND_UNLOCK && it["what"] == "crop carrot" }, "$logged")
-        assertEquals(setOf(Recorder.KIND_SKILL_LEVEL, Recorder.KIND_UNLOCK), logged.map { it["kind"] }.toSet())
+        // Purchases are milestones too (CTL-311), and the brains buy since CTL-312: each UPGRADE row is one bought.
+        val kinds = setOf(Recorder.KIND_SKILL_LEVEL, Recorder.KIND_UNLOCK, Recorder.KIND_UPGRADE)
+        assertTrue(kinds.containsAll(logged.map { it["kind"] }.toSet()), "$logged")
+        val upgrades = logged.count { it["kind"] == Recorder.KIND_UPGRADE }
+        assertEquals(
+            upgrades,
+            run.recorder.actors.records().groupBy {
+                it["actor"]
+            }.values.sumOf { it.last().getValue("upgrades_bought").toInt() },
+        )
         // Each season's count in actors.csv adds up to the log.
         assertEquals(logged.size, run.recorder.actors.column("milestones").sumOf { it.toInt() })
 

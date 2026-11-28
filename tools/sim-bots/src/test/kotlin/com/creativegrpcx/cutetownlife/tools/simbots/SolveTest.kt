@@ -11,15 +11,25 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 class SolveTest {
     private val solo = Scenarios.named("solo")
+
+    /**
+     * Solo as the brains played it before CTL-312: no purchase rule, and neighbors without a difficulty (no tier
+     * mistakes, no savings), where this band is reachable. With both on, the vendor's week 1 moves (PR findings).
+     */
+    private val starter = solo.copy(
+        actors = solo.actors.map { it.copy(difficulty = null) },
+        overrides = mapOf("brainPurchaseRule" to JsonPrimitive(false)),
+    )
 
     private val vendorWeek1 = SolveTarget("displayAllowance", "early_targets: vendor week 1", 0L..20L)
 
     /** The vendor's days 24–30 measure in [run]'s checks. */
     private fun measureVendor(overrides: Map<String, JsonElement>): Measure {
-        val runs = runWorld(solo, seeds = 1, years = 1, overrides = overrides)
+        val runs = runWorld(starter, seeds = 1, years = 1, overrides = starter.overrides + overrides)
         val spec = CheckBooks.load().checks.single { it.id == "early_targets" }
         return CheckRules.EarlyTargets.measures(runs.map(SeedTables::of), Band(spec.band))
             .single { it.name == "vendor week 1" }
@@ -65,7 +75,7 @@ class SolveTest {
 
     @Test
     fun aRealSolveConvergesAndItsValueIsInBandWithSet() {
-        val result = solve(solo, listOf(vendorWeek1), seeds = 1, years = 1)
+        val result = solve(starter, listOf(vendorWeek1), seeds = 1, years = 1)
         val answer = result.answers.single()
         val value = assertNotNull(answer.value, answer.line)
         assertTrue(value in 1L..5L, answer.line)
@@ -77,7 +87,9 @@ class SolveTest {
         assertTrue(result.tries.size in 3..10, "${result.tries.size} tries")
 
         // What the solve proposes, run with --set, lands in the band; the default is untouched.
-        val command = WorldCommand.parse(listOf("world", "solo", "--set", "displayAllowance=$value"))
+        val command = WorldCommand.parse(
+            listOf("world", "solo", "--set", "displayAllowance=$value"),
+        )
         val measure = measureVendor(command.overrides)
         assertEquals(true, measure.inBand, "$measure")
         assertEquals(20, Balance.DEFAULT.displayAllowance)

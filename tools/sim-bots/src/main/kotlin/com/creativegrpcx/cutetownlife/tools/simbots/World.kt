@@ -139,10 +139,10 @@ class World(
         fun styleSeed(seed: Int, index: Int): Int = seed * 1_000 + index + 1
 
         private fun brain(spec: ActorSpec, table: Table, playerId: String, styleSeed: Int): Brain = when (spec.role) {
-            Role.FARMER -> FarmerBrain(table, playerId, spec.style, styleSeed)
-            Role.VENDOR -> VendorBrain(table, playerId, spec.style, styleSeed)
-            Role.BUTCHER -> ButcherBrain(table, playerId, spec.style, styleSeed, sellLive = spec.sellLive)
-            Role.WORKER -> WorkerBrain(table, playerId, spec.style, styleSeed)
+            Role.FARMER -> FarmerBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
+            Role.VENDOR -> VendorBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
+            Role.BUTCHER -> ButcherBrain(table, playerId, spec.style, styleSeed, spec.sellLive, spec.difficulty)
+            Role.WORKER -> WorkerBrain(table, playerId, spec.style, styleSeed, spec.difficulty)
         }
     }
 }

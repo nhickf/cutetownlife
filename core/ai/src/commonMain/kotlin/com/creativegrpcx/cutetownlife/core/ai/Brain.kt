@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
@@ -11,9 +12,12 @@ import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.SeededRandom
 import com.creativegrpcx.cutetownlife.core.sim.Tier
+import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
+import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
 import com.creativegrpcx.cutetownlife.core.sim.loanLimit
 import com.creativegrpcx.cutetownlife.core.sim.reduce
@@ -87,12 +91,18 @@ class Table(start: GameState) : GameTable {
  *
  * Which day is skipped or played, and every mistake, comes from the actor's own [SeededRandom] ([styleSeed]),
  * never from the game's stream, so a style never moves the world's weather or storms.
+ *
+ * After the day's plan, every brain runs the shared [PurchaseRule] on its [purchaseOptions] (CTL-312). A neighbor's
+ * [difficulty] changes how well it decides, never what it may do: its payback limit, its tier mistakes
+ * (`easyTierMistakePercent`, `normalTierMistakePercent`) and, for Normal and Hard, savings for idle cash. A human
+ * bot ([difficulty] null) buys like Normal and makes no difficulty mistakes or savings.
  */
 abstract class Brain(
     private val table: GameTable,
     val playerId: String,
     val style: Style = Style.CAREFUL,
     styleSeed: Int = 0,
+    val difficulty: Difficulty? = null,
 ) {
     /** The engine state after the days played so far. */
     val state: GameState get() = table.state
@@ -113,6 +123,101 @@ abstract class Brain(
         Style.CASUAL -> random.nextInt(0, state.tunables.casualSkipOneDayIn)
         Style.IDLE -> random.nextInt(0, state.tunables.idlePlaysOneDayIn)
         Style.CAREFUL, Style.GREEDY, Style.WAIT_AT_DAWN -> 0
+    }
+
+    /** One remembered day: its running [costs] and each purchase's estimated extra profit that day. */
+    private class Day(val costs: Long, val gains: Map<Purchase, Double>)
+
+    /** The last [Tunables.brainHistoryDays] days, oldest first. */
+    private val days = ArrayDeque<Day>()
+
+    /** Today's estimates so far ([noteGain]), remembered with the night's costs tomorrow. */
+    private val todaysGains = mutableMapOf<Purchase, Double>()
+    private var remembered: GameDate? = null
+
+    /** How many days the brain remembers so far (at most [Tunables.brainHistoryDays]). */
+    protected val daysRemembered: Int get() = days.size
+
+    /** Records today's estimate of what [purchase] would have earned extra, in pesos. */
+    protected fun noteGain(purchase: Purchase, pesos: Double) {
+        todaysGains[purchase] = pesos
+    }
+
+    /** The average running costs a day over the remembered days (purchases left out). */
+    protected val costsPerDay: Long get() = if (days.isEmpty()) 0 else days.sumOf { it.costs } / days.size
+
+    /** The expected extra profit a day of [purchase]: the remembered days' average estimate (0 without one). */
+    protected open fun expectedGain(purchase: Purchase): Double =
+        if (days.isEmpty()) 0.0 else days.sumOf { it.gains[purchase] ?: 0.0 } / days.size
+
+    /** What this brain may buy today; the ice box for anyone without one (its gain: the goods that spoiled). */
+    protected open fun purchaseOptions(): List<Purchase> =
+        if (player.iceBox) emptyList() else listOf(Purchase.Store(Upgrade.ICE_BOX))
+
+    /** Remembers last night: its running costs and the wholesale value of what spoiled (what an ice box saves). */
+    private fun remember() {
+        val night = state.lastNight ?: return
+        if (night.night == remembered) return
+        remembered = night.night
+        val mine = night.players.firstOrNull { it.playerId == playerId } ?: return
+        val t = state.tunables
+        val costs = -mine.flows.filter { (kind, pesos) -> pesos < 0 && kind !in ONE_OFF }.values.sum()
+        val spoiled = mine.spoiled.entries.sumOf { (itemId, units) ->
+            if (itemId !in Wholesale.goods(t)) return@sumOf 0.0
+            units * Wholesale.sellPrice(t, state.population, itemId, Wholesale.normalStock(t, state.population, itemId))
+        }
+        days.addLast(Day(costs, todaysGains + (Purchase.Store(Upgrade.ICE_BOX) to spoiled)))
+        todaysGains.clear()
+        while (days.size > t.brainHistoryDays) days.removeFirst()
+    }
+
+    /** Bills the brain knows are coming that cash must cover: next season's rent on the plots it leases. */
+    protected open val upcomingBills: Long get() = player.plots.size * state.tunables.plotRentPerSeason
+
+    /** The day's plan, then purchases and (for a Normal or Hard neighbor) savings. */
+    private fun dayPlan() {
+        planDay()
+        if (player.bedtime == null && state.tunables.brainPurchaseRule) buyWhatPaysBack()
+        if (player.bedtime == null && (difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD)) save()
+    }
+
+    /** Every option the [PurchaseRule] allows today, quickest payback first, one of each. */
+    private fun buyWhatPaysBack() {
+        val t = state.tunables
+        val limit = PurchaseRule.paybackLimitDays(t, difficulty, state.date)
+        val options = purchaseOptions().map { it to expectedGain(it) }.filter { it.second > 0 }
+        options.sortedBy { (purchase, gain) -> purchase.price(t) / gain }.forEach { (purchase, gain) ->
+            // A week of costs, the bills coming, and a new plot's own rent stay in cash.
+            val ownRent = if (purchase == Purchase.Plot) t.plotRentPerSeason else 0L
+            val reserve = costsPerDay * t.reserveCostDays + upcomingBills + ownRent
+            if (player.bedtime != null) return
+            if (!PurchaseRule.shouldBuy(purchase.price(t), gain, player.cash, reserve, limit)) return@forEach
+            if (purchase.atHardwareStore) {
+                if (player.clock < t.hardwareOpens) act(Action.Wait(t.hardwareOpens.minutes - player.clock.minutes))
+                if (!t.hardwareStoreOpen(player.clock)) return@forEach
+            }
+            act(purchase.action)
+        }
+    }
+
+    /**
+     * Savings for idle cash: keeps [Tunables.savingsKeepDays] days of costs (plus the costliest remembered day and
+     * the [upcomingBills]) in cash, deposits what is a week of costs or more beyond that, and withdraws when cash falls below it. Only once a
+     * full history is remembered.
+     */
+    private fun save() {
+        val t = state.tunables
+        if (days.size < t.brainHistoryDays || costsPerDay <= 0) return
+        val keep = costsPerDay * t.savingsKeepDays + days.maxOf { it.costs } + upcomingBills
+        val excess = player.cash - keep
+        val amount = when {
+            excess >= costsPerDay * t.reserveCostDays -> excess
+            excess < 0 && player.savings > 0 -> -minOf(player.savings, -excess)
+            else -> return
+        }
+        if (player.clock < t.cooperativeOpens) act(Action.Wait(t.cooperativeOpens.minutes - player.clock.minutes))
+        if (!t.cooperativeOpen(player.clock)) return
+        act(if (amount > 0) Action.Deposit(amount) else Action.Withdraw(-amount))
     }
 
     /** Today's last minute for actions: the style's bedtime, or the end of the day. */
@@ -142,10 +247,11 @@ abstract class Brain(
 
     /** The brain's day as the [style] plays it (see the class doc). */
     private fun styledDay() {
+        remember()
         val t = state.tunables
         val dayIndex = state.date.day - 1
         when (style) {
-            Style.CAREFUL, Style.WAIT_AT_DAWN -> planDay()
+            Style.CAREFUL, Style.WAIT_AT_DAWN -> dayPlan()
 
             Style.CASUAL -> if (dayIndex % t.casualSkipOneDayIn != styleDay) until(t.casualBedtime)
 
@@ -154,7 +260,7 @@ abstract class Brain(
             Style.GREEDY -> {
                 val amount = if (player.loan == null) t.loanLimit(player.creditScore) else 0L
                 val gain = if (amount > 0) extraDailyProfit(amount) else 0L
-                planDay()
+                dayPlan()
                 if (amount > 0 && player.bedtime == null) borrowIfWorthIt(amount, gain)
             }
         }
@@ -164,7 +270,7 @@ abstract class Brain(
     private fun until(bedtime: Clock) {
         dayEnds = bedtime
         try {
-            planDay()
+            dayPlan()
         } catch (_: DayOver) {
             // In bed: the rest of the brain's plan waits for another day.
         } finally {
@@ -200,7 +306,7 @@ abstract class Brain(
     protected fun act(action: Action) {
         val date = state.date
         val at = player.clock
-        val styled = if (style == Style.CASUAL && action is Action.StockStall) mistaken(action) else action
+        val styled = if (action is Action.StockStall) mistaken(action) else action
         if (dayEnds < Clock.DAY_END) {
             val preview = reduce(state, PlayerAction(playerId, styled))
             val after = preview.state.players.first { it.id == playerId }
@@ -211,9 +317,19 @@ abstract class Brain(
         outcome.rejection?.let { rejections += styled to it }
     }
 
-    /** A casual listing: one tier off on `casualTierMistakePercent` of them, Cheap or Premium alike. */
+    /** The share of listings, in percent, listed one tier off: the casual style's, else the difficulty's. */
+    private val mistakePercent: Int
+        get() = when {
+            style == Style.CASUAL -> state.tunables.casualTierMistakePercent
+            difficulty == Difficulty.EASY -> state.tunables.easyTierMistakePercent
+            difficulty == Difficulty.NORMAL -> state.tunables.normalTierMistakePercent
+            else -> 0
+        }
+
+    /** A mistaken listing: one tier off on [mistakePercent] of them, Cheap or Premium alike. */
     private fun mistaken(action: Action.StockStall): Action.StockStall {
-        if (random.nextDouble() * 100 >= state.tunables.casualTierMistakePercent) return action
+        if (mistakePercent == 0) return action
+        if (random.nextDouble() * 100 >= mistakePercent) return action
         val off = random.nextDouble() < 0.5
         val tier = when (action.tier) {
             Tier.CHEAP -> Tier.FAIR
@@ -225,4 +341,9 @@ abstract class Brain(
 
     /** Thrown by [act] when the next action would end after today's [dayEnds]: the style goes to bed. */
     private class DayOver : RuntimeException()
+
+    private companion object {
+        /** One-off purchases, left out of the running costs. */
+        val ONE_OFF = setOf(MoneyFlow.UPGRADES, MoneyFlow.ANIMALS)
+    }
 }

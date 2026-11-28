@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.level
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Design Review B5's targets, on the solved table. */
 class FocusedXpTest {
@@ -27,8 +28,10 @@ class FocusedXpTest {
 
     @Test
     fun eachCoreRoleEarns110To130XpAFocusedDay() {
-        // The careful bots of solo, days 1–28, the median of the 5 seeds.
-        val runs = runWorld(Scenarios.named("solo"), seeds = 5, years = 1)
+        // The careful bots of solo, days 1–28, the median of the 5 seeds, on the starter kit the XP table was solved
+        // for (CTL-318): with the purchase rule (CTL-312) the farmer leases plots and earns XP on each (PR findings).
+        val starter = mapOf("brainPurchaseRule" to JsonPrimitive(false))
+        val runs = runWorld(Scenarios.named("solo"), seeds = 5, years = 1, overrides = starter)
         val spec = CheckBooks.load().checks.single { it.id == "focused_xp" }
         val measures = CheckRules.FocusedXp.measures(runs.map(SeedTables::of), Band(spec.band))
         assertEquals(listOf("butcher", "farmer", "vendor", "worker"), measures.map { it.name })
