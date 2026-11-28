@@ -1,0 +1,170 @@
+{
+ "version": 1,
+ "grid": 16,
+ "sources": {
+  "farm": "Packs (raw)/farm.zip \u2192 full version/",
+  "town": "Packs (raw)/town full.zip \u2192 town full/"
+ },
+ "sprites": {
+  "house/player": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 0,
+   "y": 39,
+   "w": 66,
+   "h": 75
+  },
+  "building/barn": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 7,
+   "y": 114,
+   "w": 65,
+   "h": 78
+  },
+  "building/coop": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 1,
+   "y": 208,
+   "w": 60,
+   "h": 64
+  },
+  "house/timber": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 3,
+   "y": 452,
+   "w": 73,
+   "h": 76
+  },
+  "house/thatched": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 4,
+   "y": 534,
+   "w": 72,
+   "h": 74
+  },
+  "house/blue": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 0,
+   "y": 613,
+   "w": 98,
+   "h": 75
+  },
+  "house/mossy": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 1,
+   "y": 704,
+   "w": 93,
+   "h": 64
+  },
+  "building/village-hall": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 0,
+   "y": 774,
+   "w": 130,
+   "h": 106
+  },
+  "building/cooperative": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 5,
+   "y": 882,
+   "w": 133,
+   "h": 110
+  },
+  "building/market": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 2,
+   "y": 997,
+   "w": 91,
+   "h": 75
+  },
+  "building/school": {
+   "pack": "town",
+   "file": "buildings/buildings_all.png",
+   "x": 1,
+   "y": 184,
+   "w": 193,
+   "h": 104
+  },
+  "building/library": {
+   "pack": "town",
+   "file": "buildings/buildings_all.png",
+   "x": 6,
+   "y": 651,
+   "w": 149,
+   "h": 101
+  },
+  "building/eatery": {
+   "pack": "town",
+   "file": "buildings/buildings_all.png",
+   "x": 5,
+   "y": 292,
+   "w": 85,
+   "h": 92
+  },
+  "prop/fountain": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 2,
+   "y": 260,
+   "w": 38,
+   "h": 30
+  },
+  "prop/bridge": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 0,
+   "y": 547,
+   "w": 82,
+   "h": 45
+  },
+  "prop/dock": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 0,
+   "y": 627,
+   "w": 46,
+   "h": 89
+  },
+  "prop/playground": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 4,
+   "y": 452,
+   "w": 74,
+   "h": 52
+  },
+  "prop/lamp": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 289,
+   "y": 259,
+   "w": 15,
+   "h": 31
+  },
+  "tree/round": {
+   "pack": "farm",
+   "file": "tiles/tiles.png",
+   "x": 1,
+   "y": 384,
+   "w": 30,
+   "h": 70
+  },
+  "tree/pine": {
+   "pack": "farm",
+   "file": "tiles/tiles.png",
+   "x": 65,
+   "y": 384,
+   "w": 30,
+   "h": 71
+  }
+ }
+}

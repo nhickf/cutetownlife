@@ -10,8 +10,8 @@ desktop). It never touches the device's real calendar, messages or apps.
 | Id | Deliverable | Status |
 |---|---|---|
 | D-301 | Calendar app on the phone (season grid with birthdays, festivals, paydays, storm warnings; day detail), and the Calendar tile on the phone home | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Calendar (D-301)") |
-| D-302 | Market board app (prices, 7-day chart per good, buy and sell offers) and Messages app (threads from NPCs, later players) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Board + Messages (D-302)") |
-| D-303 | The village map, first version, laid out in Tiled with the pack tiles: farm plots, market, plaza, houses, paths, beach; a collision layer and spawn points. The map file (tile ids only, no art) lives in the repo; the tilesets come from the Atlas on Drive | todo |
+| D-302 | Market board app (prices, 7-day chart per good, buy and sell offers) and Messages app (threads from NPCs, later players) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Board + Messages (D-302)") |
+| D-303 | The village map, first version, laid out in Tiled with the pack tiles: farm plots, market, plaza, houses, paths, beach; a collision layer and spawn points. The map file (tile ids only, no art) lives in the repo; the tilesets come from the Atlas on Drive | in review (`docs/design/maps/village-v1.tmj`) |
 | D-304 | Weather leftovers: wet path and roof drips (recoloured pack tiles), and the export of our own art (app icons, FX) to Drive "Our art (icons, FX)" | todo |
 
 **Order:** D-301 and D-302 (the phone apps the M2 epics need), then D-303 before the world renderer epic (sprint 4) starts,
@@ -50,7 +50,7 @@ birthdays a season (never on a festival or payday), storm warnings from the Vill
 - Also fixed: the Village Daily outlook (D-202) named a "Fiesta on Rainy 14"; the doc's Rainy festival is the
   Rainy Day Bazaar on day 18, so it says that now.
 
-## D-302 result (in review)
+## D-302 result (done)
 
 Figma page **Board + Messages (D-302)**: the Market board (orders, prices, posting an order) and Messages (threads,
 a conversation), portrait, plus Messages in landscape. Board rules are the design doc's "Town marketplace board" and
@@ -78,4 +78,41 @@ a conversation), portrait, plus Messages in landscape. Board rules are the desig
   and showing up can give hearts.
 - **Landscape:** Messages as a wide panel, threads on the left, the conversation on the right.
 - English only in game text: no "Lola" (Grandma).
+
+## D-303 result (in review)
+
+The first village map, as a Tiled JSON map the world renderer can load, plus the sprite list the atlas script will
+use. No art is in the repo: the map holds tile numbers and sprite names only.
+
+- **Files:** `docs/design/maps/village-v1.tmj` (Tiled 1.10 JSON, 64 x 48 tiles of 16 px = 1024 x 768 art px),
+  `docs/design/atlas/sprites.json` (each sprite's pack, file and rectangle: the atlas script's input),
+  `docs/design/tools/gen_village.py` and `classify_terrain.py` (they regenerate both from the unzipped packs, set
+  with `CTL_PACKS`). A preview PNG (with pack art) is private: shared in chat, and goes to Drive
+  `Assets/Atlas/previews/`, never to git.
+- **Layers:** `ground` (tile layer on the Cozy Farm terrain sheet, tileset image path `packs/farm/tiles/tiles.png`);
+  `objects` (buildings, props and trees as sprite objects: a `sprite` property names the atlas entry, drawn
+  bottom-anchored and depth-sorted by their bottom edge); `collision` (rectangles at building footprints and tree
+  trunks; water tiles carry `blocked = true` in the tileset); `spawns` (player-start, market-door); `places` (named
+  areas for the Map app and NPC routines: Your farm, Plaza, Market, Village Hall, Cooperative, Eatery, School,
+  Library, River, Fishing dock, Forest).
+- **Terrain is generated, not hand-painted:** a vertex grid of 4 terrains (grass, light dirt for roads and the plaza,
+  tilled soil for the farm, water), and each tile picked from the pack by its four corners (a corner Wang set). The
+  pack only has grass to X transitions, so roads, soil and water never touch directly; there is always grass between.
+- **Layout rules (redone after review: "not aligned"):** everything on the 16 px grid; roads straight and 3 tiles
+  wide (the main street 4); every building centred on a lot of whole tiles with its front on a road or the plaza
+  (doors face down in ¾ view, so buildings sit north of the street they use), and a 2-tile path from the door when
+  there is a gap; the plaza symmetric about the main street (x = 32): Village Hall, Market, Cooperative along its
+  north edge, the fountain in the centre, lamps at the four corners; trees in two straight, evenly spaced rows along
+  the north edge and in pairs flanking the main street; the bridge centred on the road and the river; the dock centred
+  on the pond.
+- **Layout:** the plaza at the top centre; Eatery and Library between the plaza and the main road; your house, coop
+  and pen on the farm lane with the field below; School, Nita's and Ben's houses on the south street with the
+  playground by the main street; across the bridge, Raf's house on the east road and Marco's house up a short lane;
+  the fishing pond with its dock in the south-east. Buildings come from Cozy Farm (houses, barn, coop, Village Hall,
+  Cooperative, Market) and Cozy Town (School, Library, Eatery, fountain, bridge, dock, playground, lamps).
+- **Not in v1 (later tickets):** the beach and sea (the packs have no sand-to-water edge), the mine entrance, the
+  chapel, fences and flowers, crops on the field (drawn by the farm system), the bridge's middle pieces to match the
+  river width exactly, and the Map app (D-202) redrawn from this map.
+- **Engine follow-up for sprint 4 (world renderer epic):** load Tiled JSON, the atlas from Drive by the version in
+  the map's `atlas` property, depth sort, collision from `collision` + blocked tiles, spawns, places.
 
