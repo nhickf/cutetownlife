@@ -19,8 +19,17 @@ data class GameState(
      * season; until then it stays 1000, which old saves load with.
      */
     val wageIndexPermille: Int = WAGE_INDEX_BASE,
+    /** The village's residents (Design Review M7): demand follows them ([dailyDemand]). */
+    val population: Int = tunables.basePopulation,
+    /** The size factor in thirds (3 = 1.0): set for the humans at creation, it only ratchets up ([sizeFactor]). */
+    val sizeFactorThirds: Int = 3,
+    /** Last night's prosperity, 0–100 ([prosperityTonight]). */
+    val prosperity: Int = 0,
+    /** This season's nightly prosperity so far, summed, and the nights counted: growth reads the average. */
+    val prosperitySum: Long = 0,
+    val prosperityNights: Int = 0,
     /** Units of each good at the wholesale market, shared by every player. */
-    val wholesaleStock: Map<String, Long> = Wholesale.openingStock(tunables),
+    val wholesaleStock: Map<String, Long> = Wholesale.openingStock(tunables, population),
     /** Units of each good players sold into the wholesale market today (the NPC farms' top-up is that much less). */
     val wholesaleSoldToday: Map<String, Long> = emptyMap(),
     /** Today's weather, confirmed the night before from the [forecast]. Day 1 is clear. */
@@ -127,7 +136,8 @@ data class GameState(
  * Side jobs: [shiftsToday] counts today's shifts (at most [Tunables.maxShiftsADay]), [wagesDue] is their pay, paid
  * at night, and [permitsBought] counts business permits bought (the worker's first costs less). The stall's
  * effective listings: [soldYesterday] is what the player sold of each good yesterday and [shownToday] what they put
- * on display of it today ([displayLimit]).
+ * on display of it today ([displayLimit]). [human] is false for an AI neighbor (it never counts towards the size
+ * factor); [lastActiveDay] is the last day the player did anything but sleep (the ratchet counts recent humans).
  */
 @Serializable
 data class Player(
@@ -166,6 +176,8 @@ data class Player(
     val permitsBought: Int = 0,
     val soldYesterday: Map<String, Long> = emptyMap(),
     val shownToday: Map<String, Long> = emptyMap(),
+    val human: Boolean = true,
+    val lastActiveDay: Int = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -420,6 +432,13 @@ fun reduce(state: GameState, action: PlayerAction): Outcome {
 fun reduce(state: GameState, action: Action): Outcome = act(state, SOLO_PLAYER_ID, action)
 
 private fun act(state: GameState, actor: String, action: Action): Outcome {
+    val outcome = actOn(state, actor, action)
+    if (outcome.rejection != null || action == Action.Sleep) return outcome
+    // The player was active today (the size factor's ratchet counts recent humans); a night may already have run.
+    return outcome.copy(state = outcome.state.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) })
+}
+
+private fun actOn(state: GameState, actor: String, action: Action): Outcome {
     val player = state.players.firstOrNull { it.id == actor } ?: return state.reject(Rejection.UnknownPlayer(actor))
     if (player.bedtime != null && action !is Action.Pay) return state.reject(Rejection.Asleep)
     if (player.mustChooseWake && action !is Action.ChooseWake && action !is Action.Pay) {

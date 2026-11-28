@@ -3,8 +3,13 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.completeProject
+import com.creativegrpcx.cutetownlife.core.sim.join
+import com.creativegrpcx.cutetownlife.core.sim.netWorth
+import com.creativegrpcx.cutetownlife.core.sim.sizedFor
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -15,13 +20,21 @@ class Actor(val spec: ActorSpec, val bot: Bot) {
 
 /**
  * Many players on one engine: every actor plays player `p1`, `p2`, … of one [GameState], in scenario order. A day:
- * each actor plans its day and goes to bed, the first actor rotating by one each day so no one always shops first;
- * the night runs once, when the last one is asleep; then whoever passed out wakes. The world plays by [tunables].
+ * actors whose [ActorSpec.joinDay] it is join (with the join grant), scheduled [projects] finish, then each actor
+ * plans its day and goes to bed, the first actor rotating by one each day so no one always shops first; the night
+ * runs once, when the last one is asleep; then whoever passed out wakes. The world plays by [tunables], and is sized
+ * for the humans present on day 1 (Design Review M7).
  */
-class World(val actors: List<ActorSpec>, seed: Int, tunables: Tunables = Balance.DEFAULT) {
+class World(
+    val actors: List<ActorSpec>,
+    seed: Int,
+    tunables: Tunables = Balance.DEFAULT,
+    val projects: List<ProjectSpec> = emptyList(),
+) {
     private val table = Table(start(actors, seed, tunables))
+    private val seed = seed
 
-    /** The actors in scenario order. */
+    /** The actors in scenario order, joined or not yet. */
     val seats: List<Actor> = actors.mapIndexed { i, spec ->
         Actor(spec, brain(spec.role, table, playerId(i), spec.style, styleSeed(seed, i)))
     }
@@ -31,13 +44,20 @@ class World(val actors: List<ActorSpec>, seed: Int, tunables: Tunables = Balance
     /** Nights run so far, and the action that started each (always the last actor of that day going to bed). */
     val nightTriggers get() = table.nightTriggers.toList()
 
+    /** Each late joiner's net worth on the morning it joined, kit and grant included (gained net worth starts there). */
+    val joinedNetWorth = mutableMapOf<String, Long>()
+
     private var daysPlayed = 0
 
-    /** The actors in the order they play on the [day]-th day (0 is day 1). */
-    fun order(day: Int): List<Actor> = seats.indices.map { seats[(it + day) % seats.size] }
+    /** Whether [actor] is in the world yet. */
+    fun joined(actor: Actor): Boolean = state.players.any { it.id == actor.playerId }
+
+    /** The actors in the order they play on the [day]-th day (0 is day 1), those not joined yet left out. */
+    fun order(day: Int): List<Actor> = seats.indices.map { seats[(it + day) % seats.size] }.filter(::joined)
 
     /** Plays [days] days; [afterNight] sees the world each morning, after the night and the wake-ups. */
     fun play(days: Int, afterNight: (World) -> Unit = {}) = repeat(days) {
+        morning()
         val order = order(daysPlayed)
         val nightsBefore = table.nights
         order.forEach { it.bot.playDay() }
@@ -47,18 +67,38 @@ class World(val actors: List<ActorSpec>, seed: Int, tunables: Tunables = Balance
         afterNight(this)
     }
 
+    /** Today's joiners join, then today's projects finish. */
+    private fun morning() {
+        val today = state.date.day
+        seats.forEachIndexed { i, actor ->
+            if (actor.spec.joinDay == today && !joined(actor)) {
+                table.update { it.join(newPlayer(actor.spec, i, seed, it.tunables)) }
+                joinedNetWorth[actor.playerId] = state.netWorth(actor.playerId)
+            }
+        }
+        projects.filter { it.day == today }.forEach { project -> table.update { it.completeProject(project.size) } }
+    }
+
     companion object {
         fun playerId(index: Int): String = "p${index + 1}"
 
-        /** The world on day 1: each actor's player is that role's new-game player, renumbered. */
-        fun start(actors: List<ActorSpec>, seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
-            players = actors.mapIndexed { i, spec ->
-                newGame(spec.role, seed, tunables).players.single()
-                    .copy(id = playerId(i), name = "${spec.role.label} ${i + 1}")
-            },
-            rngState = seed,
-            tunables = tunables,
-        )
+        /**
+         * The world on day 1: each actor present from day 1 is that role's new-game player, renumbered; the village is
+         * sized for the humans among them.
+         */
+        fun start(actors: List<ActorSpec>, seed: Int, tunables: Tunables = Balance.DEFAULT): GameState {
+            val present = actors.withIndex().filter { (_, spec) -> spec.joinDay <= 1 }
+            return GameState(
+                players = present.map { (i, spec) -> newPlayer(spec, i, seed, tunables) },
+                rngState = seed,
+                tunables = tunables,
+            ).sizedFor(humans = present.count { it.value.kind == Kind.HUMAN })
+        }
+
+        /** The [index]-th actor's player: its role's starter kit, renumbered, human or neighbor. */
+        private fun newPlayer(spec: ActorSpec, index: Int, seed: Int, tunables: Tunables): Player =
+            newGame(spec.role, seed, tunables).players.single()
+                .copy(id = playerId(index), name = "${spec.role.label} ${index + 1}", human = spec.kind == Kind.HUMAN)
 
         private fun newGame(role: Role, seed: Int, tunables: Tunables): GameState = when (role) {
             Role.FARMER -> GameState.newFarmer(seed, tunables)
@@ -110,7 +150,7 @@ fun runWorld(
         val days = years * GameDate.DAYS_PER_YEAR
         val started = System.nanoTime()
         val recorder = Recorder(scenario.name, seed, daily)
-        val world = World(scenario.actors, seed, tunables)
+        val world = World(scenario.actors, seed, tunables, scenario.projects)
         recorder.begin(world)
         world.play(days, recorder::afterNight)
         WorldRun(scenario, seed, days, overrides, world, recorder, (System.nanoTime() - started) / 1_000_000)
@@ -132,7 +172,7 @@ fun worldReport(runs: List<WorldRun>): String = buildString {
         appendLine(
             "Seed ${run.seed}: day ${run.world.state.date.day}, ${run.world.nightTriggers.size} nights, ${run.millis} ms",
         )
-        val rows = run.world.seats.map { actor ->
+        val rows = run.world.seats.filter(run.world::joined).map { actor ->
             val player = run.world.state.players.first { it.id == actor.playerId }
             listOf(
                 actor.playerId,

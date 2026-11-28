@@ -41,7 +41,11 @@ class NetWorthTest {
         val state = GameState.new(seed = 1).withPlayer {
             it.copy(cash = 1_000, inventory = it.inventory.add(ItemIds.TOMATO, 10, GameDate(1)), iceBox = true)
         }
-        val tomatoes = total(Wholesale.sellPrice(t, ItemIds.TOMATO, state.wholesaleStock.getValue(ItemIds.TOMATO)), 10)
+        val tomatoes =
+            total(
+                Wholesale.sellPrice(t, t.basePopulation, ItemIds.TOMATO, state.wholesaleStock.getValue(ItemIds.TOMATO)),
+                10,
+            )
         assertTrue(tomatoes > 0)
         assertEquals(1_000 + tomatoes + 3_200, state.netWorth(SOLO_PLAYER_ID))
     }

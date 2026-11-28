@@ -77,7 +77,7 @@ data class GoodDay(
 )
 
 /**
- * The stall market (Design Review B2). Each good has the village's daily demand ([Tunables.villageDemand]) × the
+ * The stall market (Design Review B2). Each good has the village's daily demand ([GameState.dailyDemand]) × the
  * day's demand multiplier ([demandMultiplierPercent]), shopping in [Tunables.buyerWaves]. Players show only their
  * effective listings ([displayLimit]). At the start of every wave NPC vendors top their stock up to clamp(D − L,
  * floor × D, D) of that wave's demand D, L being the players' stock still on display ([npcTopUp]). In each wave the
@@ -88,13 +88,20 @@ data class GoodDay(
 object StallSales {
     /**
      * The day's retail reference price of [itemId] when players have [listed] units on display from the day's start,
-     * on an ordinary day (no demand multiplier).
+     * on an ordinary day (no demand multiplier) in a village of the base population.
      */
     fun referencePrice(tunables: Tunables, itemId: String, listed: Long): Double {
         val seller = Player(id = "", name = "", cash = 0)
         val listing = StallListing(itemId, listOf(Batch(listed, GameDate.FIRST)), Tier.FAIR, Clock.DAY_START)
         val listings = if (listed > 0) listOf(seller to listing) else emptyList()
-        return sellItem(tunables, itemId, listings, Clock.DAY_END, multiplierPercent = 100).price
+        return sellItem(
+            tunables,
+            tunables.basePopulation,
+            itemId,
+            listings,
+            Clock.DAY_END,
+            multiplierPercent = 100,
+        ).price
     }
 
     /** The share of a day's buyers (0..1) a listing on display from [stockedAt] can still meet. */
@@ -149,7 +156,7 @@ object StallSales {
 
     private fun sell(state: GameState, until: Clock): List<Pair<StallListing, StallSale>> =
         state.listings().groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
-            sellItem(state.tunables, itemId, ofItem, until, state.demandMultiplierPercent()).sales
+            sellItem(state.tunables, state.population, itemId, ofItem, until, state.demandMultiplierPercent()).sales
         }
 
     /** Every good's day, listed by players or not, on the same split as [sell]. */
@@ -157,10 +164,17 @@ object StallSales {
         val byItem = state.listings().groupBy { (_, listing) -> listing.itemId }
         val t = state.tunables
         return t.villageDemand.keys.map { itemId ->
-            val item = sellItem(t, itemId, byItem[itemId].orEmpty(), Clock.DAY_END, state.demandMultiplierPercent())
+            val item = sellItem(
+                t,
+                state.population,
+                itemId,
+                byItem[itemId].orEmpty(),
+                Clock.DAY_END,
+                state.demandMultiplierPercent(),
+            )
             GoodDay(
                 itemId = itemId,
-                demand = t.villageDemand.getValue(itemId),
+                demand = state.dailyDemand(itemId),
                 listed = item.sales.sumOf { it.second.stocked },
                 sold = item.sales.sumOf { it.second.sold },
                 income = item.sales.sumOf { it.second.income },
@@ -185,13 +199,14 @@ object StallSales {
 
     private fun sellItem(
         t: Tunables,
+        population: Int,
         itemId: String,
         listings: List<Pair<Player, StallListing>>,
         until: Clock,
         multiplierPercent: Int,
     ): ItemDay {
         // D: the day's demand × the day's multiplier (a storm keeps buyers home). NPC supply and price use it too.
-        val demand = demandOf(t, itemId) * multiplierPercent / 100.0
+        val demand = t.dailyDemand(itemId, population) * multiplierPercent / 100.0
         val sellers = listings.map { (player, listing) ->
             Seller(
                 listing.quantity.toDouble(),
@@ -289,8 +304,6 @@ object StallSales {
         val base = tier.priceFactor(t).pow(-t.priceWeightExponent) * (1 + regulars.toDouble() / t.regularsWeightDivisor)
         return if (role == Role.VENDOR) base * (100 + t.vendorBuyerBonusPercent) / 100 else base
     }
-
-    private fun demandOf(t: Tunables, itemId: String): Double = t.villageDemand.getValue(itemId).toDouble()
 
     private fun BuyerWave.fractionFrom(stockedAt: Clock): Double {
         val from = maxOf(start.minutes, stockedAt.minutes)

@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.ProjectSize
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import java.io.File
 import kotlinx.serialization.Serializable
@@ -29,19 +30,25 @@ enum class Style {
 /** How well a neighbor decides (used from CTL-312). */
 enum class Difficulty { EASY, NORMAL, HARD }
 
-/** One seat in a scenario: who plays it, in which role and how. */
+/** One seat in a scenario: who plays it, in which role and how, and the day it joins (1: from the start). */
 @Serializable
 data class ActorSpec(
     val kind: Kind,
     val role: Role,
     val style: Style = Style.CAREFUL,
     val difficulty: Difficulty? = null,
+    val joinDay: Int = 1,
 )
+
+/** A town project the scenario finishes on the morning of [day] (no action builds projects yet). */
+@Serializable
+data class ProjectSpec(val day: Int, val size: ProjectSize)
 
 /**
  * A world to simulate, read from `tools/sim-bots/scenarios/<name>.json`: [actors] play [years] years on each of
  * [seeds] seeds (1..seeds). [overrides] are tunable name → value on top of the design doc's numbers
- * ([com.creativegrpcx.cutetownlife.core.sim.Tunables]); [notes] are free text for the reader.
+ * ([com.creativegrpcx.cutetownlife.core.sim.Tunables]); [notes] are free text for the reader; [projects] finish on
+ * their day.
  */
 @Serializable
 data class Scenario(
@@ -51,6 +58,7 @@ data class Scenario(
     val actors: List<ActorSpec>,
     val overrides: Map<String, JsonElement> = emptyMap(),
     val notes: String = "",
+    val projects: List<ProjectSpec> = emptyList(),
 )
 
 /** A scenario file that can't be used; the message names the file and the field. */
@@ -95,6 +103,9 @@ object Scenarios {
         if (scenario.years < 1) fail("years", "must be 1 or more")
         if (scenario.seeds < 1) fail("seeds", "must be 1 or more")
         if (scenario.actors.isEmpty()) fail("actors", "must list at least one actor")
+        if (scenario.actors.any { it.joinDay < 1 }) fail("actors", "has a joinDay below 1")
+        if (scenario.actors.none { it.joinDay == 1 }) fail("actors", "needs at least one actor from day 1")
+        if (scenario.projects.any { it.day < 1 }) fail("projects", "has a day below 1")
         try {
             Balance.DEFAULT.withOverrides(scenario.overrides)
         } catch (e: IllegalArgumentException) {

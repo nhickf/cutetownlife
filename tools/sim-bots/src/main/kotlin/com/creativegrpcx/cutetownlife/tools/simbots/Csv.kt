@@ -14,6 +14,7 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.loanLeft
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
+import com.creativegrpcx.cutetownlife.core.sim.sizeFactor
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import java.io.File
 import java.util.Locale
@@ -99,11 +100,16 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
 
     /** The world on day 1, before anyone acts: each actor's starting net worth and levels. */
     fun begin(world: World) {
-        world.seats.forEach { actor ->
-            startNetWorth[actor.playerId] = world.state.netWorth(actor.playerId)
-            levels[actor.playerId] = world.state.player(actor.playerId).levels()
-            logged[actor.playerId] = actor.bot.log.size
+        world.seats.filter(world::joined).forEach { actor ->
+            started(actor, world.state.netWorth(actor.playerId), world)
         }
+    }
+
+    /** Where [actor]'s numbers start: on day 1, or on the morning a late joiner joined ([World.joinedNetWorth]). */
+    private fun started(actor: Actor, netWorth: Long, world: World) {
+        startNetWorth[actor.playerId] = netWorth
+        levels[actor.playerId] = world.state.player(actor.playerId).levels().mapValues { 1 }
+        logged[actor.playerId] = 0
     }
 
     fun afterNight(world: World) {
@@ -111,8 +117,9 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         val night = checkNotNull(state.lastNight)
         val date = night.night
         val where = listOf(scenario, seed)
-        world.seats.forEach { actor ->
+        world.seats.filter(world::joined).forEach { actor ->
             val id = actor.playerId
+            if (id !in startNetWorth) started(actor, world.joinedNetWorth.getValue(id), world)
             val day = night.players.first { it.playerId == id }
             val player = state.player(id)
             activeMinutes.merge(id, day.activeMinutes, Int::plus)
@@ -162,7 +169,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     private fun closeSeason(world: World, lastDay: GameDate) {
         val state = world.state
         val season = listOf(scenario, seed, year(lastDay), lastDay.season.name)
-        world.seats.forEach { actor ->
+        world.seats.filter(world::joined).forEach { actor ->
             val player = state.player(actor.playerId)
             val flows = player.lastSeasonFlows
             val income = flows.filterKeys { !it.isLoanPrincipal }.values.sum()
@@ -182,6 +189,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         fun total(flowClass: FlowClass) = flows.filterKeys { it.flowClass == flowClass }.values.sum()
         town.add(
             season + listOf(moneySupply(state), state.players.sumOf { it.debt }) +
+                listOf(state.population, decimal(state.sizeFactor), state.prosperity, state.wageIndexPermille) +
                 listOf(total(FlowClass.FAUCET), -total(FlowClass.SINK), total(FlowClass.TRANSFER)) +
                 MoneyFlow.entries.map { flows.getValue(it) },
         )
@@ -248,6 +256,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             listOf("milestones", "core_xp")
 
         val TOWN_HEADER = listOf("scenario", "seed", "year", "season", "money_supply", "debt") +
+            listOf("population", "size_factor", "prosperity", "wage_index") +
             listOf("faucets", "sinks", "transfers") + FLOW_COLUMNS
 
         val GOODS_HEADER = listOf(

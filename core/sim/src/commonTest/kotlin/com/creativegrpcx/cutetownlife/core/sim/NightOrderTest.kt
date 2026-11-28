@@ -43,7 +43,8 @@ class NightOrderTest {
         val lastDry = GameDate(GameDate.DAYS_PER_SEASON)
         val start = GameState.newButcher(seed = 3).noStorms().copy(
             date = lastDry,
-            wholesaleStock = Wholesale.openingStock(Balance.DEFAULT) + (ItemIds.RICE to 0L),
+            wholesaleStock =
+                Wholesale.openingStock(Balance.DEFAULT, Balance.DEFAULT.basePopulation) + (ItemIds.RICE to 0L),
         ).withPlayer {
             it.copy(
                 cash = 0,

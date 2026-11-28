@@ -12,6 +12,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class WholesaleTest {
+    /** The base population: the village demand table as it stands. */
+    private val pop = Balance.DEFAULT.basePopulation
+
     private val GameState.player: Player get() = players.single()
 
     private fun at(clock: Clock, cash: Long = 10_000, inventory: Inventory = Inventory()): GameState {
@@ -34,15 +37,15 @@ class WholesaleTest {
     fun normalStockIsOnePointTwoDaysOfDemand() {
         assertEquals(
             mapOf(RICE to 144L, TOMATO to 120L, EGGPLANT to 96L, CABBAGE to 108L, CORN to 84L),
-            Wholesale.openingStock(Balance.DEFAULT),
+            Wholesale.openingStock(Balance.DEFAULT, pop),
         )
-        assertEquals(Wholesale.openingStock(Balance.DEFAULT), GameState.new(seed = 1).wholesaleStock)
+        assertEquals(Wholesale.openingStock(Balance.DEFAULT, pop), GameState.new(seed = 1).wholesaleStock)
     }
 
     @Test
     fun atNormalStockTomatoBuysAt46AndSellsAt42() {
-        assertEquals(46.2, Wholesale.buyPrice(Balance.DEFAULT, TOMATO, stock = 120, Clock.at(7, 0)), 1e-9)
-        assertEquals(41.8, Wholesale.sellPrice(Balance.DEFAULT, TOMATO, stock = 120), 1e-9)
+        assertEquals(46.2, Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, stock = 120, Clock.at(7, 0)), 1e-9)
+        assertEquals(41.8, Wholesale.sellPrice(Balance.DEFAULT, pop, TOMATO, stock = 120), 1e-9)
 
         val bought = at(Clock.at(7, 0)).act(Action.BuyWholesale(TOMATO, 1))
         assertEquals(10_000 - 46, bought.player.cash)
@@ -72,22 +75,22 @@ class WholesaleTest {
 
         val afterSale = start.act(Action.SellWholesale(TOMATO, 100)).wholesaleStock.getValue(TOMATO)
         assertTrue(
-            Wholesale.sellPrice(Balance.DEFAULT, TOMATO, afterSale) <
-                Wholesale.sellPrice(Balance.DEFAULT, TOMATO, before),
+            Wholesale.sellPrice(Balance.DEFAULT, pop, TOMATO, afterSale) <
+                Wholesale.sellPrice(Balance.DEFAULT, pop, TOMATO, before),
         )
         assertTrue(
-            Wholesale.buyPrice(Balance.DEFAULT, TOMATO, afterSale, Clock.at(6, 0)) <
-                Wholesale.buyPrice(Balance.DEFAULT, TOMATO, before, Clock.at(6, 0)),
+            Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, afterSale, Clock.at(6, 0)) <
+                Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, before, Clock.at(6, 0)),
         )
 
         val afterBuy = start.act(Action.BuyWholesale(TOMATO, 50)).wholesaleStock.getValue(TOMATO)
         assertTrue(
-            Wholesale.sellPrice(Balance.DEFAULT, TOMATO, afterBuy) >
-                Wholesale.sellPrice(Balance.DEFAULT, TOMATO, before),
+            Wholesale.sellPrice(Balance.DEFAULT, pop, TOMATO, afterBuy) >
+                Wholesale.sellPrice(Balance.DEFAULT, pop, TOMATO, before),
         )
         assertTrue(
-            Wholesale.buyPrice(Balance.DEFAULT, TOMATO, afterBuy, Clock.at(6, 0)) >
-                Wholesale.buyPrice(Balance.DEFAULT, TOMATO, before, Clock.at(6, 0)),
+            Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, afterBuy, Clock.at(6, 0)) >
+                Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, before, Clock.at(6, 0)),
         )
     }
 
@@ -99,13 +102,13 @@ class WholesaleTest {
         assertEquals(519, late) // the same midpoint x 1.1 = 519.2
         assertEquals(
             1.1,
-            Wholesale.buyPrice(Balance.DEFAULT, TOMATO, 120, Clock.at(9, 0)) /
-                Wholesale.buyPrice(Balance.DEFAULT, TOMATO, 120, Clock.at(7, 0)),
+            Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, Clock.at(9, 0)) /
+                Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, Clock.at(7, 0)),
             1e-9,
         )
         assertEquals(
-            Wholesale.buyPrice(Balance.DEFAULT, TOMATO, 120, Clock.at(7, 59)),
-            Wholesale.buyPrice(Balance.DEFAULT, TOMATO, 120, Clock.at(7, 0)),
+            Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, Clock.at(7, 59)),
+            Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, Clock.at(7, 0)),
         )
     }
 
@@ -128,9 +131,9 @@ class WholesaleTest {
     fun stockDriftsThirtyPercentBackTowardNormalEachNight() {
         val emptied = at(Clock.at(20, 0)).withStock(TOMATO, 0)
         assertEquals(36, emptied.act(Action.Sleep).wholesaleStock[TOMATO]) // R = 120
-        assertEquals(190, Wholesale.drifted(Balance.DEFAULT, TOMATO, 220))
-        assertEquals(120, Wholesale.drifted(Balance.DEFAULT, TOMATO, 120))
-        assertEquals(43, Wholesale.drifted(Balance.DEFAULT, RICE, 0)) // 30% of 144 = 43.2
+        assertEquals(190, Wholesale.drifted(Balance.DEFAULT, pop, TOMATO, 220))
+        assertEquals(120, Wholesale.drifted(Balance.DEFAULT, pop, TOMATO, 120))
+        assertEquals(43, Wholesale.drifted(Balance.DEFAULT, pop, RICE, 0)) // 30% of 144 = 43.2
     }
 
     @Test

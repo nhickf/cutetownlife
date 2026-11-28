@@ -1,0 +1,16 @@
+{
+  "name": "latejoin",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "VENDOR", "joinDay": 15 },
+    { "kind": "HUMAN", "role": "BUTCHER", "joinDay": 29 },
+    { "kind": "HUMAN", "role": "WORKER", "joinDay": 43 },
+    { "kind": "HUMAN", "role": "FARMER", "joinDay": 57 },
+    { "kind": "HUMAN", "role": "VENDOR", "joinDay": 71 },
+    { "kind": "HUMAN", "role": "BUTCHER", "joinDay": 85 },
+    { "kind": "HUMAN", "role": "WORKER", "joinDay": 99 }
+  ],
+  "notes": "A server that grows: 1 human Farmer on day 1, then one more human every 14 days (Vendor, Butcher, Worker, Farmer, ...) up to 8. Each joiner gets the join grant."
+}
