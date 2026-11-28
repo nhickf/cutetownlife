@@ -27,7 +27,7 @@ Last updated: 2026-11-28 by the PO.
 | CTL-317 | Back-solve: find the value that puts a check in its band | 305 | done (PR #44) |
 | **Part B: growth rules through the simulator** | | | |
 | CTL-316 | Design Review numbers: night order, pacing costs, slow staples, storm caps | 305 | done (PR #45) |
-| CTL-306 | NPC supply competes on price; effective listings | 305 | in progress |
+| CTL-306 | NPC supply competes on price; effective listings | 305 | in review (PR #47) |
 | CTL-307 | Population, ratcheting size factor, wage index, late joiners | 306 | todo |
 | CTL-318 | XP per action, back-solved to 110–130 a focused day | 317 | todo (new: B5) |
 | CTL-308 | Animal products in the markets | 307, 318 | todo (XP moved to 318) |
