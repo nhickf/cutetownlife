@@ -10,10 +10,12 @@ import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.loanLeft
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
+import com.creativegrpcx.cutetownlife.core.sim.owns
 import com.creativegrpcx.cutetownlife.core.sim.sizeFactor
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import java.io.File
@@ -93,6 +95,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     private val goodsSeason = mutableMapOf<String, GoodSeason>()
     private val startNetWorth = mutableMapOf<String, Long>()
     private val levels = mutableMapOf<String, Map<Skill, Int>>()
+    private val startPlots = mutableMapOf<String, Int>()
+    private val upgrades = mutableMapOf<String, Int>()
     private val logged = mutableMapOf<String, Int>()
 
     /** The storm landing on the morning of the next day played, from the last night's summary. */
@@ -109,6 +113,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     private fun started(actor: Actor, netWorth: Long, world: World) {
         startNetWorth[actor.playerId] = netWorth
         levels[actor.playerId] = world.state.player(actor.playerId).levels().mapValues { 1 }
+        startPlots[actor.playerId] = world.state.player(actor.playerId).plots.size
+        upgrades[actor.playerId] = 0
         logged[actor.playerId] = 0
     }
 
@@ -124,6 +130,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             val player = state.player(id)
             activeMinutes.merge(id, day.activeMinutes, Int::plus)
             reachedMilestones(actor, player, date)
+            boughtUpgrades(actor, player, date)
             val log = actor.bot.log
             val actions = log.subList(logged.getValue(id), log.size).count { it.action != Action.Sleep }
             logged[id] = log.size
@@ -161,6 +168,14 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         levels[actor.playerId] = now
     }
 
+    /** Logs each upgrade [player] bought since the last check: a leased plot, the stall display, the ice box. */
+    private fun boughtUpgrades(actor: Actor, player: Player, date: GameDate) {
+        val owned = player.upgradesBought(startPlots.getValue(actor.playerId))
+        val before = upgrades.getValue(actor.playerId)
+        if (owned.size > before) owned.drop(before).forEach { milestone(actor, date, KIND_UPGRADE, it) }
+        upgrades[actor.playerId] = owned.size
+    }
+
     private fun milestone(actor: Actor, date: GameDate, kind: String, what: String) {
         milestones.add(listOf(scenario, seed, date.day, actor.playerId, kind, what))
         milestonesSeason.merge(actor.playerId, 1, Int::plus)
@@ -181,7 +196,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(player.cash, player.savings, player.loanLeft, player.debt, netWorth) +
                     listOf(netWorth - startNetWorth.getValue(actor.playerId), income) +
                     listOf(decimal(minutes / 60.0), if (minutes == 0) "" else decimal(income * 60.0 / minutes)) +
-                    listOf(UPGRADES_BOUGHT) + Skill.entries.map { player.level(it) } +
+                    listOf(upgrades.getValue(actor.playerId)) + Skill.entries.map { player.level(it) } +
                     listOf(milestonesSeason[actor.playerId] ?: 0, coreXp),
             )
         }
@@ -239,11 +254,9 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     }
 
     companion object {
-        /** No upgrade can be bought yet; CTL-310 and CTL-311 add them and count them here. */
-        private const val UPGRADES_BOUGHT = 0
-
         const val KIND_SKILL_LEVEL = "SKILL_LEVEL"
         const val KIND_UNLOCK = "UNLOCK"
+        const val KIND_UPGRADE = "UPGRADE"
 
         private val WHO = listOf("actor", "kind", "role", "style", "difficulty")
 
@@ -307,3 +320,11 @@ fun writeCsvs(runs: List<WorldRun>, dir: File): List<File> {
         File(dir, name).apply { writeText(merged.text(comments)) }
     }
 }
+
+/**
+ * What this player has bought so far, in a fixed order: plots leased beyond the [startPlots] they began with, then
+ * each Hardware Store upgrade they own (`actors.csv` counts them as `upgrades_bought`; each is an UPGRADE milestone).
+ */
+internal fun Player.upgradesBought(startPlots: Int): List<String> =
+    List((plots.size - startPlots).coerceAtLeast(0)) { "plot ${it + 1}" } +
+        Upgrade.entries.filter { owns(it) }.map { it.name.lowercase() }

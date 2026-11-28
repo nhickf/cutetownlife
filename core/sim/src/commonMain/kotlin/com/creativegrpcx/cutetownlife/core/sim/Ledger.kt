@@ -104,7 +104,7 @@ val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
  * What player [playerId] is worth (Design Review M3): cash + savings + goods at today's wholesale sell quote (by
  * quality; goods
  * the market doesn't trade count 0) + assets at [Tunables.assetResalePercent] of what they cost (animals, the ice
- * box; the starting coop and pen were never bought, so they count 0) − loan principal still owed − debt.
+ * box, the stall display; the starting coop and pen were never bought, so they count 0) − loan principal still owed − debt.
  */
 fun GameState.netWorth(playerId: String): Long {
     val player = player(playerId)
@@ -114,7 +114,7 @@ fun GameState.netWorth(playerId: String): Long {
         t.valueOf(batches, Wholesale.sellPrice(t, population, itemId, stock)) // silver and gold count for more
     }
     val paid = player.animals.sumOf { if (it.kind == AnimalKind.CHICKEN) t.chickPrice else t.pigletPrice } +
-        if (player.iceBox) t.iceBoxPrice else 0
+        (if (player.iceBox) t.iceBoxPrice else 0) + if (player.stallDisplay) t.stallDisplayPrice else 0
     return player.cash + player.savings + goods + paid * t.assetResalePercent / 100 - player.loanLeft - player.debt
 }
 

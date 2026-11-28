@@ -198,8 +198,16 @@ data class Tunables(
     val suspendAfterUnpaidDays: Int = 3,
     /** An ice box keeps goods this many days longer before they spoil. */
     val iceBoxExtraDays: Int = 2,
-    /** The ice box's price (CTL-311 sells it; net worth counts one already). */
+    /** The ice box's price at the Hardware Store. */
     val iceBoxPrice: Long = 4_000,
+    /** The stall display's price at the Hardware Store. */
+    val stallDisplayPrice: Long = 3_000,
+    /** A stall with the display weighs this percent with buyers (115: × 1.15). */
+    val stallDisplayWeightPercent: Int = 115,
+    /** The Hardware Store opens at this time... */
+    val hardwareOpens: Clock = Clock.at(8, 0),
+    /** ...and closes at this time: a visit must end by then. */
+    val hardwareCloses: Clock = Clock.at(18, 0),
     /** What an asset counts for in net worth, in percent of what it cost (Design Review M3: 80% buy-back). */
     val assetResalePercent: Int = 80,
     /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
