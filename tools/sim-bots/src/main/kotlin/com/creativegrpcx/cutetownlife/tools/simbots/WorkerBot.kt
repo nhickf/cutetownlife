@@ -14,7 +14,8 @@ import com.creativegrpcx.cutetownlife.core.sim.shiftCost
  * shifts as the day holds: from its clock it walks to the next start time of any job, works it, and repeats while
  * the stamina and the 02:00 limit allow (05:00 porter, 10:00 delivery, 14:00 delivery or corner store).
  */
-class WorkerBot(table: Table, playerId: String) : Bot(table, playerId) {
+class WorkerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
+    Bot(table, playerId, style, styleSeed) {
     constructor(seed: Int, start: GameState = GameState.newWorker(seed)) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "Worker"
@@ -34,6 +35,7 @@ class WorkerBot(table: Table, playerId: String) : Bot(table, playerId) {
         if (cost.stamina >= player.stamina) return null // ending at 0 stamina would pass out
         return state.tunables.shiftStarts.flatMap { (job, starts) -> starts.map { job to it } }
             .filter { (_, at) -> at >= player.clock && at.minutes + cost.minutes < Clock.DAY_END.minutes }
+            .filter { (_, at) -> at.minutes + cost.minutes <= dayEnds.minutes }
             .minByOrNull { (_, at) -> at }
     }
 }

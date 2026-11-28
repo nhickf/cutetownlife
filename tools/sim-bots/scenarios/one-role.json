@@ -1,0 +1,16 @@
+{
+  "name": "one-role",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "HUMAN", "role": "FARMER" }
+  ],
+  "notes": "8 human Farmers and nothing else: everyone grows and sells the same crops."
+}

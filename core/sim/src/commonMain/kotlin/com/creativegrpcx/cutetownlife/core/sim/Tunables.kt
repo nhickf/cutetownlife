@@ -246,6 +246,18 @@ data class Tunables(
     val butcherCost: Cost = Cost(minutes = 30, stamina = 10),
     /** A purchase or a visit at the cooperative or the village hall (feed, a permit, an animal, savings, a loan). */
     val errandCost: Cost = Cost(minutes = 10, stamina = 0),
+    // Play styles (CTL-304): how the simulator's casual and idle players play. The engine never reads these; they
+    // live here so a sweep can try them like any other number.
+    /** A casual player is in bed by this time: no action of theirs ends later. */
+    val casualBedtime: Clock = Clock.at(14, 0),
+    /** A casual player skips one day in this many (the day is rolled per player). */
+    val casualSkipOneDayIn: Int = 7,
+    /** This percent of a casual player's stall listings go out one tier off (Cheap or Premium instead of Fair). */
+    val casualTierMistakePercent: Int = 25,
+    /** An idle player logs in one day in this many (the day is rolled per player). */
+    val idlePlaysOneDayIn: Int = 7,
+    /** An idle player's short morning: no action of theirs ends after this time. */
+    val idleSessionEnds: Clock = Clock.at(10, 0),
 ) {
     /**
      * These numbers with [overrides] (tunable name → JSON value) applied; a map or list replaces the whole value.

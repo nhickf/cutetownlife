@@ -1,0 +1,16 @@
+{
+  "name": "styles-vendor",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "VENDOR", "style": "CAREFUL" },
+    { "kind": "HUMAN", "role": "VENDOR", "style": "CASUAL" },
+    { "kind": "HUMAN", "role": "VENDOR", "style": "GREEDY" },
+    { "kind": "HUMAN", "role": "VENDOR", "style": "IDLE" },
+    { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+  ],
+  "notes": "One human Vendor per play style, side by side, with the 4 neighbors of a solo world."
+}

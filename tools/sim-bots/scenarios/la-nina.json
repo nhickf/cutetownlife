@@ -1,0 +1,17 @@
+{
+  "name": "la-nina",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+  ],
+  "overrides": {
+    "rainChancePercent": { "DRY": 20, "RAINY": 80, "TYPHOON": 90, "COOL": 50 },
+    "stormTenthsPerSeason": { "RAINY": { "STORM": 40, "TYPHOON": 10 }, "TYPHOON": { "STORM": 30, "TYPHOON": 40, "SUPER_TYPHOON": 20 }, "COOL": { "STORM": 10 } }
+  },
+  "notes": "The solo world in a La Nina year: more rain in every season and about twice the storms (defaults: rain 10/60/70/30%, storms Rainy 2.5, Typhoon 2.0 + 2.5 + 1.0 super)."
+}
