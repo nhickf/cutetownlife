@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.ai
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Batch
+import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Stall

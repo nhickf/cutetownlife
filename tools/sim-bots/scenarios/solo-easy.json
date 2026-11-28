@@ -1,0 +1,13 @@
+{
+  "name": "solo-easy",
+  "years": 5,
+  "seeds": 5,
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "EASY" },
+    { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "EASY" },
+    { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "EASY" },
+    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "EASY" }
+  ],
+  "notes": "Solo with Easy neighbors (CTL-313): the human farmer and the same 4 neighbors, deciding at Easy."
+}

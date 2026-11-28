@@ -183,6 +183,8 @@ data class Player(
     val soldYesterday: Map<String, Long> = emptyMap(),
     val shownToday: Map<String, Long> = emptyMap(),
     val human: Boolean = true,
+    /** How well this player's brain decides, for an AI neighbor ([isNeighbor]); null for a human. */
+    val difficulty: Difficulty? = null,
     val lastActiveDay: Int = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */

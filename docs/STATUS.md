@@ -9,7 +9,7 @@ Last updated: 2026-11-28 by the PO.
 ## Now
 
 - **Sprint:** 3, the world simulator → [plan/sprint-03.md](plan/sprint-03.md) (milestone M1)
-- **Next ticket for the CLI:** **CTL-312** Brains in core:ai: payback purchases and difficulty
+- **Next ticket for the CLI:** **CTL-313** AI neighbors in the world
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure; CTL-305 keeps that check advisory),
   **M6** (away rules; "idle is safe" will warn until then), **M10** (sub-roles; before any sub-role ticket). The rest
   (M4, M5, M9, M11–M15, N1, N2) have no sprint 3 ticket.
@@ -36,8 +36,8 @@ Last updated: 2026-11-28 by the PO.
 | CTL-311 | Stall upgrades: display and ice box | 307 | done (PR #53) |
 | CTL-315 | Sell a live animal at a market-based price | 308 | done (PR #54) |
 | CTL-319 | Shared stock on servers: real-time order, price by own hour | 305 | done (PR #55) |
-| CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311, 318 | in review (PR #56) |
-| CTL-313 | AI neighbors in the world | 312 | todo |
+| CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311, 318 | done (PR #56) |
+| CTL-313 | AI neighbors in the world | 312 | in review (PR #57) |
 | CTL-314 | Findings run: all scenarios, 5 and 8 years, results committed | 313, 315, 316, 319 | todo |
 
 Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 310 / 311 → 315 → 319 → 312 → 313 → 314.

@@ -185,10 +185,30 @@ class ChecksTest {
     }
 
     @Test
-    fun aiFairAndTownPaceWaitForTheirRules() {
+    fun townPaceWaitsForItsRule() {
         val anything = SeedTables(672, actors = rows("actor,style\np1,CAREFUL"))
-        assertEquals(Verdict.NA, verdict("ai_fair", anything))
         assertEquals(Verdict.NA, verdict("town_pace", anything))
+    }
+
+    @Test
+    fun aiFairComparesANeighborWithACarefulHumanOfTheSameRole() {
+        // Two seasons each: the farmer neighbor's run income against the human farmer's; the vendor has no pair.
+        fun seed(human: Int, neighbor: Int) = SeedTables(
+            448,
+            actors = rows(
+                "actor,kind,role,style,income\n" +
+                    "p1,HUMAN,FARMER,CAREFUL,$human\np1,HUMAN,FARMER,CAREFUL,$human\n" +
+                    "p5,NEIGHBOR,FARMER,CAREFUL,$neighbor\np5,NEIGHBOR,FARMER,CAREFUL,$neighbor\n" +
+                    "p2,NEIGHBOR,VENDOR,CAREFUL,99999",
+            ),
+        )
+        assertEquals(Verdict.PASS, verdict("ai_fair", seed(1_000, 1_150))) // +15%
+        assertEquals(Verdict.PASS, verdict("ai_fair", seed(1_000, 850))) // −15%
+        assertEquals(Verdict.WARN, verdict("ai_fair", seed(1_000, 1_200)))
+        assertEquals(Verdict.WARN, verdict("ai_fair", seed(1_000, 700)))
+        // No role with both a careful human and a neighbor: nothing to compare.
+        val noPair = SeedTables(448, actors = rows("actor,kind,role,style,income\np1,HUMAN,FARMER,CAREFUL,1"))
+        assertEquals(Verdict.NA, verdict("ai_fair", noPair))
     }
 
     @Test
