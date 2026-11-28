@@ -102,13 +102,13 @@ class SolveTest {
 
     @Test
     fun severalSolvesRunInOrderThenOnceMore() {
-        val worker = SolveTarget("shiftPayLevel1", "early_targets: worker days 24-30", 0L..700L)
+        val worker = SolveTarget("foremanRate", "early_targets: worker days 24-30", 0L..800L)
         val result = solve(solo, listOf(vendorLastWeek, worker), seeds = 1, years = 1)
-        assertEquals(listOf("npcVendorSharePercent", "shiftPayLevel1"), result.answers.map { it.target.tunable })
+        assertEquals(listOf("npcVendorSharePercent", "foremanRate"), result.answers.map { it.target.tunable })
         assertTrue(result.answers.none { it.stopped }, result.answers.joinToString { it.line })
         // The earlier target was solved a second time, with the worker's pay set.
         assertTrue(result.tries.any { it.pass == 2 && it.tunable == "npcVendorSharePercent" })
-        assertTrue(result.tries.none { it.pass == 2 && it.tunable == "shiftPayLevel1" })
+        assertTrue(result.tries.none { it.pass == 2 && it.tunable == "foremanRate" })
         // Each line of secondPass names a value that moved more than 5%; none is a failure.
         result.secondPass.forEach { assertTrue("more than 5%" in it, it) }
     }

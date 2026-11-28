@@ -67,9 +67,8 @@ val TARGETS: Map<String, Target> = mapOf(
     "Worker" to Target(
         week1 = 350L..500L,
         lastWeek = 700L..900L,
-        pendingPo = "pay (P350 at Labor 1, P590 at Labor 5) and 25 stamina a shift are CTL-204 criteria and 3 shifts " +
-            "fit a day; 1 shift a day fits week 1 but reaches only Labor 4 (P610) by day 30, 2 or more overshoot " +
-            "week 1",
+        pendingPo = "2 shifts a day at P280 (P400 as foreman from Labor 4) x 1.15 (Design Review M1) earn P644 in " +
+            "week 1 and P920 by days 24-30: inside the doc's side-job targets (P450-650 / P700-950), above these",
     ),
 )
 

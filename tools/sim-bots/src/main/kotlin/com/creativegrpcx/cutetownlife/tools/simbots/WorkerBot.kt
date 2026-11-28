@@ -11,8 +11,8 @@ import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 
 /**
  * A worker on side jobs only. Every shift pays the same at a given Labor level, so "best by pay" means as many
- * shifts as the day holds: from its clock it walks to the next start time of any job, works it, and repeats while
- * the stamina and the 02:00 limit allow (05:00 porter, 10:00 delivery, 14:00 delivery or corner store).
+ * shifts as the day allows: from its clock it walks to the next start time of any job, works it, and repeats up to
+ * the daily limit (2: 05:00 porter, then 10:00 delivery) while the stamina and the 02:00 limit allow.
  */
 class WorkerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, styleSeed: Int = 0) :
     Bot(table, playerId, style, styleSeed) {
@@ -30,6 +30,7 @@ class WorkerBot(table: Table, playerId: String, style: Style = Style.CAREFUL, st
 
     /** The earliest shift from now that fits the stamina left and ends by 02:00, leaving the bot awake. */
     private fun nextShift(): Pair<Job, Clock>? {
+        if (player.shiftsToday >= state.tunables.maxShiftsADay) return null // the day's shifts are done
         val level = player.level(Skill.LABOR)
         val cost = state.tunables.shiftCost(level)
         if (cost.stamina >= player.stamina) return null // ending at 0 stamina would pass out

@@ -190,12 +190,20 @@ data class Tunables(
     val unfedDayHappiness: Int = -20,
     /** A new worker's cash. */
     val workerStartingCash: Long = 1_500,
-    /** A side-job shift's pay at Labor level 1. */
-    val shiftPayLevel1: Long = 350,
-    /** What each Labor level above 1 adds to a shift's pay (₱890 at level 10). */
-    val shiftPayPerLevel: Long = 60,
-    /** The highest Labor level that raises pay. */
-    val maxLaborLevel: Int = 10,
+    /** A 4-hour side-job shift's rate below [foremanLaborLevel] (Design Review M1), before the wage index. */
+    val shiftRate: Long = 280,
+    /** The foreman's rate, from [foremanLaborLevel]; no other Labor level raises the rate. */
+    val foremanRate: Long = 400,
+    /** The Labor level from which a player works as foreman. */
+    val foremanLaborLevel: Int = 4,
+    /** At most this many side-job shifts a day per player (Design Review M1). */
+    val maxShiftsADay: Int = 2,
+    /** The mini-game bonus on shift pay, in percent: 0 until mini-games exist (Design Review M2). */
+    val miniGameBonusPercent: Int = 0,
+    /** The mini-game bonus never goes above this, in percent. */
+    val miniGameBonusMaxPercent: Int = 20,
+    /** The worker's perk: their first business permit costs this percent of its price (rounded half up). */
+    val workerFirstPermitPercent: Int = 50,
     /** The worker's core perk: shifts pay this many percent more (rounded half up). */
     val workerPayBonusPercent: Int = 15,
     /** From this Labor level a shift costs [laborShiftStaminaPercent] of its stamina. */

@@ -19,14 +19,17 @@ enum class Job {
 }
 
 /**
- * What a shift pays a player with [role] at Labor [laborLevel]: ₱350 at level 1 plus ₱60 a level (₱890 at 10),
- * 15% more for the worker, rounded half up.
+ * What a shift pays a player with [role] at Labor [laborLevel] in a town whose wage index is [wageIndexPermille]
+ * (Design Review M1): the rate (₱280, ₱400 as foreman from Labor 4) × index ÷ 1000 × 1.15 for the worker ×
+ * (100 + the mini-game bonus) ÷ 100, in whole numbers and rounded half up once, at the end.
  */
-fun Tunables.shiftPay(laborLevel: Int, role: Role?): Long {
-    val level = laborLevel.coerceIn(1, maxLaborLevel)
-    val base = shiftPayLevel1 + (level - 1) * shiftPayPerLevel
-    val percent = if (role == Role.WORKER) 100 + workerPayBonusPercent else 100
-    return (base * percent + 50) / 100
+fun Tunables.shiftPay(laborLevel: Int, role: Role?, wageIndexPermille: Int = GameState.WAGE_INDEX_BASE): Long {
+    val rate = if (laborLevel >= foremanLaborLevel) foremanRate else shiftRate
+    val perk = if (role == Role.WORKER) 100L + workerPayBonusPercent else 100L
+    val bonus = 100L + miniGameBonusPercent.coerceIn(0, miniGameBonusMaxPercent)
+    val scaled = rate * wageIndexPermille * perk * bonus
+    val divisor = GameState.WAGE_INDEX_BASE * 100L * 100L
+    return (scaled + divisor / 2) / divisor
 }
 
 /** A shift's time and stamina at Labor [laborLevel]: 10% less stamina from level 2, rounded half up. */
@@ -37,16 +40,22 @@ fun Tunables.shiftCost(laborLevel: Int): Cost {
 }
 
 /**
- * One shift of [job] for [actor], starting at their clock: only at the job's start times, and it must end by
- * 02:00 (the usual time and stamina check). The pay comes at once, through [Player.earn] (debt first), and the
- * shift gives 30 Labor XP. Pay and stamina follow the player's Labor level.
+ * One shift of [job] for [actor], starting at their clock: only at the job's start times, at most
+ * [Tunables.maxShiftsADay] a day, and it must end by 02:00 (the usual time and stamina check). The pay, from the
+ * player's Labor level and the town's wage index, is due at night: it's paid with the night's cash flows
+ * ([Player.wagesDue], debt first). The shift gives 30 Labor XP; its stamina follows the Labor level.
  */
 internal fun GameState.workShift(actor: String, job: Job): Outcome {
     val player = player(actor)
+    if (player.shiftsToday >= tunables.maxShiftsADay) return reject(Rejection.ShiftLimitReached(tunables.maxShiftsADay))
     if (player.clock !in tunables.shiftStarts.getValue(job)) return reject(Rejection.NotAStartTime(job, player.clock))
     val level = player.level(Skill.LABOR)
-    val pay = tunables.shiftPay(level, player.role)
+    val pay = tunables.shiftPay(level, player.role, wageIndexPermille)
     return spend(tunables.shiftCost(level), actor) {
-        it.earn(pay).flow(MoneyFlow.SALARY, pay).gainXp(tunables, XpAction.SHIFT)
+        it.copy(shiftsToday = it.shiftsToday + 1, wagesDue = it.wagesDue + pay).gainXp(tunables, XpAction.SHIFT)
     }
 }
+
+/** The night's payday ([NightStep.CASH_FLOWS]): the day's wages are paid, debt first, and recorded as salary. */
+internal fun Player.paidWages(): Player =
+    if (wagesDue == 0L) this else earn(wagesDue).flow(MoneyFlow.SALARY, wagesDue).copy(wagesDue = 0)

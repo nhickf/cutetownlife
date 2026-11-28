@@ -15,12 +15,13 @@ import kotlin.test.assertTrue
 
 class NewBotsTest {
     @Test
-    fun theWorkerWorksEveryShiftTheDayHoldsWithoutPassingOut() {
+    fun theWorkerWorksTheDaysTwoShiftsWithoutPassingOut() {
         val bot = WorkerBot(seed = 1).apply { play(30) }
         val byDay = bot.log.filter { it.action is Action.WorkShift }.groupBy { it.date }
         assertEquals(30, byDay.size)
         byDay.values.forEach { shifts ->
-            assertEquals(listOf(Clock.at(5, 0), Clock.at(10, 0), Clock.at(14, 0)), shifts.map { it.at })
+            // At most 2 a day (Design Review M1): the 05:00 porter shift and the 10:00 delivery.
+            assertEquals(listOf(Clock.at(5, 0), Clock.at(10, 0)), shifts.map { it.at })
         }
         assertTrue(bot.log.none { it.action is Action.ChooseWake })
     }
