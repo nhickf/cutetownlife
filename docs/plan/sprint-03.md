@@ -26,7 +26,8 @@ Same engine rules as sprints 1–2: pure core:sim, deterministic (`SeededRandom`
 
 The town's demand sets how much money there is to earn: demand = demand per resident × population. The village
 starts at 120 residents, scaled by server size with **size factor = (humans + 2) / 3** (1 player 1.0, 4 players 2.0,
-8 players 3.33), fixed when the world is created. NPC vendors and NPC farms **fill the gap** players leave. The 4 AI
+8 players 3.33), raised each season as more humans play (never lowered). NPC vendors and NPC farms **compete**:
+they fill the market exactly until players hold most of it. The 4 AI
 neighbors play by the same engine rules as players, with the same brains as the balance bots. Players grow in three
 phases: money upgrades that pay back in 5–10 days (first season), skills (years 1–2), assets (year 2+).
 
@@ -37,31 +38,48 @@ phases: money upgrades that pay back in 5–10 days (first season), skills (year
 | 1 | Butcher can't sell anything | Eggs, chicken meat and pork get village demand, sell at the stall and trade at the wholesale market. Livestock XP is **per animal fed** (1 XP each). |
 | 2 | How should the farmer grow? | **Lease more plots** and **crop quality from Farming level**. |
 | 3 | How should the vendor grow? | **Stall upgrades bought with money**: a display and the ice box. Second stall stays at Business 6. |
-| 4 | Workers out-earn everyone | **One side-job shift a day.** Labor 4's foreman pay is +40%. |
+| 4 | Workers out-earn everyone | ~~One side-job shift a day; foreman +40%.~~ Replaced by Design Review M1 below. |
+
+## PO decisions from Design Review round 1 (2026-11-28)
+
+The design doc's Design Review tab has 24 issues from five reviewers. Decided so far (written into the doc as
+decided):
+
+| Item | Decision | Ticket |
+|---|---|---|
+| B1 | Yields, project costs, plot rent and land tax the doc lacks are **back-solved by the simulator** from the Balancing targets as tunable defaults; the PO approves them. A Part B ticket that needs one that isn't in the ticket: propose it under "Numbers used" with the run that shows it. | 308, 310, 315 |
+| B2 | NPC supply = clamp(D − L, 25% D, D) on **effective listings**; neutral price = exactly base | 306 |
+| M1 | Side jobs ₱280, foreman ₱400 at Labor 4, **2 shifts a day**, × the **town wage index** √(population ÷ starting population) | 309, 307 |
+| M7 | The size factor **ratchets** each season from active humans; late-joiner kit | 307 |
+
+Still open, and may change these tickets: B5 (XP per action, CTL-308), B7 and M10 (crop speed, sub-roles, CTL-310),
+M3 and M8 (check definitions and bands, CTL-305).
 
 ## Tickets
 
-| Id | Title | Depends on | Status |
-|---|---|---|---|
-| **Part A: the simulator** | | | |
-| CTL-301 | World runner: many players on one engine, scenarios as files | — | done |
-| CTL-302 | Money ledger and CSV export | 301 | in review |
-| CTL-303 | What-if overrides and sweeps (tunables as data) | 301 | todo |
-| CTL-304 | Play styles: careful, casual, greedy, idle | 301 | todo |
-| CTL-305 | Checks: not broken, balanced, satisfying (report) | 302, 304 | todo |
-| **Part B: growth rules through the simulator** | | | |
-| CTL-306 | NPC vendors and NPC farms fill the gap | 305 | todo |
-| CTL-307 | Population, size factor, ceilings, demand per resident | 306 | todo |
-| CTL-308 | Animal products in the markets, Livestock XP per animal | 307 | todo |
-| CTL-309 | Side jobs: one shift a day, foreman pay | 305 | todo |
-| CTL-310 | Plot leasing and crop quality from Farming level | 307 | todo |
-| CTL-311 | Stall upgrades: display and ice box | 307 | todo |
-| CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311 | todo |
-| CTL-313 | AI neighbors in the world | 312 | todo |
-| CTL-314 | Findings run: all scenarios, 5 years, results committed | 313, 315 | todo |
-| CTL-315 | Sell a live animal at a market-based price (PO decision from D-203) | 308 | todo |
+**Status lives in [../STATUS.md](../STATUS.md)**, not here.
 
-Suggested order: 301 → 302 → 303 → 304 → 305 → 309 → 306 → 307 → 308/310/311 → 315 → 312 → 313 → 314.
+| Id | Title | Depends on |
+|---|---|---|
+| **Part A: the simulator** |  |  |
+| CTL-301 | World runner: many players on one engine, scenarios as files | — |
+| CTL-302 | Money ledger and CSV export | 301 |
+| CTL-303 | What-if overrides and sweeps (tunables as data) | 301 |
+| CTL-304 | Play styles: careful, casual, greedy, idle | 301 |
+| CTL-305 | Checks: not broken, balanced, satisfying (report) | 302, 304 |
+| **Part B: growth rules through the simulator** |  |  |
+| CTL-306 | NPC supply competes on price; effective listings | 305 |
+| CTL-307 | Population, ratcheting size factor, wage index, late joiners | 306 |
+| CTL-308 | Animal products in the markets, Livestock XP per animal | 307 |
+| CTL-309 | Side jobs: flat rates, two shifts a day, wage index | 305 |
+| CTL-310 | Plot leasing and crop quality from Farming level | 307 |
+| CTL-311 | Stall upgrades: display and ice box | 307 |
+| CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311 |
+| CTL-313 | AI neighbors in the world | 312 |
+| CTL-314 | Findings run: all scenarios, 5 years, results committed | 313, 315 |
+| CTL-315 | Sell a live animal at a market-based price (PO decision from D-203) | 308 |
+
+Suggested order: 303 → 304 → 305 → 309 → 306 → 307 → 308/310/311 → 315 → 312 → 313 → 314.
 
 ---
 
@@ -248,28 +266,61 @@ Checks that need a later rule (population, AI) print `n/a` until it lands.
 Every Part B PR has a **Findings** section: the checks tables for `solo`, `server-4` and `server-8` (plus any
 scenario named in the ticket) before and after, what changed and why, and any what-if runs tried.
 
-## CTL-306: NPC vendors and NPC farms fill the gap
+## CTL-306: NPC supply competes on price; effective listings
 
-**Rules** *(tunable)*
-- Replace the fixed NPC share (70%). At the start of each buyer wave, NPC vendors bring, for each good:
-  **max(floor × waveDemand, fill × waveDemand − playersListed)**, fill = 90%, floor = 10%, rounded half up.
-  `playersListed` is what all players have on display for that good at the wave's start. NPCs sell at the Fair tier.
-- Wholesale overnight: NPC farms top the stock back toward its normal level (1.2 days of demand) **minus what players
-  sold into the market that day**, at the existing restock speed.
+*Rewritten 2026-11-28 (Design Review B2).* The old rule (NPCs bring 90% of demand minus player listings, 10% floor)
+kept every market about 10% short, so prices never fell as players listed more, and a big pile of listings could
+crash a rival's price. Now NPC vendors **compete**: they fill the market exactly until players hold most of it.
+
+**Rules** *(numbers tunable, through CTL-303 `Tunables`)*
+- **Demand per wave:** D = the good's day demand × the wave's share × the day's demand multiplier. Multipliers
+  multiply and the product is capped at **2.0×**. Only the storm multiplier exists today (`buyerPercent`); route it
+  through one `demandMultiplier` so paydays and festivals can plug in later. NPC supply and price use this same D.
+- **Effective listing** (per player, per good, for the day):
+  **min(listed, max(1.5 × what that player sold of that good yesterday, 20), stall cap 60)**, in the good's unit,
+  rounded half up. The allowance of 20 and the stall cap of 60 are per-good tunables with these defaults.
+  Only effective stock is on display: it's what buyers can buy and what counts for supply and price. The rest stays
+  in the player's inventory, unsold, and ages and spoils as normal. A listing's effective amount is fixed at
+  stocking time for the day.
+- **NPC supply:** at the start of each buyer wave, NPC vendors bring stock until their stock on display equals
+  **clamp(D − L, 25% × D, D)**, where L = players' effective stock still unsold at that moment. NPC stock left from
+  an earlier wave counts toward it, and NPCs never take stock away. They sell at the Fair tier. This replaces
+  `NPC_VENDOR_SHARE_PERCENT` (70) and the doc's old 90% / 10% rule.
+- **Price:** `Pricing.retail` stays as it is (base × clamp((D ÷ stock)^0.45, 0.55, 1.8)), now with stock = everything
+  NPCs brought that day + all effective listings. So a market where players hold up to 75% of demand prices at **exactly base**.
+- **Buyer split:** unchanged (`buyerWeight`: priceFactor^−4 × (1 + regulars / 60), ×1.05 for a vendor), applied to
+  effective stock only.
+- **Wholesale:** overnight, NPC farms top the stock back toward its normal level (1.2 days of demand) **minus what
+  players sold into the market that day**, at the existing restock speed. The wholesale price formula is unchanged.
 
 **Acceptance criteria**
-- [ ] With no player listing, NPCs bring 90% of each wave's demand; with players at 50%, 40%; at 85% or more, the
-      10% floor.
+- [ ] No player listing: NPCs bring exactly each wave's D and the day's reference price is 1.00× base for every good.
+- [ ] Players' effective stock at 50% of a wave's D → NPCs bring 50%. At 80% → NPCs bring the 25% floor, and the
+      price equals `Pricing.retail` with stock = 105% of D.
+- [ ] Effective listing: a player who sold 0 yesterday and lists 100 kg shows 20; sold 30 → 45; sold 50 → 60 (cap).
+      The unshown 40–80 kg stays in inventory and spoils on its normal schedule.
+- [ ] Multipliers of 1.5 and 1.7 combine to 2.0× (capped); a storm day alone keeps today's storm effect.
 - [ ] Wholesale: a day where players sold 60 kg of tomato makes the overnight NPC top-up 60 kg smaller.
-- [ ] Findings include `server-8` and `one-role` price stability, and a sweep of `npcFillPercent` 80..95:5.
+- [ ] Dumper test: one player lists 500 kg of rice every day and a farmer lists 30 kg. Over 28 days the farmer's
+      rice never sells below 0.85× base.
+- [ ] Findings: `server-8` and `one-role` price stability, the vendor's week 1 against ₱400–700 (the review measured
+      about ₱4,800 a day on the old rule), and sweeps of the NPC floor 0.15..0.35:0.05 and the stall cap 40..80:20.
 
 ---
 
-## CTL-307: Population, size factor, ceilings, demand per resident
+## CTL-307: Population, ratcheting size factor, wage index, late joiners
+
+*Rewritten 2026-11-28 (Design Review M7, M1).* The size factor used to be fixed at world creation, but the usual
+server starts with the host alone and friends join later, so the 8-player overload came back. Now the factor only
+ever goes up, as people actually play.
 
 **Rules** *(tunable)*
-- `GameState` gets `population` and a `sizeFactor` fixed at world creation from the number of human players:
-  **(humans + 2) / 3**, kept as a fraction (numerator over 3). Players joining later don't change it.
+- `GameState` gets `population` and `sizeFactor`, kept as a fraction (numerator over 3):
+  **sizeFactor = (activeHumans + 2) / 3**, at least 1.0. Neighbors never count.
+- **Ratchet:** on each season's first night, activeHumans = the number of human players with at least one action in
+  the last 28 days. If that gives a bigger factor than the current one, the factor goes up; it never goes down.
+  When it goes up, population × new ÷ old (rounded half up) and every ceiling is recomputed. At world creation it
+  is set from the humans present (1 → 1.0, 2 → 1.33, 4 → 2.0, 8 → 3.33).
 - Starting population = round half up (120 × sizeFactor): 1 → 120, 2 → 160, 4 → 240, 8 → 400.
 - Demand per resident per day = the current village table ÷ 120, kept in milli-units per resident so 120 residents
   give exactly today's table. Daily demand = round half up (per resident × population). The wholesale normal stock
@@ -287,15 +338,32 @@ scenario named in the ticket) before and after, what changed and why, and any wh
   Parts 2 and 4 are placeholders, each with a KDoc naming the system that replaces it.
 - **Project jumps:** `completeProject(size)` adds +10 / +20 / +40 × sizeFactor residents, capped at the ceiling. No
   action calls it yet; scenarios can schedule it (a `projects` list of `{day, size}` in the scenario file).
+- **Town wage index** (Design Review M1; CTL-309 adds the field and reads it): on each season's first night, after
+  growth and the ratchet, `wageIndexPermille` = round half up (1000 × √(population ÷ round half up(120 ×
+  sizeFactor))). It's 1000 at the start and 1581 at 300 residents on a solo world. Never below 1000.
+- **Late joiners:** a scenario actor may have `joinDay` (default 1). On that morning the player joins with the
+  role's starter kit plus **25% of the median net worth of the players already in the world, capped at ₱50,000**,
+  as cash (a new `MoneyFlow` kind, for example `JOIN_GRANT`). Plot cap, stall slots and quarry nodes scale with the
+  factor in their own tickets; this ticket only exposes `sizeFactor`.
 
 **Acceptance criteria**
 - [ ] Starting population and village ceiling match the table for 1, 2, 4 and 8 humans.
+- [ ] Ratchet: a world of 1 human where 3 more join on day 20 has factor 2.0 from the next season's first night,
+      and its population and ceiling are doubled then. If those 3 stop playing, the factor stays 2.0.
 - [ ] At 120 the demand table is exactly today's; at 300 every good's demand is 2.5× (rounded half up).
 - [ ] Growth: prosperity 70 → +1, 100 → +3 residents per 120; 69 → 0; never above the ceiling; never down.
-- [ ] Save codec: population, size factor and prosperity are saved; old saves load with 120 / 1.0.
+- [ ] Wage index: 1000 at 120 / 1.0, 1581 at 300 / 1.0, 1000 at 240 / 2.0.
+- [ ] A day-30 joiner into a world whose median net worth is ₱8,000 gets the kit + ₱2,000; with a median of
+      ₱400,000, the kit + ₱50,000.
+- [ ] Save codec: population, size factor, prosperity and the wage index are saved; old saves load with
+      120 / 1.0 / 1000.
+- [ ] New scenario `latejoin.json`: 1 human Farmer on day 1, then one more human (cycling Vendor, Butcher, Worker,
+      Farmer) every 14 days up to 8.
 - [ ] Findings: the doc's pace check (`solo`, natural growth only, gains about 20 residents in 2 years), a
-      `solo-projects.json` scenario with the three big and three small projects reaching 300 in about 2 years, and
-      the share of the town's spending players need as profit at day 30 for 1, 4 and 8 players (doc: 20–25%).
+      `solo-projects.json` scenario with the three big and three small projects reaching 300 in about 2 years, the
+      share of the town's spending players need as profit at day 30 for 1, 4 and 8 players (doc: 20–25%), and
+      `latejoin`: residents per actor stay 20–35, prices 0.7–1.4× base, and each joiner reaches at least 33% of
+      the median net worth within 28 days.
 
 ---
 
@@ -315,18 +383,35 @@ scenario named in the ticket) before and after, what changed and why, and any wh
 
 ---
 
-## CTL-309: Side jobs: one shift a day, foreman pay
+## CTL-309: Side jobs: flat rates, two shifts a day, wage index
 
-**Rules**
-- One side-job shift per day per player (`ShiftAlreadyWorkedToday` for a second).
-- Labor 4 unlocks foreman pay: +40%. Order: base by level, × 1.4 at Labor 4+, × 1.15 for the worker's core perk,
-  rounded half up. Salaries don't grow with population in this sprint.
+*Rewritten 2026-11-28 (Design Review M1).* Side-job pay had three different numbers in the doc, and back-to-back
+shifts let a worker out-earn a stall. This replaces sprint 3's "one shift a day, foreman +40%" (PR #28, decision 4).
+Side-job pay now follows the economy through the town wage index.
+
+**Rules** *(tunable)*
+- **Rates:** ₱280 a 4-hour shift below Labor 4; **₱400 as foreman from Labor 4**. Other Labor levels no longer raise
+  the rate (remove `SHIFT_PAY_PER_LEVEL`; keep the Labor stamina discount and the shift XP as they are).
+- **Pay** = rate × `wageIndexPermille` ÷ 1000 × 1.15 for the worker's core perk × (100 + mini-game bonus) ÷ 100,
+  computed in integers and **rounded half up once, at the end**. The mini-game bonus is 0 until mini-games exist
+  (M2); keep it as a tunable with a max of 20.
+- **Wage index:** add `wageIndexPermille` to `GameState` (saved, default 1000, old saves 1000). Pay reads it.
+  CTL-307 updates it each season; until then it stays 1000.
+- **Cap:** at most **2 side-job shifts a day** per player; a third is rejected (`ShiftLimitReached`, with the
+  limit). Shifts still can't overlap, and each must start at one of `SHIFT_STARTS`.
+- **Worker perk:** besides +15% pay, the worker's **first business permit costs 50%** (rounded half up; the
+  `PERMITS` flow records what was actually paid). The old "job permits free" goes.
 
 **Acceptance criteria**
-- [ ] A second shift on the same day is rejected; the next day it's allowed.
-- [ ] Labor 4 worker: base ₱530 × 1.4 × 1.15 = ₱853.
-- [ ] Findings: worker early targets (week 1 ₱350–500, days 24–30 ₱700–900) and "jobs vs business" for each of the
-      5 years (the doc's risk 2: salaries stay flat while businesses grow).
+- [ ] Pay table (test): Labor 1 worker ₱322; Labor 4 worker ₱460; Labor 4 farmer ₱400; Labor 4 worker at index
+      1581 ₱727; Labor 1 farmer at index 1581 ₱443.
+- [ ] Two shifts on the same day are accepted; a third is rejected with `ShiftLimitReached`; the next day two more
+      are allowed.
+- [ ] A worker's first permit costs half its price and the second costs full; a farmer pays full for both.
+- [ ] An old save loads with index 1000 and the same pay as a new world.
+- [ ] Findings: a ShiftStacker brain (2 shifts every day, nothing else) against the doc's side-job targets (week 1
+      ₱450–650, days 24–30 ₱700–950), the worker's early targets, and "jobs vs business" for each of the 5 years
+      (the doc's risk 2). Note in the PR which numbers move once CTL-307's index is live.
 
 ---
 
@@ -441,6 +526,10 @@ rich-to-poor gap, milestone gaps), sort each warn into a number problem (pick fr
 Found in design review (D-203): the design doc says "any animal can be sold or butchered", but CTL-203 only built
 butchering. This was planned as CTL-209 in sprint 2 and got lost (its commit landed after PR #25 merged). It waits
 for CTL-308 so meat has a wholesale price. Same findings rules as the other Part B tickets.
+
+*Design Review B1 (2026-11-28):* the doc's pig example only adds up if wholesale equals base. Treat the 32 kg meat
+yield as the sim's first guess: the Findings say whether butchering still earns about twice a live sale, and propose
+a back-solved meat yield if not.
 
 **Rules**
 - Only a grown animal can be sold: an adult chicken (7 fed days) or a ready pig (21 fed days).

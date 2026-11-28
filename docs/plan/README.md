@@ -11,8 +11,8 @@ needs.** If a ticket and the code disagree with something you believe the doc sa
 
 ## The loop (one ticket per session)
 
-1. Open the current sprint file (see [ROADMAP.md](ROADMAP.md)) and take the first ticket with status `todo` whose
-   dependencies are `done`. Set it to `in progress`.
+1. Open [../STATUS.md](../STATUS.md): take the ticket it names as next (or the first `todo` whose dependencies are
+   `done`) and set it to `in progress` there. Its spec is in the current sprint file (see [ROADMAP.md](ROADMAP.md)).
 2. `git switch develop && git pull`, then `git switch -c feat/CTL-<id>-<short-name>`.
 3. Build it. Follow CLAUDE.md (module rules, determinism, state management). Keep the ticket's scope: anything
    extra goes to "Follow-ups" in the PR, not into the code.
@@ -23,11 +23,11 @@ needs.** If a ticket and the code disagree with something you believe the doc sa
    - **Acceptance criteria**, each one ticked, with the test that proves it
    - **Numbers used**, any value that isn't in the ticket (marked tunable)
    - **Questions for PO**, **Follow-ups**
-6. When CI is green, set the ticket to `in review`. CI's **PO review** job then reviews the PR against its ticket
+6. When CI is green, set the ticket to `in review` in STATUS.md. CI's **PO review** job then reviews the PR against its ticket
    and posts one comment: a verdict per acceptance criterion, any must-fix items, answers to your questions and,
    when approved, the exact prompt for the next ticket.
 7. Changes requested: fix them on the same branch and push; the review runs again. Approved: Nhick merges into
-   `develop`, and the next session starts with the prompt from the review (it sets this ticket to `done` first).
+   `develop`, and the next session starts with the prompt from the review (it sets this ticket to `done` in STATUS.md first).
    Questions the review can't settle go to the PO in claude.ai.
 
 ## Definition of done
@@ -40,6 +40,8 @@ needs.** If a ticket and the code disagree with something you believe the doc sa
 - CLAUDE.md updated when a module, rule or command changes.
 
 ## Status values
+
+Status lives only in [docs/STATUS.md](../STATUS.md); sprint files hold the specs.
 
 `todo` → `in progress` → `in review` → `done`. Blocked tickets: `blocked (why)`.
 
