@@ -328,6 +328,9 @@ sealed interface Action {
     /** Fill [quantity] units of another player's board order [orderId]: buy from a sell order, sell into a buy order. */
     data class FillOrder(val orderId: Int, val quantity: Long) : Action
 
+    /** Take the player's own open board order [orderId] down early: goods or held money back, the fee stays paid. */
+    data class CancelOrder(val orderId: Int) : Action
+
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
 }
@@ -486,6 +489,12 @@ sealed interface Rejection {
 
     /** A player can't fill their own board order. */
     data class OwnOrder(val orderId: Int) : Rejection
+
+    /** Only the player who posted board order [orderId] can take it down. */
+    data class NotYourOrder(val orderId: Int) : Rejection
+
+    /** A board order's [price] must lie in [min]..[max], half to twice the good's wholesale midpoint by default. */
+    data class PriceOutOfRange(val price: Long, val min: Long, val max: Long) : Rejection
 }
 
 /**
@@ -593,6 +602,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
             state.postOrder(actor, action.itemId, action.quantity, action.price, action.days, action.side)
 
         is Action.FillOrder -> state.fillOrder(actor, action.orderId, action.quantity)
+
+        is Action.CancelOrder -> state.cancelOrder(actor, action.orderId)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

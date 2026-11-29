@@ -148,6 +148,57 @@ class BoardTest {
     }
 
     @Test
+    fun thePosterCancelsAnOrderGoodsOrMoneyBackTheFeeStaysPaid() {
+        val posted = world
+            .act("p1", Action.PostOrder(TOMATO, 20, 80, days = 3))
+            .act("p2", Action.PostOrder(CABBAGE, 5, 60, days = 3, side = OrderSide.BUY))
+        val sellFee = Balance.DEFAULT.boardFee(20, 80)
+        val buyFee = Balance.DEFAULT.boardFee(5, 60)
+
+        assertEquals(Rejection.NotYourOrder(1), posted.refused("p2", Action.CancelOrder(1)))
+        assertEquals(Rejection.NotYourOrder(2), posted.refused("p1", Action.CancelOrder(2)))
+
+        val sellDown = posted.act("p1", Action.CancelOrder(1))
+        assertEquals(listOf(2), sellDown.board.map { it.id })
+        assertEquals(listOf(Batch(20, GameDate(1))), sellDown.p("p1").inventory.batches.getValue(TOMATO))
+        assertEquals(world.p("p1").cash - sellFee, sellDown.p("p1").cash, "the fee isn't refunded")
+        assertEquals(mapOf(MoneyFlow.BOARD_FEE to -sellFee), sellDown.p("p1").flowsToday)
+
+        val buyDown = sellDown.act("p2", Action.CancelOrder(2))
+        assertTrue(buyDown.board.isEmpty())
+        assertEquals(0, buyDown.p("p2").boardCash)
+        assertEquals(world.p("p2").cash - buyFee, buyDown.p("p2").cash, "the held money back, the fee kept")
+        assertEquals(world.players.sumOf { it.money } - sellFee - buyFee, buyDown.players.sumOf { it.money })
+
+        assertEquals(Rejection.NoSuchOrder(1), buyDown.refused("p1", Action.CancelOrder(1)))
+        val night = buyDown.sleepAll()
+        assertEquals(20, night.p("p1").inventory.count(TOMATO), "nothing comes back twice on the last night")
+    }
+
+    @Test
+    fun anOrderPricedOutsideHalfToTwiceTheWholesaleMidpointIsRefused() {
+        val mid = world.wholesaleMidPrice("p1", TOMATO)
+        val low = (mid + 1) / 2 // half the midpoint, rounded up: the cheapest price allowed
+        val high = mid * 2
+        val limits = Rejection.PriceOutOfRange(low - 1, min = low, max = high)
+        assertEquals(limits, world.refused("p1", Action.PostOrder(TOMATO, 1, low - 1, days = 1)))
+        assertEquals(
+            limits.copy(price = high + 1),
+            world.refused("p1", Action.PostOrder(TOMATO, 1, high + 1, days = 1)),
+        )
+        assertEquals(
+            limits.copy(price = high + 1),
+            world.refused("p2", Action.PostOrder(TOMATO, 1, high + 1, days = 1, side = OrderSide.BUY)),
+            "buy orders too",
+        )
+        assertEquals(low, world.act("p1", Action.PostOrder(TOMATO, 1, low, days = 1)).board.single().price)
+        assertEquals(high, world.act("p1", Action.PostOrder(TOMATO, 1, high, days = 1)).board.single().price)
+
+        val wide = world.copy(tunables = world.tunables.copy(boardMinPricePercent = 10, boardMaxPricePercent = 1_000))
+        wide.act("p1", Action.PostOrder(TOMATO, 1, high + 1, days = 1))
+    }
+
+    @Test
     fun anOpenOrderSurvivesASaveAndAnOldSaveLoadsWithAnEmptyBoard() {
         val posted = world
             .act("p1", Action.PostOrder(TOMATO, 20, 80, days = 3))
