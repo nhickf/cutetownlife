@@ -12,8 +12,8 @@ page per ticket, notes under "D-100x result", one PR per ticket into `develop`.
 | Id | Deliverable | Status |
 |---|---|---|
 | D-1001 | Hosting: Play together on the title, host or join (and iPhone's join-only), the host setup (world, players, day timer, who can join, password, world rules), the host screen (QR, address, players with ping, AI neighbours in empty roles, kick and ban), stop hosting, the Android foreground notification, the PC host window | done (PR #103, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Host (D-1001)") |
-| D-1002 | Joining: games nearby (LAN), scanning the QR, typing an address, the password; connecting and its errors (full, other version, wrong password, banned, host gone); the first visit to a world (your character there, the late joiner's kit); losing the connection and coming back | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Join (D-1002)") |
-| D-1003 | The shared day: other players in the world (name tag, what they are doing), sleeping and waiting (who is asleep, the host's timer), the night summary on a server, logging off with a helper (farmhand, animal keeper, stall keeper; wages, the 7-day stop), "while you were away" | todo |
+| D-1002 | Joining: games nearby (LAN), scanning the QR, typing an address, the password; connecting and its errors (full, other version, wrong password, banned, host gone); the first visit to a world (your character there, the late joiner's kit); losing the connection and coming back | done (PR #104, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Join (D-1002)") |
+| D-1003 | The shared day: other players in the world (name tag, what they are doing), sleeping and waiting (who is asleep, the host's timer), the night summary on a server, logging off with a helper (farmhand, animal keeper, stall keeper; wages, the 7-day stop), "while you were away" | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Shared day (D-1003)") |
 | D-1004 | Talking and seeing each other: the emote and quick-phrase wheel (a phrase with an item and price), speech bubbles, the chat log, a player's card (role, level, plaques, their board orders), the player list in the pause menu | todo |
 
 **Order:** D-1001, D-1002, D-1003, D-1004 (each builds on the one before).
@@ -74,7 +74,7 @@ notification while hosting (all phone 2x), and the PC host window (640 x 360, 2x
 - **Placeholders:** every player's picture is the example character (the Cozy People pack's player sprites come with
   character creation); the notification's small icon waits for the app icon's monochrome version.
 
-## D-1002 result (in review)
+## D-1002 result (done)
 
 Figma page **Join (D-1002)** (one section): games nearby, scanning the code, typing an address, the password, joining,
 the errors, the first visit, the welcome kit (all phone 2x), then losing the connection, giving up, and the title after
@@ -125,3 +125,53 @@ the host stops.
   - Reconnect: retry with backoff for 30 seconds before the sheet; a player who drops counts as offline for the day
     timer and the helper rules (D-1003) only after they leave or time out.
 - **Placeholders:** players' pictures are the example character; the AI neighbours use Pilar's portrait.
+
+## D-1003 result (in review)
+
+Figma page **Shared day (D-1003)** (one section): other players in the world, waiting for the others after you
+sleep, the night summary on a server, the day timer running, leaving with a helper, and coming back (a short absence
+and one past 7 days). All phone 2x.
+
+- **Other players in the world:** each has the D-704 name tag with their name and role ("Mara · Vendor"); AI
+  neighbours keep "Farmer · AI". Your own character has no tag. Tapping a player opens their card (D-1004). A toast
+  says when someone joins or leaves ("Jun joined the game."). Each player sees the others where they are on the
+  viewer's own clock (design doc: NPC positions follow each viewer's clock; players are shown where the server last
+  saw them).
+- **Waiting for the others:** going to bed on a server shows **Sleeping…** instead of the night summary: everyone with
+  Asleep or "Up · 18:40" (their own clock), the host's timer if it is running, and **Phone** (the phone and the chat
+  still work). Sleeping can't be undone: the bed ends your day, as offline.
+- **Who the day waits for** (PO decision): players who are connected and awake. A player who left (with or without a
+  helper) doesn't hold the day up, and a dropped connection stops holding it after the 30-second reconnect (D-1002).
+  AI neighbours finish their day at its start (core:ai `Neighbors`), so they never wait.
+- **The day timer** (D-1001: it starts when the first player sleeps): players still up see a timer chip under the
+  clock ("Day ends 1:58") and a Warning toast at 2 minutes ("The others are asleep: 2 min left.").
+- **When the timer ends and you are still up** (PO decision): your day ends at the time on your clock, as if you went
+  to bed then. You keep what you did (design doc), and the wake rules are the usual ones (after midnight you wake with
+  90 stamina, D-206); it never counts as passing out.
+- **Night summary on a server:** the D-105 summary, with "Everyone slept." in its heading and a **Between players**
+  section (board trades with other players: "Mara bought 20 kg tomato from your board order."). Everything else is
+  the same as offline.
+- **Leaving the game** (pause menu → **Leave game**; the host has Stop hosting instead, D-1001): "Your house, stall and
+  goods stay in Sampaguita. Who looks after things while you're away?", then the design doc's three helpers, each
+  ticked on its own:
+  - Farmhand: waters and harvests into storage, never plants or sells.
+  - Animal keeper: feeds, collects eggs and milk, no breeding.
+  - Stall keeper: opens your stall at your prices, never haggles, sells about 70% of what you would.
+  The sheet shows the total per day and the wallet. Helpers stop when the money runs out (and leave a note) or after 7
+  days away. The design doc's day rates (₱120, ₱100, ₱150 + 5%) are Tunables starting values.
+- **While you were away** (on rejoin, before the world): the days you missed, what the helpers did and their wages,
+  **Between players**, and the village's news. Each night's full summary stays in the Village Daily archive.
+- **After 7 days away:** an **On hold** section ("Helpers stopped after 7 days. Your crops stopped growing and the
+  village fed your animals for free. Everything starts again today."), and **Work** for a job with a schedule (design
+  doc: a warning after 3 missed shifts, the job lost after 7, skill levels kept).
+- **Dev notes:**
+  - The timer is real time, so it lives in `server`, never in core:sim (determinism): when it runs out the server
+    applies an end-of-day action for each player still up, at their clock.
+  - Helpers act in the night for players who are away (a night step on servers only); their wages are a MoneyFlow
+    sink (`HELPER_WAGES`, a new kind). From the 8th away day the player is frozen: crop growth days don't count and
+    animal feed costs nothing.
+  - "While you were away" sums the away nights' `PlayerNight` records, so the server keeps them until the player
+    comes back.
+  - Missed contract deliveries still count unless the farmhand has stock to hand over (design doc).
+- **Placeholders:** players use the example character in the world (the Cozy People sprites come with character
+  creation).
