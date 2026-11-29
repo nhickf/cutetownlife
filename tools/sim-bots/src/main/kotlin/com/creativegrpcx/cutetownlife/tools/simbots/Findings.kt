@@ -353,17 +353,34 @@ data class DisplayPayback(val seed: Int, val extraPerDay: Double, val price: Lon
          */
         const val MAX_DAYS = 28.0
 
-        /** The report: each seed, the median, and the highest price that would put the median within [MAX_DAYS]. */
-        fun report(days: Int = GameDate.DAYS_PER_SEASON, tunables: Tunables = Balance.DEFAULT): String = buildString {
-            val paybacks = SEEDS.map { of(it, days, tunables) }
-            appendLine("Stall display payback, a vendor alone, days 1-$days, display P${tunables.stallDisplayPrice}")
+        /**
+         * The target, the one the test and the command both judge (CTL-510): bought on day 1, the display's median
+         * payback over the seeds, measured over the first season, is at most [MAX_DAYS].
+         */
+        fun paysBack(firstSeason: List<DisplayPayback>): Boolean = median(firstSeason.map { it.days })!! <= MAX_DAYS
+
+        /**
+         * The report: each seed, the median, and the highest price that would put the median within [MAX_DAYS]. Over
+         * the first season it carries the target's verdict ([paysBack]); over any other span it is report only: a
+         * year's average gain, not the target.
+         */
+        fun report(days: Int = GameDate.DAYS_PER_SEASON, tunables: Tunables = Balance.DEFAULT): String =
+            report(SEEDS.map { of(it, days, tunables) }, days)
+
+        internal fun report(paybacks: List<DisplayPayback>, days: Int): String = buildString {
+            appendLine("Stall display payback, a vendor alone, days 1-$days, display P${paybacks.first().price}")
             table(
                 listOf("Seed", "Extra a day", "Payback"),
                 paybacks.map { listOf("${it.seed}", peso(Math.round(it.extraPerDay)), fmt(it.days, 1) + " d") },
             )
             val extra = median(paybacks.map { it.extraPerDay })!!
             val payback = median(paybacks.map { it.days })!!
-            appendLine("Median: ${peso(Math.round(extra))} a day, ${fmt(payback, 1)} days (band ≤ ${MAX_DAYS.toInt()})")
+            val verdict = when {
+                days != GameDate.DAYS_PER_SEASON -> "report only: the target is the first season's"
+                paysBack(paybacks) -> "target ≤ ${MAX_DAYS.toInt()}: met"
+                else -> "target ≤ ${MAX_DAYS.toInt()}: MISSED"
+            }
+            appendLine("Median: ${peso(Math.round(extra))} a day, ${fmt(payback, 1)} days ($verdict)")
             if (payback > MAX_DAYS && extra > 0) {
                 appendLine(
                     "Price for ≤ ${MAX_DAYS.toInt()} days at that gain: ≤ ${peso(Math.round(extra * MAX_DAYS))} " +

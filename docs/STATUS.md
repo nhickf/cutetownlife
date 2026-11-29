@@ -9,7 +9,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #125: butcher week 1 held for Nhick)
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-510** (engine only), then CTL-511, then CTL-504 and CTL-505
+- **Next ticket for the CLI:** **CTL-511** (engine only), then CTL-504 and CTL-505
   (CTL-503 is merged); CTL-512 (fonts, Dusk hover and focus) before CTL-506. The PO in claude.ai reads the Dusk
   `button/fill-hover` and `focus/ring` from Figma into `tokens.json` before CTL-512.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
@@ -35,7 +35,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #125: butcher week 1 held for Nhick)
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | done (PR #119) |
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | done (PR #125) |
-| CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | todo |
+| CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | in review |
 | CTL-511 | Supply contracts: farmers grow for vendors (E4, choice a) | 508 | todo |
 | CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | todo |
 
