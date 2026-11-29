@@ -9,14 +9,14 @@ where villagers post paid requests that also grow friendship. Same loop: one Fig
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-901 | The festival day: the plaza dressed for it, the notices before and on the day, entering a contest (judged and played), the results and prizes, the storm clash; the festival art (bunting, parol, ribbons) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Festival day (D-901)") |
-| D-902 | Contest mini-games: one shared pattern (a timing bar) used by the rice-planting race, the lantern walk and the repair-and-help contest; Auto's average score; judged contests' scoring shown | todo |
+| D-901 | The festival day: the plaza dressed for it, the notices before and on the day, entering a contest (judged and played), the results and prizes, the storm clash; the festival art (bunting, parol, ribbons) | done (PR #97, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Festival day (D-901)") |
+| D-902 | Contest mini-games: one shared pattern (a timing bar) used by the rice-planting race, the lantern walk and the repair-and-help contest; Auto's average score; judged contests' scoring shown | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Contests (D-902)") |
 | D-903 | The service board and requests: the board (plaza and phone app), a request card (who, what, pay, skill or license, deadline), taking one, the request mark over the person, finishing it (deliver or do), the reward (pay, XP, hearts, reputation), storm repair requests | todo |
 | D-904 | Festival extras: festival stalls for players, the traveling jeweler, comfort buys with short buffs, each festival's own decorations, the Christmas parols on houses | todo |
 
 **Order:** D-901 first (it frames the rest), then D-903, D-902, D-904.
 
-## D-901 result (in review)
+## D-901 result (done)
 
 Figma page **Festival day (D-901)**: the festival art (our own, `our-art-v4`), the plaza on a festival afternoon
 (2x), two contest sheets (judged and played), the results card, the notices, and the festival calendar.
@@ -59,3 +59,32 @@ Figma page **Festival day (D-901)**: the festival art (our own, `our-art-v4`), t
   pack's market stall for now (it says "Market"; a plain stall is wanted, D-904).
 - **Placeholders:** the prize money, the reputation numbers, the contest table (a drawn table until D-904 picks a
   pack prop).
+
+## D-902 result (in review)
+
+Figma page **Contests (D-902)**: the `Timing bar` component (Width = Normal, Relaxed) and its `Marker`, two frames
+of the rice-planting race on the phone, the "Your run" card, and the judged contest's score breakdown.
+
+- **One mini-game for every played contest:** a marker slides back and forth along the timing bar; tap anywhere
+  (desktop Space or a click, pad South) when it is over the zone. **Perfect** (green, 6 px) +10, **Good** (yellow,
+  24 px) +6, **Miss** +0. Ten beats a run, so a run scores 0–100 plus a small rested bonus (stamina above half: +4).
+  Three Perfects in a row speed the marker up a little; a Miss slows it back.
+- **Each contest dresses it differently**, same rules:
+  - **Rice-planting race** (Planting Festival): each hit plants a seedling in your row; the AI neighbours' rows
+    fill beside yours at their own pace (their score comes from their difficulty, D-704).
+  - **Lantern walk** (Neighbors' Day, and the Christmas parol contest's walk): each hit is a step; a Miss makes the
+    lantern flicker.
+  - **Repair-and-help** (Neighbors' Day): each hit is a hammer blow on a fence board.
+- **Auto** (design doc: "an average score"): **60**, the same for everyone, no stamina cost beyond the window. The
+  "Your run" card shows what Auto would have given, so playing is a choice, not a chore. Entrants are ranked by
+  score when the results come (D-901).
+- **Relaxed timing:** Settings → **Contests: Normal / Relaxed** doubles both zones (accessibility; no score
+  penalty). The bar's Width variant shows it.
+- **Judged contests** (no mini-game) score 0–100 from the entry itself, shown on the results card: **quality**
+  (Gold 60, Silver 40, normal 20), **freshness** (16 picked today, 2 less for each day it waited), **care** (up to 10:
+  the share of the crop's days it was watered, or the animal's days it was fed). Ties go to the earlier entry. A
+  dish's quality comes from its ingredients (cooking, later); a stall is judged on its display and stock (D-904).
+- **Determinism:** the mini-game runs in the UI; only its final score goes to the engine (`EnterContest(score)`),
+  so a server checks one number in range, and AI scores come from SeededRandom.
+- **Placeholders:** the seedling (the rice icon until the crop sheet's first rice stage is cut), the speed-up
+  rule, the numbers (Tunables).
