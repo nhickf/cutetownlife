@@ -8,15 +8,15 @@ as private colour-rect components in Figma (they are never exported or published
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-601 | Floating feedback: item, XP, money and stamina-cost text over the world, how several merge and stack, the level-up moment | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Feedback (D-601)") |
+| D-601 | Floating feedback: item, XP, money and stamina-cost text over the world, how several merge and stack, the level-up moment | done (PR #78, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Feedback (D-601)") |
 | D-602 | Tool and farm effects: till, water, plant, harvest, feed and collect, drawn as small effect strips in our own art (like the weather effects, D-206), timed to the Cozy People tool animations | todo |
-| D-603 | Targeting and the context button: which tile or object is in reach, its highlight, the button's icon and label for every action, and why it is disabled (no stamina, closed, needs a tool, bag full) | todo |
+| D-603 | Targeting and the context button: which tile or object is in reach, its highlight, the button's icon and label for every action, and why it is disabled (no stamina, closed, needs a tool, bag full) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Targeting (D-603)") |
 | D-604 | Day edges: falling asleep into the night summary, the morning wake-up card (date, weather, today's events), the first day of a season | todo |
 
 **Order:** D-601 first (every action uses it), then D-603 (the button that starts every action), D-602, D-604.
 The pass-out screen, late-sleep notice and storm warnings are already designed (D-206).
 
-## D-601 result (in review)
+## D-601 result (done)
 
 Figma page **Feedback (D-601)**: a `Float` component set and four frames over a farm backdrop
 (`Map/Farm field (preview, pack art)`, private).
@@ -38,3 +38,38 @@ Figma page **Feedback (D-601)**: a `Float` component set and four frames over a 
   option (later, Settings → Display) shows them in place without rising.
 - **Placeholders:** the timings (0.8 s, 0.3 s, 0.5 s merge, 1.5 s level-up) and the colours of the four kinds,
   until a device test.
+
+## D-603 result (in review)
+
+Figma page **Targeting (D-603)**: a `Cursor` component set and four frames (private plot-row backdrops with the
+Cozy People farmer facing right).
+
+- **Reach:** the one tile in front of the player's feet, in the direction they face, and any object whose
+  footprint touches that tile (a counter, a bed, a door, an animal, a person). Touch: tapping a tile next to the
+  player turns them to face it and acts, the same as the button. Desktop: E, or a click on an adjacent tile.
+  Gamepad: A.
+- **Cursor:** an 18 x 18 corner bracket, one art px outside the target tile (or around an object's footprint),
+  cream when the action can happen, red when it can't, with a gentle 1 px pulse. Hidden when nothing is in reach.
+- **What the button does, first match wins:**
+
+  | In reach | Label | Icon |
+  |---|---|---|
+  | a person | Talk | speech bubble (Cozy People emoticons) |
+  | a door | Enter | door (to draw, our art) |
+  | a counter | Shop | `Icon/Coin` |
+  | your bed | Sleep | moon (to draw) |
+  | a storage chest | Open | `Icon/Bag` |
+  | your stall | Stall | `Icon/Board` |
+  | a ripe crop | Harvest | the crop's icon |
+  | an animal | Feed, or Collect when it has a product | feed bag, egg |
+  | an empty plot, seeds held | Plant | the seed packet |
+  | the held tool's tile | Till (hoe), Water (can), Chop (axe), Break (pickaxe), Fish (rod) | the tool |
+
+  So a ripe tomato is **Harvest** whatever you hold (D-103), and the held tool only decides when nothing else is
+  in reach. The animal pen and plot sheets (D-104, D-203) still open from Feed / Plant when there is a choice.
+- **Disabled, with the reason as the label** (tap the button for a Warning toast with the numbers):
+  **Too tired** ("watering needs 2, you have 1"), **Bag full** ("sell or store something first"), **Closed**
+  (with the hours), **Not ripe** ("ripe in 3 days"), **Watered** (already today), **No seeds**, **Needs a permit**.
+  The cursor turns red. With nothing in reach the button shows the held tool, Disabled, with no label.
+- **Placeholders:** the door and moon icons (our own art, D-206 style), the pulse timing.
+
