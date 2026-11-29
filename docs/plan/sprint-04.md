@@ -123,7 +123,10 @@ approves them in the PR).
 
 The design track (D3) left the inputs for the art pipeline: `docs/design/atlas/sprites.json` (pack sprites: pack,
 file, rectangle), `docs/design/atlas/our-art-v1.json` (our own art sheet), `docs/design/tools/wet_terrain.py` (the
-wet terrain recipe) and the village map `docs/design/maps/village-v1.tmj`. Decided in D3: **the atlas lives on
+wet terrain recipe) and the village map `docs/design/maps/village-v1.tmj`. D5 adds `docs/design/atlas/interior-v1.json`
+(furniture rects on the Cozy Town interior sheet) and the interior maps (`maps/house-*.tmj`, tileset
+`packs/town/interior/interior.png`): merge its sprites like `sprites.json`, and ship the interior sheet's tiles the
+same way as the farm terrain. Decided in D3: **the atlas lives on
 Drive, not in git** (`Apps/Farming Sim/Assets/Atlas/vN/`); the repo pins which version the app uses.
 
 **Part 1: the atlas builder (`tools/atlas`, JVM, no UI deps, like `tools/sim-bots`)**
@@ -157,7 +160,7 @@ Drive, not in git** (`Apps/Farming Sim/Assets/Atlas/vN/`); the repo pins which v
 
 **Acceptance criteria**
 - [ ] Running the builder twice on the same inputs gives identical SHA-256 for every output file.
-- [ ] Every name in `sprites.json` and `our-art-v1.json` is in `atlas.json` with the same size; no two rectangles
+- [ ] Every name in `sprites.json`, `our-art-v1.json` and `interior-v1.json` is in `atlas.json` with the same size; no two rectangles
       overlap; the atlas is at most 2048 x 2048.
 - [ ] `farm-terrain-wet.png` has the same size as the source; a fixture dirt pixel and grass pixel come out at the
       recipe's values.

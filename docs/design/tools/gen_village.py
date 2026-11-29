@@ -132,16 +132,21 @@ for n,(x0,y0,w,h) in {'Your farm':(2,9,16,20),'Your house':(3,10,5,6),'Plaza':(1
   'River':(48,0,4,48),'Bridge':(47,30,6,3),'Raf\'s house':(53,24,5,6),'Marco\'s house':(56,13,6,6),
   'Fishing dock':(55,37,8,9),'Forest':(0,0,47,3)}.items():
     places.append({'id':nid(),'name':n,'x':x0*16,'y':y0*16,'width':w*16,'height':h*16})
+# doors: a door rect on the village side leads into an interior map (gen_interior.py); interiors lead back to a spawn
+spawns.append({'id':nid(),'name':'house-door','x':88,'y':248,'width':0,'height':0,'point':True})
+door_props=lambda m,sp,up=None: [{'name':'target_map','type':'string','value':m},{'name':'target_spawn','type':'string','value':sp}]+([{'name':'upgraded_map','type':'string','value':up}] if up else [])
+doors=[{'id':nid(),'name':'Your house','type':'door','x':80,'y':224,'width':16,'height':16,'properties':door_props('house-1','door','house-2')}]
 tileset={'firstgid':1,'name':'farm-terrain','image':'packs/farm/tiles/tiles.png','imagewidth':864,'imageheight':800,'tilewidth':16,'tileheight':16,'columns':COLS,'tilecount':COLS*50,'margin':0,'spacing':0,
  'tiles':[{'id':g-1,'properties':[{'name':'blocked','type':'bool','value':True}]} for g in sorted(water_gids)]}
 tmj={'type':'map','version':'1.10','tiledversion':'1.10.2','orientation':'orthogonal','renderorder':'right-down','width':W,'height':H,'tilewidth':16,'tileheight':16,'infinite':False,
  'properties':[{'name':'name','type':'string','value':'Village v1'},{'name':'atlas','type':'string','value':'Assets/Atlas/v1'}],
- 'nextlayerid':6,'nextobjectid':oid[0]+1,'tilesets':[tileset],
+ 'nextlayerid':7,'nextobjectid':oid[0]+1,'tilesets':[tileset],
  'layers':[{'id':1,'name':'ground','type':'tilelayer','width':W,'height':H,'x':0,'y':0,'opacity':1,'visible':True,'data':ground},
            {'id':2,'name':'objects','type':'objectgroup','draworder':'topdown','objects':objs,'opacity':1,'visible':True,'x':0,'y':0},
            {'id':3,'name':'collision','type':'objectgroup','objects':coll,'opacity':1,'visible':False,'x':0,'y':0},
            {'id':4,'name':'spawns','type':'objectgroup','objects':spawns,'opacity':1,'visible':True,'x':0,'y':0},
-           {'id':5,'name':'places','type':'objectgroup','objects':places,'opacity':1,'visible':False,'x':0,'y':0}]}
+           {'id':5,'name':'places','type':'objectgroup','objects':places,'opacity':1,'visible':False,'x':0,'y':0},
+           {'id':6,'name':'doors','type':'objectgroup','objects':doors,'opacity':1,'visible':False,'x':0,'y':0}]}
 json.dump(tmj,open(f'{OUT}/village-v1.tmj','w'),indent=1)
 json.dump({'version':1,'grid':16,'sources':{'farm':'Packs (raw)/farm.zip → full version/','town':'Packs (raw)/town full.zip → town full/'},'sprites':sprites},open(f'{OUT}/sprites.json','w'),indent=1)
 # ---------- preview (private: contains pack art) ----------

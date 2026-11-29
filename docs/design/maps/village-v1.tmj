@@ -21,8 +21,8 @@
    "value": "Assets/Atlas/v1"
   }
  ],
- "nextlayerid": 6,
- "nextobjectid": 171,
+ "nextlayerid": 7,
+ "nextobjectid": 173,
  "tilesets": [
   {
    "firstgid": 1,
@@ -4997,6 +4997,15 @@
      "width": 0,
      "height": 0,
      "point": true
+    },
+    {
+     "id": 171,
+     "name": "house-door",
+     "x": 88,
+     "y": 248,
+     "width": 0,
+     "height": 0,
+     "point": true
     }
    ],
    "opacity": 1,
@@ -5152,6 +5161,43 @@
      "y": 0,
      "width": 752,
      "height": 48
+    }
+   ],
+   "opacity": 1,
+   "visible": false,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 6,
+   "name": "doors",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 172,
+     "name": "Your house",
+     "type": "door",
+     "x": 80,
+     "y": 224,
+     "width": 16,
+     "height": 16,
+     "properties": [
+      {
+       "name": "target_map",
+       "type": "string",
+       "value": "house-1"
+      },
+      {
+       "name": "target_spawn",
+       "type": "string",
+       "value": "door"
+      },
+      {
+       "name": "upgraded_map",
+       "type": "string",
+       "value": "house-2"
+      }
+     ]
     }
    ],
    "opacity": 1,
