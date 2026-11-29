@@ -185,8 +185,13 @@ lanes and workflow are the next release-kit step now that `iosApp` exists. Store
   - PR `develop -> main`: the checks, then the full build: Android debug APK, desktop jar, Android unit tests
     and the sim-bots run. A PR into `main` fails unless it comes from `develop`. The merge doesn't build again.
   - PR into `develop`, after the checks pass: the **PO review** job (claude-code-action, `CLAUDE_CODE_OAUTH_TOKEN`
-    secret) reviews the PR against its ticket and comments the verdict and the next ticket's prompt. It never
-    pushes, approves or merges.
+    secret) reviews the PR against its ticket and comments the verdict and the next ticket's prompt. The review
+    itself never pushes or merges; a step after it **merges an approved PR into develop** unless the PR touches
+    `.github/`, `fastlane/`, `build-logic/release-kit/`, `iosApp/Configuration/`, `gradle/libs.versions.toml` or
+    `Gemfile*`, is labelled `hold`, or got new commits during the review: those wait for Nhick.
+  - `scripts/sprint-loop.sh` (on the Mac) runs a sprint unattended: `/next-ticket` builds the next ticket and opens
+    its PR, `/fix-review <pr>` answers a "Changes requested", and the loop waits for the merge before the next one.
+    It stops when the sprint is done, a ticket is blocked, or a PR needs Nhick. Logs in `build/sprint-loop/`.
   - Changes to only Markdown, `docs/` or `.claude/` don't run CI.
   - The iOS job is manual (Run workflow, or the `ios` label on a PR).
 - `What-if sweeps` workflow: push a `sim/<name>` branch with experiments in `tools/sim-bots/what-if/*.args`; each runs

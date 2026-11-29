@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
       issues: write
       id-token: write
@@ -89,6 +89,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Note the start time
+        id: start
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       # A push that only touches docs (for example "Status: CTL-x in review") doesn't get a second review.
       - name: Skip docs-only pushes
         id: docsonly
@@ -134,7 +137,45 @@ jobs:
                mention anything from this review it must take into account), following docs/plan/README.md.
                If no ticket is left in the sprint, say the sprint is complete and that the PO in claude.ai writes the
                next sprint.
-            Be specific and brief. Write in plain English. Never push commits, approve, request reviews or merge.
+            Be specific and brief. Write in plain English. Never push commits, approve, request reviews or merge: a later
+            step merges an approved PR. Approve only when every acceptance criterion is met and nothing must be fixed.
+
+      # Merges the PR into develop when this run's review says Approved (Nhick's call, 2026-11-29). Held for a
+      # human: PRs that touch workflows, release, signing or version pins, PRs labelled `hold`, and any PR whose
+      # head moved after the review started. Merging with GITHUB_TOKEN starts no new workflow run on develop.
+      - name: Auto-merge when the PO approves
+        if: steps.docsonly.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          SINCE: ${{ steps.start.outputs.at }}
+        run: |
+          set -euo pipefail
+          review=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            -q "[.[] | select(.created_at >= \"$SINCE\") | select(.body | startswith(\"## PO review\"))] | last | .body // \"\"")
+          verdict=$(printf '%s\n' "$review" | head -n 1)
+          echo "Review: $verdict"
+          if ! printf '%s' "$verdict" | grep -q 'Approved' || printf '%s' "$verdict" | grep -q 'Changes requested'; then
+            echo "Not approved: no merge."; exit 0
+          fi
+          if gh api "repos/$REPO/issues/$PR/labels" -q '.[].name' | grep -qx hold; then
+            echo "Labelled hold: no merge."; exit 0
+          fi
+          held=$(gh api "repos/$REPO/pulls/$PR/files" --paginate -q '.[].filename' \
+            | grep -E '^(\.github/|fastlane/|build-logic/release-kit/|iosApp/Configuration/|gradle/libs\.versions\.toml$|Gemfile)' || true)
+          if [ -n "$held" ]; then
+            gh pr comment "$PR" --repo "$REPO" --body "Approved, but not merged automatically: it changes $(echo $held | tr ' ' ',') . Nhick merges this one."
+            exit 0
+          fi
+          head=$(gh api "repos/$REPO/pulls/$PR" -q .head.sha)
+          if [ "$head" != "$SHA" ]; then echo "New commits since the review: no merge."; exit 0; fi
+          if gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$SHA" >/dev/null; then
+            gh pr comment "$PR" --repo "$REPO" --body "Merged into develop after the PO review approved it."
+          else
+            gh pr comment "$PR" --repo "$REPO" --body "Approved, but the automatic merge failed (conflict or branch rule). Nhick merges this one."
+          fi
 
   # The world simulator runs on every change to develop, nightly and on demand, until the simulation is
   # finalized: every scenario in tools/sim-bots/scenarios for its full length, plus the bot balance report.
