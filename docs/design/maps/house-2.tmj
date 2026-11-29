@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 28,
+ "nextobjectid": 29,
  "tilesets": [
   {
    "firstgid": 1,
@@ -298,7 +298,7 @@
      ]
     },
     {
-     "id": 13,
+     "id": 14,
      "name": "storage chest",
      "type": "sprite",
      "x": 106,
@@ -321,7 +321,7 @@
      ]
     },
     {
-     "id": 15,
+     "id": 16,
      "name": "storage chest 2",
      "type": "sprite",
      "x": 132,
@@ -344,7 +344,7 @@
      ]
     },
     {
-     "id": 17,
+     "id": 18,
      "name": "wardrobe",
      "type": "sprite",
      "x": 16,
@@ -362,7 +362,7 @@
      ]
     },
     {
-     "id": 19,
+     "id": 20,
      "name": "chair",
      "type": "sprite",
      "x": 50,
@@ -380,7 +380,7 @@
      ]
     },
     {
-     "id": 21,
+     "id": 22,
      "name": "chair",
      "type": "sprite",
      "x": 65,
@@ -398,7 +398,7 @@
      ]
     },
     {
-     "id": 23,
+     "id": 24,
      "name": "table",
      "type": "sprite",
      "x": 48,
@@ -416,7 +416,7 @@
      ]
     },
     {
-     "id": 25,
+     "id": 26,
      "name": "rug",
      "type": "sprite",
      "x": 80,
@@ -434,7 +434,7 @@
      ]
     },
     {
-     "id": 26,
+     "id": 27,
      "name": "plant",
      "type": "sprite",
      "x": 150,
@@ -540,7 +540,7 @@
      "visible": true
     },
     {
-     "id": 14,
+     "id": 15,
      "name": "",
      "type": "blocked",
      "x": 106,
@@ -551,7 +551,7 @@
      "visible": true
     },
     {
-     "id": 16,
+     "id": 17,
      "name": "",
      "type": "blocked",
      "x": 132,
@@ -562,7 +562,7 @@
      "visible": true
     },
     {
-     "id": 18,
+     "id": 19,
      "name": "",
      "type": "blocked",
      "x": 16,
@@ -573,7 +573,7 @@
      "visible": true
     },
     {
-     "id": 20,
+     "id": 21,
      "name": "",
      "type": "blocked",
      "x": 50,
@@ -584,7 +584,7 @@
      "visible": true
     },
     {
-     "id": 22,
+     "id": 23,
      "name": "",
      "type": "blocked",
      "x": 65,
@@ -595,7 +595,7 @@
      "visible": true
     },
     {
-     "id": 24,
+     "id": 25,
      "name": "",
      "type": "blocked",
      "x": 48,
@@ -606,7 +606,7 @@
      "visible": true
     },
     {
-     "id": 27,
+     "id": 28,
      "name": "",
      "type": "blocked",
      "x": 150,
@@ -632,6 +632,15 @@
      "name": "door",
      "x": 88,
      "y": 104,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 13,
+     "name": "wake",
+     "x": 136,
+     "y": 56,
      "width": 0,
      "height": 0,
      "point": true
