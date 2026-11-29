@@ -1,1 +1,1 @@
-world solo --set villageDemand={"rice":78,"tomato":65,"eggplant":52,"cabbage":59,"corn":46,"egg":156,"chicken_meat":16,"pork":23}
+world solo --overrides what-if/demand-65.json

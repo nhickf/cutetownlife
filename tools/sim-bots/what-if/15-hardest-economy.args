@@ -1,1 +1,1 @@
-world solo server-4 --set villageDemand={"rice":78,"tomato":65,"eggplant":52,"cabbage":59,"corn":46,"egg":156,"chicken_meat":16,"pork":23} --set savingsInterestPercent=0 --set livestockPermitPrice=0 --set butcherStartingCash=6500
+world solo server-4 --overrides what-if/demand-65.json --set savingsInterestPercent=0 --set livestockPermitPrice=0 --set butcherStartingCash=6500

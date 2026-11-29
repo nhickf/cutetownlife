@@ -45,6 +45,7 @@ jobs:
           cache-read-only: true
       - name: Run
         run: |
+          set -o pipefail
           args=$(tr -d '\n' < "tools/sim-bots/what-if/${{ matrix.experiment }}.args")
           echo "args: $args"
           ./gradlew -q :tools:sim-bots:run --args="$args" --stacktrace | tee report.txt
@@ -80,10 +81,10 @@ jobs:
       - name: Commit
         run: |
           out="sim-results/${GITHUB_REF_NAME#sim/}"
-          rm -rf -- "$out" && mkdir -p -- "$out"
+          mkdir -p -- "$out"
           for dir in artifacts/what-if-*; do
             name="${dir#artifacts/what-if-}"
-            mkdir -p "$out/$name"
+            rm -rf -- "$out/$name" && mkdir -p -- "$out/$name"
             cp "$dir/report.txt" "$out/$name/" 2>/dev/null || true
             [ -d "$dir/tools/sim-bots/build/sim" ] && cp -r "$dir/tools/sim-bots/build/sim/." "$out/$name/"
           done
@@ -92,4 +93,4 @@ jobs:
           git config user.email "41898319+github-actions[bot]@users.noreply.github.com"
           git add -- "$out"
           git commit -m "What-if results: ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" || exit 0
-          git push
+          git pull --rebase -q && git push
