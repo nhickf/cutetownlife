@@ -27,7 +27,6 @@ import com.creativegrpcx.cutetownlife.core.sim.plotCap
 import com.creativegrpcx.cutetownlife.core.sim.seedPrice
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
-import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
 /**
@@ -98,15 +97,6 @@ class FarmerBrain(
             if (open && left > 0) act(Action.SellWholesale(itemId, left))
         }
     }
-
-    /** What the wholesale market pays a unit of [itemId] now (normal quality, at today's event prices). */
-    private fun wholesaleSellQuote(itemId: String): Double = Wholesale.sellPrice(
-        state.tunables,
-        state.population,
-        itemId,
-        state.wholesaleStock.getValue(itemId),
-        state.wholesaleSellFactor(itemId),
-    )
 
     /** The one rule for a conflict overseas: rice while one is announced or running, if rice may be planted. */
     private fun preferRice(): Boolean {

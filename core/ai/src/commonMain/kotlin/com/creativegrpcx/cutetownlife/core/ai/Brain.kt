@@ -41,6 +41,7 @@ import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
 import com.creativegrpcx.cutetownlife.core.sim.worn
 
 /** One simulated day: cash at its start and after its night, the day's weather and what the night resolved. */
@@ -551,12 +552,12 @@ abstract class Brain(
 
     /**
      * Fills other players' buy orders for [itemId] from the inventory (CTL-501), dearest first, while an order pays
-     * more a unit than [worthIt] says the brain's other way to sell gets. Returns the units sold.
+     * more a unit than [worthIt] says the brain's other way to sell gets, at most [most] units. Returns the units sold.
      */
-    protected fun sellToBuyOrders(itemId: String, worthIt: (Long) -> Boolean): Long {
+    protected fun sellToBuyOrders(itemId: String, most: Long = Long.MAX_VALUE, worthIt: (Long) -> Boolean): Long {
         var sold = 0L
         for (order in state.boardOrders(itemId, OrderSide.BUY)) {
-            val units = minOf(order.quantity, player.inventory.count(itemId))
+            val units = minOf(order.quantity, player.inventory.count(itemId), most - sold)
             if (units <= 0 || player.bedtime != null) break
             if (order.playerId == playerId || state.salesBlocked(playerId, itemId)) continue
             if (!worthIt(order.price)) break
@@ -568,6 +569,15 @@ abstract class Brain(
         }
         return sold
     }
+
+    /** What the wholesale market pays a unit of [itemId] now (normal quality, at today's event prices). */
+    protected fun wholesaleSellQuote(itemId: String): Double = Wholesale.sellPrice(
+        state.tunables,
+        state.population,
+        itemId,
+        state.wholesaleStock.getValue(itemId),
+        state.wholesaleSellFactor(itemId),
+    )
 
     /**
      * What the cheapest [quantity] units of [itemId] on other players' sell orders cost, counting only orders below

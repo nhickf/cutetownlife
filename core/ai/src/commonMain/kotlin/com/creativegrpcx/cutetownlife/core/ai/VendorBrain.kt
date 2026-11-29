@@ -79,16 +79,26 @@ class VendorBrain(
     }
 
     /**
-     * Buy orders for the next [Tunables.brainOrderDays] days (CTL-501, Design Review E4 choice b): for each crop it
+     * Buy orders for the next [Tunables.brainOrderDays] days (CTL-501, Design Review E4 choice b): for each good it
      * sold yesterday, that many units a day, less what it holds (today's reserve included), at the board's middle
-     * price. Only crops, and only with a farmer in the world: farmers are the ones who fill buy orders, and an order
-     * no one fills costs its fee and holds its money for nothing.
+     * price. Crops only with a farmer in the world, meat and eggs only while a butcher holds more of it than its
+     * stall will sell ([butcherSurplus], CTL-508): they are the ones who fill them, and an order no one fills costs
+     * its fee and holds its money for nothing.
      */
     private fun postBuyOrders() {
         val t = state.tunables
-        if (state.players.none { it.id != playerId && it.role == Role.FARMER }) return
+        val others = state.players.filter { it.id != playerId }
+        fun filled(itemId: String): Boolean = when (Catalog.item(itemId).category) {
+            ItemCategory.CROP -> others.any { it.role == Role.FARMER }
+
+            ItemCategory.ANIMAL_PRODUCT -> others.any {
+                it.role == Role.BUTCHER && state.butcherSurplus(it.id, itemId) > 0
+            }
+
+            else -> false
+        }
         player.soldYesterday.filter { (itemId, sold) ->
-            sold > 0 && itemId in Wholesale.goods(t) && Catalog.item(itemId).category == ItemCategory.CROP
+            sold > 0 && itemId in Wholesale.goods(t) && filled(itemId)
         }.forEach { (itemId, sold) ->
             if (player.bedtime == null) postBuyOrder(itemId, need = sold * t.brainOrderDays, keep = CASH_BUFFER)
         }

@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
@@ -15,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.displayLimit
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
@@ -44,7 +46,8 @@ import kotlin.math.floor
  * order for the next days' corn while that costs less than feed ([postCornBuyOrder], CTL-501). With
  * [Tunables.butcherPostsSellOrders] (off by default, CTL-501) it posts its fresh meat and eggs on the board like a
  * farmer, up to what the vendors sold of each yesterday, before the stall (CTL-411); with [Tunables.brainOrderDays]
- * 0 it posts nothing. Between batches it gives its stall up ([idleDaysAhead], CTL-412).
+ * 0 it posts nothing. What the stall won't sell goes to vendors' buy orders for it first (CTL-508). Between batches
+ * it gives its stall up ([idleDaysAhead], CTL-412).
  */
 class ButcherBrain(
     table: GameTable,
@@ -76,8 +79,11 @@ class ButcherBrain(
     }
 
     /**
-     * With [Tunables.butcherPostsSellOrders], part of the fresh meat and eggs goes on the board first, as a farmer's
-     * harvest does ([postToBoard], CTL-411):
+     * Other players' buy orders for meat and eggs are filled first (CTL-508), dearest first, while they pay more a
+     * unit than the wholesale market ([sellToBuyOrders], as a farmer does), but only with what the stall won't sell
+     * ([butcherSurplus]): the stall pays more than an order's middle price, and meat it would sell tomorrow sold to a
+     * vendor today costs the butcher that difference. With [Tunables.butcherPostsSellOrders], part of the fresh meat and eggs then goes on the
+     * board, as a farmer's harvest does ([postToBoard], CTL-411):
      * meat butchered today and the eggs laid last night, while [CASH_BUFFER] stays in cash. The rest goes on the
      * stall (or wholesale) when the market is open. Only what the stall can't show today goes up ([stallRoom]): a
      * farmer posts what it would otherwise sell wholesale, and a butcher's stall pays more than the board, while meat
@@ -90,8 +96,12 @@ class ButcherBrain(
         val since = if (state.date.day > 1) GameDate(state.date.day - 1) else state.date
         PRODUCTS.forEach { itemId ->
             if (player.inventory.count(itemId) == 0L || state.salesBlocked(playerId, itemId)) return@forEach
+            if (itemId in Wholesale.goods(t)) {
+                val surplus = state.butcherSurplus(playerId, itemId)
+                if (surplus > 0) sellToBuyOrders(itemId, surplus) { price -> price > wholesaleSellQuote(itemId) }
+            }
             if (t.butcherPostsSellOrders && itemId in Wholesale.goods(t)) {
-                val most = player.inventory.count(itemId) - stallRoom(itemId, open)
+                val most = player.inventory.count(itemId) - state.stallRoom(playerId, itemId)
                 postToBoard(itemId, since, keep = CASH_BUFFER, price = morningMid(itemId), most = most)
             }
             val units = player.inventory.count(itemId)
@@ -104,13 +114,6 @@ class ButcherBrain(
                     act(Action.SellWholesale(itemId, units))
             }
         }
-    }
-
-    /** What the stall can still show of [itemId] today ([displayRoom]); none while the market is closed or suspended. */
-    private fun stallRoom(itemId: String, open: Boolean): Long {
-        val t = state.tunables
-        if (!open || itemId !in t.villageDemand || player.stallSuspended(t)) return 0
-        return state.displayRoom(playerId, itemId)
     }
 
     /**
@@ -300,4 +303,40 @@ class ButcherBrain(
         /** When vendor brains buy (VendorBrain: at 05:00, the wholesale market's opening). */
         val VENDORS_BUY_AT: Clock = Clock.at(5, 0)
     }
+}
+
+/**
+ * What of [itemId] butcher [playerId]'s stall won't sell (CTL-508), what it fills vendors' buy orders with: all of
+ * it when the stall doesn't take it (it goes wholesale); otherwise what spoils tonight beyond today's [stallRoom], and
+ * what is left beyond tomorrow's room too (as much as today's limit; the stall shows the oldest first). Tomorrow's new
+ * eggs and meat are left out, so it errs on the stall's side. A vendor posts a meat or egg buy order only while a
+ * butcher has some.
+ */
+internal fun GameState.butcherSurplus(playerId: String, itemId: String): Long {
+    val t = tunables
+    val player = players.first { it.id == playerId }
+    val held = player.inventory.count(itemId)
+    if (held == 0L || salesBlocked(playerId, itemId)) return 0
+    if (itemId !in t.villageDemand || player.stallSuspended(t)) return held
+    val today = stallRoom(playerId, itemId)
+    val tomorrow = t.displayLimit(itemId, player.soldYesterday[itemId] ?: 0)
+    val spoils = spoilsTonight(player, itemId)
+    return (spoils - today).coerceAtLeast(0) +
+        (held - spoils - (today - spoils).coerceAtLeast(0) - tomorrow).coerceAtLeast(0)
+}
+
+/** Units of [itemId] [player] holds that age out tonight (shelf life plus the ice box and house upgrade days). */
+private fun GameState.spoilsTonight(player: Player, itemId: String): Long {
+    val shelf = Catalog.item(itemId).shelfDays ?: return 0
+    val extra = (if (player.iceBox) tunables.iceBoxExtraDays else 0) +
+        if (player.houseUpgrade1) tunables.houseUpgrade1ExtraDays else 0
+    return player.inventory.batches[itemId].orEmpty()
+        .filter { date.day - it.acquiredOn.day + 1 >= shelf + extra }.sumOf { it.quantity }
+}
+
+/** What [playerId]'s stall can still show of [itemId] today ([displayRoom]); none while closed or suspended. */
+private fun GameState.stallRoom(playerId: String, itemId: String): Long {
+    val player = players.first { it.id == playerId }
+    if (marketClosedByStorm || itemId !in tunables.villageDemand || player.stallSuspended(tunables)) return 0
+    return displayRoom(playerId, itemId)
 }
