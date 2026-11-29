@@ -10,9 +10,10 @@ Last updated: 2026-11-30 by the CLI (CTL-501 in review).
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
 - **Next ticket for the CLI:** **CTL-502** Saves: three slots, autosave, never lose a save (core:saves)
-- **Waiting on Nhick:** build atlas v1 from the packs on the Mac, upload it to Drive as `Atlas/v1`, and pin
-  `atlas.manifestSha256` (CTL-505 and CTL-506 work with the placeholder until then).
-- **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
+- **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
+  files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
+- **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
+  M5, M6, M9, M10, M12, M13, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
 
 ## Sprint 5 tickets
@@ -25,6 +26,7 @@ Last updated: 2026-11-30 by the CLI (CTL-501 in review).
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
+| CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | todo |
 
 ## Sprint 3 tickets
 
@@ -83,7 +85,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D7 | Shopkeepers and talking: the talk box, the cast behind the counters, gifts, people in the world → [plan/design-07.md](plan/design-07.md) | done (PRs #83, #84, #85, #86) |
 | D8 | Desktop, controller, missing icons, the house ladder, decorating → [plan/design-08.md](plan/design-08.md) | done (PRs #89, #90, #91, #93, #95) |
 | D9 | Festivals and requests: the festival day, contest mini-games, the service board and requests, festival extras → [plan/design-09.md](plan/design-09.md) | done (PRs #97, #99, #100, #101) |
-| D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | in progress (D-1001 done in PR #103; D-1002 in review) |
+| D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | in progress (D-1001, D-1002 done in PRs #103, #104; D-1003 in review) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 
