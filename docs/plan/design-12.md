@@ -12,8 +12,8 @@ one Figma page per ticket, notes under "D-120x result", one PR per ticket into `
 |---|---|---|
 | D-1201 | The collection book: the phone app, the pages by kind (crops, fish, mined, dishes), an entry (where, seasons, price, quality pages), what a not-found entry shows, the first-find card, a set complete and its bonus | done (PR #113, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Collections (D-1201)") |
 | D-1202 | The village museum and the Hall of Fame: the museum project, donating, the sets and their rewards, Nora at the museum, the museum room, the plaques wall at the plaza | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Museum + Hall of Fame (D-1202)"; PR #121) |
-| D-1203 | Photo mode: opening it, framing (pan, zoom), poses and emotes, filters, frames and stickers, the shutter, the album app, saving to the phone and sharing | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Photo mode (D-1203)") |
-| D-1204 | Photos in the village: group photos on a server, the festival photo contest, a photo on the Village Daily's front page, photos as furniture (a frame on the wall) | todo |
+| D-1203 | Photo mode: opening it, framing (pan, zoom), poses and emotes, filters, frames and stickers, the shutter, the album app, saving to the phone and sharing | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Photo mode (D-1203)"; PR #123) |
+| D-1204 | Photos in the village: group photos on a server, the festival photo contest, a photo on the Village Daily's front page, photos as furniture (a frame on the wall) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Photos in the village (D-1204)") |
 
 **Order:** D-1201, D-1202, D-1203, D-1204.
 
@@ -114,7 +114,7 @@ the Hall of Fame at the plaza; Nora runs the library and the museum).
 - **Placeholders:** Nora uses Grandma Pilar's sprite until the cast art; the museum room is a mock (the library's
   interior map comes with its map ticket); the plaza frame uses `Map/Village v1`.
 
-## D-1203 result (in review)
+## D-1203 result (done)
 
 Figma page **Photo mode (D-1203)** (one section): nine phone frames (2x), no new art (the camera's controls are UI
 drawn in Figma; poses, stickers and frames reuse `Icon/Camera`, the D-1004 emotes, the D-901 bunting and parol, the
@@ -156,3 +156,46 @@ ribbons, the heart and the star). Rules are the design doc's Photo mode (decided
   and stickers drawn on top; saved as PNG in app storage with its metadata (day, place, players in the shot). Saving
   to the phone is expect/actual (MediaStore on Android, PHPhotoLibrary add-only on iOS, a file dialog on desktop).
 - **Placeholders:** the album's photos are crops of the farm mock; the frames list will grow with D-1204.
+
+## D-1204 result (done)
+
+Figma page **Photos in the village (D-1204)** (one section): our own art (`our-art-v13`: the framed photos) and nine
+phone frames (2x). Rules are the design doc's (Photo mode: group photos; In the game: festivals have a photo contest,
+the Village Daily can put a player's photo on its front page).
+
+- **Group photos (server):** in photo mode a **Group photo** button (servers only) asks the players nearby (in view of
+  your camera) to pose; a toast says "Asked 2 players nearby to pose."
+  - **The prompt** on their screens: "Group photo! Mara is taking a group photo near you. Pose for it? (10 s)",
+    **Not now** / **Pose**. Pose opens their pose strip (D-1203); their chosen emote shows over them.
+  - **Everyone posing:** the chip says **Group photo · 3 posing**; the shutter is the starter's. Everyone who posed
+    gets the photo in their own album (PO decision), tagged with who was in it.
+- **The festival photo contest** (PO decision: a photo contest at every festival, beside the festival's main contest;
+  it uses D-901's judged contest sheet):
+  - **Entering** at the contest table: "Enter one photo taken today at the festival. The villagers vote at 18:00: the
+    festival in the shot, people in it, a frame or filter that fits." Today's festival photos to choose from (only
+    ones taken today at the festival count), the chosen one's details ("10:20 at the plaza · 4 people · Bunting
+    frame"), **Enter**. Free, one photo a player; the photo stays in your album.
+  - **Results** (D-901's results card at the evening): 1st ₱500, 2nd ₱250, 3rd ₱100 from the Village Fund (PO
+    decision; Tunables), reputation +3, and the winning photo hangs at the Village Hall until the next festival.
+    Entrants are players and the villagers who take photos (Mika, the design doc's amateur photographer).
+  - **Scoring** (for the engine): the photo's metadata is scored, not the pixels: festival decorations in the shot,
+    the number of people in it, and a frame or filter (festival frames count most), plus a small seeded roll for the
+    villagers' taste. So it is deterministic and the server can judge it.
+- **The Village Daily:** a photo in the album has **Send to the Village Daily**: "The editor picks one reader photo for
+  each Saturday's front page: ₱200 and your name under it. One photo a week." (PO decision; Tunables.) The Saturday
+  edition then opens with **Reader's photo** and its credit ("harvest at the farm, by you. ₱200 paid."). Picked by a
+  seeded roll among the week's entries, weighted like the contest score.
+- **Photos as furniture:** **Frame it** in the album: **Small** (₱150) or **Large** (₱400), framed overnight by the
+  Hardware Store (a sink) and in your furniture box the next morning as `Furniture/Photo frame (small/large)` with your
+  photo inside. In **Decorate** (D-805) framed photos hang on walls only ("Framed photos hang on walls only. The green
+  square shows where it goes."). Visitors see them (D-1003).
+- **Art:** `our-art-v13.json` = v12 plus a row at y 288: `Furniture/Photo frame (small)` (16 x 16) and
+  `Furniture/Photo frame (large)` (32 x 24), drawn by `docs/design/tools/gen_photo.py`; the PNG is on Drive in `Our
+  art (icons, FX)`. In the game the frame's picture area shows the player's own photo, scaled down with nearest
+  neighbour; the sprite's tiny farm scene is the look in the furniture box.
+- **Dev notes:** a photo's metadata (day, place, festival, players and villagers in the shot, frame, filter) is saved
+  with it; the contest and the Daily read only the metadata, so they live in core:sim and stay deterministic. A group
+  photo on a server: the starter's client renders it and the server sends the file to each poser. A framed photo is a
+  furniture item that points to a photo file; if the file is gone, it shows the sprite's scene.
+- **Placeholders:** the contest frames sit on a plain backdrop (the plaza mock is D-901's); the photos are crops of the
+  farm mock.
