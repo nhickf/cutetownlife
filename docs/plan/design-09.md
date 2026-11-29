@@ -41,7 +41,7 @@ Figma page **Festival day (D-901)**: the festival art (our own, `our-art-v4`), t
     **Auto** (an average score, design doc) or **Play** (the D-902 mini-game).
   - One entry per contest per player. Entries close when the Evening window starts.
 - **Results** come at the start of the Evening window, as a card: the top three with ribbons (`Icon/Ribbon
-  first/second/third`), prize money from the Village Fund (proposal: ₱800 / ₱400 / ₱200, doubled at the Village
+  first/second/third`), prize money from the Village Fund (starting values in `Tunables`: ₱800 / ₱400 / ₱200, doubled at the Village
   Fiesta), reputation (+3 / +2 / +1). Every entrant gets +1 hearts with the organiser. AI neighbours enter too and
   can win.
 - **The ribbon** goes to your furniture box (D-805) as a piece you can hang at home; its tooltip names the festival
@@ -57,5 +57,5 @@ Figma page **Festival day (D-901)**: the festival art (our own, `our-art-v4`), t
   three ribbons (16 x 16), drawn by `docs/design/tools/gen_festival.py`; the PNG is on Drive in `Our art (icons,
   FX)`. Code-drawn, so it counts as AI-made for the store AI-content question. The festival stalls use the farm
   pack's market stall for now (it says "Market"; a plain stall is wanted, D-904).
-- **Placeholders:** the prize money, the reputation numbers, the contest table (a drawn table until D-904 picks a
+- **Placeholders:** the contest table (a drawn table until D-904 picks a
   pack prop).
