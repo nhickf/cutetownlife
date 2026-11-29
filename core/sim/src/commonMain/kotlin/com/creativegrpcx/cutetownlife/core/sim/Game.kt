@@ -42,6 +42,10 @@ data class GameState(
     val storms: List<Storm> = emptyList(),
     /** The storm that landed this morning, if any; its buyer and market effects last the day. */
     val stormToday: Storm? = null,
+    /** Every economy event rolled or scheduled so far, past ones kept, by start day (Design Review E3). */
+    val economyEvents: List<EconomyEvent> = emptyList(),
+    /** Inflation so far in thousandths (1000 = none): seed, upgrade and permit prices follow it ([inflated]). */
+    val priceIndexPermille: Int = WAGE_INDEX_BASE,
 ) {
     companion object {
         /**
@@ -192,6 +196,8 @@ data class Player(
     /** How well this player's brain decides, for an AI neighbor ([isNeighbor]); null for a human. */
     val difficulty: Difficulty? = null,
     val lastActiveDay: Int = 0,
+    /** The day the player joined the world (1 from the start): no economy event starts in their first season. */
+    val joinedDay: Int = 1,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -437,6 +443,9 @@ sealed interface Rejection {
 
     /** The player already worked [limit] side-job shifts today, the most a day allows. */
     data class ShiftLimitReached(val limit: Int) : Rejection
+
+    /** An animal disease keeps this player from selling [itemId] (stall, wholesale or live) today. */
+    data class SalesBlocked(val itemId: String) : Rejection
 }
 
 /**

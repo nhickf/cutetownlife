@@ -70,7 +70,7 @@ fun Player.withRolePermit(): Player = when (role) {
 internal fun GameState.buyPermit(actor: String): Outcome {
     val player = player(actor)
     if (player.livestockPermit) return reject(Rejection.AlreadyHasPermit)
-    val price = tunables.permitPrice(player, tunables.livestockPermitPrice)
+    val price = livestockPermitPrice(player)
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
     return spend(tunables.errandCost, actor) {
         it.copy(cash = it.cash - price, livestockPermit = true, permitsBought = it.permitsBought + 1)
@@ -104,7 +104,7 @@ internal fun GameState.buyAnimal(actor: String, kind: AnimalKind): Outcome {
 internal fun GameState.buyFeed(actor: String, kg: Long): Outcome {
     val player = player(actor)
     if (kg < 1) return reject(Rejection.InvalidQuantity(kg))
-    val price = tunables.feedPrice(player, kg)
+    val price = feedPrice(player, kg)
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
     return spend(tunables.errandCost, actor) {
         it.copy(cash = it.cash - price, feedGrams = it.feedGrams + kg * 1_000).flow(MoneyFlow.FEED_AND_SEED, -price)
@@ -158,7 +158,7 @@ fun Tunables.fedDaysNeeded(animal: Animal): Int = (
 fun GameState.livePrice(kind: AnimalKind): Long {
     val (meat, units) = tunables.meatOf(kind)
     val stock = wholesaleStock[meat] ?: Wholesale.normalStock(tunables, population, meat)
-    val perUnit = Wholesale.sellPrice(tunables, population, meat, stock)
+    val perUnit = Wholesale.sellPrice(tunables, population, meat, stock, wholesaleSellFactor(meat))
     return floor(units * perUnit * tunables.liveSaleSharePercent / 100).toLong()
 }
 
@@ -171,6 +171,7 @@ internal fun GameState.sellAnimal(actor: String, animalId: Int): Outcome {
     val animal = player.animals.firstOrNull { it.id == animalId } ?: return reject(Rejection.NoSuchAnimal(animalId))
     val needed = tunables.fedDaysNeeded(animal)
     if (needed > 0) return reject(Rejection.StillGrowing(animalId, needed))
+    if (salesBlocked(actor, animal.kind.meat())) return reject(Rejection.SalesBlocked(animal.kind.meat()))
     val price = livePrice(animal.kind)
     return spend(tunables.liveSaleCost, actor) {
         it.copy(animals = it.animals - animal, cash = it.cash + price).flow(MoneyFlow.ANIMAL_SALES, price)

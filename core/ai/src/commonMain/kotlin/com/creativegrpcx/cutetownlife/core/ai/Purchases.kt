@@ -4,17 +4,18 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
+import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
-import com.creativegrpcx.cutetownlife.core.sim.price
+import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 
 /** Something a brain may buy to grow (CTL-312): a plot lease, a Hardware Store upgrade, an animal. */
 sealed interface Purchase {
     /** The action that buys it. */
     val action: Action
 
-    /** What it costs. */
-    fun price(tunables: Tunables): Long
+    /** What it costs in [state] (today's prices, inflation included). */
+    fun price(state: GameState): Long
 
     /** Bought at the Hardware Store, so only in its hours. */
     val atHardwareStore: Boolean get() = false
@@ -23,7 +24,7 @@ sealed interface Purchase {
     data object Plot : Purchase {
         override val action: Action = Action.LeasePlot
 
-        override fun price(tunables: Tunables): Long = tunables.plotLeasePrice
+        override fun price(state: GameState): Long = state.tunables.plotLeasePrice
     }
 
     /** A Hardware Store upgrade. */
@@ -31,16 +32,16 @@ sealed interface Purchase {
         override val action: Action = Action.BuyUpgrade(upgrade)
         override val atHardwareStore: Boolean get() = true
 
-        override fun price(tunables: Tunables): Long = tunables.price(upgrade)
+        override fun price(state: GameState): Long = state.upgradePrice(upgrade)
     }
 
     /** A chick or a piglet. */
     data class Animal(val kind: AnimalKind) : Purchase {
         override val action: Action = Action.BuyAnimal(kind)
 
-        override fun price(tunables: Tunables): Long = when (kind) {
-            AnimalKind.CHICKEN -> tunables.chickPrice
-            AnimalKind.PIG -> tunables.pigletPrice
+        override fun price(state: GameState): Long = when (kind) {
+            AnimalKind.CHICKEN -> state.tunables.chickPrice
+            AnimalKind.PIG -> state.tunables.pigletPrice
         }
 
         /** What it eats a day, in grams. */

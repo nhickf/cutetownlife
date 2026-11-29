@@ -33,14 +33,25 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 4
+    const val CURRENT_VERSION = 5
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
         1 to ::clockPerPlayer,
         2 to ::wholesaleSpread,
         3 to ::householdBudget,
+        4 to ::economyEvents,
     )
+
+    /**
+     * Version 4 → 5: economy events (CTL-406, default Normal). A world saved before keeps playing without them, so
+     * loading it doesn't change its markets; the host can turn them on.
+     */
+    internal fun economyEvents(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: JsonObject(emptyMap())
+        val off = mapOf("economyEvents" to JsonPrimitive(EventFrequency.OFF.name))
+        return JsonObject(state + ("tunables" to JsonObject(off + tunables)))
+    }
 
     /** A household budget no market reaches: saves before version 4 had none (₱1,000,000 a resident a day). */
     const val UNLIMITED_HOUSEHOLD_SPEND = 1_000_000L

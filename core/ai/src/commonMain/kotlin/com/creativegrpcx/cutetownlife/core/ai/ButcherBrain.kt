@@ -12,9 +12,15 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.level
+import com.creativegrpcx.cutetownlife.core.sim.livestockPermitPrice
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.meat
+import com.creativegrpcx.cutetownlife.core.sim.raisesFuel
+import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
 
 /**
  * A butcher. It buys the livestock permit, fills the coop with chicks and, from Livestock 2, the pen with piglets;
@@ -23,7 +29,9 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
  * pig is butchered only on a day the market is open, so the pork (2 days' shelf) goes straight onto the stall.
  * Every morning it puts its eggs and meat on the stall at Fair, but only goods the stall market takes
  * ([Tunables.villageDemand]); on a super typhoon day the market is closed and it only feeds. A typhoon day lays no
- * eggs, which needs nothing from the bot.
+ * eggs, which needs nothing from the bot. Economy events (Design Review E3), one rule: when a fuel hike (or a
+ * conflict overseas) is announced it stocks up to [Tunables.fuelHikeFeedDays] of feed. An animal disease that
+ * affects it only keeps it from offering that meat (the engine refuses the sale).
  */
 class ButcherBrain(
     table: GameTable,
@@ -39,7 +47,7 @@ class ButcherBrain(
     override val name = "Butcher"
 
     override fun planDay() {
-        if (sellLive) {
+        if (sellLive && !state.salesBlocked(playerId, AnimalKind.PIG.meat())) {
             player.animals.filter { it.kind == AnimalKind.PIG && it.grown(state.tunables) }
                 .forEach { act(Action.SellAnimal(it.id)) }
         }
@@ -58,7 +66,7 @@ class ButcherBrain(
         val t = state.tunables
         PRODUCTS.forEach { itemId ->
             val units = player.inventory.count(itemId)
-            if (units == 0L) return@forEach
+            if (units == 0L || state.salesBlocked(playerId, itemId)) return@forEach
             when {
                 itemId in t.villageDemand && !player.stallSuspended(t) ->
                     act(Action.StockStall(itemId, units, Tier.FAIR))
@@ -72,7 +80,7 @@ class ButcherBrain(
     private fun buyAnimals() {
         val t = state.tunables
         if (!player.livestockPermit) {
-            if (player.cash < t.livestockPermitPrice + CASH_BUFFER) return
+            if (player.cash < state.livestockPermitPrice(player) + CASH_BUFFER) return
             act(Action.BuyPermit)
         }
         // The coop that comes with the role is filled as before: a hen kept for eggs pays back in about 32 days, so
@@ -114,12 +122,12 @@ class ButcherBrain(
             AnimalKind.CHICKEN -> {
                 val eggs = t.eggsPerHenPerDay.toLong()
                 eggs * StallSales.referencePrice(t, ItemIds.EGG, eggs * player.coopCapacity) * afterTax -
-                    t.feedPrice(player, 1) * t.chickenFeedGrams / 1_000.0
+                    state.feedPrice(player, 1) * t.chickenFeedGrams / 1_000.0
             }
 
             AnimalKind.PIG -> {
                 val pork = t.porkYield * StallSales.referencePrice(t, ItemIds.PORK, t.porkYield) * afterTax
-                pork / t.pigReadyFedDays - t.feedPrice(player, 1) * t.pigFeedGrams / 1_000.0
+                pork / t.pigReadyFedDays - state.feedPrice(player, 1) * t.pigFeedGrams / 1_000.0
             }
         }
     }
@@ -127,12 +135,13 @@ class ButcherBrain(
     private fun feed() {
         if (player.animals.isEmpty()) return
         val daily = player.animals.sumOf { it.feedGrams(state.tunables) }
+        stockBeforeFuelHike(daily)
         if (player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 < daily) {
             buyCorn(daily)
             if (player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 < daily) {
                 // A week's feed, or as much as the cash buys when that is short, so the animals keep growing (CTL-403).
                 val week = (daily * FEED_DAYS - player.feedGrams + 999) / 1_000
-                val kg = (week downTo 1).firstOrNull { state.tunables.feedPrice(player, it) <= player.cash }
+                val kg = (week downTo 1).firstOrNull { state.feedPrice(player, it) <= player.cash }
                 if (kg != null) act(Action.BuyFeed(kg))
             }
         }
@@ -152,10 +161,24 @@ class ButcherBrain(
         val days = minOf(FEED_DAYS, Catalog.item(ItemIds.CORN).shelfDays?.toLong() ?: FEED_DAYS)
         val stock = state.wholesaleStock[ItemIds.CORN] ?: 0L
         val need = minOf((daily * days - player.feedGrams + 999) / 1_000, stock)
-        val haggle = if (player.level(Skill.BUSINESS) >= t.haggleBusinessLevel) t.haggleDiscountPercent else 0
-        fun cost(kg: Long) = Wholesale.buyTotal(t, state.population, ItemIds.CORN, stock, kg, player.clock, haggle)
+        fun cost(kg: Long) = state.wholesaleBuyTotal(playerId, ItemIds.CORN, kg)
         val kg = (need downTo 1).firstOrNull { cost(it) <= player.cash } ?: return
-        if (cost(kg) < t.feedPrice(player, kg)) act(Action.BuyWholesale(ItemIds.CORN, kg))
+        if (cost(kg) < state.feedPrice(player, kg)) act(Action.BuyWholesale(ItemIds.CORN, kg))
+    }
+
+    /**
+     * The one rule for a fuel hike (Design Review E3): while one (or a conflict overseas) is announced and not yet
+     * started, top the feed stock up to the herd's [daily] need until it ends, at most [Tunables.fuelHikeFeedDays],
+     * at today's price, as far as the cash buys with [CASH_BUFFER] kept back.
+     */
+    private fun stockBeforeFuelHike(daily: Long) {
+        val hike = state.eventsAhead.firstOrNull { it.raisesFuel } ?: return
+        val days = minOf(hike.endDay - state.date.day + 1, state.tunables.fuelHikeFeedDays).toLong()
+        val kg = (daily * days - player.feedGrams + 999) / 1_000
+        if (kg <= 0) return
+        val affordable =
+            (kg downTo 1).firstOrNull { state.feedPrice(player, it) <= player.cash - CASH_BUFFER } ?: return
+        act(Action.BuyFeed(affordable))
     }
 
     private companion object {

@@ -30,7 +30,7 @@ fun Player.owns(upgrade: Upgrade): Boolean = when (upgrade) {
 /** Buys [upgrade] at the Hardware Store: its price ([MoneyFlow.UPGRADES]), 10 minutes, no stamina. */
 internal fun GameState.buyUpgrade(actor: String, upgrade: Upgrade): Outcome {
     val player = player(actor)
-    val price = tunables.price(upgrade)
+    val price = upgradePrice(upgrade)
     return when {
         !tunables.hardwareStoreOpen(player.clock) -> reject(Rejection.HardwareStoreClosed)
 

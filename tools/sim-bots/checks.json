@@ -49,6 +49,11 @@
       "band": { "netWorth": 1000000, "carefulYears": [2.5, 3.5], "casualYears": [4.5, 6.5] }
     },
     { "id": "town_pace", "group": "Satisfying", "name": "Town pace", "band": { "townDays": [190, 260], "cityDays": [560, 672] } },
-    { "id": "phone_sessions", "group": "Satisfying", "name": "Phone-sized sessions", "band": { "maxActions": 150 } }
+    { "id": "phone_sessions", "group": "Satisfying", "name": "Phone-sized sessions", "band": { "maxActions": 150 } },
+    { "id": "event_income", "group": "Events", "name": "Income in every event", "band": { "minIncome": 0, "afterDays": 7 } },
+    {
+      "id": "event_recovery", "group": "Events", "name": "Prices recover after events",
+      "band": { "min": 0.7, "max": 1.4, "withinDays": 14 }
+    }
   ]
 }

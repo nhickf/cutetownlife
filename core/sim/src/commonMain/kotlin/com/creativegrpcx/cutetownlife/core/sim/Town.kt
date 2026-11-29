@@ -62,12 +62,12 @@ fun GameState.sizedFor(humans: Int): GameState {
 
 /**
  * The town wage index in thousandths (Design Review M1): 1000 × √(population ÷ the starting population at today's size
- * factor), rounded half up, never below 1000.
+ * factor), rounded half up, never below 1000; then × the inflation so far ([GameState.priceIndexPermille], E3).
  */
 fun GameState.wageIndex(): Int {
     val start = tunables.startingPopulation(sizeFactorThirds)
     val index = (GameState.WAGE_INDEX_BASE * sqrt(population.toDouble() / start)).roundToInt()
-    return maxOf(GameState.WAGE_INDEX_BASE, index)
+    return inflated(maxOf(GameState.WAGE_INDEX_BASE, index).toLong()).toInt()
 }
 
 /**
@@ -169,6 +169,6 @@ fun GameState.join(player: Player): GameState {
         else -> (worths[worths.size / 2 - 1] + worths[worths.size / 2]) / 2
     }
     val grant = (median.coerceAtLeast(0) * tunables.joinGrantPercent / 100).coerceAtMost(tunables.joinGrantMax)
-    val joined = player.copy(cash = player.cash + grant).flow(MoneyFlow.JOIN_GRANT, grant)
+    val joined = player.copy(cash = player.cash + grant, joinedDay = date.day).flow(MoneyFlow.JOIN_GRANT, grant)
     return copy(players = players + joined)
 }

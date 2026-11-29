@@ -86,7 +86,7 @@ internal fun GameState.plant(actor: String, plot: Int, cropId: String): Outcome 
     if (player.level(Skill.FARMING) < needed) return reject(Rejection.SkillTooLow(Skill.FARMING, needed))
     val current = player.plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current != Plot.Empty) return reject(Rejection.PlotNotEmpty(plot))
-    val price = checkNotNull(crop.crop).seedPrice.toLong()
+    val price = seedPrice(cropId)
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
     val growing = Plot.Growing(
         cropId = cropId,
@@ -131,7 +131,13 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
     val quality = tunables.rollQuality(random, player(actor).level(Skill.FARMING))
     val outcome = spend(tunables.harvestCost, actor) { player ->
         player.copy(
-            inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date, quality = quality),
+            // A drought takes its share of a vegetable harvest (Design Review E3).
+            inventory = player.inventory.add(
+                current.cropId,
+                droughtHarvest(current.cropId, current.yieldUnits),
+                on = date,
+                quality = quality,
+            ),
         ).withPlot(plot, after).gainXp(tunables, XpAction.HARVEST)
     }
     return if (outcome.accepted) outcome.copy(state = outcome.state.copy(rngState = random.state)) else outcome
@@ -169,7 +175,7 @@ internal fun GameState.earlyHarvest(actor: String, plot: Int): Outcome {
     if (!warned) return reject(Rejection.NoTyphoonWarning)
     val grown = current.daysGrown * 100 / current.daysNeeded
     if (grown < tunables.earlyHarvestMinGrowthPercent) return reject(Rejection.TooEarly(plot, grown))
-    val units = (current.yieldUnits * tunables.earlyHarvestYieldPercent + 50) / 100
+    val units = droughtHarvest(current.cropId, (current.yieldUnits * tunables.earlyHarvestYieldPercent + 50) / 100)
     return spend(tunables.harvestCost, actor) { player ->
         player.copy(inventory = player.inventory.add(current.cropId, units, on = date))
             .withPlot(plot, Plot.Empty).gainXp(tunables, XpAction.HARVEST)

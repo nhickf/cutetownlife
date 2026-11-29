@@ -313,6 +313,52 @@ class ChecksTest {
     }
 
     @Test
+    fun eventIncome() {
+        // A 14-day drought from day 5: each careful actor's net over days 5..25 (its days and the 7 after it).
+        val drought = rows("kind,start_day,end_day,strength,item,affected\nDROUGHT,5,18,20,,")
+        val header = "day,actor,role,style,income"
+        fun seed(lastDays: Int, events: List<Map<String, String>> = drought) = SeedTables(
+            40,
+            daily = daily(
+                header,
+                *(
+                    (1..40).map { "$it,p1,FARMER,CAREFUL,${if (it > 18) lastDays else -10}" } +
+                        (1..40).map { "$it,p2,WORKER,CASUAL,-1000" }
+                    ).toTypedArray(),
+            ),
+            events = events,
+        )
+        // 14 days at -10 then 7 at +30 is +70: a pass; at +10 it is -70: a warning. The casual worker doesn't count,
+        // nor do the days after the window (26..40 at -10 would sink it).
+        assertPassAndWarn("event_income", seed(30), seed(10))
+        assertEquals(Verdict.NA, verdict("event_income", SeedTables(40, daily = seed(30).daily)))
+        // A player a disease affects can't sell its meat: the check stays strict (a warning), and the "unaffected"
+        // measure and the detail show it is only that player.
+        val affected = seed(10, rows("kind,start_day,end_day,strength,item,affected\nANIMAL_DISEASE,5,18,40,pork,p1"))
+        assertEquals(Verdict.WARN, verdict("event_income", affected))
+        val spec = book.checks.single { it.id == "event_income" }
+        val measured = runChecks(listOf(affected), CheckBook(listOf(spec))).single().measured
+        assertTrue("(affected)" in measured, measured)
+    }
+
+    @Test
+    fun eventRecovery() {
+        val events = rows("kind,start_day,end_day,strength,item\nFESTIVAL_BOOM,5,7,50,")
+        fun seed(backOn: Int) = SeedTables(
+            40,
+            events = events,
+            prices = rows(
+                "day,good,price_to_base\n" +
+                    (1..40).joinToString("\n") { day -> "$day,rice,${if (day in 5 until backOn) 1.6 else 1.0}" },
+            ),
+        )
+        // Back in band on day 12 (5 days after the end): a pass; on day 30: a warning; an event too late to tell: n/a.
+        assertPassAndWarn("event_recovery", seed(12), seed(30))
+        val late = rows("kind,start_day,end_day,strength,item\nFESTIVAL_BOOM,35,37,50,")
+        assertEquals(Verdict.NA, verdict("event_recovery", SeedTables(40, events = late, prices = seed(12).prices)))
+    }
+
+    @Test
     fun everyCheckIsTheMedianOfTheSeeds() {
         val header = "good,avg_price_to_base"
         val bad = SeedTables(112, goods = rows("$header\nrice,2.0"))
