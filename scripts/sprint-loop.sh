@@ -46,22 +46,22 @@ step() {
   grep -E '^LOOP: ' "$log" | tail -n 1
 }
 
-# Asks the automated PO to decide what's open on a PR (a number) or a blocked ticket ("CTL-<id> <why>"). Prints
-# DECIDED, or HOLD <why> when Nhick must decide.
+# Asks the automated PO to decide what's open on a PR (a number) or a blocked ticket ("CTL-<id> <why>"). Sets
+# verdict to DECIDED, or HOLD <why> when Nhick must decide. Called directly, not in $(...), so the count persists.
 decisions=0
 decide() {
   decisions=$((decisions + 1))
   if [ "$decisions" -gt "$MAX_DECISIONS" ]; then
-    echo "HOLD $MAX_DECISIONS PO decisions this run; Nhick reviews docs/plan/DECISIONS.md"; return
+    verdict="HOLD $MAX_DECISIONS PO decisions this run; Nhick reviews docs/plan/DECISIONS.md"; return
   fi
-  say "Asking the PO: $1" >&2
+  say "Asking the PO: $1"
   local line
   line=$(step po-decide "/po-decide $1")
   git switch -q develop && git pull -q --ff-only
   case "$line" in
-    "LOOP: DECIDED") echo DECIDED ;;
-    "LOOP: HOLD "*) echo "HOLD ${line#LOOP: HOLD }" ;;
-    *) echo "HOLD ${line:-the PO step ended without a LOOP line (see $LOG_DIR)}" ;;
+    "LOOP: DECIDED") verdict=DECIDED ;;
+    "LOOP: HOLD "*) verdict="HOLD ${line#LOOP: HOLD }" ;;
+    *) verdict="HOLD ${line:-the PO step ended without a LOOP line (see $LOG_DIR)}" ;;
   esac
 }
 
@@ -112,7 +112,7 @@ wait_for_review() {
 }
 
 for done_pr in ${PO_CATCH_UP:-}; do
-  verdict=$(decide "$done_pr")
+  decide "$done_pr"
   [ "$verdict" = DECIDED ] || say "PR #$done_pr: questions held for Nhick (${verdict#HOLD }); going on"
 done
 
@@ -129,7 +129,7 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
       "LOOP: SPRINT COMPLETE") notify "Sprint complete. Ask the PO in claude.ai for the next sprint."; exit 0 ;;
       "LOOP: BLOCKED CTL-"*)
         blocked=${line#LOOP: BLOCKED }
-        verdict=$(decide "${blocked/:/}")
+        decide "${blocked/:/}"
         [ "$verdict" = DECIDED ] && continue
         notify "Stopped on ${blocked%%:*}: ${verdict#HOLD }"; exit 1 ;;
       *) notify "Stopped: ${line:-the CLI ended without a LOOP line (see $LOG_DIR)}"; exit 1 ;;
@@ -146,7 +146,7 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
         say "PR #$pr merged"; tickets=$((tickets + 1))
         # Questions the review left for the PO don't block the merged PR; the PO settles them for later tickets.
         if review_left_questions "$pr"; then
-          verdict=$(decide "$pr")
+          decide "$pr"
           [ "$verdict" = DECIDED ] || say "PR #$pr: questions held for Nhick (${verdict#HOLD }); going on"
         fi
         break ;;
@@ -156,7 +156,7 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
         say "PR #$pr: $result, fixing (round $rounds)"
         line=$(step fix-review "/fix-review $pr")
         if [ "${line#LOOP: BLOCKED}" != "$line" ]; then
-          verdict=$(decide "$pr")
+          decide "$pr"
           [ "$verdict" = DECIDED ] || { notify "Stopped on PR #$pr: ${verdict#HOLD }"; exit 1; }
           say "PR #$pr: PO decided, fixing again"
           line=$(step fix-review "/fix-review $pr")
