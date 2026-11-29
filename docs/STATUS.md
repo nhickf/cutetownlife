@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the CLI (CTL-412 in review).
+Last updated: 2026-11-29 by the CLI (CTL-412 done).
 
 ## Now
 
@@ -63,7 +63,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | CTL-409 | Round 2 findings run | 402–408 | done (PR #92) |
 | CTL-410 | Board follow-ups: take an order down, price limits (E4, part 3) | 408 | done (PR #94) |
 | CTL-411 | Shorter animal disease, butchers on the board (E3, E4 follow-ups) | 409 | done (PR #96) |
-| CTL-412 | Give up the stall (idle stall rent) | 409 | in review |
+| CTL-412 | Give up the stall (idle stall rent) | 409 | done (PR #102) |
 | CTL-401 | Sprite atlas: build it from the packs, fetch it into the app (art track, any time) | — | todo |
 
 ## Design track
