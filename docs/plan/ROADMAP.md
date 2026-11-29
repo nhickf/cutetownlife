@@ -38,6 +38,9 @@ and people in the world.
 [design-08.md](design-08.md): D8, desktop and controller (pause menu, key help, glyphs, rebinding), the missing
 icons, and the house ladder.
 
+[design-09.md](design-09.md): D9, festivals and requests: the festival day, contest mini-games, the service board and
+requests, festival extras.
+
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
 The engine plays a full day: action clock and stamina, a farm, the wholesale market, a stall, and the night
