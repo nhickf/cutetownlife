@@ -47,7 +47,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 |---|---|---|---|
 | CTL-402 | Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1) | — | done (PR #62) |
 | CTL-403 | Brains keep feed money before buying animals (E1) | 402 | done (PR #63) |
-| CTL-404 | Wholesale spread 12%, corn as feed (E4, part 1) | 402 | in review |
+| CTL-404 | Wholesale spread 12%, corn as feed (E4, part 1) | 402 | done (PR #64) |
 | CTL-405 | NPC household budget (E5) | 404 | todo |
 | CTL-406 | Economy events (E3) | 405 | todo |
 | CTL-407 | Things to spend on: tools, upkeep, house upgrade 1, land tax (E2, part 1) | 403, 405 | todo |
