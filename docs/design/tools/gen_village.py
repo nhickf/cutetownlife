@@ -25,6 +25,7 @@ spr_src={
  'building/school':   ('town','buildings/buildings_all.png',TB,(0,180,194,292)),
  'building/library':  ('town','buildings/buildings_all.png',TB,(0,646,158,756)),
  'building/eatery':   ('town','buildings/buildings_all.png',TB,(0,290,94,384)),
+ 'building/hardware-store': ('town','buildings/buildings_all.png',TB,(0,756,96,852)),
  'prop/fountain':     ('town','tiles/tiles.png',TT,(0,256,40,290)),
  'prop/bridge':       ('town','tiles/tiles.png',TT,(0,547,82,596)),
  'prop/dock':         ('town','tiles/tiles.png',TT,(0,624,46,716)),
@@ -48,6 +49,7 @@ rect('S',0,30,46,33)            # main road west-east (3 wide), ends at the rive
 rect('S',54,30,64,33)           # main road east of the bridge
 rect('S',2,16,18,19)            # farm lane to the plaza
 rect('S',0,44,30,47)            # south street
+rect('S',34,44,46,47)           # south street, east of the main street (Hardware Store)
 rect('D',3,21,16,28)            # your field (13 x 7)
 rect('W',48,0,52,48)            # river (4 wide)
 rect('W',55,37,63,46)           # fishing pond
@@ -87,6 +89,7 @@ lot('building/school',16,29,43,'School',44)
 lot('house/thatched',2,7,43,'Nita\'s house',44)
 lot('house/mossy',8,14,43,'Ben\'s house',44)
 put('prop/playground',35*16,43*16,'Playground',False)
+lot('building/hardware-store',40,46,43,'Hardware Store',44)
 # east of the river, facing the east road
 put('prop/bridge',48*16-(sprites['prop/bridge']['w']-64)/2,30*16+sprites['prop/bridge']['h'],'Bridge',False)
 lot('house/timber',53,57,29,'Raf\'s house',30)
@@ -130,12 +133,14 @@ for n,(x0,y0,w,h) in {'Your farm':(2,9,16,20),'Your house':(3,10,5,6),'Plaza':(1
   'Village Hall':(19,3,9,8),'Cooperative':(36,3,9,8),'Eatery':(22,23,6,7),'Library':(36,22,10,8),
   'School':(16,36,13,8),'Playground':(35,39,5,5),'Nita\'s house':(2,38,5,6),'Ben\'s house':(8,39,6,5),
   'River':(48,0,4,48),'Bridge':(47,30,6,3),'Raf\'s house':(53,24,5,6),'Marco\'s house':(56,13,6,6),
-  'Fishing dock':(55,37,8,9),'Forest':(0,0,47,3)}.items():
+  'Fishing dock':(55,37,8,9),'Forest':(0,0,47,3),'Hardware Store':(40,36,7,8)}.items():
     places.append({'id':nid(),'name':n,'x':x0*16,'y':y0*16,'width':w*16,'height':h*16})
 # doors: a door rect on the village side leads into an interior map (gen_interior.py); interiors lead back to a spawn
 spawns.append({'id':nid(),'name':'house-door','x':88,'y':248,'width':0,'height':0,'point':True})
 door_props=lambda m,sp,up=None: [{'name':'target_map','type':'string','value':m},{'name':'target_spawn','type':'string','value':sp}]+([{'name':'upgraded_map','type':'string','value':up}] if up else [])
-doors=[{'id':nid(),'name':'Your house','type':'door','x':80,'y':224,'width':16,'height':16,'properties':door_props('house-1','door','house-2')}]
+spawns.append({'id':nid(),'name':'hardware-door','x':688,'y':43*16+8,'width':0,'height':0,'point':True})
+doors=[{'id':nid(),'name':'Your house','type':'door','x':80,'y':224,'width':16,'height':16,'properties':door_props('house-1','door','house-2')},
+       {'id':nid(),'name':'Hardware Store','type':'door','x':680,'y':43*16-16,'width':16,'height':16,'properties':door_props('hardware-store','door')}]
 tileset={'firstgid':1,'name':'farm-terrain','image':'packs/farm/tiles/tiles.png','imagewidth':864,'imageheight':800,'tilewidth':16,'tileheight':16,'columns':COLS,'tilecount':COLS*50,'margin':0,'spacing':0,
  'tiles':[{'id':g-1,'properties':[{'name':'blocked','type':'bool','value':True}]} for g in sorted(water_gids)]}
 tmj={'type':'map','version':'1.10','tiledversion':'1.10.2','orientation':'orthogonal','renderorder':'right-down','width':W,'height':H,'tilewidth':16,'tileheight':16,'infinite':False,

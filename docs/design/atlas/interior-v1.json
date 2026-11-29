@@ -92,6 +92,54 @@
    "y": 624,
    "w": 25,
    "h": 16
+  },
+  "interior/counter-shop": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 1680,
+   "y": 432,
+   "w": 48,
+   "h": 25
+  },
+  "interior/barrel": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 1890,
+   "y": 529,
+   "w": 11,
+   "h": 15
+  },
+  "interior/deco-hammer": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 595,
+   "y": 627,
+   "w": 9,
+   "h": 9
+  },
+  "interior/deco-tongs": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 562,
+   "y": 626,
+   "w": 10,
+   "h": 11
+  },
+  "interior/deco-gloves": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 608,
+   "y": 625,
+   "w": 16,
+   "h": 14
+  },
+  "interior/plant-small": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 1840,
+   "y": 433,
+   "w": 16,
+   "h": 15
   }
  }
 }
