@@ -9,9 +9,9 @@ one PR per ticket into `develop`. Characters are Cozy People sprites drawn as pr
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-701 | The talk box: portrait, name and role, hearts, the line, and the choices (Gift, Shop at a counter, Bye); a loved gift with its emote | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Talk (D-701)") |
+| D-701 | The talk box: portrait, name and role, hearts, the line, and the choices (Gift, Shop at a counter, Bye); a loved gift with its emote | done (PR #83, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Talk (D-701)") |
 | D-702 | The cast behind the counters: a Cozy People look for each shop owner (Hardware Store, cooperative, wholesale market, eatery), where they stand, their opening hours and what they say when closed | todo |
-| D-703 | Gifts: picking a gift from the bag, the reactions (love, like, neutral, dislike), the birthday double, "already had a gift today" | todo |
+| D-703 | Gifts: picking a gift from the bag, the reactions (love, like, neutral, dislike), the birthday double, "already had a gift today" | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Gifts (D-703)") |
 | D-704 | People in the world: the emote bubbles over heads, name tags on tap, AI neighbours (CTL-313) walking their day, and the profile with hearts and the routine at 2 hearts | todo |
 
 **Order:** D-701 first (every conversation uses it), then D-703, D-702, D-704.
@@ -20,7 +20,7 @@ one PR per ticket into `develop`. Characters are Cozy People sprites drawn as pr
 owner", "cooperative manager", "wholesale market manager"). They need names before D-702; until then the screens
 say the role.
 
-## D-701 result (in review)
+## D-701 result (done)
 
 Figma page **Talk (D-701)**: four frames and private components (`Char/Grandma Pilar`,
 `Char/Hardware Store owner`, `Emote/Love`, `Map/Hardware Store with owner`).
@@ -41,3 +41,28 @@ Figma page **Talk (D-701)**: four frames and private components (`Char/Grandma P
 - **Landscape:** the box is centred at the bottom, 260 px wide, so the two people stay in view above it.
 - **Placeholders:** the owner's name (PO), the lines, and Grandma Pilar's look (grey bob and a violet dress until a
   character sheet is decided in D-702).
+
+## D-703 result (in review)
+
+Figma page **Gifts (D-703)**: the gift picker on Grandma Pilar's birthday, the four reactions, and the talk box
+after a gift.
+
+- **Picker:** **Gift** in the talk box opens the Bag sheet titled "A gift for <name>", same tabs and grid; tools
+  are Disabled (they can't be given). A banner on their birthday: "Her birthday today: a gift counts double". The
+  selected item's line says whether you've given it to them before and what they love, when you know it (the
+  Calendar's birthday detail shows loved gifts, D-301; a reaction you've seen is remembered). **Give** and **Back**.
+- **Reactions** (the doc's rules: loved gives the most hearts, disliked loses one, one gift per person per day):
+  | Reaction | Emote | Hearts | Example line |
+  |---|---|---|---|
+  | Loved | heart | +1 heart (the most) | "Sweet rice cake! You remembered." |
+  | Liked | smile | toward the next heart | "Oh, that's nice of you." |
+  | Neutral | flat | a little | "Thank you." |
+  | Disliked | frown | −1 heart | "Oh. I don't really... thank you anyway." |
+
+  The emote pops over their head for 1.5 s, the hearts line updates with a green "+1" or a red "−1", and the line
+  is the NPC's own. On their birthday everything counts double and a loved gift gives an extra heart (doc).
+- **After a gift:** the talk box loses **Gift** for the rest of the day and the line thanks you again ("Thank you
+  again for the rice cake, dear. On my birthday, too!").
+- **Placeholders:** the points behind "toward the next heart" and "a little" (the doc gives only loved = most and
+  disliked = −1 heart), and every line.
+
