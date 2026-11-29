@@ -1,0 +1,140 @@
+# Sprint 5: the world on screen, part 1 (M2)
+
+M1 is closed: the economy runs in Kotlin and the simulator measures it (sprints 1–4). M2 is one playable year on a
+phone, built over sprints 5–7. Sprint 5 gets from the title screen into the village and back: saves, the design
+system, the app shell, the renderer, walking with the HUD, and sleeping so the day resolves and autosaves. Sprint 6
+adds the farm, market, stall and night summary sheets, character creation and the tutorial; sprint 7 the rest of
+the M2 screens (animals, jobs, bank, storms, phone apps, settings) and a device pass.
+
+Status lives in [../STATUS.md](../STATUS.md). Every UI ticket builds from the approved Figma frames (file
+[Cute Town Life](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page named in the ticket) with the Figma MCP
+(design-to-code), and follows CLAUDE.md's state management (one `UiState` StateFlow per screen, one `Action`,
+navigation through callbacks; per-frame values in Compose state). Pack art only through the atlas (never committed);
+without `CTL_ATLAS_DIR` everything draws the placeholder (CTL-401). Shared code runs on Android, iOS and desktop.
+
+Order: 501 (any time) · 502 → 504; 503 → 504; 505 → 506.
+
+## CTL-501: Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income
+
+From `docs/plan/DECISIONS.md` (2026-11-29, PO in claude.ai).
+
+- **Vendor buy orders (E4, choice b):** each morning before the wholesale market, vendor and butcher brains post
+  buy orders on the board for what they expect to need in the next 2 days (their recent sales, staples and feed
+  corn), at the board's middle price (between wholesale buy and sell). Farmer brains fill open buy orders before
+  they sell wholesale. Orders not filled by their end lapse, and the brain buys wholesale as before.
+- `butcherPostsSellOrders` (new Tunable, Boolean), **default false**: the CTL-411 behaviour stays behind it.
+- `stallDisplayPrice` **1,200**; the display's payback check (CTL-311) is "≤ 28 days" for a lone vendor.
+- Role checks on **operating income**: "No losing role", "Roles even" and "Steady progress" leave out purchases of
+  wants and assets (tools, upgrades, the house, animals bought), as milestones already do (Design Review M3).
+  Upkeep, rent, feed, seeds and taxes stay in. Name it in `checks.json` and the report.
+
+**Acceptance criteria**
+- [ ] A unit test: a farmer with corn and an open buy order fills the order before selling wholesale.
+- [ ] "Trade between players" is reported for `server-4` and `server-8` before/after; aim ≥ 15% from season 3,
+      report it if not (no gate yet).
+- [ ] With `butcherPostsSellOrders` false, the butcher's pay per hour is back to CTL-410's (±3%).
+- [ ] A lone vendor's display pays back in ≤ 28 days in `solo`.
+- [ ] `solo`: buying the house upgrade no longer makes "No losing role" or "Steady progress" warn.
+
+## CTL-502: Saves: three slots, autosave, never lose a save (core:saves)
+
+Design doc, Saves: autosave at every day resolution and whenever the app goes to the background; 3 offline slots;
+every save has a version and old saves always load.
+
+- `core:saves` (source module, `cutetown.kmp.library`): `SaveStore` with okio, one folder per slot under the
+  platform's app data directory (expect/actual: Android `filesDir`, iOS Application Support, desktop
+  `~/.cutetownlife/saves` or the OS app-data folder).
+- A slot holds `world.json` (`SaveCodec`, versioned, migrations) and `slot.json`: character name, role, village
+  name, year and date, cash, play time, and the portrait's layer ids (for the D-201 slot card).
+- Writes are atomic: write `*.tmp`, fsync, rename; the previous good file is kept as `world.json.bak`. A save that
+  fails to decode loads the `.bak` and says so (an error the UI can show), never crashes.
+- `exportSlot(slot, sink)` / `importSlot(source, slot)` as one file (zip of the two files), for Settings later.
+- Cloud backup (Play Games, iCloud) is a later ticket.
+
+**Acceptance criteria**
+- [ ] Round trip: a `GameState` after 30 simulated days saves and loads equal (a test in commonTest with a fake
+      file system).
+- [ ] A corrupted `world.json` loads from `.bak`; both corrupted is a clear error, and the slot stays listed.
+- [ ] A save written by the previous `SaveCodec` version (a fixture in the test resources) loads.
+- [ ] No source module depends on another; features can't see `core:saves` (the convention plugin's rule).
+
+## CTL-503: Design system: tokens, font and components (core:designsystem)
+
+Figma pages **Foundations** (D-101) and **Components** (D-102, frame "D-102 Review"), and the HUD's controls
+(D-103) where they are components.
+
+- `core:designsystem` (`cutetown.kmp.compose`): colour tokens from the Figma variables (`get_variable_defs`; modes
+  Light and Dusk), the pixel font and type scale, spacing (4 px steps at 1×), and the **pixel scale**: 2 dp per art
+  pixel on phones and tablets; on desktop `floor(window height in dp / 270)`, at least 2 (a setting later). Art is
+  drawn at whole-number scales with no smoothing (`FilterQuality.None`).
+- Components with every state from the frames (default, pressed, disabled, selected, hover and focus on desktop):
+  9-slice panel (pack UI sprites from the atlas), buttons, bottom sheet that becomes a right side panel in
+  landscape and on desktop, toast, tabs, item slot (quality shown by star shape as well as colour), quantity
+  stepper, price-tier chips (Cheap / Fair / Premium), progress bars (stamina, growth).
+- A desktop catalog window with every component and state (like Shin's design-system window), for review.
+
+**Acceptance criteria**
+- [ ] Compose UI tests (desktop) for the stepper's limits, the chips' single choice and the sheet/side-panel switch
+      at the landscape breakpoint.
+- [ ] Screenshots of the catalog window (light and dusk) attached to the PR, side by side with the Figma frames.
+- [ ] Every component works with keyboard focus on desktop and has a content description for TalkBack/VoiceOver.
+
+## CTL-504: App shell: Koin, navigation, the game repository, title and saves
+
+Figma page **Title + Saves (D-201)**. Shin's patterns: `initKoin()` once per process (not inside a composable),
+Navigation 3 back stacks with every key in the saved-state configuration.
+
+- `core:data`: `GameRepository` (interface public, impl internal) holds the running `GameState` as a `StateFlow`,
+  applies `PlayerAction`s through `reduce` on one serial dispatcher, runs the AI neighbors and the night, and
+  autosaves through `SaveStore` after each night and when the app goes to the background (lifecycle hooks per
+  platform). Exposes the night's `NightSummary` as an event the UI shows once.
+- Navigation keys: `TitleKey`, `SavesKey`, `WorldKey(slot)`. The title shows Continue (last save's "name · village ·
+  date"), New game, Saves, Settings (disabled until sprint 7); first launch shows New game and Settings only.
+- Saves screen: 3 slots (`Save slot`: Filled, Empty, hover and focus), Play and Delete with the reusable confirm
+  dialog. **New game** (until character creation in sprint 6): `GameState.newSolo` with a default farmer named
+  "Juan" in "Bagong Nayon", saved to the chosen slot, then into the world.
+
+**Acceptance criteria**
+- [ ] ViewModel tests (fakes from `core:testing`, Turbine): title state on first launch and with a save; delete
+      removes the slot after the confirm only; Continue opens the most recent slot.
+- [ ] A JVM test drives `GameRepository` through a day and a night, and a new repository loads the autosave equal.
+- [ ] The app runs on Android and desktop from title to the world placeholder; iOS links (on the Mac).
+
+## CTL-505: Renderer: atlas, Tiled maps, camera, depth, collision (core:render)
+
+- `core:render` (`cutetown.kmp.compose`): move CTL-401's `Atlas` and `Sprite` from `composeApp` into it (same
+  behaviour: `files/atlas/` from `fetchAtlas`, or the placeholder when missing).
+- Tiled JSON (`.tmj`) loader for `docs/design/maps/village-v1.tmj` and the interiors: tile layers (including the
+  terrain sheet and its wet version on rainy days), object layers (collision, doors with their target map and spawn,
+  interactables with a kind, spawns). Copy the maps into the app's resources at build time; never edit them by hand.
+- A `Canvas` renderer: integer pixel scale from the design system, no smoothing, the camera follows a point and
+  clamps to the map edges, sprites and tall tiles sorted by their foot y, animation frames from `frameMs`.
+- A collision grid (tile size from the map) with `isWalkable(tile)` and a door/interactable lookup by position.
+- Per-frame values (camera, animation time) stay in Compose state, never in a StateFlow.
+
+**Acceptance criteria**
+- [ ] Unit tests: the `.tmj` loader reads village-v1's layers, doors and spawns; collision matches the map's
+      collision layer on 5 sampled tiles; depth order puts a sprite with a lower foot y behind.
+- [ ] The desktop app draws the village with the placeholder when `CTL_ATLAS_DIR` is unset, and with the real
+      atlas when it is set (screenshot of each in the PR).
+- [ ] 60 fps on desktop and on a mid-range Android phone with the whole village on screen (frame time in the PR).
+
+## CTL-506: Walk the village, the HUD, sleep to end the day (feature:world)
+
+Figma page **HUD (D-103)** (portrait, landscape, tablet, desktop) and the hotbar addendum.
+
+- `feature:world` (`cutetown.kmp.feature`): the world screen draws the map (CTL-505) and the player sprite.
+- Moving: a floating joystick on the left; tap the ground to walk there (A* on the collision grid); WASD / arrow
+  keys and click-to-walk on desktop. Walking costs engine time: one `Walk(1)` per 6 tiles walked (Design Review
+  B6), applied as the player crosses each 6th tile. Doors move between maps (the village and your house).
+- HUD bound to `GameRepository`: clock, date and season, weather, stamina bar, wallet; the phone button and the
+  hotbar are drawn but open nothing yet ("coming soon" toast).
+- Context button: shows the nearest interactable's verb from the map objects. Only **Sleep** (your bed, or the
+  house door after 18:00) acts in this ticket: the night resolves, a placeholder night card shows the
+  `NightSummary` totals (the D-105 sheet comes in sprint 6), the game autosaves, and the next morning starts.
+
+**Acceptance criteria**
+- [ ] ViewModel tests: walking 12 tiles advances the clock by 2 minutes; sleeping runs the night once and saves.
+- [ ] On Android (portrait and landscape) and desktop: start a new game, walk to the house, go in, sleep, see the
+      next morning; quit and Continue lands in the same day (screen recording in the PR).
+- [ ] Pass-out at 02:00 works as the engine rules say (the wake choice is a simple dialog until sprint 7).

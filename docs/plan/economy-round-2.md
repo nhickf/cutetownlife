@@ -2,7 +2,7 @@
 
 The design doc lives in Claude Docs, which the CLI and CI's PO review can't read. This file copies its round 2
 decisions so they can. **The design doc is the source of truth;** the PO in claude.ai keeps this copy in step. Last
-synced: 2026-11-29 (after PR #68).
+synced: 2026-11-29 (after sprint 4; DECISIONS.md rows for #92, #96 and #80).
 
 ## E1: Simulator findings, round 2
 
@@ -10,6 +10,8 @@ synced: 2026-11-29 (after PR #68).
 - Piglets ₱1,000 (from ₱2,500). Stall cap 35 units a day (from 60). Vendor starting cash ₱2,000 (from ₱6,000).
 - Brains keep feed money for the animals they have before buying more (the AI butcher's debt spiral).
 - Ruled out: higher sales tax, stall rent or plot rent, and less NPC demand (no effect on money growth).
+- Stall display ₱1,200, paying back within a season (≤ 28 days) for a lone vendor.
+- Role checks use operating income: buying wants and assets isn't a loss (as milestones, Design Review M3).
 - Still open: the worker's income per hour against the business roles (Design Review M2).
 
 ## E2: Things to spend on
@@ -47,7 +49,8 @@ index; players' goods don't. Animals eat feed or corn (1 kg corn = 1 kg feed). C
 butcher → meat and eggs; fisher → fish; miner → stone, clay, metal, gems; trades → furniture, tools, repairs;
 transport → moves goods for a fee; worker → staffs projects and businesses; student → tutoring, then licensed jobs;
 government → taxes, policies, the fund. Check: in multiplayer, trade between players ≥ 15% of business income from
-season 3 (advisory first).
+season 3 (advisory first). Vendors and butchers post buy orders for the next 2 days at the middle price and farmers
+fill them before selling wholesale; butchers' own sell posting is a switch, off by default.
 
 ## E5: NPC household budget (corrected after PR #68)
 

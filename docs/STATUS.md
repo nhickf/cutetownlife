@@ -8,20 +8,24 @@ Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
 
 ## Now
 
-- **Sprint:** 4, economy round 2 (closes M1) → [plan/sprint-04.md](plan/sprint-04.md)
-- **Sprint 4 is complete** (CTL-401 merged as PR #105). The PO writes sprint 5.
-- **Next ticket for the CLI:** none until sprint 5 is written. After the CTL-401 merge the PO builds the atlas from
-  the packs, uploads it to Drive as `Atlas/v1` and pins `atlas.manifestSha256` in `gradle/atlas.properties`.
+- **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
+- **Next ticket for the CLI:** **CTL-501** Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200,
+  operating income
+- **Waiting on Nhick:** build atlas v1 from the packs on the Mac, upload it to Drive as `Atlas/v1`, and pin
+  `atlas.manifestSha256` (CTL-505 and CTL-506 work with the placeholder until then).
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
-  Economy round 2 (E1–E5) is decided in the design doc. **CTL-405:** settled by the PO decision on PR #68
-  (`householdSpendPerResident` = 415, the money-supply criterion moves to CTL-407). **CTL-407:** no land tax in
-  0.5–3% reaches the money-supply band, so "Money supply" is report-only (the settled rule); the PR asks whether
-  the role checks should measure income before wants, since buying the house counts as a season's loss.
-  **PR #92 (CTL-409):** the stall display price (₱3,000 → ₱350 for CTL-311's 5–10 day payback) is held for Nhick:
-  ₱350 is below the doc's E2 ladder (seasons 1–2, ₱3,000–12,000). See DECISIONS.md.
-  **PR #96 (CTL-411):** trade between players is still under 5% after butchers post (server-4 1.4%, server-8 2.8%),
-  so the (a) farmers planting for vendors' demand / (b) vendor buy orders choice is held for Nhick. Butchers keep
-  posting meanwhile (−16–19% butcher pay per hour); revisit with that choice. See DECISIONS.md.
+  The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
+
+## Sprint 5 tickets
+
+| Id | Title | Depends on | Status |
+|---|---|---|---|
+| CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | todo |
+| CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | todo |
+| CTL-503 | Design system: tokens, font and components (core:designsystem) | — | todo |
+| CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
+| CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
+| CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
 
 ## Sprint 3 tickets
 

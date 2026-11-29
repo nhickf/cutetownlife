@@ -6,8 +6,8 @@ single CLI session.
 | Milestone | Goal | Sprints | Status |
 |---|---|---|---|
 | M0 Web prototype | Visual reference only | — | done (frozen) |
-| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 ✓, 4 | **now** |
-| M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 5, 6, 7 | next |
+| M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 ✓, 4 ✓ | done |
+| M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 5, 6, 7 | **now** |
 | M3 Village life | NPCs, dating, festivals, incidents, story, Cozy People characters | 6+ | later |
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | later | later |
 | M5 Growth and release | Transport, mining cave, Town level, shop, ads, store release | later | later |
@@ -71,6 +71,13 @@ answers (Design Reviews E1–E5): core roles start with their permit, round 2 nu
 a 12% wholesale spread with corn as feed, an NPC household budget, economy events (fuel hike, conflict overseas,
 drought, bumper harvest, animal disease, festival boom, inflation), tools with wear, house upgrade 1 and land tax,
 and the marketplace board with a player-trade check. CTL-401 (the sprite atlas) runs alongside.
+
+## Sprint 5: the world on screen, part 1 (M2) → [sprint-05.md](sprint-05.md)
+
+From the title into the village and back: round 2's last decisions (vendor buy orders), saves, the design system,
+the app shell with the game repository, the renderer, walking with the HUD, and sleeping to end and autosave the
+day. Sprint 6: farm, market, stall and night sheets, character creation and the tutorial. Sprint 7: animals, jobs,
+bank, storms, the phone apps, settings, and a device pass.
 
 ## Sprint 5–7: offline vertical slice (M2)
 
