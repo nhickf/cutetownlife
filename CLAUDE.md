@@ -135,7 +135,12 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            nights (default 1: tonight; a butcher between batches, the idle style's off days) and takes
                            it again before its next listing
 core/netplay               source: Ktor client to a game server, LAN discovery
-core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
+core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (Android filesDir/saves,
+                           iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,
+                           versioned, migrations) + slot.json (SlotInfo, the slot card). Atomic writes (tmp, fsync,
+                           rename); the previous good world kept as world.json.bak and loaded when world.json doesn't
+                           decode (LoadResult says so; never throws). exportSlot / importSlot: one stored zip.
+                           May depend only on core:sim (checked in its build file); tests use okio's FakeFileSystem
 core/database              source: Room (collections book, notification schedule)
 core/datastore             source: preferences
 core/data                  repositories; interfaces public, impls internal
