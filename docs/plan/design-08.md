@@ -11,8 +11,8 @@ Figma page per ticket, notes under "D-80x result", one PR per ticket into `devel
 | D-801 | Missing icons: door (Enter), moon (Sleep), feed bag (Feed) and the request mark over a person, as our own art in `our-art-v3` | done (PR #89, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Icons (D-801)") |
 | D-802 | Desktop: the pause menu (Esc), the key help overlay, mouse play (hover, click to act in reach) and how the HUD hints switch between keyboard and mouse | done (PR #90, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Desktop (D-802)") |
 | D-803 | Controller: button glyphs (Xbox / PlayStation / generic), the focus ring through menus and sheets, and Settings → Controls with key and button rebinding | done (PR #91, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Controller (D-803)") |
-| D-804 | The house ladder: the starting house, upgrade 1 (`house-2`), upgrade 2 (a bigger room still), and where the house grows on the lot; how each step looks from outside | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "House ladder (D-804)") |
-| D-805 | Decorate mode: buying furniture, placing, moving and rotating it on the grid inside your house, the rules (keep the door and bed reachable), and where furniture comes from (Hardware Store, later player-made) | todo |
+| D-804 | The house ladder: the starting house, upgrade 1 (`house-2`), upgrade 2 (a bigger room still), and where the house grows on the lot; how each step looks from outside | done (PR #93, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "House ladder (D-804)") |
+| D-805 | Decorate mode: buying furniture, placing, moving and rotating it on the grid inside your house, the rules (keep the door and bed reachable), and where furniture comes from (Hardware Store, later player-made) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Decorate (D-805)") |
 
 **Order:** D-801 first (small, unblocks the context button art in CTL-401), then D-802, D-803, D-804, D-805.
 
@@ -118,7 +118,7 @@ the HUD with a controller, the pause menu with focus, and Settings → Controls 
 - **Placeholders:** the Select glyph's picture, whether West opens the bag or the second action in every sheet,
   the dead-zone setting (not shown; default 20%).
 
-## D-804 result (in review)
+## D-804 result (done)
 
 Figma page **House ladder (D-804)**: the house from outside at each step (2x), inside at each step (2x, art px),
 the Hardware Store's House section, and the morning line after an upgrade. Pack art is drawn as private
@@ -166,3 +166,47 @@ bed (sleep) and one storage chest; everything else is furniture the player buys 
 - **Dev note:** furniture placement needs engine state (what you own, where it stands, saved in `GameState`); that
   becomes a ticket after D-805 settles the rules.
 - **PO decision still needed:** upgrade 2's price and stamina (the ₱80,000 and +10 are proposals).
+
+## D-805 result (in review)
+
+Figma page **Decorate (D-805)**: two Decorate frames on the phone (moving a piece; a blocked placement), the
+Hardware Store's Furniture tab, and the furniture as private colour-rect components (`Furniture/... (preview, pack
+art)`). The room is house 2 with its starter bed and chest (D-804).
+
+- **Opening it:** inside your own house only. A **Decorate** button sits under the wallet (desktop: key **F**,
+  pad: **Select** held); it is hidden in other buildings and while a talk box or sheet is open. Offline the clock
+  stops while you decorate; on a server it keeps running. Your character stands aside (hidden).
+- **The view:** the camera zooms out until the whole room fits (house 2 at x1 on a phone; house 3 pans if it can't
+  fit at x1). A faint grid (cream, 18%) shows the 16 px tiles over the floor. The HUD hides; the title "Decorate"
+  and **Done** sit at the top.
+- **The furniture box** (bottom panel): every piece you own that isn't placed, with a count. Tap a piece to pick it
+  up; it follows your finger (desktop: the mouse; pad: the stick moves it a tile at a time).
+- **Moving:** tap a placed piece to pick it up too. While held, a **footprint** shows under it, one tile deep and as
+  wide as the piece (the table and chest 2 x 1, the kitchen counter 4 x 1): **green** where it can go, **red** where
+  it can't. Under the room: **Flip** (mirror left to right; the pack has one facing per piece), **Store** (back to
+  the box), **Place** (focused; Disabled while red). Desktop: click to place, right-click to store, R to flip.
+- **The rules (red when broken):**
+  - inside the floor (not on a wall, the wall face or the door tile);
+  - not on top of another piece's footprint (rugs are the exception later: they go under things);
+  - **the door must stay reachable:** the tile in front of the door stays free, and a walkable path (4-way, one
+    tile wide) must join the door to the bed and to every piece with a `use` (bed, chest, kitchen counter). A red
+    placement shows a Warning toast with the reason: "Keep a path to the door.", "Keep a path to your bed.",
+    "That spot is taken.", "Not on the wall."
+- **Done** saves the layout and returns to the room at the indoor zoom. Nothing is placed by accident: pieces still
+  held when you press Done go back to the box.
+- **The bed and chest** can be moved but never stored: there is always one bed and one chest in the house (Store is
+  Disabled for them, with "You need your bed" / "Your things live here"). More chests can be bought; each adds the
+  same storage.
+- **Buying:** the Hardware Store gets a **Furniture** tab next to Tools and House. Proposals (PO to confirm, in the
+  economy plan's ₱300–2,000 band): chair ₱300, small plant ₱300, plant ₱500, table ₱800, storage chest ₱1,000,
+  wardrobe ₱1,500, kitchen counter ₱2,000 (it replaces the D-402 Kitchen set: you cook where you put it). Bought
+  pieces go to the furniture box. Later, players in the trades make furniture and sell it on the board (economy
+  plan), and the full Cozy Interior pack adds more pieces.
+- **When the house grows** (D-804): placed pieces keep their tile from the room's top-left corner; any that would be
+  on a wall, overlap or break the rules go to the box, and a line in the morning card says so ("Some furniture went
+  back in the box.").
+- **Data for the dev ticket:** the player owns furniture by kind and count; placed pieces are `{kind, tileX, tileY,
+  flipped}` per house map, saved in `GameState` (deterministic, no rendering state). The reachability check is a
+  flood fill on the room's tile grid, run when a piece is placed. Maps keep the starter bed and chest as the default
+  layout (`movable: true`).
+- **Placeholders:** the button spot, F as the key, the prices, Flip only (no rotation in the pack art).
