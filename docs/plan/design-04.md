@@ -10,7 +10,7 @@ per ticket, portrait and landscape, notes here under "D-40x result", one PR per 
 |---|---|---|
 | D-401 | Hardware Store (tools: tier 2 and repair; stall display and ice box; house upgrade 1) and tool condition on the hotbar (worn = +20% stamina) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Hardware Store (D-401)") |
 | D-402 | Upkeep and the wish list: land tax and repairs in the night summary and the Bank, upcoming bills, and a wish list (the next thing to save for) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Upkeep + Wish list (D-402)") |
-| D-403 | Economy events: the Village Daily headline and the announcement days ahead, a HUD notice on the day, an event chip and price arrows on the market screens, the host setting Normal / Low / Off | todo |
+| D-403 | Economy events: the Village Daily headline and the announcement days ahead, a HUD notice on the day, an event chip and price arrows on the market screens, the host setting Normal / Low / Off | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Economy events (D-403)") |
 | D-404 | Round 2 updates to existing screens: piglet ₱1,000 and the butcher's permit held from day 1 (D-203), corn as feed (D-203), buy and sell prices 12% apart at the wholesale market (D-104), stall cap 35 (D-105), board orders at the wholesale midpoint (D-302) | todo |
 
 **Order:** D-401 and D-402 first (CTL-407 builds them), then D-403 (CTL-406), then D-404 (small edits, any time).
@@ -57,4 +57,27 @@ list app (portrait and landscape) and the phone home with its tile. Rules from C
   The badge counts wishes you can afford now.
 - **Phone home:** Wish list joins as the eighth app.
 - **Landscape:** the wish list as a wide panel, cards in two columns.
+
+## D-403 result (in review)
+
+Figma page **Economy events (D-403)**, from the doc's Economy events table and CTL-406. Every event uses the same
+four places, so a new kind needs only words:
+
+- **Announced (Village Daily):** a `status/warning` card under the weather, "Coming up · <event>", with the day it
+  starts, how long it lasts, what gets dearer or cheaper and one thing to do now (the doc's "How players respond"
+  column). The outlook line repeats it in market terms. The days ahead come from the doc (fuel hike 3, conflict 5,
+  drought 7, bumper harvest 2, animal disease 3). Storms keep their red card; events are orange so the two never
+  look alike. A conflict overseas shows only as news ("Oil up abroad"), never as a war on screen.
+- **First day (HUD):** a `Warning` toast, "<event> starts today: <biggest change>". Once, on the first morning.
+- **While it runs (markets):** an event chip under the opening hours, "<event>, day N: <what it changes>", and the
+  price arrows show the effect (fuel hike: corn and rice, the goods brought from outside, go up; bumper harvest:
+  that crop goes down). The chip pushes the list down a row; the list scrolls.
+- **Animal disease:** the same chip on the butcher's and the Animals screens; Sell and Butcher for the affected
+  animal are disabled with the reason ("Swine fever: pork can't be sold until Cool 12"). Not drawn; D-404 edits
+  those screens.
+- **Host setting:** Settings gets a **World** tab for the host (solo: the player): Economy events and Incidents,
+  each Normal / Low / Off. Off: none; festivals stay in the calendar. A change starts next season, and an event
+  already running finishes (CTL-406 schedules events at the start of a season). Other players don't see the tab.
+- **Placeholders:** "+15%" for outside stock (the doc gives +10–20%), "Low = fewer and milder" (no number yet:
+  CTL-406 picks it), and the prices in the frames.
 
