@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (PR #122 decisions; CTL-512 added).
+Last updated: 2026-11-30 by the auto-PO (PR #125: butcher week 1 held for Nhick).
 
 ## Now
 
@@ -18,6 +18,8 @@ Last updated: 2026-11-30 by the auto-PO (PR #122 decisions; CTL-512 added).
   M12, M13 decided 2026-11-30 with fishing and mining ([plan/fishing-mining.md](plan/fishing-mining.md)).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
+- **Waiting on the PO:** butcher week 1 ≥ ₱0 (CTL-509 reached −₱145; what's left is week 1 feed stock): feed as an
+  asset, daily feed in week 1, a starting feed stock, or the band. See DECISIONS.md (#125).
 - **Trade between players:** decided 2026-11-30: choice (a) through supply contracts, CTL-511 (any time after 508).
 
 ## Sprint 5 tickets
