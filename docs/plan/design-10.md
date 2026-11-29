@@ -14,7 +14,7 @@ page per ticket, notes under "D-100x result", one PR per ticket into `develop`.
 | D-1001 | Hosting: Play together on the title, host or join (and iPhone's join-only), the host setup (world, players, day timer, who can join, password, world rules), the host screen (QR, address, players with ping, AI neighbours in empty roles, kick and ban), stop hosting, the Android foreground notification, the PC host window | done (PR #103, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Host (D-1001)") |
 | D-1002 | Joining: games nearby (LAN), scanning the QR, typing an address, the password; connecting and its errors (full, other version, wrong password, banned, host gone); the first visit to a world (your character there, the late joiner's kit); losing the connection and coming back | done (PR #104, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Join (D-1002)") |
 | D-1003 | The shared day: other players in the world (name tag, what they are doing), sleeping and waiting (who is asleep, the host's timer), the night summary on a server, logging off with a helper (farmhand, animal keeper, stall keeper; wages, the 7-day stop), "while you were away" | done (PR #107, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Shared day (D-1003)") |
-| D-1004 | Talking and seeing each other: the emote and quick-phrase tray (a phrase with an item and price; a wheel on controllers), speech bubbles, the chat log, a player's card (role, level, plaques, their board orders), the player list in the pause menu | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Chat (D-1004)") |
+| D-1004 | Talking and seeing each other: the emote and quick-phrase tray (a phrase with an item and price; a wheel on controllers), speech bubbles, the chat log, a player's card (role, level, plaques, their board orders), the player list in the pause menu | done (PRs #110, #111, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Chat (D-1004)") |
 
 **Order:** D-1001, D-1002, D-1003, D-1004 (each builds on the one before).
 
@@ -180,7 +180,7 @@ and one past 7 days). All phone 2x.
 - **Placeholders:** players use the example character in the world (the Cozy People sprites come with character
   creation).
 
-## D-1004 result (in review)
+## D-1004 result (done)
 
 Figma page **Chat (D-1004)** (one section): the chat art (our own, `our-art-v6`), the chat tray, the **Selling…**
 phrase, bubbles in the world with the small log, the full chat log, a player's card, and the players list in the pause

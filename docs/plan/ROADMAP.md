@@ -44,6 +44,9 @@ requests, festival extras.
 [design-10.md](design-10.md): D10, multiplayer: hosting a game, joining one, the shared day (sleeping, helpers,
 other players in the world), and talking with emotes and quick phrases.
 
+[design-11.md](design-11.md): D11, collections and photos: the collection book, the village museum and Hall of Fame,
+photo mode, and photos in the village (group photos, the photo contest, the Village Daily).
+
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
 The engine plays a full day: action clock and stamina, a farm, the wholesale market, a stall, and the night
