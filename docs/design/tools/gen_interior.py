@@ -168,10 +168,9 @@ def house_2():  # house upgrade 1: the same room, bigger (11 x 8)
     starter(r, (9, 3), (7, 2, -6), (8 * 16 + 8, 3 * 16 + 8))
     link(r, 'village-v1', 'house-door'); return r
 
-def house_3():  # house upgrade 2: 14 x 9, two rooms: the main room and a bedroom through an inner doorway
+def house_3():  # house upgrade 2: one room again, bigger still (14 x 9)
     r = Room('house-3', 14, 9, wall='green', floor='wood', door_x=4)
     r.window(2); r.window(5); r.window(10)
-    r.partition(8, gap=(5, 6))                                     # inner wall, doorway two tiles tall
     starter(r, (11, 3), (5, 2, 0), (10 * 16 + 8, 3 * 16 + 8))
     link(r, 'village-v1', 'house-door'); return r
 
