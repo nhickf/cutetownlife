@@ -4,12 +4,12 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-505 in review).
+Last updated: 2026-11-30 by the CLI (CTL-505 done).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-512** (CTL-505 is in review; CTL-506 needs 512);
+- **Next ticket for the CLI:** **CTL-512** (CTL-506 needs 512);
   CTL-513 (contracts follow-up) any time; CTL-514 (build follow-ups) before the next develop → main PR (its atlas
   test part was done by CTL-505: `AtlasTest` moved to core:render `desktopTest`). The PO in claude.ai reads the Dusk
   `button/fill-hover` and `focus/ring` from Figma into `tokens.json` before CTL-512.
@@ -32,7 +32,7 @@ Last updated: 2026-11-30 by the CLI (CTL-505 in review).
 | CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | done (PR #112) |
 | CTL-503 | Design system: tokens, font and components (core:designsystem) | — | done (PR #122) |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | done (PR #128) |
-| CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | in review |
+| CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | done (PR #129) |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505, 512 | todo |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | done (PR #119) |
