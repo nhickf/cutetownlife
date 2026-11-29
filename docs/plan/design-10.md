@@ -14,7 +14,7 @@ page per ticket, notes under "D-100x result", one PR per ticket into `develop`.
 | D-1001 | Hosting: Play together on the title, host or join (and iPhone's join-only), the host setup (world, players, day timer, who can join, password, world rules), the host screen (QR, address, players with ping, AI neighbours in empty roles, kick and ban), stop hosting, the Android foreground notification, the PC host window | done (PR #103, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Host (D-1001)") |
 | D-1002 | Joining: games nearby (LAN), scanning the QR, typing an address, the password; connecting and its errors (full, other version, wrong password, banned, host gone); the first visit to a world (your character there, the late joiner's kit); losing the connection and coming back | done (PR #104, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Join (D-1002)") |
 | D-1003 | The shared day: other players in the world (name tag, what they are doing), sleeping and waiting (who is asleep, the host's timer), the night summary on a server, logging off with a helper (farmhand, animal keeper, stall keeper; wages, the 7-day stop), "while you were away" | done (PR #107, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Shared day (D-1003)") |
-| D-1004 | Talking and seeing each other: the emote and quick-phrase wheel (a phrase with an item and price), speech bubbles, the chat log, a player's card (role, level, plaques, their board orders), the player list in the pause menu | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Chat (D-1004)") |
+| D-1004 | Talking and seeing each other: the emote and quick-phrase tray (a phrase with an item and price; a wheel on controllers), speech bubbles, the chat log, a player's card (role, level, plaques, their board orders), the player list in the pause menu | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Chat (D-1004)") |
 
 **Order:** D-1001, D-1002, D-1003, D-1004 (each builds on the one before).
 
@@ -182,17 +182,21 @@ and one past 7 days). All phone 2x.
 
 ## D-1004 result (in review)
 
-Figma page **Chat (D-1004)** (one section): the chat art (our own, `our-art-v6`), the chat wheel, the **Selling…**
+Figma page **Chat (D-1004)** (one section): the chat art (our own, `our-art-v6`), the chat tray, the **Selling…**
 phrase, bubbles in the world with the small log, the full chat log, a player's card, and the players list in the pause
-menu. All phone 2x.
+menu, then the controller-only wheel. All phone 2x.
 
-- **The rule** (design doc, decided): emotes and a wheel of quick phrases, shown as speech bubbles over the character
+- **The rule** (design doc, decided): emotes and a tray of quick phrases, shown as speech bubbles over the character
   and in a small chat log. No free text and no voice in v1, so the game needs no chat moderation.
-- **Chat button:** a new HUD button under the phone button (`Icon/Chat`), on servers only. Hold it and the wheel opens;
-  slide to an entry and let go, or tap the button and then tap an entry. Desktop: T opens the wheel and 1–9 picks;
-  controller: hold the right shoulder and aim with the right stick (D-802, D-803).
-- **The wheel:** five emotes in the inner ring (wave, heart, laugh, thumbs up, come here) and six phrases around them:
-  **Selling…**, "Need help?", "Thanks!", "See you at the market", "Good morning!", "Good night!". The centre closes it.
+- **Chat tray** (PO decision, after review: a wheel fights both thumbs on a phone, the finger hides it, and it has
+  no room to grow; the design doc's Chat line now says tray). A new HUD button under the phone button (`Icon/Chat`),
+  on servers only. Tap it and a tray slides up over the bottom of the screen: **Say**, a close button, the five emotes
+  as big tiles (wave, heart, laugh, thumbs up, come here), then the phrases as chips: **Selling…**, "Need help?",
+  "Thanks!", "See you at the market", "Good morning!", "Good night!". One tap sends and closes the tray; the world stays
+  visible above it, lightly dimmed. Room for more phrases later: the chips wrap.
+- **Desktop and controller:** T opens the same tray (1–5 send the emotes, the mouse picks a phrase). On a controller
+  the wheel stays (Figma: "the wheel (controller only)"): hold the right shoulder, aim with the right stick, let go
+  (D-803), because a stick picks a direction without covering anything.
 - **Selling…** (design doc: a phrase can carry an item and a price): pick a good from your bag, its quality shows as
   stars, set the price per unit (with today's wholesale range beside it), see the bubble, **Say it**. **Also post it on
   the board** (on by default) posts a matching sell order (3% fee, D-302), so the phrase turns into trade between
