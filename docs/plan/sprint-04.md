@@ -166,6 +166,13 @@ approves them in the PR).
 - Corn spoiled while feed was held (PO decision on PR #64): count, per role and scenario, the kilos of corn that
   spoiled in an inventory that also held feed, and how often animals ate corn. If spoiled corn is over 5% of the
   corn a role held, propose a follow-up ticket for corn-first feeding; otherwise feed stays first.
+- Event income (PO decision on PR #76): `event_income` stays as written (event + 7 days, every careful player) and
+  reported. Add a second measure, the doc's rule "never make a careful player lose money for a whole season": each
+  careful player's net over the season an event starts in, with festival and inflation (calendar effects) counted
+  in their season like the rest. Report both per kind and role, with the affected butchers shown apart. If a careful
+  player loses over a whole season in an event (the affected butcher in a disease included), back-solve the
+  smallest lever (`--solve` on the disease's days or `diseaseAffectedPercent`) and propose it; no default changes
+  without the PO's approval in the PR.
 
 **Acceptance criteria**
 - [ ] Results committed; the PR lists every check whose verdict changed since `sim-results/sprint-03`.
@@ -175,6 +182,8 @@ approves them in the PR).
       5% of its nights or ends a season in debt with them.
 - [ ] The PR reports corn eaten as feed and corn spoiled next to feed per role (PO decision on PR #64), and proposes
       a corn-first ticket if spoiled corn is over 5% of the corn a role held.
+- [ ] The PR reports `event_income` and the season measure per event kind and role (PO decision on PR #76), and a
+      back-solved lever for any event in which a careful player loses over a whole season.
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
