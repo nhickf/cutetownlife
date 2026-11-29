@@ -10,9 +10,9 @@ one PR per ticket into `develop`. Characters are Cozy People sprites drawn as pr
 | Id | Deliverable | Status |
 |---|---|---|
 | D-701 | The talk box: portrait, name and role, hearts, the line, and the choices (Gift, Shop at a counter, Bye); a loved gift with its emote | done (PR #83, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Talk (D-701)") |
-| D-702 | The cast behind the counters: a Cozy People look for each shop owner (Hardware Store, cooperative, wholesale market, eatery), where they stand, their opening hours and what they say when closed | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Cast (D-702)") |
+| D-702 | The cast behind the counters: a Cozy People look for each shop owner (Hardware Store, cooperative, wholesale market, eatery), where they stand, their opening hours and what they say when closed | done (PR #85, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Cast (D-702)") |
 | D-703 | Gifts: picking a gift from the bag, the reactions (love, like, neutral, dislike), the birthday double, "already had a gift today" | done (PR #84, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Gifts (D-703)") |
-| D-704 | People in the world: the emote bubbles over heads, name tags on tap, AI neighbours (CTL-313) walking their day, and the profile with hearts and the routine at 2 hearts | todo |
+| D-704 | People in the world: the emote bubbles over heads, name tags on tap, AI neighbours (CTL-313) walking their day, and the profile with hearts and the routine at 2 hearts | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "People (D-704)") |
 
 **Order:** D-701 first (every conversation uses it), then D-703, D-702, D-704.
 
@@ -65,7 +65,7 @@ after a gift.
 - **Placeholders:** the points behind "toward the next heart" and "a little" (the doc gives only loved = most and
   disliked = −1 heart), and every line.
 
-## D-702 result (in review)
+## D-702 result (done)
 
 Figma page **Cast (D-702)**: the people behind the counters (Cozy People looks, private components) and the talk
 box at closing time.
@@ -85,4 +85,24 @@ box at closing time.
   **Closed**, and tapping it shows the owner's closed line with the hours as a toast (D-603). The owner follows
   their routine elsewhere (home, the plaza, church on Sunday: the doc's NPC schedules, D-704).
 - **Needs the PO:** the four names and the three proposed hours (only the market's hours are decided).
+
+## D-704 result (in review)
+
+Figma page **People (D-704)**: name tags in the world, the **People** app (list and profile) and the phone home
+with its ninth tile.
+
+- **Name tags:** tapping a person who isn't in reach shows a small tag over their head for 2 s: the name, and for
+  AI neighbours their role and "AI" ("Nita · Farmer · AI", the doc's AI marker). Tapping the tag opens their
+  profile. In reach, the context button reads **Talk** (D-603) and no tag is needed. Desktop: hovering shows the
+  tag.
+- **AI neighbours** (CTL-313: real players with a brain) walk their day like anyone: to their plots, the market,
+  their stall. They can be talked to and given gifts like NPCs, and they show in the People app under **AI**.
+- **People app** (phone, `Icon/Heart`, the ninth tile in the 3 x 3 grid): tabs All / Shops / AI; a row per person
+  you've met: portrait, name, role, birthday, and a hearts bar with the level number. Unmet people don't show.
+- **Profile:** portrait, role, hearts bar ("4 of 10"), birthday; **Gifts** (what they love and dislike once you
+  know it, and today's gift); **Their day**, shown from 2 hearts (the doc: their routine shows in their profile at
+  2 hearts) with the rainy-day and Sunday changes; **Heart events** at 2, 4, 6, 8 and 10 hearts, seen or next.
+- **Emotes** stay for reactions (D-703); a "has a request" bubble waits for the requests feature and new art.
+- **Placeholders:** the routine times, the heart-event names, Teddy's birthday (not in the doc) and Mel's (Rainy 11,
+  from the D-301 example season).
 
