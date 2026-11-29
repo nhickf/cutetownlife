@@ -19,7 +19,8 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
 
 /**
  * A vendor. At 05:00 it picks, within its cash, the goods and amounts the stall forecast says pay best, buys them
- * at the wholesale market, and has them on the stall at Fair by 06:00. When the forecast says a listing will be
+ * (from other players' sell orders on the marketplace board first, while they cost less, then at the wholesale
+ * market), and has them on the stall at Fair by 06:00. When the forecast says a listing will be
  * (nearly) sold out by the afternoon, it also buys a reserve, and at 14:45 it checks the day's sales so far
  * ([StallSales.soldBy]) and puts the reserve out for the 15:00 wave if the morning listing really sold out. Morning and
  * reserve together stay within the day's display room ([displayRoom]). Leftovers count as worth
@@ -40,7 +41,20 @@ class VendorBrain(
         if (state.marketClosedByStorm) return // a super typhoon closes the market for the day
         val chosen = choose(player.cash - CASH_BUFFER)
         if (!player.stallDisplay) noteGain(DISPLAY, chosen.sumOf { displayGain(it) }.toDouble())
-        chosen.forEach { if (it.toBuy > 0) act(Action.BuyWholesale(it.itemId, it.toBuy)) }
+        chosen.forEach { plan ->
+            if (plan.toBuy <= 0) return@forEach
+            // Other players' sell orders first, while they cost less a unit than the wholesale quote (CTL-408).
+            val quote = Wholesale.buyPrice(
+                state.tunables,
+                state.population,
+                plan.itemId,
+                state.wholesaleStock.getValue(plan.itemId),
+                player.clock,
+                state.wholesaleBuyFactor(plan.itemId),
+            )
+            val fromBoard = buyFromBoard(plan.itemId, plan.toBuy) { units, pesos -> pesos < quote * units }
+            if (plan.toBuy > fromBoard) act(Action.BuyWholesale(plan.itemId, plan.toBuy - fromBoard))
+        }
         chosen.forEach { act(Action.StockStall(it.itemId, it.morning, Tier.FAIR)) }
 
         if (chosen.none { it.reserve > 0 } || player.clock >= RESTOCK_AT) return
@@ -104,19 +118,22 @@ class VendorBrain(
         val stock = state.wholesaleStock.getValue(itemId)
         val demand = state.dailyDemand(itemId)
 
+        // At the day's event prices ([wholesaleBuyFactor]); the plan leaves haggling out, as it always has.
+        val factor = state.wholesaleBuyFactor(itemId)
+        val quote = Wholesale.buyPrice(state.tunables, state.population, itemId, stock, player.clock, factor)
+
         fun candidate(morning: Long, reserve: Long): Plan? {
             val toBuy = (morning + reserve - held).coerceAtLeast(0)
-            if (toBuy > stock) return null
+            // Other players' cheaper sell orders on the board first (CTL-408), the rest at the wholesale market.
+            val (fromBoard, boardCost) = boardOffer(itemId, toBuy, quote)
+            val rest = toBuy - fromBoard
+            if (rest > stock) return null
             // A vendor that starts after the market closes sells only what it holds (CTL-319's clock-skew).
-            if (toBuy > 0 && !Wholesale.isOpen(state.tunables, player.clock)) return null
-            val cost = if (toBuy ==
-                0L
-            ) {
+            if (rest > 0 && !Wholesale.isOpen(state.tunables, player.clock)) return null
+            val cost = boardCost + if (rest == 0L) {
                 0L
             } else {
-                // At the day's event prices ([wholesaleBuyFactor]); the plan leaves haggling out, as it always has.
-                val factor = state.wholesaleBuyFactor(itemId)
-                Wholesale.buyTotal(state.tunables, state.population, itemId, stock, toBuy, player.clock, 0, factor)
+                Wholesale.buyTotal(state.tunables, state.population, itemId, stock, rest, player.clock, 0, factor)
             }
             if (cost > budget) return null
             return Plan(itemId, morning, reserve, toBuy, cost, forecast(itemId, morning, reserve) - cost)

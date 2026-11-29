@@ -31,7 +31,8 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
  * ([Tunables.villageDemand]); on a super typhoon day the market is closed and it only feeds. A typhoon day lays no
  * eggs, which needs nothing from the bot. Economy events (Design Review E3), one rule: when a fuel hike (or a
  * conflict overseas) is announced it stocks up to [Tunables.fuelHikeFeedDays] of feed. An animal disease that
- * affects it only keeps it from offering that meat (the engine refuses the sale).
+ * affects it only keeps it from offering that meat (the engine refuses the sale). Corn for feed comes from other
+ * players' sell orders on the marketplace board first, while it costs less than feed (CTL-408).
  */
 class ButcherBrain(
     table: GameTable,
@@ -136,16 +137,32 @@ class ButcherBrain(
         if (player.animals.isEmpty()) return
         val daily = player.animals.sumOf { it.feedGrams(state.tunables) }
         stockBeforeFuelHike(daily)
-        if (player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 < daily) {
-            buyCorn(daily)
-            if (player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 < daily) {
+        if (short(daily)) {
+            buyBoardCorn(daily)
+            if (short(daily)) buyCorn(daily)
+            if (short(daily)) {
                 // A week's feed, or as much as the cash buys when that is short, so the animals keep growing (CTL-403).
                 val week = (daily * FEED_DAYS - player.feedGrams + 999) / 1_000
                 val kg = (week downTo 1).firstOrNull { state.feedPrice(player, it) <= player.cash }
                 if (kg != null) act(Action.BuyFeed(kg))
             }
         }
-        if (player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 >= daily) act(Action.FeedAnimals)
+        if (!short(daily)) act(Action.FeedAnimals)
+    }
+
+    /** True while the feed stock and the corn held don't cover a day's [daily] need. */
+    private fun short(daily: Long): Boolean = player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 < daily
+
+    /**
+     * Corn from other players' sell orders on the marketplace board first (CTL-408), while it costs less than feed:
+     * the herd's need for as many days as [buyCorn] buys, less the feed and corn held.
+     */
+    private fun buyBoardCorn(daily: Long) {
+        val days = minOf(FEED_DAYS, Catalog.item(ItemIds.CORN).shelfDays?.toLong() ?: FEED_DAYS)
+        val held = player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000
+        val need = (daily * days - held + 999) / 1_000
+        if (need <= 0) return
+        buyFromBoard(ItemIds.CORN, need, keep = CASH_BUFFER) { kg, pesos -> pesos < state.feedPrice(player, kg) }
     }
 
     /**

@@ -75,7 +75,8 @@ class NetWorthTest {
     @Test
     fun everyFlowIsAFaucetASinkOrATransfer() {
         val byClass = MoneyFlow.entries.groupBy { it.flowClass }
-        assertEquals(listOf(MoneyFlow.PLAYER_TO_PLAYER), byClass[FlowClass.TRANSFER])
+        assertEquals(listOf(MoneyFlow.PLAYER_TO_PLAYER, MoneyFlow.BOARD_PURCHASES), byClass[FlowClass.TRANSFER])
+        assertEquals(FlowClass.SINK, MoneyFlow.BOARD_FEE.flowClass)
         assertTrue(MoneyFlow.TOWN_BUYERS in byClass.getValue(FlowClass.FAUCET))
         assertTrue(MoneyFlow.RENT in byClass.getValue(FlowClass.SINK))
         assertEquals(MoneyFlow.entries.size, byClass.values.sumOf { it.size })

@@ -207,8 +207,11 @@ fun GameState.wholesaleBuyTotal(playerId: String, itemId: String, quantity: Long
     )
 }
 
-/** The market stock moves before [spend] runs, so a refused trade must hand back the state from [before]. */
-private fun Outcome.unlessRejected(before: GameState): Outcome = rejection?.let { Outcome(before, it) } ?: this
+/**
+ * The market stock (or the board) moves before [spend] runs, so a refused trade must hand back the state from
+ * [before].
+ */
+internal fun Outcome.unlessRejected(before: GameState): Outcome = rejection?.let { Outcome(before, it) } ?: this
 
 private fun checkTrade(t: Tunables, itemId: String, quantity: Long, clock: Clock, closedByStorm: Boolean): Rejection? =
     when {

@@ -311,8 +311,11 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
 
         fun decimal(value: Double, places: Int = 2): String = String.format(Locale.ROOT, "%.${places}f", value)
 
-        /** The town's money supply (Design Review M8): every actor's cash and savings. */
-        fun moneySupply(state: GameState): Long = state.players.sumOf { it.cash + it.savings }
+        /**
+         * The town's money supply (Design Review M8): every actor's cash and savings, and what the marketplace board
+         * holds for their buy orders.
+         */
+        fun moneySupply(state: GameState): Long = state.players.sumOf { it.cash + it.savings + it.boardCash }
     }
 }
 

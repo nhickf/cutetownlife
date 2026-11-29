@@ -77,7 +77,10 @@ enum class NightStep {
     /** Crops grow if watered; fed animals grow, and adult chickens lay (not on a typhoon day). */
     PRODUCTION,
 
-    /** Goods age and spoil, after the sales: an item sold on its last shelf day counts as sold. */
+    /**
+     * Goods age and spoil, after the sales: an item sold on its last shelf day counts as sold. Goods on the marketplace
+     * board age the same way, then orders whose last day is tonight come down (goods and money back to the poster).
+     */
     AGEING,
 
     /** Work that runs overnight (hook: no overnight jobs yet). */
@@ -171,12 +174,22 @@ private class Night(private val evening: GameState) {
                 players { p -> p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(t, date, lay) }
             }
 
-            NightStep.AGEING -> players { player ->
-                val extra = (if (player.iceBox) t.iceBoxExtraDays else 0) +
-                    if (player.houseUpgrade1) t.houseUpgrade1ExtraDays else 0
-                val (kept, gone) = player.inventory.spoil(date, extra)
-                spoiled[player.id] = gone
-                player.copy(inventory = kept)
+            NightStep.AGEING -> {
+                players { player ->
+                    val extra = (if (player.iceBox) t.iceBoxExtraDays else 0) +
+                        if (player.houseUpgrade1) t.houseUpgrade1ExtraDays else 0
+                    val (kept, gone) = player.inventory.spoil(date, extra)
+                    spoiled[player.id] = gone
+                    player.copy(inventory = kept)
+                }
+                // The board's goods age too; orders whose time is up come down after (CTL-408).
+                val (after, onBoard) = state.boardOvernight(date)
+                state = after
+                onBoard.forEach { (id, gone) ->
+                    val mine = spoiled[id].orEmpty().toMutableMap()
+                    gone.forEach { (itemId, units) -> mine[itemId] = (mine[itemId] ?: 0L) + units }
+                    spoiled[id] = mine
+                }
             }
 
             NightStep.OVERNIGHT_JOBS, NightStep.INCIDENTS, NightStep.YEAR_END -> Unit

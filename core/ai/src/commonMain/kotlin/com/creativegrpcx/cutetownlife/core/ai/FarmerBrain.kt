@@ -9,13 +9,17 @@ import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Plot
+import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.boardFee
+import com.creativegrpcx.cutetownlife.core.sim.boardOrders
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
@@ -24,7 +28,9 @@ import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.plotCap
+import com.creativegrpcx.cutetownlife.core.sim.seedPrice
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
 /**
@@ -33,7 +39,9 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * waters every plot the rain hasn't. When a typhoon or super typhoon is announced for tomorrow, a careful or greedy
  * farmer first harvests early every crop far enough along (Design Review B8). Economy events (Design Review E3): in
  * its one rule: while a conflict overseas is announced or running it plants rice on half its empty plots (rounded
- * up), when it may plant rice.
+ * up), when it may plant rice. The marketplace board (Design Review E4, CTL-408): part of today's harvest goes up as
+ * a sell order at the middle of the wholesale quotes ([wholesaleMidPrice]) for [Tunables.brainOrderDays] days, as
+ * much as the vendors sold of it yesterday ([sellHarvest]); what comes back unsold is sold wholesale the next morning.
  */
 class FarmerBrain(
     table: GameTable,
@@ -57,20 +65,54 @@ class FarmerBrain(
                 }
             }
         }
-        // A super typhoon closes the market: the harvest waits for tomorrow.
-        if (!state.marketClosedByStorm) {
-            player.inventory.totals.forEach { (itemId, units) ->
-                if (itemId in Wholesale.goods(state.tunables)) act(Action.SellWholesale(itemId, units))
-            }
-        }
         val crop =
             bestCrop(state.date.season, player.role, player.level(Skill.FARMING), state.tunables, state.population)
         val empty = player.plots.indices.filter { player.plots[it] == Plot.Empty }
         val rice = if (preferRice()) (empty.size + 1) / 2 else 0
+        val seeds = rice * (if (rice > 0) state.seedPrice(ItemIds.RICE) else 0L) +
+            (empty.size - rice) * state.seedPrice(crop.id)
+        sellHarvest(seeds)
         empty.forEachIndexed { n, i -> act(Action.Plant(i, if (n < rice) ItemIds.RICE else crop.id)) }
         player.plots.forEachIndexed { i, plot ->
             if (plot is Plot.Growing && !plot.wateredToday) act(Action.Water(i))
         }
+    }
+
+    /**
+     * The harvest goes out: goods held from before today are sold wholesale first, then part of today's harvest goes
+     * on the board ([boardShare]) while the cash left after the fee still buys today's [seeds] (the board pays
+     * later), and the rest is sold wholesale. A super typhoon closes the market: only the board takes goods then.
+     */
+    private fun sellHarvest(seeds: Long) {
+        val t = state.tunables
+        val open = !state.marketClosedByStorm
+        val goods = player.inventory.batches.keys.filter { it in Wholesale.goods(t) }
+        goods.forEach { itemId ->
+            val older = player.inventory.batches.getValue(itemId).filter { it.acquiredOn != state.date }
+            if (open && older.isNotEmpty()) act(Action.SellWholesale(itemId, older.sumOf { it.quantity }))
+            // Oldest first, then normal quality first: what goes up now is today's normal units.
+            val units = minOf(boardShare(itemId), player.inventory.count(itemId))
+            val price = state.wholesaleMidPrice(playerId, itemId)
+            if (units > 0 && player.cash - t.boardFee(units, price) >= seeds) {
+                act(Action.PostOrder(itemId, units, price, t.brainOrderDays))
+            }
+            val left = player.inventory.count(itemId)
+            if (open && left > 0) act(Action.SellWholesale(itemId, left))
+        }
+    }
+
+    /**
+     * How much of today's harvest of [itemId] goes on the board: its normal-quality units (silver and gold pay more
+     * at the wholesale market, the board pays one price a unit), at most what the other players who are vendors sold
+     * of it yesterday, less what is already up for sale on the board.
+     */
+    private fun boardShare(itemId: String): Long {
+        val normal = player.inventory.batches[itemId].orEmpty()
+            .filter { it.acquiredOn == state.date && it.quality == Quality.NORMAL }.sumOf { it.quantity }
+        val wanted = state.players.filter { it.id != playerId && it.role == Role.VENDOR }
+            .sumOf { it.soldYesterday[itemId] ?: 0L }
+        val up = state.boardOrders(itemId, OrderSide.SELL).sumOf { it.quantity }
+        return minOf(normal, wanted - up).coerceAtLeast(0)
     }
 
     /** The one rule for a conflict overseas: rice while one is announced or running, if rice may be planted. */

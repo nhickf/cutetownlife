@@ -160,7 +160,7 @@ class WorldTest {
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private companion object {
-        // CTL-407: tools, upkeep, house upgrade 1, land tax and save version 6 moved it.
-        const val SOLO_SEED_1_DAY_112 = "71979bb65b2ec005843a7727c5191f73c7def7385095999c94645145be937950"
+        // CTL-408: the marketplace board, its trades and save version 7 moved it.
+        const val SOLO_SEED_1_DAY_112 = "845092073cfd57ef1ecaecd74d5411197d5f7c89cedda5ae34fc7c78a7e8f872"
     }
 }
