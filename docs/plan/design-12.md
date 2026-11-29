@@ -11,8 +11,8 @@ one Figma page per ticket, notes under "D-120x result", one PR per ticket into `
 | Id | Deliverable | Status |
 |---|---|---|
 | D-1201 | The collection book: the phone app, the pages by kind (crops, fish, mined, dishes), an entry (where, seasons, price, quality pages), what a not-found entry shows, the first-find card, a set complete and its bonus | done (PR #113, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Collections (D-1201)") |
-| D-1202 | The village museum and the Hall of Fame: the museum project, donating, the sets and their rewards, Nora at the museum, the museum room, the plaques wall at the plaza | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Museum + Hall of Fame (D-1202)") |
-| D-1203 | Photo mode: opening it, framing (pan, zoom), poses and emotes, filters, frames and stickers, the shutter, the album app, saving to the phone and sharing | todo |
+| D-1202 | The village museum and the Hall of Fame: the museum project, donating, the sets and their rewards, Nora at the museum, the museum room, the plaques wall at the plaza | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Museum + Hall of Fame (D-1202)"; PR #121) |
+| D-1203 | Photo mode: opening it, framing (pan, zoom), poses and emotes, filters, frames and stickers, the shutter, the album app, saving to the phone and sharing | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Photo mode (D-1203)") |
 | D-1204 | Photos in the village: group photos on a server, the festival photo contest, a photo on the Village Daily's front page, photos as furniture (a frame on the wall) | todo |
 
 **Order:** D-1201, D-1202, D-1203, D-1204.
@@ -66,7 +66,7 @@ card, and a set complete. All phone 2x.
 - **Placeholders:** fish have no icons yet (the fishing pack's fish come with the fishing ticket), so their slots show
   a short name; the list of 24 crops waits for the catalog.
 
-## D-1202 result (in review)
+## D-1202 result (done)
 
 Figma page **Museum + Hall of Fame (D-1202)** (one section): our own art (`our-art-v12`) and a museum room mock, then
 nine phone frames (2x). Rules are the design doc's (Player experience: the village museum, a town project at the
@@ -113,3 +113,46 @@ the Hall of Fame at the plaza; Nora runs the library and the museum).
   the wardrobe (no stats). The visitors' demand bonus is a Tunable read by the village demand.
 - **Placeholders:** Nora uses Grandma Pilar's sprite until the cast art; the museum room is a mock (the library's
   interior map comes with its map ticket); the plaza frame uses `Map/Village v1`.
+
+## D-1203 result (in review)
+
+Figma page **Photo mode (D-1203)** (one section): nine phone frames (2x), no new art (the camera's controls are UI
+drawn in Figma; poses, stickers and frames reuse `Icon/Camera`, the D-1004 emotes, the D-901 bunting and parol, the
+ribbons, the heart and the star). Rules are the design doc's Photo mode (decided).
+
+- **Opening it:** **Camera** joins the phone home (`Icon/Camera`, D-1201's icon). Opening it hides the HUD (clock,
+  status, hotbar, joystick, name tags) and stops the clock; a chip at the top says **Clock stopped · 09:40**.
+  - **On a server** the shared day can't stop (D-1003): the chip says **Clock running** instead, your character stands
+    still and others keep moving (PO decision; the doc's "clock stops" is the offline rule).
+- **Framing:** cream corner brackets mark the shot. Drag to pan around the area you are in (the camera can't leave the
+  map you stand on), pinch or the **1x / 2x / 3x** chips to zoom. **x** closes; **Hide** hides the controls for a clean
+  look (tap anywhere to bring them back).
+- **The panel:** four tabs (**Pose**, **Filter**, **Frame**, **Stickers**), the shutter in the middle, the last photo at
+  the left (opens the album).
+  - **Pose:** a strip of slots: stand, wave, laugh, thumbs up, come here (the D-1004 emotes); the chosen emote shows
+    over your character in the shot.
+  - **Filter:** **None**, the season's own filter (**Dry sun** warm, **Rainy** cool, **Typhoon** grey, **Cool** soft;
+    only the current season's shows, PO decision) and **Old** (faded).
+  - **Frame:** None, Plain (a cream border) and **Bunting** (the festival bunting along the top); festival frames are
+    added during their festivals (D-1204).
+  - **Stickers:** heart, star, ribbon, parol, thumbs up: tap to place, drag to move, pinch to size, drag to the bin to
+    remove; the selected one has a dashed box.
+- **The shutter:** a white flash, then a card with the photo, "Saved to your album.", **Share**, **Save to phone** and
+  **Take another**. Every photo goes to the album first.
+- **The album** (the Camera app's **Album** tab, PO decision: one app, not two): photos grouped by season and year,
+  three to a row; tap one for the photo with when and where ("At the farm · with Mara, Jun and Nita": who was in the
+  shot), the **Mark** chips (**On** / **Off**: a small "Cute Town Life" in the corner of shared photos; default On),
+  **Save** and **Share**. Long-press to delete. The album keeps up to 500 photos (PO decision; a Tunable).
+- **Saving to the phone** (design doc): Android writes to the gallery (MediaStore) with no prompt. iOS asks once for
+  the add-only Photos permission the first time you tap Save (the system's prompt; the purpose line "So the photos you
+  take in the game can be kept in your phone's library"). Declined: the photo stays in the album and Share still works;
+  Save says how to allow it in Settings. **Share** opens the system share sheet.
+- **Desktop and controller** (D-802, D-803): mouse drag to pan, wheel to zoom, Space for the shutter, Esc to close,
+  Tab for the next tab; on a controller the left stick pans, the triggers zoom, A takes the photo, B closes, LB/RB
+  switch tabs.
+- **Dev notes:** photo mode is a UI state over the renderer: the camera offset and zoom stay in Compose state (never a
+  StateFlow per frame). Offline it pauses the action clock (no engine time passes); on a server it sends nothing. The
+  shot is rendered off-screen at 2x the screen's pixels with integer scaling, the filter as a colour matrix, then frame
+  and stickers drawn on top; saved as PNG in app storage with its metadata (day, place, players in the shot). Saving
+  to the phone is expect/actual (MediaStore on Android, PHPhotoLibrary add-only on iOS, a file dialog on desktop).
+- **Placeholders:** the album's photos are crops of the farm mock; the frames list will grow with D-1204.
