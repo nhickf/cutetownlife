@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the dev (CTL-402 in review).
+Last updated: 2026-11-29 by the dev (CTL-402 done).
 
 ## Now
 
@@ -45,7 +45,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-402 | Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1) | — | in review |
+| CTL-402 | Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1) | — | done (PR #62) |
 | CTL-403 | Brains keep feed money before buying animals (E1) | 402 | todo |
 | CTL-404 | Wholesale spread 12%, corn as feed (E4, part 1) | 402 | todo |
 | CTL-405 | NPC household budget (E5) | 404 | todo |
