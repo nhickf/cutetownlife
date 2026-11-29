@@ -9,9 +9,9 @@ per ticket, portrait and landscape, notes here under "D-40x result", one PR per 
 | Id | Deliverable | Status |
 |---|---|---|
 | D-401 | Hardware Store (tools: tier 2 and repair; stall display and ice box; house upgrade 1) and tool condition on the hotbar (worn = +20% stamina) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Hardware Store (D-401)") |
-| D-402 | Upkeep and the wish list: land tax and repairs in the night summary and the Bank, upcoming bills, and a wish list (the next thing to save for) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Upkeep + Wish list (D-402)") |
-| D-403 | Economy events: the Village Daily headline and the announcement days ahead, a HUD notice on the day, an event chip and price arrows on the market screens, the host setting Normal / Low / Off | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Economy events (D-403)") |
-| D-404 | Round 2 updates to existing screens: piglet ₱1,000 and the butcher's permit held from day 1 (D-203), corn as feed (D-203), buy and sell prices 12% apart at the wholesale market (D-104), stall cap 35 (D-105), board orders at the wholesale midpoint (D-302) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), edits on the D-104, D-105, D-203, D-302 and D-403 pages) |
+| D-402 | Upkeep and the wish list: land tax and repairs in the night summary and the Bank, upcoming bills, and a wish list (the next thing to save for) | done (PR #66, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Upkeep + Wish list (D-402)") |
+| D-403 | Economy events: the Village Daily headline and the announcement days ahead, a HUD notice on the day, an event chip and price arrows on the market screens, the host setting Normal / Low / Off | done (PR #67, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Economy events (D-403)") |
+| D-404 | Round 2 updates to existing screens: piglet ₱1,000 and the butcher's permit held from day 1 (D-203), corn as feed (D-203), buy and sell prices 12% apart at the wholesale market (D-104), stall cap 35 (D-105), board orders at the wholesale midpoint (D-302) | done (PR #69, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), edits on the D-104, D-105, D-203, D-302 and D-403 pages) |
 
 **Order:** D-401 and D-402 first (CTL-407 builds them), then D-403 (CTL-406), then D-404 (small edits, any time).
 
@@ -36,7 +36,7 @@ Figma page **Hardware Store (D-401)**. Rules from CTL-407 / CTL-311 and the doc'
 - **Hotbar:** each tool slot gets a 1 px condition bar under the icon; a worn tool's bar turns amber and the
   first use that day shows a toast "Worn hoe: +20% stamina. Repair at the Hardware Store".
 
-## D-402 result (in review)
+## D-402 result (done)
 
 Figma page **Upkeep + Wish list (D-402)**: the night summary at the end of a season, the Bank with bills, the Wish
 list app (portrait and landscape) and the phone home with its tile. Rules from CTL-407 and the doc's price ladder
@@ -58,7 +58,7 @@ list app (portrait and landscape) and the phone home with its tile. Rules from C
 - **Phone home:** Wish list joins as the eighth app.
 - **Landscape:** the wish list as a wide panel, cards in two columns.
 
-## D-403 result (in review)
+## D-403 result (done)
 
 Figma page **Economy events (D-403)**, from the doc's Economy events table and CTL-406. Every event uses the same
 four places, so a new kind needs only words:
@@ -81,7 +81,7 @@ four places, so a new kind needs only words:
 - **Placeholders:** "+15%" for outside stock (the doc gives +10–20%), "Low = fewer and milder" (no number yet:
   CTL-406 picks it), and the prices in the frames.
 
-## D-404 result (in review)
+## D-404 result (done)
 
 Round 2 numbers on the screens that already exist (edited in place, so the pages stay the reference):
 

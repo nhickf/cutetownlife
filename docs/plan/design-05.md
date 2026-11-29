@@ -9,10 +9,10 @@ only, never git). One PR per ticket into `develop`, notes here under "D-50x resu
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-501 | Interior kit (walls, floors, furniture rects, room generator) and your house: the starting house and house upgrade 1, the door to and from the village | in review |
-| D-502 | Hardware Store: a lot on the village map (it has none yet) and its room, with the counter where the D-401 sheet opens | in review |
-| D-503 | Cooperative and wholesale market rooms: counters, feed and animal corner, the Bank window (D-205) | in review |
-| D-504 | Inside, on screen: the door fade, the storage chest sheet (house storage, D-401 "more storage"), the bed's Sleep prompt, interior HUD rules (no weather overlay indoors) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page \"Inside (D-504)\") |
+| D-501 | Interior kit (walls, floors, furniture rects, room generator) and your house: the starting house and house upgrade 1, the door to and from the village | done (PR #70) |
+| D-502 | Hardware Store: a lot on the village map (it has none yet) and its room, with the counter where the D-401 sheet opens | done (PR #71) |
+| D-503 | Cooperative and wholesale market rooms: counters, feed and animal corner, the Bank window (D-205) | done (PR #73) |
+| D-504 | Inside, on screen: the door fade, the storage chest sheet (house storage, D-401 "more storage"), the bed's Sleep prompt, interior HUD rules (no weather overlay indoors) | done (PR #74, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Inside (D-504)") |
 
 **Order:** D-501 first (the kit), then D-502 and D-503 (rooms on the kit), D-504 any time after D-501.
 
@@ -21,7 +21,7 @@ only, never git). One PR per ticket into `develop`, notes here under "D-50x resu
 (bedrooms, more beds and homey furniture) is already on the list before release (cute-town-assets); with it the
 house gets a wooden bed and more choice, by changing rects in the kit, not the maps.
 
-## D-501 result (in review)
+## D-501 result (done)
 
 **Kit** (`docs/design/tools/gen_interior.py`, run `CTL_PREVIEW=<private dir> python3 -I gen_interior.py docs/design`):
 
@@ -53,7 +53,7 @@ house gets a wooden bed and more choice, by changing rects in the kit, not the m
 - **Open:** the bed is the blacksmith's metal bed until the full Cozy Interior pack is in; storage slots per chest
   are still a placeholder (D-401).
 
-## D-502 result (in review)
+## D-502 result (done)
 
 - **On the village map:** the Hardware Store gets the Cozy Town blacksmith's house (green roof, horseshoe sign) on a
   new lot east of the main street, next to the playground (tiles 40–46, front on row 43). The south street now runs
@@ -71,7 +71,7 @@ house gets a wooden bed and more choice, by changing rects in the kit, not the m
 - **Placeholders:** the shelves are kitchen cabinets until a tool rack is found or drawn; the store's hours and
   the clerk's name are open (M3 NPC routines).
 
-## D-503 result (in review)
+## D-503 result (done)
 
 Both buildings were already on the village map (D-303); they get rooms, door rects and spawns (`market-door`
 already existed, `coop-door` is new). A counter is a sprite with `use: shop` and a `shop` id, so the context button
@@ -89,7 +89,7 @@ reads **Shop** and opens that sheet; a `clerk-*` spawn behind it is where the sh
 - **Placeholders:** feed bins and crates are barrels, and the shop counters are bare, until the farm pack's sacks
   and crates are added to the kit.
 
-## D-504 result (in review)
+## D-504 result (done)
 
 Figma page **Inside (D-504)**. Behind the frames is `Map/House 1 (preview, pack art)`, the D-501 starting house
 drawn as colour rects at 1 art px (private: it is pack art; regenerate from `gen_interior.py`, never export).
