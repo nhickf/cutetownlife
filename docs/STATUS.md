@@ -4,13 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (PR #119 decisions; CTL-510 added).
+Last updated: 2026-11-30 by the auto-PO (PR #122 decisions; CTL-512 added).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-509** (engine only), then CTL-510 and CTL-511; CTL-504 and CTL-505 once CTL-503
-  (in review) is merged.
+- **Next ticket for the CLI:** **CTL-509** (engine only), then CTL-510 and CTL-511, then CTL-504 and CTL-505
+  (CTL-503 is merged); CTL-512 (fonts, Dusk hover and focus) before CTL-506. The PO in claude.ai reads the Dusk
+  `button/fill-hover` and `focus/ring` from Figma into `tokens.json` before CTL-512.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -25,15 +26,16 @@ Last updated: 2026-11-30 by the auto-PO (PR #119 decisions; CTL-510 added).
 |---|---|---|---|
 | CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | done (PR #108) |
 | CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | done (PR #112) |
-| CTL-503 | Design system: tokens, font and components (core:designsystem) | — | in review |
+| CTL-503 | Design system: tokens, font and components (core:designsystem) | — | done (PR #122) |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
-| CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
+| CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505, 512 | todo |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | done (PR #119) |
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | todo |
 | CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | todo |
 | CTL-511 | Supply contracts: farmers grow for vendors (E4, choice a) | 508 | todo |
+| CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 

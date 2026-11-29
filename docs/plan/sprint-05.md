@@ -12,7 +12,7 @@ Status lives in [../STATUS.md](../STATUS.md). Every UI ticket builds from the ap
 navigation through callbacks; per-frame values in Compose state). Pack art only through the atlas (never committed);
 without `CTL_ATLAS_DIR` everything draws the placeholder (CTL-401). Shared code runs on Android, iOS and desktop.
 
-Order: 501, 507 and 508 (any time) · 502 → 504; 503 → 504; 505 → 506. While CTL-503 waits for Figma access
+Order: 501, 507 and 508 (any time) · 502 → 504; 503 → 504; 505 → 506; 503 → 512 → 506. While CTL-503 waits for Figma access
 (DECISIONS.md, 2026-11-30), 507 and 508 go first.
 
 ## CTL-501: Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income
@@ -77,7 +77,7 @@ with the frames; if not, the catalog screenshots in the PR are what Nhick compar
   pixel on phones and tablets; on desktop `floor(window height in dp / 270)`, at least 2 (a setting later). Art is
   drawn at whole-number scales with no smoothing (`FilterQuality.None`).
 - Components with every state from the frames (default, pressed, disabled, selected, hover and focus on desktop):
-  9-slice panel (pack UI sprites from the atlas), buttons, bottom sheet that becomes a right side panel in
+  9-slice panel (drawn from the tokens, not the atlas's UI sprites: PO decision, PR #122), buttons, bottom sheet that becomes a right side panel in
   landscape and on desktop, toast, tabs, item slot (quality shown by star shape as well as colour), quantity
   stepper, price-tier chips (Cheap / Fair / Premium), progress bars (stamina, growth).
 - A desktop catalog window with every component and state (like Shin's design-system window), for review.
@@ -132,7 +132,8 @@ Navigation 3 back stacks with every key in the saved-state configuration.
 
 ## CTL-506: Walk the village, the HUD, sleep to end the day (feature:world)
 
-Figma page **HUD (D-103)** (portrait, landscape, tablet, desktop) and the hotbar addendum.
+Figma page **HUD (D-103)** (portrait, landscape, tablet, desktop) and the hotbar addendum. Needs CTL-512 (the
+pixel fonts and the Dusk hover and focus colours) first.
 
 - `feature:world` (`cutetown.kmp.feature`): the world screen draws the map (CTL-505) and the player sprite.
 - Moving: a floating joystick on the left; tap the ground to walk there (A* on the collision grid); WASD / arrow
@@ -273,3 +274,26 @@ above the middle price are **not** taken: that moves money to the butcher withou
       10%, the PR says which side held back (farmers' plots, vendors' offers, price) so the PO can decide the next
       lever.
 - [ ] Roles even and No losing role don't get worse by more than 5 points; an old save loads.
+
+## CTL-512: Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up)
+
+From the PO decisions on PR #122 (DECISIONS.md, 2026-11-30). CTL-503 shipped on the platform font
+(`PixelFonts.Fallback`) and with Light's `button/fill-hover` and `focus/ring` in Dusk; both must be right before
+CTL-506's HUD is judged on looks.
+
+- **Fonts:** bundle Jersey 10 and Micro 5 (Google Fonts, SIL Open Font License) as compose resources in
+  `core:designsystem`, each with its `OFL.txt`, and set them in `PixelFonts` (the type scale stays as in
+  `tokens.json`). They are not purchased assets: committing them is fine. If the session can't download them, stop
+  with `LOOP: BLOCKED fonts: put Jersey10-Regular.ttf, Micro5-Regular.ttf and their OFL.txt in docs/design/fonts/`
+  and take them from there once Nhick adds them.
+- **Dusk hover and focus:** read Dusk `button/fill-hover` and `focus/ring` from Figma (D-102 Button, Dusk mode) into
+  `docs/design/tokens.json` and drop the "use the Light ones in Dusk" fallback. With no Figma MCP tools in the
+  session, the PO in claude.ai reads them into `tokens.json` first; if they aren't there when the ticket starts, do
+  the fonts and stop with `LOOP: BLOCKED Dusk hover and focus not in tokens.json`.
+- Regenerate the catalog screenshots (Light and Dusk).
+
+**Acceptance criteria**
+- [ ] The type scale renders in Jersey 10 / Micro 5 on desktop, Android and iOS (the catalog screenshots); the OFL
+      texts ship with the fonts.
+- [ ] `TokensTest` checks the Dusk hover and focus values against `tokens.json` (no Light fallback left).
+- [ ] In the Dusk screenshot the Hover tab's label reads clearly on its fill.
