@@ -62,7 +62,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D3 | Calendar, market board, messages, first village map → [plan/design-03.md](plan/design-03.md) | done |
 | D3+ | Map app redrawn from the real village map; map places and spawns fixed to the redone layout | done (PR #51) |
 | D4 | Economy round 2 on screen: Hardware Store, upkeep and wish list, economy events, round 2 edits → [plan/design-04.md](plan/design-04.md) | in progress (D-401 done, D-402 to D-404 in review) |
-| D5 | Interiors: kit, your house, Hardware Store, Cooperative and market rooms, inside on screen → [plan/design-05.md](plan/design-05.md) | in progress (D-501 and D-502 in review) |
+| D5 | Interiors: kit, your house, Hardware Store, Cooperative and market rooms, inside on screen → [plan/design-05.md](plan/design-05.md) | in progress (D-501 to D-503 in review) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 

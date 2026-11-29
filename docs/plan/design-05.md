@@ -11,7 +11,7 @@ only, never git). One PR per ticket into `develop`, notes here under "D-50x resu
 |---|---|---|
 | D-501 | Interior kit (walls, floors, furniture rects, room generator) and your house: the starting house and house upgrade 1, the door to and from the village | in review |
 | D-502 | Hardware Store: a lot on the village map (it has none yet) and its room, with the counter where the D-401 sheet opens | in review |
-| D-503 | Cooperative and wholesale market rooms: counters, feed and animal corner, the Bank window (D-205) | todo |
+| D-503 | Cooperative and wholesale market rooms: counters, feed and animal corner, the Bank window (D-205) | in review |
 | D-504 | Inside, on screen: the door fade, the storage chest sheet (house storage, D-401 "more storage"), the bed's Sleep prompt, interior HUD rules (no weather overlay indoors) | todo |
 
 **Order:** D-501 first (the kit), then D-502 and D-503 (rooms on the kit), D-504 any time after D-501.
@@ -70,4 +70,22 @@ house gets a wooden bed and more choice, by changing rects in the kit, not the m
   bottom edge when depth-sorting, so the tools draw on top of the counter).
 - **Placeholders:** the shelves are kitchen cabinets until a tool rack is found or drawn; the store's hours and
   the clerk's name are open (M3 NPC routines).
+
+## D-503 result (in review)
+
+Both buildings were already on the village map (D-303); they get rooms, door rects and spawns (`market-door`
+already existed, `coop-door` is new). A counter is a sprite with `use: shop` and a `shop` id, so the context button
+reads **Shop** and opens that sheet; a `clerk-*` spawn behind it is where the shopkeeper stands (M3 NPCs).
+
+- **Cooperative** (`maps/cooperative.tmj`, 12 x 8, green wall, wood floor, two windows): two counters side by side,
+  **Animals and feed** on the left (`shop: COOP_ANIMALS`, the D-203 sheet) with two feed bins beside it, and the
+  **Bank window** on the right (`shop: COOP_BANK`, the D-205 Deposit / Withdraw / Loan sheet), with two chairs to
+  wait on and a plant. The phone's Bank app stays read-only and says "at the cooperative counter" (D-205).
+- **Wholesale market** (`maps/market.tmj`, 10 x 8, teal wall, plank floor, a window): a vegetable shelf and a meat
+  shelf on the back wall (Cozy Town's labelled market shelves), the **market counter** in the middle with the clerk
+  inside the U (`shop: WHOLESALE_MARKET`, the D-104 Buy / Sell sheet), and a crate by each wall.
+- **Hours:** the market's door stays open 05:00–10:00 (D-104); outside the hours the counter's sheet shows its
+  closed state. The cooperative's hours are open (no rule in the doc yet).
+- **Placeholders:** feed bins and crates are barrels, and the shop counters are bare, until the farm pack's sacks
+  and crates are added to the kit.
 

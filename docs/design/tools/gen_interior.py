@@ -49,6 +49,9 @@ SPRITES = {
     'interior/deco-tongs': bbox(35, 39, 36, 40),
     'interior/deco-gloves': bbox(38, 39, 39, 40),
     'interior/plant-small': bbox(115, 27, 116, 28),
+    'interior/counter-u': bbox(110, 30, 114, 33),
+    'interior/shelf-veggie': bbox(12, 52, 15, 54),
+    'interior/shelf-fruit': bbox(15, 50, 18, 52),
 }
 
 # ---------- room builder ----------
@@ -176,8 +179,30 @@ def hardware_store():  # D-401's store: a counter with the clerk behind it, shel
     r.spawn('clerk', 5 * 16, 2 * 16 + 12)   # behind the counter, where the shopkeeper stands
     link(r, 'village-v1', 'hardware-door'); return r
 
+def counter(r, sprite, tx, ty, shop, label, dx=0, clerk=None):
+    r.put(sprite, tx, ty, dx=dx, use='shop', label=label)
+    r.objs[-1]['properties'].append({'name': 'shop', 'type': 'string', 'value': shop})
+    if clerk: r.spawn(clerk[0], clerk[1], clerk[2])
+
+def cooperative():  # D-203 animals and feed counter, D-205 bank window, a bench to wait on
+    r = Room('cooperative', 12, 8, wall='green', floor='wood', door_x=5)
+    r.window(1); r.window(9)
+    counter(r, 'interior/counter-shop', 2, 4, 'COOP_ANIMALS', 'animals and feed counter', dx=0, clerk=('clerk-animals', 3 * 16 + 8, 2 * 16 + 12))
+    counter(r, 'interior/counter-shop', 7, 4, 'COOP_BANK', 'bank window', dx=0, clerk=('clerk-bank', 8 * 16 + 8, 2 * 16 + 12))
+    r.put('interior/barrel', 1, 6, dx=2, label='feed bin'); r.put('interior/barrel', 2, 6, dx=2, label='feed bin')
+    r.put('interior/chair-wood', 8, 6, dx=2, label='chair'); r.put('interior/chair-wood', 9, 6, dx=0, label='chair')
+    r.put('interior/plant', 10, 6, dx=2, label='plant')
+    link(r, 'village-v1', 'coop-door'); return r
+
+def market():  # D-104 wholesale market: produce shelves on the back wall, the trading counter in the middle
+    r = Room('market', 10, 8, wall='teal', floor='planks', door_x=4)
+    r.put('interior/shelf-veggie', 1, 2, dx=0, label='vegetable shelf'); r.put('interior/shelf-fruit', 6, 2, dx=0, label='meat shelf'); r.window(4)
+    counter(r, 'interior/counter-u', 3, 5, 'WHOLESALE_MARKET', 'market counter', dx=0, clerk=('clerk', 5 * 16, 4 * 16 + 4))
+    r.put('interior/barrel', 1, 6, dx=0, label='crate'); r.put('interior/barrel', 8, 6, dx=0, label='crate')
+    link(r, 'village-v1', 'market-door'); return r
+
 if __name__ == '__main__':
-    for room in (house_1(), house_2(), hardware_store()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
+    for room in (house_1(), house_2(), hardware_store(), cooperative(), market()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
     os.makedirs(f'{OUT}/atlas', exist_ok=True)
     json.dump({'version': 1, 'grid': 16, 'sources': {'town': 'Packs (raw)/town full.zip → town full/'}, 'sprites': SPRITES},
               open(f'{OUT}/atlas/interior-v1.json', 'w'), indent=1)

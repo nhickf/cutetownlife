@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 178,
+ "nextobjectid": 181,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5039,6 +5039,15 @@
      "width": 0,
      "height": 0,
      "point": true
+    },
+    {
+     "id": 176,
+     "name": "coop-door",
+     "x": 669,
+     "y": 168,
+     "width": 0,
+     "height": 0,
+     "point": true
     }
    ],
    "opacity": 1,
@@ -5215,7 +5224,7 @@
    "type": "objectgroup",
    "objects": [
     {
-     "id": 176,
+     "id": 177,
      "name": "Your house",
      "type": "door",
      "x": 80,
@@ -5241,7 +5250,7 @@
      ]
     },
     {
-     "id": 177,
+     "id": 178,
      "name": "Hardware Store",
      "type": "door",
      "x": 680,
@@ -5253,6 +5262,48 @@
        "name": "target_map",
        "type": "string",
        "value": "hardware-store"
+      },
+      {
+       "name": "target_spawn",
+       "type": "string",
+       "value": "door"
+      }
+     ]
+    },
+    {
+     "id": 179,
+     "name": "Market",
+     "type": "door",
+     "x": 505,
+     "y": 144,
+     "width": 16,
+     "height": 16,
+     "properties": [
+      {
+       "name": "target_map",
+       "type": "string",
+       "value": "market"
+      },
+      {
+       "name": "target_spawn",
+       "type": "string",
+       "value": "door"
+      }
+     ]
+    },
+    {
+     "id": 180,
+     "name": "Cooperative",
+     "type": "door",
+     "x": 661,
+     "y": 144,
+     "width": 16,
+     "height": 16,
+     "properties": [
+      {
+       "name": "target_map",
+       "type": "string",
+       "value": "cooperative"
       },
       {
        "name": "target_spawn",

@@ -139,8 +139,11 @@ for n,(x0,y0,w,h) in {'Your farm':(2,9,16,20),'Your house':(3,10,5,6),'Plaza':(1
 spawns.append({'id':nid(),'name':'house-door','x':88,'y':248,'width':0,'height':0,'point':True})
 door_props=lambda m,sp,up=None: [{'name':'target_map','type':'string','value':m},{'name':'target_spawn','type':'string','value':sp}]+([{'name':'upgraded_map','type':'string','value':up}] if up else [])
 spawns.append({'id':nid(),'name':'hardware-door','x':688,'y':43*16+8,'width':0,'height':0,'point':True})
+spawns.append({'id':nid(),'name':'coop-door','x':669,'y':10*16+8,'width':0,'height':0,'point':True})
 doors=[{'id':nid(),'name':'Your house','type':'door','x':80,'y':224,'width':16,'height':16,'properties':door_props('house-1','door','house-2')},
-       {'id':nid(),'name':'Hardware Store','type':'door','x':680,'y':43*16-16,'width':16,'height':16,'properties':door_props('hardware-store','door')}]
+       {'id':nid(),'name':'Hardware Store','type':'door','x':680,'y':43*16-16,'width':16,'height':16,'properties':door_props('hardware-store','door')},
+       {'id':nid(),'name':'Market','type':'door','x':505,'y':10*16-16,'width':16,'height':16,'properties':door_props('market','door')},
+       {'id':nid(),'name':'Cooperative','type':'door','x':661,'y':10*16-16,'width':16,'height':16,'properties':door_props('cooperative','door')}]
 tileset={'firstgid':1,'name':'farm-terrain','image':'packs/farm/tiles/tiles.png','imagewidth':864,'imageheight':800,'tilewidth':16,'tileheight':16,'columns':COLS,'tilecount':COLS*50,'margin':0,'spacing':0,
  'tiles':[{'id':g-1,'properties':[{'name':'blocked','type':'bool','value':True}]} for g in sorted(water_gids)]}
 tmj={'type':'map','version':'1.10','tiledversion':'1.10.2','orientation':'orthogonal','renderorder':'right-down','width':W,'height':H,'tilewidth':16,'tileheight':16,'infinite':False,

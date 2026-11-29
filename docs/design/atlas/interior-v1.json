@@ -140,6 +140,30 @@
    "y": 433,
    "w": 16,
    "h": 15
+  },
+  "interior/counter-u": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 1760,
+   "y": 492,
+   "w": 64,
+   "h": 36
+  },
+  "interior/shelf-veggie": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 192,
+   "y": 832,
+   "w": 48,
+   "h": 32
+  },
+  "interior/shelf-fruit": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 240,
+   "y": 800,
+   "w": 48,
+   "h": 32
   }
  }
 }
