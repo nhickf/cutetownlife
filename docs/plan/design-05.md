@@ -95,14 +95,22 @@ Figma page **Inside (D-504)**. Behind the frames is `Map/House 1 (preview, pack 
 drawn as colour rects at 1 art px (private: it is pack art; regenerate from `gen_interior.py`, never export).
 
 - **Going through a door** (3 frames): at the door the context button reads **Enter** (doors are a `doors` rect:
-  walking into it or pressing the button both work). Then a fade: the world goes to the night colour in 0.3 s,
+  walking into it or pressing the button both work). Then a fade: the world goes to the indoor backdrop colour in 0.3 s,
   the place name shows in the middle ("Your house", "Hardware Store"…), and the new map fades in over 0.3 s at its
   `target_spawn`. The HUD stays; the controls dim during the fade and take no input. Leaving is the same, back to
   the village spawn.
 - **Inside, the HUD:** no weather overlay (no rain, no dusk tint) and no weather particles; the clock keeps the
   weather icon, so the player still knows it's raining. Rain and wind sound muffled (Settings → Sound, D-207).
-  Lights are on, so evening rooms don't darken. The map is centred when it's smaller than the screen, on the
-  night colour around it (no camera scroll in small rooms).
+  Lights are on, so evening rooms don't darken.
+- **Indoor zoom (revised after review):** at real outdoor scale a small room fills less than half a portrait
+  screen (about 11 x 25 tiles show), so **interiors draw one whole step closer**: 3 dp per art px on phones and
+  tablets where outdoors uses 2 (desktop: the outdoor scale + 1). Still a whole-number scale, the same step as the
+  Large text setting (D-207); with Large on, indoors goes one further step (4 dp). The camera follows the player
+  inside, clamped to the room, so a room wider or taller than the screen scrolls a little and a smaller one stays
+  centred. The starting house stays small on purpose (the upgrade is the thing to save for).
+- **Indoor backdrop:** outside a room's walls there is no black void: the screen is filled with a dark wood brown
+  (`#2B221C`, darker than the wall trim), the same colour as the door fade, so the room reads as part of the
+  house.
 - **The bed:** the context button reads **Sleep**. A small prompt: "Sleep now? It's 21:10. You wake at 05:00 with
   full stamina. The night summary comes first." with **Not yet** / **Sleep**. Sleep goes to the night summary
   (D-105). Before 18:00 the prompt says the day ends early and stays the same otherwise (no nap rule yet).
