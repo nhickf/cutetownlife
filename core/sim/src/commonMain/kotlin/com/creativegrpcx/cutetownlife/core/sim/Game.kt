@@ -444,8 +444,8 @@ sealed interface Rejection {
     /** The player already worked [limit] side-job shifts today, the most a day allows. */
     data class ShiftLimitReached(val limit: Int) : Rejection
 
-    /** An animal disease blocks buying and selling live animals of [kind] today. */
-    data class SalesBlocked(val kind: AnimalKind) : Rejection
+    /** An animal disease keeps this player from selling [itemId] (stall, wholesale or live) today. */
+    data class SalesBlocked(val itemId: String) : Rejection
 }
 
 /**

@@ -81,7 +81,6 @@ internal fun GameState.buyPermit(actor: String): Outcome {
 internal fun GameState.buyAnimal(actor: String, kind: AnimalKind): Outcome {
     val player = player(actor)
     if (!player.livestockPermit) return reject(Rejection.NoLivestockPermit)
-    if (animalSalesBlocked(kind)) return reject(Rejection.SalesBlocked(kind))
     if (kind == AnimalKind.PIG && player.level(Skill.LIVESTOCK) < tunables.pigletLivestockLevel) {
         return reject(Rejection.SkillTooLow(Skill.LIVESTOCK, needed = tunables.pigletLivestockLevel))
     }
@@ -159,7 +158,7 @@ fun Tunables.fedDaysNeeded(animal: Animal): Int = (
 fun GameState.livePrice(kind: AnimalKind): Long {
     val (meat, units) = tunables.meatOf(kind)
     val stock = wholesaleStock[meat] ?: Wholesale.normalStock(tunables, population, meat)
-    val perUnit = Wholesale.sellPrice(tunables, population, meat, stock, wholesaleFactor(meat))
+    val perUnit = Wholesale.sellPrice(tunables, population, meat, stock, wholesaleSellFactor(meat))
     return floor(units * perUnit * tunables.liveSaleSharePercent / 100).toLong()
 }
 
@@ -172,7 +171,7 @@ internal fun GameState.sellAnimal(actor: String, animalId: Int): Outcome {
     val animal = player.animals.firstOrNull { it.id == animalId } ?: return reject(Rejection.NoSuchAnimal(animalId))
     val needed = tunables.fedDaysNeeded(animal)
     if (needed > 0) return reject(Rejection.StillGrowing(animalId, needed))
-    if (animalSalesBlocked(animal.kind)) return reject(Rejection.SalesBlocked(animal.kind))
+    if (salesBlocked(actor, animal.kind.meat())) return reject(Rejection.SalesBlocked(animal.kind.meat()))
     val price = livePrice(animal.kind)
     return spend(tunables.liveSaleCost, actor) {
         it.copy(animals = it.animals - animal, cash = it.cash + price).flow(MoneyFlow.ANIMAL_SALES, price)

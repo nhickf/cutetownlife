@@ -252,9 +252,9 @@ private class Night(private val evening: GameState) {
             news = state.newsTonight(date),
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
-        val landed = stormed.economyEvents.filter { it.startDay == tomorrow.day }.fold(stormed) { s, event ->
-            s.eventStarts(event)
-        }
+        // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.
+        val starting = stormed.economyEvents.filter { it.startDay == tomorrow.day } + t.calendarEvents(tomorrow)
+        val landed = starting.foldIndexed(stormed) { i, s, event -> s.eventStarts(event, random.state xor i) }
         return landed.copy(
             date = tomorrow,
             rngState = random.state,

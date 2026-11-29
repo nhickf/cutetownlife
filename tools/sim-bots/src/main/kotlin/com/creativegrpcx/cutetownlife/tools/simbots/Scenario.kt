@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEvent
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.ProjectSize
+import com.creativegrpcx.cutetownlife.core.sim.ROLLED_KINDS
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
@@ -45,9 +46,11 @@ data class ProjectSpec(val day: Int, val size: ProjectSize)
 
 /**
  * An economy event the scenario schedules (CTL-406): [kind] from the morning of [day], for [days] days (the kind's
- * [Tunables.eventDays] when left out) at [strength] (the middle of its [Tunables.eventStrengthPercent] range when
- * left out), on [item] for a bumper harvest (a crop the wholesale market trades) or an animal disease (pork or
- * chicken meat). It is announced [Tunables.eventNoticeDays] before, like a rolled one.
+ * [Tunables.eventDays] when left out) at [strength] (when left out: the middle of its [Tunables.eventStrengthPercent]
+ * range, a festival's [Tunables.festivalBoostPercent], inflation's [Tunables.inflationPercent]), on [item] for a
+ * bumper harvest (a crop the wholesale market trades) or an animal disease (pork or chicken meat). It is announced
+ * its kind's [Tunables.eventNoticeDays] before, like a rolled one (a festival and inflation the night before). An
+ * animal disease picks its affected players on its first morning, as a rolled one does.
  */
 @Serializable
 data class EventSpec(
@@ -60,13 +63,18 @@ data class EventSpec(
     /** The engine's event for this spec, with [tunables]' defaults. */
     fun event(tunables: Tunables): EconomyEvent {
         val range = tunables.eventStrengthPercent[kind]
+        val defaultStrength = when (kind) {
+            EconomyEventKind.FESTIVAL_BOOM -> tunables.festivalBoostPercent
+            EconomyEventKind.INFLATION -> tunables.inflationPercent
+            else -> range?.let { (it.from + it.to + 1) / 2 } ?: 0
+        }
         return EconomyEvent(
             kind = kind,
             startDay = day,
             days = days ?: tunables.eventDays[kind] ?: 1,
-            strength = strength ?: range?.let { (it.from + it.to + 1) / 2 } ?: 0,
+            strength = strength ?: defaultStrength,
             itemId = item,
-            announcedOn = day - tunables.eventNoticeDays,
+            announcedOn = day - (tunables.eventNoticeDays[kind] ?: 1),
         )
     }
 }
@@ -90,7 +98,10 @@ data class Scenario(
     val events: List<EventSpec> = emptyList(),
 )
 
-/** Why [events] can't be scheduled, or null when they can: bad days or items, or two running at once. */
+/**
+ * Why [events] can't be scheduled, or null when they can: bad days or items, or two of the rolled kinds
+ * ([ROLLED_KINDS], the one-at-a-time cap) running at once.
+ */
 private fun checkEvents(events: List<EventSpec>, tunables: Tunables): String? {
     events.forEach { spec ->
         if (spec.day < 1) return "has a day below 1"
@@ -102,7 +113,7 @@ private fun checkEvents(events: List<EventSpec>, tunables: Tunables): String? {
         }
         if (needsItem != null && spec.item !in needsItem) return "${spec.kind} needs an item in ${needsItem.sorted()}"
     }
-    val seasonal = events.filter { it.kind != EconomyEventKind.INFLATION }.map { it.event(tunables) }
+    val seasonal = events.filter { it.kind in ROLLED_KINDS }.map { it.event(tunables) }
     seasonal.forEachIndexed { i, a ->
         seasonal.drop(i + 1).firstOrNull { b -> a.startDay <= b.endDay && b.startDay <= a.endDay }?.let { b ->
             return "has ${a.kind} (day ${a.startDay}) and ${b.kind} (day ${b.startDay}) running at once"

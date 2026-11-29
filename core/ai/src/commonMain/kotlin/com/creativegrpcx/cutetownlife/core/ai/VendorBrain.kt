@@ -15,7 +15,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.dailyDemand
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
-import com.creativegrpcx.cutetownlife.core.sim.wholesaleFactor
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
 
 /**
  * A vendor. At 05:00 it picks, within its cash, the goods and amounts the stall forecast says pay best, buys them
@@ -114,8 +114,8 @@ class VendorBrain(
             ) {
                 0L
             } else {
-                // At the day's event prices ([wholesaleFactor]); the plan leaves haggling out, as it always has.
-                val factor = state.wholesaleFactor(itemId)
+                // At the day's event prices ([wholesaleBuyFactor]); the plan leaves haggling out, as it always has.
+                val factor = state.wholesaleBuyFactor(itemId)
                 Wholesale.buyTotal(state.tunables, state.population, itemId, stock, toBuy, player.clock, 0, factor)
             }
             if (cost > budget) return null

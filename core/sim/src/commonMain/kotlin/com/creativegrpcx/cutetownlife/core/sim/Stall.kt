@@ -554,6 +554,7 @@ internal fun GameState.stockStall(actor: String, itemId: String, quantity: Long,
     if (player.stallSuspended(tunables)) return reject(Rejection.StallSuspended(player.debt))
     if (marketClosedByStorm) return reject(Rejection.MarketClosed)
     if (itemId !in tunables.villageDemand) return reject(Rejection.NotTraded(itemId))
+    if (salesBlocked(actor, itemId)) return reject(Rejection.SalesBlocked(itemId))
     if (quantity < 1) return reject(Rejection.InvalidQuantity(quantity))
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))

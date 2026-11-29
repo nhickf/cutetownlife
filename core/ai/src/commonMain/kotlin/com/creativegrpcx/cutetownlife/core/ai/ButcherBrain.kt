@@ -10,7 +10,6 @@ import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
-import com.creativegrpcx.cutetownlife.core.sim.animalSalesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
@@ -18,7 +17,9 @@ import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.livestockPermitPrice
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.meat
 import com.creativegrpcx.cutetownlife.core.sim.raisesFuel
+import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
 
 /**
@@ -28,9 +29,9 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
  * pig is butchered only on a day the market is open, so the pork (2 days' shelf) goes straight onto the stall.
  * Every morning it puts its eggs and meat on the stall at Fair, but only goods the stall market takes
  * ([Tunables.villageDemand]); on a super typhoon day the market is closed and it only feeds. A typhoon day lays no
- * eggs, which needs nothing from the bot. Economy events (Design Review E3): when a fuel hike (or a conflict
- * overseas) is announced it stocks the feed to see the herd through it, and an animal disease stops it buying or
- * selling animals of that kind.
+ * eggs, which needs nothing from the bot. Economy events (Design Review E3), one rule: when a fuel hike (or a
+ * conflict overseas) is announced it stocks up to [Tunables.fuelHikeFeedDays] of feed. An animal disease that
+ * affects it only keeps it from offering that meat (the engine refuses the sale).
  */
 class ButcherBrain(
     table: GameTable,
@@ -46,7 +47,7 @@ class ButcherBrain(
     override val name = "Butcher"
 
     override fun planDay() {
-        if (sellLive && !state.animalSalesBlocked(AnimalKind.PIG)) {
+        if (sellLive && !state.salesBlocked(playerId, AnimalKind.PIG.meat())) {
             player.animals.filter { it.kind == AnimalKind.PIG && it.grown(state.tunables) }
                 .forEach { act(Action.SellAnimal(it.id)) }
         }
@@ -65,7 +66,7 @@ class ButcherBrain(
         val t = state.tunables
         PRODUCTS.forEach { itemId ->
             val units = player.inventory.count(itemId)
-            if (units == 0L) return@forEach
+            if (units == 0L || state.salesBlocked(playerId, itemId)) return@forEach
             when {
                 itemId in t.villageDemand && !player.stallSuspended(t) ->
                     act(Action.StockStall(itemId, units, Tier.FAIR))
@@ -85,15 +86,14 @@ class ButcherBrain(
         // The coop that comes with the role is filled as before: a hen kept for eggs pays back in about 32 days, so
         // the purchase rule would never stock it, and without hens there is no Livestock XP to reach piglets. A week
         // of feed for the flock with the new chick stays in cash (CTL-403).
-        while (!state.animalSalesBlocked(AnimalKind.CHICKEN) &&
-            player.animals.count { it.kind == AnimalKind.CHICKEN } < player.coopCapacity &&
+        while (player.animals.count { it.kind == AnimalKind.CHICKEN } < player.coopCapacity &&
             player.cash >= t.chickPrice + CASH_BUFFER + feedReserve(Purchase.Animal(AnimalKind.CHICKEN))
         ) {
             act(Action.BuyAnimal(AnimalKind.CHICKEN))
         }
         // Piglets go through the shared purchase rule ([purchaseOptions], [expectedGain]); without it, as before.
         if (t.brainPurchaseRule) return
-        while (!state.animalSalesBlocked(AnimalKind.PIG) && player.level(Skill.LIVESTOCK) >= t.pigletLivestockLevel &&
+        while (player.level(Skill.LIVESTOCK) >= t.pigletLivestockLevel &&
             player.animals.count { it.kind == AnimalKind.PIG } < player.penCapacity &&
             player.cash >= t.pigletPrice + CASH_BUFFER
         ) {
@@ -105,7 +105,6 @@ class ButcherBrain(
     override fun purchaseOptions(): List<Purchase> {
         val t = state.tunables
         val piglet = player.livestockPermit && player.level(Skill.LIVESTOCK) >= t.pigletLivestockLevel &&
-            !state.animalSalesBlocked(AnimalKind.PIG) &&
             player.animals.count { it.kind == AnimalKind.PIG } < player.penCapacity
         return super.purchaseOptions() + listOfNotNull(Purchase.Animal(AnimalKind.PIG).takeIf { piglet })
     }
@@ -169,12 +168,12 @@ class ButcherBrain(
 
     /**
      * The one rule for a fuel hike (Design Review E3): while one (or a conflict overseas) is announced and not yet
-     * started, top the feed stock up to the herd's [daily] need until it ends, at today's price, as far as the cash
-     * buys with [CASH_BUFFER] kept back.
+     * started, top the feed stock up to the herd's [daily] need until it ends, at most [Tunables.fuelHikeFeedDays],
+     * at today's price, as far as the cash buys with [CASH_BUFFER] kept back.
      */
     private fun stockBeforeFuelHike(daily: Long) {
         val hike = state.eventsAhead.firstOrNull { it.raisesFuel } ?: return
-        val days = (hike.endDay - state.date.day + 1).toLong()
+        val days = minOf(hike.endDay - state.date.day + 1, state.tunables.fuelHikeFeedDays).toLong()
         val kg = (daily * days - player.feedGrams + 999) / 1_000
         if (kg <= 0) return
         val affordable =

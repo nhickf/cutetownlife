@@ -84,9 +84,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            toward the size factor; GameState.newSolo (human + 4 neighbors) and newServer (neighbors
                            fill empty core roles),
                            economy events (Design Review E3, Events.kt): fuel hike, conflict overseas, drought, bumper
-                           harvest, animal disease, festival boom, inflation; host setting economyEvents Normal / Low /
-                           Off; one a season at most, rolled on a stream of their own (the weather never moves), none in
-                           a player's first season, announced in NightSummary.news,
+                           harvest, animal disease, each rolled per season at its own chance (Low halves, Off none), at
+                           most one running, on a stream of their own (the weather never moves), none in a player's
+                           first season; festival days (14, 28) and New Year inflation from the calendar; announced in
+                           NightSummary.news,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they

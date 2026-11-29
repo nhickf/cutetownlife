@@ -12,12 +12,12 @@
   "overrides": { "economyEvents": "OFF" },
   "events": [
     { "kind": "FUEL_HIKE", "day": 35 },
-    { "kind": "FESTIVAL_BOOM", "day": 95 },
+    { "kind": "FESTIVAL_BOOM", "day": 98 },
     { "kind": "INFLATION", "day": 113 },
     { "kind": "DROUGHT", "day": 118 },
     { "kind": "ANIMAL_DISEASE", "day": 175, "item": "pork" },
-    { "kind": "BUMPER_HARVEST", "day": 230, "item": "tomato" },
+    { "kind": "BUMPER_HARVEST", "day": 283, "item": "tomato" },
     { "kind": "CONFLICT_OVERSEAS", "day": 370 }
   ],
-  "notes": "The solo world with every kind of economy event once in 5 years (CTL-406), at each kind's default length and the middle of its strength range; no rolled events. Drought in the Dry season, pork disease in the Typhoon season, a tomato bumper harvest in the Dry season."
+  "notes": "The solo world with every kind of economy event once in 5 years (CTL-406), at each kind's default length and the middle of its strength range; no rolled events and no calendar effects (Off), so each kind is scheduled once. A festival on a festival day (Cool 14), inflation on year 2's first day, drought in the Dry season, pork disease in the Typhoon season (each livestock-permit holder affected with 50% chance), a tomato bumper harvest in the Typhoon season after a Rainy one."
 }

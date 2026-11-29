@@ -35,8 +35,7 @@ sealed interface Plot {
 
     /**
      * A crop on its way: [daysGrown] of [daysNeeded] nights grown, [wateredToday] if it grows tonight.
-     * [regrowsLeft] is how many more harvests follow the next one. [waterings] counts today's waterings: a drought
-     * needs more than one before [wateredToday] ([wateringsNeeded]).
+     * [regrowsLeft] is how many more harvests follow the next one.
      */
     @Serializable
     @SerialName("growing")
@@ -47,7 +46,6 @@ sealed interface Plot {
         val daysNeeded: Int,
         val yieldUnits: Long,
         val regrowsLeft: Int,
-        val waterings: Int = 0,
     ) : Plot
 
     /**
@@ -108,9 +106,9 @@ internal fun GameState.water(actor: String, plot: Int): Outcome {
     val current = player(actor).plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current !is Plot.Growing) return reject(Rejection.NothingToWater(plot))
     if (current.wateredToday) return reject(Rejection.AlreadyWatered(plot))
-    val waterings = current.waterings + 1
-    val watered = current.copy(waterings = waterings, wateredToday = waterings >= wateringsNeeded())
-    return spend(tunables.waterCost, actor) { it.withPlot(plot, watered).gainXp(tunables, XpAction.WATER) }
+    return spend(tunables.waterCost, actor) {
+        it.withPlot(plot, current.copy(wateredToday = true)).gainXp(tunables, XpAction.WATER)
+    }
 }
 
 internal fun GameState.harvest(actor: String, plot: Int): Outcome {
@@ -187,9 +185,9 @@ internal fun GameState.earlyHarvest(actor: String, plot: Int): Outcome {
 /** The night for one plot: a watered crop grows a day and may become ready; nothing ever dies. */
 internal fun Plot.grownOvernight(): Plot = when (this) {
     is Plot.Growing -> when {
-        !wateredToday -> copy(waterings = 0)
+        !wateredToday -> this
         daysGrown + 1 >= daysNeeded -> Plot.Ready(cropId, daysNeeded, yieldUnits, regrowsLeft)
-        else -> copy(daysGrown = daysGrown + 1, wateredToday = false, waterings = 0)
+        else -> copy(daysGrown = daysGrown + 1, wateredToday = false)
     }
 
     else -> this

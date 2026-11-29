@@ -80,7 +80,7 @@ class WorldTest {
         world.play(GameDate.DAYS_PER_YEAR)
         assertEquals(scenario.events.map { it.event(tunables) }, world.state.economyEvents)
         val drought = world.state.economyEvents.single { it.kind == EconomyEventKind.DROUGHT }
-        assertEquals(drought.startDay - tunables.eventNoticeDays, drought.announcedOn)
+        assertEquals(drought.startDay - 7, drought.announcedOn) // a drought's notice
         assertEquals(tunables.eventDays[EconomyEventKind.DROUGHT], drought.days)
     }
 
@@ -91,8 +91,16 @@ class WorldTest {
         }.message.orEmpty()
         val noItem = error("""{ "kind": "ANIMAL_DISEASE", "day": 40 }""")
         assertTrue("events" in noItem && "ANIMAL_DISEASE" in noItem, noItem)
-        val overlap = error("""{ "kind": "FUEL_HIKE", "day": 40 }, { "kind": "FESTIVAL_BOOM", "day": 45 }""")
+        val overlap =
+            error("""{ "kind": "FUEL_HIKE", "day": 40 }, { "kind": "ANIMAL_DISEASE", "day": 45, "item": "pork" }""")
         assertTrue("running at once" in overlap, overlap)
+        // A festival is a calendar effect, outside the one-at-a-time cap.
+        Scenarios.parse(
+            "bad.json",
+            scenario(
+                extra = """"events": [ { "kind": "FUEL_HIKE", "day": 40 }, { "kind": "FESTIVAL_BOOM", "day": 42 } ],""",
+            ),
+        )
         val early = error("""{ "kind": "FUEL_HIKE", "day": 0 }""")
         assertTrue("day below 1" in early, early)
     }
@@ -152,7 +160,7 @@ class WorldTest {
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private companion object {
-        // CTL-406: economy events (on by default) and save version 5 moved it.
-        const val SOLO_SEED_1_DAY_112 = "60f04a3ded6a2ec18d1f335bf34ab02c5ff869d370ad70885170971ef8a108de"
+        // CTL-406: economy events (on by default, festival days included) and save version 5 moved it.
+        const val SOLO_SEED_1_DAY_112 = "3b72b24c5cb087ea2450897b50666ee09fd41ffe49fd9f8173c0d5014961c9f7"
     }
 }

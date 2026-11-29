@@ -314,10 +314,10 @@ class ChecksTest {
 
     @Test
     fun eventIncome() {
-        // A 14-day drought from day 5: each careful actor's income over days 5..32 (the window is at least 28 days).
-        val events = rows("kind,start_day,end_day,strength,item\nDROUGHT,5,18,20,")
+        // A 14-day drought from day 5: each careful actor's net over days 5..25 (its days and the 7 after it).
+        val drought = rows("kind,start_day,end_day,strength,item,affected\nDROUGHT,5,18,20,,")
         val header = "day,actor,role,style,income"
-        fun seed(lastDays: Int) = SeedTables(
+        fun seed(lastDays: Int, events: List<Map<String, String>> = drought) = SeedTables(
             40,
             daily = daily(
                 header,
@@ -328,9 +328,17 @@ class ChecksTest {
             ),
             events = events,
         )
-        // 14 days at -10 then 14 at +20 is +140: a pass; at +5 it is -70: a warning. The casual worker doesn't count.
-        assertPassAndWarn("event_income", seed(20), seed(5))
-        assertEquals(Verdict.NA, verdict("event_income", SeedTables(40, daily = seed(20).daily)))
+        // 14 days at -10 then 7 at +30 is +70: a pass; at +10 it is -70: a warning. The casual worker doesn't count,
+        // nor do the days after the window (26..40 at -10 would sink it).
+        assertPassAndWarn("event_income", seed(30), seed(10))
+        assertEquals(Verdict.NA, verdict("event_income", SeedTables(40, daily = seed(30).daily)))
+        // A player a disease affects can't sell its meat: the check stays strict (a warning), and the "unaffected"
+        // measure and the detail show it is only that player.
+        val affected = seed(10, rows("kind,start_day,end_day,strength,item,affected\nANIMAL_DISEASE,5,18,40,pork,p1"))
+        assertEquals(Verdict.WARN, verdict("event_income", affected))
+        val spec = book.checks.single { it.id == "event_income" }
+        val measured = runChecks(listOf(affected), CheckBook(listOf(spec))).single().measured
+        assertTrue("(affected)" in measured, measured)
     }
 
     @Test

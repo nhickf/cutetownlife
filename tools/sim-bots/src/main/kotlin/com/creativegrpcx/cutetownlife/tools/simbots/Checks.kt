@@ -259,31 +259,55 @@ object CheckRules {
     )
 
     /**
-     * Economy events (CTL-406): every careful actor's income from each event's start, over its days but at least
-     * `minDays` (a butcher's pig cycle, and inflation's one-morning step, need a season to show), stays above
-     * `minIncome`: the lowest, median of seeds. Only actors who played every day of the window count.
+     * Economy events (CTL-406): every careful actor's net income (`income`) summed over each event's days plus the
+     * `afterDays` after it stays above `minIncome`: the lowest, median of seeds. Only actors who played every day of
+     * the window count. The settled rule makes an animal disease's affected players unable to sell that meat, so
+     * the second measure, "unaffected", leaves those players out of that disease: it shows whether anyone else loses.
+     * Both must pass, so the check is as strict as the ticket's wording.
      */
     object EventIncome : MeasuredRule() {
         override fun bandText(band: Band) =
-            "careful income over each event (≥ ${band.num("minDays").toInt()} d) > ${peso(band.num("minIncome"))}"
+            "careful net over each event + ${band.num("afterDays").toInt()} d > ${peso(band.num("minIncome"))}"
 
-        /** The lowest careful income over an event in [seed], with what it was (kind and role). */
-        private fun lowest(seed: SeedTables, band: Band): Pair<Double, String>? = seed.events.flatMap { event ->
-            val start = event.getValue("start_day").toInt()
-            val days = start..maxOf(event.getValue("end_day").toInt(), start + band.num("minDays").toInt() - 1)
-            seed.daily.filter { it.careful && it.dayNumber in days }.groupBy { it.getValue("actor") }.values
-                .filter { rows -> rows.size == days.count() }
-                .map { rows -> rows.sumOf { it.num("income") } to "${event.getValue("kind")} ${rows.first()["role"]}" }
-        }.minByOrNull { it.first }
+        /** One careful actor's net over one event's window: what it was (kind and role) and if the disease hit it. */
+        private class Net(val income: Double, val what: String, val affected: Boolean)
+
+        private fun nets(seed: SeedTables, band: Band): List<Net> = seed.events.flatMap { event ->
+            val days = event.getValue("start_day").toInt()..event.getValue("end_day").toInt() +
+                band.num("afterDays").toInt()
+            val affected = event["affected"].orEmpty().split(" ").filter { it.isNotEmpty() }.toSet()
+            seed.daily.filter { it.careful && it.dayNumber in days }.groupBy { it.getValue("actor") }
+                .filterValues { rows -> rows.size == days.count() }
+                .map { (actor, rows) ->
+                    val hit = actor in affected
+                    val what = "${event.getValue("kind")} ${rows.first()["role"]}" + if (hit) " (affected)" else ""
+                    Net(rows.sumOf { it.num("income") }, what, hit)
+                }
+        }
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val above = Math.nextUp(band.num("minIncome"))..Double.POSITIVE_INFINITY
-            return listOf(Measure("lowest", seeds.medianOf { lowest(it, band)?.first }, above, show = ::peso))
+            return listOf(
+                Measure(
+                    "lowest",
+                    seeds.medianOf { s ->
+                        nets(s, band).minOfOrNull { it.income }
+                    },
+                    above,
+                    show = ::peso,
+                ),
+                Measure(
+                    "unaffected",
+                    seeds.medianOf { s -> nets(s, band).filter { !it.affected }.minOfOrNull { it.income } },
+                    above,
+                    show = ::peso,
+                ),
+            )
         }
 
         override fun detail(seeds: List<SeedTables>, band: Band): String {
-            val losing = seeds.mapNotNull { lowest(it, band) }.filter { it.first <= band.num("minIncome") }
-                .map { it.second.lowercase() }.distinct().sorted()
+            val losing = seeds.flatMap { nets(it, band) }.filter { it.income <= band.num("minIncome") }
+                .map { it.what.lowercase() }.distinct().sorted()
             val events = seeds.medianOf { seed -> seed.events.size.toDouble() }
             return listOfNotNull(
                 events?.let { "${fmt(it, 0)} events" },

@@ -10,11 +10,15 @@ import kotlinx.serialization.Serializable
 
 /**
  * The kinds of economy event (Design Review E3). Each one's [EconomyEvent.strength] is its headline percent; the
- * numbers it moves are [Tunables].
+ * numbers it moves are [Tunables]. The first five are rolled each season ([ROLLED_KINDS], at most one running at a
+ * time); a festival and inflation come from the calendar ([calendarEvents]).
  */
 @Serializable
 enum class EconomyEventKind {
-    /** The fuel index rises by the strength: feed at the cooperative and the wholesale market's outside stock cost more. */
+    /**
+     * The fuel index rises by the strength: feed at the cooperative costs × the index, the wholesale market's buy
+     * price × (1 + (index − 1) × [Tunables.fuelWholesalePassPercent]).
+     */
     FUEL_HIKE,
 
     /**
@@ -23,30 +27,34 @@ enum class EconomyEventKind {
      */
     CONFLICT_OVERSEAS,
 
-    /** Dry season only: crops need [Tunables.droughtWaterings] waterings a day; vegetable harvests lose the strength. */
+    /** Dry season only: vegetable harvests ([Tunables.droughtCrops]) lose the strength. */
     DROUGHT,
 
     /** One crop's ([EconomyEvent.itemId]) wholesale stock rises by the strength of its normal stock, and stays up. */
     BUMPER_HARVEST,
 
-    /** Pork or chicken ([EconomyEvent.itemId]): live animals of that kind can't be bought or sold, demand falls by the strength. */
+    /**
+     * Pork or chicken meat ([EconomyEvent.itemId]): the [EconomyEvent.affected] players can't sell it (stall,
+     * wholesale, live), and demand for it falls by the strength for everyone.
+     */
     ANIMAL_DISEASE,
 
-    /** A festival: the NPC household budget and every good's demand rise by the strength. */
+    /** A festival day: the NPC household budget and every good's demand × (100 + the strength) %. */
     FESTIVAL_BOOM,
 
     /** A New Year step: seed, upgrade and permit prices rise by the strength, and the wage index follows. */
     INFLATION,
 }
 
-/** The host setting for economy events: how often a season rolls one (Normal, Low) or none at all (Off). */
+/** The host setting for economy events: each rolled kind's chance as set (Normal), halved (Low), or none (Off). */
 @Serializable
 enum class EventFrequency { NORMAL, LOW, OFF }
 
 /**
  * One economy event: [kind] runs from the morning of [startDay] for [days] days with [strength] (its headline
  * percent), on [itemId] for a kind that targets a good. It is announced on the night of [announcedOn], so it shows
- * in that night's [NightSummary.news] before it starts.
+ * in that night's [NightSummary.news] before it starts. An animal disease's [affected] players are chosen on its
+ * first morning (null until then).
  */
 @Serializable
 data class EconomyEvent(
@@ -56,6 +64,7 @@ data class EconomyEvent(
     val strength: Int,
     val itemId: String? = null,
     val announcedOn: Int = startDay,
+    val affected: List<String>? = null,
 ) {
     /** The event's last day. */
     val endDay: Int get() = startDay + days - 1
@@ -81,14 +90,40 @@ enum class NewsKind {
 @Serializable
 data class EventNews(val event: EconomyEvent, val what: NewsKind)
 
+/** The kinds a season rolls, under the one-at-a-time cap. */
+val ROLLED_KINDS: List<EconomyEventKind> = listOf(
+    EconomyEventKind.FUEL_HIKE,
+    EconomyEventKind.CONFLICT_OVERSEAS,
+    EconomyEventKind.DROUGHT,
+    EconomyEventKind.BUMPER_HARVEST,
+    EconomyEventKind.ANIMAL_DISEASE,
+)
+
 /** The events that raise the fuel index. */
 private val FUEL_KINDS = setOf(EconomyEventKind.FUEL_HIKE, EconomyEventKind.CONFLICT_OVERSEAS)
 
 /** Whether [this] raises the fuel index (a fuel hike or a conflict overseas). */
 val EconomyEvent.raisesFuel: Boolean get() = kind in FUEL_KINDS
 
-/** The events running today. */
-val GameState.eventsToday: List<EconomyEvent> get() = economyEvents.filter { it.runsOn(date.day) }
+/**
+ * The calendar's effects on [date], outside the one-at-a-time cap and none when Off: a festival on each season's
+ * [Tunables.festivalDays] (until core:model has a festival calendar), inflation ([Tunables.inflationPercent]) on day 1
+ * of each year after the first. Each is a one-day event, announced the night before.
+ */
+fun Tunables.calendarEvents(date: GameDate): List<EconomyEvent> {
+    if (economyEvents == EventFrequency.OFF) return emptyList()
+    val newYear = date.year > 1 && date.season == Season.DRY && date.dayOfSeason == 1
+    return listOfNotNull(
+        EconomyEvent(EconomyEventKind.FESTIVAL_BOOM, date.day, 1, festivalBoostPercent, announcedOn = date.day - 1)
+            .takeIf { date.dayOfSeason in festivalDays },
+        EconomyEvent(EconomyEventKind.INFLATION, date.day, 1, inflationPercent, announcedOn = date.day - 1)
+            .takeIf { newYear },
+    )
+}
+
+/** The events running today: the rolled or scheduled ones and the calendar's ([calendarEvents]). */
+val GameState.eventsToday: List<EconomyEvent>
+    get() = economyEvents.filter { it.runsOn(date.day) } + tunables.calendarEvents(date)
 
 /** The events announced by last night that haven't started yet, soonest first. */
 val GameState.eventsAhead: List<EconomyEvent>
@@ -118,13 +153,18 @@ fun GameState.goodDemandPercent(itemId: String): Int {
 }
 
 /**
- * Today's factor on [itemId]'s wholesale prices (1.0: none): the fuel index passes [Tunables.fuelWholesalePassPercent]
- * of its rise to the outside stock, and a good's demand ([goodDemandPercent]) moves its price as the market's
- * √(demand ÷ supply) does.
+ * Today's factor on [itemId]'s wholesale sell price (what players get; 1.0: none): a good's demand
+ * ([goodDemandPercent]) moves it as the market's √(demand ÷ supply) does. Fuel leaves it unchanged.
  */
-fun GameState.wholesaleFactor(itemId: String): Double {
+fun GameState.wholesaleSellFactor(itemId: String): Double = sqrt(goodDemandPercent(itemId) / 100.0)
+
+/**
+ * Today's factor on [itemId]'s wholesale buy price (what players pay; 1.0: none): the outside stock's fuel,
+ * 1 + (index − 1) × [Tunables.fuelWholesalePassPercent], × the demand's ([wholesaleSellFactor]).
+ */
+fun GameState.wholesaleBuyFactor(itemId: String): Double {
     val fuel = 1 + (fuelPercent() - 100) * tunables.fuelWholesalePassPercent / 10_000.0
-    return fuel * sqrt(goodDemandPercent(itemId) / 100.0)
+    return fuel * wholesaleSellFactor(itemId)
 }
 
 /** Today's events' multiplier on the NPC household budget, in percent (a festival's is in [demandMultiplierPercent]). */
@@ -133,12 +173,6 @@ fun GameState.eventBudgetPercent(): Int =
 
 /** Today's festival boom, in percent of the day's buyers and budget (null without one). */
 fun GameState.festivalPercent(): Int? = running(EconomyEventKind.FESTIVAL_BOOM).maxOfOrNull { 100 + it.strength }
-
-/** Whether a drought runs today. */
-val GameState.droughtToday: Boolean get() = running(EconomyEventKind.DROUGHT).isNotEmpty()
-
-/** The waterings a crop needs today to grow tonight: [Tunables.droughtWaterings] in a drought, else 1. */
-fun GameState.wateringsNeeded(): Int = if (droughtToday) tunables.droughtWaterings.coerceAtLeast(1) else 1
 
 /** What a harvest of [units] of [cropId] gives today: a drought takes its strength from the vegetables. */
 fun GameState.droughtHarvest(cropId: String, units: Long): Long {
@@ -157,9 +191,12 @@ fun AnimalKind.meat(): String = when (this) {
     AnimalKind.PIG -> ItemIds.PORK
 }
 
-/** Whether live animals of [kind] can't be bought or sold today (an animal disease on its meat). */
-fun GameState.animalSalesBlocked(kind: AnimalKind): Boolean =
-    running(EconomyEventKind.ANIMAL_DISEASE).any { it.itemId == kind.meat() }
+/**
+ * Whether [playerId] can't sell [itemId] today (at the stall, at wholesale, or as live animals): an animal disease
+ * on that meat has the player among its [EconomyEvent.affected].
+ */
+fun GameState.salesBlocked(playerId: String, itemId: String): Boolean =
+    running(EconomyEventKind.ANIMAL_DISEASE).any { it.itemId == itemId && playerId in it.affected.orEmpty() }
 
 /** [price] after the inflation so far ([GameState.priceIndexPermille]), rounded half up. */
 fun GameState.inflated(price: Long): Long = (price * priceIndexPermille + 500) / 1_000
@@ -180,46 +217,63 @@ fun GameState.livestockPermitRenewal(): Long = inflated(tunables.livestockPermit
 /** Salt for the events' own random stream, so rolling them never moves the weather's. */
 private const val EVENT_STREAM = 0x4E3E_5EED
 
+/** Salt for the stream that picks an animal disease's affected players. */
+private const val DISEASE_STREAM = 0x0D15_EA5E
+
 /**
  * The events rolled on the night of [tonight] for the season that starts tomorrow ([firstDay]), from a stream of
- * their own seeded by [seed] (the game's stream as it stands, which they never advance). Off rolls none. Each New
- * Year from year 2 rolls inflation ([Tunables.inflationChancePercent]); every season rolls at most one other event
- * ([Tunables.eventChancePercent]), announced [Tunables.eventNoticeDays] ahead and over by the season's end, and none
- * that would start in a player's first season ([Player.joinedDay]). A drought only comes in the Dry season.
+ * their own seeded by [seed] (the game's stream as it stands, which they never advance). Each of [ROLLED_KINDS]
+ * rolls its [Tunables.eventChancePercent] (Low: × [Tunables.lowEventChancePercent], Off: none); a drought only for a
+ * Dry season, a bumper harvest only for the season after a Rainy one. The kinds that hit are placed in a random
+ * order, each at a random start that keeps it from running with another one, announced its
+ * [Tunables.eventNoticeDays] ahead, over by the season's end and not in a player's first season ([Player.joinedDay]);
+ * one that doesn't fit is dropped.
  */
 internal fun GameState.rollEvents(seed: Int, tonight: GameDate, firstDay: GameDate): List<EconomyEvent> {
     val t = tunables
-    if (t.economyEvents == EventFrequency.OFF) return emptyList()
+    val scale = when (t.economyEvents) {
+        EventFrequency.NORMAL -> 100
+        EventFrequency.LOW -> t.lowEventChancePercent
+        EventFrequency.OFF -> return emptyList()
+    }
     val random = SeededRandom(seed xor EVENT_STREAM)
-    val rolled = mutableListOf<EconomyEvent>()
-    val inflationChance = t.inflationChancePercent[t.economyEvents] ?: 0
-    if (firstDay.season == Season.DRY && firstDay.day > 1 && random.nextDouble() * 100 < inflationChance) {
-        val strength = t.roll(random, EconomyEventKind.INFLATION)
-        rolled += EconomyEvent(EconomyEventKind.INFLATION, firstDay.day, 1, strength, announcedOn = tonight.day)
-    }
-    if (random.nextDouble() * 100 >= (t.eventChancePercent[t.economyEvents] ?: 0)) return rolled
-    val kinds = SEASONAL_KINDS.filter { it != EconomyEventKind.DROUGHT || firstDay.season == Season.DRY }
-    val kind = kinds[random.nextInt(0, kinds.size)]
-    val notice = t.eventNoticeDays.coerceIn(0, GameDate.DAYS_PER_SEASON - 1)
-    val days = (t.eventDays[kind] ?: 1).coerceIn(1, GameDate.DAYS_PER_SEASON - notice)
-    val start = firstDay.day + random.nextInt(notice, GameDate.DAYS_PER_SEASON - days + 1)
-    val strength = t.roll(random, kind)
-    val item = when (kind) {
-        EconomyEventKind.BUMPER_HARVEST -> {
-            val crops = Wholesale.goods(t).filter { Catalog.item(it).category == ItemCategory.CROP }.sorted()
-            crops.getOrNull(random.nextInt(0, crops.size.coerceAtLeast(1)))
+    val previous = Season.entries[(firstDay.season.ordinal + Season.entries.size - 1) % Season.entries.size]
+    // Every kind rolls whether its season allows it or not, so one kind's rule never moves another's roll.
+    val hits = ROLLED_KINDS.filter { kind ->
+        val roll = random.nextDouble() * 100 < (t.eventChancePercent[kind] ?: 0) * scale / 100.0
+        roll && when (kind) {
+            EconomyEventKind.DROUGHT -> firstDay.season == Season.DRY
+            EconomyEventKind.BUMPER_HARVEST -> previous == Season.RAINY
+            else -> true
         }
+    }.toMutableList()
+    val lastDay = firstDay.day + GameDate.DAYS_PER_SEASON - 1
+    val placed = mutableListOf<EconomyEvent>()
+    while (hits.isNotEmpty()) {
+        val kind = hits.removeAt(random.nextInt(0, hits.size))
+        val notice = (t.eventNoticeDays[kind] ?: 0).coerceIn(0, GameDate.DAYS_PER_SEASON - 1)
+        val days = (t.eventDays[kind] ?: 1).coerceIn(1, GameDate.DAYS_PER_SEASON - notice)
+        val starts = (firstDay.day + notice..lastDay - days + 1).filter { start ->
+            placed.none { start <= it.endDay && it.startDay <= start + days - 1 } &&
+                players.none { start < it.joinedDay + GameDate.DAYS_PER_SEASON }
+        }
+        if (starts.isEmpty()) continue
+        val start = starts[random.nextInt(0, starts.size)]
+        val strength = t.roll(random, kind)
+        val item = when (kind) {
+            EconomyEventKind.BUMPER_HARVEST -> {
+                val crops = Wholesale.goods(t).filter { Catalog.item(it).category == ItemCategory.CROP }.sorted()
+                crops.getOrNull(random.nextInt(0, crops.size.coerceAtLeast(1)))
+            }
 
-        EconomyEventKind.ANIMAL_DISEASE -> AnimalKind.entries[random.nextInt(0, AnimalKind.entries.size)].meat()
+            EconomyEventKind.ANIMAL_DISEASE -> AnimalKind.entries[random.nextInt(0, AnimalKind.entries.size)].meat()
 
-        else -> null
+            else -> null
+        }
+        placed += EconomyEvent(kind, start, days, strength, item, announcedOn = start - notice)
     }
-    if (players.any { start < it.joinedDay + GameDate.DAYS_PER_SEASON }) return rolled
-    return rolled + EconomyEvent(kind, start, days, strength, item, announcedOn = start - notice)
+    return placed.sortedBy { it.startDay }
 }
-
-/** The kinds a season may roll (inflation comes at New Year on its own). */
-private val SEASONAL_KINDS = EconomyEventKind.entries - EconomyEventKind.INFLATION
 
 /** A strength for [kind], rolled in its [Tunables.eventStrengthPercent] range. */
 private fun Tunables.roll(random: SeededRandom, kind: EconomyEventKind): Int {
@@ -228,10 +282,11 @@ private fun Tunables.roll(random: SeededRandom, kind: EconomyEventKind): Int {
 }
 
 /**
- * What an event does on its first morning: a bumper harvest brings its stock in at once, inflation raises the price
- * index (and the wage index follows).
+ * What [event] does on its first morning, with [seed] for its own rolls: a bumper harvest brings its stock in at
+ * once; inflation raises the price index (and the wage index follows); an animal disease picks its affected players,
+ * each livestock-permit holder with [Tunables.diseaseAffectedPercent] chance (unless a scenario named them).
  */
-internal fun GameState.eventStarts(event: EconomyEvent): GameState = when (event.kind) {
+internal fun GameState.eventStarts(event: EconomyEvent, seed: Int): GameState = when (event.kind) {
     EconomyEventKind.BUMPER_HARVEST -> {
         val itemId = event.itemId
         val stock = itemId?.let { wholesaleStock[it] }
@@ -248,14 +303,29 @@ internal fun GameState.eventStarts(event: EconomyEvent): GameState = when (event
     )
         .let { it.copy(wageIndexPermille = it.wageIndex()) }
 
+    EconomyEventKind.ANIMAL_DISEASE -> if (event.affected != null) {
+        this
+    } else {
+        val random = SeededRandom(seed xor DISEASE_STREAM)
+        val affected = players.filter { it.livestockPermit }
+            .filter { random.nextDouble() * 100 < tunables.diseaseAffectedPercent }.map { it.id }
+        copy(economyEvents = economyEvents.map { if (it == event) it.copy(affected = affected) else it })
+    }
+
     else -> this
 }
 
-/** Tonight's news ([NightSummary.news]): events announced tonight, starting tomorrow, or over today. */
-internal fun GameState.newsTonight(tonight: GameDate): List<EventNews> = economyEvents.flatMap { event ->
-    listOfNotNull(
-        EventNews(event, NewsKind.ANNOUNCED).takeIf { event.announcedOn == tonight.day },
-        EventNews(event, NewsKind.STARTS).takeIf { event.startDay == tonight.day + 1 },
-        EventNews(event, NewsKind.ENDS).takeIf { event.endDay == tonight.day },
-    )
+/**
+ * Tonight's news ([NightSummary.news]): events announced tonight, starting tomorrow, or over today, the calendar's
+ * included (announced and starting the same night).
+ */
+internal fun GameState.newsTonight(tonight: GameDate): List<EventNews> {
+    val calendar = tunables.calendarEvents(tonight) + tunables.calendarEvents(tonight.next())
+    return (economyEvents + calendar).flatMap { event ->
+        listOfNotNull(
+            EventNews(event, NewsKind.ANNOUNCED).takeIf { event.announcedOn == tonight.day },
+            EventNews(event, NewsKind.STARTS).takeIf { event.startDay == tonight.day + 1 },
+            EventNews(event, NewsKind.ENDS).takeIf { event.endDay == tonight.day },
+        )
+    }
 }

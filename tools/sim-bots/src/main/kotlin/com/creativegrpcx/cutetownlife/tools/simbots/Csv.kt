@@ -154,7 +154,14 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         }
         night.news.filter { it.what == NewsKind.ENDS }.forEach { (event, _) ->
             events.add(
-                where + listOf(event.kind.name, event.startDay, event.endDay, event.strength, event.itemId.orEmpty()),
+                where + listOf(
+                    event.kind.name,
+                    event.startDay,
+                    event.endDay,
+                    event.strength,
+                    event.itemId.orEmpty(),
+                    event.affected.orEmpty().joinToString(" "),
+                ),
             )
         }
         if (state.date.dayOfSeason == 1) closeSeason(world, date)
@@ -295,7 +302,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
 
         val MILESTONES_HEADER = listOf("scenario", "seed", "day", "actor", "kind", "what")
 
-        val EVENTS_HEADER = listOf("scenario", "seed", "kind", "start_day", "end_day", "strength", "item")
+        val EVENTS_HEADER = listOf("scenario", "seed", "kind", "start_day", "end_day", "strength", "item", "affected")
 
         val PRICES_HEADER = listOf("scenario", "seed", "day", "good", "price_to_base")
 

@@ -28,7 +28,7 @@ object Wholesale {
     /**
      * What a player pays per unit of [itemId] when the market holds [stock], at [clock], the buyer's own hour: the
      * quote ([Tunables.wholesaleBuySurchargePercent] above the middle price), +5% from 06:00 and +10% from 08:00
-     * ([buySurchargePercent]), × the day's [factor] from economy events ([GameState.wholesaleFactor]).
+     * ([buySurchargePercent]), × the day's [factor] from economy events ([GameState.wholesaleBuyFactor]).
      */
     fun buyPrice(
         tunables: Tunables,
@@ -57,7 +57,8 @@ object Wholesale {
 
     /**
      * What a player gets per unit of [itemId] when the market holds [stock]: [Tunables.wholesaleSellDiscountPercent]
-     * below the middle price, × the day's [factor] from economy events ([GameState.wholesaleFactor]).
+     * below the middle price, × the day's [factor] from economy events ([GameState.wholesaleSellFactor]: demand only,
+     * fuel leaves it unchanged).
      */
     fun sellPrice(tunables: Tunables, population: Int, itemId: String, stock: Long, factor: Double = 1.0): Double {
         val normal = normalStock(tunables, population, itemId).toDouble()
@@ -164,6 +165,7 @@ internal fun GameState.buyWholesale(actor: String, itemId: String, quantity: Lon
 internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Long): Outcome {
     val player = player(actor)
     checkTrade(tunables, itemId, quantity, player.clock, marketClosedByStorm)?.let { return reject(it) }
+    if (salesBlocked(actor, itemId)) return reject(Rejection.SalesBlocked(itemId))
     val held = player.inventory.count(itemId)
     if (held < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = held))
     val stock = wholesaleStock.getValue(itemId)
@@ -173,7 +175,7 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
         itemId,
         stock,
         player.inventory.take(itemId, quantity).second,
-        wholesaleFactor(itemId),
+        wholesaleSellFactor(itemId),
     )
     val sold = wholesaleSoldToday + (itemId to (wholesaleSoldToday[itemId] ?: 0) + quantity)
     return copy(wholesaleStock = wholesaleStock + (itemId to stock + quantity), wholesaleSoldToday = sold)
@@ -187,7 +189,7 @@ internal fun GameState.sellWholesale(actor: String, itemId: String, quantity: Lo
 
 /**
  * What [quantity] units of [itemId] cost player [playerId] at the wholesale market now: the market's stock, the
- * player's own hour and haggling, and the day's economy events ([wholesaleFactor]). For the engine and the brains.
+ * player's own hour and haggling, and the day's economy events ([wholesaleBuyFactor]). For the engine and the brains.
  */
 fun GameState.wholesaleBuyTotal(playerId: String, itemId: String, quantity: Long): Long {
     val player = player(playerId)
@@ -201,7 +203,7 @@ fun GameState.wholesaleBuyTotal(playerId: String, itemId: String, quantity: Long
         quantity,
         player.clock,
         haggle,
-        wholesaleFactor(itemId),
+        wholesaleBuyFactor(itemId),
     )
 }
 
