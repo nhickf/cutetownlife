@@ -72,6 +72,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            side jobs (Design Review M1): flat rate x wage index, 2 shifts a day, wages paid at night,
                            the stall market (Design Review B2): NPC vendors top each wave up to clamp(D - L, 25% D, D),
                            players show effective listings (1.5x yesterday's sales, 20..60), one demand multiplier,
+                           the NPC household budget (Design Review E5): residents x spend per resident x wage index a
+                           day, spent wave by wave, staples first, fewer units (cheapest first) when prices rise,
                            the town (Design Review M7): population, ratcheting size factor, prosperity, growth,
                            projects, wage index, late joiners with a join grant (Town.kt),
                            XP per unit (Design Review B5: per plot, animal fed, egg, unit sold, shift; back-solved),

@@ -126,6 +126,23 @@ class SaveCodecTest {
     }
 
     @Test
+    fun aSaveFromBeforeTheHouseholdBudgetKeepsBuyersWithoutOne() {
+        // A version 3 save has no household budget in its tunables: its buyers never had one (CTL-405).
+        val envelope = Json.parseToJsonElement(SaveCodec.encode(GameState.new(seed = 5))).jsonObject
+        val state = envelope.getValue("state").jsonObject
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "householdSpendPerResident")
+        val v3 = JsonObject(
+            mapOf("version" to JsonPrimitive(3), "state" to JsonObject(state + ("tunables" to tunables))),
+        ).toString()
+        val result = SaveCodec.decode(v3)
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(3, result.fromVersion)
+        val old = Balance.DEFAULT.copy(householdSpendPerResident = SaveCodec.UNLIMITED_HOUSEHOLD_SPEND)
+        assertEquals(old, result.state.tunables)
+        assertEquals(415, roundTrip(GameState.new(seed = 5)).tunables.householdSpendPerResident) // new worlds
+    }
+
+    @Test
     fun theDateIsSavedAsItsDayNumber() {
         val text = SaveCodec.encode(GameState.new(seed = 1).copy(date = GameDate(31)))
         assertTrue("\"date\":31" in text, text)

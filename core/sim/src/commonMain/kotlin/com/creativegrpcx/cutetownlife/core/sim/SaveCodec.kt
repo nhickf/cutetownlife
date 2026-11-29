@@ -33,10 +33,27 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 3
+    const val CURRENT_VERSION = 4
 
     /** Keyed by the version a migration upgrades from. */
-    val MIGRATIONS: Map<Int, SaveMigration> = mapOf(1 to ::clockPerPlayer, 2 to ::wholesaleSpread)
+    val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
+        1 to ::clockPerPlayer,
+        2 to ::wholesaleSpread,
+        3 to ::householdBudget,
+    )
+
+    /** A household budget no market reaches: saves before version 4 had none (₱1,000,000 a resident a day). */
+    const val UNLIMITED_HOUSEHOLD_SPEND = 1_000_000L
+
+    /**
+     * Version 3 → 4: the NPC household budget (CTL-405). A world saved before keeps buyers without a budget, so
+     * loading it doesn't change what its stalls sell.
+     */
+    internal fun householdBudget(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: JsonObject(emptyMap())
+        val unlimited = mapOf("householdSpendPerResident" to JsonPrimitive(UNLIMITED_HOUSEHOLD_SPEND))
+        return JsonObject(state + ("tunables" to JsonObject(unlimited + tunables)))
+    }
 
     /** The wholesale spread every save before version 3 was played with: ±5%. */
     private const val OLD_WHOLESALE_SPREAD_PERCENT = 5

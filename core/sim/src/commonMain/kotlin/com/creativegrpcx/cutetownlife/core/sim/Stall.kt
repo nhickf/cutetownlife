@@ -83,7 +83,8 @@ data class GoodDay(
  * floor × D, D) of that wave's demand D, L being the players' stock still on display ([npcTopUp]). In each wave the
  * buyers split between every seller on display by weight `stock × priceMultiplier^-4 × (1 + regulars / 60)`, × 1.05
  * for a vendor. The day's price is [Pricing.retail] on the day's demand and all the stock that was on sale: what the
- * NPCs brought plus the players' effective listings.
+ * NPCs brought plus the players' effective listings. What the buyers pay is capped by the day's NPC household
+ * budget ([householdBudget], Design Review E5): staples first, then the rest, cheapest offers first.
  */
 object StallSales {
     /**
@@ -133,7 +134,8 @@ object StallSales {
 
     /** As [resolve]; [withGoods] also summarises every good's market ([GoodDay]), which the night keeps. */
     internal fun resolve(state: GameState, withGoods: Boolean): StallDay {
-        val results = sell(state, until = Clock.DAY_END)
+        val market = market(state, Clock.DAY_END)
+        val results = market.flatMap { it.sales }
         val players = state.players.map { player ->
             if (player.stall == null) return@map player
             val own = results.filter { (_, sale) -> sale.playerId == player.id }
@@ -152,27 +154,17 @@ object StallSales {
                 .gainXp(state.tunables, XpAction.SELL, units = own.sumOf { (_, sale) -> sale.sold }.toInt())
         }
         val day = StallDay(state.copy(players = players), results.map { it.second })
-        return if (withGoods) day.copy(goods = goods(state)) else day
+        return if (withGoods) day.copy(goods = goods(state, market)) else day
     }
 
     private fun sell(state: GameState, until: Clock): List<Pair<StallListing, StallSale>> =
-        state.listings().groupBy { (_, listing) -> listing.itemId }.flatMap { (itemId, ofItem) ->
-            sellItem(state.tunables, state.population, itemId, ofItem, until, state.demandMultiplierPercent()).sales
-        }
+        market(state, until).flatMap { it.sales }
 
     /** Every good's day, listed by players or not, on the same split as [sell]. */
-    private fun goods(state: GameState): List<GoodDay> {
-        val byItem = state.listings().groupBy { (_, listing) -> listing.itemId }
+    private fun goods(state: GameState, market: List<ItemDay>): List<GoodDay> {
         val t = state.tunables
-        return t.villageDemand.keys.map { itemId ->
-            val item = sellItem(
-                t,
-                state.population,
-                itemId,
-                byItem[itemId].orEmpty(),
-                Clock.DAY_END,
-                state.demandMultiplierPercent(),
-            )
+        return market.map { item ->
+            val itemId = item.itemId
             GoodDay(
                 itemId = itemId,
                 demand = state.dailyDemand(itemId),
@@ -196,7 +188,182 @@ object StallSales {
         val price: Double,
         val npcBrought: Double,
         val npcSold: Long,
+        val itemId: String = "",
     )
+
+    /**
+     * The whole stall market's day until [until], every good the village buys in [Tunables.villageDemand] order
+     * (Design Review E5). Each good's reference price is the day's as without a budget ([sellItem]); then the
+     * buyers shop wave by wave on the [householdBudget], each wave its share of it. In every time segment of a wave
+     * they buy the staples ([Tunables.householdStaples]) first, then the rest, and a good whose buyers would spend
+     * more than the money left buys fewer units, cheapest offers first. Money a segment leaves goes to the next
+     * one in the same wave; the day's money left is not kept.
+     */
+    private fun market(state: GameState, until: Clock): List<ItemDay> {
+        val t = state.tunables
+        val multiplier = state.demandMultiplierPercent()
+        val byItem = state.listings().groupBy { (_, listing) -> listing.itemId }
+        val goods = t.villageDemand.keys.map { itemId ->
+            val listings = byItem[itemId].orEmpty()
+            val price = sellItem(t, state.population, itemId, listings, Clock.DAY_END, multiplier).price
+            Good(itemId, listings, t.dailyDemand(itemId, state.population) * multiplier / 100.0, price, t)
+        }
+        val shopping =
+            goods.filter { it.itemId in t.householdStaples } + goods.filter { it.itemId !in t.householdStaples }
+        val budget = state.householdBudget().toDouble()
+        val morningEnd = t.buyerWaves.first().end
+        t.buyerWaves.forEach { wave ->
+            if (wave.start < until) {
+                goods.forEach { good ->
+                    val waveDemand = good.demand * wave.sharePercent / 100.0
+                    val onDisplay = good.sellers.filter { it.from <= wave.start }.sumOf { it.remaining }
+                    val topUp = npcTopUp(waveDemand, onDisplay, good.npc.remaining, t.npcFloorPercent)
+                    good.npc.remaining += topUp
+                    good.npcBrought += topUp
+                }
+            }
+            val length = (wave.end.minutes - wave.start.minutes).toDouble()
+            val inner = goods.flatMap { good -> good.sellers.map { it.from } } + until
+            val cuts = (listOf(wave.start, wave.end) + inner.filter { it > wave.start && it < wave.end })
+                .distinct()
+                .sorted()
+                .filter { it <= until }
+            var money = 0.0
+            cuts.zipWithNext { from, to ->
+                val share = wave.sharePercent / 100.0 * (to.minutes - from.minutes) / length
+                money += budget * share
+                shopping.forEach { good ->
+                    money -= buy(good.demand * share, good.everyone.filter { it.from <= from }, money)
+                }
+            }
+            if (wave.end == morningEnd) goods.forEach { it.leftAtMorningEnd = it.sellers.map { s -> s.remaining } }
+        }
+        val days = goods.map { it.day(t, morningEnd) }
+        return trimToBudget(t, days, state.householdBudget())
+    }
+
+    /**
+     * Buyers go to sellers by weight; those who find a stall sold out try the others. When what they'd take costs
+     * more than [money], they take fewer units, the cheapest offers first. Returns the pesos spent.
+     */
+    private fun buy(buyers: Double, present: List<Seller>, money: Double): Double {
+        val taken = DoubleArray(present.size)
+        val left = present.map { it.remaining }.toDoubleArray()
+        var wanting = buyers
+        var open = present.indices.filter { left[it] > EPSILON }
+        while (wanting > EPSILON && open.isNotEmpty()) {
+            val weights = open.map { left[it] * present[it].weight }
+            val total = weights.sum()
+            var unmet = 0.0
+            open.forEachIndexed { i, index ->
+                val wanted = wanting * weights[i] / total
+                val take = minOf(wanted, left[index])
+                left[index] -= take
+                taken[index] += take
+                unmet += wanted - take
+            }
+            wanting = unmet
+            open = open.filter { left[it] > EPSILON }
+        }
+        var budget = money.coerceAtLeast(0.0)
+        var spent = 0.0
+        present.indices.sortedBy { present[it].unitPrice }.forEach { index ->
+            val seller = present[index]
+            val units = if (seller.unitPrice <= 0.0) taken[index] else minOf(taken[index], budget / seller.unitPrice)
+            seller.remaining -= units
+            seller.sold += units
+            budget -= units * seller.unitPrice
+            spent += units * seller.unitPrice
+        }
+        return spent
+    }
+
+    /**
+     * Whole units round half up, so a day's pay can pass the budget by a few units' price: those units go unsold,
+     * the dearest offers first, until what the buyers pay is within [budget].
+     */
+    private fun trimToBudget(t: Tunables, days: List<ItemDay>, budget: Long): List<ItemDay> {
+        fun paid(of: List<ItemDay>) = of.sumOf { day ->
+            day.sales.sumOf { it.second.income } + total(day.price * Tier.FAIR.priceFactor(t), day.npcSold)
+        }
+        var trimmed = days
+        while (paid(trimmed) > budget) {
+            // The dearest unit still sold: a listing's price per unit sold, or an NPC unit at Fair.
+            data class Unit(val good: Int, val sale: Int?, val price: Double)
+            val units = trimmed.flatMapIndexed { g, day ->
+                day.sales.mapIndexedNotNull { s, (_, sale) ->
+                    if (sale.sold > 0) Unit(g, s, sale.income.toDouble() / sale.sold) else null
+                } + listOfNotNull(if (day.npcSold > 0) Unit(g, null, day.price * Tier.FAIR.priceFactor(t)) else null)
+            }
+            val dearest = units.maxByOrNull { it.price } ?: break
+            trimmed = trimmed.mapIndexed { g, day ->
+                if (g != dearest.good) return@mapIndexed day
+                if (dearest.sale ==
+                    null
+                ) {
+                    return@mapIndexed ItemDay(day.sales, day.price, day.npcBrought, day.npcSold - 1, day.itemId)
+                }
+                val sales = day.sales.mapIndexed { s, pair ->
+                    if (s !=
+                        dearest.sale
+                    ) {
+                        pair
+                    } else {
+                        pair.first to
+                            pair.first.saleOf(t, pair.second, pair.second.sold - 1, day.price)
+                    }
+                }
+                ItemDay(sales, day.price, day.npcBrought, day.npcSold, day.itemId)
+            }
+        }
+        return trimmed
+    }
+
+    /** [sale] with only [sold] units sold, its income and tax recomputed at the day's [price]. */
+    private fun StallListing.saleOf(t: Tunables, sale: StallSale, sold: Long, price: Double): StallSale {
+        val income = t.valueOf(splitOldest(batches, sold).second, price * tier.priceFactor(t))
+        return sale.copy(sold = sold, income = income, tax = (income * t.salesTaxPercent + 50) / 100)
+    }
+
+    /** One good in the day's [market]: its sellers (the players' listings and the NPC vendors) at fixed prices. */
+    private class Good(
+        val itemId: String,
+        val listings: List<Pair<Player, StallListing>>,
+        val demand: Double,
+        val price: Double,
+        t: Tunables,
+    ) {
+        val sellers = listings.map { (player, listing) ->
+            // The budget prices a listing at its best quality, so the buyers never pay more than they hold.
+            val best = listing.batches.maxOfOrNull { t.qualityFactor(it.quality) } ?: 1.0
+            Seller(
+                listing.quantity.toDouble(),
+                buyerWeight(t, listing.tier, player.regulars, player.role, player.stallDisplay),
+                listing.stockedAt,
+                price * listing.tier.priceFactor(t) * best,
+            )
+        }
+        val npc = Seller(
+            0.0,
+            buyerWeight(t, Tier.FAIR, regulars = 0, role = null),
+            Clock.DAY_START,
+            price * Tier.FAIR.priceFactor(t),
+        )
+        val everyone = sellers + npc
+        var npcBrought = 0.0
+        var leftAtMorningEnd: List<Double>? = null
+
+        fun day(t: Tunables, morningEnd: Clock): ItemDay {
+            val sales = listings.zip(sellers).mapIndexed { i, (pair, seller) ->
+                val (player, listing) = pair
+                val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
+                val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
+                val sale = StallSale(player.id, itemId, listing.tier, listing.quantity, 0, 0, 0, outInMorning)
+                listing to listing.saleOf(t, sale, sold, price)
+            }
+            return ItemDay(sales, price, npcBrought, floor(npc.sold + 0.5).toLong(), itemId)
+        }
+    }
 
     private fun sellItem(
         t: Tunables,
@@ -233,7 +400,8 @@ object StallSales {
         }
 
         val listed = listings.sumOf { it.second.quantity }
-        val price = Pricing.retail(Catalog.item(itemId).basePrice, demand, npcBrought, listed.toDouble())
+        val price = Pricing.retail(Catalog.item(itemId).basePrice, demand, npcBrought, listed.toDouble()) *
+            t.stallPricePercent / 100.0
         val sales = listings.zip(sellers).mapIndexed { i, (pair, seller) ->
             val (player, listing) = pair
             val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
@@ -314,7 +482,13 @@ object StallSales {
     }
 
     /** One seller in the day's split; mutable only inside [sellItem]. */
-    private class Seller(var remaining: Double, val weight: Double, val from: Clock) {
+    private class Seller(
+        var remaining: Double,
+        val weight: Double,
+        val from: Clock,
+        /** What the buyers pay for one unit (the budget's price; 0 where no budget applies). */
+        val unitPrice: Double = 0.0,
+    ) {
         var sold: Double = 0.0
     }
 
@@ -346,6 +520,17 @@ fun GameState.displayRoom(playerId: String, itemId: String): Long {
 fun GameState.demandMultiplierPercent(): Int = tunables.combinedMultiplierPercent(
     listOfNotNull(if (stormToday?.strength == StormStrength.STORM) tunables.stormBuyerPercent else null),
 )
+
+/**
+ * What the village's households spend at the stalls today (Design Review E5): residents ×
+ * [Tunables.householdSpendPerResident] × the wage index × the day's demand multiplier ([demandMultiplierPercent]:
+ * fewer buyers on a storm day; festivals and events join it), rounded half up. Computed fresh each day.
+ */
+fun GameState.householdBudget(): Long {
+    val pesos = population.toLong() * tunables.householdSpendPerResident * wageIndexPermille * demandMultiplierPercent()
+    val divisor = GameState.WAGE_INDEX_BASE * 100L
+    return (pesos + divisor / 2) / divisor
+}
 
 /** [percents] multiplied together (100 = 1.0×), capped at [Tunables.maxDemandMultiplierPercent]. */
 fun Tunables.combinedMultiplierPercent(percents: List<Int>): Int = percents.fold(100L) { acc, percent ->
