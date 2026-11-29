@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the dev (CTL-409 in review).
+Last updated: 2026-11-29 by the auto-PO (decisions for PR #92: CTL-409 done, CTL-411 and CTL-412 added).
 
 ## Now
 
@@ -15,6 +15,8 @@ Last updated: 2026-11-29 by the dev (CTL-409 in review).
   (`householdSpendPerResident` = 415, the money-supply criterion moves to CTL-407). **CTL-407:** no land tax in
   0.5–3% reaches the money-supply band, so "Money supply" is report-only (the settled rule); the PR asks whether
   the role checks should measure income before wants, since buying the house counts as a season's loss.
+  **PR #92 (CTL-409):** the stall display price (₱3,000 → ₱350 for CTL-311's 5–10 day payback) is held for Nhick:
+  ₱350 is below the doc's E2 ladder (seasons 1–2, ₱3,000–12,000). See DECISIONS.md.
 
 ## Sprint 3 tickets
 
@@ -55,8 +57,10 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | CTL-406 | Economy events (E3) | 405 | done (PR #76) |
 | CTL-407 | Things to spend on: tools, upkeep, house upgrade 1, land tax (E2, part 1) | 403, 405 | done (PR #80) |
 | CTL-408 | Marketplace board and the player-trade check (E4, part 2) | 404 | done (PR #88) |
-| CTL-409 | Round 2 findings run | 402–408 | in review |
+| CTL-409 | Round 2 findings run | 402–408 | done (PR #92) |
 | CTL-410 | Board follow-ups: take an order down, price limits (E4, part 3) | 408 | todo |
+| CTL-411 | Shorter animal disease, butchers on the board (E3, E4 follow-ups) | 409 | todo |
+| CTL-412 | Give up the stall (idle stall rent) | 409 | todo |
 | CTL-401 | Sprite atlas: build it from the packs, fetch it into the app (art track, any time) | — | todo |
 
 ## Design track

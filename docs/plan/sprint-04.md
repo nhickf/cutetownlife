@@ -11,7 +11,7 @@ Status lives in [../STATUS.md](../STATUS.md). Every ticket: new numbers are `Tun
 engine stays deterministic (`SeededRandom` only), save format bumps with a migration when `GameState` changes, and
 the PR description pastes the before/after of the checks table for `solo` and `server-4`.
 
-Order: 402 → 403 → 404 → 405 → 406 → 407 → 408 → 409 → 410; 401 any time.
+Order: 402 → 403 → 404 → 405 → 406 → 407 → 408 → 409 → 410 → 411 → 412; 401 any time.
 
 ## CTL-402: Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1)
 
@@ -225,6 +225,42 @@ From the PO decision on PR #88 (CTL-408 follow-ups). The fee stays a sink like p
       and another player can't cancel it.
 - [ ] A unit test: an order priced below half or above twice the midpoint is refused; one at either limit is posted.
 - [ ] `world solo` and `world server-4` checks are unchanged (same seeds), or the PR names why.
+
+## CTL-411: Shorter animal disease, butchers on the board (E3, E4 follow-ups)
+
+From the PO decision on PR #92 (CTL-409 findings).
+- `eventDays.ANIMAL_DISEASE` 14 → **7** (CTL-409's back-solve: the largest length with no careful losing season in
+  any scenario). The other event lengths stay.
+- Butchers post on the board like farmers (CTL-408's rule): today's normal-quality meat and eggs at the wholesale
+  midpoint for `brainOrderDays`, up to what vendors sold of that good yesterday. `brainOrderDays` 0 still means no
+  brain posts. Vendors fill them before buying wholesale (their existing rule). The doc's chain "butcher → meat and
+  eggs" (E4); CTL-409 found half of the vendors' units are meat, which no player posted.
+- No other default changes. The display price and the (a) / (b) trade choice wait for Nhick and the PO.
+
+**Acceptance criteria**
+- [ ] A unit test: a butcher with meat and a vendor who sold that meat yesterday posts a sell order at the midpoint;
+      with `brainOrderDays` 0 it posts nothing.
+- [ ] `world solo` and `world server-4`: no disease-affected careful butcher loses over a whole season (the CTL-409
+      season measure), checks table before/after in the PR.
+- [ ] The PR reports Trade between players in `server-4` and `server-8` against `sim-results/sprint-04/`. If it is
+      still under 5%, the PR says so for Nhick and the PO's (a) / (b) choice; nothing else is built here.
+
+## CTL-412: Give up the stall (idle stall rent)
+
+From the PO decision on PR #92: CTL-409's idle-stall table crossed PR #63's thresholds (la-nina butcher 7.6% of its
+nights; idle and late seats 23–100% and in debt), and there is no action to stop paying stall rent.
+- Engine: `GiveUpStall`: the stall's rent stops from that night; anything listed comes back to the player's
+  inventory. Taking a stall again later costs the usual price. Save format bump only if `GameState` changes.
+- Brains: give the stall up when nothing will be listed for `stallIdleDays` days (a Tunable, the dev's reasoned
+  default): the butcher between batches, the idle style on its off days, a vendor that can't reach the market. Take
+  it again when there is stock to list.
+
+**Acceptance criteria**
+- [ ] A unit test: after `GiveUpStall` no rent is charged that night, listed goods return, and a stall can be taken
+      again.
+- [ ] The CTL-409 idle-stall measure is under 5% of every careful role's nights in every scenario.
+- [ ] `world solo` and `world server-4` checks before/after in the PR; No debt spiral named for the idle and late
+      seats.
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
