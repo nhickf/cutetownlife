@@ -76,6 +76,16 @@ class ChecksTest {
     }
 
     @Test
+    fun aPurchaseIsNotLostIncome() {
+        // The income checks leave wants out (CTL-407): a ₱25,000 house in a ₱13,000 season isn't a losing season.
+        val header = "actor,role,style,income,flow_upgrades"
+        val house = SeedTables(112, actors = rows("$header\np1,BUTCHER,CAREFUL,-12000,-25000"))
+        assertEquals(Verdict.PASS, verdict("no_losing_role", house))
+        val losing = SeedTables(112, actors = rows("$header\np1,BUTCHER,CAREFUL,-27000,-25000"))
+        assertEquals(Verdict.WARN, verdict("no_losing_role", losing))
+    }
+
+    @Test
     fun noExploit() {
         val header = "actor,income,active_hours"
         assertPassAndWarn(

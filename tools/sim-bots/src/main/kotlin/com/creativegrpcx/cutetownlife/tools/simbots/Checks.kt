@@ -224,6 +224,15 @@ private fun verdict(pass: Boolean) = if (pass) Verdict.PASS else Verdict.WARN
 
 private fun Map<String, String>.num(column: String): Double = getValue(column).toDoubleOrNull() ?: 0.0
 
+/**
+ * [column] (a row's `income` or `net_flow`) before wants: what went to the price ladder ([MoneyFlow.UPGRADES], money
+ * out) added back, as M3's milestones leave purchases out (CTL-407). Net worth already counts upgrades at 80%.
+ */
+private fun Map<String, String>.beforeWants(column: String = "income"): Double =
+    num(column) - (this[UPGRADES_COLUMN]?.toDoubleOrNull() ?: 0.0)
+
+private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
+
 private val Map<String, String>.careful: Boolean get() = this["style"] == Style.CAREFUL.name
 
 private val Map<String, String>.human: Boolean get() = this["kind"] == Kind.HUMAN.name
@@ -270,7 +279,7 @@ object CheckRules {
     )
 
     /**
-     * Economy events (CTL-406): every careful actor's net income (`income`) summed over each event's days plus the
+     * Economy events (CTL-406): every careful actor's net income before wants (`income`) summed over each event's days plus the
      * `afterDays` after it stays above `minIncome`: the lowest, median of seeds. Only actors who played every day of
      * the window count. The settled rule makes an animal disease's affected players unable to sell that meat, so
      * the second measure, "unaffected", leaves those players out of that disease: it shows whether anyone else loses.
@@ -292,7 +301,7 @@ object CheckRules {
                 .map { (actor, rows) ->
                     val hit = actor in affected
                     val what = "${event.getValue("kind")} ${rows.first()["role"]}" + if (hit) " (affected)" else ""
-                    Net(rows.sumOf { it.num("income") }, what, hit)
+                    Net(rows.sumOf { it.beforeWants() }, what, hit)
                 }
         }
 
@@ -525,18 +534,18 @@ object CheckRules {
         }
     }
 
-    /** No careful actor's season income below `minIncome`. */
+    /** No careful actor's season income (before wants) below `minIncome`. */
     object NoLosingRole : MeasuredRule() {
         override fun bandText(band: Band) = "careful season income ≥ ${peso(band.num("minIncome"))}"
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
-            val lowest = seeds.medianOf { seed -> seed.actors.filter { it.careful }.minOfOrNull { it.num("income") } }
+            val lowest = seeds.medianOf { seed -> seed.actors.filter { it.careful }.minOfOrNull { it.beforeWants() } }
             return listOf(Measure("", lowest, atLeast(band.num("minIncome")), show = ::peso))
         }
 
         override fun detail(seeds: List<SeedTables>, band: Band): String {
             val losing = seeds.flatMap { seed -> seed.actors.filter { it.careful } }
-                .filter { it.num("income") < band.num("minIncome") }.map { it.getValue("role") }.distinct().sorted()
+                .filter { it.beforeWants() < band.num("minIncome") }.map { it.getValue("role") }.distinct().sorted()
             return if (losing.isEmpty()) "" else "losing: " + losing.joinToString()
         }
     }
@@ -610,7 +619,7 @@ object CheckRules {
         }.distinct().sorted().joinToString()
     }
 
-    /** Careful income per active hour by role, after season 1: every role within ±`maxDeviationPercent` of the median. */
+    /** Careful income (before wants) per active hour by role, after season 1: every role within ±`maxDeviationPercent` of the median. */
     object RolesEven : MeasuredRule() {
         override fun bandText(band: Band) = "each role ±${fmt(band.num("maxDeviationPercent"), 0)}% of the median"
 
@@ -623,7 +632,7 @@ object CheckRules {
         fun perRole(seed: SeedTables): Map<String, Double> = careful(seed).groupBy { it.getValue("role") }
             .mapValues { (_, rows) ->
                 val hours = rows.sumOf { it.num("active_hours") }
-                if (hours <= 0) null else rows.sumOf { it.num("income") } / hours
+                if (hours <= 0) null else rows.sumOf { it.beforeWants() } / hours
             }.filterValues { it != null }.mapValues { it.value!! }
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
@@ -664,7 +673,7 @@ object CheckRules {
         }
     }
 
-    /** Careful actors' week 1 and days 24–30 daily net, per role, in the doc's ranges (`roles`). */
+    /** Careful actors' week 1 and days 24–30 daily net (before wants), per role, in the doc's ranges (`roles`). */
     object EarlyTargets : MeasuredRule() {
         override fun bandText(band: Band) = "per role, week 1 and days 24–30 (checks.json)"
 
@@ -676,7 +685,7 @@ object CheckRules {
                     val actors = seed.daily.filter { it.careful && it["role"] == role }.groupBy { it.getValue("actor") }
                     return median(
                         actors.values.map { days ->
-                            days.filter { it.dayNumber in range }.map { it.num("net_flow") }.average()
+                            days.filter { it.dayNumber in range }.map { it.beforeWants("net_flow") }.average()
                         },
                     )
                 }
@@ -782,7 +791,7 @@ object CheckRules {
         }
     }
 
-    /** Careful income each season ≥ the season before (year 1, Typhoon may dip), ≥ the same season a year back after. */
+    /** Careful income (before wants) each season ≥ the season before (year 1, Typhoon may dip), ≥ the same season a year back after. */
     object SteadyProgress : CheckRule() {
         override fun bandText(band: Band) = "no season below the one it follows"
 
@@ -790,7 +799,7 @@ object CheckRules {
             val drops = seeds.medianOf { seed ->
                 val careful = seed.actors.filter { it.careful }.byActor()
                 if (careful.isEmpty()) return@medianOf null
-                careful.values.sumOf { seasons -> drops(seasons.map { it.num("income") }) }.toDouble()
+                careful.values.sumOf { seasons -> drops(seasons.map { it.beforeWants() }) }.toDouble()
             } ?: return na
             return verdict(drops <= band.num("maxDrops")) to "${fmt(drops, 0)} drops"
         }
@@ -885,7 +894,7 @@ object CheckRules {
         }
     }
 
-    /** A storm's lost income ÷ a good day (the median daily income of the 14 days before), and the days to recover. */
+    /** A storm's lost income (before wants) ÷ a good day (the median daily income of the 14 days before), and the days to recover. */
     object BadLuck : MeasuredRule() {
         override fun bandText(band: Band) = "loss ≤ ${fmt(band.num("maxDays"), 1)} good days " +
             "(${fmt(band.num("maxDaysSuper"), 1)} super), back within ${band.num("recoverDays").toInt()} d"
@@ -896,9 +905,9 @@ object CheckRules {
                 val byDay = rows.sortedBy { it.dayNumber }
                 byDay.indices.filter { byDay[it].getValue("landfall").isNotEmpty() && it >= GOOD_DAY_SPAN }
                     .mapNotNull { i ->
-                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.num("income") })!!
+                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.beforeWants() })!!
                         if (good <= 0) return@mapNotNull null
-                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.num("income") }
+                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.beforeWants() }
                         val loss = after.sumOf { maxOf(0.0, good - it) }
                         Triple(byDay[i].getValue("landfall"), loss / good, after.any { it >= good })
                     }
