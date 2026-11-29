@@ -23,6 +23,12 @@ skills, bank and cooperative, storms and pass-out, settings). **D2 done.**
 [design-03.md](design-03.md): D3, the rest of the phone (calendar, market board, messages), the first village map
 in Tiled, and weather leftovers, ready before sprint 4 starts M2. **D3 done** when D-304 is merged.
 
+[design-04.md](design-04.md): D4, economy round 2 on screen (Hardware Store, upkeep and wish list, economy events,
+round 2 edits).
+
+[design-05.md](design-05.md): D5, interiors: the room kit, your house, the Hardware Store, the cooperative and the
+market, and how being inside looks on screen.
+
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
 The engine plays a full day: action clock and stamina, a farm, the wholesale market, a stall, and the night
