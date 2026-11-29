@@ -188,7 +188,7 @@ approves them in the PR).
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
 The design track (D3) left the inputs for the art pipeline: `docs/design/atlas/sprites.json` (pack sprites: pack,
-file, rectangle), `docs/design/atlas/our-art-v1.json` (our own art sheet), `docs/design/tools/wet_terrain.py` (the
+file, rectangle), `docs/design/atlas/our-art-v2.json` (our own art sheet), `docs/design/tools/wet_terrain.py` (the
 wet terrain recipe) and the village map `docs/design/maps/village-v1.tmj`. D5 adds `docs/design/atlas/interior-v1.json`
 (furniture rects on the Cozy Town interior sheet) and the interior maps (`maps/house-*.tmj`, tileset
 `packs/town/interior/interior.png`): merge its sprites like `sprites.json`, and ship the interior sheet's tiles the
@@ -199,7 +199,7 @@ Drive, not in git** (`Apps/Farming Sim/Assets/Atlas/vN/`); the repo pins which v
 - Inputs: `--packs <dir>` (the unzipped packs, e.g. a local copy of Drive `Packs (raw, never share)`), `--our-art
   <png>` (Drive `Our art (icons, FX)/our-art-v1.png`), and the JSON files above from the repo. Output: `--out <dir>`.
 - Output, all in one version folder:
-  - `atlas.png`: every sprite from `sprites.json` and `our-art-v1.json`, shelf-packed (sorted by height then name),
+  - `atlas.png`: every sprite from `sprites.json` and `our-art-v2.json`, shelf-packed (sorted by height then name),
     1 px transparent gap, power-of-two size, at most 2048 x 2048.
   - `atlas.json`: `{ version, sprites: { name: { x, y, w, h, frames?, frameMs?, tileable? } } }`; names exactly as
     in the inputs (`house/player`, `FX/Rain heavy`, `Icon/Calendar`…).
@@ -226,7 +226,7 @@ Drive, not in git** (`Apps/Farming Sim/Assets/Atlas/vN/`); the repo pins which v
 
 **Acceptance criteria**
 - [ ] Running the builder twice on the same inputs gives identical SHA-256 for every output file.
-- [ ] Every name in `sprites.json`, `our-art-v1.json` and `interior-v1.json` is in `atlas.json` with the same size; no two rectangles
+- [ ] Every name in `sprites.json`, `our-art-v2.json` and `interior-v1.json` is in `atlas.json` with the same size; no two rectangles
       overlap; the atlas is at most 2048 x 2048.
 - [ ] `farm-terrain-wet.png` has the same size as the source; a fixture dirt pixel and grass pixel come out at the
       recipe's values.
