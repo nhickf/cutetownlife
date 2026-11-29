@@ -288,6 +288,31 @@ class ChecksTest {
     }
 
     @Test
+    fun aBillInAStormWindowIsNotStormLoss() {
+        // The window checks leave scheduled upkeep out (CTL-407): the season's land tax and a repair on the third day
+        // after landfall are a known bill, not storm harm. Before upkeep that day earns ₱100, so the loss is 1.5 days.
+        val header = "day,actor,style,income,flow_land_tax,flow_repairs,landfall"
+        fun seed(landTax: Int, repairs: Int) = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..14).map { "$it,p1,CAREFUL,100,0,0," } +
+                        listOf(
+                            "15,p1,CAREFUL,0,0,0,STORM",
+                            "16,p1,CAREFUL,50,0,0,",
+                            "17,p1,CAREFUL,-560,$landTax,$repairs,",
+                            "18,p1,CAREFUL,100,0,0,",
+                        )
+                    ).toTypedArray(),
+            ),
+        )
+        assertEquals(Verdict.PASS, verdict("bad_luck", seed(landTax = -600, repairs = -60)))
+        // The same ₱560 loss that isn't a bill is storm loss and still warns.
+        assertEquals(Verdict.WARN, verdict("bad_luck", seed(landTax = 0, repairs = 0)))
+    }
+
+    @Test
     fun idleSafe() {
         val header = "day,actor,style,debt,income"
         assertPassAndWarn(
@@ -350,6 +375,30 @@ class ChecksTest {
         val spec = book.checks.single { it.id == "event_income" }
         val measured = runChecks(listOf(affected), CheckBook(listOf(spec))).single().measured
         assertTrue("(affected)" in measured, measured)
+    }
+
+    @Test
+    fun aBillInAnEventWindowIsNotEventLoss() {
+        // The drought of [eventIncome], with the season's land tax and a repair (₱660) on day 20, inside its window.
+        // Before upkeep the window nets +70 as before: a pass. The same ₱660 that isn't a bill sinks it to -590.
+        val drought = rows("kind,start_day,end_day,strength,item,affected\nDROUGHT,5,18,20,,")
+        val header = "day,actor,role,style,income,flow_land_tax,flow_repairs"
+        fun seed(landTax: Int, repairs: Int) = SeedTables(
+            40,
+            daily = daily(
+                header,
+                *(1..40).map {
+                    when {
+                        it == 20 -> "$it,p1,FARMER,CAREFUL,-630,$landTax,$repairs"
+                        it > 18 -> "$it,p1,FARMER,CAREFUL,30,0,0"
+                        else -> "$it,p1,FARMER,CAREFUL,-10,0,0"
+                    }
+                }.toTypedArray(),
+            ),
+            events = drought,
+        )
+        assertEquals(Verdict.PASS, verdict("event_income", seed(landTax = -600, repairs = -60)))
+        assertEquals(Verdict.WARN, verdict("event_income", seed(landTax = 0, repairs = 0)))
     }
 
     @Test

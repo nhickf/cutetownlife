@@ -233,6 +233,16 @@ private fun Map<String, String>.beforeWants(column: String = "income"): Double =
 
 private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
 
+/**
+ * A day's `income` before wants and scheduled upkeep: [beforeWants] with land tax and tool repairs added back too. The
+ * window checks (Bad luck, Income in every event) use it, as a bill due on a known night isn't harm from a storm or
+ * an event (PO decision, CTL-407). Season-long checks keep upkeep in.
+ */
+private fun Map<String, String>.beforeUpkeep(): Double =
+    beforeWants() - UPKEEP_COLUMNS.sumOf { this[it]?.toDoubleOrNull() ?: 0.0 }
+
+private val UPKEEP_COLUMNS = listOf(MoneyFlow.LAND_TAX, MoneyFlow.REPAIRS).map { "flow_" + it.name.lowercase() }
+
 private val Map<String, String>.careful: Boolean get() = this["style"] == Style.CAREFUL.name
 
 private val Map<String, String>.human: Boolean get() = this["kind"] == Kind.HUMAN.name
@@ -279,7 +289,7 @@ object CheckRules {
     )
 
     /**
-     * Economy events (CTL-406): every careful actor's net income before wants (`income`) summed over each event's days plus the
+     * Economy events (CTL-406): every careful actor's net income before wants and upkeep (`income`) summed over each event's days plus the
      * `afterDays` after it stays above `minIncome`: the lowest, median of seeds. Only actors who played every day of
      * the window count. The settled rule makes an animal disease's affected players unable to sell that meat, so
      * the second measure, "unaffected", leaves those players out of that disease: it shows whether anyone else loses.
@@ -301,7 +311,7 @@ object CheckRules {
                 .map { (actor, rows) ->
                     val hit = actor in affected
                     val what = "${event.getValue("kind")} ${rows.first()["role"]}" + if (hit) " (affected)" else ""
-                    Net(rows.sumOf { it.beforeWants() }, what, hit)
+                    Net(rows.sumOf { it.beforeUpkeep() }, what, hit)
                 }
         }
 
@@ -894,7 +904,7 @@ object CheckRules {
         }
     }
 
-    /** A storm's lost income (before wants) ÷ a good day (the median daily income of the 14 days before), and the days to recover. */
+    /** A storm's lost income (before wants and upkeep) ÷ a good day (the median daily income of the 14 days before), and the days to recover. */
     object BadLuck : MeasuredRule() {
         override fun bandText(band: Band) = "loss ≤ ${fmt(band.num("maxDays"), 1)} good days " +
             "(${fmt(band.num("maxDaysSuper"), 1)} super), back within ${band.num("recoverDays").toInt()} d"
@@ -905,9 +915,9 @@ object CheckRules {
                 val byDay = rows.sortedBy { it.dayNumber }
                 byDay.indices.filter { byDay[it].getValue("landfall").isNotEmpty() && it >= GOOD_DAY_SPAN }
                     .mapNotNull { i ->
-                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.beforeWants() })!!
+                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.beforeUpkeep() })!!
                         if (good <= 0) return@mapNotNull null
-                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.beforeWants() }
+                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.beforeUpkeep() }
                         val loss = after.sumOf { maxOf(0.0, good - it) }
                         Triple(byDay[i].getValue("landfall"), loss / good, after.any { it >= good })
                     }
