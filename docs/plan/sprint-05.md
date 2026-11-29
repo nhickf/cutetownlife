@@ -64,12 +64,16 @@ every save has a version and old saves always load.
 Figma pages **Foundations** (D-101) and **Components** (D-102, frame "D-102 Review"), and the HUD's controls
 (D-103) where they are components.
 
-Needs the Figma MCP read tools in the session (`create_session`, `get_variable_defs`, `get_design_context`,
-`get_screenshot`, `get_metadata`). The token values come only from Figma: `design-01.md` names the tokens but not
-their colours, so don't build from the text alone or invent values (auto-PO, 2026-11-30).
+**Unblocked (PO in claude.ai, 2026-11-30): no Figma access needed.** The PO read the values from Figma into
+[`docs/design/tokens.json`](../design/tokens.json): the 39 primitives, the 31 semantic colours in Light and Dusk
+(plus `button/fill-hover` and `focus/ring`), the type scale (Jersey 10, Micro 5), spacing and the scale rules. The
+components' shapes, sizes and states are in `design-01.md` under "D-102 result" (the table) and "D-103 result".
+Build from those two. Generate the Kotlin tokens from `tokens.json` (a small Gradle task or a checked-in generated
+file with a test that it matches the JSON), never by hand. If the Figma MCP tools happen to be available, compare
+with the frames; if not, the catalog screenshots in the PR are what Nhick compares.
 
-- `core:designsystem` (`cutetown.kmp.compose`): colour tokens from the Figma variables (`get_variable_defs`; modes
-  Light and Dusk), the pixel font and type scale, spacing (4 px steps at 1×), and the **pixel scale**: 2 dp per art
+- `core:designsystem` (`cutetown.kmp.compose`): colour tokens from `docs/design/tokens.json` (modes Light and
+  Dusk), the pixel font and type scale, spacing (4 px steps at 1×), and the **pixel scale**: 2 dp per art
   pixel on phones and tablets; on desktop `floor(window height in dp / 270)`, at least 2 (a setting later). Art is
   drawn at whole-number scales with no smoothing (`FilterQuality.None`).
 - Components with every state from the frames (default, pressed, disabled, selected, hover and focus on desktop):
@@ -81,7 +85,9 @@ their colours, so don't build from the text alone or invent values (auto-PO, 202
 **Acceptance criteria**
 - [ ] Compose UI tests (desktop) for the stepper's limits, the chips' single choice and the sheet/side-panel switch
       at the landscape breakpoint.
-- [ ] Screenshots of the catalog window (light and dusk) attached to the PR, side by side with the Figma frames.
+- [ ] Screenshots of the catalog window (light and dusk) attached to the PR (side by side with the Figma frames
+      when the Figma tools are available).
+- [ ] A test fails when a colour in the Kotlin tokens differs from `tokens.json`.
 - [ ] Every component works with keyboard focus on desktop and has a content description for TalkBack/VoiceOver.
 
 ## CTL-504: App shell: Koin, navigation, the game repository, title and saves
