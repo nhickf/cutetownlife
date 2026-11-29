@@ -161,7 +161,8 @@ class WorldTest {
 
     private companion object {
         // CTL-408: the marketplace board, its trades and save version 7 moved it. CTL-410: only the two new board
-        // price tunables in the save (without them the save is byte for byte the CTL-408 one).
-        const val SOLO_SEED_1_DAY_112 = "6821fbc49c719ef4613eca7d8745ab05ca20849406fafd853d2cb16e6860c5a2"
+        // price tunables in the save (without them the save is byte for byte the CTL-408 one). CTL-411: the animal
+        // disease runs 7 days (eventDays in the save) and the butcher posts meat its stall can't show on the board.
+        const val SOLO_SEED_1_DAY_112 = "147b7eb20f6990dc50e577e852215133eda6cc6c3da18b1b4323ab7b27bda71b"
     }
 }

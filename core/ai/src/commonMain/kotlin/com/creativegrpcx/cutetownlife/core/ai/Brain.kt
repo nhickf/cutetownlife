@@ -11,14 +11,18 @@ import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
+import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SeededRandom
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.boardFee
 import com.creativegrpcx.cutetownlife.core.sim.boardOrders
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
@@ -32,6 +36,7 @@ import com.creativegrpcx.cutetownlife.core.sim.repairPrice
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
 import com.creativegrpcx.cutetownlife.core.sim.worn
 
 /** One simulated day: cash at its start and after its night, the day's weather and what the night resolved. */
@@ -414,6 +419,40 @@ abstract class Brain(
             Tier.PREMIUM -> Tier.FAIR
         }
         return action.copy(tier = tier)
+    }
+
+    /**
+     * Puts part of [itemId] up as a sell order on the marketplace board (CTL-408, CTL-411): [boardShare] units at
+     * [price] (the middle of the wholesale quotes, [wholesaleMidPrice]) for [Tunables.brainOrderDays] days, while the
+     * cash left after the fee stays at [keep] or more, at most [most] units. With [Tunables.brainOrderDays] 0 it
+     * posts nothing (CTL-409).
+     */
+    protected fun postToBoard(
+        itemId: String,
+        since: GameDate = state.date,
+        keep: Long = 0,
+        price: Long = state.wholesaleMidPrice(playerId, itemId),
+        most: Long = Long.MAX_VALUE,
+    ) {
+        val t = state.tunables
+        val units = minOf(boardShare(itemId, since), player.inventory.count(itemId), most)
+        if (t.brainOrderDays > 0 && units > 0 && player.cash - t.boardFee(units, price) >= keep) {
+            act(Action.PostOrder(itemId, units, price, t.brainOrderDays))
+        }
+    }
+
+    /**
+     * How much of [itemId] goes on the board: its normal-quality units that came in on [since] or later (silver and
+     * gold pay more at the wholesale market, the board pays one price a unit), at most what the other players who
+     * are vendors sold of it yesterday, less what is already up for sale on the board.
+     */
+    private fun boardShare(itemId: String, since: GameDate): Long {
+        val fresh = player.inventory.batches[itemId].orEmpty()
+            .filter { it.acquiredOn >= since && it.quality == Quality.NORMAL }.sumOf { it.quantity }
+        val wanted = state.players.filter { it.id != playerId && it.role == Role.VENDOR }
+            .sumOf { it.soldYesterday[itemId] ?: 0L }
+        val up = state.boardOrders(itemId, OrderSide.SELL).sumOf { it.quantity }
+        return minOf(fresh, wanted - up).coerceAtLeast(0)
     }
 
     /**

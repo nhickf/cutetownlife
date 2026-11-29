@@ -9,17 +9,13 @@ import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
-import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Plot
-import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
-import com.creativegrpcx.cutetownlife.core.sim.boardFee
-import com.creativegrpcx.cutetownlife.core.sim.boardOrders
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
@@ -81,7 +77,7 @@ class FarmerBrain(
 
     /**
      * The harvest goes out: goods held from before today are sold wholesale first, then part of today's harvest goes
-     * on the board ([boardShare]) while the cash left after the fee still buys today's [seeds] (the board pays
+     * on the board ([postToBoard]) while the cash left after the fee still buys today's [seeds] (the board pays
      * later), and the rest is sold wholesale. A super typhoon closes the market: only the board takes goods then.
      */
     private fun sellHarvest(seeds: Long) {
@@ -92,28 +88,10 @@ class FarmerBrain(
             val older = player.inventory.batches.getValue(itemId).filter { it.acquiredOn != state.date }
             if (open && older.isNotEmpty()) act(Action.SellWholesale(itemId, older.sumOf { it.quantity }))
             // Oldest first, then normal quality first: what goes up now is today's normal units.
-            val units = minOf(boardShare(itemId), player.inventory.count(itemId))
-            val price = state.wholesaleMidPrice(playerId, itemId)
-            if (t.brainOrderDays > 0 && units > 0 && player.cash - t.boardFee(units, price) >= seeds) {
-                act(Action.PostOrder(itemId, units, price, t.brainOrderDays))
-            }
+            postToBoard(itemId, keep = seeds)
             val left = player.inventory.count(itemId)
             if (open && left > 0) act(Action.SellWholesale(itemId, left))
         }
-    }
-
-    /**
-     * How much of today's harvest of [itemId] goes on the board: its normal-quality units (silver and gold pay more
-     * at the wholesale market, the board pays one price a unit), at most what the other players who are vendors sold
-     * of it yesterday, less what is already up for sale on the board.
-     */
-    private fun boardShare(itemId: String): Long {
-        val normal = player.inventory.batches[itemId].orEmpty()
-            .filter { it.acquiredOn == state.date && it.quality == Quality.NORMAL }.sumOf { it.quantity }
-        val wanted = state.players.filter { it.id != playerId && it.role == Role.VENDOR }
-            .sumOf { it.soldYesterday[itemId] ?: 0L }
-        val up = state.boardOrders(itemId, OrderSide.SELL).sumOf { it.quantity }
-        return minOf(normal, wanted - up).coerceAtLeast(0)
     }
 
     /** The one rule for a conflict overseas: rice while one is announced or running, if rice may be planted. */

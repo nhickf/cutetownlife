@@ -117,6 +117,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            for brainOrderDays, up to what vendors sold of it yesterday; vendors (in their plan) and
                            butchers (corn, below feed) fill other players' orders before buying wholesale;
                            brainOrderDays 0: no brain posts (a run with the board switched off, CTL-409)
+                           Butchers post too (CTL-411): today's meat and last night's eggs, up to what vendors sold of
+                           each yesterday, at the midpoint a vendor meets (05:00, the market at its normal stock)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)

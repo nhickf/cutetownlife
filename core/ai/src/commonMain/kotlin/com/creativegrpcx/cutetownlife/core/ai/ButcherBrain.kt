@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
@@ -12,6 +14,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.level
@@ -20,7 +23,11 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.meat
 import com.creativegrpcx.cutetownlife.core.sim.raisesFuel
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
+import kotlin.math.floor
 
 /**
  * A butcher. It buys the livestock permit, fills the coop with chicks and, from Livestock 2, the pen with piglets;
@@ -32,7 +39,9 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
  * eggs, which needs nothing from the bot. Economy events (Design Review E3), one rule: when a fuel hike (or a
  * conflict overseas) is announced it stocks up to [Tunables.fuelHikeFeedDays] of feed. An animal disease that
  * affects it only keeps it from offering that meat (the engine refuses the sale). Corn for feed comes from other
- * players' sell orders on the marketplace board first, while it costs less than feed (CTL-408).
+ * players' sell orders on the marketplace board first, while it costs less than feed (CTL-408). Like a farmer, it
+ * posts its fresh meat and eggs on the board, up to what the vendors sold of each yesterday, before the stall
+ * (CTL-411); with [Tunables.brainOrderDays] 0 it posts nothing.
  */
 class ButcherBrain(
     table: GameTable,
@@ -57,17 +66,32 @@ class ButcherBrain(
             player.animals.filter {
                 it.kind == AnimalKind.PIG && it.grown(state.tunables)
             }.forEach { act(Action.Butcher(it.id)) }
-            sell()
         }
+        sell(open)
         buyAnimals()
         feed()
     }
 
-    private fun sell() {
+    /**
+     * Part of the fresh meat and eggs goes on the board first, as a farmer's harvest does ([postToBoard], CTL-411):
+     * meat butchered today and the eggs laid last night, while [CASH_BUFFER] stays in cash. The rest goes on the
+     * stall (or wholesale) when the market is open. Only what the stall can't show today goes up ([stallRoom]): a
+     * farmer posts what it would otherwise sell wholesale, and a butcher's stall pays more than the board, while meat
+     * sold to a vendor competes with the butcher's own stall. The price is the midpoint the vendors will see
+     * ([morningMid]): the butcher posts after the vendors have bought, when today's midpoint is above the next
+     * morning's quote, and an order no vendor fills keeps the meat off the stall for most of its shelf life.
+     */
+    private fun sell(open: Boolean) {
         val t = state.tunables
+        val since = if (state.date.day > 1) GameDate(state.date.day - 1) else state.date
         PRODUCTS.forEach { itemId ->
+            if (player.inventory.count(itemId) == 0L || state.salesBlocked(playerId, itemId)) return@forEach
+            if (itemId in Wholesale.goods(t)) {
+                val most = player.inventory.count(itemId) - stallRoom(itemId, open)
+                postToBoard(itemId, since, keep = CASH_BUFFER, price = morningMid(itemId), most = most)
+            }
             val units = player.inventory.count(itemId)
-            if (units == 0L || state.salesBlocked(playerId, itemId)) return@forEach
+            if (!open || units == 0L) return@forEach
             when {
                 itemId in t.villageDemand && !player.stallSuspended(t) ->
                     act(Action.StockStall(itemId, units, Tier.FAIR))
@@ -76,6 +100,35 @@ class ButcherBrain(
                     act(Action.SellWholesale(itemId, units))
             }
         }
+    }
+
+    /** What the stall can still show of [itemId] today ([displayRoom]); none while the market is closed or suspended. */
+    private fun stallRoom(itemId: String, open: Boolean): Long {
+        val t = state.tunables
+        if (!open || itemId !in t.villageDemand || player.stallSuspended(t)) return 0
+        return state.displayRoom(playerId, itemId)
+    }
+
+    /**
+     * The middle of the wholesale quotes for [itemId] as a vendor meets them: at 05:00 with the market at its normal
+     * stock, at today's event prices, rounded half up, inside the board's price limits around today's midpoint.
+     */
+    private fun morningMid(itemId: String): Long {
+        val t = state.tunables
+        val normal = Wholesale.normalStock(t, state.population, itemId)
+        val buy = Wholesale.buyPrice(
+            t,
+            state.population,
+            itemId,
+            normal,
+            VENDORS_BUY_AT,
+            state.wholesaleBuyFactor(itemId),
+        )
+        val sell = Wholesale.sellPrice(t, state.population, itemId, normal, state.wholesaleSellFactor(itemId))
+        val today = state.wholesaleMidPrice(playerId, itemId)
+        val lowest = (today * t.boardMinPricePercent + 99) / 100
+        return floor((buy + sell) / 2 + 0.5).toLong().coerceIn(lowest, today * t.boardMaxPricePercent / 100)
+            .coerceAtLeast(1)
     }
 
     private fun buyAnimals() {
@@ -206,5 +259,8 @@ class ButcherBrain(
 
         /** Feed bought at a time, in days of the herd's need. */
         const val FEED_DAYS = 7L
+
+        /** When vendor brains buy (VendorBrain: at 05:00, the wholesale market's opening). */
+        val VENDORS_BUY_AT: Clock = Clock.at(5, 0)
     }
 }
