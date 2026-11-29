@@ -1,0 +1,37 @@
+# Design sprint D4: economy round 2 on screen
+
+Round 2 of the Design Review (E1–E5, decided in the design doc; engine tickets CTL-402 to CTL-408 in
+[sprint-04.md](sprint-04.md)) adds things players see: tools that wear and get repaired, stall and house upgrades,
+upkeep and land tax, a wish list, economy events, the 12% wholesale spread, corn as feed and trading on the
+marketplace board. D4 puts them in Figma before the M2 screens are built, with the same loop as D1 to D3: one page
+per ticket, portrait and landscape, notes here under "D-40x result", one PR per ticket into `develop`.
+
+| Id | Deliverable | Status |
+|---|---|---|
+| D-401 | Hardware Store (tools: tier 2 and repair; stall display and ice box; house upgrade 1) and tool condition on the hotbar (worn = +20% stamina) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Hardware Store (D-401)") |
+| D-402 | Upkeep and the wish list: land tax and repairs in the night summary and the Bank, upcoming bills, and a wish list (the next thing to save for) | todo |
+| D-403 | Economy events: the Village Daily headline and the announcement days ahead, a HUD notice on the day, an event chip and price arrows on the market screens, the host setting Normal / Low / Off | todo |
+| D-404 | Round 2 updates to existing screens: piglet ₱1,000 and the butcher's permit held from day 1 (D-203), corn as feed (D-203), buy and sell prices 12% apart at the wholesale market (D-104), stall cap 35 (D-105), board orders at the wholesale midpoint (D-302) | todo |
+
+**Order:** D-401 and D-402 first (CTL-407 builds them), then D-403 (CTL-406), then D-404 (small edits, any time).
+
+## D-401 result (in review)
+
+Figma page **Hardware Store (D-401)**. Rules from CTL-407 / CTL-311 and the doc's price ladder; the store is open
+08:00–18:00 and buying takes 10 min, no stamina (CTL-311).
+
+- **Tabs Tools / Stall / House.** One row per item: icon, name, what it does in one line, the price with
+  `Glyph/Peso`, and the action ("Upgrade", "Repair", "Buy", "Owned").
+- **Tools:** each tool shows its tier and its **condition** as a bar (green, amber under 50%, with "+20% stamina"
+  in `status/warning` when worn). Repair costs 10% of the tool's price and fills the bar; tier 2 saves stamina.
+  **Placeholders until CTL-407 sets them:** tier-2 prices (hoe ₱600, watering can ₱800, inside the doc's ₱300–2,000
+  band) and repair costs (₱30 / ₱40, 10% of a tier-1 value of ₱300 / ₱400). The effect line says only "less stamina
+  on every plot" because the doc doesn't give the saving yet.
+- **Stall:** display ₱3,000 (+15% buyers at that stall), ice box ₱4,000 (+2 shelf days); "Owned" once bought.
+- **House:** house upgrade 1, ₱25,000: more storage (a bigger chest; slot count from CTL-407) and +10 max stamina
+  (100 → 110), and the land tax it brings, shown before buying (1% of the property value a season; ₱250 in the
+  frame). Short of money, the button says how much more is needed ("Need 16,550 more"); **Add to wish list**
+  sends it to D-402's wish list. Builders finish overnight.
+- **Landscape:** the store as a wide panel; rows in two columns.
+- **Hotbar:** each tool slot gets a 1 px condition bar under the icon; a worn tool's bar turns amber and the
+  first use that day shows a toast "Worn hoe: +20% stamina. Repair at the Hardware Store".
