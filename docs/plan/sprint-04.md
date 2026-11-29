@@ -80,6 +80,25 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
 - A news item per event (announced N days ahead) in the day's `NightSummary`, so the UI and the Village Daily can
   show it later. AI brains react with one rule each (stock feed before a fuel hike, prefer rice in a conflict).
 - Scenario `events-all.json`: every kind once in 5 years.
+- **Settled ahead (PO in claude.ai, 2026-11-29)**, so these need no question:
+  - Frequency per season roll (Normal; Low halves each, Off none): `FUEL_HIKE` 25%, `CONFLICT_OVERSEAS` 10%,
+    `DROUGHT` 33% at the start of each Dry season only, `BUMPER_HARVEST` 30% at the start of the season after a
+    Rainy season, `ANIMAL_DISEASE` 8%. Strength and length are rolled uniformly inside the doc's ranges. Lead time
+    (news): fuel 3 days, conflict 5, drought 7, bumper 2, disease 3.
+  - The one-at-a-time cap covers those five. `FESTIVAL_BOOM` and `INFLATION` are calendar effects outside the
+    cap: festival days are days 14 and 28 of each season until core:model has a festival calendar (×1.5 NPC
+    budget and demand that day); inflation applies on day 1 of each year after the first (+4%, tunable).
+  - Fuel index (1.0 normally): feed store price × index; the wholesale market's buy price × (1 + (index − 1) / 2),
+    its sell price unchanged; side-job pay and players' own goods unchanged.
+  - Fertilizer and irrigation aren't in the engine: skip the fertilizer part of a conflict and the "two waterings"
+    of a drought (yield −20% for vegetables only, rice and corn untouched). Add them with those features.
+  - Animal disease: pick pork or chicken (50/50); each butcher-type player is affected with 50% chance; affected
+    players can't sell that meat (stall, wholesale, live) for the event; demand for it × 0.6 for everyone.
+  - Conflict: rice demand × 1.3 and the NPC budget × 0.9 for the event.
+  - Brain reactions, one each: the butcher buys up to 14 days of feed during a fuel hike's warning (inside the
+    reserve rule); the farmer plants rice in free plots during a conflict. No other reactions in this ticket.
+  - Check "income above ₱0": a careful player's net summed over the event's days plus the 7 days after it.
+    Check "prices return": every good's average price inside 0.7–1.4× base by the 14th day after the end.
 
 **Acceptance criteria**
 - [ ] New checks (advisory): a careful player's income stays above ₱0 in every event; prices return to
@@ -94,6 +113,22 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
 - `HOUSE_UPGRADE_1` (₱25,000 starting point: more storage, +10 max stamina) and land tax each season, 1% of the
   property value, into the Village Fund.
 - Brains buy from a wish list: the next affordable want with payback or comfort value, keeping the reserve rule.
+- **Settled ahead (PO in claude.ai, 2026-11-29)**, so these need no question:
+  - Tools in this ticket: watering can (Water) and hoe (Plant, Harvest) only; the pickaxe waits for mining. Tier 2
+    costs ₱800 each and saves 25% of that action's stamina. Condition starts at 100 and drops 1 per use; below 50
+    the action costs +20% stamina; `RepairTool` costs 10% of the tool's tier price and restores 100 (tier 1 counts
+    as ₱400). Only farmers use tools today; other roles get their upkeep from land tax and the house.
+  - `HOUSE_UPGRADE_1` ₱25,000: +10 max stamina and +1 day before goods at home spoil (stacks with the ice box).
+  - Property value = the house (starter ₱20,000, + ₱25,000 for upgrade 1) + upgrades and tools at their price.
+    Land tax = `landTaxPermille` (default 10 = 1%) of it each season, paid on the season's last night into the
+    Village Fund like rent (unpaid becomes debt, same rules).
+  - Wish list brain rule: buy the cheapest want not yet owned when cash ≥ its price + the reserve; careful brains
+    also need cash ≥ 1.5 × the price for the house upgrade. Order: tier 2 tools, then the house upgrade.
+  - If "Money supply" can't reach its band with the land tax back-solved inside 0.5–3% a season: don't stop. The
+    PO's call (2026-11-29): in this engine prices come from goods, not from money, so a growing money supply can't
+    cause inflation; what matters is that money has uses. "Money supply" then becomes **report-only** in
+    `checks.json`, and the gate for this ticket is the wants-and-upkeep spending check (≥ 40% from year 2) plus
+    "Price stability". Use the back-solved land tax if it lands inside 0.5–3%, else keep 1%.
 
 **Acceptance criteria**
 - [ ] New check (advisory): from year 2, spending on wants and upkeep ≥ 40% of a careful player's income; report it.
@@ -101,8 +136,8 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
 - [ ] "Money supply" (moved from CTL-405, PO decision on PR #68) passes in `solo` and `server-4` (≤ 25% a season
       in year 2, ≤ 12% from year 3). The wealth-scaled sinks (land tax, upkeep) are the lever: if the defaults don't
       reach the band, back-solve the land tax percent with `--solve ... --for "money_supply: year 2"` and propose
-      it in the PR (PO approves). If no value in a sane range reaches it, report the sweep and stop: the measure
-      itself then goes to Nhick and the PO in claude.ai.
+      it in the PR (PO approves). If no value in 0.5–3% reaches it, follow "Settled ahead" above (report-only), and
+      report the sweep.
 
 ## CTL-408: Marketplace board and the player-trade check (E4, part 2)
 
