@@ -48,6 +48,9 @@ Hard rules:
                                                   # posting off and prints CTL-409's findings (idle stall rent, corn,
                                                   # events per kind and role, on/off per seed, trade per good)
 ./gradlew :tools:sim-bots:run --args="payback"    # the stall display's payback for a vendor alone
+./gradlew :tools:atlas:run --args="build --packs <dir> --our-art <png> --out <dir>"   # sprite atlas from the packs
+                                                  # (out stays outside the repo; prints the manifest SHA-256 to pin)
+./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Drive Assets/Atlas copy>   # pinned atlas -> app resources
 ./gradlew :composeApp:run                         # desktop app
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
 ./gradlew spotlessApply                           # format every .kt / .kts (ktlint)
@@ -66,6 +69,8 @@ Done so far marked ✓; the rest arrive pass by pass (design doc, Build order).
 build-logic/convention   ✓ cutetown.kmp.library | .kmp.compose | .kmp.feature
 build-logic/release-kit  ✓ mobile-release-kit convention (one app-version, signing; secrets prefix CTL)
 composeApp               ✓ Android app, desktop main(), iOS MainViewController; later Koin graph + Navigation 3 shell
+                           Sprite atlas (CTL-401): Atlas.load() reads files/atlas/ (fetchAtlas, git-ignored) or falls
+                           back to placeholders (a coloured box with the name); Sprite(atlas, name) draws one
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar and action clock, items, ids. No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities
@@ -153,6 +158,12 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
+tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in
+                           docs/design/atlas/ (sprites.json, interior-v1.json, our-art-v5.json): atlas.png/json
+                           (shelf-packed, 1 px gap, power of two, max 2048), farm-terrain(-wet).png (wet recipe ported
+                           from wet_terrain.py), interior.png, manifest.json (SHA-256s). Deterministic bytes. Lives on
+                           Drive (Atlas/vN), never in git; gradle/atlas.properties pins the version and manifest SHA.
+                           `fetch` verifies and copies it (what :composeApp:fetchAtlas runs). Tests draw fixtures.
 ```
 
 ## Dependency rules

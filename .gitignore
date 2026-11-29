@@ -29,6 +29,10 @@ DerivedData/
 *.xcworkspace/xcuserdata/
 Pods/
 
+# Sprite atlas (CTL-401): built from the purchased packs, lives on Drive; never in git
+**/files/atlas/
+tools/atlas/build/
+
 # OS
 .DS_Store
 Thumbs.db

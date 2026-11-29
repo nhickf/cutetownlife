@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -52,6 +53,8 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.ui)
+            implementation(compose.components.resources)
+            implementation(libs.kotlinx.serialization.json)
 
             // composeApp is the only module that sees everything: it wires Koin and owns the nav graph.
             implementation(projects.core.common)
@@ -59,7 +62,56 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
+    }
+}
+
+compose.resources {
+    packageOfResClass = "com.creativegrpcx.cutetownlife.resources"
+}
+
+// The sprite atlas (CTL-401): `fetchAtlas` copies the version pinned in gradle/atlas.properties from CTL_ATLAS_DIR
+// (a local copy of Drive `Assets/Atlas/`) into composeResources/files/atlas/ (git-ignored), checking every SHA-256
+// with tools:atlas. Without CTL_ATLAS_DIR it skips with a warning and the app draws placeholders.
+val atlasTool by configurations.creating {
+    isCanBeConsumed = false
+    attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+}
+
+dependencies {
+    atlasTool(projects.tools.atlas)
+}
+
+val atlasPin = Properties().apply { rootProject.file("gradle/atlas.properties").inputStream().use(::load) }
+val atlasDir: String? = providers.gradleProperty("CTL_ATLAS_DIR")
+    .orElse(providers.environmentVariable("CTL_ATLAS_DIR"))
+    .orNull
+
+tasks.register<JavaExec>("fetchAtlas") {
+    group = "assets"
+    description = "Copies and verifies the pinned sprite atlas from CTL_ATLAS_DIR into the app's resources"
+    classpath = atlasTool
+    mainClass = "com.creativegrpcx.cutetownlife.tools.atlas.MainKt"
+    val into = layout.projectDirectory.dir("src/commonMain/composeResources/files/atlas").asFile.path
+    args(
+        "fetch",
+        "--from",
+        atlasDir.orEmpty(),
+        "--version",
+        atlasPin.getProperty("atlas.version"),
+        "--into",
+        into,
+        "--manifest-sha256",
+        atlasPin.getProperty("atlas.manifestSha256").orEmpty(),
+    )
+    // A local copy, so the check doesn't capture the build script (configuration cache).
+    val atlasDirSet = !atlasDir.isNullOrBlank()
+    onlyIf("CTL_ATLAS_DIR is set") { task ->
+        if (!atlasDirSet) {
+            task.logger.warn("fetchAtlas: CTL_ATLAS_DIR is not set; skipped, the app draws placeholder sprites")
+        }
+        atlasDirSet
     }
 }
 

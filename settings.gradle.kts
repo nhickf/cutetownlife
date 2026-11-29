@@ -40,3 +40,4 @@ include(":core:sim")
 include(":core:ai")
 
 include(":tools:sim-bots")
+include(":tools:atlas")
