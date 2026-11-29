@@ -35,7 +35,8 @@ sealed interface Plot {
 
     /**
      * A crop on its way: [daysGrown] of [daysNeeded] nights grown, [wateredToday] if it grows tonight.
-     * [regrowsLeft] is how many more harvests follow the next one.
+     * [regrowsLeft] is how many more harvests follow the next one. [waterings] counts today's waterings: a drought
+     * needs more than one before [wateredToday] ([wateringsNeeded]).
      */
     @Serializable
     @SerialName("growing")
@@ -46,6 +47,7 @@ sealed interface Plot {
         val daysNeeded: Int,
         val yieldUnits: Long,
         val regrowsLeft: Int,
+        val waterings: Int = 0,
     ) : Plot
 
     /**
@@ -86,7 +88,7 @@ internal fun GameState.plant(actor: String, plot: Int, cropId: String): Outcome 
     if (player.level(Skill.FARMING) < needed) return reject(Rejection.SkillTooLow(Skill.FARMING, needed))
     val current = player.plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current != Plot.Empty) return reject(Rejection.PlotNotEmpty(plot))
-    val price = checkNotNull(crop.crop).seedPrice.toLong()
+    val price = seedPrice(cropId)
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
     val growing = Plot.Growing(
         cropId = cropId,
@@ -106,9 +108,9 @@ internal fun GameState.water(actor: String, plot: Int): Outcome {
     val current = player(actor).plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current !is Plot.Growing) return reject(Rejection.NothingToWater(plot))
     if (current.wateredToday) return reject(Rejection.AlreadyWatered(plot))
-    return spend(tunables.waterCost, actor) {
-        it.withPlot(plot, current.copy(wateredToday = true)).gainXp(tunables, XpAction.WATER)
-    }
+    val waterings = current.waterings + 1
+    val watered = current.copy(waterings = waterings, wateredToday = waterings >= wateringsNeeded())
+    return spend(tunables.waterCost, actor) { it.withPlot(plot, watered).gainXp(tunables, XpAction.WATER) }
 }
 
 internal fun GameState.harvest(actor: String, plot: Int): Outcome {
@@ -131,7 +133,13 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
     val quality = tunables.rollQuality(random, player(actor).level(Skill.FARMING))
     val outcome = spend(tunables.harvestCost, actor) { player ->
         player.copy(
-            inventory = player.inventory.add(current.cropId, current.yieldUnits, on = date, quality = quality),
+            // A drought takes its share of a vegetable harvest (Design Review E3).
+            inventory = player.inventory.add(
+                current.cropId,
+                droughtHarvest(current.cropId, current.yieldUnits),
+                on = date,
+                quality = quality,
+            ),
         ).withPlot(plot, after).gainXp(tunables, XpAction.HARVEST)
     }
     return if (outcome.accepted) outcome.copy(state = outcome.state.copy(rngState = random.state)) else outcome
@@ -169,7 +177,7 @@ internal fun GameState.earlyHarvest(actor: String, plot: Int): Outcome {
     if (!warned) return reject(Rejection.NoTyphoonWarning)
     val grown = current.daysGrown * 100 / current.daysNeeded
     if (grown < tunables.earlyHarvestMinGrowthPercent) return reject(Rejection.TooEarly(plot, grown))
-    val units = (current.yieldUnits * tunables.earlyHarvestYieldPercent + 50) / 100
+    val units = droughtHarvest(current.cropId, (current.yieldUnits * tunables.earlyHarvestYieldPercent + 50) / 100)
     return spend(tunables.harvestCost, actor) { player ->
         player.copy(inventory = player.inventory.add(current.cropId, units, on = date))
             .withPlot(plot, Plot.Empty).gainXp(tunables, XpAction.HARVEST)
@@ -179,9 +187,9 @@ internal fun GameState.earlyHarvest(actor: String, plot: Int): Outcome {
 /** The night for one plot: a watered crop grows a day and may become ready; nothing ever dies. */
 internal fun Plot.grownOvernight(): Plot = when (this) {
     is Plot.Growing -> when {
-        !wateredToday -> this
+        !wateredToday -> copy(waterings = 0)
         daysGrown + 1 >= daysNeeded -> Plot.Ready(cropId, daysNeeded, yieldUnits, regrowsLeft)
-        else -> copy(daysGrown = daysGrown + 1, wateredToday = false)
+        else -> copy(daysGrown = daysGrown + 1, wateredToday = false, waterings = 0)
     }
 
     else -> this

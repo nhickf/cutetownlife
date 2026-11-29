@@ -31,15 +31,27 @@ class Actor(val spec: ActorSpec, val bot: Brain) {
  * actors whose [ActorSpec.joinDay] it is join (with the join grant), scheduled [projects] finish, then each actor
  * plans its day and goes to bed, the first actor rotating by one each day so no one always shops first; the night
  * runs once, when the last one is asleep; then whoever passed out wakes. The world plays by [tunables], and is sized
- * for the humans present on day 1 (Design Review M7).
+ * for the humans present on day 1 (Design Review M7). The scenario's [events][EventSpec] are scheduled from day 1,
+ * next to the ones the world rolls each season.
  */
 class World(
     val actors: List<ActorSpec>,
     seed: Int,
     tunables: Tunables = Balance.DEFAULT,
     val projects: List<ProjectSpec> = emptyList(),
+    events: List<EventSpec> = emptyList(),
 ) {
-    private val table = Table(start(actors, seed, tunables))
+    private val table = Table(
+        start(actors, seed, tunables).let { state ->
+            state.copy(
+                economyEvents = (
+                    state.economyEvents + events.map {
+                        it.event(tunables)
+                    }
+                    ).sortedBy { it.startDay },
+            )
+        },
+    )
     private val seed = seed
 
     /** The actors in scenario order, joined or not yet. */
@@ -181,7 +193,7 @@ fun runWorld(
         val days = years * GameDate.DAYS_PER_YEAR
         val started = System.nanoTime()
         val recorder = Recorder(scenario.name, seed, daily)
-        val world = World(scenario.actors, seed, tunables, scenario.projects)
+        val world = World(scenario.actors, seed, tunables, scenario.projects, scenario.events)
         recorder.begin(world)
         world.play(days, recorder::afterNight)
         WorldRun(scenario, seed, days, overrides, world, recorder, (System.nanoTime() - started) / 1_000_000)

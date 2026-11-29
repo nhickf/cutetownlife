@@ -51,6 +51,8 @@ class SeedTables(
     val goods: List<Map<String, String>> = emptyList(),
     val daily: List<Map<String, String>> = emptyList(),
     val milestones: List<Map<String, String>> = emptyList(),
+    val events: List<Map<String, String>> = emptyList(),
+    val prices: List<Map<String, String>> = emptyList(),
 ) {
     companion object {
         fun of(run: WorldRun): SeedTables = SeedTables(
@@ -60,6 +62,8 @@ class SeedTables(
             goods = run.recorder.goods.records(),
             daily = run.recorder.days.records(),
             milestones = run.recorder.milestones.records(),
+            events = run.recorder.events.records(),
+            prices = run.recorder.prices.records(),
         )
     }
 }
@@ -250,7 +254,80 @@ object CheckRules {
         "tycoon_pace" to TycoonPace,
         "town_pace" to NotYet("promotion to Town and City doesn't exist yet"),
         "phone_sessions" to PhoneSessions,
+        "event_income" to EventIncome,
+        "event_recovery" to EventRecovery,
     )
+
+    /**
+     * Economy events (CTL-406): every careful actor's income from each event's start, over its days but at least
+     * `minDays` (a butcher's pig cycle, and inflation's one-morning step, need a season to show), stays above
+     * `minIncome`: the lowest, median of seeds. Only actors who played every day of the window count.
+     */
+    object EventIncome : MeasuredRule() {
+        override fun bandText(band: Band) =
+            "careful income over each event (≥ ${band.num("minDays").toInt()} d) > ${peso(band.num("minIncome"))}"
+
+        /** The lowest careful income over an event in [seed], with what it was (kind and role). */
+        private fun lowest(seed: SeedTables, band: Band): Pair<Double, String>? = seed.events.flatMap { event ->
+            val start = event.getValue("start_day").toInt()
+            val days = start..maxOf(event.getValue("end_day").toInt(), start + band.num("minDays").toInt() - 1)
+            seed.daily.filter { it.careful && it.dayNumber in days }.groupBy { it.getValue("actor") }.values
+                .filter { rows -> rows.size == days.count() }
+                .map { rows -> rows.sumOf { it.num("income") } to "${event.getValue("kind")} ${rows.first()["role"]}" }
+        }.minByOrNull { it.first }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val above = Math.nextUp(band.num("minIncome"))..Double.POSITIVE_INFINITY
+            return listOf(Measure("lowest", seeds.medianOf { lowest(it, band)?.first }, above, show = ::peso))
+        }
+
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val losing = seeds.mapNotNull { lowest(it, band) }.filter { it.first <= band.num("minIncome") }
+                .map { it.second.lowercase() }.distinct().sorted()
+            val events = seeds.medianOf { seed -> seed.events.size.toDouble() }
+            return listOfNotNull(
+                events?.let { "${fmt(it, 0)} events" },
+                if (losing.isEmpty()) null else "losing: " + losing.joinToString(),
+            ).joinToString("; ")
+        }
+    }
+
+    /**
+     * Economy events (CTL-406): after each event ends, the days until every good's day price is back within
+     * `min`–`max` × base, at most `withinDays`: the slowest, median of seeds. An event that ends too close to the
+     * run's end to tell is left out; one whose prices aren't back within the window counts as never.
+     */
+    object EventRecovery : MeasuredRule() {
+        override fun bandText(band: Band) =
+            "prices ${fmt(band.num("min"))}–${fmt(band.num("max"))}× base within ${band.num("withinDays").toInt()} d"
+
+        /** Each measurable event's days to recover in [seed] (infinite: not within the window), with its kind. */
+        private fun recoveries(seed: SeedTables, band: Band): List<Pair<Double, String>> {
+            val within = band.num("withinDays").toInt()
+            val inBand = band.num("min")..band.num("max")
+            val byDay = seed.prices.groupBy { it.dayNumber }
+            return seed.events.mapNotNull { event ->
+                val end = event.getValue("end_day").toInt()
+                if (end + within > seed.days) return@mapNotNull null
+                val back = (end + 1..end + within).firstOrNull { day ->
+                    byDay[day].orEmpty().all { it.num("price_to_base") in inBand }
+                }
+                (back?.let { (it - end).toDouble() } ?: Double.POSITIVE_INFINITY) to event.getValue("kind")
+            }
+        }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val slowest = seeds.medianOf { seed -> recoveries(seed, band).maxOfOrNull { it.first } }
+            val show = { v: Double -> if (v.isInfinite()) "not back" else fmt(v, 0) + " d" }
+            return listOf(Measure("slowest", slowest, atMost(band.num("withinDays")), show = show))
+        }
+
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val slow = seeds.flatMap { recoveries(it, band) }.filter { it.first > band.num("withinDays") }
+                .map { it.second.lowercase() }.distinct().sorted()
+            return if (slow.isEmpty()) "" else "not back: " + slow.joinToString()
+        }
+    }
 
     /** Every good's season average stall price within `min`–`max` × base: the lowest and the highest. */
     object PriceStability : MeasuredRule() {

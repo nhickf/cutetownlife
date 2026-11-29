@@ -275,6 +275,46 @@ data class Tunables(
     val stormBuyerPercent: Int = 80,
     /** A typhoon leaves this percent of the wholesale market's vegetable stock (rounded half up). */
     val typhoonVegetableStockPercent: Int = 70,
+    /** Economy events (Design Review E3), the host setting: Normal, Low or Off (none are rolled). */
+    val economyEvents: EventFrequency = EventFrequency.NORMAL,
+    /** The chance a season rolls an economy event, in percent, by the host setting. */
+    val eventChancePercent: Map<EventFrequency, Int> = mapOf(EventFrequency.NORMAL to 50, EventFrequency.LOW to 25),
+    /** The chance of inflation each New Year from year 2, in percent, by the host setting. */
+    val inflationChancePercent: Map<EventFrequency, Int> =
+        mapOf(EventFrequency.NORMAL to 100, EventFrequency.LOW to 50),
+    /** An event is announced in the news this many days before it starts. */
+    val eventNoticeDays: Int = 3,
+    /** How many days each kind of event runs (inflation is a one-morning step). */
+    val eventDays: Map<EconomyEventKind, Int> = mapOf(
+        EconomyEventKind.FUEL_HIKE to 14,
+        EconomyEventKind.CONFLICT_OVERSEAS to 21,
+        EconomyEventKind.DROUGHT to 14,
+        EconomyEventKind.BUMPER_HARVEST to 7,
+        EconomyEventKind.ANIMAL_DISEASE to 14,
+        EconomyEventKind.FESTIVAL_BOOM to 3,
+        EconomyEventKind.INFLATION to 1,
+    ),
+    /** Each kind's strength (its headline percent, [EconomyEventKind]), rolled in this range per event. */
+    val eventStrengthPercent: Map<EconomyEventKind, PercentRange> = mapOf(
+        EconomyEventKind.FUEL_HIKE to PercentRange(15, 30),
+        EconomyEventKind.CONFLICT_OVERSEAS to PercentRange(10, 20),
+        EconomyEventKind.DROUGHT to PercentRange(20, 20),
+        EconomyEventKind.BUMPER_HARVEST to PercentRange(50, 50),
+        EconomyEventKind.ANIMAL_DISEASE to PercentRange(40, 40),
+        EconomyEventKind.FESTIVAL_BOOM to PercentRange(30, 100),
+        EconomyEventKind.INFLATION to PercentRange(3, 5),
+    ),
+    /** The share of the fuel index's rise that reaches the wholesale market's prices, in percent. */
+    val fuelWholesalePassPercent: Int = 50,
+    /** A conflict overseas puts rice demand at this percent. */
+    val conflictRiceDemandPercent: Int = 130,
+    /** ...and the NPC household budget at this percent. */
+    val conflictBudgetPercent: Int = 90,
+    /** In a drought a crop needs this many waterings a day to grow (rain still waters it fully). */
+    val droughtWaterings: Int = 2,
+    /** The vegetables a drought's harvest loss applies to (the staples rice and corn are spared). */
+    val droughtCrops: List<String> =
+        listOf(ItemIds.TOMATO, ItemIds.EGGPLANT, ItemIds.CABBAGE, ItemIds.CARROT, ItemIds.PUMPKIN),
     /** A new butcher's cash; the butcher also starts with a coop and pen lease and a meat stall. */
     val butcherStartingCash: Long = 9_000,
     /** Chickens a leased coop holds. */

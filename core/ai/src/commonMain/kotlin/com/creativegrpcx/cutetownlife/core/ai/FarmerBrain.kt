@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Plot
@@ -16,18 +17,24 @@ import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
+import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.plotCap
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
+import com.creativegrpcx.cutetownlife.core.sim.wateringsNeeded
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
 /**
  * A farmer with the starting 4 plots. Every morning it harvests what is ready, sells the whole harvest at the
  * wholesale market (before 08:00, so no late hours), replants empty plots with the best crop for the season and
  * waters every plot the rain hasn't. When a typhoon or super typhoon is announced for tomorrow, a careful or greedy
- * farmer first harvests early every crop far enough along (Design Review B8).
+ * farmer first harvests early every crop far enough along (Design Review B8). Economy events (Design Review E3): in
+ * a drought it waters each plot as often as the day needs while it has the stamina, and while a conflict overseas is
+ * announced or running it plants rice on half its empty plots (rounded up), when it may plant rice.
  */
 class FarmerBrain(
     table: GameTable,
@@ -59,10 +66,24 @@ class FarmerBrain(
         }
         val crop =
             bestCrop(state.date.season, player.role, player.level(Skill.FARMING), state.tunables, state.population)
-        player.plots.forEachIndexed { i, plot -> if (plot == Plot.Empty) act(Action.Plant(i, crop.id)) }
-        player.plots.forEachIndexed { i, plot ->
-            if (plot is Plot.Growing && !plot.wateredToday) act(Action.Water(i))
+        val empty = player.plots.indices.filter { player.plots[it] == Plot.Empty }
+        val rice = if (preferRice()) (empty.size + 1) / 2 else 0
+        empty.forEachIndexed { n, i -> act(Action.Plant(i, if (n < rice) ItemIds.RICE else crop.id)) }
+        val stamina = state.tunables.waterCost.stamina
+        repeat(state.wateringsNeeded()) { round ->
+            player.plots.forEachIndexed { i, plot ->
+                // A second round (a drought) never spends the last of the stamina: passing out costs the morning.
+                val spare = round == 0 || player.stamina > stamina
+                if (plot is Plot.Growing && !plot.wateredToday && spare) act(Action.Water(i))
+            }
         }
+    }
+
+    /** The one rule for a conflict overseas: rice while one is announced or running, if rice may be planted. */
+    private fun preferRice(): Boolean {
+        val conflict = (state.eventsToday + state.eventsAhead).any { it.kind == EconomyEventKind.CONFLICT_OVERSEAS }
+        val rice = Catalog.crops.firstOrNull { it.id == ItemIds.RICE }?.crop ?: return false
+        return conflict && rice.farmingLevel <= player.level(Skill.FARMING)
     }
 
     /** One more plot while under the cap and a day's stamina still covers it, plus the ice box. */

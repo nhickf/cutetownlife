@@ -4,8 +4,13 @@ import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEvent
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.ProjectSize
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -39,10 +44,39 @@ data class ActorSpec(
 data class ProjectSpec(val day: Int, val size: ProjectSize)
 
 /**
+ * An economy event the scenario schedules (CTL-406): [kind] from the morning of [day], for [days] days (the kind's
+ * [Tunables.eventDays] when left out) at [strength] (the middle of its [Tunables.eventStrengthPercent] range when
+ * left out), on [item] for a bumper harvest (a crop the wholesale market trades) or an animal disease (pork or
+ * chicken meat). It is announced [Tunables.eventNoticeDays] before, like a rolled one.
+ */
+@Serializable
+data class EventSpec(
+    val kind: EconomyEventKind,
+    val day: Int,
+    val days: Int? = null,
+    val strength: Int? = null,
+    val item: String? = null,
+) {
+    /** The engine's event for this spec, with [tunables]' defaults. */
+    fun event(tunables: Tunables): EconomyEvent {
+        val range = tunables.eventStrengthPercent[kind]
+        return EconomyEvent(
+            kind = kind,
+            startDay = day,
+            days = days ?: tunables.eventDays[kind] ?: 1,
+            strength = strength ?: range?.let { (it.from + it.to + 1) / 2 } ?: 0,
+            itemId = item,
+            announcedOn = day - tunables.eventNoticeDays,
+        )
+    }
+}
+
+/**
  * A world to simulate, read from `tools/sim-bots/scenarios/<name>.json`: [actors] play [years] years on each of
  * [seeds] seeds (1..seeds). [overrides] are tunable name → value on top of the design doc's numbers
  * ([com.creativegrpcx.cutetownlife.core.sim.Tunables]); [notes] are free text for the reader; [projects] finish on
- * their day.
+ * their day; [events] are economy events on top of the ones the world rolls (set `economyEvents` to `OFF` for only
+ * these).
  */
 @Serializable
 data class Scenario(
@@ -53,7 +87,31 @@ data class Scenario(
     val overrides: Map<String, JsonElement> = emptyMap(),
     val notes: String = "",
     val projects: List<ProjectSpec> = emptyList(),
+    val events: List<EventSpec> = emptyList(),
 )
+
+/** Why [events] can't be scheduled, or null when they can: bad days or items, or two running at once. */
+private fun checkEvents(events: List<EventSpec>, tunables: Tunables): String? {
+    events.forEach { spec ->
+        if (spec.day < 1) return "has a day below 1"
+        if ((spec.days ?: 1) < 1) return "has days below 1"
+        val needsItem = when (spec.kind) {
+            EconomyEventKind.BUMPER_HARVEST -> Wholesale.goods(tunables) - ANIMAL_GOODS
+            EconomyEventKind.ANIMAL_DISEASE -> setOf(ItemIds.PORK, ItemIds.CHICKEN_MEAT)
+            else -> null
+        }
+        if (needsItem != null && spec.item !in needsItem) return "${spec.kind} needs an item in ${needsItem.sorted()}"
+    }
+    val seasonal = events.filter { it.kind != EconomyEventKind.INFLATION }.map { it.event(tunables) }
+    seasonal.forEachIndexed { i, a ->
+        seasonal.drop(i + 1).firstOrNull { b -> a.startDay <= b.endDay && b.startDay <= a.endDay }?.let { b ->
+            return "has ${a.kind} (day ${a.startDay}) and ${b.kind} (day ${b.startDay}) running at once"
+        }
+    }
+    return null
+}
+
+private val ANIMAL_GOODS = setOf(ItemIds.EGG, ItemIds.CHICKEN_MEAT, ItemIds.PORK)
 
 /** A scenario file that can't be used; the message names the file and the field. */
 class ScenarioException(message: String) : Exception(message)
@@ -104,11 +162,12 @@ object Scenarios {
             fail("actors", "has a startDelayMinutes outside 0..${dayLength - 1}")
         }
         if (scenario.projects.any { it.day < 1 }) fail("projects", "has a day below 1")
-        try {
+        val tunables = try {
             Balance.DEFAULT.withOverrides(scenario.overrides)
         } catch (e: IllegalArgumentException) {
             fail("overrides", "is wrong: ${e.message}")
         }
+        checkEvents(scenario.events, tunables)?.let { fail("events", it) }
         return scenario
     }
 }

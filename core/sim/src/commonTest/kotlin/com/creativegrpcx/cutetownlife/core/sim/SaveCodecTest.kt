@@ -143,6 +143,29 @@ class SaveCodecTest {
     }
 
     @Test
+    fun aSaveFromBeforeEconomyEventsKeepsPlayingWithoutThem() {
+        // A version 4 save has no event setting in its tunables: it loads with events Off (CTL-406).
+        val envelope = Json.parseToJsonElement(SaveCodec.encode(GameState.new(seed = 5))).jsonObject
+        val state = envelope.getValue("state").jsonObject
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "economyEvents")
+        val v4 = JsonObject(
+            mapOf("version" to JsonPrimitive(4), "state" to JsonObject(state + ("tunables" to tunables))),
+        ).toString()
+        val result = SaveCodec.decode(v4)
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(4, result.fromVersion)
+        assertEquals(Balance.DEFAULT.copy(economyEvents = EventFrequency.OFF), result.state.tunables)
+        assertEquals(emptyList(), result.state.economyEvents)
+        assertEquals(EventFrequency.NORMAL, roundTrip(GameState.new(seed = 5)).tunables.economyEvents) // new worlds
+        // A world with events saves and loads them as they are.
+        val withEvents = GameState.new(seed = 5).copy(
+            economyEvents = listOf(EconomyEvent(EconomyEventKind.ANIMAL_DISEASE, 40, 14, 40, ItemIds.PORK, 37)),
+            priceIndexPermille = 1_040,
+        )
+        assertEquals(withEvents, roundTrip(withEvents))
+    }
+
+    @Test
     fun theDateIsSavedAsItsDayNumber() {
         val text = SaveCodec.encode(GameState.new(seed = 1).copy(date = GameDate(31)))
         assertTrue("\"date\":31" in text, text)

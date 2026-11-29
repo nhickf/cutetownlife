@@ -63,7 +63,10 @@ class LedgerTest {
     fun aQuickSoloRunWritesTheCsvs() {
         val dir = Files.createTempDirectory("sim").toFile()
         val files = writeCsvs(runWorld(Scenarios.named("solo"), seeds = 1, years = 1), dir)
-        assertEquals(listOf("actors.csv", "town.csv", "goods.csv", "milestones.csv"), files.map { it.name })
+        assertEquals(
+            listOf("actors.csv", "town.csv", "goods.csv", "milestones.csv", "events.csv"),
+            files.map { it.name },
+        )
 
         // Each file starts with the overrides used: none here.
         files.forEach { assertEquals("# overrides: {}", it.readLines().first(), it.name) }
@@ -87,7 +90,10 @@ class LedgerTest {
         }
         val first = run()
         val second = run()
-        assertEquals(listOf("actors.csv", "town.csv", "goods.csv", "milestones.csv", "days.csv"), first.keys.toList())
+        assertEquals(
+            listOf("actors.csv", "town.csv", "goods.csv", "milestones.csv", "events.csv", "days.csv", "prices.csv"),
+            first.keys.toList(),
+        )
         first.forEach { (name, bytes) -> assertTrue(bytes.contentEquals(second.getValue(name)), name) }
     }
 

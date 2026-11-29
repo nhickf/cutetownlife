@@ -205,8 +205,10 @@ object StallSales {
         val byItem = state.listings().groupBy { (_, listing) -> listing.itemId }
         val goods = t.villageDemand.keys.map { itemId ->
             val listings = byItem[itemId].orEmpty()
-            val price = sellItem(t, state.population, itemId, listings, Clock.DAY_END, multiplier).price
-            Good(itemId, listings, t.dailyDemand(itemId, state.population) * multiplier / 100.0, price, t)
+            // A good's own demand from the day's economy events (rice in a conflict, meat in a disease).
+            val percent = multiplier * state.goodDemandPercent(itemId) / 100
+            val price = sellItem(t, state.population, itemId, listings, Clock.DAY_END, percent).price
+            Good(itemId, listings, t.dailyDemand(itemId, state.population) * percent / 100.0, price, t)
         }
         val shopping =
             goods.filter { it.itemId in t.householdStaples } + goods.filter { it.itemId !in t.householdStaples }
@@ -514,22 +516,26 @@ fun GameState.displayRoom(playerId: String, itemId: String): Long {
 
 /**
  * The day's demand multiplier in percent: every multiplier of the day multiplied together, capped at
- * [Tunables.maxDemandMultiplierPercent]. Only a storm's ([Tunables.stormBuyerPercent]) exists today; paydays and
- * festivals join here.
+ * [Tunables.maxDemandMultiplierPercent]: a storm's ([Tunables.stormBuyerPercent]) and a festival boom's
+ * ([festivalPercent]); paydays join here.
  */
 fun GameState.demandMultiplierPercent(): Int = tunables.combinedMultiplierPercent(
-    listOfNotNull(if (stormToday?.strength == StormStrength.STORM) tunables.stormBuyerPercent else null),
+    listOfNotNull(
+        if (stormToday?.strength == StormStrength.STORM) tunables.stormBuyerPercent else null,
+        festivalPercent(),
+    ),
 )
 
 /**
  * What the village's households spend at the stalls today (Design Review E5): residents ×
  * [Tunables.householdSpendPerResident] × the wage index × the day's demand multiplier ([demandMultiplierPercent]:
- * fewer buyers on a storm day; festivals and events join it), rounded half up. Computed fresh each day.
+ * fewer buyers on a storm day, more on a festival boom) × the events' own ([eventBudgetPercent]: a conflict
+ * overseas), rounded half up. Computed fresh each day.
  */
 fun GameState.householdBudget(): Long {
     val pesos = population.toLong() * tunables.householdSpendPerResident * wageIndexPermille * demandMultiplierPercent()
-    val divisor = GameState.WAGE_INDEX_BASE * 100L
-    return (pesos + divisor / 2) / divisor
+    val divisor = GameState.WAGE_INDEX_BASE * 100L * 100L
+    return (pesos * eventBudgetPercent() + divisor / 2) / divisor
 }
 
 /** [percents] multiplied together (100 = 1.0×), capped at [Tunables.maxDemandMultiplierPercent]. */

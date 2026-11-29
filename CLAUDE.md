@@ -39,6 +39,7 @@ Hard rules:
 ./gradlew :tools:sim-bots:run                     # balance bots, prints a season report
 ./gradlew :tools:sim-bots:run --args="world solo --seeds 1 --years 1"   # world runner: scenarios/*.json
                                                   # CSVs to tools/sim-bots/build/sim/<scenario>/; --daily adds days.csv
+                                                  # and prices.csv
                                                   # what-ifs: --set name=value (repeatable), --overrides file.json,
                                                   # --sweep name=from..to:step (writes sweep.csv, one row a value)
                                                   # back-solve: --solve tunable[.key] --for "check[: measure]"
@@ -82,6 +83,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            AI neighbors (CTL-313): real players flagged isNeighbor with a Difficulty, not counted
                            toward the size factor; GameState.newSolo (human + 4 neighbors) and newServer (neighbors
                            fill empty core roles),
+                           economy events (Design Review E3, Events.kt): fuel hike, conflict overseas, drought, bumper
+                           harvest, animal disease, festival boom, inflation; host setting economyEvents Normal / Low /
+                           Off; one a season at most, rolled on a stream of their own (the weather never moves), none in
+                           a player's first season, announced in NightSummary.news,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -109,9 +114,11 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/
                            (a scenario's "overrides" are tunable name -> value; reports and CSVs start with them)
                            Actors may join late ("joinDay"); scenarios may schedule town "projects" ({day, size})
+                           and economy "events" ({kind, day, days?, strength?, item?}; events-all.json: one of each)
                            Play styles per actor ("style"): CAREFUL, CASUAL, GREEDY, IDLE, WAIT_AT_DAWN, layered on each
                            role's brain in core:ai; their numbers are Tunables (casual*, idle*), their rolls the actor's own
-                           CSV export: actors.csv, town.csv, goods.csv, milestones.csv (+ days.csv with --daily)
+                           CSV export: actors.csv, town.csv, goods.csv, milestones.csv, events.csv (+ days.csv and
+                           prices.csv with --daily)
                            Checks: every world run prints a checks table (median of seeds, advisory), bands in
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns
 ```

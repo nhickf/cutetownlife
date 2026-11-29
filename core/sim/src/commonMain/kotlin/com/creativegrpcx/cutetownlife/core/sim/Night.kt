@@ -36,7 +36,8 @@ data class PlayerNight(
 /**
  * What happened on the night of [night], for the UI and the bots. [weatherTomorrow] is the next day's weather,
  * [stormWarnings] the storms announced so far and still to land, and [landfall] the storm landing tomorrow morning.
- * [goods] is the day's stall market, one entry per good the village buys.
+ * [goods] is the day's stall market, one entry per good the village buys. [news] is the night's economy news
+ * (Design Review E3): events announced tonight, starting tomorrow or over today.
  */
 @Serializable
 data class NightSummary(
@@ -46,6 +47,7 @@ data class NightSummary(
     val stormWarnings: List<Storm> = emptyList(),
     val landfall: Storm? = null,
     val goods: List<GoodDay> = emptyList(),
+    val news: List<EventNews> = emptyList(),
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -82,7 +84,10 @@ enum class NightStep {
     /** Incidents such as theft or sickness (hook: none yet). */
     INCIDENTS,
 
-    /** NPC farms top the wholesale stock back toward normal, less what players sold into it today. */
+    /**
+     * NPC farms top the wholesale stock back toward normal, less what players sold into it today (toward more during
+     * a bumper harvest).
+     */
     WHOLESALE_RESTOCK,
 
     /**
@@ -92,9 +97,9 @@ enum class NightStep {
     WEATHER_QUEUE,
 
     /**
-     * Savings count tonight's balance; on a season's last night interest is paid and the livestock permit renews.
-     * Then the town ([townOvernight]): tonight's prosperity, and on a season's first night the size factor's ratchet,
-     * natural growth and the wage index.
+     * Savings count tonight's balance; on a season's last night interest is paid, the livestock permit renews and
+     * the coming season's economy events are rolled ([rollEvents]). Then the town ([townOvernight]): tonight's
+     * prosperity, and on a season's first night the size factor's ratchet, natural growth and the wage index.
      */
     SEASON_END,
 
@@ -170,7 +175,8 @@ private class Night(private val evening: GameState) {
 
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
                 wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
-                    Wholesale.drifted(t, state.population, id, stock, soldToday = state.wholesaleSoldToday[id] ?: 0)
+                    val sold = state.wholesaleSoldToday[id] ?: 0
+                    Wholesale.drifted(t, state.population, id, stock, sold, state.bumperStockPercent(id))
                 },
                 wholesaleSoldToday = emptyMap(),
             )
@@ -198,13 +204,18 @@ private class Night(private val evening: GameState) {
             NightStep.SEASON_END -> {
                 players { player ->
                     val before = player.savings
+                    val renewal = state.livestockPermitRenewal()
                     val renewed = if (newSeason && player.livestockPermit) {
-                        player.charge(t.livestockPermitRenewal, unpaidRent = false)
-                            .flow(MoneyFlow.PERMITS, -t.livestockPermitRenewal)
+                        player.charge(renewal, unpaidRent = false).flow(MoneyFlow.PERMITS, -renewal)
                     } else {
                         player
                     }
                     renewed.savingsOvernight(t, date).also { interest[player.id] = it.savings - before }
+                }
+                // The coming season's events, from a stream of their own (the weather's is left as it is).
+                if (newSeason) {
+                    val rolled = state.rollEvents(random.state, date, tomorrow)
+                    state = state.copy(economyEvents = state.economyEvents + rolled)
                 }
                 // The town: prosperity tonight; on a season's first night the ratchet, growth and the wage index.
                 state = state.townOvernight(goods)
@@ -212,7 +223,10 @@ private class Night(private val evening: GameState) {
         }
     }
 
-    /** The new day: the summary is kept, the date moves on, a storm lands, everyone wakes, rain waters the plots. */
+    /**
+     * The new day: the summary is kept, the date moves on, a storm lands, the events starting today take effect
+     * ([eventStarts]), everyone wakes, rain waters the plots.
+     */
     fun morning(): GameState {
         val weather = state.forecast.first { it.date == tomorrow }.weather
         val landfall = state.storms.firstOrNull { it.landsOn == tomorrow }
@@ -235,8 +249,12 @@ private class Night(private val evening: GameState) {
             stormWarnings = state.storms.filter { it.announcedOn <= date && it.landsOn > tomorrow },
             landfall = landfall,
             goods = goods,
+            news = state.newsTonight(date),
         )
-        val landed = if (landfall != null) state.landfall(landfall) else state
+        val stormed = if (landfall != null) state.landfall(landfall) else state
+        val landed = stormed.economyEvents.filter { it.startDay == tomorrow.day }.fold(stormed) { s, event ->
+            s.eventStarts(event)
+        }
         return landed.copy(
             date = tomorrow,
             rngState = random.state,

@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FlowClass
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.GoodDay
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.NewsKind
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
@@ -79,8 +80,8 @@ class CsvTable(val header: List<String>) {
 
 /**
  * Watches one world run and keeps its CSV rows: `actors.csv` and `town.csv` once a season, `goods.csv` per good a
- * season, `days.csv` per actor a day (kept for the checks; written only when [daily]) and `milestones.csv` per
- * milestone. [begin] sees the world on day 1, [afterNight] after every night; a season's rows are written on the
+ * season, `days.csv` per actor a day and `prices.csv` per good a day (both kept for the checks; written only when
+ * [daily]), `milestones.csv` per milestone and `events.csv` per economy event that ended (CTL-406). [begin] sees the world on day 1, [afterNight] after every night; a season's rows are written on the
  * next season's first morning, from the players' `lastSeasonFlows`.
  */
 class Recorder(private val scenario: String, private val seed: Int, val daily: Boolean) {
@@ -89,6 +90,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     val goods = CsvTable(GOODS_HEADER)
     val days = CsvTable(DAYS_HEADER)
     val milestones = CsvTable(MILESTONES_HEADER)
+    val events = CsvTable(EVENTS_HEADER)
+    val prices = CsvTable(PRICES_HEADER)
 
     private val activeMinutes = mutableMapOf<String, Int>()
     private val milestonesSeason = mutableMapOf<String, Int>()
@@ -145,6 +148,15 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         }
         landfall = night.landfall?.strength
         night.goods.forEach { good -> goodsSeason.getOrPut(good.itemId) { GoodSeason() }.add(good) }
+        night.goods.forEach { good ->
+            val toBase = good.price / Catalog.item(good.itemId).basePrice
+            prices.add(where + listOf(date.day, good.itemId, decimal(toBase, 3)))
+        }
+        night.news.filter { it.what == NewsKind.ENDS }.forEach { (event, _) ->
+            events.add(
+                where + listOf(event.kind.name, event.startDay, event.endDay, event.strength, event.itemId.orEmpty()),
+            )
+        }
         if (state.date.dayOfSeason == 1) closeSeason(world, date)
     }
 
@@ -283,6 +295,10 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
 
         val MILESTONES_HEADER = listOf("scenario", "seed", "day", "actor", "kind", "what")
 
+        val EVENTS_HEADER = listOf("scenario", "seed", "kind", "start_day", "end_day", "strength", "item")
+
+        val PRICES_HEADER = listOf("scenario", "seed", "day", "good", "price_to_base")
+
         fun year(date: GameDate): Int = (date.day - 1) / GameDate.DAYS_PER_YEAR + 1
 
         fun decimal(value: Double, places: Int = 2): String = String.format(Locale.ROOT, "%.${places}f", value)
@@ -293,6 +309,9 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
 }
 
 private fun GameState.player(id: String): Player = players.first { it.id == id }
+
+/** The files written only with `--daily`. */
+private val DAILY_FILES = setOf("days.csv", "prices.csv")
 
 /** Where a scenario's CSVs go: `build/sim/<scenario>/` in the module. */
 fun simOutputDir(scenario: String): File = File("build/sim/$scenario")
@@ -309,11 +328,13 @@ fun writeCsvs(runs: List<WorldRun>, dir: File): List<File> {
         "town.csv" to runs.map { it.recorder.town },
         "goods.csv" to runs.map { it.recorder.goods },
         "milestones.csv" to runs.map { it.recorder.milestones },
+        "events.csv" to runs.map { it.recorder.events },
         "days.csv" to runs.map { it.recorder.days },
+        "prices.csv" to runs.map { it.recorder.prices },
     )
     return tables.mapNotNull { (name, perSeed) ->
         val merged = CsvTable(perSeed.first().header).apply { perSeed.forEach { rows += it.rows } }
-        if (name == "days.csv" && !runs.first().recorder.daily) {
+        if (name in DAILY_FILES && !runs.first().recorder.daily) {
             File(dir, name).delete()
             return@mapNotNull null
         }

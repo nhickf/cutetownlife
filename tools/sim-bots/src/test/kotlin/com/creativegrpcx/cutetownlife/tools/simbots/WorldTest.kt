@@ -2,6 +2,8 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import java.security.MessageDigest
@@ -67,6 +69,35 @@ class WorldTest {
     }
 
     @Test
+    fun eventsAllSchedulesEveryKindOnceAndNothingElse() {
+        val scenario = Scenarios.named("events-all")
+        assertEquals(EconomyEventKind.entries.toSet(), scenario.events.map { it.kind }.toSet())
+        assertEquals(EconomyEventKind.entries.size, scenario.events.size)
+        val tunables = Balance.DEFAULT.withOverrides(scenario.overrides)
+        val world = World(scenario.actors, seed = 1, tunables, events = scenario.events)
+        assertEquals(scenario.events.map { it.event(tunables) }, world.state.economyEvents)
+        // Off: the world rolls none of its own, so after a year only the scenario's are there.
+        world.play(GameDate.DAYS_PER_YEAR)
+        assertEquals(scenario.events.map { it.event(tunables) }, world.state.economyEvents)
+        val drought = world.state.economyEvents.single { it.kind == EconomyEventKind.DROUGHT }
+        assertEquals(drought.startDay - tunables.eventNoticeDays, drought.announcedOn)
+        assertEquals(tunables.eventDays[EconomyEventKind.DROUGHT], drought.days)
+    }
+
+    @Test
+    fun badEventsFailNamingTheField() {
+        fun error(events: String) = assertFailsWith<ScenarioException> {
+            Scenarios.parse("bad.json", scenario(extra = """"events": [ $events ],"""))
+        }.message.orEmpty()
+        val noItem = error("""{ "kind": "ANIMAL_DISEASE", "day": 40 }""")
+        assertTrue("events" in noItem && "ANIMAL_DISEASE" in noItem, noItem)
+        val overlap = error("""{ "kind": "FUEL_HIKE", "day": 40 }, { "kind": "FESTIVAL_BOOM", "day": 45 }""")
+        assertTrue("running at once" in overlap, overlap)
+        val early = error("""{ "kind": "FUEL_HIKE", "day": 0 }""")
+        assertTrue("day below 1" in early, early)
+    }
+
+    @Test
     fun anUnknownRoleFailsNamingTheFileAndTheField() {
         val error = assertFailsWith<ScenarioException> {
             Scenarios.parse("bad.json", scenario(actor = """{ "kind": "HUMAN", "role": "CHEF" }"""))
@@ -121,6 +152,7 @@ class WorldTest {
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private companion object {
-        const val SOLO_SEED_1_DAY_112 = "2ac7fa80cc1376b13fbe9ffa2bbd3df8aeb6e1d9662ed581ac0933bcadf5114e"
+        // CTL-406: economy events (on by default) and save version 5 moved it.
+        const val SOLO_SEED_1_DAY_112 = "60f04a3ded6a2ec18d1f335bf34ab02c5ff869d370ad70885170971ef8a108de"
     }
 }

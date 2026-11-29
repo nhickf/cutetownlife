@@ -188,7 +188,7 @@ abstract class Brain(
         val daily = player.animals.sumOf { it.feedGrams(t) } + (animal?.feedGrams(t) ?: 0L)
         val days = maxOf(t.reserveCostDays, animal?.fedDaysToEarn(t) ?: 0)
         val grams = daily * days - player.feedGrams
-        return if (grams <= 0) 0 else t.feedPrice(player, (grams + 999) / 1_000)
+        return if (grams <= 0) 0 else state.feedPrice(player, (grams + 999) / 1_000)
     }
 
     /** The day's plan, then purchases and (for a Normal or Hard neighbor) savings. */
@@ -203,12 +203,12 @@ abstract class Brain(
         val t = state.tunables
         val limit = PurchaseRule.paybackLimitDays(t, difficulty, state.date)
         val options = purchaseOptions().map { it to expectedGain(it) }.filter { it.second > 0 }
-        options.sortedBy { (purchase, gain) -> purchase.price(t) / gain }.forEach { (purchase, gain) ->
+        options.sortedBy { (purchase, gain) -> purchase.price(state) / gain }.forEach { (purchase, gain) ->
             // A week of costs, the bills coming, a new plot's own rent and a week of feed stay in cash.
             val ownRent = if (purchase == Purchase.Plot) t.plotRentPerSeason else 0L
             val reserve = costsPerDay * t.reserveCostDays + upcomingBills + ownRent + feedReserve(purchase)
             if (player.bedtime != null) return
-            if (!PurchaseRule.shouldBuy(purchase.price(t), gain, player.cash, reserve, limit)) return@forEach
+            if (!PurchaseRule.shouldBuy(purchase.price(state), gain, player.cash, reserve, limit)) return@forEach
             if (purchase.atHardwareStore) {
                 if (player.clock < t.hardwareOpens) act(Action.Wait(t.hardwareOpens.minutes - player.clock.minutes))
                 if (!t.hardwareStoreOpen(player.clock)) return@forEach

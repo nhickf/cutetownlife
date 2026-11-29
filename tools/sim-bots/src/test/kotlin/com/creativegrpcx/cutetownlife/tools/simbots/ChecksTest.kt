@@ -313,6 +313,44 @@ class ChecksTest {
     }
 
     @Test
+    fun eventIncome() {
+        // A 14-day drought from day 5: each careful actor's income over days 5..32 (the window is at least 28 days).
+        val events = rows("kind,start_day,end_day,strength,item\nDROUGHT,5,18,20,")
+        val header = "day,actor,role,style,income"
+        fun seed(lastDays: Int) = SeedTables(
+            40,
+            daily = daily(
+                header,
+                *(
+                    (1..40).map { "$it,p1,FARMER,CAREFUL,${if (it > 18) lastDays else -10}" } +
+                        (1..40).map { "$it,p2,WORKER,CASUAL,-1000" }
+                    ).toTypedArray(),
+            ),
+            events = events,
+        )
+        // 14 days at -10 then 14 at +20 is +140: a pass; at +5 it is -70: a warning. The casual worker doesn't count.
+        assertPassAndWarn("event_income", seed(20), seed(5))
+        assertEquals(Verdict.NA, verdict("event_income", SeedTables(40, daily = seed(20).daily)))
+    }
+
+    @Test
+    fun eventRecovery() {
+        val events = rows("kind,start_day,end_day,strength,item\nFESTIVAL_BOOM,5,7,50,")
+        fun seed(backOn: Int) = SeedTables(
+            40,
+            events = events,
+            prices = rows(
+                "day,good,price_to_base\n" +
+                    (1..40).joinToString("\n") { day -> "$day,rice,${if (day in 5 until backOn) 1.6 else 1.0}" },
+            ),
+        )
+        // Back in band on day 12 (5 days after the end): a pass; on day 30: a warning; an event too late to tell: n/a.
+        assertPassAndWarn("event_recovery", seed(12), seed(30))
+        val late = rows("kind,start_day,end_day,strength,item\nFESTIVAL_BOOM,35,37,50,")
+        assertEquals(Verdict.NA, verdict("event_recovery", SeedTables(40, events = late, prices = seed(12).prices)))
+    }
+
+    @Test
     fun everyCheckIsTheMedianOfTheSeeds() {
         val header = "good,avg_price_to_base"
         val bad = SeedTables(112, goods = rows("$header\nrice,2.0"))

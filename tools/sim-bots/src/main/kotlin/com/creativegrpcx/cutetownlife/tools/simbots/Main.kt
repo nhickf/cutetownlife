@@ -179,7 +179,8 @@ private fun range(range: LongRange): String =
 /**
  * With no arguments, prints the balance report (CI runs it on PRs into main: `./gradlew :tools:sim-bots:run`).
  * `world ...` plays scenario files instead ([WorldCommand.USAGE]): every file, or the ones named, and writes each
- * one's CSVs to `build/sim/<scenario>/` (`--daily` adds `days.csv`; a sweep writes `sweep.csv` and a folder a value).
+ * one's CSVs to `build/sim/<scenario>/` (`--daily` adds `days.csv` and `prices.csv`; a sweep writes `sweep.csv` and a
+ * folder a value).
  */
 fun main(args: Array<String>) {
     if (args.isEmpty()) {
@@ -198,7 +199,7 @@ fun main(args: Array<String>) {
 
 /**
  * `world` arguments: scenario names (none: all), [seeds] / [years] in place of each scenario's own, [daily] for a
- * `days.csv` row per actor per day, and what-if numbers: [overrides] go on top of each scenario's own (from
+ * `days.csv` row per actor per day (and a `prices.csv` row per good per day), and what-if numbers: [overrides] go on top of each scenario's own (from
  * `--overrides file.json`, then each `--set name=value`, later ones winning), and [sweep] runs once per value.
  */
 data class WorldCommand(
