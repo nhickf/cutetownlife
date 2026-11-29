@@ -9,8 +9,8 @@ Figma page per ticket, notes under "D-80x result", one PR per ticket into `devel
 | Id | Deliverable | Status |
 |---|---|---|
 | D-801 | Missing icons: door (Enter), moon (Sleep), feed bag (Feed) and the request mark over a person, as our own art in `our-art-v3` | done (PR #89, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Icons (D-801)") |
-| D-802 | Desktop: the pause menu (Esc), the key help overlay, mouse play (hover, click to act in reach) and how the HUD hints switch between keyboard and mouse | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Desktop (D-802)") |
-| D-803 | Controller: button glyphs (Xbox / PlayStation / generic), the focus ring through menus and sheets, and Settings → Controls with key and button rebinding | todo |
+| D-802 | Desktop: the pause menu (Esc), the key help overlay, mouse play (hover, click to act in reach) and how the HUD hints switch between keyboard and mouse | done (PR #90, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Desktop (D-802)") |
+| D-803 | Controller: button glyphs (Xbox / PlayStation / generic), the focus ring through menus and sheets, and Settings → Controls with key and button rebinding | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Controller (D-803)") |
 | D-804 | The house ladder: the starting house, upgrade 1 (`house-2`), upgrade 2 with a second room, and where the house grows on the lot; how each step looks from outside | todo |
 
 **Order:** D-801 first (small, unblocks the context button art in CTL-401), then D-802, D-803, D-804.
@@ -36,7 +36,7 @@ icons), a 6x strip, the context button with each icon, and the request mark over
   counts as AI-made for the store AI-content question, like v1 and v2.
 - **Dev:** CTL-401 reads `our-art-v3.json` instead of v2 (same names, more sprites).
 
-## D-802 result (in review)
+## D-802 result (done)
 
 Figma page **Desktop (D-802)**: four desktop frames (1280 x 720 window at x2, 640 x 360 art px, the D-103 HUD) and
 one new component, `Cursor/Pointer` (our art, 7 x 11, hot spot at the top-left pixel).
@@ -70,3 +70,49 @@ one new component, `Cursor/Pointer` (our art, 7 x 11, hot spot at the top-left p
 - **Settings → Display:** a new **System cursor** toggle (Off / On, default Off) for players who want the OS pointer
   (accessibility, big cursors).
 - **Placeholders:** the long-press-on-clock menu for touch, F1 as the help key, the tag's offset from the pointer.
+
+## D-803 result (in review)
+
+Figma page **Controller (D-803)**: the `Pad glyph` component set (our art), a 4x preview, and four desktop frames:
+the HUD with a controller, the pause menu with focus, and Settings → Controls for the keyboard and the controller.
+
+- **`Pad glyph`** (Style = Xbox, PlayStation, Generic x Button = South, East, West, North, LB, RB, Start, Select,
+  LS): face buttons are 11 x 11 dark discs (Xbox: coloured A B X Y; PlayStation: the four shapes in colour;
+  Generic: cream A B X Y), shoulders 15 x 9 (LB/RB, or L1/R1), Start (three lines), Select (two squares), LS (a
+  ring). **Style follows the pad** the platform reports: Xbox and XInput pads get Xbox, DualShock/DualSense get
+  PlayStation, anything else (Switch Pro, generic USB) gets Generic. Settings can force a style.
+- **Default layout (positions, so it works on every pad):**
+
+  | Button | In the world | In menus and sheets |
+  |---|---|---|
+  | Left stick, D-pad | move (8 ways) | move the focus |
+  | South (A / ✕) | act: what the context button shows | select |
+  | East (B / ○) | cancel a held action | back / close |
+  | West (X / □) | bag | the panel's second action (Sell all, Plant all) |
+  | North (Y / △) | phone | — |
+  | LB / RB | previous / next tool | previous / next tab |
+  | Start | pause menu (D-802) | close the menu |
+  | Select | the controls list | — |
+
+- **HUD with a controller:** the keycaps become glyphs: South on the context button, North on the phone button, LB
+  and RB at either end of the hotbar, West on the bag slot. The hint line reads "A act · LB RB tools · X bag · Y
+  phone · Start menu" with glyphs in place of letters.
+- **Focus:** every menu, sheet and panel opens with focus on its first useful choice (Resume in the pause menu, the
+  selected tab's first row in a sheet). The focused control shows its `Focused` state (the D-101 1 px ring); the
+  stick and D-pad move it in reading order, wrapping at the ends of a list, not across panels. LB/RB switch tabs.
+  Hints under a menu: "A select · B back". Focus is only drawn when the last input was a controller or the
+  keyboard; a mouse or touch hides it.
+- **Settings → Controls** (a new tab after Sound; phones show it only when a controller or keyboard is connected):
+  a Device choice (Keyboard / Controller), then the list of actions with their binding.
+  - **Setting a binding:** select a row; it shows "Press a key..." and waits. Esc (or East on a pad) cancels.
+    Keyboard rows take a key or a mouse button / the wheel; a pad row takes any button.
+  - **Conflict:** if the new binding already belongs to another action, a line asks "Y is already Phone. Swap
+    them?" with **Swap** (focused) and **Cancel**. No action is ever left without a binding; Move, Act and Menu
+    can't be cleared.
+  - **Controller extras** under Device: the connected pad's name, **Glyphs** (Auto / Xbox / PlayStation /
+    Generic), **Swap A and B** (Off / On, for Nintendo-style pads), **Vibration** (Off / On).
+  - **Reset to defaults** at the bottom, with the D-201 confirm dialog.
+  - Saved per device on this install (preferences, `core:datastore`), not in the game save.
+- **Replaces** D-207's "The key list (rebinding later)" on desktop Settings.
+- **Placeholders:** the Select glyph's picture, whether West opens the bag or the second action in every sheet,
+  the dead-zone setting (not shown; default 20%).
