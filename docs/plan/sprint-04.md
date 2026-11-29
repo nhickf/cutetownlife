@@ -115,9 +115,14 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
 Run every scenario for 5 and 8 years after 402–408, commit `sim-results/sprint-04/` like CTL-314, and write
 `WARNS.md`: which checks moved, and what still warns. Update the design doc numbers the back-solves found (the PO
 approves them in the PR).
+- The stall display under `stallCap` 35 (PO decision on PR #62): measure its payback for a vendor alone with the new
+  defaults. If it falls outside CTL-311's 5–10 days, back-solve the display's price (`--solve`) into that band and
+  propose it here; the effect (× 1.15) stays.
 
 **Acceptance criteria**
 - [ ] Results committed; the PR lists every check whose verdict changed since `sim-results/sprint-03`.
+- [ ] The PR reports the display's payback in days under the new defaults, and a back-solved price if it is outside
+      5–10 days (no default changed without the PO's approval in the PR).
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
