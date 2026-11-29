@@ -17,8 +17,9 @@ LOG_DIR=${LOG_DIR:-build/sprint-loop}
 mkdir -p "$LOG_DIR"
 
 # The CLI's tools for unattended runs. The project's own deny/ask rules (.claude/settings.json) still apply, so
-# fastlane, gh release and gh workflow run stay refused.
-CLAUDE=(claude -p --permission-mode acceptEdits
+# fastlane, gh release and gh workflow run stay refused. --allowedTools takes every argument after it, so the
+# prompt goes before these options (step passes it first).
+CLAUDE_OPTS=(--permission-mode acceptEdits
   --allowedTools "Read" "Edit" "Write" "Glob" "Grep" "Bash(./gradlew:*)" "Bash(git:*)" "Bash(gh pr:*)"
   "Bash(gh api:*)" "Bash(gh run view:*)" "Bash(ls:*)" "Bash(mkdir:*)" "Bash(python3:*)")
 
@@ -32,7 +33,7 @@ notify() {
 step() {
   local name=$1; shift
   local log="$LOG_DIR/$(date +%Y%m%d-%H%M%S)-$name.log"
-  "${CLAUDE[@]}" "$@" | tee "$log" >&2
+  claude -p "$@" "${CLAUDE_OPTS[@]}" | tee "$log" >&2
   grep -E '^LOOP: ' "$log" | tail -n 1
 }
 
