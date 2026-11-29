@@ -116,7 +116,10 @@ class SolveTest {
         // Up to ₱600: from ₱700 the worker neighbor can afford house upgrade 1 inside days 24-30 (CTL-407), so the
         // week's income falls again and the range has no single crossing.
         val worker = SolveTarget("foremanRate", "early_targets: worker days 24-30", 0L..600L)
-        val result = solve(solo, listOf(vendorWeek1, worker), seeds = 1, years = 1)
+        // Up to 10: from there a bigger stall's buy orders (CTL-501) hold more of week 1's cash on the board, so the
+        // vendor's week 1 falls again (P951 at 10, P690 at 20) and 0..20 has no single crossing.
+        val vendor = vendorWeek1.copy(range = 0L..10L)
+        val result = solve(solo, listOf(vendor, worker), seeds = 1, years = 1)
         assertEquals(listOf("displayAllowance", "foremanRate"), result.answers.map { it.target.tunable })
         assertTrue(result.answers.none { it.stopped }, result.answers.joinToString { it.line })
         // The earlier target was solved a second time, with the worker's pay set.

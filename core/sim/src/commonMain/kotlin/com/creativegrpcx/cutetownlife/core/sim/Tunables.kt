@@ -225,8 +225,11 @@ data class Tunables(
     val iceBoxExtraDays: Int = 2,
     /** The ice box's price at the Hardware Store. */
     val iceBoxPrice: Long = 4_000,
-    /** The stall display's price at the Hardware Store. */
-    val stallDisplayPrice: Long = 3_000,
+    /**
+     * The stall display's price at the Hardware Store (CTL-501, the PO's ₱1,200: a first-season choice that pays
+     * back within the season for a vendor alone).
+     */
+    val stallDisplayPrice: Long = 1_200,
     /** A stall with the display weighs this percent with buyers (115: × 1.15). */
     val stallDisplayWeightPercent: Int = 115,
     /** The Hardware Store opens at this time... */
@@ -545,9 +548,15 @@ data class Tunables(
     /**
      * A farmer brain posts its harvest on the board for this many days (CTL-408): today and tomorrow, so a buyer who
      * plays before it today still finds the order tomorrow, and the goods come back before they spoil. 0: no brain
-     * posts (CTL-409, for a run with the board switched off).
+     * posts (CTL-409, for a run with the board switched off). Vendor and butcher brains post their buy orders for
+     * the same days, for what they expect to need over them (CTL-501).
      */
     val brainOrderDays: Int = 2,
+    /**
+     * A butcher brain posts its fresh meat and eggs as sell orders on the board (CTL-411). Off by default (CTL-501):
+     * it cost the butcher 16–19% of its pay per hour for under a point of trade between players.
+     */
+    val butcherPostsSellOrders: Boolean = false,
     /**
      * A brain gives its stall up when it knows nothing will be listed on it for this many nights, tonight included
      * (CTL-412), and takes it again when it has stock to list. 1: every night the stall would stand empty, since

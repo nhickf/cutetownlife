@@ -4,13 +4,12 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
+Last updated: 2026-11-30 by the CLI (CTL-501 in review).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-501** Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200,
-  operating income
+- **Next ticket for the CLI:** **CTL-502** Saves: three slots, autosave, never lose a save (core:saves)
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -21,7 +20,7 @@ Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | todo |
+| CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | in review |
 | CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | todo |
 | CTL-503 | Design system: tokens, font and components (core:designsystem) | — | todo |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |

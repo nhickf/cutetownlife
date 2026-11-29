@@ -124,8 +124,13 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            for brainOrderDays, up to what vendors sold of it yesterday; vendors (in their plan) and
                            butchers (corn, below feed) fill other players' orders before buying wholesale;
                            brainOrderDays 0: no brain posts (a run with the board switched off, CTL-409)
-                           Butchers post too (CTL-411): today's meat and last night's eggs, up to what vendors sold of
-                           each yesterday, at the midpoint a vendor meets (05:00, the market at its normal stock)
+                           Butchers post too (CTL-411) with butcherPostsSellOrders (default off, CTL-501): today's meat
+                           and last night's eggs, up to what vendors sold of each yesterday, at the midpoint a vendor
+                           meets (05:00, the market at its normal stock)
+                           Buy orders (CTL-501, E4 choice b): after its morning stall a vendor posts buy orders for
+                           the crops it sold yesterday x brainOrderDays (less held and open orders) at the midpoint,
+                           only with a farmer in the world; a butcher posts one for feed corn only while it costs less
+                           than feed; farmers fill buy orders (dearest first, above the wholesale quote) before selling
                            Idle stall (CTL-412): a brain gives its stall up when it stands empty for stallIdleDays
                            nights (default 1: tonight; a butcher between batches, the idle style's off days) and takes
                            it again before its next listing
@@ -155,6 +160,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Checks: every world run prints a checks table (median of seeds, advisory), bands in
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns;
                            a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)
+                           No losing role, Roles even and Steady progress measure operating income (CTL-501): income
+                           less upgrades and animals bought; upkeep, rent, feed, seeds and taxes stay in
+                           `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone
                            Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns

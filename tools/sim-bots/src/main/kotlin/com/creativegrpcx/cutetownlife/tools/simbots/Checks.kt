@@ -235,6 +235,17 @@ internal fun Map<String, String>.beforeWants(column: String = "income"): Double 
 private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
 
 /**
+ * A row's operating income (CTL-501, the PO's decision on PR #80): `income` with the purchases of wants and assets
+ * added back, the price ladder ([MoneyFlow.UPGRADES]: tools, upgrades, the house) and animals bought
+ * ([MoneyFlow.ANIMALS]), as M3's milestones leave purchases out. Upkeep, rent, feed, seeds and taxes stay in. The
+ * role checks (No losing role, Roles even, Steady progress) use it.
+ */
+internal fun Map<String, String>.operatingIncome(): Double =
+    beforeWants() - (this[ANIMALS_COLUMN]?.toDoubleOrNull() ?: 0.0)
+
+private val ANIMALS_COLUMN = "flow_" + MoneyFlow.ANIMALS.name.lowercase()
+
+/**
  * A day's `income` before wants and scheduled upkeep: [beforeWants] with land tax and tool repairs added back too. The
  * window checks (Bad luck, Income in every event) use it, as a bill due on a known night isn't harm from a storm or
  * an event (PO decision, CTL-407). Season-long checks keep upkeep in.
@@ -589,18 +600,20 @@ object CheckRules {
         }
     }
 
-    /** No careful actor's season income (before wants) below `minIncome`. */
+    /** No careful actor's season operating income ([operatingIncome]) below `minIncome`. */
     object NoLosingRole : MeasuredRule() {
-        override fun bandText(band: Band) = "careful season income ≥ ${peso(band.num("minIncome"))}"
+        override fun bandText(band: Band) = "careful season operating income ≥ ${peso(band.num("minIncome"))}"
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
-            val lowest = seeds.medianOf { seed -> seed.actors.filter { it.careful }.minOfOrNull { it.beforeWants() } }
+            val lowest =
+                seeds.medianOf { seed -> seed.actors.filter { it.careful }.minOfOrNull { it.operatingIncome() } }
             return listOf(Measure("", lowest, atLeast(band.num("minIncome")), show = ::peso))
         }
 
         override fun detail(seeds: List<SeedTables>, band: Band): String {
             val losing = seeds.flatMap { seed -> seed.actors.filter { it.careful } }
-                .filter { it.beforeWants() < band.num("minIncome") }.map { it.getValue("role") }.distinct().sorted()
+                .filter { it.operatingIncome() < band.num("minIncome") }.map { it.getValue("role") }.distinct()
+                .sorted()
             return if (losing.isEmpty()) "" else "losing: " + losing.joinToString()
         }
     }
@@ -674,9 +687,13 @@ object CheckRules {
         }.distinct().sorted().joinToString()
     }
 
-    /** Careful income (before wants) per active hour by role, after season 1: every role within ±`maxDeviationPercent` of the median. */
+    /**
+     * Careful operating income ([operatingIncome]) per active hour by role, after season 1: every role within
+     * ±`maxDeviationPercent` of the median.
+     */
     object RolesEven : MeasuredRule() {
-        override fun bandText(band: Band) = "each role ±${fmt(band.num("maxDeviationPercent"), 0)}% of the median"
+        override fun bandText(band: Band) =
+            "each role's operating income an hour ±${fmt(band.num("maxDeviationPercent"), 0)}% of the median"
 
         /** Careful actors' seasons from the end of season 1. */
         fun careful(seed: SeedTables) = seed.actors.filter { it.careful }.filterNot {
@@ -687,7 +704,7 @@ object CheckRules {
         fun perRole(seed: SeedTables): Map<String, Double> = careful(seed).groupBy { it.getValue("role") }
             .mapValues { (_, rows) ->
                 val hours = rows.sumOf { it.num("active_hours") }
-                if (hours <= 0) null else rows.sumOf { it.beforeWants() } / hours
+                if (hours <= 0) null else rows.sumOf { it.operatingIncome() } / hours
             }.filterValues { it != null }.mapValues { it.value!! }
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
@@ -846,15 +863,18 @@ object CheckRules {
         }
     }
 
-    /** Careful income (before wants) each season ≥ the season before (year 1, Typhoon may dip), ≥ the same season a year back after. */
+    /**
+     * Careful operating income ([operatingIncome]) each season ≥ the season before (year 1, Typhoon may dip), ≥ the
+     * same season a year back after.
+     */
     object SteadyProgress : CheckRule() {
-        override fun bandText(band: Band) = "no season below the one it follows"
+        override fun bandText(band: Band) = "no season's operating income below the one it follows"
 
         override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
             val drops = seeds.medianOf { seed ->
                 val careful = seed.actors.filter { it.careful }.byActor()
                 if (careful.isEmpty()) return@medianOf null
-                careful.values.sumOf { seasons -> drops(seasons.map { it.beforeWants() }) }.toDouble()
+                careful.values.sumOf { seasons -> drops(seasons.map { it.operatingIncome() }) }.toDouble()
             } ?: return na
             return verdict(drops <= band.num("maxDrops")) to "${fmt(drops, 0)} drops"
         }

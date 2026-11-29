@@ -35,8 +35,8 @@ class UpgradesTest {
         assertEquals(shopping.player.stamina, display.player.stamina) // no stamina
         val both = display.act(Action.BuyUpgrade(Upgrade.ICE_BOX))
         assertTrue(both.player.iceBox)
-        assertEquals(10_000 - 3_000 - 4_000L, both.player.cash)
-        assertEquals(-7_000, both.player.flowsToday[MoneyFlow.UPGRADES])
+        assertEquals(10_000 - 1_200 - 4_000L, both.player.cash)
+        assertEquals(-5_200, both.player.flowsToday[MoneyFlow.UPGRADES])
         assertEquals(
             Rejection.AlreadyOwned(Upgrade.STALL_DISPLAY),
             reduce(both, Action.BuyUpgrade(Upgrade.STALL_DISPLAY)).rejection,
@@ -46,7 +46,7 @@ class UpgradesTest {
             reduce(both, Action.BuyUpgrade(Upgrade.ICE_BOX)).rejection,
         )
         // Net worth counts both at the 80% buy-back.
-        assertEquals(both.player.cash + 7_000 * 80 / 100, both.netWorth("p1") - goodsWorth(both))
+        assertEquals(both.player.cash + 5_200 * 80 / 100, both.netWorth("p1") - goodsWorth(both))
     }
 
     private fun goodsWorth(state: GameState): Long =
@@ -63,9 +63,9 @@ class UpgradesTest {
         val noStall = GameState.newFarmer(seed = 1).withPlayer { it.copy(clock = Clock.at(9, 0), cash = 10_000) }
         assertEquals(Rejection.NoStall, reduce(noStall, Action.BuyUpgrade(Upgrade.STALL_DISPLAY)).rejection)
         assertNull(reduce(noStall, Action.BuyUpgrade(Upgrade.ICE_BOX)).rejection) // anyone can keep goods cold
-        val poor = shopping.withPlayer { it.copy(cash = 2_999) }
+        val poor = shopping.withPlayer { it.copy(cash = 1_199) }
         assertEquals(
-            Rejection.NotEnoughCash(needed = 3_000, available = 2_999),
+            Rejection.NotEnoughCash(needed = 1_200, available = 1_199),
             reduce(poor, Action.BuyUpgrade(Upgrade.STALL_DISPLAY)).rejection,
         )
     }
@@ -118,11 +118,13 @@ class UpgradesTest {
         return StallSales.resolve(state).sales.sumOf { it.income - it.tax }
     }
 
+    /** CTL-501: ₱1,200 and "within one season" (CTL-311's 5–10 days at ₱3,000 before). */
     @Test
-    fun theDisplayPaysBackInFiveToTenDays() {
+    fun theDisplayPaysBackWithinOneSeason() {
+        assertEquals(1_200, Balance.DEFAULT.stallDisplayPrice)
         val extraPerDay = fullStallNet(display = true) - fullStallNet(display = false)
         val days = t.stallDisplayPrice.toDouble() / extraPerDay
-        assertTrue(days in 5.0..10.0, "P$extraPerDay a day: $days days")
+        assertTrue(days > 0 && days <= GameDate.DAYS_PER_SEASON, "P$extraPerDay a day: $days days")
     }
 
     @Test
