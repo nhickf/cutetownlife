@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
@@ -21,7 +22,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** CTL-501 (Design Review E4, choice b): vendors and butchers post buy orders, farmers fill them before wholesale. */
+/**
+ * CTL-501 (Design Review E4, choice b): vendors and butchers post buy orders, farmers fill them before wholesale.
+ * CTL-508: vendors post them for meat and eggs too while a butcher is in the world, and butchers fill them.
+ */
 class BuyOrdersTest {
     private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
 
@@ -81,7 +85,7 @@ class BuyOrdersTest {
 
         val posts = brain.log.filter { (it.action as? Action.PostOrder)?.side == OrderSide.BUY }
         val order = brain.state.board.single()
-        assertEquals(1, posts.size, "cabbage only: farmers don't fill meat")
+        assertEquals(1, posts.size, "cabbage only: no butcher to fill meat (CTL-508)")
         assertEquals(OrderSide.BUY, order.side)
         assertEquals(ItemIds.CABBAGE, order.itemId)
         assertTrue(order.quantity in 1..12L * t.brainOrderDays, "${order.quantity}")
@@ -171,5 +175,88 @@ class BuyOrdersTest {
         val daily = glut.player("p2").animals.sumOf { it.feedGrams(t) }
         assertEquals((daily * t.brainOrderDays + 999) / 1_000, order.quantity, "the herd's need, in kilos")
         assertTrue(cheap.rejections.isEmpty(), "${cheap.rejections}")
+    }
+
+    /** A butcher (p1) holding [units] of each of [goods], all from today. */
+    private fun butcher(units: Long, vararg goods: String): Player {
+        val start = GameState.newButcher(seed = 1, t)
+        val butcher = start.players.single()
+        val inventory = goods.fold(Inventory()) { held, itemId -> held.add(itemId, units, start.date) }
+        return butcher.copy(inventory = inventory)
+    }
+
+    @Test
+    fun aButcherFillsAPorkBuyOrderBeforeSellingAndKeepsWhatItsStallShows() {
+        val posted = world(butcher(80, ItemIds.PORK), vendor().copy(cash = 50_000))
+        val price = posted.wholesaleMidPrice("p2", ItemIds.PORK)
+        val start = posted.act("p2", Action.PostOrder(ItemIds.PORK, 30, price, days = 2, side = OrderSide.BUY))
+        val room = start.displayRoom("p1", ItemIds.PORK)
+        // Today's room and tomorrow's (pork keeps 2 days) leave at least 30 kg the stall won't sell.
+        assertTrue(room in 1L..25L, "the stall can't show all 80 kg in two days: $room")
+        assertEquals(80 - 2 * room, start.butcherSurplus("p1", ItemIds.PORK))
+        val brain = ButcherBrain(Table(start), "p1")
+        brain.playDay()
+
+        val actions = brain.log.map { it.action }
+        val fill = actions.indexOfFirst { it is Action.FillOrder }
+        val sale = actions.indexOfFirst {
+            (it as? Action.SellWholesale)?.itemId == ItemIds.PORK || (it as? Action.StockStall)?.itemId == ItemIds.PORK
+        }
+        assertTrue(fill >= 0 && fill < sale, "the buy order first: $actions")
+        assertTrue(brain.state.board.isEmpty(), "filled: ${brain.state.board}")
+        assertEquals(30, brain.state.player("p2").inventory.count(ItemIds.PORK))
+        val listed = brain.state.player("p1").stall!!.listings.filter { it.itemId == ItemIds.PORK }
+        assertEquals(room, listed.sumOf { listing -> listing.batches.sumOf { it.quantity } }, "the stall still full")
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun aButcherLeavesAPorkBuyOrderThatPaysLessThanTheWholesaleMarket() {
+        val posted = world(butcher(80, ItemIds.PORK), vendor().copy(cash = 50_000))
+        val low = (posted.wholesaleMidPrice("p2", ItemIds.PORK) + 1) / 2 // the board's lowest price
+        val start = posted.act("p2", Action.PostOrder(ItemIds.PORK, 30, low, days = 2, side = OrderSide.BUY))
+        val brain = ButcherBrain(Table(start), "p1")
+        brain.playDay()
+        assertTrue(brain.log.none { it.action is Action.FillOrder }, "${brain.log.map { it.action }}")
+        assertEquals(30, brain.state.board.single().quantity)
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun aButcherKeepsForItsStallThePorkItWillSellThere() {
+        // 30 kg: today's room and tomorrow's take it all, and the stall pays more than the order.
+        val posted = world(butcher(30, ItemIds.PORK), vendor().copy(cash = 50_000))
+        val price = posted.wholesaleMidPrice("p2", ItemIds.PORK)
+        val start = posted.act("p2", Action.PostOrder(ItemIds.PORK, 10, price, days = 2, side = OrderSide.BUY))
+        assertEquals(0, start.butcherSurplus("p1", ItemIds.PORK))
+        val brain = ButcherBrain(Table(start), "p1")
+        brain.playDay()
+        assertTrue(brain.log.none { it.action is Action.FillOrder }, "${brain.log.map { it.action }}")
+        assertEquals(10, brain.state.board.single().quantity)
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun aVendorPostsMeatAndEggBuyOrdersOnlyWithAButcherInTheWorld() {
+        val sold = mapOf(ItemIds.PORK to 5L, ItemIds.EGG to 10L, ItemIds.CHICKEN_MEAT to 4L)
+        val alone = VendorBrain(Table(world(farmer(), vendor(soldYesterday = sold))), "p2").apply { playDay() }
+        assertTrue(alone.state.board.isEmpty(), "no butcher to fill them: ${alone.state.board}")
+        assertTrue(alone.rejections.isEmpty(), "${alone.rejections}")
+
+        // A butcher whose stall will sell all it has fills none either.
+        val selling = world(butcher(0), vendor(soldYesterday = sold).copy(cash = 50_000))
+        val idle = VendorBrain(Table(selling), "p2").apply { playDay() }
+        assertTrue(idle.state.board.isEmpty(), "no surplus to fill them: ${idle.state.board}")
+
+        val goods = arrayOf(ItemIds.PORK, ItemIds.EGG, ItemIds.CHICKEN_MEAT)
+        val start = world(butcher(500, *goods), vendor(soldYesterday = sold).copy(cash = 50_000)) // the orders' money
+        goods.forEach { assertTrue(start.butcherSurplus("p1", it) > 0, it) }
+        val brain = VendorBrain(Table(start), "p2").apply { playDay() }
+        val orders = brain.state.board.filter { it.side == OrderSide.BUY && it.playerId == "p2" }
+        assertEquals(sold.keys, orders.map { it.itemId }.toSet(), "${brain.state.board}")
+        orders.forEach { order ->
+            assertTrue(order.quantity in 1..sold.getValue(order.itemId) * t.brainOrderDays, "$order")
+        }
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
     }
 }

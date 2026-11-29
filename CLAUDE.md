@@ -134,6 +134,9 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            the crops it sold yesterday x brainOrderDays (less held and open orders) at the midpoint,
                            only with a farmer in the world; a butcher posts one for feed corn only while it costs less
                            than feed; farmers fill buy orders (dearest first, above the wholesale quote) before selling
+                           Meat and eggs (CTL-508): butchers fill vendors' buy orders the same way, but only with what
+                           their stall won't sell (butcherSurplus: spoils tonight, or beyond today's and tomorrow's
+                           room); vendors post them only while a butcher has such a surplus
                            Idle stall (CTL-412): a brain gives its stall up when it stands empty for stallIdleDays
                            nights (default 1: tonight; a butcher between batches, the idle style's off days) and takes
                            it again before its next listing

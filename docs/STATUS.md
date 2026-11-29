@@ -9,8 +9,9 @@ Last updated: 2026-11-30 by the auto-PO (PR #115 decisions; CTL-509 added).
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-508**, then **CTL-503** (unblocked 2026-11-30: the PO put the
-  Figma values in `docs/design/tokens.json`, so the loop needs no Figma tools for it), then 504 and 505; CTL-509 after 508 (any time).
+- **Next ticket for the CLI:** **CTL-503** (unblocked 2026-11-30: the PO put the
+  Figma values in `docs/design/tokens.json`, so the loop needs no Figma tools for it), then 504 and 505; CTL-509 any
+  time (CTL-508 is in review).
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -29,7 +30,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #115 decisions; CTL-509 added).
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
-| CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | todo |
+| CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | in review |
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
