@@ -42,6 +42,7 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * up), when it may plant rice. The marketplace board (Design Review E4, CTL-408): part of today's harvest goes up as
  * a sell order at the middle of the wholesale quotes ([wholesaleMidPrice]) for [Tunables.brainOrderDays] days, as
  * much as the vendors sold of it yesterday ([sellHarvest]); what comes back unsold is sold wholesale the next morning.
+ * With [Tunables.brainOrderDays] 0 it posts nothing (CTL-409: the board switched off for a run).
  */
 class FarmerBrain(
     table: GameTable,
@@ -93,7 +94,7 @@ class FarmerBrain(
             // Oldest first, then normal quality first: what goes up now is today's normal units.
             val units = minOf(boardShare(itemId), player.inventory.count(itemId))
             val price = state.wholesaleMidPrice(playerId, itemId)
-            if (units > 0 && player.cash - t.boardFee(units, price) >= seeds) {
+            if (t.brainOrderDays > 0 && units > 0 && player.cash - t.boardFee(units, price) >= seeds) {
                 act(Action.PostOrder(itemId, units, price, t.brainOrderDays))
             }
             val left = player.inventory.count(itemId)

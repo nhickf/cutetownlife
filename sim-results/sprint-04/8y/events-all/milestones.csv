@@ -1,0 +1,407 @@
+# overrides: {"economyEvents":"OFF"}
+scenario,seed,day,actor,kind,what
+events-all,1,1,p1,SKILL_LEVEL,farming 2
+events-all,1,1,p1,UNLOCK,crop carrot
+events-all,1,1,p1,UNLOCK,crop pumpkin
+events-all,1,1,p1,UPGRADE,watering_can_2
+events-all,1,1,p2,SKILL_LEVEL,business 2
+events-all,1,1,p3,SKILL_LEVEL,livestock 2
+events-all,1,1,p3,UNLOCK,animal piglet
+events-all,1,1,p4,SKILL_LEVEL,labor 2
+events-all,1,1,p5,SKILL_LEVEL,farming 2
+events-all,1,1,p5,UNLOCK,crop carrot
+events-all,1,1,p5,UNLOCK,crop pumpkin
+events-all,1,1,p5,UPGRADE,watering_can_2
+events-all,1,3,p1,SKILL_LEVEL,farming 3
+events-all,1,3,p4,SKILL_LEVEL,labor 3
+events-all,1,3,p5,SKILL_LEVEL,farming 3
+events-all,1,4,p2,SKILL_LEVEL,business 3
+events-all,1,5,p3,SKILL_LEVEL,livestock 3
+events-all,1,7,p1,UPGRADE,hoe_2
+events-all,1,7,p5,UPGRADE,hoe_2
+events-all,1,8,p1,SKILL_LEVEL,farming 4
+events-all,1,8,p5,SKILL_LEVEL,farming 4
+events-all,1,9,p1,UPGRADE,plot 1
+events-all,1,9,p2,SKILL_LEVEL,business 4
+events-all,1,9,p4,SKILL_LEVEL,labor 4
+events-all,1,9,p5,UPGRADE,plot 1
+events-all,1,10,p1,UPGRADE,plot 2
+events-all,1,10,p5,UPGRADE,plot 2
+events-all,1,11,p1,UPGRADE,plot 3
+events-all,1,11,p3,SKILL_LEVEL,livestock 4
+events-all,1,12,p5,UPGRADE,plot 3
+events-all,1,13,p1,UPGRADE,plot 4
+events-all,1,13,p3,SKILL_LEVEL,business 2
+events-all,1,13,p5,UPGRADE,plot 4
+events-all,1,14,p1,UPGRADE,plot 5
+events-all,1,15,p5,UPGRADE,plot 5
+events-all,1,16,p5,UPGRADE,plot 6
+events-all,1,18,p1,UPGRADE,plot 6
+events-all,1,19,p1,SKILL_LEVEL,farming 5
+events-all,1,19,p5,SKILL_LEVEL,farming 5
+events-all,1,23,p3,SKILL_LEVEL,business 3
+events-all,1,28,p2,UPGRADE,house_upgrade_1
+events-all,1,28,p3,SKILL_LEVEL,livestock 5
+events-all,1,29,p2,SKILL_LEVEL,business 5
+events-all,1,30,p4,SKILL_LEVEL,labor 5
+events-all,1,38,p1,UPGRADE,house_upgrade_1
+events-all,1,40,p1,SKILL_LEVEL,farming 6
+events-all,1,40,p5,SKILL_LEVEL,farming 6
+events-all,1,43,p4,UPGRADE,house_upgrade_1
+events-all,1,47,p3,SKILL_LEVEL,business 4
+events-all,1,57,p3,SKILL_LEVEL,livestock 6
+events-all,1,62,p2,SKILL_LEVEL,business 6
+events-all,1,64,p4,SKILL_LEVEL,labor 6
+events-all,1,78,p1,SKILL_LEVEL,farming 7
+events-all,1,79,p5,SKILL_LEVEL,farming 7
+events-all,1,92,p5,SKILL_LEVEL,business 2
+events-all,1,97,p3,SKILL_LEVEL,livestock 7
+events-all,1,106,p1,SKILL_LEVEL,farming 8
+events-all,1,106,p5,SKILL_LEVEL,farming 8
+events-all,1,109,p1,SKILL_LEVEL,business 2
+events-all,1,109,p2,SKILL_LEVEL,business 7
+events-all,1,111,p4,SKILL_LEVEL,labor 7
+events-all,1,135,p1,SKILL_LEVEL,farming 9
+events-all,1,135,p5,SKILL_LEVEL,farming 9
+events-all,1,141,p3,SKILL_LEVEL,business 5
+events-all,1,147,p3,SKILL_LEVEL,livestock 8
+events-all,1,166,p2,SKILL_LEVEL,business 8
+events-all,1,170,p4,SKILL_LEVEL,labor 8
+events-all,1,182,p3,UPGRADE,ice_box
+events-all,1,201,p1,SKILL_LEVEL,farming 10
+events-all,1,201,p5,SKILL_LEVEL,farming 10
+events-all,1,211,p3,SKILL_LEVEL,livestock 9
+events-all,1,243,p2,SKILL_LEVEL,business 9
+events-all,1,247,p4,SKILL_LEVEL,labor 9
+events-all,1,290,p3,SKILL_LEVEL,livestock 10
+events-all,1,294,p3,SKILL_LEVEL,business 6
+events-all,1,333,p5,SKILL_LEVEL,business 3
+events-all,1,338,p2,SKILL_LEVEL,business 10
+events-all,1,340,p4,SKILL_LEVEL,labor 10
+events-all,1,503,p3,SKILL_LEVEL,business 7
+events-all,1,763,p1,SKILL_LEVEL,business 3
+events-all,1,771,p3,SKILL_LEVEL,business 8
+events-all,2,1,p1,SKILL_LEVEL,farming 2
+events-all,2,1,p1,UNLOCK,crop carrot
+events-all,2,1,p1,UNLOCK,crop pumpkin
+events-all,2,1,p1,UPGRADE,watering_can_2
+events-all,2,1,p2,SKILL_LEVEL,business 2
+events-all,2,1,p3,SKILL_LEVEL,livestock 2
+events-all,2,1,p3,UNLOCK,animal piglet
+events-all,2,1,p4,SKILL_LEVEL,labor 2
+events-all,2,1,p5,SKILL_LEVEL,farming 2
+events-all,2,1,p5,UNLOCK,crop carrot
+events-all,2,1,p5,UNLOCK,crop pumpkin
+events-all,2,1,p5,UPGRADE,watering_can_2
+events-all,2,3,p1,SKILL_LEVEL,farming 3
+events-all,2,3,p4,SKILL_LEVEL,labor 3
+events-all,2,3,p5,SKILL_LEVEL,farming 3
+events-all,2,4,p2,SKILL_LEVEL,business 3
+events-all,2,5,p3,SKILL_LEVEL,livestock 3
+events-all,2,7,p1,UPGRADE,hoe_2
+events-all,2,7,p5,UPGRADE,hoe_2
+events-all,2,8,p1,SKILL_LEVEL,farming 4
+events-all,2,8,p5,SKILL_LEVEL,farming 4
+events-all,2,9,p1,UPGRADE,plot 1
+events-all,2,9,p2,SKILL_LEVEL,business 4
+events-all,2,9,p4,SKILL_LEVEL,labor 4
+events-all,2,9,p5,UPGRADE,plot 1
+events-all,2,10,p1,UPGRADE,plot 2
+events-all,2,10,p5,UPGRADE,plot 2
+events-all,2,11,p1,UPGRADE,plot 3
+events-all,2,11,p3,SKILL_LEVEL,livestock 4
+events-all,2,12,p5,UPGRADE,plot 3
+events-all,2,13,p1,UPGRADE,plot 4
+events-all,2,13,p3,SKILL_LEVEL,business 2
+events-all,2,13,p5,UPGRADE,plot 4
+events-all,2,14,p1,UPGRADE,plot 5
+events-all,2,15,p5,UPGRADE,plot 5
+events-all,2,16,p5,UPGRADE,plot 6
+events-all,2,18,p1,UPGRADE,plot 6
+events-all,2,20,p1,SKILL_LEVEL,farming 5
+events-all,2,20,p5,SKILL_LEVEL,farming 5
+events-all,2,23,p3,SKILL_LEVEL,business 3
+events-all,2,28,p3,SKILL_LEVEL,livestock 5
+events-all,2,30,p2,SKILL_LEVEL,business 5
+events-all,2,30,p4,SKILL_LEVEL,labor 5
+events-all,2,32,p2,UPGRADE,house_upgrade_1
+events-all,2,38,p1,SKILL_LEVEL,farming 6
+events-all,2,38,p1,UPGRADE,house_upgrade_1
+events-all,2,38,p5,SKILL_LEVEL,farming 6
+events-all,2,43,p4,UPGRADE,house_upgrade_1
+events-all,2,47,p3,SKILL_LEVEL,business 4
+events-all,2,57,p3,SKILL_LEVEL,livestock 6
+events-all,2,62,p2,SKILL_LEVEL,business 6
+events-all,2,64,p4,SKILL_LEVEL,labor 6
+events-all,2,72,p1,SKILL_LEVEL,farming 7
+events-all,2,72,p5,SKILL_LEVEL,farming 7
+events-all,2,97,p3,SKILL_LEVEL,livestock 7
+events-all,2,101,p1,SKILL_LEVEL,farming 8
+events-all,2,101,p5,SKILL_LEVEL,farming 8
+events-all,2,101,p5,SKILL_LEVEL,business 2
+events-all,2,108,p2,SKILL_LEVEL,business 7
+events-all,2,111,p4,SKILL_LEVEL,labor 7
+events-all,2,130,p1,SKILL_LEVEL,farming 9
+events-all,2,130,p5,SKILL_LEVEL,farming 9
+events-all,2,141,p3,SKILL_LEVEL,business 5
+events-all,2,147,p3,SKILL_LEVEL,livestock 8
+events-all,2,164,p1,SKILL_LEVEL,business 2
+events-all,2,165,p2,SKILL_LEVEL,business 8
+events-all,2,170,p4,SKILL_LEVEL,labor 8
+events-all,2,182,p3,UPGRADE,ice_box
+events-all,2,190,p1,SKILL_LEVEL,farming 10
+events-all,2,190,p5,SKILL_LEVEL,farming 10
+events-all,2,212,p3,SKILL_LEVEL,livestock 9
+events-all,2,240,p2,SKILL_LEVEL,business 9
+events-all,2,247,p4,SKILL_LEVEL,labor 9
+events-all,2,290,p3,SKILL_LEVEL,livestock 10
+events-all,2,293,p3,SKILL_LEVEL,business 6
+events-all,2,332,p2,SKILL_LEVEL,business 10
+events-all,2,340,p4,SKILL_LEVEL,labor 10
+events-all,2,413,p5,SKILL_LEVEL,business 3
+events-all,2,502,p3,SKILL_LEVEL,business 7
+events-all,2,769,p3,SKILL_LEVEL,business 8
+events-all,2,881,p1,SKILL_LEVEL,business 3
+events-all,3,1,p1,SKILL_LEVEL,farming 2
+events-all,3,1,p1,UNLOCK,crop carrot
+events-all,3,1,p1,UNLOCK,crop pumpkin
+events-all,3,1,p1,UPGRADE,watering_can_2
+events-all,3,1,p2,SKILL_LEVEL,business 2
+events-all,3,1,p3,SKILL_LEVEL,livestock 2
+events-all,3,1,p3,UNLOCK,animal piglet
+events-all,3,1,p4,SKILL_LEVEL,labor 2
+events-all,3,1,p5,SKILL_LEVEL,farming 2
+events-all,3,1,p5,UNLOCK,crop carrot
+events-all,3,1,p5,UNLOCK,crop pumpkin
+events-all,3,1,p5,UPGRADE,watering_can_2
+events-all,3,3,p1,SKILL_LEVEL,farming 3
+events-all,3,3,p4,SKILL_LEVEL,labor 3
+events-all,3,3,p5,SKILL_LEVEL,farming 3
+events-all,3,4,p2,SKILL_LEVEL,business 3
+events-all,3,5,p3,SKILL_LEVEL,livestock 3
+events-all,3,7,p1,UPGRADE,hoe_2
+events-all,3,7,p5,UPGRADE,hoe_2
+events-all,3,8,p1,SKILL_LEVEL,farming 4
+events-all,3,8,p5,SKILL_LEVEL,farming 4
+events-all,3,9,p1,UPGRADE,plot 1
+events-all,3,9,p2,SKILL_LEVEL,business 4
+events-all,3,9,p4,SKILL_LEVEL,labor 4
+events-all,3,9,p5,UPGRADE,plot 1
+events-all,3,10,p1,UPGRADE,plot 2
+events-all,3,10,p5,UPGRADE,plot 2
+events-all,3,11,p1,UPGRADE,plot 3
+events-all,3,11,p3,SKILL_LEVEL,livestock 4
+events-all,3,12,p5,UPGRADE,plot 3
+events-all,3,13,p1,UPGRADE,plot 4
+events-all,3,13,p3,SKILL_LEVEL,business 2
+events-all,3,14,p1,UPGRADE,plot 5
+events-all,3,14,p5,UPGRADE,plot 4
+events-all,3,15,p5,UPGRADE,plot 5
+events-all,3,16,p5,UPGRADE,plot 6
+events-all,3,18,p1,UPGRADE,plot 6
+events-all,3,19,p1,SKILL_LEVEL,farming 5
+events-all,3,19,p5,SKILL_LEVEL,farming 5
+events-all,3,23,p3,SKILL_LEVEL,business 3
+events-all,3,28,p3,SKILL_LEVEL,livestock 5
+events-all,3,29,p2,SKILL_LEVEL,business 5
+events-all,3,30,p2,UPGRADE,house_upgrade_1
+events-all,3,30,p4,SKILL_LEVEL,labor 5
+events-all,3,34,p1,SKILL_LEVEL,farming 6
+events-all,3,35,p5,SKILL_LEVEL,farming 6
+events-all,3,38,p1,UPGRADE,house_upgrade_1
+events-all,3,43,p4,UPGRADE,house_upgrade_1
+events-all,3,47,p3,SKILL_LEVEL,business 4
+events-all,3,57,p3,SKILL_LEVEL,livestock 6
+events-all,3,62,p2,SKILL_LEVEL,business 6
+events-all,3,64,p4,SKILL_LEVEL,labor 6
+events-all,3,66,p1,SKILL_LEVEL,farming 7
+events-all,3,68,p5,SKILL_LEVEL,farming 7
+events-all,3,83,p5,SKILL_LEVEL,business 2
+events-all,3,98,p3,SKILL_LEVEL,livestock 7
+events-all,3,100,p1,SKILL_LEVEL,farming 8
+events-all,3,100,p5,SKILL_LEVEL,farming 8
+events-all,3,109,p2,SKILL_LEVEL,business 7
+events-all,3,111,p4,SKILL_LEVEL,labor 7
+events-all,3,126,p1,SKILL_LEVEL,farming 9
+events-all,3,126,p5,SKILL_LEVEL,farming 9
+events-all,3,142,p3,SKILL_LEVEL,business 5
+events-all,3,148,p3,SKILL_LEVEL,livestock 8
+events-all,3,159,p1,SKILL_LEVEL,business 2
+events-all,3,166,p2,SKILL_LEVEL,business 8
+events-all,3,170,p4,SKILL_LEVEL,labor 8
+events-all,3,182,p3,UPGRADE,ice_box
+events-all,3,188,p1,SKILL_LEVEL,farming 10
+events-all,3,189,p5,SKILL_LEVEL,farming 10
+events-all,3,212,p3,SKILL_LEVEL,livestock 9
+events-all,3,241,p2,SKILL_LEVEL,business 9
+events-all,3,247,p4,SKILL_LEVEL,labor 9
+events-all,3,290,p3,SKILL_LEVEL,livestock 10
+events-all,3,296,p3,SKILL_LEVEL,business 6
+events-all,3,334,p2,SKILL_LEVEL,business 10
+events-all,3,340,p4,SKILL_LEVEL,labor 10
+events-all,3,383,p5,SKILL_LEVEL,business 3
+events-all,3,504,p3,SKILL_LEVEL,business 7
+events-all,3,773,p3,SKILL_LEVEL,business 8
+events-all,3,891,p1,SKILL_LEVEL,business 3
+events-all,4,1,p1,SKILL_LEVEL,farming 2
+events-all,4,1,p1,UNLOCK,crop carrot
+events-all,4,1,p1,UNLOCK,crop pumpkin
+events-all,4,1,p1,UPGRADE,watering_can_2
+events-all,4,1,p2,SKILL_LEVEL,business 2
+events-all,4,1,p3,SKILL_LEVEL,livestock 2
+events-all,4,1,p3,UNLOCK,animal piglet
+events-all,4,1,p4,SKILL_LEVEL,labor 2
+events-all,4,1,p5,SKILL_LEVEL,farming 2
+events-all,4,1,p5,UNLOCK,crop carrot
+events-all,4,1,p5,UNLOCK,crop pumpkin
+events-all,4,1,p5,UPGRADE,watering_can_2
+events-all,4,3,p1,SKILL_LEVEL,farming 3
+events-all,4,3,p4,SKILL_LEVEL,labor 3
+events-all,4,3,p5,SKILL_LEVEL,farming 3
+events-all,4,4,p2,SKILL_LEVEL,business 3
+events-all,4,5,p3,SKILL_LEVEL,livestock 3
+events-all,4,7,p1,UPGRADE,hoe_2
+events-all,4,7,p5,UPGRADE,hoe_2
+events-all,4,9,p1,SKILL_LEVEL,farming 4
+events-all,4,9,p1,UPGRADE,plot 1
+events-all,4,9,p2,SKILL_LEVEL,business 4
+events-all,4,9,p4,SKILL_LEVEL,labor 4
+events-all,4,9,p5,SKILL_LEVEL,farming 4
+events-all,4,9,p5,UPGRADE,plot 1
+events-all,4,10,p1,UPGRADE,plot 2
+events-all,4,10,p5,UPGRADE,plot 2
+events-all,4,11,p1,UPGRADE,plot 3
+events-all,4,11,p3,SKILL_LEVEL,livestock 4
+events-all,4,12,p5,UPGRADE,plot 3
+events-all,4,13,p1,UPGRADE,plot 4
+events-all,4,13,p3,SKILL_LEVEL,business 2
+events-all,4,13,p5,UPGRADE,plot 4
+events-all,4,14,p1,UPGRADE,plot 5
+events-all,4,14,p5,UPGRADE,plot 5
+events-all,4,15,p5,UPGRADE,plot 6
+events-all,4,18,p1,UPGRADE,plot 6
+events-all,4,21,p1,SKILL_LEVEL,farming 5
+events-all,4,21,p5,SKILL_LEVEL,farming 5
+events-all,4,23,p3,SKILL_LEVEL,business 3
+events-all,4,28,p3,SKILL_LEVEL,livestock 5
+events-all,4,30,p2,SKILL_LEVEL,business 5
+events-all,4,30,p4,SKILL_LEVEL,labor 5
+events-all,4,31,p2,UPGRADE,house_upgrade_1
+events-all,4,38,p1,SKILL_LEVEL,farming 6
+events-all,4,38,p1,UPGRADE,house_upgrade_1
+events-all,4,38,p5,SKILL_LEVEL,farming 6
+events-all,4,43,p4,UPGRADE,house_upgrade_1
+events-all,4,47,p3,SKILL_LEVEL,business 4
+events-all,4,57,p3,SKILL_LEVEL,livestock 6
+events-all,4,62,p2,SKILL_LEVEL,business 6
+events-all,4,64,p4,SKILL_LEVEL,labor 6
+events-all,4,74,p5,SKILL_LEVEL,business 2
+events-all,4,78,p1,SKILL_LEVEL,farming 7
+events-all,4,78,p5,SKILL_LEVEL,farming 7
+events-all,4,96,p3,SKILL_LEVEL,livestock 7
+events-all,4,104,p1,SKILL_LEVEL,farming 8
+events-all,4,104,p5,SKILL_LEVEL,farming 8
+events-all,4,108,p1,SKILL_LEVEL,business 2
+events-all,4,109,p2,SKILL_LEVEL,business 7
+events-all,4,111,p4,SKILL_LEVEL,labor 7
+events-all,4,133,p5,SKILL_LEVEL,farming 9
+events-all,4,134,p1,SKILL_LEVEL,farming 9
+events-all,4,139,p3,SKILL_LEVEL,business 5
+events-all,4,146,p3,SKILL_LEVEL,livestock 8
+events-all,4,166,p2,SKILL_LEVEL,business 8
+events-all,4,170,p4,SKILL_LEVEL,labor 8
+events-all,4,182,p3,UPGRADE,ice_box
+events-all,4,198,p1,SKILL_LEVEL,farming 10
+events-all,4,198,p5,SKILL_LEVEL,farming 10
+events-all,4,210,p3,SKILL_LEVEL,livestock 9
+events-all,4,244,p2,SKILL_LEVEL,business 9
+events-all,4,247,p4,SKILL_LEVEL,labor 9
+events-all,4,289,p3,SKILL_LEVEL,livestock 10
+events-all,4,292,p3,SKILL_LEVEL,business 6
+events-all,4,315,p5,SKILL_LEVEL,business 3
+events-all,4,339,p2,SKILL_LEVEL,business 10
+events-all,4,340,p4,SKILL_LEVEL,labor 10
+events-all,4,501,p3,SKILL_LEVEL,business 7
+events-all,4,754,p1,SKILL_LEVEL,business 3
+events-all,4,768,p3,SKILL_LEVEL,business 8
+events-all,5,1,p1,SKILL_LEVEL,farming 2
+events-all,5,1,p1,UNLOCK,crop carrot
+events-all,5,1,p1,UNLOCK,crop pumpkin
+events-all,5,1,p1,UPGRADE,watering_can_2
+events-all,5,1,p2,SKILL_LEVEL,business 2
+events-all,5,1,p3,SKILL_LEVEL,livestock 2
+events-all,5,1,p3,UNLOCK,animal piglet
+events-all,5,1,p4,SKILL_LEVEL,labor 2
+events-all,5,1,p5,SKILL_LEVEL,farming 2
+events-all,5,1,p5,UNLOCK,crop carrot
+events-all,5,1,p5,UNLOCK,crop pumpkin
+events-all,5,1,p5,UPGRADE,watering_can_2
+events-all,5,3,p1,SKILL_LEVEL,farming 3
+events-all,5,3,p4,SKILL_LEVEL,labor 3
+events-all,5,3,p5,SKILL_LEVEL,farming 3
+events-all,5,4,p2,SKILL_LEVEL,business 3
+events-all,5,5,p3,SKILL_LEVEL,livestock 3
+events-all,5,7,p1,UPGRADE,hoe_2
+events-all,5,7,p5,UPGRADE,hoe_2
+events-all,5,9,p1,SKILL_LEVEL,farming 4
+events-all,5,9,p1,UPGRADE,plot 1
+events-all,5,9,p2,SKILL_LEVEL,business 4
+events-all,5,9,p4,SKILL_LEVEL,labor 4
+events-all,5,9,p5,SKILL_LEVEL,farming 4
+events-all,5,9,p5,UPGRADE,plot 1
+events-all,5,10,p1,UPGRADE,plot 2
+events-all,5,10,p5,UPGRADE,plot 2
+events-all,5,11,p1,UPGRADE,plot 3
+events-all,5,11,p3,SKILL_LEVEL,livestock 4
+events-all,5,12,p5,UPGRADE,plot 3
+events-all,5,13,p1,UPGRADE,plot 4
+events-all,5,13,p3,SKILL_LEVEL,business 2
+events-all,5,13,p5,UPGRADE,plot 4
+events-all,5,14,p1,UPGRADE,plot 5
+events-all,5,14,p5,UPGRADE,plot 5
+events-all,5,15,p5,UPGRADE,plot 6
+events-all,5,18,p1,UPGRADE,plot 6
+events-all,5,19,p1,SKILL_LEVEL,farming 5
+events-all,5,19,p5,SKILL_LEVEL,farming 5
+events-all,5,23,p3,SKILL_LEVEL,business 3
+events-all,5,28,p3,SKILL_LEVEL,livestock 5
+events-all,5,30,p2,SKILL_LEVEL,business 5
+events-all,5,30,p2,UPGRADE,house_upgrade_1
+events-all,5,30,p4,SKILL_LEVEL,labor 5
+events-all,5,38,p1,SKILL_LEVEL,farming 6
+events-all,5,38,p1,UPGRADE,house_upgrade_1
+events-all,5,38,p5,SKILL_LEVEL,farming 6
+events-all,5,43,p4,UPGRADE,house_upgrade_1
+events-all,5,47,p3,SKILL_LEVEL,business 4
+events-all,5,57,p3,SKILL_LEVEL,livestock 6
+events-all,5,62,p2,SKILL_LEVEL,business 6
+events-all,5,64,p4,SKILL_LEVEL,labor 6
+events-all,5,73,p5,SKILL_LEVEL,farming 7
+events-all,5,74,p1,SKILL_LEVEL,farming 7
+events-all,5,76,p5,SKILL_LEVEL,business 2
+events-all,5,96,p3,SKILL_LEVEL,livestock 7
+events-all,5,103,p1,SKILL_LEVEL,farming 8
+events-all,5,103,p5,SKILL_LEVEL,farming 8
+events-all,5,106,p1,SKILL_LEVEL,business 2
+events-all,5,109,p2,SKILL_LEVEL,business 7
+events-all,5,111,p4,SKILL_LEVEL,labor 7
+events-all,5,132,p1,SKILL_LEVEL,farming 9
+events-all,5,132,p5,SKILL_LEVEL,farming 9
+events-all,5,139,p3,SKILL_LEVEL,business 5
+events-all,5,146,p3,SKILL_LEVEL,livestock 8
+events-all,5,166,p2,SKILL_LEVEL,business 8
+events-all,5,170,p4,SKILL_LEVEL,labor 8
+events-all,5,181,p3,UPGRADE,ice_box
+events-all,5,196,p1,SKILL_LEVEL,farming 10
+events-all,5,196,p5,SKILL_LEVEL,farming 10
+events-all,5,212,p3,SKILL_LEVEL,livestock 9
+events-all,5,243,p2,SKILL_LEVEL,business 9
+events-all,5,247,p4,SKILL_LEVEL,labor 9
+events-all,5,290,p3,SKILL_LEVEL,livestock 10
+events-all,5,296,p3,SKILL_LEVEL,business 6
+events-all,5,322,p5,SKILL_LEVEL,business 3
+events-all,5,333,p2,SKILL_LEVEL,business 10
+events-all,5,340,p4,SKILL_LEVEL,labor 10
+events-all,5,500,p3,SKILL_LEVEL,business 7
+events-all,5,564,p1,SKILL_LEVEL,business 3
+events-all,5,773,p3,SKILL_LEVEL,business 8

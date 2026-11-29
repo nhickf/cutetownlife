@@ -13,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.loanLeft
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
@@ -102,6 +103,20 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     private val upgrades = mutableMapOf<String, Set<String>>()
     private val logged = mutableMapOf<String, Int>()
 
+    /** Per role and good over the run (CTL-409): what that role grew, sold at its stalls and bought off the board. */
+    val goodTotals = sortedMapOf<String, GoodTotals>()
+
+    private fun goodTotals(role: String, itemId: String): GoodTotals = goodTotals.getOrPut("$role $itemId") {
+        GoodTotals()
+    }
+
+    /** One role's units of one good over a run. */
+    class GoodTotals {
+        var grown = 0L
+        var stallSold = 0L
+        var boardBought = 0L
+    }
+
     /** The storm landing on the morning of the next day played, from the last night's summary. */
     private var landfall: StormStrength? = null
 
@@ -138,13 +153,23 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             val actions = log.subList(logged.getValue(id), log.size).count { it.action != Action.Sleep }
             logged[id] = log.size
             val netWorth = state.netWorth(id)
+            val evening = world.evening?.players?.firstOrNull { it.id == id }
+            val watch = world.takeDayWatch(id)
+            // Rent paid for a stall with nothing on it (CTL-409): the stall as it stood when the night began.
+            val idleStall = evening?.stall?.listings?.isEmpty() == true && state.tunables.stallRent > 0
             days.add(
                 where + listOf(date.day, year(date), date.season.name) + actor.columns() +
                     listOf(player.cash, player.savings, player.loanLeft, player.debt, day.flows.values.sum()) +
                     listOf(day.activeMinutes, netWorth, netWorth - startNetWorth.getValue(id)) +
                     listOf(day.flows.filterKeys { !it.isLoanPrincipal }.values.sum(), actions, landfall?.name ?: "") +
+                    listOf(if (idleStall) 1 else 0, if ((evening?.feedGrams ?: 0) > 0) 1 else 0, watch.cornIn) +
+                    listOf(watch.cornFed, watch.cornFeedings, day.spoiled[ItemIds.CORN] ?: 0) +
                     MoneyFlow.entries.map { day.flows[it] ?: 0 },
             )
+            val role = actor.spec.role.name
+            watch.grown.forEach { (itemId, units) -> goodTotals(role, itemId).grown += units }
+            watch.boardBought.forEach { (itemId, units) -> goodTotals(role, itemId).boardBought += units }
+            day.sales.forEach { sale -> goodTotals(role, sale.itemId).stallSold += sale.sold }
         }
         landfall = night.landfall?.strength
         night.goods.forEach { good -> goodsSeason.getOrPut(good.itemId) { GoodSeason() }.add(good) }
@@ -299,7 +324,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
 
         val DAYS_HEADER = listOf("scenario", "seed", "day", "year", "season") + WHO +
             listOf("cash", "savings", "loans", "debt", "net_flow", "active_minutes", "net_worth", "gained_net_worth") +
-            listOf("income", "actions", "landfall") + FLOW_COLUMNS
+            listOf("income", "actions", "landfall") +
+            listOf("idle_stall", "feed_held", "corn_in", "corn_fed", "corn_feedings", "corn_spoiled") + FLOW_COLUMNS
 
         val MILESTONES_HEADER = listOf("scenario", "seed", "day", "actor", "kind", "what")
 

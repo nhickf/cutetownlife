@@ -1,0 +1,684 @@
+# overrides: {}
+scenario,seed,day,actor,kind,what
+styles-farmer,1,1,p1,SKILL_LEVEL,farming 2
+styles-farmer,1,1,p1,UNLOCK,crop carrot
+styles-farmer,1,1,p1,UNLOCK,crop pumpkin
+styles-farmer,1,1,p1,UPGRADE,watering_can_2
+styles-farmer,1,1,p2,SKILL_LEVEL,farming 2
+styles-farmer,1,1,p2,UNLOCK,crop carrot
+styles-farmer,1,1,p2,UNLOCK,crop pumpkin
+styles-farmer,1,1,p2,UPGRADE,watering_can_2
+styles-farmer,1,1,p3,SKILL_LEVEL,farming 2
+styles-farmer,1,1,p3,UNLOCK,crop carrot
+styles-farmer,1,1,p3,UNLOCK,crop pumpkin
+styles-farmer,1,1,p3,UPGRADE,watering_can_2
+styles-farmer,1,1,p5,SKILL_LEVEL,business 2
+styles-farmer,1,1,p6,SKILL_LEVEL,livestock 2
+styles-farmer,1,1,p6,UNLOCK,animal piglet
+styles-farmer,1,1,p7,SKILL_LEVEL,labor 2
+styles-farmer,1,1,p8,SKILL_LEVEL,farming 2
+styles-farmer,1,1,p8,UNLOCK,crop carrot
+styles-farmer,1,1,p8,UNLOCK,crop pumpkin
+styles-farmer,1,1,p8,UPGRADE,watering_can_2
+styles-farmer,1,2,p4,SKILL_LEVEL,farming 2
+styles-farmer,1,2,p4,UNLOCK,crop carrot
+styles-farmer,1,2,p4,UNLOCK,crop pumpkin
+styles-farmer,1,3,p1,SKILL_LEVEL,farming 3
+styles-farmer,1,3,p2,SKILL_LEVEL,farming 3
+styles-farmer,1,3,p3,SKILL_LEVEL,farming 3
+styles-farmer,1,3,p7,SKILL_LEVEL,labor 3
+styles-farmer,1,3,p8,SKILL_LEVEL,farming 3
+styles-farmer,1,4,p5,SKILL_LEVEL,business 3
+styles-farmer,1,5,p6,SKILL_LEVEL,livestock 3
+styles-farmer,1,6,p8,UPGRADE,hoe_2
+styles-farmer,1,7,p1,UPGRADE,hoe_2
+styles-farmer,1,7,p3,UPGRADE,hoe_2
+styles-farmer,1,8,p2,UPGRADE,hoe_2
+styles-farmer,1,9,p1,SKILL_LEVEL,farming 4
+styles-farmer,1,9,p1,UPGRADE,plot 1
+styles-farmer,1,9,p3,SKILL_LEVEL,farming 4
+styles-farmer,1,9,p3,UPGRADE,plot 1
+styles-farmer,1,9,p5,SKILL_LEVEL,business 4
+styles-farmer,1,9,p7,SKILL_LEVEL,labor 4
+styles-farmer,1,9,p8,SKILL_LEVEL,farming 4
+styles-farmer,1,9,p8,UPGRADE,plot 1
+styles-farmer,1,10,p1,UPGRADE,plot 2
+styles-farmer,1,10,p2,SKILL_LEVEL,farming 4
+styles-farmer,1,10,p2,UPGRADE,plot 1
+styles-farmer,1,10,p3,UPGRADE,plot 2
+styles-farmer,1,10,p8,UPGRADE,plot 2
+styles-farmer,1,11,p1,UPGRADE,plot 3
+styles-farmer,1,11,p3,UPGRADE,plot 3
+styles-farmer,1,11,p6,SKILL_LEVEL,livestock 4
+styles-farmer,1,12,p2,UPGRADE,plot 2
+styles-farmer,1,12,p8,UPGRADE,plot 3
+styles-farmer,1,13,p2,UPGRADE,plot 3
+styles-farmer,1,13,p6,SKILL_LEVEL,business 2
+styles-farmer,1,15,p1,UPGRADE,plot 4
+styles-farmer,1,15,p3,UPGRADE,plot 4
+styles-farmer,1,15,p8,UPGRADE,plot 4
+styles-farmer,1,16,p4,SKILL_LEVEL,farming 3
+styles-farmer,1,16,p4,UPGRADE,watering_can_2
+styles-farmer,1,18,p1,UPGRADE,plot 5
+styles-farmer,1,18,p3,UPGRADE,plot 5
+styles-farmer,1,18,p8,UPGRADE,plot 5
+styles-farmer,1,19,p8,UPGRADE,plot 6
+styles-farmer,1,20,p1,SKILL_LEVEL,farming 5
+styles-farmer,1,20,p3,SKILL_LEVEL,farming 5
+styles-farmer,1,20,p8,SKILL_LEVEL,farming 5
+styles-farmer,1,21,p1,UPGRADE,plot 6
+styles-farmer,1,21,p3,UPGRADE,plot 6
+styles-farmer,1,23,p4,UPGRADE,hoe_2
+styles-farmer,1,23,p6,SKILL_LEVEL,business 3
+styles-farmer,1,26,p2,SKILL_LEVEL,farming 5
+styles-farmer,1,28,p6,SKILL_LEVEL,livestock 5
+styles-farmer,1,29,p5,SKILL_LEVEL,business 5
+styles-farmer,1,30,p7,SKILL_LEVEL,labor 5
+styles-farmer,1,31,p5,UPGRADE,house_upgrade_1
+styles-farmer,1,35,p1,SKILL_LEVEL,farming 6
+styles-farmer,1,35,p3,SKILL_LEVEL,farming 6
+styles-farmer,1,35,p8,SKILL_LEVEL,farming 6
+styles-farmer,1,36,p3,UPGRADE,house_upgrade_1
+styles-farmer,1,38,p1,UPGRADE,house_upgrade_1
+styles-farmer,1,42,p2,UPGRADE,house_upgrade_1
+styles-farmer,1,43,p7,UPGRADE,house_upgrade_1
+styles-farmer,1,44,p4,SKILL_LEVEL,farming 4
+styles-farmer,1,47,p6,SKILL_LEVEL,business 4
+styles-farmer,1,57,p2,SKILL_LEVEL,farming 6
+styles-farmer,1,58,p6,SKILL_LEVEL,livestock 6
+styles-farmer,1,62,p5,SKILL_LEVEL,business 6
+styles-farmer,1,64,p7,SKILL_LEVEL,labor 6
+styles-farmer,1,71,p1,SKILL_LEVEL,farming 7
+styles-farmer,1,71,p3,SKILL_LEVEL,farming 7
+styles-farmer,1,71,p8,SKILL_LEVEL,farming 7
+styles-farmer,1,98,p6,SKILL_LEVEL,livestock 7
+styles-farmer,1,108,p5,SKILL_LEVEL,business 7
+styles-farmer,1,111,p7,SKILL_LEVEL,labor 7
+styles-farmer,1,114,p1,SKILL_LEVEL,farming 8
+styles-farmer,1,114,p3,SKILL_LEVEL,farming 8
+styles-farmer,1,114,p8,SKILL_LEVEL,farming 8
+styles-farmer,1,115,p2,SKILL_LEVEL,farming 7
+styles-farmer,1,129,p2,UPGRADE,plot 4
+styles-farmer,1,130,p8,SKILL_LEVEL,business 2
+styles-farmer,1,131,p2,UPGRADE,plot 5
+styles-farmer,1,132,p2,UPGRADE,plot 6
+styles-farmer,1,144,p6,SKILL_LEVEL,business 5
+styles-farmer,1,148,p6,SKILL_LEVEL,livestock 8
+styles-farmer,1,155,p1,SKILL_LEVEL,farming 9
+styles-farmer,1,155,p3,SKILL_LEVEL,farming 9
+styles-farmer,1,155,p8,SKILL_LEVEL,farming 9
+styles-farmer,1,157,p2,SKILL_LEVEL,farming 8
+styles-farmer,1,160,p2,SKILL_LEVEL,business 2
+styles-farmer,1,161,p1,SKILL_LEVEL,business 2
+styles-farmer,1,163,p3,SKILL_LEVEL,business 2
+styles-farmer,1,166,p5,SKILL_LEVEL,business 8
+styles-farmer,1,170,p7,SKILL_LEVEL,labor 8
+styles-farmer,1,212,p2,SKILL_LEVEL,farming 9
+styles-farmer,1,212,p4,SKILL_LEVEL,farming 5
+styles-farmer,1,212,p6,SKILL_LEVEL,livestock 9
+styles-farmer,1,214,p1,SKILL_LEVEL,farming 10
+styles-farmer,1,214,p3,SKILL_LEVEL,farming 10
+styles-farmer,1,214,p8,SKILL_LEVEL,farming 10
+styles-farmer,1,240,p5,SKILL_LEVEL,business 9
+styles-farmer,1,247,p7,SKILL_LEVEL,labor 9
+styles-farmer,1,252,p2,SKILL_LEVEL,farming 10
+styles-farmer,1,275,p4,UPGRADE,house_upgrade_1
+styles-farmer,1,290,p6,SKILL_LEVEL,livestock 10
+styles-farmer,1,293,p6,SKILL_LEVEL,business 6
+styles-farmer,1,331,p5,SKILL_LEVEL,business 10
+styles-farmer,1,340,p7,SKILL_LEVEL,labor 10
+styles-farmer,1,408,p4,SKILL_LEVEL,farming 6
+styles-farmer,1,445,p8,SKILL_LEVEL,business 3
+styles-farmer,1,488,p6,UPGRADE,ice_box
+styles-farmer,1,507,p6,SKILL_LEVEL,business 7
+styles-farmer,1,657,p2,SKILL_LEVEL,business 3
+styles-farmer,1,702,p4,SKILL_LEVEL,farming 7
+styles-farmer,1,751,p4,SKILL_LEVEL,business 2
+styles-farmer,1,768,p6,SKILL_LEVEL,business 8
+styles-farmer,1,819,p1,SKILL_LEVEL,business 3
+styles-farmer,1,826,p3,SKILL_LEVEL,business 3
+styles-farmer,2,1,p1,SKILL_LEVEL,farming 2
+styles-farmer,2,1,p1,UNLOCK,crop carrot
+styles-farmer,2,1,p1,UNLOCK,crop pumpkin
+styles-farmer,2,1,p1,UPGRADE,watering_can_2
+styles-farmer,2,1,p2,SKILL_LEVEL,farming 2
+styles-farmer,2,1,p2,UNLOCK,crop carrot
+styles-farmer,2,1,p2,UNLOCK,crop pumpkin
+styles-farmer,2,1,p2,UPGRADE,watering_can_2
+styles-farmer,2,1,p3,SKILL_LEVEL,farming 2
+styles-farmer,2,1,p3,UNLOCK,crop carrot
+styles-farmer,2,1,p3,UNLOCK,crop pumpkin
+styles-farmer,2,1,p3,UPGRADE,watering_can_2
+styles-farmer,2,1,p5,SKILL_LEVEL,business 2
+styles-farmer,2,1,p6,SKILL_LEVEL,livestock 2
+styles-farmer,2,1,p6,UNLOCK,animal piglet
+styles-farmer,2,1,p7,SKILL_LEVEL,labor 2
+styles-farmer,2,1,p8,SKILL_LEVEL,farming 2
+styles-farmer,2,1,p8,UNLOCK,crop carrot
+styles-farmer,2,1,p8,UNLOCK,crop pumpkin
+styles-farmer,2,1,p8,UPGRADE,watering_can_2
+styles-farmer,2,3,p1,SKILL_LEVEL,farming 3
+styles-farmer,2,3,p3,SKILL_LEVEL,farming 3
+styles-farmer,2,3,p4,SKILL_LEVEL,farming 2
+styles-farmer,2,3,p4,UNLOCK,crop carrot
+styles-farmer,2,3,p4,UNLOCK,crop pumpkin
+styles-farmer,2,3,p7,SKILL_LEVEL,labor 3
+styles-farmer,2,3,p8,SKILL_LEVEL,farming 3
+styles-farmer,2,4,p2,SKILL_LEVEL,farming 3
+styles-farmer,2,4,p5,SKILL_LEVEL,business 3
+styles-farmer,2,5,p6,SKILL_LEVEL,livestock 3
+styles-farmer,2,7,p1,UPGRADE,hoe_2
+styles-farmer,2,7,p3,UPGRADE,hoe_2
+styles-farmer,2,7,p8,UPGRADE,hoe_2
+styles-farmer,2,8,p1,SKILL_LEVEL,farming 4
+styles-farmer,2,8,p2,UPGRADE,hoe_2
+styles-farmer,2,8,p3,SKILL_LEVEL,farming 4
+styles-farmer,2,8,p8,SKILL_LEVEL,farming 4
+styles-farmer,2,9,p1,UPGRADE,plot 1
+styles-farmer,2,9,p3,UPGRADE,plot 1
+styles-farmer,2,9,p5,SKILL_LEVEL,business 4
+styles-farmer,2,9,p7,SKILL_LEVEL,labor 4
+styles-farmer,2,9,p8,UPGRADE,plot 1
+styles-farmer,2,10,p1,UPGRADE,plot 2
+styles-farmer,2,10,p2,SKILL_LEVEL,farming 4
+styles-farmer,2,10,p3,UPGRADE,plot 2
+styles-farmer,2,10,p8,UPGRADE,plot 2
+styles-farmer,2,11,p1,UPGRADE,plot 3
+styles-farmer,2,11,p3,UPGRADE,plot 3
+styles-farmer,2,11,p6,SKILL_LEVEL,livestock 4
+styles-farmer,2,12,p8,UPGRADE,plot 3
+styles-farmer,2,13,p1,UPGRADE,plot 4
+styles-farmer,2,13,p6,SKILL_LEVEL,business 2
+styles-farmer,2,13,p8,UPGRADE,plot 4
+styles-farmer,2,14,p1,UPGRADE,plot 5
+styles-farmer,2,15,p3,UPGRADE,plot 4
+styles-farmer,2,15,p8,UPGRADE,plot 5
+styles-farmer,2,17,p4,SKILL_LEVEL,farming 3
+styles-farmer,2,17,p4,UPGRADE,watering_can_2
+styles-farmer,2,18,p1,UPGRADE,plot 6
+styles-farmer,2,18,p3,UPGRADE,plot 5
+styles-farmer,2,18,p8,UPGRADE,plot 6
+styles-farmer,2,19,p1,SKILL_LEVEL,farming 5
+styles-farmer,2,20,p3,SKILL_LEVEL,farming 5
+styles-farmer,2,20,p8,SKILL_LEVEL,farming 5
+styles-farmer,2,21,p3,UPGRADE,plot 6
+styles-farmer,2,23,p6,SKILL_LEVEL,business 3
+styles-farmer,2,24,p4,UPGRADE,hoe_2
+styles-farmer,2,28,p6,SKILL_LEVEL,livestock 5
+styles-farmer,2,29,p5,SKILL_LEVEL,business 5
+styles-farmer,2,30,p7,SKILL_LEVEL,labor 5
+styles-farmer,2,33,p5,UPGRADE,house_upgrade_1
+styles-farmer,2,34,p1,SKILL_LEVEL,farming 6
+styles-farmer,2,35,p2,SKILL_LEVEL,farming 5
+styles-farmer,2,35,p3,SKILL_LEVEL,farming 6
+styles-farmer,2,35,p3,UPGRADE,house_upgrade_1
+styles-farmer,2,35,p8,SKILL_LEVEL,farming 6
+styles-farmer,2,38,p1,UPGRADE,house_upgrade_1
+styles-farmer,2,43,p7,UPGRADE,house_upgrade_1
+styles-farmer,2,45,p4,SKILL_LEVEL,farming 4
+styles-farmer,2,47,p6,SKILL_LEVEL,business 4
+styles-farmer,2,49,p2,UPGRADE,house_upgrade_1
+styles-farmer,2,57,p6,SKILL_LEVEL,livestock 6
+styles-farmer,2,61,p5,SKILL_LEVEL,business 6
+styles-farmer,2,63,p1,SKILL_LEVEL,farming 7
+styles-farmer,2,63,p8,SKILL_LEVEL,farming 7
+styles-farmer,2,64,p3,SKILL_LEVEL,farming 7
+styles-farmer,2,64,p7,SKILL_LEVEL,labor 6
+styles-farmer,2,94,p8,SKILL_LEVEL,business 2
+styles-farmer,2,96,p1,SKILL_LEVEL,business 2
+styles-farmer,2,96,p2,UPGRADE,plot 1
+styles-farmer,2,96,p6,SKILL_LEVEL,livestock 7
+styles-farmer,2,97,p1,SKILL_LEVEL,farming 8
+styles-farmer,2,97,p2,UPGRADE,plot 2
+styles-farmer,2,97,p8,SKILL_LEVEL,farming 8
+styles-farmer,2,98,p2,SKILL_LEVEL,farming 6
+styles-farmer,2,98,p3,SKILL_LEVEL,farming 8
+styles-farmer,2,108,p2,UPGRADE,plot 3
+styles-farmer,2,109,p2,UPGRADE,plot 4
+styles-farmer,2,109,p5,SKILL_LEVEL,business 7
+styles-farmer,2,110,p2,UPGRADE,plot 5
+styles-farmer,2,111,p2,UPGRADE,plot 6
+styles-farmer,2,111,p7,SKILL_LEVEL,labor 7
+styles-farmer,2,123,p3,SKILL_LEVEL,business 2
+styles-farmer,2,124,p2,SKILL_LEVEL,farming 7
+styles-farmer,2,126,p1,SKILL_LEVEL,farming 9
+styles-farmer,2,126,p8,SKILL_LEVEL,farming 9
+styles-farmer,2,127,p3,SKILL_LEVEL,farming 9
+styles-farmer,2,139,p6,SKILL_LEVEL,business 5
+styles-farmer,2,146,p6,SKILL_LEVEL,livestock 8
+styles-farmer,2,161,p2,SKILL_LEVEL,farming 8
+styles-farmer,2,164,p4,SKILL_LEVEL,farming 5
+styles-farmer,2,165,p5,SKILL_LEVEL,business 8
+styles-farmer,2,170,p7,SKILL_LEVEL,labor 8
+styles-farmer,2,188,p1,SKILL_LEVEL,farming 10
+styles-farmer,2,188,p8,SKILL_LEVEL,farming 10
+styles-farmer,2,191,p3,SKILL_LEVEL,farming 10
+styles-farmer,2,211,p6,SKILL_LEVEL,livestock 9
+styles-farmer,2,230,p2,SKILL_LEVEL,farming 9
+styles-farmer,2,239,p2,SKILL_LEVEL,business 2
+styles-farmer,2,240,p5,SKILL_LEVEL,business 9
+styles-farmer,2,247,p7,SKILL_LEVEL,labor 9
+styles-farmer,2,276,p4,UPGRADE,house_upgrade_1
+styles-farmer,2,289,p6,SKILL_LEVEL,livestock 10
+styles-farmer,2,293,p6,SKILL_LEVEL,business 6
+styles-farmer,2,304,p2,SKILL_LEVEL,farming 10
+styles-farmer,2,329,p5,SKILL_LEVEL,business 10
+styles-farmer,2,331,p8,SKILL_LEVEL,business 3
+styles-farmer,2,340,p7,SKILL_LEVEL,labor 10
+styles-farmer,2,395,p4,SKILL_LEVEL,farming 6
+styles-farmer,2,502,p6,SKILL_LEVEL,business 7
+styles-farmer,2,565,p1,SKILL_LEVEL,business 3
+styles-farmer,2,656,p2,SKILL_LEVEL,business 3
+styles-farmer,2,659,p3,SKILL_LEVEL,business 3
+styles-farmer,2,703,p4,SKILL_LEVEL,farming 7
+styles-farmer,2,775,p6,SKILL_LEVEL,business 8
+styles-farmer,2,829,p4,SKILL_LEVEL,business 2
+styles-farmer,3,1,p1,SKILL_LEVEL,farming 2
+styles-farmer,3,1,p1,UNLOCK,crop carrot
+styles-farmer,3,1,p1,UNLOCK,crop pumpkin
+styles-farmer,3,1,p1,UPGRADE,watering_can_2
+styles-farmer,3,1,p2,SKILL_LEVEL,farming 2
+styles-farmer,3,1,p2,UNLOCK,crop carrot
+styles-farmer,3,1,p2,UNLOCK,crop pumpkin
+styles-farmer,3,1,p2,UPGRADE,watering_can_2
+styles-farmer,3,1,p3,SKILL_LEVEL,farming 2
+styles-farmer,3,1,p3,UNLOCK,crop carrot
+styles-farmer,3,1,p3,UNLOCK,crop pumpkin
+styles-farmer,3,1,p3,UPGRADE,watering_can_2
+styles-farmer,3,1,p5,SKILL_LEVEL,business 2
+styles-farmer,3,1,p6,SKILL_LEVEL,livestock 2
+styles-farmer,3,1,p6,UNLOCK,animal piglet
+styles-farmer,3,1,p7,SKILL_LEVEL,labor 2
+styles-farmer,3,1,p8,SKILL_LEVEL,farming 2
+styles-farmer,3,1,p8,UNLOCK,crop carrot
+styles-farmer,3,1,p8,UNLOCK,crop pumpkin
+styles-farmer,3,1,p8,UPGRADE,watering_can_2
+styles-farmer,3,3,p1,SKILL_LEVEL,farming 3
+styles-farmer,3,3,p2,SKILL_LEVEL,farming 3
+styles-farmer,3,3,p3,SKILL_LEVEL,farming 3
+styles-farmer,3,3,p7,SKILL_LEVEL,labor 3
+styles-farmer,3,3,p8,SKILL_LEVEL,farming 3
+styles-farmer,3,4,p5,SKILL_LEVEL,business 3
+styles-farmer,3,5,p6,SKILL_LEVEL,livestock 3
+styles-farmer,3,6,p4,SKILL_LEVEL,farming 2
+styles-farmer,3,6,p4,UNLOCK,crop carrot
+styles-farmer,3,6,p4,UNLOCK,crop pumpkin
+styles-farmer,3,6,p8,UPGRADE,hoe_2
+styles-farmer,3,7,p1,UPGRADE,hoe_2
+styles-farmer,3,7,p3,UPGRADE,hoe_2
+styles-farmer,3,8,p1,SKILL_LEVEL,farming 4
+styles-farmer,3,8,p2,UPGRADE,hoe_2
+styles-farmer,3,8,p3,SKILL_LEVEL,farming 4
+styles-farmer,3,8,p8,SKILL_LEVEL,farming 4
+styles-farmer,3,9,p1,UPGRADE,plot 1
+styles-farmer,3,9,p2,SKILL_LEVEL,farming 4
+styles-farmer,3,9,p3,UPGRADE,plot 1
+styles-farmer,3,9,p5,SKILL_LEVEL,business 4
+styles-farmer,3,9,p7,SKILL_LEVEL,labor 4
+styles-farmer,3,9,p8,UPGRADE,plot 1
+styles-farmer,3,10,p1,UPGRADE,plot 2
+styles-farmer,3,10,p2,UPGRADE,plot 1
+styles-farmer,3,10,p3,UPGRADE,plot 2
+styles-farmer,3,10,p8,UPGRADE,plot 2
+styles-farmer,3,11,p1,UPGRADE,plot 3
+styles-farmer,3,11,p3,UPGRADE,plot 3
+styles-farmer,3,11,p6,SKILL_LEVEL,livestock 4
+styles-farmer,3,12,p2,UPGRADE,plot 2
+styles-farmer,3,12,p8,UPGRADE,plot 3
+styles-farmer,3,13,p2,UPGRADE,plot 3
+styles-farmer,3,13,p6,SKILL_LEVEL,business 2
+styles-farmer,3,13,p8,UPGRADE,plot 4
+styles-farmer,3,15,p1,UPGRADE,plot 4
+styles-farmer,3,15,p3,UPGRADE,plot 4
+styles-farmer,3,15,p8,UPGRADE,plot 5
+styles-farmer,3,18,p1,UPGRADE,plot 5
+styles-farmer,3,18,p3,UPGRADE,plot 5
+styles-farmer,3,18,p8,UPGRADE,plot 6
+styles-farmer,3,20,p4,SKILL_LEVEL,farming 3
+styles-farmer,3,20,p4,UPGRADE,watering_can_2
+styles-farmer,3,20,p8,SKILL_LEVEL,farming 5
+styles-farmer,3,21,p1,SKILL_LEVEL,farming 5
+styles-farmer,3,21,p1,UPGRADE,plot 6
+styles-farmer,3,21,p3,SKILL_LEVEL,farming 5
+styles-farmer,3,21,p3,UPGRADE,plot 6
+styles-farmer,3,23,p6,SKILL_LEVEL,business 3
+styles-farmer,3,26,p2,SKILL_LEVEL,farming 5
+styles-farmer,3,27,p4,UPGRADE,hoe_2
+styles-farmer,3,28,p6,SKILL_LEVEL,livestock 5
+styles-farmer,3,29,p5,SKILL_LEVEL,business 5
+styles-farmer,3,30,p7,SKILL_LEVEL,labor 5
+styles-farmer,3,32,p5,UPGRADE,house_upgrade_1
+styles-farmer,3,36,p2,UPGRADE,plot 4
+styles-farmer,3,36,p3,UPGRADE,house_upgrade_1
+styles-farmer,3,37,p2,UPGRADE,plot 5
+styles-farmer,3,38,p1,UPGRADE,house_upgrade_1
+styles-farmer,3,40,p8,SKILL_LEVEL,farming 6
+styles-farmer,3,42,p1,SKILL_LEVEL,farming 6
+styles-farmer,3,42,p2,UPGRADE,house_upgrade_1
+styles-farmer,3,42,p3,SKILL_LEVEL,farming 6
+styles-farmer,3,43,p7,UPGRADE,house_upgrade_1
+styles-farmer,3,47,p6,SKILL_LEVEL,business 4
+styles-farmer,3,48,p4,SKILL_LEVEL,farming 4
+styles-farmer,3,56,p2,SKILL_LEVEL,farming 6
+styles-farmer,3,57,p6,SKILL_LEVEL,livestock 6
+styles-farmer,3,62,p5,SKILL_LEVEL,business 6
+styles-farmer,3,64,p7,SKILL_LEVEL,labor 6
+styles-farmer,3,72,p8,SKILL_LEVEL,farming 7
+styles-farmer,3,73,p1,SKILL_LEVEL,farming 7
+styles-farmer,3,73,p3,SKILL_LEVEL,farming 7
+styles-farmer,3,92,p2,SKILL_LEVEL,farming 7
+styles-farmer,3,94,p8,SKILL_LEVEL,business 2
+styles-farmer,3,96,p6,SKILL_LEVEL,livestock 7
+styles-farmer,3,100,p8,SKILL_LEVEL,farming 8
+styles-farmer,3,101,p1,SKILL_LEVEL,farming 8
+styles-farmer,3,101,p3,SKILL_LEVEL,farming 8
+styles-farmer,3,105,p2,UPGRADE,plot 6
+styles-farmer,3,110,p5,SKILL_LEVEL,business 7
+styles-farmer,3,111,p7,SKILL_LEVEL,labor 7
+styles-farmer,3,113,p1,SKILL_LEVEL,business 2
+styles-farmer,3,118,p2,SKILL_LEVEL,farming 8
+styles-farmer,3,129,p3,SKILL_LEVEL,business 2
+styles-farmer,3,131,p8,SKILL_LEVEL,farming 9
+styles-farmer,3,132,p1,SKILL_LEVEL,farming 9
+styles-farmer,3,132,p3,SKILL_LEVEL,farming 9
+styles-farmer,3,140,p6,SKILL_LEVEL,business 5
+styles-farmer,3,146,p6,SKILL_LEVEL,livestock 8
+styles-farmer,3,156,p2,SKILL_LEVEL,business 2
+styles-farmer,3,161,p2,SKILL_LEVEL,farming 9
+styles-farmer,3,167,p4,SKILL_LEVEL,farming 5
+styles-farmer,3,167,p5,SKILL_LEVEL,business 8
+styles-farmer,3,170,p7,SKILL_LEVEL,labor 8
+styles-farmer,3,190,p8,SKILL_LEVEL,farming 10
+styles-farmer,3,193,p1,SKILL_LEVEL,farming 10
+styles-farmer,3,193,p3,SKILL_LEVEL,farming 10
+styles-farmer,3,211,p6,SKILL_LEVEL,livestock 9
+styles-farmer,3,232,p2,SKILL_LEVEL,farming 10
+styles-farmer,3,242,p5,SKILL_LEVEL,business 9
+styles-farmer,3,247,p7,SKILL_LEVEL,labor 9
+styles-farmer,3,279,p4,UPGRADE,house_upgrade_1
+styles-farmer,3,290,p6,SKILL_LEVEL,livestock 10
+styles-farmer,3,290,p6,SKILL_LEVEL,business 6
+styles-farmer,3,312,p8,SKILL_LEVEL,business 3
+styles-farmer,3,332,p5,SKILL_LEVEL,business 10
+styles-farmer,3,340,p7,SKILL_LEVEL,labor 10
+styles-farmer,3,405,p4,SKILL_LEVEL,farming 6
+styles-farmer,3,503,p6,SKILL_LEVEL,business 7
+styles-farmer,3,650,p1,SKILL_LEVEL,business 3
+styles-farmer,3,659,p2,SKILL_LEVEL,business 3
+styles-farmer,3,670,p3,SKILL_LEVEL,business 3
+styles-farmer,3,692,p4,SKILL_LEVEL,farming 7
+styles-farmer,3,727,p4,SKILL_LEVEL,business 2
+styles-farmer,3,770,p6,SKILL_LEVEL,business 8
+styles-farmer,4,1,p1,SKILL_LEVEL,farming 2
+styles-farmer,4,1,p1,UNLOCK,crop carrot
+styles-farmer,4,1,p1,UNLOCK,crop pumpkin
+styles-farmer,4,1,p1,UPGRADE,watering_can_2
+styles-farmer,4,1,p2,SKILL_LEVEL,farming 2
+styles-farmer,4,1,p2,UNLOCK,crop carrot
+styles-farmer,4,1,p2,UNLOCK,crop pumpkin
+styles-farmer,4,1,p2,UPGRADE,watering_can_2
+styles-farmer,4,1,p3,SKILL_LEVEL,farming 2
+styles-farmer,4,1,p3,UNLOCK,crop carrot
+styles-farmer,4,1,p3,UNLOCK,crop pumpkin
+styles-farmer,4,1,p3,UPGRADE,watering_can_2
+styles-farmer,4,1,p5,SKILL_LEVEL,business 2
+styles-farmer,4,1,p6,SKILL_LEVEL,livestock 2
+styles-farmer,4,1,p6,UNLOCK,animal piglet
+styles-farmer,4,1,p7,SKILL_LEVEL,labor 2
+styles-farmer,4,1,p8,SKILL_LEVEL,farming 2
+styles-farmer,4,1,p8,UNLOCK,crop carrot
+styles-farmer,4,1,p8,UNLOCK,crop pumpkin
+styles-farmer,4,1,p8,UPGRADE,watering_can_2
+styles-farmer,4,3,p1,SKILL_LEVEL,farming 3
+styles-farmer,4,3,p3,SKILL_LEVEL,farming 3
+styles-farmer,4,3,p7,SKILL_LEVEL,labor 3
+styles-farmer,4,3,p8,SKILL_LEVEL,farming 3
+styles-farmer,4,4,p2,SKILL_LEVEL,farming 3
+styles-farmer,4,4,p5,SKILL_LEVEL,business 3
+styles-farmer,4,5,p6,SKILL_LEVEL,livestock 3
+styles-farmer,4,7,p1,UPGRADE,hoe_2
+styles-farmer,4,7,p3,UPGRADE,hoe_2
+styles-farmer,4,7,p4,SKILL_LEVEL,farming 2
+styles-farmer,4,7,p4,UNLOCK,crop carrot
+styles-farmer,4,7,p4,UNLOCK,crop pumpkin
+styles-farmer,4,7,p8,UPGRADE,hoe_2
+styles-farmer,4,8,p2,UPGRADE,hoe_2
+styles-farmer,4,9,p1,SKILL_LEVEL,farming 4
+styles-farmer,4,9,p1,UPGRADE,plot 1
+styles-farmer,4,9,p3,SKILL_LEVEL,farming 4
+styles-farmer,4,9,p3,UPGRADE,plot 1
+styles-farmer,4,9,p5,SKILL_LEVEL,business 4
+styles-farmer,4,9,p7,SKILL_LEVEL,labor 4
+styles-farmer,4,9,p8,SKILL_LEVEL,farming 4
+styles-farmer,4,9,p8,UPGRADE,plot 1
+styles-farmer,4,10,p1,UPGRADE,plot 2
+styles-farmer,4,10,p3,UPGRADE,plot 2
+styles-farmer,4,10,p8,UPGRADE,plot 2
+styles-farmer,4,11,p1,UPGRADE,plot 3
+styles-farmer,4,11,p3,UPGRADE,plot 3
+styles-farmer,4,11,p6,SKILL_LEVEL,livestock 4
+styles-farmer,4,12,p2,SKILL_LEVEL,farming 4
+styles-farmer,4,12,p8,UPGRADE,plot 3
+styles-farmer,4,13,p1,UPGRADE,plot 4
+styles-farmer,4,13,p6,SKILL_LEVEL,business 2
+styles-farmer,4,14,p1,UPGRADE,plot 5
+styles-farmer,4,15,p3,UPGRADE,plot 4
+styles-farmer,4,15,p8,UPGRADE,plot 4
+styles-farmer,4,17,p8,UPGRADE,plot 5
+styles-farmer,4,18,p1,UPGRADE,plot 6
+styles-farmer,4,18,p3,UPGRADE,plot 5
+styles-farmer,4,18,p8,UPGRADE,plot 6
+styles-farmer,4,20,p1,SKILL_LEVEL,farming 5
+styles-farmer,4,21,p3,UPGRADE,plot 6
+styles-farmer,4,21,p4,SKILL_LEVEL,farming 3
+styles-farmer,4,21,p4,UPGRADE,watering_can_2
+styles-farmer,4,22,p3,SKILL_LEVEL,farming 5
+styles-farmer,4,22,p8,SKILL_LEVEL,farming 5
+styles-farmer,4,23,p6,SKILL_LEVEL,business 3
+styles-farmer,4,28,p4,UPGRADE,hoe_2
+styles-farmer,4,28,p6,SKILL_LEVEL,livestock 5
+styles-farmer,4,29,p5,SKILL_LEVEL,business 5
+styles-farmer,4,30,p7,SKILL_LEVEL,labor 5
+styles-farmer,4,33,p5,UPGRADE,house_upgrade_1
+styles-farmer,4,37,p1,SKILL_LEVEL,farming 6
+styles-farmer,4,37,p3,UPGRADE,house_upgrade_1
+styles-farmer,4,39,p2,SKILL_LEVEL,farming 5
+styles-farmer,4,39,p3,SKILL_LEVEL,farming 6
+styles-farmer,4,39,p8,SKILL_LEVEL,farming 6
+styles-farmer,4,43,p1,UPGRADE,house_upgrade_1
+styles-farmer,4,43,p7,UPGRADE,house_upgrade_1
+styles-farmer,4,47,p6,SKILL_LEVEL,business 4
+styles-farmer,4,49,p6,UPGRADE,ice_box
+styles-farmer,4,52,p2,UPGRADE,house_upgrade_1
+styles-farmer,4,57,p6,SKILL_LEVEL,livestock 6
+styles-farmer,4,63,p4,SKILL_LEVEL,farming 4
+styles-farmer,4,63,p5,SKILL_LEVEL,business 6
+styles-farmer,4,64,p7,SKILL_LEVEL,labor 6
+styles-farmer,4,81,p1,SKILL_LEVEL,farming 7
+styles-farmer,4,81,p3,SKILL_LEVEL,farming 7
+styles-farmer,4,81,p8,SKILL_LEVEL,farming 7
+styles-farmer,4,98,p6,SKILL_LEVEL,livestock 7
+styles-farmer,4,98,p8,SKILL_LEVEL,business 2
+styles-farmer,4,104,p1,SKILL_LEVEL,farming 8
+styles-farmer,4,104,p2,SKILL_LEVEL,farming 6
+styles-farmer,4,105,p3,SKILL_LEVEL,farming 8
+styles-farmer,4,105,p8,SKILL_LEVEL,farming 8
+styles-farmer,4,108,p5,SKILL_LEVEL,business 7
+styles-farmer,4,111,p7,SKILL_LEVEL,labor 7
+styles-farmer,4,132,p1,SKILL_LEVEL,farming 9
+styles-farmer,4,133,p8,SKILL_LEVEL,farming 9
+styles-farmer,4,134,p3,SKILL_LEVEL,farming 9
+styles-farmer,4,135,p1,SKILL_LEVEL,business 2
+styles-farmer,4,137,p3,SKILL_LEVEL,business 2
+styles-farmer,4,144,p6,SKILL_LEVEL,business 5
+styles-farmer,4,148,p6,SKILL_LEVEL,livestock 8
+styles-farmer,4,164,p2,UPGRADE,plot 1
+styles-farmer,4,165,p2,UPGRADE,plot 2
+styles-farmer,4,165,p5,SKILL_LEVEL,business 8
+styles-farmer,4,169,p2,SKILL_LEVEL,farming 7
+styles-farmer,4,170,p7,SKILL_LEVEL,labor 8
+styles-farmer,4,199,p1,SKILL_LEVEL,farming 10
+styles-farmer,4,199,p3,SKILL_LEVEL,farming 10
+styles-farmer,4,199,p8,SKILL_LEVEL,farming 10
+styles-farmer,4,203,p4,SKILL_LEVEL,farming 5
+styles-farmer,4,208,p2,UPGRADE,plot 3
+styles-farmer,4,213,p6,SKILL_LEVEL,livestock 9
+styles-farmer,4,218,p2,SKILL_LEVEL,business 2
+styles-farmer,4,223,p2,UPGRADE,plot 4
+styles-farmer,4,224,p2,SKILL_LEVEL,farming 8
+styles-farmer,4,232,p2,UPGRADE,plot 5
+styles-farmer,4,236,p2,UPGRADE,plot 6
+styles-farmer,4,238,p5,SKILL_LEVEL,business 9
+styles-farmer,4,245,p4,UPGRADE,house_upgrade_1
+styles-farmer,4,247,p7,SKILL_LEVEL,labor 9
+styles-farmer,4,270,p2,SKILL_LEVEL,farming 9
+styles-farmer,4,291,p6,SKILL_LEVEL,livestock 10
+styles-farmer,4,295,p6,SKILL_LEVEL,business 6
+styles-farmer,4,327,p5,SKILL_LEVEL,business 10
+styles-farmer,4,335,p2,SKILL_LEVEL,farming 10
+styles-farmer,4,340,p7,SKILL_LEVEL,labor 10
+styles-farmer,4,344,p8,SKILL_LEVEL,business 3
+styles-farmer,4,364,p4,SKILL_LEVEL,farming 6
+styles-farmer,4,504,p6,SKILL_LEVEL,business 7
+styles-farmer,4,672,p4,SKILL_LEVEL,farming 7
+styles-farmer,4,697,p1,SKILL_LEVEL,business 3
+styles-farmer,4,707,p3,SKILL_LEVEL,business 3
+styles-farmer,4,735,p4,SKILL_LEVEL,business 2
+styles-farmer,4,764,p2,SKILL_LEVEL,business 3
+styles-farmer,4,771,p6,SKILL_LEVEL,business 8
+styles-farmer,5,1,p1,SKILL_LEVEL,farming 2
+styles-farmer,5,1,p1,UNLOCK,crop carrot
+styles-farmer,5,1,p1,UNLOCK,crop pumpkin
+styles-farmer,5,1,p1,UPGRADE,watering_can_2
+styles-farmer,5,1,p2,SKILL_LEVEL,farming 2
+styles-farmer,5,1,p2,UNLOCK,crop carrot
+styles-farmer,5,1,p2,UNLOCK,crop pumpkin
+styles-farmer,5,1,p2,UPGRADE,watering_can_2
+styles-farmer,5,1,p3,SKILL_LEVEL,farming 2
+styles-farmer,5,1,p3,UNLOCK,crop carrot
+styles-farmer,5,1,p3,UNLOCK,crop pumpkin
+styles-farmer,5,1,p3,UPGRADE,watering_can_2
+styles-farmer,5,1,p5,SKILL_LEVEL,business 2
+styles-farmer,5,1,p6,SKILL_LEVEL,livestock 2
+styles-farmer,5,1,p6,UNLOCK,animal piglet
+styles-farmer,5,1,p7,SKILL_LEVEL,labor 2
+styles-farmer,5,1,p8,SKILL_LEVEL,farming 2
+styles-farmer,5,1,p8,UNLOCK,crop carrot
+styles-farmer,5,1,p8,UNLOCK,crop pumpkin
+styles-farmer,5,1,p8,UPGRADE,watering_can_2
+styles-farmer,5,3,p1,SKILL_LEVEL,farming 3
+styles-farmer,5,3,p2,SKILL_LEVEL,farming 3
+styles-farmer,5,3,p3,SKILL_LEVEL,farming 3
+styles-farmer,5,3,p5,SKILL_LEVEL,business 3
+styles-farmer,5,3,p7,SKILL_LEVEL,labor 3
+styles-farmer,5,3,p8,SKILL_LEVEL,farming 3
+styles-farmer,5,4,p4,SKILL_LEVEL,farming 2
+styles-farmer,5,4,p4,UNLOCK,crop carrot
+styles-farmer,5,4,p4,UNLOCK,crop pumpkin
+styles-farmer,5,5,p6,SKILL_LEVEL,livestock 3
+styles-farmer,5,6,p8,UPGRADE,hoe_2
+styles-farmer,5,7,p1,UPGRADE,hoe_2
+styles-farmer,5,7,p3,UPGRADE,hoe_2
+styles-farmer,5,8,p2,UPGRADE,hoe_2
+styles-farmer,5,9,p1,SKILL_LEVEL,farming 4
+styles-farmer,5,9,p1,UPGRADE,plot 1
+styles-farmer,5,9,p3,SKILL_LEVEL,farming 4
+styles-farmer,5,9,p3,UPGRADE,plot 1
+styles-farmer,5,9,p5,SKILL_LEVEL,business 4
+styles-farmer,5,9,p7,SKILL_LEVEL,labor 4
+styles-farmer,5,9,p8,SKILL_LEVEL,farming 4
+styles-farmer,5,9,p8,UPGRADE,plot 1
+styles-farmer,5,10,p1,UPGRADE,plot 2
+styles-farmer,5,10,p2,SKILL_LEVEL,farming 4
+styles-farmer,5,10,p3,UPGRADE,plot 2
+styles-farmer,5,10,p8,UPGRADE,plot 2
+styles-farmer,5,11,p1,UPGRADE,plot 3
+styles-farmer,5,11,p3,UPGRADE,plot 3
+styles-farmer,5,11,p6,SKILL_LEVEL,livestock 4
+styles-farmer,5,12,p8,UPGRADE,plot 3
+styles-farmer,5,13,p3,UPGRADE,plot 4
+styles-farmer,5,13,p6,SKILL_LEVEL,business 2
+styles-farmer,5,14,p3,UPGRADE,plot 5
+styles-farmer,5,15,p1,UPGRADE,plot 4
+styles-farmer,5,15,p8,UPGRADE,plot 4
+styles-farmer,5,17,p8,UPGRADE,plot 5
+styles-farmer,5,18,p1,UPGRADE,plot 5
+styles-farmer,5,18,p3,UPGRADE,plot 6
+styles-farmer,5,18,p8,UPGRADE,plot 6
+styles-farmer,5,19,p3,SKILL_LEVEL,farming 5
+styles-farmer,5,20,p1,SKILL_LEVEL,farming 5
+styles-farmer,5,20,p8,SKILL_LEVEL,farming 5
+styles-farmer,5,21,p1,UPGRADE,plot 6
+styles-farmer,5,23,p6,SKILL_LEVEL,business 3
+styles-farmer,5,25,p4,SKILL_LEVEL,farming 3
+styles-farmer,5,25,p4,UPGRADE,watering_can_2
+styles-farmer,5,28,p6,SKILL_LEVEL,livestock 5
+styles-farmer,5,29,p5,SKILL_LEVEL,business 5
+styles-farmer,5,30,p7,SKILL_LEVEL,labor 5
+styles-farmer,5,33,p5,UPGRADE,house_upgrade_1
+styles-farmer,5,35,p3,UPGRADE,house_upgrade_1
+styles-farmer,5,36,p2,UPGRADE,plot 1
+styles-farmer,5,36,p3,SKILL_LEVEL,farming 6
+styles-farmer,5,36,p8,SKILL_LEVEL,farming 6
+styles-farmer,5,37,p2,SKILL_LEVEL,farming 5
+styles-farmer,5,37,p2,UPGRADE,plot 2
+styles-farmer,5,38,p1,SKILL_LEVEL,farming 6
+styles-farmer,5,39,p4,UPGRADE,hoe_2
+styles-farmer,5,41,p1,UPGRADE,house_upgrade_1
+styles-farmer,5,43,p7,UPGRADE,house_upgrade_1
+styles-farmer,5,47,p6,SKILL_LEVEL,business 4
+styles-farmer,5,48,p2,UPGRADE,house_upgrade_1
+styles-farmer,5,53,p4,SKILL_LEVEL,farming 4
+styles-farmer,5,57,p6,SKILL_LEVEL,livestock 6
+styles-farmer,5,62,p5,SKILL_LEVEL,business 6
+styles-farmer,5,64,p7,SKILL_LEVEL,labor 6
+styles-farmer,5,68,p3,SKILL_LEVEL,farming 7
+styles-farmer,5,72,p8,SKILL_LEVEL,farming 7
+styles-farmer,5,73,p1,SKILL_LEVEL,farming 7
+styles-farmer,5,86,p2,SKILL_LEVEL,farming 6
+styles-farmer,5,95,p8,SKILL_LEVEL,business 2
+styles-farmer,5,98,p6,SKILL_LEVEL,livestock 7
+styles-farmer,5,103,p1,SKILL_LEVEL,farming 8
+styles-farmer,5,103,p3,SKILL_LEVEL,farming 8
+styles-farmer,5,103,p8,SKILL_LEVEL,farming 8
+styles-farmer,5,108,p5,SKILL_LEVEL,business 7
+styles-farmer,5,111,p7,SKILL_LEVEL,labor 7
+styles-farmer,5,121,p2,SKILL_LEVEL,farming 7
+styles-farmer,5,131,p3,SKILL_LEVEL,farming 9
+styles-farmer,5,132,p1,SKILL_LEVEL,farming 9
+styles-farmer,5,132,p8,SKILL_LEVEL,farming 9
+styles-farmer,5,142,p6,SKILL_LEVEL,business 5
+styles-farmer,5,148,p2,UPGRADE,plot 3
+styles-farmer,5,148,p6,SKILL_LEVEL,livestock 8
+styles-farmer,5,149,p2,UPGRADE,plot 4
+styles-farmer,5,151,p2,UPGRADE,plot 5
+styles-farmer,5,153,p2,UPGRADE,plot 6
+styles-farmer,5,165,p5,SKILL_LEVEL,business 8
+styles-farmer,5,169,p2,SKILL_LEVEL,farming 8
+styles-farmer,5,170,p7,SKILL_LEVEL,labor 8
+styles-farmer,5,189,p3,SKILL_LEVEL,business 2
+styles-farmer,5,191,p2,SKILL_LEVEL,business 2
+styles-farmer,5,193,p4,SKILL_LEVEL,farming 5
+styles-farmer,5,194,p1,SKILL_LEVEL,farming 10
+styles-farmer,5,194,p3,SKILL_LEVEL,farming 10
+styles-farmer,5,194,p8,SKILL_LEVEL,farming 10
+styles-farmer,5,201,p1,SKILL_LEVEL,business 2
+styles-farmer,5,213,p6,SKILL_LEVEL,livestock 9
+styles-farmer,5,219,p2,SKILL_LEVEL,farming 9
+styles-farmer,5,238,p5,SKILL_LEVEL,business 9
+styles-farmer,5,247,p7,SKILL_LEVEL,labor 9
+styles-farmer,5,270,p2,SKILL_LEVEL,farming 10
+styles-farmer,5,270,p4,UPGRADE,house_upgrade_1
+styles-farmer,5,291,p6,SKILL_LEVEL,livestock 10
+styles-farmer,5,295,p6,SKILL_LEVEL,business 6
+styles-farmer,5,326,p5,SKILL_LEVEL,business 10
+styles-farmer,5,340,p7,SKILL_LEVEL,labor 10
+styles-farmer,5,368,p4,SKILL_LEVEL,farming 6
+styles-farmer,5,425,p8,SKILL_LEVEL,business 3
+styles-farmer,5,506,p6,SKILL_LEVEL,business 7
+styles-farmer,5,555,p2,SKILL_LEVEL,business 3
+styles-farmer,5,676,p4,SKILL_LEVEL,farming 7
+styles-farmer,5,718,p4,SKILL_LEVEL,business 2
+styles-farmer,5,773,p6,SKILL_LEVEL,business 8
+styles-farmer,5,885,p1,SKILL_LEVEL,business 3
+styles-farmer,5,889,p3,SKILL_LEVEL,business 3

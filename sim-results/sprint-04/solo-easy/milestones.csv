@@ -1,0 +1,404 @@
+# overrides: {}
+scenario,seed,day,actor,kind,what
+solo-easy,1,1,p1,SKILL_LEVEL,farming 2
+solo-easy,1,1,p1,UNLOCK,crop carrot
+solo-easy,1,1,p1,UNLOCK,crop pumpkin
+solo-easy,1,1,p1,UPGRADE,watering_can_2
+solo-easy,1,1,p2,SKILL_LEVEL,business 2
+solo-easy,1,1,p3,SKILL_LEVEL,livestock 2
+solo-easy,1,1,p3,UNLOCK,animal piglet
+solo-easy,1,1,p4,SKILL_LEVEL,labor 2
+solo-easy,1,1,p5,SKILL_LEVEL,farming 2
+solo-easy,1,1,p5,UNLOCK,crop carrot
+solo-easy,1,1,p5,UNLOCK,crop pumpkin
+solo-easy,1,1,p5,UPGRADE,watering_can_2
+solo-easy,1,3,p1,SKILL_LEVEL,farming 3
+solo-easy,1,3,p4,SKILL_LEVEL,labor 3
+solo-easy,1,3,p5,SKILL_LEVEL,farming 3
+solo-easy,1,4,p2,SKILL_LEVEL,business 3
+solo-easy,1,5,p3,SKILL_LEVEL,livestock 3
+solo-easy,1,7,p1,UPGRADE,hoe_2
+solo-easy,1,7,p5,UPGRADE,plot 1
+solo-easy,1,7,p5,UPGRADE,hoe_2
+solo-easy,1,8,p1,SKILL_LEVEL,farming 4
+solo-easy,1,8,p5,SKILL_LEVEL,farming 4
+solo-easy,1,9,p1,UPGRADE,plot 1
+solo-easy,1,9,p2,SKILL_LEVEL,business 4
+solo-easy,1,9,p4,SKILL_LEVEL,labor 4
+solo-easy,1,9,p5,UPGRADE,plot 2
+solo-easy,1,10,p1,UPGRADE,plot 2
+solo-easy,1,10,p5,UPGRADE,plot 3
+solo-easy,1,11,p1,UPGRADE,plot 3
+solo-easy,1,11,p3,SKILL_LEVEL,livestock 4
+solo-easy,1,11,p5,UPGRADE,plot 4
+solo-easy,1,13,p1,UPGRADE,plot 4
+solo-easy,1,13,p3,SKILL_LEVEL,business 2
+solo-easy,1,13,p5,UPGRADE,plot 5
+solo-easy,1,14,p1,UPGRADE,plot 5
+solo-easy,1,14,p5,UPGRADE,plot 6
+solo-easy,1,18,p1,UPGRADE,plot 6
+solo-easy,1,19,p5,SKILL_LEVEL,farming 5
+solo-easy,1,20,p1,SKILL_LEVEL,farming 5
+solo-easy,1,23,p3,SKILL_LEVEL,business 3
+solo-easy,1,28,p3,SKILL_LEVEL,livestock 5
+solo-easy,1,29,p2,SKILL_LEVEL,business 5
+solo-easy,1,30,p2,UPGRADE,house_upgrade_1
+solo-easy,1,30,p4,SKILL_LEVEL,labor 5
+solo-easy,1,33,p5,UPGRADE,house_upgrade_1
+solo-easy,1,35,p5,SKILL_LEVEL,farming 6
+solo-easy,1,37,p1,SKILL_LEVEL,farming 6
+solo-easy,1,38,p1,UPGRADE,house_upgrade_1
+solo-easy,1,43,p4,UPGRADE,house_upgrade_1
+solo-easy,1,47,p3,SKILL_LEVEL,business 4
+solo-easy,1,57,p3,SKILL_LEVEL,livestock 6
+solo-easy,1,62,p2,SKILL_LEVEL,business 6
+solo-easy,1,64,p4,SKILL_LEVEL,labor 6
+solo-easy,1,70,p3,UPGRADE,house_upgrade_1
+solo-easy,1,76,p1,SKILL_LEVEL,farming 7
+solo-easy,1,76,p5,SKILL_LEVEL,farming 7
+solo-easy,1,76,p5,SKILL_LEVEL,business 2
+solo-easy,1,97,p3,SKILL_LEVEL,livestock 7
+solo-easy,1,102,p1,SKILL_LEVEL,farming 8
+solo-easy,1,102,p5,SKILL_LEVEL,farming 8
+solo-easy,1,108,p2,SKILL_LEVEL,business 7
+solo-easy,1,111,p4,SKILL_LEVEL,labor 7
+solo-easy,1,129,p1,SKILL_LEVEL,farming 9
+solo-easy,1,129,p5,SKILL_LEVEL,farming 9
+solo-easy,1,138,p3,SKILL_LEVEL,business 5
+solo-easy,1,147,p3,SKILL_LEVEL,livestock 8
+solo-easy,1,165,p2,SKILL_LEVEL,business 8
+solo-easy,1,170,p4,SKILL_LEVEL,labor 8
+solo-easy,1,184,p5,SKILL_LEVEL,farming 10
+solo-easy,1,186,p1,SKILL_LEVEL,farming 10
+solo-easy,1,206,p1,SKILL_LEVEL,business 2
+solo-easy,1,211,p3,SKILL_LEVEL,livestock 9
+solo-easy,1,239,p2,SKILL_LEVEL,business 9
+solo-easy,1,247,p4,SKILL_LEVEL,labor 9
+solo-easy,1,288,p3,SKILL_LEVEL,business 6
+solo-easy,1,289,p3,SKILL_LEVEL,livestock 10
+solo-easy,1,330,p2,SKILL_LEVEL,business 10
+solo-easy,1,340,p4,SKILL_LEVEL,labor 10
+solo-easy,1,390,p5,SKILL_LEVEL,business 3
+solo-easy,1,491,p3,SKILL_LEVEL,business 7
+solo-easy,2,1,p1,SKILL_LEVEL,farming 2
+solo-easy,2,1,p1,UNLOCK,crop carrot
+solo-easy,2,1,p1,UNLOCK,crop pumpkin
+solo-easy,2,1,p1,UPGRADE,watering_can_2
+solo-easy,2,1,p2,SKILL_LEVEL,business 2
+solo-easy,2,1,p3,SKILL_LEVEL,livestock 2
+solo-easy,2,1,p3,UNLOCK,animal piglet
+solo-easy,2,1,p4,SKILL_LEVEL,labor 2
+solo-easy,2,1,p5,SKILL_LEVEL,farming 2
+solo-easy,2,1,p5,UNLOCK,crop carrot
+solo-easy,2,1,p5,UNLOCK,crop pumpkin
+solo-easy,2,1,p5,UPGRADE,watering_can_2
+solo-easy,2,3,p1,SKILL_LEVEL,farming 3
+solo-easy,2,3,p4,SKILL_LEVEL,labor 3
+solo-easy,2,3,p5,SKILL_LEVEL,farming 3
+solo-easy,2,4,p2,SKILL_LEVEL,business 3
+solo-easy,2,5,p3,SKILL_LEVEL,livestock 3
+solo-easy,2,7,p1,UPGRADE,hoe_2
+solo-easy,2,7,p5,UPGRADE,plot 1
+solo-easy,2,7,p5,UPGRADE,hoe_2
+solo-easy,2,8,p1,SKILL_LEVEL,farming 4
+solo-easy,2,8,p5,SKILL_LEVEL,farming 4
+solo-easy,2,9,p1,UPGRADE,plot 1
+solo-easy,2,9,p2,SKILL_LEVEL,business 4
+solo-easy,2,9,p4,SKILL_LEVEL,labor 4
+solo-easy,2,9,p5,UPGRADE,plot 2
+solo-easy,2,10,p1,UPGRADE,plot 2
+solo-easy,2,10,p5,UPGRADE,plot 3
+solo-easy,2,11,p1,UPGRADE,plot 3
+solo-easy,2,11,p3,SKILL_LEVEL,livestock 4
+solo-easy,2,11,p5,UPGRADE,plot 4
+solo-easy,2,12,p5,UPGRADE,plot 5
+solo-easy,2,13,p1,UPGRADE,plot 4
+solo-easy,2,13,p3,SKILL_LEVEL,business 2
+solo-easy,2,13,p5,UPGRADE,plot 6
+solo-easy,2,14,p1,UPGRADE,plot 5
+solo-easy,2,18,p1,UPGRADE,plot 6
+solo-easy,2,19,p5,SKILL_LEVEL,farming 5
+solo-easy,2,20,p1,SKILL_LEVEL,farming 5
+solo-easy,2,23,p3,SKILL_LEVEL,business 3
+solo-easy,2,28,p3,SKILL_LEVEL,livestock 5
+solo-easy,2,30,p2,SKILL_LEVEL,business 5
+solo-easy,2,30,p4,SKILL_LEVEL,labor 5
+solo-easy,2,32,p2,UPGRADE,house_upgrade_1
+solo-easy,2,33,p5,UPGRADE,house_upgrade_1
+solo-easy,2,35,p5,SKILL_LEVEL,farming 6
+solo-easy,2,37,p1,SKILL_LEVEL,farming 6
+solo-easy,2,41,p1,UPGRADE,house_upgrade_1
+solo-easy,2,43,p4,UPGRADE,house_upgrade_1
+solo-easy,2,47,p3,SKILL_LEVEL,business 4
+solo-easy,2,57,p3,SKILL_LEVEL,livestock 6
+solo-easy,2,64,p2,SKILL_LEVEL,business 6
+solo-easy,2,64,p4,SKILL_LEVEL,labor 6
+solo-easy,2,66,p5,SKILL_LEVEL,farming 7
+solo-easy,2,69,p1,SKILL_LEVEL,farming 7
+solo-easy,2,70,p3,UPGRADE,house_upgrade_1
+solo-easy,2,85,p5,SKILL_LEVEL,business 2
+solo-easy,2,97,p3,SKILL_LEVEL,livestock 7
+solo-easy,2,101,p5,SKILL_LEVEL,farming 8
+solo-easy,2,102,p1,SKILL_LEVEL,farming 8
+solo-easy,2,111,p2,SKILL_LEVEL,business 7
+solo-easy,2,111,p4,SKILL_LEVEL,labor 7
+solo-easy,2,129,p5,SKILL_LEVEL,farming 9
+solo-easy,2,131,p1,SKILL_LEVEL,farming 9
+solo-easy,2,137,p3,SKILL_LEVEL,business 5
+solo-easy,2,147,p3,SKILL_LEVEL,livestock 8
+solo-easy,2,167,p2,SKILL_LEVEL,business 8
+solo-easy,2,170,p4,SKILL_LEVEL,labor 8
+solo-easy,2,185,p1,SKILL_LEVEL,business 2
+solo-easy,2,192,p5,SKILL_LEVEL,farming 10
+solo-easy,2,194,p1,SKILL_LEVEL,farming 10
+solo-easy,2,212,p3,SKILL_LEVEL,livestock 9
+solo-easy,2,241,p2,SKILL_LEVEL,business 9
+solo-easy,2,247,p4,SKILL_LEVEL,labor 9
+solo-easy,2,288,p3,SKILL_LEVEL,business 6
+solo-easy,2,290,p3,SKILL_LEVEL,livestock 10
+solo-easy,2,331,p2,SKILL_LEVEL,business 10
+solo-easy,2,340,p4,SKILL_LEVEL,labor 10
+solo-easy,2,381,p5,SKILL_LEVEL,business 3
+solo-easy,2,493,p3,SKILL_LEVEL,business 7
+solo-easy,3,1,p1,SKILL_LEVEL,farming 2
+solo-easy,3,1,p1,UNLOCK,crop carrot
+solo-easy,3,1,p1,UNLOCK,crop pumpkin
+solo-easy,3,1,p1,UPGRADE,watering_can_2
+solo-easy,3,1,p2,SKILL_LEVEL,business 2
+solo-easy,3,1,p3,SKILL_LEVEL,livestock 2
+solo-easy,3,1,p3,UNLOCK,animal piglet
+solo-easy,3,1,p4,SKILL_LEVEL,labor 2
+solo-easy,3,1,p5,SKILL_LEVEL,farming 2
+solo-easy,3,1,p5,UNLOCK,crop carrot
+solo-easy,3,1,p5,UNLOCK,crop pumpkin
+solo-easy,3,1,p5,UPGRADE,watering_can_2
+solo-easy,3,3,p1,SKILL_LEVEL,farming 3
+solo-easy,3,3,p4,SKILL_LEVEL,labor 3
+solo-easy,3,3,p5,SKILL_LEVEL,farming 3
+solo-easy,3,4,p2,SKILL_LEVEL,business 3
+solo-easy,3,5,p3,SKILL_LEVEL,livestock 3
+solo-easy,3,7,p1,UPGRADE,hoe_2
+solo-easy,3,7,p5,UPGRADE,plot 1
+solo-easy,3,7,p5,UPGRADE,hoe_2
+solo-easy,3,8,p1,SKILL_LEVEL,farming 4
+solo-easy,3,8,p5,SKILL_LEVEL,farming 4
+solo-easy,3,9,p1,UPGRADE,plot 1
+solo-easy,3,9,p2,SKILL_LEVEL,business 4
+solo-easy,3,9,p4,SKILL_LEVEL,labor 4
+solo-easy,3,9,p5,UPGRADE,plot 2
+solo-easy,3,10,p1,UPGRADE,plot 2
+solo-easy,3,10,p5,UPGRADE,plot 3
+solo-easy,3,11,p1,UPGRADE,plot 3
+solo-easy,3,11,p3,SKILL_LEVEL,livestock 4
+solo-easy,3,11,p5,UPGRADE,plot 4
+solo-easy,3,13,p1,UPGRADE,plot 4
+solo-easy,3,13,p3,SKILL_LEVEL,business 2
+solo-easy,3,13,p5,UPGRADE,plot 5
+solo-easy,3,14,p1,UPGRADE,plot 5
+solo-easy,3,14,p5,UPGRADE,plot 6
+solo-easy,3,18,p1,UPGRADE,plot 6
+solo-easy,3,19,p5,SKILL_LEVEL,farming 5
+solo-easy,3,20,p1,SKILL_LEVEL,farming 5
+solo-easy,3,23,p3,SKILL_LEVEL,business 3
+solo-easy,3,28,p3,SKILL_LEVEL,livestock 5
+solo-easy,3,29,p2,SKILL_LEVEL,business 5
+solo-easy,3,30,p2,UPGRADE,house_upgrade_1
+solo-easy,3,30,p4,SKILL_LEVEL,labor 5
+solo-easy,3,34,p5,SKILL_LEVEL,farming 6
+solo-easy,3,35,p1,SKILL_LEVEL,farming 6
+solo-easy,3,35,p5,UPGRADE,house_upgrade_1
+solo-easy,3,38,p1,UPGRADE,house_upgrade_1
+solo-easy,3,43,p4,UPGRADE,house_upgrade_1
+solo-easy,3,46,p3,SKILL_LEVEL,business 4
+solo-easy,3,57,p3,SKILL_LEVEL,livestock 6
+solo-easy,3,62,p2,SKILL_LEVEL,business 6
+solo-easy,3,64,p4,SKILL_LEVEL,labor 6
+solo-easy,3,65,p5,SKILL_LEVEL,farming 7
+solo-easy,3,66,p1,SKILL_LEVEL,farming 7
+solo-easy,3,70,p3,UPGRADE,house_upgrade_1
+solo-easy,3,80,p5,SKILL_LEVEL,business 2
+solo-easy,3,97,p1,SKILL_LEVEL,farming 8
+solo-easy,3,97,p5,SKILL_LEVEL,farming 8
+solo-easy,3,98,p3,SKILL_LEVEL,livestock 7
+solo-easy,3,109,p2,SKILL_LEVEL,business 7
+solo-easy,3,111,p4,SKILL_LEVEL,labor 7
+solo-easy,3,123,p5,SKILL_LEVEL,farming 9
+solo-easy,3,125,p1,SKILL_LEVEL,farming 9
+solo-easy,3,140,p3,SKILL_LEVEL,business 5
+solo-easy,3,147,p3,SKILL_LEVEL,livestock 8
+solo-easy,3,166,p2,SKILL_LEVEL,business 8
+solo-easy,3,170,p4,SKILL_LEVEL,labor 8
+solo-easy,3,176,p5,SKILL_LEVEL,farming 10
+solo-easy,3,181,p1,SKILL_LEVEL,farming 10
+solo-easy,3,212,p3,SKILL_LEVEL,livestock 9
+solo-easy,3,235,p1,SKILL_LEVEL,business 2
+solo-easy,3,240,p2,SKILL_LEVEL,business 9
+solo-easy,3,247,p4,SKILL_LEVEL,labor 9
+solo-easy,3,289,p3,SKILL_LEVEL,business 6
+solo-easy,3,290,p3,SKILL_LEVEL,livestock 10
+solo-easy,3,334,p2,SKILL_LEVEL,business 10
+solo-easy,3,340,p4,SKILL_LEVEL,labor 10
+solo-easy,3,367,p5,SKILL_LEVEL,business 3
+solo-easy,3,401,p3,UPGRADE,ice_box
+solo-easy,3,497,p3,SKILL_LEVEL,business 7
+solo-easy,4,1,p1,SKILL_LEVEL,farming 2
+solo-easy,4,1,p1,UNLOCK,crop carrot
+solo-easy,4,1,p1,UNLOCK,crop pumpkin
+solo-easy,4,1,p1,UPGRADE,watering_can_2
+solo-easy,4,1,p2,SKILL_LEVEL,business 2
+solo-easy,4,1,p3,SKILL_LEVEL,livestock 2
+solo-easy,4,1,p3,UNLOCK,animal piglet
+solo-easy,4,1,p4,SKILL_LEVEL,labor 2
+solo-easy,4,1,p5,SKILL_LEVEL,farming 2
+solo-easy,4,1,p5,UNLOCK,crop carrot
+solo-easy,4,1,p5,UNLOCK,crop pumpkin
+solo-easy,4,1,p5,UPGRADE,watering_can_2
+solo-easy,4,3,p1,SKILL_LEVEL,farming 3
+solo-easy,4,3,p4,SKILL_LEVEL,labor 3
+solo-easy,4,3,p5,SKILL_LEVEL,farming 3
+solo-easy,4,4,p2,SKILL_LEVEL,business 3
+solo-easy,4,5,p3,SKILL_LEVEL,livestock 3
+solo-easy,4,7,p1,UPGRADE,hoe_2
+solo-easy,4,7,p5,UPGRADE,plot 1
+solo-easy,4,7,p5,UPGRADE,hoe_2
+solo-easy,4,9,p1,SKILL_LEVEL,farming 4
+solo-easy,4,9,p1,UPGRADE,plot 1
+solo-easy,4,9,p2,SKILL_LEVEL,business 4
+solo-easy,4,9,p4,SKILL_LEVEL,labor 4
+solo-easy,4,9,p5,SKILL_LEVEL,farming 4
+solo-easy,4,9,p5,UPGRADE,plot 2
+solo-easy,4,10,p1,UPGRADE,plot 2
+solo-easy,4,10,p5,UPGRADE,plot 3
+solo-easy,4,11,p1,UPGRADE,plot 3
+solo-easy,4,11,p3,SKILL_LEVEL,livestock 4
+solo-easy,4,11,p5,UPGRADE,plot 4
+solo-easy,4,13,p1,UPGRADE,plot 4
+solo-easy,4,13,p3,SKILL_LEVEL,business 2
+solo-easy,4,13,p5,UPGRADE,plot 5
+solo-easy,4,14,p1,UPGRADE,plot 5
+solo-easy,4,14,p5,UPGRADE,plot 6
+solo-easy,4,18,p1,UPGRADE,plot 6
+solo-easy,4,18,p5,SKILL_LEVEL,farming 5
+solo-easy,4,19,p1,SKILL_LEVEL,farming 5
+solo-easy,4,23,p3,SKILL_LEVEL,business 3
+solo-easy,4,28,p3,SKILL_LEVEL,livestock 5
+solo-easy,4,29,p2,SKILL_LEVEL,business 5
+solo-easy,4,30,p2,UPGRADE,house_upgrade_1
+solo-easy,4,30,p4,SKILL_LEVEL,labor 5
+solo-easy,4,34,p5,SKILL_LEVEL,farming 6
+solo-easy,4,35,p5,UPGRADE,house_upgrade_1
+solo-easy,4,37,p1,SKILL_LEVEL,farming 6
+solo-easy,4,40,p1,UPGRADE,house_upgrade_1
+solo-easy,4,43,p4,UPGRADE,house_upgrade_1
+solo-easy,4,47,p3,SKILL_LEVEL,business 4
+solo-easy,4,57,p3,SKILL_LEVEL,livestock 6
+solo-easy,4,62,p2,SKILL_LEVEL,business 6
+solo-easy,4,63,p5,SKILL_LEVEL,farming 7
+solo-easy,4,64,p4,SKILL_LEVEL,labor 6
+solo-easy,4,66,p1,SKILL_LEVEL,farming 7
+solo-easy,4,70,p3,UPGRADE,house_upgrade_1
+solo-easy,4,87,p5,SKILL_LEVEL,business 2
+solo-easy,4,98,p3,SKILL_LEVEL,livestock 7
+solo-easy,4,106,p5,SKILL_LEVEL,farming 8
+solo-easy,4,109,p1,SKILL_LEVEL,farming 8
+solo-easy,4,111,p4,SKILL_LEVEL,labor 7
+solo-easy,4,113,p2,SKILL_LEVEL,business 7
+solo-easy,4,141,p3,SKILL_LEVEL,business 5
+solo-easy,4,144,p5,SKILL_LEVEL,farming 9
+solo-easy,4,147,p1,SKILL_LEVEL,farming 9
+solo-easy,4,147,p3,SKILL_LEVEL,livestock 8
+solo-easy,4,153,p1,SKILL_LEVEL,business 2
+solo-easy,4,170,p2,SKILL_LEVEL,business 8
+solo-easy,4,170,p4,SKILL_LEVEL,labor 8
+solo-easy,4,203,p5,SKILL_LEVEL,farming 10
+solo-easy,4,204,p1,SKILL_LEVEL,farming 10
+solo-easy,4,212,p3,SKILL_LEVEL,livestock 9
+solo-easy,4,246,p2,SKILL_LEVEL,business 9
+solo-easy,4,247,p4,SKILL_LEVEL,labor 9
+solo-easy,4,269,p3,UPGRADE,ice_box
+solo-easy,4,290,p3,SKILL_LEVEL,livestock 10
+solo-easy,4,295,p3,SKILL_LEVEL,business 6
+solo-easy,4,339,p2,SKILL_LEVEL,business 10
+solo-easy,4,340,p4,SKILL_LEVEL,labor 10
+solo-easy,4,381,p5,SKILL_LEVEL,business 3
+solo-easy,4,502,p3,SKILL_LEVEL,business 7
+solo-easy,5,1,p1,SKILL_LEVEL,farming 2
+solo-easy,5,1,p1,UNLOCK,crop carrot
+solo-easy,5,1,p1,UNLOCK,crop pumpkin
+solo-easy,5,1,p1,UPGRADE,watering_can_2
+solo-easy,5,1,p2,SKILL_LEVEL,business 2
+solo-easy,5,1,p3,SKILL_LEVEL,livestock 2
+solo-easy,5,1,p3,UNLOCK,animal piglet
+solo-easy,5,1,p4,SKILL_LEVEL,labor 2
+solo-easy,5,1,p5,SKILL_LEVEL,farming 2
+solo-easy,5,1,p5,UNLOCK,crop carrot
+solo-easy,5,1,p5,UNLOCK,crop pumpkin
+solo-easy,5,1,p5,UPGRADE,watering_can_2
+solo-easy,5,3,p1,SKILL_LEVEL,farming 3
+solo-easy,5,3,p4,SKILL_LEVEL,labor 3
+solo-easy,5,3,p5,SKILL_LEVEL,farming 3
+solo-easy,5,4,p2,SKILL_LEVEL,business 3
+solo-easy,5,5,p3,SKILL_LEVEL,livestock 3
+solo-easy,5,7,p1,UPGRADE,hoe_2
+solo-easy,5,7,p5,UPGRADE,plot 1
+solo-easy,5,7,p5,UPGRADE,hoe_2
+solo-easy,5,9,p1,SKILL_LEVEL,farming 4
+solo-easy,5,9,p1,UPGRADE,plot 1
+solo-easy,5,9,p2,SKILL_LEVEL,business 4
+solo-easy,5,9,p4,SKILL_LEVEL,labor 4
+solo-easy,5,9,p5,SKILL_LEVEL,farming 4
+solo-easy,5,9,p5,UPGRADE,plot 2
+solo-easy,5,10,p1,UPGRADE,plot 2
+solo-easy,5,10,p5,UPGRADE,plot 3
+solo-easy,5,11,p1,UPGRADE,plot 3
+solo-easy,5,11,p3,SKILL_LEVEL,livestock 4
+solo-easy,5,11,p5,UPGRADE,plot 4
+solo-easy,5,13,p1,UPGRADE,plot 4
+solo-easy,5,13,p3,SKILL_LEVEL,business 2
+solo-easy,5,13,p5,UPGRADE,plot 5
+solo-easy,5,14,p1,UPGRADE,plot 5
+solo-easy,5,14,p5,UPGRADE,plot 6
+solo-easy,5,18,p1,UPGRADE,plot 6
+solo-easy,5,19,p5,SKILL_LEVEL,farming 5
+solo-easy,5,20,p1,SKILL_LEVEL,farming 5
+solo-easy,5,23,p3,SKILL_LEVEL,business 3
+solo-easy,5,28,p3,SKILL_LEVEL,livestock 5
+solo-easy,5,29,p2,SKILL_LEVEL,business 5
+solo-easy,5,30,p2,UPGRADE,house_upgrade_1
+solo-easy,5,30,p4,SKILL_LEVEL,labor 5
+solo-easy,5,34,p5,UPGRADE,house_upgrade_1
+solo-easy,5,39,p5,SKILL_LEVEL,farming 6
+solo-easy,5,40,p1,UPGRADE,house_upgrade_1
+solo-easy,5,41,p1,SKILL_LEVEL,farming 6
+solo-easy,5,43,p4,UPGRADE,house_upgrade_1
+solo-easy,5,47,p3,SKILL_LEVEL,business 4
+solo-easy,5,57,p3,SKILL_LEVEL,livestock 6
+solo-easy,5,62,p2,SKILL_LEVEL,business 6
+solo-easy,5,64,p4,SKILL_LEVEL,labor 6
+solo-easy,5,70,p3,UPGRADE,house_upgrade_1
+solo-easy,5,74,p5,SKILL_LEVEL,business 2
+solo-easy,5,76,p5,SKILL_LEVEL,farming 7
+solo-easy,5,80,p1,SKILL_LEVEL,farming 7
+solo-easy,5,97,p3,SKILL_LEVEL,livestock 7
+solo-easy,5,107,p5,SKILL_LEVEL,farming 8
+solo-easy,5,108,p1,SKILL_LEVEL,farming 8
+solo-easy,5,110,p2,SKILL_LEVEL,business 7
+solo-easy,5,111,p4,SKILL_LEVEL,labor 7
+solo-easy,5,137,p1,SKILL_LEVEL,farming 9
+solo-easy,5,137,p5,SKILL_LEVEL,farming 9
+solo-easy,5,138,p3,SKILL_LEVEL,business 5
+solo-easy,5,147,p3,SKILL_LEVEL,livestock 8
+solo-easy,5,166,p2,SKILL_LEVEL,business 8
+solo-easy,5,170,p4,SKILL_LEVEL,labor 8
+solo-easy,5,199,p5,SKILL_LEVEL,farming 10
+solo-easy,5,200,p1,SKILL_LEVEL,farming 10
+solo-easy,5,200,p1,SKILL_LEVEL,business 2
+solo-easy,5,212,p3,SKILL_LEVEL,livestock 9
+solo-easy,5,240,p2,SKILL_LEVEL,business 9
+solo-easy,5,247,p4,SKILL_LEVEL,labor 9
+solo-easy,5,288,p3,SKILL_LEVEL,business 6
+solo-easy,5,289,p3,SKILL_LEVEL,livestock 10
+solo-easy,5,332,p2,SKILL_LEVEL,business 10
+solo-easy,5,340,p4,SKILL_LEVEL,labor 10
+solo-easy,5,359,p5,SKILL_LEVEL,business 3
+solo-easy,5,489,p3,SKILL_LEVEL,business 7

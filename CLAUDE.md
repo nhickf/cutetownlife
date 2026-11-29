@@ -44,6 +44,10 @@ Hard rules:
                                                   # --sweep name=from..to:step (writes sweep.csv, one row a value)
                                                   # back-solve: --solve tunable[.key] --for "check[: measure]"
                                                   # [--in from..to] (repeatable; writes solve.csv, changes no default)
+                                                  # --findings: also plays each scenario with events off and board
+                                                  # posting off and prints CTL-409's findings (idle stall rent, corn,
+                                                  # events per kind and role, on/off per seed, trade per good)
+./gradlew :tools:sim-bots:run --args="payback"    # the stall display's payback for a vendor alone
 ./gradlew :composeApp:run                         # desktop app
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
 ./gradlew spotlessApply                           # format every .kt / .kts (ktlint)
@@ -109,7 +113,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            1, one a day, each only when the reserve stays in cash (careful: house at 1.5x its price)
                            The board (CTL-408): farmers post today's normal-quality harvest at the wholesale midpoint
                            for brainOrderDays, up to what vendors sold of it yesterday; vendors (in their plan) and
-                           butchers (corn, below feed) fill other players' orders before buying wholesale
+                           butchers (corn, below feed) fill other players' orders before buying wholesale;
+                           brainOrderDays 0: no brain posts (a run with the board switched off, CTL-409)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)
@@ -137,6 +142,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns;
                            a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)
                            Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory)
+                           Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
+                           and the evening state; days.csv gets idle_stall, feed_held and corn columns
 ```
 
 ## Dependency rules

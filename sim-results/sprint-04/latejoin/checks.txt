@@ -1,0 +1,173 @@
+Overrides: none
+World: latejoin, 560 days x 5 seeds
+A server that grows: 1 human Farmer on day 1, then one more human every 14 days (Vendor, Butcher, Worker, Farmer, ...) up to 8. Each joiner gets the join grant.
+
+Seed 1: day 561, 560 nights
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,099,367  P0       7703     0
+p2     HUMAN  Vendor   CAREFUL  P1,043,276  P0       4387     0
+p3     HUMAN  Butcher  CAREFUL  P316,161    P0       1838     0
+p4     HUMAN  Worker   CAREFUL  P583,416    P0       2073     0
+p5     HUMAN  Farmer   CAREFUL  P971,360    P0       6743     0
+p6     HUMAN  Vendor   CAREFUL  P928,257    P0       3916     0
+p7     HUMAN  Butcher  CAREFUL  P296,611    P0       1628     0
+p8     HUMAN  Worker   CAREFUL  P530,513    P0       1849     0
+
+Seed 2: day 561, 560 nights
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,128,482  P0       7880     0
+p2     HUMAN  Vendor   CAREFUL  P1,049,001  P0       4387     0
+p3     HUMAN  Butcher  CAREFUL  P343,633    P0       1824     0
+p4     HUMAN  Worker   CAREFUL  P583,528    P0       2073     0
+p5     HUMAN  Farmer   CAREFUL  P983,167    P0       6939     0
+p6     HUMAN  Vendor   CAREFUL  P963,858    P0       3944     0
+p7     HUMAN  Butcher  CAREFUL  P296,036    P0       1638     0
+p8     HUMAN  Worker   CAREFUL  P530,301    P0       1849     0
+
+Seed 3: day 561, 560 nights
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,148,797  P0       7835     0
+p2     HUMAN  Vendor   CAREFUL  P1,069,106  P0       4413     0
+p3     HUMAN  Butcher  CAREFUL  P343,604    P0       1832     0
+p4     HUMAN  Worker   CAREFUL  P583,517    P0       2073     0
+p5     HUMAN  Farmer   CAREFUL  P1,015,822  P0       6907     0
+p6     HUMAN  Vendor   CAREFUL  P964,341    P0       3973     0
+p7     HUMAN  Butcher  CAREFUL  P297,760    P0       1635     0
+p8     HUMAN  Worker   CAREFUL  P530,294    P0       1849     0
+
+Seed 4: day 561, 560 nights
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,082,356  P0       7650     0
+p2     HUMAN  Vendor   CAREFUL  P1,012,441  P0       4421     0
+p3     HUMAN  Butcher  CAREFUL  P342,130    P0       1831     0
+p4     HUMAN  Worker   CAREFUL  P583,463    P0       2073     0
+p5     HUMAN  Farmer   CAREFUL  P946,481    P0       6644     0
+p6     HUMAN  Vendor   CAREFUL  P924,350    P0       3965     0
+p7     HUMAN  Butcher  CAREFUL  P271,209    P0       1633     0
+p8     HUMAN  Worker   CAREFUL  P529,901    P0       1849     0
+
+Seed 5: day 561, 560 nights
+Actor  Kind   Role     Style    Cash        Savings  Actions  Refused
+-----  -----  -------  -------  ----------  -------  -------  -------
+p1     HUMAN  Farmer   CAREFUL  P1,112,716  P0       7695     0
+p2     HUMAN  Vendor   CAREFUL  P1,055,182  P0       4405     0
+p3     HUMAN  Butcher  CAREFUL  P342,107    P0       1834     0
+p4     HUMAN  Worker   CAREFUL  P583,528    P0       2073     0
+p5     HUMAN  Farmer   CAREFUL  P994,224    P0       6773     0
+p6     HUMAN  Vendor   CAREFUL  P985,747    P0       3976     0
+p7     HUMAN  Butcher  CAREFUL  P295,871    P0       1640     0
+p8     HUMAN  Worker   CAREFUL  P530,276    P0       1849     0
+
+
+Group       Check                         Measured                                                                                                                                                                              Band                                                             Verdict
+----------  ----------------------------  ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------  ---------------------------------------------------------------  -------
+Not broken  Price stability               lowest 0.95×, highest 1.00×                                                                                                                                                           0.70–1.40× base                                                  pass
+Not broken  Money supply                  year 2 56% ✗, year 3+ 21% ✗                                                                                                                                                           ≤ 25%/season in year 2, ≤ 12% from year 3                        report
+Not broken  No runaway player             ∞ (someone gained ≤ P0) ✗                                                                                                                                                             top/bottom gained ≤ 3.0×                                         warn
+Not broken  No losing role                P9,245; losing: BUTCHER                                                                                                                                                               careful season income ≥ P0                                       pass
+Not broken  No exploit                    1.45× median                                                                                                                                                                          best per hour ≤ 2.0× median                                      pass
+Not broken  No debt spiral                0 seasons                                                                                                                                                                             debt grows ≤ 1 season in a row                                   pass
+Not broken  Same brain, any seat          14% ✗; BUTCHER/CAREFUL/, FARMER/CAREFUL/, VENDOR/CAREFUL/                                                                                                                             same brain within 10%                                            warn
+Balanced    Roles even                    90% off ✗, butcher per hour P1,089/h, farmer per hour P1,829/h, vendor per hour P1,486/h, worker per hour P132/h                                                                      each role ±20% of the median                                     warn
+Balanced    Jobs vs business              9% ✗                                                                                                                                                                                  55–85% (advisory)                                                warn
+Balanced    Early targets                 farmer week 1 P0 ✗, farmer days 24–30 P0 ✗, vendor week 1 P0 ✗, vendor days 24–30 P0 ✗, butcher week 1 P0 ✗, butcher days 24–30 P0 ✗, worker week 1 P0 ✗, worker days 24–30 P0 ✗      per role, week 1 and days 24–30 (checks.json)                    warn
+Balanced    Skill pace                    L5 day 85 ✗, L8 day 194 ✗, farmer wet XP 60% ✗                                                                                                                                        L5 days 25–35, L8 days 150–185, farmer wet XP ≥ 80%              warn
+Balanced    Focused XP a day              butcher n/a, farmer 225 XP/day ✗, vendor 62 XP/day ✗, worker n/a                                                                                                                      110–130 core XP a day, days 1–28                                 warn
+Balanced    AI fair                       n/a                                                                                                                                                                                   neighbors within ±15% of a careful human                         n/a
+Satisfying  Steady progress               41 drops                                                                                                                                                                              no season below the one it follows                               warn
+Satisfying  Something to look forward to  season 1 28 d ✗, years 1–2 22 d ✗, longest 302 d ✗                                                                                                                                    median gap ≤ 7 d (season 1), ≤ 14 d (years 1–2); longest ≤ 28 d  warn
+Satisfying  Choices matter                n/a                                                                                                                                                                                   greedy vs careful within 30% at year 3                           n/a
+Satisfying  Bad luck hurts, doesn't ruin  storms 11.6 good days ✗, super 6.0 good days ✗, not back in 7 d 5 ✗                                                                                                                   loss ≤ 2.0 good days (3.0 super), back within 7 d                warn
+Satisfying  Casual welcome                n/a                                                                                                                                                                                   casual ≥ 50% of careful after year 1                             n/a
+Satisfying  Idle is safe                  n/a                                                                                                                                                                                   never in debt, income > P0 (advisory until Design Review M6)     n/a
+Satisfying  Tycoon pace                   careful not reached ✗, casual n/a                                                                                                                                                     P1,000,000: careful 2.5–3.5 y, casual 4.5–6.5 y                  warn
+Satisfying  Town pace                     n/a                                                                                                                                                                                   n/a: promotion to Town and City doesn't exist yet                n/a
+Satisfying  Phone-sized sessions          18 actions                                                                                                                                                                            ≤ 150 actions a day (median day)                                 pass
+Events      Income in every event         lowest -P2,968 ✗, unaffected -P2,785 ✗; 53 events; losing: animal_disease butcher (affected), bumper_harvest butcher, festival_boom butcher, festival_boom farmer, inflation butcher  careful net over each event + 7 d > P0                           warn
+Events      Prices recover after events   slowest 1 d                                                                                                                                                                           prices 0.70–1.40× base within 14 d                               pass
+Spending    Things to spend on            lowest 1% ✗; butcher 7%, farmer 2%, vendor 1%, worker 4%                                                                                                                              careful wants + upkeep ≥ 40% of income from year 2               warn
+Trade       Trade between players         1.8% ✗; P221,460 traded                                                                                                                                                               trade between players ≥ 15% of business income from season 3     warn
+  Money supply: report only (CTL-407, PO 2026-11-29): no land tax in 0.5-3% reaches the band; prices come from goods, not money
+  Jobs vs business: advisory until Design Review M2 settles how it is measured; workers' income per hour vs the other careful roles' median
+  Idle is safe: expected to warn until Design Review M6 (away rules)
+  Things to spend on: wants = upgrades (plots, display, ice box, tier 2 tools, house); upkeep = repairs + land tax; income = net income + that spending
+  Trade between players: advisory (CTL-408): board sales over goods sold (town buyers, wholesale, live animals, the board); neighbors count as players
+Checks: 6 passed, 14 warned, 5 n/a, 1 report only
+
+Findings (CTL-409), latejoin, 560 days x 5 seeds
+
+Idle stall rent: nights a player paid stall rent with nothing listed (follow-up when > 5% or in debt)
+Role     Nights  Idle-rent nights  Share  Worst actor  Debt seasons with one  Follow-up
+-------  ------  ----------------  -----  -----------  ---------------------  ---------
+butcher  5040    243               4.8%   5.8%         0                      no
+farmer   5320    0                 0.0%   0.0%         0                      no
+vendor   5180    40                0.8%   1.4%         0                      no
+worker   4900    0                 0.0%   0.0%         0                      no
+
+Corn: kilos in, eaten as feed, spoiled, spoiled on a night the inventory held feed (follow-up > 5%)
+  No role held any corn.
+Role  Corn in  Fed  Days fed corn  Spoiled  Spoiled with feed  Share  Follow-up
+----  -------  ---  -------------  -------  -----------------  -----  ---------
+
+Events: careful players' net in the season each event starts in (before wants), the same seasons with events off, and event_income's window (event + 7 d, before wants and upkeep)
+Event and role                     Cases  Season lowest  Season median  Losing  Off lowest  Losing off too  Window lowest  Window median
+---------------------------------  -----  -------------  -------------  ------  ----------  --------------  -------------  -------------
+animal_disease butcher             10     P12,459        P16,052        0       P13,422     0               P9,996         P14,929
+animal_disease butcher (affected)  4      -P6,895        P3,611         2       P14,079     0               -P5,949        P2,870
+animal_disease farmer              14     P22,851        P63,146        0       P24,242     0               P13,435        P50,285
+animal_disease vendor              14     P40,544        P48,261        0       P44,442     0               P29,505        P39,395
+animal_disease worker              14     P24,651        P33,851        0       P24,689     0               P20,510        P25,966
+bumper_harvest butcher             20     P12,926        P13,993        0       P13,094     0               -P2,520        P16,203
+bumper_harvest farmer              22     P17,018        P30,862        0       P17,647     0               P4,743         P16,652
+bumper_harvest vendor              22     P26,823        P48,090        0       P25,397     0               P16,099        P23,981
+bumper_harvest worker              20     P26,018        P31,633        0       P26,018     0               P13,244        P16,072
+conflict_overseas butcher          6      P12,890        P13,393        0       P13,182     0               P14,422        P16,988
+conflict_overseas farmer           6      P9,245         P10,810        0       P27,742     0               P91            P2,215
+conflict_overseas vendor           6      P34,671        P43,562        0       P48,421     0               P32,596        P42,390
+conflict_overseas worker           6      P28,740        P34,301        0       P27,586     0               P29,302        P34,952
+drought butcher                    8      P13,415        P16,224        0       P13,447     0               P9,862         P15,369
+drought farmer                     8      P64,536        P69,983        0       P70,632     0               P46,044        P51,841
+drought vendor                     8      P57,204        P62,435        0       P54,755     0               P44,492        P45,835
+drought worker                     8      P27,846        P35,549        0       P26,800     0               P21,348        P27,115
+festival_boom butcher              360    -P6,895        P13,980        4       P12,671     0               -P2,979        -P1,057
+festival_boom farmer               380    P9,245         P65,366        0       P17,647     0               -P2,750        P18,264
+festival_boom vendor               380    P20,024        P55,643        0       P20,469     0               P5,023         P15,920
+festival_boom worker               360    P24,039        P31,857        0       P24,079     0               P7,544         P9,296
+fuel_hike butcher                  32     P12,711        P13,863        0       P12,825     0               P7,759         P15,885
+fuel_hike farmer                   32     P21,165        P71,710        0       P22,254     0               P15,439        P53,777
+fuel_hike vendor                   32     P39,322        P53,236        0       P43,567     0               P24,446        P39,547
+fuel_hike worker                   32     P24,039        P32,966        0       P24,394     0               P20,510        P24,444
+inflation butcher                  40     -P6,895        P16,205        1       P12,825     0               -P2,209        P1,218
+inflation farmer                   40     P64,536        P75,355        0       P68,935     0               P18,334        P20,464
+inflation vendor                   40     P43,660        P58,347        0       P54,755     0               P10,477        P15,435
+inflation worker                   40     P27,846        P32,294        0       P26,800     0               P8,082         P9,359
+  Seasons a careful player lost, with every event that started in them:
+  - seed 1 p3 butcher year 4 rainy: -P6,768 (events off: P14,184); festival_boom butcher, animal_disease butcher (affected), festival_boom butcher
+  - seed 4 p7 butcher year 4 dry: -P6,895 (events off: P14,383); inflation butcher, festival_boom butcher, animal_disease butcher (affected), festival_boom butcher
+
+Events on and off, per seed (median of seeds last)
+  no_losing_role on:  -P6,768 ✗; losing: BUTCHER (warn) | P13,128 (pass) | P12,781 (pass) | -P6,895 ✗; losing: BUTCHER (warn) | P9,245 (pass) | median P9,245; losing: BUTCHER (pass)
+  no_losing_role off: P12,907 (pass) | P12,671 (pass) | P12,825 (pass) | P13,182 (pass) | P12,825 (pass) | median P12,825 (pass)
+  steady_progress on:  41 drops (warn) | 40 drops (warn) | 44 drops (warn) | 40 drops (warn) | 42 drops (warn) | median 41 drops (warn)
+  steady_progress off: 42 drops (warn) | 33 drops (warn) | 38 drops (warn) | 41 drops (warn) | 36 drops (warn) | median 38 drops (warn)
+
+Board posting on and off (brainOrderDays 0), per seed (median of seeds last)
+  bad_luck on:  storms 6.6 good days ✗, super 6.5 good days ✗, not back in 7 d 5 ✗ (warn) | storms 42.8 good days ✗, super 6.0 good days ✗, not back in 7 d 5 ✗ (warn) | storms 11.6 good days ✗, super 3.9 good days ✗, not back in 7 d 2 ✗ (warn) | storms 11.9 good days ✗, super 7.7 good days ✗, not back in 7 d 7 ✗ (warn) | storms 8.5 good days ✗, super 2.8 good days, not back in 7 d 3 ✗ (warn) | median storms 11.6 good days ✗, super 6.0 good days ✗, not back in 7 d 5 ✗ (warn)
+  bad_luck off: storms 6.0 good days ✗, super 6.0 good days ✗, not back in 7 d 4 ✗ (warn) | storms 6.0 good days ✗, super 5.5 good days ✗, not back in 7 d 3 ✗ (warn) | storms 6.3 good days ✗, super 6.6 good days ✗, not back in 7 d 13 ✗ (warn) | storms 9.0 good days ✗, super 13.0 good days ✗, not back in 7 d 0 (warn) | storms 7.3 good days ✗, super 3.6 good days ✗, not back in 7 d 1 ✗ (warn) | median storms 6.3 good days ✗, super 6.0 good days ✗, not back in 7 d 3 ✗ (warn)
+  player_trade on:  1.6% ✗; P205,261 traded (warn) | 2.0% ✗; P253,839 traded (warn) | 1.8% ✗; P221,460 traded (warn) | 2.6% ✗; P317,541 traded (warn) | 1.6% ✗; P193,712 traded (warn) | median 1.8% ✗; P221,460 traded (warn)
+  player_trade off: 0.0% ✗; P0 traded (warn) | 0.0% ✗; P0 traded (warn) | 0.0% ✗; P0 traded (warn) | 0.0% ✗; P0 traded (warn) | 0.0% ✗; P0 traded (warn) | median 0.0% ✗; P0 traded (warn)
+
+Trade: per good over the run, every seed (units)
+Good          Farmers grew  Vendors sold at stalls  Bought off the board
+------------  ------------  ----------------------  --------------------
+cabbage       149725        31750                   16236
+chicken_meat  0             44248                   0
+eggplant      73033         60398                   7911
+pork          0             78397                   0
+rice          4748          490                     20
+tomato        136121        69131                   14024
+  Overlap: 57% of what vendors sold is a good farmers grew (per good, the smaller of the two); goods vendors sold that no farmer grew: chicken_meat, pork

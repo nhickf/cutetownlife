@@ -1,0 +1,21 @@
+Stall display payback, a vendor alone, days 1-28, display P3000
+Seed  Extra a day  Payback
+----  -----------  -------
+1     P46          65.1 d
+2     P46          65.1 d
+3     P46          65.1 d
+4     P46          65.1 d
+5     P46          65.1 d
+Median: P46 a day, 65.1 days (band 5-10)
+Price for 5-10 days at that gain: P231-P461 (the payback is the price over a gain the price doesn't change; 7.5 days: P346)
+
+Stall display payback, a vendor alone, days 1-112, display P3000
+Seed  Extra a day  Payback
+----  -----------  -------
+1     P35          86.1 d
+2     P37          82.1 d
+3     P35          86.3 d
+4     P24          126.8 d
+5     P21          144.8 d
+Median: P35 a day, 86.3 days (band 5-10)
+Price for 5-10 days at that gain: P174-P348 (the payback is the price over a gain the price doesn't change; 7.5 days: P261)

@@ -67,6 +67,21 @@ class BoardBrainsTest {
     }
 
     @Test
+    fun withBrainOrderDaysZeroAFarmerPostsNothingAndSellsItAllWholesale() {
+        val today = GameState.newFarmer(seed = 1, t).date
+        val start = world(
+            farmer(Inventory().add(ItemIds.CABBAGE, 30, today)),
+            vendor(soldYesterday = mapOf(ItemIds.CABBAGE to 12L)),
+        ).let { it.copy(tunables = it.tunables.copy(brainOrderDays = 0)) }
+        val brain = FarmerBrain(Table(start), "p1")
+        brain.playDay()
+        assertTrue(brain.state.board.isEmpty())
+        assertTrue(brain.log.none { it.action is Action.PostOrder })
+        assertEquals(0, brain.state.players.first { it.id == "p1" }.inventory.count(ItemIds.CABBAGE))
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
     fun aVendorFillsACheaperOrderBeforeBuyingWholesale() {
         // A farmer's cabbage at half the wholesale quote: the vendor's plan takes it first.
         val posted = world(farmer(Inventory.of(ItemIds.CABBAGE to 20L)), vendor())
