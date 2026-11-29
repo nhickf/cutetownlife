@@ -180,11 +180,18 @@ private fun range(range: LongRange): String =
  * With no arguments, prints the balance report (CI runs it on PRs into main: `./gradlew :tools:sim-bots:run`).
  * `world ...` plays scenario files instead ([WorldCommand.USAGE]): every file, or the ones named, and writes each
  * one's CSVs to `build/sim/<scenario>/` (`--daily` adds `days.csv` and `prices.csv`; a sweep writes `sweep.csv` and a
- * folder a value).
+ * folder a value; `--findings` plays each scenario with events off and board posting off too and prints CTL-409's
+ * [Findings]). `payback` prints the stall display's payback for a vendor alone ([DisplayPayback]).
  */
 fun main(args: Array<String>) {
     if (args.isEmpty()) {
         print(report(runAll()))
+        return
+    }
+    if (args.first() == "payback") {
+        print(DisplayPayback.report())
+        println()
+        print(DisplayPayback.report(days = GameDate.DAYS_PER_YEAR))
         return
     }
     try {
@@ -199,7 +206,8 @@ fun main(args: Array<String>) {
 
 /**
  * `world` arguments: scenario names (none: all), [seeds] / [years] in place of each scenario's own, [daily] for a
- * `days.csv` row per actor per day (and a `prices.csv` row per good per day), and what-if numbers: [overrides] go on top of each scenario's own (from
+ * `days.csv` row per actor per day (and a `prices.csv` row per good per day), [findings] for CTL-409's extra
+ * measures, and what-if numbers: [overrides] go on top of each scenario's own (from
  * `--overrides file.json`, then each `--set name=value`, later ones winning), and [sweep] runs once per value.
  */
 data class WorldCommand(
@@ -210,6 +218,7 @@ data class WorldCommand(
     val overrides: Map<String, JsonElement> = emptyMap(),
     val sweep: Sweep? = null,
     val solves: List<SolveTarget> = emptyList(),
+    val findings: Boolean = false,
 ) {
     fun scenarios(): List<Scenario> = if (names.isEmpty()) Scenarios.all() else names.map { Scenarios.named(it) }
 
@@ -236,6 +245,10 @@ data class WorldCommand(
                 print(worldReport(runs))
                 println()
                 print(checksReport(runChecks(runs.map(SeedTables::of), book)))
+                if (findings) {
+                    println()
+                    print(Findings.of(scenario, seeds, years, overrides, book, runs).report())
+                }
                 println("CSVs: " + writeCsvs(runs, simOutputDir(scenario.name)).joinToString { it.path })
             } else {
                 val result = runSweep(scenario, sweep, seeds, years, daily, overrides, book)
@@ -255,7 +268,8 @@ data class WorldCommand(
     }
 
     companion object {
-        const val USAGE = "usage: world [scenario ...] [--seeds N] [--years N] [--daily] [--set name=value ...] " +
+        const val USAGE = "usage: world [scenario ...] [--seeds N] [--years N] [--daily] [--findings] " +
+            "[--set name=value ...] " +
             "[--overrides file.json] [--sweep name=from..to:step] " +
             "[--solve tunable[.key] --for \"check[: measure]\" [--in from..to] ...]"
 
@@ -265,6 +279,7 @@ data class WorldCommand(
             var seeds: Int? = null
             var years: Int? = null
             var daily = false
+            var findings = false
             var fromFile = emptyMap<String, JsonElement>()
             val sets = mutableMapOf<String, JsonElement>()
             var sweep: Sweep? = null
@@ -275,6 +290,7 @@ data class WorldCommand(
                     "--seeds" -> seeds = count(arg, rest)
                     "--years" -> years = count(arg, rest)
                     "--daily" -> daily = true
+                    "--findings" -> findings = true
                     "--set" -> sets += set(value(arg, rest))
                     "--overrides" -> fromFile = overridesFile(File(value(arg, rest)))
                     "--sweep" -> sweep = Sweep.parse(value(arg, rest))
@@ -288,6 +304,9 @@ data class WorldCommand(
                 throw ScenarioException("--solve ${it.tunable} needs --for \"check\" after it")
             }
             if (solves.isNotEmpty() && sweep != null) throw ScenarioException("--solve and --sweep can't run together")
+            if (findings && (sweep != null || solves.isNotEmpty())) {
+                throw ScenarioException("--findings runs with a plain world run, not --sweep or --solve")
+            }
             val overrides = fromFile + sets
             try {
                 Balance.DEFAULT.withOverrides(overrides)
@@ -295,7 +314,7 @@ data class WorldCommand(
             } catch (e: IllegalArgumentException) {
                 throw ScenarioException(e.message.orEmpty())
             }
-            return WorldCommand(names, seeds, years, daily, overrides, sweep, solves)
+            return WorldCommand(names, seeds, years, daily, overrides, sweep, solves, findings)
         }
 
         private fun lastSolve(solves: List<SolveTarget>, option: String): Int =

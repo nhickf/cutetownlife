@@ -536,7 +536,8 @@ data class Tunables(
     val carefulHouseCashPercent: Int = 150,
     /**
      * A farmer brain posts its harvest on the board for this many days (CTL-408): today and tomorrow, so a buyer who
-     * plays before it today still finds the order tomorrow, and the goods come back before they spoil.
+     * plays before it today still finds the order tomorrow, and the goods come back before they spoil. 0: no brain
+     * posts (CTL-409, for a run with the board switched off).
      */
     val brainOrderDays: Int = 2,
     /** An Easy neighbor lists this percent of its stall listings one tier off... */

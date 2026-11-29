@@ -3,17 +3,23 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.ai.Brain
 import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
 import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
+import com.creativegrpcx.cutetownlife.core.ai.GameTable
 import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.ai.brainFor
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
+import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.completeProject
 import com.creativegrpcx.cutetownlife.core.sim.join
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
@@ -54,11 +60,14 @@ class World(
     )
     private val seed = seed
 
+    /** What the brains play on: [table], watched for what the night summary doesn't tell (CTL-409). */
+    private val watched = WatchedTable(table)
+
     /** The actors in scenario order, joined or not yet. */
     val seats: List<Actor> = actors.mapIndexed { i, spec ->
         Actor(
             spec,
-            brain(spec, table, playerId(i), styleSeed(seed, i)).apply {
+            brain(spec, watched, playerId(i), styleSeed(seed, i)).apply {
                 startDelayMinutes =
                     spec.startDelayMinutes
             },
@@ -66,6 +75,12 @@ class World(
     }
 
     val state: GameState get() = table.state
+
+    /** The state the last night started from: every stall as it was listed, every inventory before spoilage. */
+    val evening: GameState? get() = watched.evening
+
+    /** What [playerId] did today that the night summary doesn't show; the next call starts a new day. */
+    fun takeDayWatch(playerId: String): DayWatch = watched.watch.remove(playerId) ?: DayWatch()
 
     /** Nights run so far, and the action that started each (always the last actor of that day going to bed). */
     val nightTriggers get() = table.nightTriggers.toList()
@@ -157,8 +172,67 @@ class World(
         /** The seed of the [index]-th actor's own style stream in a world on [seed]: one stream per actor and seed. */
         fun styleSeed(seed: Int, index: Int): Int = seed * 1_000 + index + 1
 
-        private fun brain(spec: ActorSpec, table: Table, playerId: String, styleSeed: Int): Brain =
+        private fun brain(spec: ActorSpec, table: GameTable, playerId: String, styleSeed: Int): Brain =
             brainFor(spec.role, table, playerId, spec.style, styleSeed, spec.difficulty, spec.sellLive)
+    }
+}
+
+/**
+ * One player's day as the [WatchedTable] saw it (CTL-409): kilos of corn that came into the inventory by day
+ * ([cornIn]: harvests, purchases, board fills; not unsold stock coming back at night), corn the animals ate
+ * ([cornFed] kilos over [cornFeedings] feedings), what each harvest brought in ([grown], units per good) and what the
+ * player bought off the board ([boardBought], units per good).
+ */
+class DayWatch {
+    var cornIn = 0L
+    var cornFed = 0L
+    var cornFeedings = 0
+    val grown = mutableMapOf<String, Long>()
+    val boardBought = mutableMapOf<String, Long>()
+}
+
+/**
+ * The world's [GameTable] for the brains: every action goes to [table] as before; this only watches. Per player it
+ * keeps a [DayWatch] for the day, and [evening], the state the last night started from.
+ */
+class WatchedTable(private val table: Table) : GameTable {
+    override val state: GameState get() = table.state
+
+    var evening: GameState? = null
+        private set
+
+    val watch = mutableMapOf<String, DayWatch>()
+
+    override fun apply(action: PlayerAction): Outcome {
+        val before = table.state
+        val outcome = table.apply(action)
+        if (outcome.state.date != before.date) {
+            evening = before
+            return outcome
+        }
+        if (outcome.rejection != null) return outcome
+        val was = before.players.firstOrNull { it.id == action.playerId } ?: return outcome
+        val now = outcome.state.players.first { it.id == action.playerId }
+        val day = watch.getOrPut(action.playerId) { DayWatch() }
+        val corn = now.inventory.count(ItemIds.CORN) - was.inventory.count(ItemIds.CORN)
+        if (corn > 0) day.cornIn += corn
+        when (val done = action.action) {
+            Action.FeedAnimals -> if (corn < 0) {
+                day.cornFed -= corn
+                day.cornFeedings++
+            }
+
+            is Action.Harvest, is Action.EarlyHarvest -> now.inventory.batches.keys.forEach { itemId ->
+                val more = now.inventory.count(itemId) - was.inventory.count(itemId)
+                if (more > 0) day.grown.merge(itemId, more, Long::plus)
+            }
+
+            is Action.FillOrder -> before.board.firstOrNull { it.id == done.orderId && it.side == OrderSide.SELL }
+                ?.let { order -> day.boardBought.merge(order.itemId, done.quantity, Long::plus) }
+
+            else -> Unit
+        }
+        return outcome
     }
 }
 

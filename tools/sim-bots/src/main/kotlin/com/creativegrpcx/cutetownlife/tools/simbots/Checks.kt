@@ -211,7 +211,7 @@ fun median(values: List<Double>): Double? {
 /** The median over seeds of what [measure] gives each one (seeds that give null are left out). */
 private fun List<SeedTables>.medianOf(measure: (SeedTables) -> Double?): Double? = median(mapNotNull(measure))
 
-private fun fmt(value: Double, places: Int = 2): String = String.format(Locale.ROOT, "%.${places}f", value)
+internal fun fmt(value: Double, places: Int = 2): String = String.format(Locale.ROOT, "%.${places}f", value)
 
 private fun pct(value: Double): String = if (value.isInfinite()) "∞" else fmt(value * 100, 0) + "%"
 
@@ -223,13 +223,13 @@ private val na = Verdict.NA to "n/a"
 
 private fun verdict(pass: Boolean) = if (pass) Verdict.PASS else Verdict.WARN
 
-private fun Map<String, String>.num(column: String): Double = getValue(column).toDoubleOrNull() ?: 0.0
+internal fun Map<String, String>.num(column: String): Double = getValue(column).toDoubleOrNull() ?: 0.0
 
 /**
  * [column] (a row's `income` or `net_flow`) before wants: what went to the price ladder ([MoneyFlow.UPGRADES], money
  * out) added back, as M3's milestones leave purchases out (CTL-407). Net worth already counts upgrades at 80%.
  */
-private fun Map<String, String>.beforeWants(column: String = "income"): Double =
+internal fun Map<String, String>.beforeWants(column: String = "income"): Double =
     num(column) - (this[UPGRADES_COLUMN]?.toDoubleOrNull() ?: 0.0)
 
 private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
@@ -239,16 +239,16 @@ private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
  * window checks (Bad luck, Income in every event) use it, as a bill due on a known night isn't harm from a storm or
  * an event (PO decision, CTL-407). Season-long checks keep upkeep in.
  */
-private fun Map<String, String>.beforeUpkeep(): Double =
+internal fun Map<String, String>.beforeUpkeep(): Double =
     beforeWants() - UPKEEP_COLUMNS.sumOf { this[it]?.toDoubleOrNull() ?: 0.0 }
 
 private val UPKEEP_COLUMNS = listOf(MoneyFlow.LAND_TAX, MoneyFlow.REPAIRS).map { "flow_" + it.name.lowercase() }
 
-private val Map<String, String>.careful: Boolean get() = this["style"] == Style.CAREFUL.name
+internal val Map<String, String>.careful: Boolean get() = this["style"] == Style.CAREFUL.name
 
 private val Map<String, String>.human: Boolean get() = this["kind"] == Kind.HUMAN.name
 
-private val Map<String, String>.dayNumber: Int get() = getValue("day").toInt()
+internal val Map<String, String>.dayNumber: Int get() = getValue("day").toInt()
 
 /** An actor's identity in a table: who plays and how. */
 private val Map<String, String>.brain: String
