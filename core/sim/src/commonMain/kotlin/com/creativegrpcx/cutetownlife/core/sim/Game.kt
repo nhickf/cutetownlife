@@ -399,7 +399,7 @@ sealed interface Rejection {
     /** Every animal was already fed today. */
     data object AlreadyFed : Rejection
 
-    /** Feeding needs [neededGrams] of feed and the stock has [availableGrams]. */
+    /** Feeding needs [neededGrams] of feed and the stock plus the corn held has [availableGrams]. */
     data class NotEnoughFeed(val neededGrams: Long, val availableGrams: Long) : Rejection
 
     /** The player has no animal with this id. */

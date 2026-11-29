@@ -76,6 +76,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            projects, wage index, late joiners with a join grant (Town.kt),
                            XP per unit (Design Review B5: per plot, animal fed, egg, unit sold, shift; back-solved),
                            animal products (egg, chicken meat, pork) in the village demand: stall and wholesale,
+                           wholesale spread 12% either side of the middle price, corn as animal feed (Design Review E4),
                            AI neighbors (CTL-313): real players flagged isNeighbor with a Difficulty, not counted
                            toward the size factor; GameState.newSolo (human + 4 neighbors) and newServer (neighbors
                            fill empty core roles),
@@ -87,6 +88,7 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            every neighbor's day at the start of the day, before humans act. Deterministic (SeededRandom)
                            Every purchase keeps the herd's feed in cash (feedReserve: reserveCostDays, or until a new
                            animal first earns), so a brain never buys an animal it can't feed (CTL-403)
+                           The butcher buys wholesale corn as feed when it costs less than the feed store (CTL-404)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)

@@ -27,11 +27,17 @@ object Wholesale {
 
     /**
      * What a player pays per unit of [itemId] when the market holds [stock], at [clock], the buyer's own hour: the
-     * quote, +5% from 06:00 and +10% from 08:00 ([buySurchargePercent]).
+     * quote ([Tunables.wholesaleBuySurchargePercent] above the middle price), +5% from 06:00 and +10% from 08:00
+     * ([buySurchargePercent]).
      */
     fun buyPrice(tunables: Tunables, population: Int, itemId: String, stock: Long, clock: Clock): Double {
         val normal = normalStock(tunables, population, itemId).toDouble()
-        val price = Pricing.wholesaleBuy(base(itemId), demand = normal, stock.toDouble())
+        val price = Pricing.wholesaleBuy(
+            base(itemId),
+            demand = normal,
+            stock.toDouble(),
+            tunables.wholesaleBuySurchargePercent,
+        )
         return price * (100 + buySurchargePercent(tunables, clock)) / 100
     }
 
@@ -42,10 +48,18 @@ object Wholesale {
         else -> 0
     }
 
-    /** What a player gets per unit of [itemId] when the market holds [stock]. */
+    /**
+     * What a player gets per unit of [itemId] when the market holds [stock]: [Tunables.wholesaleSellDiscountPercent]
+     * below the middle price.
+     */
     fun sellPrice(tunables: Tunables, population: Int, itemId: String, stock: Long): Double {
         val normal = normalStock(tunables, population, itemId).toDouble()
-        return Pricing.wholesaleSell(base(itemId), demand = normal, stock.toDouble())
+        return Pricing.wholesaleSell(
+            base(itemId),
+            demand = normal,
+            stock.toDouble(),
+            tunables.wholesaleSellDiscountPercent,
+        )
     }
 
     /**

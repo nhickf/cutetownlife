@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -32,10 +33,24 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 2
+    const val CURRENT_VERSION = 3
 
     /** Keyed by the version a migration upgrades from. */
-    val MIGRATIONS: Map<Int, SaveMigration> = mapOf(1 to ::clockPerPlayer)
+    val MIGRATIONS: Map<Int, SaveMigration> = mapOf(1 to ::clockPerPlayer, 2 to ::wholesaleSpread)
+
+    /** The wholesale spread every save before version 3 was played with: ±5%. */
+    private const val OLD_WHOLESALE_SPREAD_PERCENT = 5
+
+    /**
+     * Version 2 → 3: the wholesale spread became tunable (CTL-404, default 12%). A world saved before keeps the ±5%
+     * it was played with, so loading it doesn't change its prices.
+     */
+    internal fun wholesaleSpread(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: JsonObject(emptyMap())
+        val old = JsonPrimitive(OLD_WHOLESALE_SPREAD_PERCENT)
+        val spread = listOf("wholesaleBuySurchargePercent", "wholesaleSellDiscountPercent").associateWith { old }
+        return JsonObject(state + ("tunables" to JsonObject(spread + tunables)))
+    }
 
     /**
      * Version 1 → 2: one clock per player (CTL-202). A world-level `clock` or `stamina` moves onto the first player

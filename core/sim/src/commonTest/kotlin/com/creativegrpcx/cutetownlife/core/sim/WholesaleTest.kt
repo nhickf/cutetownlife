@@ -55,20 +55,21 @@ class WholesaleTest {
     }
 
     @Test
-    fun atNormalStockTomatoBuysAt46AndSellsAt42() {
-        assertEquals(46.2, Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, stock = 120, Clock.at(5, 30)), 1e-9)
-        assertEquals(41.8, Wholesale.sellPrice(Balance.DEFAULT, pop, TOMATO, stock = 120), 1e-9)
+    fun atNormalStockTomatoBuysAt49AndSellsAt39() {
+        // Design Review E4: 12% either side of the middle price (44).
+        assertEquals(49.28, Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, stock = 120, Clock.at(5, 30)), 1e-9)
+        assertEquals(38.72, Wholesale.sellPrice(Balance.DEFAULT, pop, TOMATO, stock = 120), 1e-9)
 
         val bought = at(Clock.at(5, 30)).act(Action.BuyWholesale(TOMATO, 1))
-        assertEquals(10_000 - 46, bought.player.cash)
+        assertEquals(10_000 - 49, bought.player.cash)
         val sold = at(Clock.at(7, 0), inventory = Inventory.of(TOMATO to 1L)).act(Action.SellWholesale(TOMATO, 1))
-        assertEquals(10_000 + 42, sold.player.cash)
+        assertEquals(10_000 + 39, sold.player.cash)
     }
 
     @Test
     fun aTradeMovesCashStockAndInventoryAndCostsTenMinutesAndTwoStamina() {
         val state = at(Clock.at(5, 0)).act(Action.BuyWholesale(TOMATO, 10))
-        assertEquals(10_000 - 472, state.player.cash) // midpoint of the quotes at stock 120 and 110, x 10
+        assertEquals(10_000 - 504, state.player.cash) // midpoint of the quotes at stock 120 and 110, x 10
         assertEquals(110, state.wholesaleStock[TOMATO])
         assertEquals(10, state.player.inventory[TOMATO])
         assertEquals(Clock.at(5, 10), state.player.clock)
@@ -78,6 +79,22 @@ class WholesaleTest {
         assertEquals(120, sold.wholesaleStock[TOMATO])
         assertEquals(null, sold.player.inventory[TOMATO])
         assertEquals(96, sold.player.stamina)
+    }
+
+    @Test
+    fun buyingThenSellingTheSameGoodTheSameHourLosesAbout24Percent() {
+        // Design Review E4: the 12% spread either side means a round trip loses 24% of the middle price (21% of
+        // what was paid), so reselling the market's own stock never pays.
+        val start = at(Clock.at(5, 0))
+        val bought = start.act(Action.BuyWholesale(TOMATO, 10))
+        val sold = bought.act(Action.SellWholesale(TOMATO, 10))
+        val paid = start.player.cash - bought.player.cash
+        val got = sold.player.cash - bought.player.cash
+        val middle = (Pricing.wholesale(80, 120.0, 120.0) + Pricing.wholesale(80, 120.0, 110.0)) / 2 * 10
+        assertEquals(504, paid)
+        assertEquals(396, got)
+        assertEquals(0.24, (paid - got) / middle, 0.005)
+        assertEquals(start.wholesaleStock, sold.wholesaleStock)
     }
 
     @Test
@@ -110,9 +127,9 @@ class WholesaleTest {
     fun theBuyPriceFollowsTheBuyersOwnHour() {
         // Design Review B4: base before 06:00, +5% from 06:00, +10% from 08:00.
         fun paid(clock: Clock) = 10_000 - at(clock).act(Action.BuyWholesale(TOMATO, 10)).player.cash
-        assertEquals(472, paid(Clock.at(5, 30)))
-        assertEquals(496, paid(Clock.at(7, 0))) // the same midpoint x 1.05 = 495.6
-        assertEquals(519, paid(Clock.at(9, 0))) // x 1.1 = 519.2
+        assertEquals(504, paid(Clock.at(5, 30)))
+        assertEquals(529, paid(Clock.at(7, 0))) // the same midpoint x 1.05 = 528.9
+        assertEquals(554, paid(Clock.at(9, 0))) // x 1.1 = 554.1
         fun quote(clock: Clock) = Wholesale.buyPrice(Balance.DEFAULT, pop, TOMATO, 120, clock)
         assertEquals(1.05, quote(Clock.at(7, 0)) / quote(Clock.at(5, 30)), 1e-9)
         assertEquals(1.10, quote(Clock.at(9, 0)) / quote(Clock.at(5, 30)), 1e-9)
@@ -180,7 +197,7 @@ class WholesaleTest {
             Action.BuyWholesale(TOMATO, 0) to Rejection.InvalidQuantity(0),
             Action.SellWholesale(TOMATO, -3) to Rejection.InvalidQuantity(-3),
             Action.BuyWholesale(TOMATO, 121) to Rejection.NotEnoughStock(TOMATO, available = 120),
-            Action.BuyWholesale(TOMATO, 3) to Rejection.NotEnoughCash(needed = 139, available = 100),
+            Action.BuyWholesale(TOMATO, 3) to Rejection.NotEnoughCash(needed = 149, available = 100),
             Action.SellWholesale(TOMATO, 6) to Rejection.NotEnoughGoods(TOMATO, available = 5),
             Action.SellWholesale(RICE, 1) to Rejection.NotEnoughGoods(RICE, available = 0),
         )

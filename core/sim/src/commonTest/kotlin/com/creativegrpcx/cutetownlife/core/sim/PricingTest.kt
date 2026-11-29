@@ -20,8 +20,9 @@ class PricingTest {
 
     @Test
     fun buyingCostsMoreThanSelling() {
-        assertEquals(46.2, Pricing.wholesaleBuy(tomato, 100.0, 100.0), 1e-9)
-        assertEquals(41.8, Pricing.wholesaleSell(tomato, 100.0, 100.0), 1e-9)
+        assertEquals(49.28, Pricing.wholesaleBuy(tomato, 100.0, 100.0, surchargePercent = 12), 1e-9)
+        assertEquals(38.72, Pricing.wholesaleSell(tomato, 100.0, 100.0, discountPercent = 12), 1e-9)
+        assertEquals(46.2, Pricing.wholesaleBuy(tomato, 100.0, 100.0, surchargePercent = 5), 1e-9) // the old ±5%
     }
 
     @Test

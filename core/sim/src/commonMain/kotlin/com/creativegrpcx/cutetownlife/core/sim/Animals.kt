@@ -111,21 +111,28 @@ internal fun GameState.buyFeed(actor: String, kg: Long): Outcome {
     }
 }
 
-/** Feeds every animal not yet fed today, from the feed stock; one action for all of them. */
+/**
+ * Feeds every animal not yet fed today; one action for all of them. The feed stock goes first; what it lacks comes
+ * from corn in the inventory (Design Review E4: 1 kg of corn = 1 kg of feed, whole kilos, oldest first, any grams
+ * left over go into the feed stock).
+ */
 internal fun GameState.feedAnimals(actor: String): Outcome {
     val player = player(actor)
     if (player.animals.isEmpty()) return reject(Rejection.NothingToFeed)
     val hungry = player.animals.filter { !it.fedToday }
     if (hungry.isEmpty()) return reject(Rejection.AlreadyFed)
     val needed = hungry.sumOf { it.feedGrams(tunables) }
-    if (player.feedGrams <
-        needed
-    ) {
-        return reject(Rejection.NotEnoughFeed(neededGrams = needed, availableGrams = player.feedGrams))
+    val cornKg = ((needed - player.feedGrams + 999) / 1_000).coerceAtLeast(0)
+    val corn = player.inventory.count(ItemIds.CORN)
+    if (corn < cornKg) {
+        return reject(Rejection.NotEnoughFeed(neededGrams = needed, availableGrams = player.feedGrams + corn * 1_000))
     }
     return spend(tunables.feedAnimalsCost, actor) {
-        it.copy(feedGrams = it.feedGrams - needed, animals = it.animals.map { animal -> animal.copy(fedToday = true) })
-            .gainXp(tunables, XpAction.FEED, units = hungry.size)
+        it.copy(
+            feedGrams = it.feedGrams + cornKg * 1_000 - needed,
+            inventory = if (cornKg > 0) it.inventory.take(ItemIds.CORN, cornKg).first else it.inventory,
+            animals = it.animals.map { animal -> animal.copy(fedToday = true) },
+        ).gainXp(tunables, XpAction.FEED, units = hungry.size)
     }
 }
 
