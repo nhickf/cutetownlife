@@ -11,8 +11,8 @@ Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
 - **Next ticket for the CLI:** **CTL-501** Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200,
   operating income
-- **Waiting on Nhick:** build atlas v1 from the packs on the Mac, upload it to Drive as `Atlas/v1`, and pin
-  `atlas.manifestSha256` (CTL-505 and CTL-506 work with the placeholder until then).
+- **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
+  files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
   M5, M6, M9, M10, M12, M13, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
