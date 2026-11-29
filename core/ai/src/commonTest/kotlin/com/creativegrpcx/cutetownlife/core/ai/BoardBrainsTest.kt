@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Animal
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
@@ -10,9 +11,12 @@ import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
+import kotlin.math.floor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -77,6 +81,87 @@ class BoardBrainsTest {
         assertTrue(brain.state.board.isEmpty())
         assertTrue(brain.log.none { it.action is Action.PostOrder })
         assertEquals(0, brain.state.players.first { it.id == "p1" }.inventory.count(ItemIds.CABBAGE))
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    /** A butcher with [beyondStall] more kilos of today's pork than its stall can show, and a vendor who sold 8. */
+    private fun butcherWithMeat(beyondStall: Long = 20): GameState {
+        val today = GameState.newButcher(seed = 1, t).date
+        val butcher = GameState.newButcher(seed = 1, t).players.single()
+        val room = world(butcher).displayRoom(butcher.id, ItemIds.PORK)
+        val meat = butcher.copy(inventory = Inventory().add(ItemIds.PORK, room + beyondStall, today))
+        return world(meat, vendor(soldYesterday = mapOf(ItemIds.PORK to 8L)))
+    }
+
+    private fun GameState.porkListed(): Long = players.first { it.id == "p1" }.stall?.listings.orEmpty()
+        .filter { it.itemId == ItemIds.PORK }.sumOf { it.quantity }
+
+    /** The middle of the wholesale quotes for pork as a vendor meets them: 05:00, the market at its normal stock. */
+    private fun GameState.morningMid(): Long {
+        val normal = Wholesale.normalStock(t, population, ItemIds.PORK)
+        val buy = Wholesale.buyPrice(t, population, ItemIds.PORK, normal, Clock.at(5, 0))
+        val sell = Wholesale.sellPrice(t, population, ItemIds.PORK, normal)
+        return floor((buy + sell) / 2 + 0.5).toLong()
+    }
+
+    @Test
+    fun aButcherPostsTodaysMeatAtTheMorningMidpointUpToWhatTheVendorsSoldAndStallsTheRest() {
+        val start = butcherWithMeat()
+        val brain = ButcherBrain(Table(start), "p1")
+        brain.playDay()
+
+        val order = brain.state.board.single()
+        assertEquals(OrderSide.SELL, order.side)
+        assertEquals(ItemIds.PORK, order.itemId)
+        assertEquals(8, order.quantity, "what the vendor sold yesterday")
+        assertEquals(start.morningMid(), order.price, "the middle of the wholesale quotes a vendor meets")
+        val quote = Wholesale.buyPrice(
+            t,
+            start.population,
+            ItemIds.PORK,
+            Wholesale.normalStock(t, start.population, ItemIds.PORK),
+            Clock.at(5, 0),
+        )
+        assertTrue(order.price < quote, "a vendor fills it before buying wholesale")
+        assertEquals(start.date.day + t.brainOrderDays - 1, order.lastDay)
+        val held = start.players.first { it.id == "p1" }.inventory.count(ItemIds.PORK)
+        assertEquals(held - 20, brain.state.porkListed(), "the stall shows its display room")
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun aButcherKeepsWhatItsStallCanShowOffTheBoard() {
+        val start = butcherWithMeat(beyondStall = 3)
+        val brain = ButcherBrain(Table(start), "p1")
+        brain.playDay()
+        assertEquals(3, brain.state.board.single().quantity, "only what the stall can't show")
+
+        val none = butcherWithMeat(beyondStall = 0)
+        val stalled = ButcherBrain(Table(none), "p1").apply { playDay() }
+        assertTrue(stalled.state.board.isEmpty(), "${stalled.state.board}")
+        assertEquals(none.players.first { it.id == "p1" }.inventory.count(ItemIds.PORK), stalled.state.porkListed())
+        assertTrue(brain.rejections.isEmpty() && stalled.rejections.isEmpty())
+    }
+
+    @Test
+    fun afterTheVendorsEmptiedTheMarketAButcherStillPostsAtTheMorningMidpoint() {
+        // The vendors bought the market's pork today: today's midpoint is far above tomorrow's 05:00 quote.
+        val start = butcherWithMeat().let { it.copy(wholesaleStock = it.wholesaleStock + (ItemIds.PORK to 1L)) }
+        val brain = ButcherBrain(Table(start), "p1")
+        brain.playDay()
+        val order = brain.state.board.single()
+        assertEquals(start.morningMid(), order.price)
+        assertTrue(order.price < start.wholesaleMidPrice("p1", ItemIds.PORK), "below today's emptied market")
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun withBrainOrderDaysZeroAButcherPostsNothing() {
+        val start = butcherWithMeat().let { it.copy(tunables = it.tunables.copy(brainOrderDays = 0)) }
+        val brain = ButcherBrain(Table(start), "p1")
+        brain.playDay()
+        assertTrue(brain.state.board.isEmpty())
+        assertTrue(brain.log.none { it.action is Action.PostOrder })
         assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
     }
 

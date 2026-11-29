@@ -343,7 +343,8 @@ data class Tunables(
         EconomyEventKind.CONFLICT_OVERSEAS to 21,
         EconomyEventKind.DROUGHT to 14,
         EconomyEventKind.BUMPER_HARVEST to 7,
-        EconomyEventKind.ANIMAL_DISEASE to 14,
+        // CTL-411: 14 → 7, CTL-409's back-solve (the longest with no careful butcher losing a season to it).
+        EconomyEventKind.ANIMAL_DISEASE to 7,
         EconomyEventKind.FESTIVAL_BOOM to 1,
         EconomyEventKind.INFLATION to 1,
     ),
