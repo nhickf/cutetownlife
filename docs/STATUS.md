@@ -73,7 +73,8 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D5 | Interiors: kit, your house, Hardware Store, Cooperative and market rooms, inside on screen → [plan/design-05.md](plan/design-05.md) | done (PRs #70, #71, #73, #74) |
 | D6 | In-world feedback: floating text, tool and farm effects, targeting and the context button, day edges → [plan/design-06.md](plan/design-06.md) | done (PRs #78, #79, #81, #82) |
 | D7 | Shopkeepers and talking: the talk box, the cast behind the counters, gifts, people in the world → [plan/design-07.md](plan/design-07.md) | done (PRs #83, #84, #85, #86) |
-| D8 | Desktop, controller, missing icons, the house ladder, decorating → [plan/design-08.md](plan/design-08.md) | in progress (D-801 to D-804 done in PRs #89, #90, #91, #93; D-805 in review) |
+| D8 | Desktop, controller, missing icons, the house ladder, decorating → [plan/design-08.md](plan/design-08.md) | done (PRs #89, #90, #91, #93, #95) |
+| D9 | Festivals and requests: the festival day, contest mini-games, the service board and requests, festival extras → [plan/design-09.md](plan/design-09.md) | in progress (D-901 in review) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 

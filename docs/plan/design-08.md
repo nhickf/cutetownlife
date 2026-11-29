@@ -12,7 +12,7 @@ Figma page per ticket, notes under "D-80x result", one PR per ticket into `devel
 | D-802 | Desktop: the pause menu (Esc), the key help overlay, mouse play (hover, click to act in reach) and how the HUD hints switch between keyboard and mouse | done (PR #90, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Desktop (D-802)") |
 | D-803 | Controller: button glyphs (Xbox / PlayStation / generic), the focus ring through menus and sheets, and Settings → Controls with key and button rebinding | done (PR #91, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Controller (D-803)") |
 | D-804 | The house ladder: the starting house, upgrade 1 (`house-2`), upgrade 2 (a bigger room still), and where the house grows on the lot; how each step looks from outside | done (PR #93, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "House ladder (D-804)") |
-| D-805 | Decorate mode: buying furniture, placing, moving and rotating it on the grid inside your house, the rules (keep the door and bed reachable), and where furniture comes from (Hardware Store, later player-made) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Decorate (D-805)") |
+| D-805 | Decorate mode: buying furniture, placing, moving and rotating it on the grid inside your house, the rules (keep the door and bed reachable), and where furniture comes from (Hardware Store, later player-made) | done (PR #95, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Decorate (D-805)") |
 
 **Order:** D-801 first (small, unblocks the context button art in CTL-401), then D-802, D-803, D-804, D-805.
 
@@ -167,7 +167,7 @@ bed (sleep) and one storage chest; everything else is furniture the player buys 
   becomes a ticket after D-805 settles the rules.
 - **PO decision still needed:** upgrade 2's price and stamina (the ₱80,000 and +10 are proposals).
 
-## D-805 result (in review)
+## D-805 result (done)
 
 Figma page **Decorate (D-805)**: two Decorate frames on the phone (moving a piece; a blocked placement), the
 Hardware Store's Furniture tab, and the furniture as private colour-rect components (`Furniture/... (preview, pack
