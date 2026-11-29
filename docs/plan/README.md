@@ -26,8 +26,13 @@ needs.** If a ticket and the code disagree with something you believe the doc sa
 6. When CI is green, set the ticket to `in review` in STATUS.md. CI's **PO review** job then reviews the PR against its ticket
    and posts one comment: a verdict per acceptance criterion, any must-fix items, answers to your questions and,
    when approved, the exact prompt for the next ticket.
-7. Changes requested: fix them on the same branch and push; the review runs again. Approved: Nhick merges into
-   `develop`, and the next session starts with the prompt from the review (it sets this ticket to `done` in STATUS.md first).
+7. Changes requested: fix them on the same branch and push; the review runs again. Approved: CI merges it into
+   `develop` (Nhick merges the held kinds listed in CLAUDE.md), and the next session starts with the prompt from the
+   review (it sets this ticket to `done` in STATUS.md first).
+
+**Unattended:** `scripts/sprint-loop.sh` on the Mac runs this loop ticket after ticket with the CLI's
+`/next-ticket` and `/fix-review` commands, until the sprint is done or something needs Nhick (it sends a macOS
+notification). In that mode the ticket goes to `in review` in the PR's last commit, so no docs-only push follows.
    Questions the review can't settle go to the PO in claude.ai.
 
 ## Definition of done
