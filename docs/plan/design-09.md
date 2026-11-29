@@ -12,7 +12,7 @@ where villagers post paid requests that also grow friendship. Same loop: one Fig
 | D-901 | The festival day: the plaza dressed for it, the notices before and on the day, entering a contest (judged and played), the results and prizes, the storm clash; the festival art (bunting, parol, ribbons) | done (PR #97, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Festival day (D-901)") |
 | D-902 | Contest mini-games: one shared pattern (a timing bar) used by the rice-planting race, the lantern walk and the repair-and-help contest; Auto's average score; judged contests' scoring shown | done (PR #99, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Contests (D-902)") |
 | D-903 | The service board and requests: the board (plaza and phone app), a request card (who, what, pay, skill or license, deadline), taking one, the request mark over the person, finishing it (deliver or do), the reward (pay, XP, hearts, reputation), storm repair requests | done (PR #100, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Requests (D-903)") |
-| D-904 | Festival extras: festival stalls for players, the traveling jeweler, comfort buys with short buffs, each festival's own decorations, the Christmas parols on houses | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Festival extras (D-904)") |
+| D-904 | Festival extras: festival stalls for players, the traveling jeweler, comfort buys with short buffs, each festival's own decorations, the Christmas parols on houses | done (PR #101, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Festival extras (D-904)") |
 
 **Order:** D-901 first (it frames the rest), then D-903, D-902, D-904.
 
@@ -130,7 +130,7 @@ and the done and expired messages.
 - **Placeholders:** the requesters' portraits (all Grandma Pilar's for now), the request counts and pay
   (Tunables).
 
-## D-904 result (in review)
+## D-904 result (done)
 
 Figma page **Festival extras (D-904)**: the Village Fiesta afternoon with the festival stall slots (2x), renting a
 slot, a food cart's comfort buys and the boost chip on the HUD, the traveling jeweler, and the decorations by
