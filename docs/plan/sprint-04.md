@@ -121,6 +121,9 @@ approves them in the PR).
 - Idle stall rent (PO decision on PR #63): count the nights a brain paid stall rent with nothing listed, per role
   and scenario. A role that does it on more than 5% of its nights, or in a season it ends in debt, gets a follow-up
   ticket (a brain rule to give up or skip the stall); otherwise no rule.
+- Corn spoiled while feed was held (PO decision on PR #64): count, per role and scenario, the kilos of corn that
+  spoiled in an inventory that also held feed, and how often animals ate corn. If spoiled corn is over 5% of the
+  corn a role held, propose a follow-up ticket for corn-first feeding; otherwise feed stays first.
 
 **Acceptance criteria**
 - [ ] Results committed; the PR lists every check whose verdict changed since `sim-results/sprint-03`.
@@ -128,6 +131,8 @@ approves them in the PR).
       5–10 days (no default changed without the PO's approval in the PR).
 - [ ] The PR reports idle stall-rent nights per role (PO decision on PR #63) and proposes a ticket if a role is over
       5% of its nights or ends a season in debt with them.
+- [ ] The PR reports corn eaten as feed and corn spoiled next to feed per role (PO decision on PR #64), and proposes
+      a corn-first ticket if spoiled corn is over 5% of the corn a role held.
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
