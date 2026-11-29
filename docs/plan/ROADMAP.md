@@ -29,6 +29,9 @@ round 2 edits).
 [design-05.md](design-05.md): D5, interiors: the room kit, your house, the Hardware Store, the cooperative and the
 market, and how being inside looks on screen.
 
+[design-06.md](design-06.md): D6, in-world feedback: floating text, tool and farm effects, targeting and the
+context button, and the edges of the day.
+
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
 The engine plays a full day: action clock and stamina, a farm, the wholesale market, a stall, and the night
