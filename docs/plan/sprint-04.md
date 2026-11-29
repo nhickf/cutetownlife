@@ -56,13 +56,15 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
   multiply it). Buyers spend it across the three waves in the waves' shares, needs first (staples, then the rest).
   When the goods they'd buy cost more than the wave's budget, they buy fewer units, cheapest offers first.
 - Unspent budget is not saved: tomorrow's budget is computed fresh.
-- Back-solve `householdSpendPerResident` with `--solve householdSpendPerResident --for "money_supply"` and put the
-  value in the doc's table (PO approves in the PR).
+- `householdSpendPerResident` = 415 (PO decision on PR #68): just above the base-price basket (₱412.58 a resident),
+  so the budget is a cap that binds when prices rise (CTL-406 events), not a faucet cut. The back-solve showed no
+  value in 25..1000 moves "Money supply" (33–36% in year 2): without a sink that grows with wealth, cutting a faucet
+  scales gains and supply together. That criterion moves to CTL-407. Staples: rice, corn, egg (a tunable).
 
 **Acceptance criteria**
 - [ ] A unit test: with prices doubled, NPC units bought fall and NPC money paid never exceeds the budget.
-- [ ] "Money supply" passes in `solo` and `server-4` (≤ 25% a season in year 2, ≤ 12% from year 3) with the
-      solved value, and "Price stability" still passes.
+- [ ] "Price stability" still passes in `solo` and `server-4`; the PR reports "Money supply" before/after (no gate,
+      moved to CTL-407 by the PO decision on PR #68).
 
 ## CTL-406: Economy events (E3)
 
@@ -96,6 +98,11 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
 **Acceptance criteria**
 - [ ] New check (advisory): from year 2, spending on wants and upkeep ≥ 40% of a careful player's income; report it.
 - [ ] Tycoon pace and the role checks don't get worse than CTL-405's run by more than 10% (report both).
+- [ ] "Money supply" (moved from CTL-405, PO decision on PR #68) passes in `solo` and `server-4` (≤ 25% a season
+      in year 2, ≤ 12% from year 3). The wealth-scaled sinks (land tax, upkeep) are the lever: if the defaults don't
+      reach the band, back-solve the land tax percent with `--solve ... --for "money_supply: year 2"` and propose
+      it in the PR (PO approves). If no value in a sane range reaches it, report the sweep and stop: the measure
+      itself then goes to Nhick and the PO in claude.ai.
 
 ## CTL-408: Marketplace board and the player-trade check (E4, part 2)
 
