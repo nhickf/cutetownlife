@@ -261,6 +261,8 @@ nights; idle and late seats 23–100% and in debt), and there is no action to st
 - [ ] The CTL-409 idle-stall measure is under 5% of every careful role's nights in every scenario.
 - [ ] `world solo` and `world server-4` checks before/after in the PR; No debt spiral named for the idle and late
       seats.
+- [ ] The PR reports the Roles-even butcher row (pay per hour) before/after in `solo`, `server-4` and `server-8`
+      (PO decision on PR #96: butchers keep posting on the board; CTL-411 already took 16–19% off that row).
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
