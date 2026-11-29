@@ -98,7 +98,7 @@ class Room:
         for y in range(2, self.h - 1):
             if y in gap: continue
             self.walls[y][tx] = gid(*b['l']); self.block(tx, y, 1, 1)
-        self.walls[1][tx] = gid(*b['l']); self.walls[0][tx] = gid(*b['t'])
+        # nothing on rows 0-1: the inner wall stops at the foot of the wall face instead of crossing it
     def put(self, sprite, tx, ty_bottom, dx=0, dy=0, collide=True, use=None, label=None, depth=0):
         """Place a sprite with its bottom edge on the bottom of tile row ty_bottom (+dy px), left edge at tile tx (+dx px)."""
         s = SPRITES[sprite]; x = tx * 16 + dx; y = (ty_bottom + 1) * 16 - s['h'] + dy

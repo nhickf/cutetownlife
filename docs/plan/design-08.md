@@ -141,7 +141,8 @@ colour-rect components (`Map/House 1..3 outside`, `Map/House 2..3 inside`, "(pre
   `upgraded_door_x_2` = 68. The door's maps: `house-1`, then `upgraded_map` `house-2`, then `upgraded_map_2`
   `house-3`. The `house-door` spawn is unchanged (it sits on the path in front of every step).
 - **Inner wall:** `Room.partition(tx, gap)` in `gen_interior.py` draws a wood wall down a tile column with a doorway
-  two tiles tall, and blocks it. The pack has no thicker inner wall, so it reads as a thin wall (placeholder).
+  two tiles tall, and blocks it. It starts at the foot of the wall face (row 2) and never crosses it. The pack has
+  no thicker inner wall, so it reads as a thin wall (placeholder).
 - **Where to buy:** the Hardware Store's House section (D-401): upgrade 1 shows **Owned** once bought; upgrade 2 shows
   its effects and **Buy**, or a disabled "Needs upgrade 1"; the mansion row says "Later". Land tax rises with the
   house's value on its own (Upgrades.kt).
