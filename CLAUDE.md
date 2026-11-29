@@ -85,6 +85,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            propose actions for a player id that the caller applies with reduce (GameTable). The
                            balance bots and the game's AI neighbors run the same brains (brainFor). Neighbors drives
                            every neighbor's day at the start of the day, before humans act. Deterministic (SeededRandom)
+                           Every purchase keeps the herd's feed in cash (feedReserve: reserveCostDays, or until a new
+                           animal first earns), so a brain never buys an animal it can't feed (CTL-403)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)

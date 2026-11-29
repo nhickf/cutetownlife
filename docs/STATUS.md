@@ -4,12 +4,12 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the dev (CTL-402 done).
+Last updated: 2026-11-29 by the dev (CTL-403 in review).
 
 ## Now
 
 - **Sprint:** 4, economy round 2 (closes M1) → [plan/sprint-04.md](plan/sprint-04.md)
-- **Next ticket for the CLI:** **CTL-403** Brains keep feed money before buying animals
+- **Next ticket for the CLI:** **CTL-404** Wholesale spread 12%, corn as feed (E4, part 1)
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
   Economy round 2 (E1–E5) is decided in the design doc.
 
@@ -46,7 +46,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | Id | Title | Depends on | Status |
 |---|---|---|---|
 | CTL-402 | Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1) | — | done (PR #62) |
-| CTL-403 | Brains keep feed money before buying animals (E1) | 402 | todo |
+| CTL-403 | Brains keep feed money before buying animals (E1) | 402 | in review |
 | CTL-404 | Wholesale spread 12%, corn as feed (E4, part 1) | 402 | todo |
 | CTL-405 | NPC household budget (E5) | 404 | todo |
 | CTL-406 | Economy events (E3) | 405 | todo |

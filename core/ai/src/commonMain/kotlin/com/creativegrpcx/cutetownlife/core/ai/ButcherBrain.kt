@@ -17,7 +17,8 @@ import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 
 /**
  * A butcher. It buys the livestock permit, fills the coop with chicks and, from Livestock 2, the pen with piglets;
- * feeds everything every day (buying a week of feed when the stock runs short) and keeps the hens laying. A ready
+ * feeds everything every day (buying a week of feed when the stock runs short, or what the cash buys) and keeps the
+ * hens laying. It buys an animal only with its feed in cash ([feedReserve], CTL-403). A ready
  * pig is butchered only on a day the market is open, so the pork (2 days' shelf) goes straight onto the stall.
  * Every morning it puts its eggs and meat on the stall at Fair, but only goods the stall market takes
  * ([Tunables.villageDemand]); on a super typhoon day the market is closed and it only feeds. A typhoon day lays no
@@ -74,9 +75,10 @@ class ButcherBrain(
             act(Action.BuyPermit)
         }
         // The coop that comes with the role is filled as before: a hen kept for eggs pays back in about 32 days, so
-        // the purchase rule would never stock it, and without hens there is no Livestock XP to reach piglets.
+        // the purchase rule would never stock it, and without hens there is no Livestock XP to reach piglets. A week
+        // of feed for the flock with the new chick stays in cash (CTL-403).
         while (player.animals.count { it.kind == AnimalKind.CHICKEN } < player.coopCapacity &&
-            player.cash >= t.chickPrice + CASH_BUFFER
+            player.cash >= t.chickPrice + CASH_BUFFER + feedReserve(Purchase.Animal(AnimalKind.CHICKEN))
         ) {
             act(Action.BuyAnimal(AnimalKind.CHICKEN))
         }
@@ -125,8 +127,10 @@ class ButcherBrain(
         if (player.animals.isEmpty()) return
         val daily = player.animals.sumOf { it.feedGrams(state.tunables) }
         if (player.feedGrams < daily) {
-            val kg = (daily * FEED_DAYS - player.feedGrams + 999) / 1_000
-            if (state.tunables.feedPrice(player, kg) <= player.cash) act(Action.BuyFeed(kg))
+            // A week's feed, or as much as the cash buys when that is short, so the animals keep growing (CTL-403).
+            val week = (daily * FEED_DAYS - player.feedGrams + 999) / 1_000
+            val kg = (week downTo 1).firstOrNull { state.tunables.feedPrice(player, it) <= player.cash }
+            if (kg != null) act(Action.BuyFeed(kg))
         }
         if (player.feedGrams >= daily) act(Action.FeedAnimals)
     }

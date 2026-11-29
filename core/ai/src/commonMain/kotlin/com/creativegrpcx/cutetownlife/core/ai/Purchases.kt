@@ -42,12 +42,25 @@ sealed interface Purchase {
             AnimalKind.CHICKEN -> tunables.chickPrice
             AnimalKind.PIG -> tunables.pigletPrice
         }
+
+        /** What it eats a day, in grams. */
+        fun feedGrams(tunables: Tunables): Long = when (kind) {
+            AnimalKind.CHICKEN -> tunables.chickenFeedGrams
+            AnimalKind.PIG -> tunables.pigFeedGrams
+        }
+
+        /** Fed days before it earns anything: a chick lays from adulthood, a pig is ready to butcher. */
+        fun fedDaysToEarn(tunables: Tunables): Int = when (kind) {
+            AnimalKind.CHICKEN -> tunables.chickenAdultFedDays
+            AnimalKind.PIG -> tunables.pigReadyFedDays
+        }
     }
 }
 
 /**
  * The one purchase rule every brain shares (CTL-312): buy when the expected payback, price ÷ expected extra profit a
- * day, is within the difficulty's limit, and a week of costs stays in cash after buying.
+ * day, is within the difficulty's limit, and a week of costs (plus the feed for the animals, [Brain.feedReserve])
+ * stays in cash after buying.
  */
 object PurchaseRule {
     /**
