@@ -135,8 +135,9 @@ class LedgerTest {
             // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
             // CTL-501: buy orders put far more through the board, at the middle price, and less through wholesale.
             // CTL-507: the butcher's 2 starting hens: 2 chicks fewer bought, eggs from day 2, so 7 more nights' rent.
-            "solo,1,1,DRY,142224,0,120,1.00,100,1000,245597,120873,0,163078,59105,23414,0,0,-70353,-3256," +
-                "-7700,-250,-4720,-7578,-23700,0,0,0,27202,0,0,0,-1096,-720,-27202,-1500",
+            // CTL-509: the butcher's few eggs go wholesale without a stall, 24 nights' rent less.
+            "solo,1,1,DRY,143906,0,120,1.00,100,1000,244860,118454,0,161774,59672,23414,0,0,-70353,-3237," +
+                "-5300,-250,-4720,-7578,-23700,0,0,0,27202,0,0,0,-1096,-720,-27202,-1500",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

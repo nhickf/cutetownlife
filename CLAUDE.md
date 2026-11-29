@@ -143,6 +143,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            Idle stall (CTL-412): a brain gives its stall up when it stands empty for stallIdleDays
                            nights (default 1: tonight; a butcher between batches, the idle style's off days) and takes
                            it again before its next listing
+                           Butcher stall (CTL-509): a butcher takes or keeps its stall only when what it would show
+                           earns more after tax than the night's rent (butcherStallPays); a few eggs go wholesale
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (Android filesDir/saves,
                            iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,
@@ -182,7 +184,7 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Checks: every world run prints a checks table (median of seeds, advisory), bands in
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns;
                            a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)
-                           No losing role, Roles even and Steady progress measure operating income (CTL-501): income
+                           No losing role, Roles even, Steady progress (CTL-501) and Early targets (CTL-509) measure operating income: income
                            less upgrades and animals bought; upkeep, rent, feed, seeds and taxes stay in
                            `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone
                            Jobs vs business (Design Review M2, CTL-507): the worker's side-job pay per active hour over

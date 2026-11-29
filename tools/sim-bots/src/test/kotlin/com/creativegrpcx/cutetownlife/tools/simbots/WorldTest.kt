@@ -166,6 +166,7 @@ class WorldTest {
         // CTL-412: stallIdleDays in the save, and the butcher gives its stall up on the nights it would stand empty.
         // CTL-501: vendors post buy orders that farmers fill, butchers no longer post (butcherPostsSellOrders in the
         // save), and the display costs ₱1,200. CTL-507: the healer tunables in the save, the butcher's 2 starting hens.
-        const val SOLO_SEED_1_DAY_112 = "17a70afcda423a27816e8fc80489a91c879047336a14def1dcd325ebc3020232"
+        // CTL-509: the butcher takes its stall only when what it shows pays the rent.
+        const val SOLO_SEED_1_DAY_112 = "5e1776c38f5519c986392ac43e6fd0f5db87e3dd2558489e675eb6dd4f8bd26c"
     }
 }

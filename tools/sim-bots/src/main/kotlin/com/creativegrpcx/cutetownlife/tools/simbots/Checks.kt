@@ -238,10 +238,10 @@ private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
  * A row's operating income (CTL-501, the PO's decision on PR #80): `income` with the purchases of wants and assets
  * added back, the price ladder ([MoneyFlow.UPGRADES]: tools, upgrades, the house) and animals bought
  * ([MoneyFlow.ANIMALS]), as M3's milestones leave purchases out. Upkeep, rent, feed, seeds and taxes stay in. The
- * role checks (No losing role, Roles even, Steady progress) use it.
+ * role checks (No losing role, Roles even, Steady progress) use it, and Early targets on a day's `net_flow` (CTL-509).
  */
-internal fun Map<String, String>.operatingIncome(): Double =
-    beforeWants() - (this[ANIMALS_COLUMN]?.toDoubleOrNull() ?: 0.0)
+internal fun Map<String, String>.operatingIncome(column: String = "income"): Double =
+    beforeWants(column) - (this[ANIMALS_COLUMN]?.toDoubleOrNull() ?: 0.0)
 
 private val ANIMALS_COLUMN = "flow_" + MoneyFlow.ANIMALS.name.lowercase()
 
@@ -770,7 +770,10 @@ object CheckRules {
         private val SALARY_COLUMN = "flow_" + MoneyFlow.SALARY.name.lowercase()
     }
 
-    /** Careful actors' week 1 and days 24–30 daily net (before wants), per role, in the doc's ranges (`roles`). */
+    /**
+     * Careful actors' week 1 and days 24–30 daily net as operating income ([operatingIncome] on `net_flow`, CTL-509:
+     * tools, upgrades, the house and animals bought left out), per role, in the doc's ranges (`roles`).
+     */
     object EarlyTargets : MeasuredRule() {
         override fun bandText(band: Band) = "per role, week 1 and days 24–30 (checks.json)"
 
@@ -782,7 +785,7 @@ object CheckRules {
                     val actors = seed.daily.filter { it.careful && it["role"] == role }.groupBy { it.getValue("actor") }
                     return median(
                         actors.values.map { days ->
-                            days.filter { it.dayNumber in range }.map { it.beforeWants("net_flow") }.average()
+                            days.filter { it.dayNumber in range }.map { it.operatingIncome("net_flow") }.average()
                         },
                     )
                 }
