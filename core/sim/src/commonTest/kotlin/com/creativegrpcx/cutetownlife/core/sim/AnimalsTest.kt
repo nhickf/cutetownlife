@@ -39,14 +39,33 @@ class AnimalsTest {
     }
 
     @Test
-    fun aButcherStartsWithACoopAPenAMeatStallAnd9000() {
+    fun aButcherStartsWithACoopAPenAMeatStallThePermitAnd9000() {
         val player = GameState.newButcher(seed = 1).player
         assertEquals(9_000, player.cash)
         assertEquals(Role.BUTCHER, player.role)
         assertEquals(8, player.coopCapacity)
         assertEquals(2, player.penCapacity)
         assertEquals(Stall(), player.stall)
-        assertEquals(false, player.livestockPermit)
+        assertTrue(player.livestockPermit)
+        assertEquals(0, player.permitsBought)
+    }
+
+    @Test
+    fun aNewSoloButcherHoldsThePermitOnDayOneAndPaidNothingForIt() {
+        val butcher = GameState.newSolo(seed = 1, role = Role.BUTCHER).players.first()
+        assertEquals(Role.BUTCHER, butcher.role)
+        assertTrue(butcher.livestockPermit)
+        assertEquals(9_000, butcher.cash)
+        assertEquals(null, butcher.flowsToday[MoneyFlow.PERMITS])
+        assertEquals(null, butcher.flowsSeason[MoneyFlow.PERMITS])
+    }
+
+    @Test
+    fun onlyTheButchersCoreRoleComesWithAPermit() {
+        listOf(GameState.newFarmer(seed = 1), GameState.newVendor(seed = 1), GameState.newWorker(seed = 1))
+            .forEach { assertEquals(false, it.player.livestockPermit, "${it.player.role}") }
+        val second = GameState.newFarmer(seed = 1).act(Action.BuyPermit)
+        assertTrue(second.player.livestockPermit, "a second role still buys the permit")
     }
 
     @Test
@@ -154,7 +173,8 @@ class AnimalsTest {
         repeat(8) { fullCoop = fullCoop.act(Action.BuyAnimal(AnimalKind.CHICKEN)) }
         val noFeed = withChicken.withPlayer { it.copy(feedGrams = 100) }
         val cases = listOf(
-            GameState.newButcher(seed = 1) to Action.BuyAnimal(AnimalKind.CHICKEN) to Rejection.NoLivestockPermit,
+            GameState.newFarmer(seed = 1).withPlayer { it.copy(coopCapacity = 8) } to
+                Action.BuyAnimal(AnimalKind.CHICKEN) to Rejection.NoLivestockPermit,
             butcher to Action.BuyPermit to Rejection.AlreadyHasPermit,
             fullCoop to Action.BuyAnimal(AnimalKind.CHICKEN) to Rejection.NoRoom(AnimalKind.CHICKEN, capacity = 8),
             GameState.newFarmer(seed = 1).withPlayer { it.copy(livestockPermit = true) } to
@@ -176,7 +196,7 @@ class AnimalsTest {
 
     @Test
     fun aPermitCosts2500AndRenewsFor250EachSeason() {
-        val state = GameState.newButcher(seed = 1).act(Action.BuyPermit)
+        val state = GameState.newButcher(seed = 1).withPlayer { it.copy(livestockPermit = false) }.act(Action.BuyPermit)
         assertEquals(9_000 - 2_500, state.player.cash)
         assertTrue(state.player.livestockPermit)
 

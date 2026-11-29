@@ -58,6 +58,15 @@ fun Tunables.feedPrice(player: Player, kg: Long): Long {
     return (kg * feedPricePerKg * percent + 50) / 100
 }
 
+/**
+ * A new player whose core role needs a permit starts holding it, free (Design Review E1): the butcher's livestock
+ * permit. The season renewal still applies; [Action.BuyPermit] is for a player adding a second role.
+ */
+fun Player.withRolePermit(): Player = when (role) {
+    Role.BUTCHER -> copy(livestockPermit = true)
+    else -> this
+}
+
 internal fun GameState.buyPermit(actor: String): Outcome {
     val player = player(actor)
     if (player.livestockPermit) return reject(Rejection.AlreadyHasPermit)

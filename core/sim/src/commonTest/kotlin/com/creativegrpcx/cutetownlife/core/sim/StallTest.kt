@@ -136,7 +136,7 @@ class StallTest {
     @Test
     fun aVendorStartsWithAStallTenRegularsAndMoreBuyers() {
         val vendor = GameState.newVendor(seed = 1)
-        assertEquals(6_000, vendor.player.cash)
+        assertEquals(2_000, vendor.player.cash)
         assertEquals(Role.VENDOR, vendor.player.role)
         assertEquals(Stall(), vendor.player.stall)
         assertEquals(10, vendor.player.regulars)

@@ -11,6 +11,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import kotlin.test.Test
@@ -127,15 +128,18 @@ class StylesTest {
         fun actions(seed: Int) = World(scenario.actors, seed).apply { play(28) }.seats.map { it.bot.log.toList() }
         assertEquals(actions(1), actions(1))
         assertNotEquals(actions(1), actions(2))
-        // The style stream is the actor's own: the world's weather is the same whatever the styles.
-        val careful = scenario.actors.map { it.copy(style = Style.CAREFUL) }
+        // The style stream is the actor's own: the world's weather is the same whatever the styles. Harvest quality
+        // rolls on the world's stream too (CTL-310), so a farmer whose harvests the styled vendors' market moves would
+        // shift the weather through its own harvests, not through a style roll: the farmer stays out of this world.
+        val noHarvests = scenario.actors.filter { it.role != Role.FARMER }
+        val careful = noHarvests.map { it.copy(style = Style.CAREFUL) }
         fun weather(actors: List<ActorSpec>) = World(actors, 1).let { world ->
             List(28) {
                 world.play(1)
                 world.state.weather
             }
         }
-        assertEquals(weather(scenario.actors), weather(careful))
+        assertEquals(weather(noHarvests), weather(careful))
     }
 
     @Test

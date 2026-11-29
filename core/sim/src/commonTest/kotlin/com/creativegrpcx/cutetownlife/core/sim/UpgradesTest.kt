@@ -11,7 +11,8 @@ import kotlin.test.assertTrue
 
 /** CTL-311: the stall display and the ice box, bought at the Hardware Store. */
 class UpgradesTest {
-    private val t = Balance.DEFAULT
+    /** The rule is measured at the pre-E1 stall cap of 60, where one seller can show more than a wave takes. */
+    private val t = Balance.DEFAULT.copy(stallCap = 60)
     private val GameState.player: Player get() = players.single()
 
     private fun GameState.withPlayer(change: (Player) -> Player) = copy(players = listOf(change(player)))
@@ -102,7 +103,7 @@ class UpgradesTest {
      */
     private fun fullStallNet(display: Boolean): Long {
         val shown = t.villageDemand.keys.associateWith { t.stallCap }
-        val start = GameState.newVendor(seed = 1)
+        val start = GameState.newVendor(seed = 1, t)
         var state = start.withPlayer { player ->
             player.copy(
                 clock = Clock.at(5, 45),

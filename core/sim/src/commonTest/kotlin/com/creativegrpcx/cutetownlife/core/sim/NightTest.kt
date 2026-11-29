@@ -106,7 +106,7 @@ class NightTest {
     @Test
     fun aStallPaysRentEveryNight() {
         val vendor = GameState.newVendor(seed = 1).act(Action.Sleep)
-        assertEquals(6_000 - 100, vendor.player.cash)
+        assertEquals(2_000 - 100, vendor.player.cash)
         assertEquals(100, vendor.night.rent)
 
         // No stall, but 4 leased plots: plot rent on the season's first night (CTL-310), then none until the next.
@@ -124,7 +124,7 @@ class NightTest {
             .act(Action.StockStall(TOMATO, 70, Tier.FAIR))
             .act(Action.Sleep)
         val sale = state.night.sales.single()
-        assertEquals(6_000 + sale.income - sale.tax - 100, state.player.cash)
+        assertEquals(2_000 + sale.income - sale.tax - 100, state.player.cash)
     }
 
     @Test
