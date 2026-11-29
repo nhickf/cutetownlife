@@ -1,0 +1,1 @@
+world solo server-4 --set livestockPermitPrice=0 --set pigletPrice=1000 --set stallCap=35 --set vendorStartingCash=2000
