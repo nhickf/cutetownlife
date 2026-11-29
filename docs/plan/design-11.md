@@ -83,7 +83,7 @@ fishing-mining.md's (F2) and the design doc's Transport table; all of them are T
   progress toward the target (the sim sets the target; the frame shows a medium project's first guess), **Donate**.
   Until it is built the quarry isn't on the Map app and the stop isn't there.
 - **Going there:** at the stop by the plaza (context **Travel**): **Jeep or tricycle** ₱25 and 40 min, or **Walk**,
-  free and 60 min, each way. The trip plays as the D-701 ride scene and moves the clock (design doc, Transport).
+  free and 60 min, each way. The trip plays as a short ride scene and moves the clock (design doc, Transport; the ride scene is drawn with transport).
 - **The quarry pass** (₱1,000, at the Village Hall, yours for good): a sheet with the pass, the price and the line
   that mining is a side income ("it fits a Worker or a Farmer"). Without it, the rocks show the D-603 disabled button
   and the reason ("You need a quarry pass").
@@ -108,5 +108,5 @@ fishing-mining.md's (F2) and the design doc's Transport table; all of them are T
 - **For sprint 8:** a swing sends one action per rock; the engine rolls the kg and the good and returns what went to
   the bag and what went to the cart. The carry limit and the per-day node count are engine state, so the chips read
   them, never count on the screen.
-- **Placeholders:** the quarry is an assembled mock (a Tiled map comes with the quarry ticket); the ride scene and the
-  project bar reuse their existing frames.
+- **Placeholders:** the quarry is an assembled mock (a Tiled map comes with the quarry ticket); the project bar is drawn
+  here as a sheet; the ride scene comes with transport.
