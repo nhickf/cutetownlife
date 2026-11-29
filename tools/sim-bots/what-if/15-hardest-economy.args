@@ -1,1 +1,0 @@
-world solo server-4 --overrides what-if/demand-65.json --set savingsInterestPercent=0 --set livestockPermitPrice=0 --set butcherStartingCash=6500

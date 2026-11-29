@@ -1,0 +1,1 @@
+world solo --sweep stallCap=20..60:10
