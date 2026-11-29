@@ -1,6 +1,5 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
-import kotlin.math.pow
 import kotlin.math.sqrt
 
 /** The economy's price formulas (design doc, Economy). All prices are in pesos. */
@@ -31,7 +30,7 @@ object Pricing {
      */
     fun retail(basePrice: Int, demand: Double, competitorStock: Double, ownStock: Double): Double {
         val stock = competitorStock + ownStock
-        val pressure = if (stock <= 0.0) 1.8 else (demand / stock).pow(RETAIL_ELASTICITY).coerceIn(0.55, 1.8)
+        val pressure = if (stock <= 0.0) 1.8 else DetMath.pow(demand / stock, RETAIL_ELASTICITY).coerceIn(0.55, 1.8)
         return basePrice * pressure
     }
 }

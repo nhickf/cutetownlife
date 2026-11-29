@@ -4,7 +4,6 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import kotlin.math.floor
-import kotlin.math.pow
 import kotlinx.serialization.Serializable
 
 /** A stall's price tier, a factor on the day's retail reference price. */
@@ -473,7 +472,9 @@ object StallSales {
      * × 1.05 for a vendor (the vendor's perk is a bigger share; village demand stays the same).
      */
     internal fun buyerWeight(t: Tunables, tier: Tier, regulars: Int, role: Role?, display: Boolean = false): Double {
-        val base = tier.priceFactor(t).pow(-t.priceWeightExponent) * (1 + regulars.toDouble() / t.regularsWeightDivisor)
+        val base =
+            DetMath.pow(tier.priceFactor(t), -t.priceWeightExponent) *
+                (1 + regulars.toDouble() / t.regularsWeightDivisor)
         val vendor = if (role == Role.VENDOR) base * (100 + t.vendorBuyerBonusPercent) / 100 else base
         return if (display) vendor * t.stallDisplayWeightPercent / 100 else vendor
     }
