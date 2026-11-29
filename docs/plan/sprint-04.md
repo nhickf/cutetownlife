@@ -124,6 +124,14 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
     Village Fund like rent (unpaid becomes debt, same rules).
   - Wish list brain rule: buy the cheapest want not yet owned when cash ≥ its price + the reserve; careful brains
     also need cash ≥ 1.5 × the price for the house upgrade. Order: tier 2 tools, then the house upgrade.
+  - Land tax is a sink (`MoneyFlow.LAND_TAX`), charged like plot rent (unpaid becomes debt). The engine has no
+    Village Fund balance yet (rent is a sink too); routing both into a Fund comes with the government feature
+    (PO decision on PR #80).
+  - The checks' income (PO decision on PR #80): No losing role, Roles even, Early targets, Income in every event,
+    Steady progress and Bad luck leave `MoneyFlow.UPGRADES` out (net worth counts upgrades at 80%, like M3's
+    milestones). Bad luck and Income in every event (window checks: harm from a storm or event) also leave out
+    the scheduled upkeep, `LAND_TAX` and `REPAIRS`; season-long checks keep upkeep in. Things to spend on
+    measures spending on its own.
   - If "Money supply" can't reach its band with the land tax back-solved inside 0.5–3% a season: don't stop. The
     PO's call (2026-11-29): in this engine prices come from goods, not from money, so a growing money supply can't
     cause inflation; what matters is that money has uses. "Money supply" then becomes **report-only** in
@@ -132,7 +140,9 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
 
 **Acceptance criteria**
 - [ ] New check (advisory): from year 2, spending on wants and upkeep ≥ 40% of a careful player's income; report it.
-- [ ] Tycoon pace and the role checks don't get worse than CTL-405's run by more than 10% (report both).
+- [ ] Tycoon pace and the role checks don't get worse than CTL-405's run by more than 10% (report both). A check
+      outside 10% is met when the PR shows it is within 10% with `economyEvents=OFF` on both sides (the moved
+      event stream, measured in CTL-409), as PR #80 does for No losing role and Steady progress.
 - [ ] "Money supply" (moved from CTL-405, PO decision on PR #68) passes in `solo` and `server-4` (≤ 25% a season
       in year 2, ≤ 12% from year 3). The wealth-scaled sinks (land tax, upkeep) are the lever: if the defaults don't
       reach the band, back-solve the land tax percent with `--solve ... --for "money_supply: year 2"` and propose
@@ -173,6 +183,10 @@ approves them in the PR).
   player loses over a whole season in an event (the affected butcher in a disease included), back-solve the
   smallest lever (`--solve` on the disease's days or `diseaseAffectedPercent`) and propose it; no default changes
   without the PO's approval in the PR.
+- The moved event stream (PO decision on PR #80): CTL-407 moved the event rolls, so solo's No losing role
+  (₱8,431 → ₱5,327) and Steady progress (15 → 18 drops) moved by more than 10% with events on, but not with
+  them off. Report both checks with events on and off across all seeds, so a real regression shows apart from the
+  stream.
 
 **Acceptance criteria**
 - [ ] Results committed; the PR lists every check whose verdict changed since `sim-results/sprint-03`.
