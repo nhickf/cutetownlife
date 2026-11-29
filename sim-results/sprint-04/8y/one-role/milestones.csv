@@ -1,0 +1,879 @@
+# overrides: {}
+scenario,seed,day,actor,kind,what
+one-role,1,1,p1,SKILL_LEVEL,farming 2
+one-role,1,1,p1,UNLOCK,crop carrot
+one-role,1,1,p1,UNLOCK,crop pumpkin
+one-role,1,1,p1,UPGRADE,watering_can_2
+one-role,1,1,p2,SKILL_LEVEL,farming 2
+one-role,1,1,p2,UNLOCK,crop carrot
+one-role,1,1,p2,UNLOCK,crop pumpkin
+one-role,1,1,p2,UPGRADE,watering_can_2
+one-role,1,1,p3,SKILL_LEVEL,farming 2
+one-role,1,1,p3,UNLOCK,crop carrot
+one-role,1,1,p3,UNLOCK,crop pumpkin
+one-role,1,1,p3,UPGRADE,watering_can_2
+one-role,1,1,p4,SKILL_LEVEL,farming 2
+one-role,1,1,p4,UNLOCK,crop carrot
+one-role,1,1,p4,UNLOCK,crop pumpkin
+one-role,1,1,p4,UPGRADE,watering_can_2
+one-role,1,1,p5,SKILL_LEVEL,farming 2
+one-role,1,1,p5,UNLOCK,crop carrot
+one-role,1,1,p5,UNLOCK,crop pumpkin
+one-role,1,1,p5,UPGRADE,watering_can_2
+one-role,1,1,p6,SKILL_LEVEL,farming 2
+one-role,1,1,p6,UNLOCK,crop carrot
+one-role,1,1,p6,UNLOCK,crop pumpkin
+one-role,1,1,p6,UPGRADE,watering_can_2
+one-role,1,1,p7,SKILL_LEVEL,farming 2
+one-role,1,1,p7,UNLOCK,crop carrot
+one-role,1,1,p7,UNLOCK,crop pumpkin
+one-role,1,1,p7,UPGRADE,watering_can_2
+one-role,1,1,p8,SKILL_LEVEL,farming 2
+one-role,1,1,p8,UNLOCK,crop carrot
+one-role,1,1,p8,UNLOCK,crop pumpkin
+one-role,1,1,p8,UPGRADE,watering_can_2
+one-role,1,3,p1,SKILL_LEVEL,farming 3
+one-role,1,3,p2,SKILL_LEVEL,farming 3
+one-role,1,3,p3,SKILL_LEVEL,farming 3
+one-role,1,3,p4,SKILL_LEVEL,farming 3
+one-role,1,3,p5,SKILL_LEVEL,farming 3
+one-role,1,3,p6,SKILL_LEVEL,farming 3
+one-role,1,3,p7,SKILL_LEVEL,farming 3
+one-role,1,3,p8,SKILL_LEVEL,farming 3
+one-role,1,6,p4,UPGRADE,hoe_2
+one-role,1,7,p1,UPGRADE,hoe_2
+one-role,1,7,p2,UPGRADE,hoe_2
+one-role,1,7,p3,UPGRADE,hoe_2
+one-role,1,7,p5,UPGRADE,hoe_2
+one-role,1,7,p6,UPGRADE,hoe_2
+one-role,1,7,p7,UPGRADE,hoe_2
+one-role,1,7,p8,UPGRADE,hoe_2
+one-role,1,8,p1,SKILL_LEVEL,farming 4
+one-role,1,8,p2,SKILL_LEVEL,farming 4
+one-role,1,8,p3,SKILL_LEVEL,farming 4
+one-role,1,8,p4,SKILL_LEVEL,farming 4
+one-role,1,8,p5,SKILL_LEVEL,farming 4
+one-role,1,8,p6,SKILL_LEVEL,farming 4
+one-role,1,8,p7,SKILL_LEVEL,farming 4
+one-role,1,8,p8,SKILL_LEVEL,farming 4
+one-role,1,9,p1,UPGRADE,plot 1
+one-role,1,9,p2,UPGRADE,plot 1
+one-role,1,9,p4,UPGRADE,plot 1
+one-role,1,9,p5,UPGRADE,plot 1
+one-role,1,9,p6,UPGRADE,plot 1
+one-role,1,9,p7,UPGRADE,plot 1
+one-role,1,9,p8,UPGRADE,plot 1
+one-role,1,10,p1,UPGRADE,plot 2
+one-role,1,10,p2,UPGRADE,plot 2
+one-role,1,10,p4,UPGRADE,plot 2
+one-role,1,10,p5,UPGRADE,plot 2
+one-role,1,10,p6,UPGRADE,plot 2
+one-role,1,10,p7,UPGRADE,plot 2
+one-role,1,10,p8,UPGRADE,plot 2
+one-role,1,11,p2,UPGRADE,plot 3
+one-role,1,11,p4,UPGRADE,plot 3
+one-role,1,11,p5,UPGRADE,plot 3
+one-role,1,11,p7,UPGRADE,plot 3
+one-role,1,11,p8,UPGRADE,plot 3
+one-role,1,12,p3,UPGRADE,plot 1
+one-role,1,13,p3,UPGRADE,plot 2
+one-role,1,14,p3,UPGRADE,plot 3
+one-role,1,15,p1,UPGRADE,plot 3
+one-role,1,15,p2,UPGRADE,plot 4
+one-role,1,15,p4,UPGRADE,plot 4
+one-role,1,15,p5,UPGRADE,plot 4
+one-role,1,15,p6,UPGRADE,plot 3
+one-role,1,15,p7,UPGRADE,plot 4
+one-role,1,15,p8,UPGRADE,plot 4
+one-role,1,18,p1,UPGRADE,plot 4
+one-role,1,18,p2,UPGRADE,plot 5
+one-role,1,18,p3,UPGRADE,plot 4
+one-role,1,18,p4,UPGRADE,plot 5
+one-role,1,18,p5,UPGRADE,plot 5
+one-role,1,18,p6,UPGRADE,plot 4
+one-role,1,18,p7,UPGRADE,plot 5
+one-role,1,18,p8,UPGRADE,plot 5
+one-role,1,21,p1,UPGRADE,plot 5
+one-role,1,21,p2,SKILL_LEVEL,farming 5
+one-role,1,21,p2,UPGRADE,plot 6
+one-role,1,21,p3,UPGRADE,plot 5
+one-role,1,21,p4,SKILL_LEVEL,farming 5
+one-role,1,21,p4,UPGRADE,plot 6
+one-role,1,21,p5,SKILL_LEVEL,farming 5
+one-role,1,21,p5,UPGRADE,plot 6
+one-role,1,21,p6,UPGRADE,plot 5
+one-role,1,21,p7,SKILL_LEVEL,farming 5
+one-role,1,21,p7,UPGRADE,plot 6
+one-role,1,21,p8,SKILL_LEVEL,farming 5
+one-role,1,21,p8,UPGRADE,plot 6
+one-role,1,22,p1,SKILL_LEVEL,farming 5
+one-role,1,22,p3,SKILL_LEVEL,farming 5
+one-role,1,22,p6,SKILL_LEVEL,farming 5
+one-role,1,24,p1,UPGRADE,plot 6
+one-role,1,24,p3,UPGRADE,plot 6
+one-role,1,24,p6,UPGRADE,plot 6
+one-role,1,38,p2,SKILL_LEVEL,farming 6
+one-role,1,38,p4,SKILL_LEVEL,farming 6
+one-role,1,38,p5,SKILL_LEVEL,farming 6
+one-role,1,38,p7,SKILL_LEVEL,farming 6
+one-role,1,38,p8,SKILL_LEVEL,farming 6
+one-role,1,42,p1,SKILL_LEVEL,farming 6
+one-role,1,42,p2,UPGRADE,house_upgrade_1
+one-role,1,42,p4,UPGRADE,house_upgrade_1
+one-role,1,42,p5,UPGRADE,house_upgrade_1
+one-role,1,42,p6,SKILL_LEVEL,farming 6
+one-role,1,42,p7,UPGRADE,house_upgrade_1
+one-role,1,42,p8,UPGRADE,house_upgrade_1
+one-role,1,43,p3,SKILL_LEVEL,farming 6
+one-role,1,45,p1,UPGRADE,house_upgrade_1
+one-role,1,45,p3,UPGRADE,house_upgrade_1
+one-role,1,45,p6,UPGRADE,house_upgrade_1
+one-role,1,72,p2,SKILL_LEVEL,farming 7
+one-role,1,72,p4,SKILL_LEVEL,farming 7
+one-role,1,72,p5,SKILL_LEVEL,farming 7
+one-role,1,72,p7,SKILL_LEVEL,farming 7
+one-role,1,72,p8,SKILL_LEVEL,farming 7
+one-role,1,74,p1,SKILL_LEVEL,farming 7
+one-role,1,74,p3,SKILL_LEVEL,farming 7
+one-role,1,74,p6,SKILL_LEVEL,farming 7
+one-role,1,99,p2,SKILL_LEVEL,farming 8
+one-role,1,99,p4,SKILL_LEVEL,farming 8
+one-role,1,99,p5,SKILL_LEVEL,farming 8
+one-role,1,99,p7,SKILL_LEVEL,farming 8
+one-role,1,99,p8,SKILL_LEVEL,farming 8
+one-role,1,100,p1,SKILL_LEVEL,farming 8
+one-role,1,100,p6,SKILL_LEVEL,farming 8
+one-role,1,101,p3,SKILL_LEVEL,farming 8
+one-role,1,129,p2,SKILL_LEVEL,farming 9
+one-role,1,129,p4,SKILL_LEVEL,farming 9
+one-role,1,129,p5,SKILL_LEVEL,farming 9
+one-role,1,129,p7,SKILL_LEVEL,farming 9
+one-role,1,129,p8,SKILL_LEVEL,farming 9
+one-role,1,131,p1,SKILL_LEVEL,farming 9
+one-role,1,131,p3,SKILL_LEVEL,farming 9
+one-role,1,131,p6,SKILL_LEVEL,farming 9
+one-role,1,191,p2,SKILL_LEVEL,farming 10
+one-role,1,191,p4,SKILL_LEVEL,farming 10
+one-role,1,191,p5,SKILL_LEVEL,farming 10
+one-role,1,191,p7,SKILL_LEVEL,farming 10
+one-role,1,191,p8,SKILL_LEVEL,farming 10
+one-role,1,196,p1,SKILL_LEVEL,farming 10
+one-role,1,196,p6,SKILL_LEVEL,farming 10
+one-role,1,197,p3,SKILL_LEVEL,farming 10
+one-role,1,203,p2,SKILL_LEVEL,business 2
+one-role,1,203,p4,SKILL_LEVEL,business 2
+one-role,1,203,p5,SKILL_LEVEL,business 2
+one-role,1,203,p7,SKILL_LEVEL,business 2
+one-role,1,203,p8,SKILL_LEVEL,business 2
+one-role,1,207,p3,SKILL_LEVEL,business 2
+one-role,1,243,p1,SKILL_LEVEL,business 2
+one-role,1,243,p6,SKILL_LEVEL,business 2
+one-role,1,808,p2,SKILL_LEVEL,business 3
+one-role,1,808,p4,SKILL_LEVEL,business 3
+one-role,1,808,p5,SKILL_LEVEL,business 3
+one-role,1,808,p7,SKILL_LEVEL,business 3
+one-role,1,808,p8,SKILL_LEVEL,business 3
+one-role,1,810,p3,SKILL_LEVEL,business 3
+one-role,1,827,p1,SKILL_LEVEL,business 3
+one-role,1,827,p6,SKILL_LEVEL,business 3
+one-role,2,1,p1,SKILL_LEVEL,farming 2
+one-role,2,1,p1,UNLOCK,crop carrot
+one-role,2,1,p1,UNLOCK,crop pumpkin
+one-role,2,1,p1,UPGRADE,watering_can_2
+one-role,2,1,p2,SKILL_LEVEL,farming 2
+one-role,2,1,p2,UNLOCK,crop carrot
+one-role,2,1,p2,UNLOCK,crop pumpkin
+one-role,2,1,p2,UPGRADE,watering_can_2
+one-role,2,1,p3,SKILL_LEVEL,farming 2
+one-role,2,1,p3,UNLOCK,crop carrot
+one-role,2,1,p3,UNLOCK,crop pumpkin
+one-role,2,1,p3,UPGRADE,watering_can_2
+one-role,2,1,p4,SKILL_LEVEL,farming 2
+one-role,2,1,p4,UNLOCK,crop carrot
+one-role,2,1,p4,UNLOCK,crop pumpkin
+one-role,2,1,p4,UPGRADE,watering_can_2
+one-role,2,1,p5,SKILL_LEVEL,farming 2
+one-role,2,1,p5,UNLOCK,crop carrot
+one-role,2,1,p5,UNLOCK,crop pumpkin
+one-role,2,1,p5,UPGRADE,watering_can_2
+one-role,2,1,p6,SKILL_LEVEL,farming 2
+one-role,2,1,p6,UNLOCK,crop carrot
+one-role,2,1,p6,UNLOCK,crop pumpkin
+one-role,2,1,p6,UPGRADE,watering_can_2
+one-role,2,1,p7,SKILL_LEVEL,farming 2
+one-role,2,1,p7,UNLOCK,crop carrot
+one-role,2,1,p7,UNLOCK,crop pumpkin
+one-role,2,1,p7,UPGRADE,watering_can_2
+one-role,2,1,p8,SKILL_LEVEL,farming 2
+one-role,2,1,p8,UNLOCK,crop carrot
+one-role,2,1,p8,UNLOCK,crop pumpkin
+one-role,2,1,p8,UPGRADE,watering_can_2
+one-role,2,3,p1,SKILL_LEVEL,farming 3
+one-role,2,3,p2,SKILL_LEVEL,farming 3
+one-role,2,3,p3,SKILL_LEVEL,farming 3
+one-role,2,3,p4,SKILL_LEVEL,farming 3
+one-role,2,3,p5,SKILL_LEVEL,farming 3
+one-role,2,3,p6,SKILL_LEVEL,farming 3
+one-role,2,3,p7,SKILL_LEVEL,farming 3
+one-role,2,3,p8,SKILL_LEVEL,farming 3
+one-role,2,6,p4,UPGRADE,hoe_2
+one-role,2,7,p1,UPGRADE,hoe_2
+one-role,2,7,p2,UPGRADE,hoe_2
+one-role,2,7,p3,UPGRADE,hoe_2
+one-role,2,7,p5,UPGRADE,hoe_2
+one-role,2,7,p6,UPGRADE,hoe_2
+one-role,2,7,p7,UPGRADE,hoe_2
+one-role,2,7,p8,UPGRADE,hoe_2
+one-role,2,8,p1,SKILL_LEVEL,farming 4
+one-role,2,8,p2,SKILL_LEVEL,farming 4
+one-role,2,8,p3,SKILL_LEVEL,farming 4
+one-role,2,8,p4,SKILL_LEVEL,farming 4
+one-role,2,8,p5,SKILL_LEVEL,farming 4
+one-role,2,8,p6,SKILL_LEVEL,farming 4
+one-role,2,8,p7,SKILL_LEVEL,farming 4
+one-role,2,8,p8,SKILL_LEVEL,farming 4
+one-role,2,9,p1,UPGRADE,plot 1
+one-role,2,9,p2,UPGRADE,plot 1
+one-role,2,9,p3,UPGRADE,plot 1
+one-role,2,9,p4,UPGRADE,plot 1
+one-role,2,9,p5,UPGRADE,plot 1
+one-role,2,9,p6,UPGRADE,plot 1
+one-role,2,9,p7,UPGRADE,plot 1
+one-role,2,9,p8,UPGRADE,plot 1
+one-role,2,10,p1,UPGRADE,plot 2
+one-role,2,10,p2,UPGRADE,plot 2
+one-role,2,10,p3,UPGRADE,plot 2
+one-role,2,10,p4,UPGRADE,plot 2
+one-role,2,10,p5,UPGRADE,plot 2
+one-role,2,10,p6,UPGRADE,plot 2
+one-role,2,10,p7,UPGRADE,plot 2
+one-role,2,10,p8,UPGRADE,plot 2
+one-role,2,11,p2,UPGRADE,plot 3
+one-role,2,11,p4,UPGRADE,plot 3
+one-role,2,11,p5,UPGRADE,plot 3
+one-role,2,11,p6,UPGRADE,plot 3
+one-role,2,11,p7,UPGRADE,plot 3
+one-role,2,12,p3,UPGRADE,plot 3
+one-role,2,12,p8,UPGRADE,plot 3
+one-role,2,15,p1,UPGRADE,plot 3
+one-role,2,15,p2,UPGRADE,plot 4
+one-role,2,15,p3,UPGRADE,plot 4
+one-role,2,15,p4,UPGRADE,plot 4
+one-role,2,15,p5,UPGRADE,plot 4
+one-role,2,15,p6,UPGRADE,plot 4
+one-role,2,15,p7,UPGRADE,plot 4
+one-role,2,15,p8,UPGRADE,plot 4
+one-role,2,18,p1,UPGRADE,plot 4
+one-role,2,18,p2,UPGRADE,plot 5
+one-role,2,18,p3,UPGRADE,plot 5
+one-role,2,18,p4,UPGRADE,plot 5
+one-role,2,18,p5,UPGRADE,plot 5
+one-role,2,18,p6,UPGRADE,plot 5
+one-role,2,18,p7,UPGRADE,plot 5
+one-role,2,18,p8,UPGRADE,plot 5
+one-role,2,21,p1,UPGRADE,plot 5
+one-role,2,21,p2,SKILL_LEVEL,farming 5
+one-role,2,21,p2,UPGRADE,plot 6
+one-role,2,21,p3,SKILL_LEVEL,farming 5
+one-role,2,21,p3,UPGRADE,plot 6
+one-role,2,21,p4,SKILL_LEVEL,farming 5
+one-role,2,21,p4,UPGRADE,plot 6
+one-role,2,21,p5,SKILL_LEVEL,farming 5
+one-role,2,21,p5,UPGRADE,plot 6
+one-role,2,21,p6,SKILL_LEVEL,farming 5
+one-role,2,21,p6,UPGRADE,plot 6
+one-role,2,21,p7,SKILL_LEVEL,farming 5
+one-role,2,21,p7,UPGRADE,plot 6
+one-role,2,21,p8,SKILL_LEVEL,farming 5
+one-role,2,21,p8,UPGRADE,plot 6
+one-role,2,22,p1,SKILL_LEVEL,farming 5
+one-role,2,24,p1,UPGRADE,plot 6
+one-role,2,37,p2,SKILL_LEVEL,farming 6
+one-role,2,37,p3,SKILL_LEVEL,farming 6
+one-role,2,37,p4,SKILL_LEVEL,farming 6
+one-role,2,37,p5,SKILL_LEVEL,farming 6
+one-role,2,37,p6,SKILL_LEVEL,farming 6
+one-role,2,37,p7,SKILL_LEVEL,farming 6
+one-role,2,37,p8,SKILL_LEVEL,farming 6
+one-role,2,38,p1,SKILL_LEVEL,farming 6
+one-role,2,38,p3,UPGRADE,house_upgrade_1
+one-role,2,42,p2,UPGRADE,house_upgrade_1
+one-role,2,42,p4,UPGRADE,house_upgrade_1
+one-role,2,42,p5,UPGRADE,house_upgrade_1
+one-role,2,42,p6,UPGRADE,house_upgrade_1
+one-role,2,42,p7,UPGRADE,house_upgrade_1
+one-role,2,42,p8,UPGRADE,house_upgrade_1
+one-role,2,43,p1,UPGRADE,house_upgrade_1
+one-role,2,69,p2,SKILL_LEVEL,farming 7
+one-role,2,69,p3,SKILL_LEVEL,farming 7
+one-role,2,69,p4,SKILL_LEVEL,farming 7
+one-role,2,69,p5,SKILL_LEVEL,farming 7
+one-role,2,69,p6,SKILL_LEVEL,farming 7
+one-role,2,69,p7,SKILL_LEVEL,farming 7
+one-role,2,69,p8,SKILL_LEVEL,farming 7
+one-role,2,73,p1,SKILL_LEVEL,farming 7
+one-role,2,103,p2,SKILL_LEVEL,farming 8
+one-role,2,103,p3,SKILL_LEVEL,farming 8
+one-role,2,103,p4,SKILL_LEVEL,farming 8
+one-role,2,103,p5,SKILL_LEVEL,farming 8
+one-role,2,103,p6,SKILL_LEVEL,farming 8
+one-role,2,103,p7,SKILL_LEVEL,farming 8
+one-role,2,103,p8,SKILL_LEVEL,farming 8
+one-role,2,105,p1,SKILL_LEVEL,farming 8
+one-role,2,129,p2,SKILL_LEVEL,business 2
+one-role,2,129,p4,SKILL_LEVEL,business 2
+one-role,2,129,p5,SKILL_LEVEL,business 2
+one-role,2,129,p6,SKILL_LEVEL,business 2
+one-role,2,129,p7,SKILL_LEVEL,business 2
+one-role,2,132,p2,SKILL_LEVEL,farming 9
+one-role,2,132,p4,SKILL_LEVEL,farming 9
+one-role,2,132,p5,SKILL_LEVEL,farming 9
+one-role,2,132,p6,SKILL_LEVEL,farming 9
+one-role,2,132,p7,SKILL_LEVEL,farming 9
+one-role,2,133,p3,SKILL_LEVEL,farming 9
+one-role,2,133,p8,SKILL_LEVEL,farming 9
+one-role,2,134,p1,SKILL_LEVEL,farming 9
+one-role,2,194,p2,SKILL_LEVEL,farming 10
+one-role,2,194,p3,SKILL_LEVEL,farming 10
+one-role,2,194,p4,SKILL_LEVEL,farming 10
+one-role,2,194,p5,SKILL_LEVEL,farming 10
+one-role,2,194,p6,SKILL_LEVEL,farming 10
+one-role,2,194,p7,SKILL_LEVEL,farming 10
+one-role,2,194,p8,SKILL_LEVEL,farming 10
+one-role,2,195,p1,SKILL_LEVEL,farming 10
+one-role,2,243,p1,SKILL_LEVEL,business 2
+one-role,2,243,p3,SKILL_LEVEL,business 2
+one-role,2,243,p8,SKILL_LEVEL,business 2
+one-role,2,844,p2,SKILL_LEVEL,business 3
+one-role,2,844,p4,SKILL_LEVEL,business 3
+one-role,2,844,p5,SKILL_LEVEL,business 3
+one-role,2,844,p6,SKILL_LEVEL,business 3
+one-role,2,844,p7,SKILL_LEVEL,business 3
+one-role,3,1,p1,SKILL_LEVEL,farming 2
+one-role,3,1,p1,UNLOCK,crop carrot
+one-role,3,1,p1,UNLOCK,crop pumpkin
+one-role,3,1,p1,UPGRADE,watering_can_2
+one-role,3,1,p2,SKILL_LEVEL,farming 2
+one-role,3,1,p2,UNLOCK,crop carrot
+one-role,3,1,p2,UNLOCK,crop pumpkin
+one-role,3,1,p2,UPGRADE,watering_can_2
+one-role,3,1,p3,SKILL_LEVEL,farming 2
+one-role,3,1,p3,UNLOCK,crop carrot
+one-role,3,1,p3,UNLOCK,crop pumpkin
+one-role,3,1,p3,UPGRADE,watering_can_2
+one-role,3,1,p4,SKILL_LEVEL,farming 2
+one-role,3,1,p4,UNLOCK,crop carrot
+one-role,3,1,p4,UNLOCK,crop pumpkin
+one-role,3,1,p4,UPGRADE,watering_can_2
+one-role,3,1,p5,SKILL_LEVEL,farming 2
+one-role,3,1,p5,UNLOCK,crop carrot
+one-role,3,1,p5,UNLOCK,crop pumpkin
+one-role,3,1,p5,UPGRADE,watering_can_2
+one-role,3,1,p6,SKILL_LEVEL,farming 2
+one-role,3,1,p6,UNLOCK,crop carrot
+one-role,3,1,p6,UNLOCK,crop pumpkin
+one-role,3,1,p6,UPGRADE,watering_can_2
+one-role,3,1,p7,SKILL_LEVEL,farming 2
+one-role,3,1,p7,UNLOCK,crop carrot
+one-role,3,1,p7,UNLOCK,crop pumpkin
+one-role,3,1,p7,UPGRADE,watering_can_2
+one-role,3,1,p8,SKILL_LEVEL,farming 2
+one-role,3,1,p8,UNLOCK,crop carrot
+one-role,3,1,p8,UNLOCK,crop pumpkin
+one-role,3,1,p8,UPGRADE,watering_can_2
+one-role,3,3,p1,SKILL_LEVEL,farming 3
+one-role,3,3,p2,SKILL_LEVEL,farming 3
+one-role,3,3,p3,SKILL_LEVEL,farming 3
+one-role,3,3,p4,SKILL_LEVEL,farming 3
+one-role,3,3,p5,SKILL_LEVEL,farming 3
+one-role,3,3,p6,SKILL_LEVEL,farming 3
+one-role,3,3,p7,SKILL_LEVEL,farming 3
+one-role,3,3,p8,SKILL_LEVEL,farming 3
+one-role,3,6,p4,UPGRADE,hoe_2
+one-role,3,7,p1,UPGRADE,hoe_2
+one-role,3,7,p2,UPGRADE,hoe_2
+one-role,3,7,p3,UPGRADE,hoe_2
+one-role,3,7,p5,UPGRADE,hoe_2
+one-role,3,7,p6,UPGRADE,hoe_2
+one-role,3,7,p7,UPGRADE,hoe_2
+one-role,3,7,p8,UPGRADE,hoe_2
+one-role,3,9,p1,SKILL_LEVEL,farming 4
+one-role,3,9,p1,UPGRADE,plot 1
+one-role,3,9,p2,SKILL_LEVEL,farming 4
+one-role,3,9,p2,UPGRADE,plot 1
+one-role,3,9,p3,SKILL_LEVEL,farming 4
+one-role,3,9,p4,SKILL_LEVEL,farming 4
+one-role,3,9,p4,UPGRADE,plot 1
+one-role,3,9,p5,SKILL_LEVEL,farming 4
+one-role,3,9,p5,UPGRADE,plot 1
+one-role,3,9,p6,SKILL_LEVEL,farming 4
+one-role,3,9,p6,UPGRADE,plot 1
+one-role,3,9,p7,SKILL_LEVEL,farming 4
+one-role,3,9,p7,UPGRADE,plot 1
+one-role,3,9,p8,SKILL_LEVEL,farming 4
+one-role,3,9,p8,UPGRADE,plot 1
+one-role,3,10,p1,UPGRADE,plot 2
+one-role,3,10,p2,UPGRADE,plot 2
+one-role,3,10,p3,UPGRADE,plot 1
+one-role,3,10,p4,UPGRADE,plot 2
+one-role,3,10,p5,UPGRADE,plot 2
+one-role,3,10,p6,UPGRADE,plot 2
+one-role,3,10,p7,UPGRADE,plot 2
+one-role,3,10,p8,UPGRADE,plot 2
+one-role,3,11,p1,UPGRADE,plot 3
+one-role,3,11,p2,UPGRADE,plot 3
+one-role,3,11,p3,UPGRADE,plot 2
+one-role,3,11,p4,UPGRADE,plot 3
+one-role,3,11,p5,UPGRADE,plot 3
+one-role,3,11,p7,UPGRADE,plot 3
+one-role,3,15,p1,UPGRADE,plot 4
+one-role,3,15,p2,UPGRADE,plot 4
+one-role,3,15,p3,UPGRADE,plot 3
+one-role,3,15,p4,UPGRADE,plot 4
+one-role,3,15,p5,UPGRADE,plot 4
+one-role,3,15,p6,UPGRADE,plot 3
+one-role,3,15,p7,UPGRADE,plot 4
+one-role,3,15,p8,UPGRADE,plot 3
+one-role,3,18,p1,UPGRADE,plot 5
+one-role,3,18,p2,UPGRADE,plot 5
+one-role,3,18,p3,UPGRADE,plot 4
+one-role,3,18,p4,UPGRADE,plot 5
+one-role,3,18,p5,UPGRADE,plot 5
+one-role,3,18,p6,UPGRADE,plot 4
+one-role,3,18,p7,UPGRADE,plot 5
+one-role,3,18,p8,UPGRADE,plot 4
+one-role,3,21,p1,SKILL_LEVEL,farming 5
+one-role,3,21,p1,UPGRADE,plot 6
+one-role,3,21,p2,SKILL_LEVEL,farming 5
+one-role,3,21,p2,UPGRADE,plot 6
+one-role,3,21,p3,UPGRADE,plot 5
+one-role,3,21,p4,SKILL_LEVEL,farming 5
+one-role,3,21,p4,UPGRADE,plot 6
+one-role,3,21,p5,SKILL_LEVEL,farming 5
+one-role,3,21,p5,UPGRADE,plot 6
+one-role,3,21,p6,UPGRADE,plot 5
+one-role,3,21,p7,SKILL_LEVEL,farming 5
+one-role,3,21,p7,UPGRADE,plot 6
+one-role,3,21,p8,UPGRADE,plot 5
+one-role,3,22,p3,SKILL_LEVEL,farming 5
+one-role,3,22,p6,SKILL_LEVEL,farming 5
+one-role,3,22,p8,SKILL_LEVEL,farming 5
+one-role,3,24,p3,UPGRADE,plot 6
+one-role,3,24,p6,UPGRADE,plot 6
+one-role,3,24,p8,UPGRADE,plot 6
+one-role,3,42,p1,SKILL_LEVEL,farming 6
+one-role,3,42,p1,UPGRADE,house_upgrade_1
+one-role,3,42,p2,SKILL_LEVEL,farming 6
+one-role,3,42,p2,UPGRADE,house_upgrade_1
+one-role,3,42,p3,UPGRADE,house_upgrade_1
+one-role,3,42,p4,SKILL_LEVEL,farming 6
+one-role,3,42,p4,UPGRADE,house_upgrade_1
+one-role,3,42,p5,SKILL_LEVEL,farming 6
+one-role,3,42,p5,UPGRADE,house_upgrade_1
+one-role,3,42,p7,SKILL_LEVEL,farming 6
+one-role,3,42,p7,UPGRADE,house_upgrade_1
+one-role,3,45,p3,SKILL_LEVEL,farming 6
+one-role,3,45,p6,SKILL_LEVEL,farming 6
+one-role,3,45,p6,UPGRADE,house_upgrade_1
+one-role,3,45,p8,SKILL_LEVEL,farming 6
+one-role,3,45,p8,UPGRADE,house_upgrade_1
+one-role,3,78,p1,SKILL_LEVEL,farming 7
+one-role,3,78,p2,SKILL_LEVEL,farming 7
+one-role,3,78,p4,SKILL_LEVEL,farming 7
+one-role,3,78,p5,SKILL_LEVEL,farming 7
+one-role,3,78,p7,SKILL_LEVEL,farming 7
+one-role,3,82,p3,SKILL_LEVEL,farming 7
+one-role,3,82,p6,SKILL_LEVEL,farming 7
+one-role,3,82,p8,SKILL_LEVEL,farming 7
+one-role,3,105,p1,SKILL_LEVEL,farming 8
+one-role,3,105,p2,SKILL_LEVEL,farming 8
+one-role,3,105,p4,SKILL_LEVEL,farming 8
+one-role,3,105,p5,SKILL_LEVEL,farming 8
+one-role,3,105,p7,SKILL_LEVEL,farming 8
+one-role,3,106,p3,SKILL_LEVEL,farming 8
+one-role,3,106,p6,SKILL_LEVEL,farming 8
+one-role,3,106,p8,SKILL_LEVEL,farming 8
+one-role,3,134,p1,SKILL_LEVEL,farming 9
+one-role,3,134,p2,SKILL_LEVEL,farming 9
+one-role,3,134,p4,SKILL_LEVEL,farming 9
+one-role,3,134,p5,SKILL_LEVEL,farming 9
+one-role,3,134,p7,SKILL_LEVEL,farming 9
+one-role,3,136,p3,SKILL_LEVEL,farming 9
+one-role,3,136,p6,SKILL_LEVEL,farming 9
+one-role,3,136,p8,SKILL_LEVEL,farming 9
+one-role,3,200,p1,SKILL_LEVEL,farming 10
+one-role,3,200,p2,SKILL_LEVEL,farming 10
+one-role,3,200,p4,SKILL_LEVEL,farming 10
+one-role,3,200,p5,SKILL_LEVEL,farming 10
+one-role,3,200,p7,SKILL_LEVEL,farming 10
+one-role,3,201,p3,SKILL_LEVEL,farming 10
+one-role,3,201,p6,SKILL_LEVEL,farming 10
+one-role,3,201,p8,SKILL_LEVEL,farming 10
+one-role,3,211,p1,SKILL_LEVEL,business 2
+one-role,3,211,p2,SKILL_LEVEL,business 2
+one-role,3,211,p3,SKILL_LEVEL,business 2
+one-role,3,211,p4,SKILL_LEVEL,business 2
+one-role,3,211,p5,SKILL_LEVEL,business 2
+one-role,3,211,p7,SKILL_LEVEL,business 2
+one-role,3,252,p6,SKILL_LEVEL,business 2
+one-role,3,252,p8,SKILL_LEVEL,business 2
+one-role,3,812,p1,SKILL_LEVEL,business 3
+one-role,3,812,p2,SKILL_LEVEL,business 3
+one-role,3,812,p3,SKILL_LEVEL,business 3
+one-role,3,812,p4,SKILL_LEVEL,business 3
+one-role,3,812,p5,SKILL_LEVEL,business 3
+one-role,3,812,p7,SKILL_LEVEL,business 3
+one-role,3,874,p6,SKILL_LEVEL,business 3
+one-role,3,874,p8,SKILL_LEVEL,business 3
+one-role,4,1,p1,SKILL_LEVEL,farming 2
+one-role,4,1,p1,UNLOCK,crop carrot
+one-role,4,1,p1,UNLOCK,crop pumpkin
+one-role,4,1,p1,UPGRADE,watering_can_2
+one-role,4,1,p2,SKILL_LEVEL,farming 2
+one-role,4,1,p2,UNLOCK,crop carrot
+one-role,4,1,p2,UNLOCK,crop pumpkin
+one-role,4,1,p2,UPGRADE,watering_can_2
+one-role,4,1,p3,SKILL_LEVEL,farming 2
+one-role,4,1,p3,UNLOCK,crop carrot
+one-role,4,1,p3,UNLOCK,crop pumpkin
+one-role,4,1,p3,UPGRADE,watering_can_2
+one-role,4,1,p4,SKILL_LEVEL,farming 2
+one-role,4,1,p4,UNLOCK,crop carrot
+one-role,4,1,p4,UNLOCK,crop pumpkin
+one-role,4,1,p4,UPGRADE,watering_can_2
+one-role,4,1,p5,SKILL_LEVEL,farming 2
+one-role,4,1,p5,UNLOCK,crop carrot
+one-role,4,1,p5,UNLOCK,crop pumpkin
+one-role,4,1,p5,UPGRADE,watering_can_2
+one-role,4,1,p6,SKILL_LEVEL,farming 2
+one-role,4,1,p6,UNLOCK,crop carrot
+one-role,4,1,p6,UNLOCK,crop pumpkin
+one-role,4,1,p6,UPGRADE,watering_can_2
+one-role,4,1,p7,SKILL_LEVEL,farming 2
+one-role,4,1,p7,UNLOCK,crop carrot
+one-role,4,1,p7,UNLOCK,crop pumpkin
+one-role,4,1,p7,UPGRADE,watering_can_2
+one-role,4,1,p8,SKILL_LEVEL,farming 2
+one-role,4,1,p8,UNLOCK,crop carrot
+one-role,4,1,p8,UNLOCK,crop pumpkin
+one-role,4,1,p8,UPGRADE,watering_can_2
+one-role,4,3,p1,SKILL_LEVEL,farming 3
+one-role,4,3,p2,SKILL_LEVEL,farming 3
+one-role,4,3,p3,SKILL_LEVEL,farming 3
+one-role,4,3,p4,SKILL_LEVEL,farming 3
+one-role,4,3,p5,SKILL_LEVEL,farming 3
+one-role,4,3,p6,SKILL_LEVEL,farming 3
+one-role,4,3,p7,SKILL_LEVEL,farming 3
+one-role,4,3,p8,SKILL_LEVEL,farming 3
+one-role,4,6,p4,UPGRADE,hoe_2
+one-role,4,7,p1,UPGRADE,hoe_2
+one-role,4,7,p2,UPGRADE,hoe_2
+one-role,4,7,p3,UPGRADE,hoe_2
+one-role,4,7,p5,UPGRADE,hoe_2
+one-role,4,7,p6,UPGRADE,hoe_2
+one-role,4,7,p7,UPGRADE,hoe_2
+one-role,4,7,p8,UPGRADE,hoe_2
+one-role,4,9,p1,SKILL_LEVEL,farming 4
+one-role,4,9,p1,UPGRADE,plot 1
+one-role,4,9,p2,SKILL_LEVEL,farming 4
+one-role,4,9,p3,SKILL_LEVEL,farming 4
+one-role,4,9,p3,UPGRADE,plot 1
+one-role,4,9,p4,SKILL_LEVEL,farming 4
+one-role,4,9,p4,UPGRADE,plot 1
+one-role,4,9,p5,SKILL_LEVEL,farming 4
+one-role,4,9,p5,UPGRADE,plot 1
+one-role,4,9,p6,SKILL_LEVEL,farming 4
+one-role,4,9,p6,UPGRADE,plot 1
+one-role,4,9,p7,SKILL_LEVEL,farming 4
+one-role,4,9,p7,UPGRADE,plot 1
+one-role,4,9,p8,SKILL_LEVEL,farming 4
+one-role,4,9,p8,UPGRADE,plot 1
+one-role,4,10,p1,UPGRADE,plot 2
+one-role,4,10,p2,UPGRADE,plot 1
+one-role,4,10,p3,UPGRADE,plot 2
+one-role,4,10,p4,UPGRADE,plot 2
+one-role,4,10,p5,UPGRADE,plot 2
+one-role,4,10,p6,UPGRADE,plot 2
+one-role,4,10,p7,UPGRADE,plot 2
+one-role,4,10,p8,UPGRADE,plot 2
+one-role,4,11,p2,UPGRADE,plot 2
+one-role,4,11,p4,UPGRADE,plot 3
+one-role,4,11,p7,UPGRADE,plot 3
+one-role,4,11,p8,UPGRADE,plot 3
+one-role,4,12,p2,UPGRADE,plot 3
+one-role,4,12,p3,UPGRADE,plot 3
+one-role,4,12,p5,UPGRADE,plot 3
+one-role,4,13,p2,UPGRADE,plot 4
+one-role,4,15,p1,UPGRADE,plot 3
+one-role,4,15,p2,UPGRADE,plot 5
+one-role,4,15,p3,UPGRADE,plot 4
+one-role,4,15,p4,UPGRADE,plot 4
+one-role,4,15,p5,UPGRADE,plot 4
+one-role,4,15,p6,UPGRADE,plot 3
+one-role,4,15,p7,UPGRADE,plot 4
+one-role,4,15,p8,UPGRADE,plot 4
+one-role,4,18,p1,UPGRADE,plot 4
+one-role,4,18,p2,UPGRADE,plot 6
+one-role,4,18,p3,UPGRADE,plot 5
+one-role,4,18,p4,UPGRADE,plot 5
+one-role,4,18,p5,UPGRADE,plot 5
+one-role,4,18,p6,UPGRADE,plot 4
+one-role,4,18,p7,UPGRADE,plot 5
+one-role,4,18,p8,UPGRADE,plot 5
+one-role,4,21,p1,UPGRADE,plot 5
+one-role,4,21,p2,SKILL_LEVEL,farming 5
+one-role,4,21,p3,UPGRADE,plot 6
+one-role,4,21,p4,SKILL_LEVEL,farming 5
+one-role,4,21,p4,UPGRADE,plot 6
+one-role,4,21,p5,UPGRADE,plot 6
+one-role,4,21,p6,UPGRADE,plot 5
+one-role,4,21,p7,SKILL_LEVEL,farming 5
+one-role,4,21,p7,UPGRADE,plot 6
+one-role,4,21,p8,SKILL_LEVEL,farming 5
+one-role,4,21,p8,UPGRADE,plot 6
+one-role,4,22,p1,SKILL_LEVEL,farming 5
+one-role,4,22,p3,SKILL_LEVEL,farming 5
+one-role,4,22,p5,SKILL_LEVEL,farming 5
+one-role,4,22,p6,SKILL_LEVEL,farming 5
+one-role,4,24,p1,UPGRADE,plot 6
+one-role,4,24,p6,UPGRADE,plot 6
+one-role,4,38,p2,SKILL_LEVEL,farming 6
+one-role,4,38,p3,SKILL_LEVEL,farming 6
+one-role,4,38,p4,SKILL_LEVEL,farming 6
+one-role,4,38,p5,SKILL_LEVEL,farming 6
+one-role,4,38,p7,SKILL_LEVEL,farming 6
+one-role,4,38,p8,SKILL_LEVEL,farming 6
+one-role,4,39,p1,SKILL_LEVEL,farming 6
+one-role,4,39,p6,SKILL_LEVEL,farming 6
+one-role,4,42,p2,UPGRADE,house_upgrade_1
+one-role,4,42,p3,UPGRADE,house_upgrade_1
+one-role,4,42,p4,UPGRADE,house_upgrade_1
+one-role,4,42,p5,UPGRADE,house_upgrade_1
+one-role,4,42,p6,UPGRADE,house_upgrade_1
+one-role,4,42,p7,UPGRADE,house_upgrade_1
+one-role,4,42,p8,UPGRADE,house_upgrade_1
+one-role,4,45,p1,UPGRADE,house_upgrade_1
+one-role,4,69,p2,SKILL_LEVEL,farming 7
+one-role,4,69,p3,SKILL_LEVEL,farming 7
+one-role,4,69,p4,SKILL_LEVEL,farming 7
+one-role,4,69,p5,SKILL_LEVEL,farming 7
+one-role,4,69,p7,SKILL_LEVEL,farming 7
+one-role,4,69,p8,SKILL_LEVEL,farming 7
+one-role,4,74,p1,SKILL_LEVEL,farming 7
+one-role,4,74,p6,SKILL_LEVEL,farming 7
+one-role,4,114,p2,SKILL_LEVEL,farming 8
+one-role,4,114,p4,SKILL_LEVEL,farming 8
+one-role,4,114,p7,SKILL_LEVEL,farming 8
+one-role,4,114,p8,SKILL_LEVEL,farming 8
+one-role,4,115,p3,SKILL_LEVEL,farming 8
+one-role,4,115,p5,SKILL_LEVEL,farming 8
+one-role,4,116,p1,SKILL_LEVEL,farming 8
+one-role,4,116,p6,SKILL_LEVEL,farming 8
+one-role,4,159,p2,SKILL_LEVEL,farming 9
+one-role,4,160,p3,SKILL_LEVEL,farming 9
+one-role,4,160,p4,SKILL_LEVEL,farming 9
+one-role,4,160,p5,SKILL_LEVEL,farming 9
+one-role,4,160,p7,SKILL_LEVEL,farming 9
+one-role,4,160,p8,SKILL_LEVEL,farming 9
+one-role,4,161,p2,SKILL_LEVEL,business 2
+one-role,4,161,p4,SKILL_LEVEL,business 2
+one-role,4,161,p7,SKILL_LEVEL,business 2
+one-role,4,161,p8,SKILL_LEVEL,business 2
+one-role,4,162,p1,SKILL_LEVEL,farming 9
+one-role,4,162,p6,SKILL_LEVEL,farming 9
+one-role,4,180,p1,SKILL_LEVEL,business 2
+one-role,4,180,p3,SKILL_LEVEL,business 2
+one-role,4,180,p5,SKILL_LEVEL,business 2
+one-role,4,180,p6,SKILL_LEVEL,business 2
+one-role,4,234,p2,SKILL_LEVEL,farming 10
+one-role,4,235,p3,SKILL_LEVEL,farming 10
+one-role,4,235,p4,SKILL_LEVEL,farming 10
+one-role,4,235,p5,SKILL_LEVEL,farming 10
+one-role,4,235,p7,SKILL_LEVEL,farming 10
+one-role,4,235,p8,SKILL_LEVEL,farming 10
+one-role,4,236,p1,SKILL_LEVEL,farming 10
+one-role,4,236,p6,SKILL_LEVEL,farming 10
+one-role,4,712,p2,SKILL_LEVEL,business 3
+one-role,4,712,p4,SKILL_LEVEL,business 3
+one-role,4,712,p7,SKILL_LEVEL,business 3
+one-role,4,712,p8,SKILL_LEVEL,business 3
+one-role,4,772,p1,SKILL_LEVEL,business 3
+one-role,4,772,p3,SKILL_LEVEL,business 3
+one-role,4,772,p5,SKILL_LEVEL,business 3
+one-role,4,772,p6,SKILL_LEVEL,business 3
+one-role,5,1,p1,SKILL_LEVEL,farming 2
+one-role,5,1,p1,UNLOCK,crop carrot
+one-role,5,1,p1,UNLOCK,crop pumpkin
+one-role,5,1,p1,UPGRADE,watering_can_2
+one-role,5,1,p2,SKILL_LEVEL,farming 2
+one-role,5,1,p2,UNLOCK,crop carrot
+one-role,5,1,p2,UNLOCK,crop pumpkin
+one-role,5,1,p2,UPGRADE,watering_can_2
+one-role,5,1,p3,SKILL_LEVEL,farming 2
+one-role,5,1,p3,UNLOCK,crop carrot
+one-role,5,1,p3,UNLOCK,crop pumpkin
+one-role,5,1,p3,UPGRADE,watering_can_2
+one-role,5,1,p4,SKILL_LEVEL,farming 2
+one-role,5,1,p4,UNLOCK,crop carrot
+one-role,5,1,p4,UNLOCK,crop pumpkin
+one-role,5,1,p4,UPGRADE,watering_can_2
+one-role,5,1,p5,SKILL_LEVEL,farming 2
+one-role,5,1,p5,UNLOCK,crop carrot
+one-role,5,1,p5,UNLOCK,crop pumpkin
+one-role,5,1,p5,UPGRADE,watering_can_2
+one-role,5,1,p6,SKILL_LEVEL,farming 2
+one-role,5,1,p6,UNLOCK,crop carrot
+one-role,5,1,p6,UNLOCK,crop pumpkin
+one-role,5,1,p6,UPGRADE,watering_can_2
+one-role,5,1,p7,SKILL_LEVEL,farming 2
+one-role,5,1,p7,UNLOCK,crop carrot
+one-role,5,1,p7,UNLOCK,crop pumpkin
+one-role,5,1,p7,UPGRADE,watering_can_2
+one-role,5,1,p8,SKILL_LEVEL,farming 2
+one-role,5,1,p8,UNLOCK,crop carrot
+one-role,5,1,p8,UNLOCK,crop pumpkin
+one-role,5,1,p8,UPGRADE,watering_can_2
+one-role,5,3,p1,SKILL_LEVEL,farming 3
+one-role,5,3,p2,SKILL_LEVEL,farming 3
+one-role,5,3,p3,SKILL_LEVEL,farming 3
+one-role,5,3,p4,SKILL_LEVEL,farming 3
+one-role,5,3,p5,SKILL_LEVEL,farming 3
+one-role,5,3,p6,SKILL_LEVEL,farming 3
+one-role,5,3,p7,SKILL_LEVEL,farming 3
+one-role,5,3,p8,SKILL_LEVEL,farming 3
+one-role,5,6,p4,UPGRADE,hoe_2
+one-role,5,7,p1,UPGRADE,hoe_2
+one-role,5,7,p2,UPGRADE,hoe_2
+one-role,5,7,p3,UPGRADE,hoe_2
+one-role,5,7,p5,UPGRADE,hoe_2
+one-role,5,7,p6,UPGRADE,hoe_2
+one-role,5,7,p7,UPGRADE,hoe_2
+one-role,5,7,p8,UPGRADE,hoe_2
+one-role,5,9,p1,SKILL_LEVEL,farming 4
+one-role,5,9,p1,UPGRADE,plot 1
+one-role,5,9,p2,SKILL_LEVEL,farming 4
+one-role,5,9,p3,SKILL_LEVEL,farming 4
+one-role,5,9,p3,UPGRADE,plot 1
+one-role,5,9,p4,SKILL_LEVEL,farming 4
+one-role,5,9,p4,UPGRADE,plot 1
+one-role,5,9,p5,SKILL_LEVEL,farming 4
+one-role,5,9,p5,UPGRADE,plot 1
+one-role,5,9,p6,SKILL_LEVEL,farming 4
+one-role,5,9,p6,UPGRADE,plot 1
+one-role,5,9,p7,SKILL_LEVEL,farming 4
+one-role,5,9,p7,UPGRADE,plot 1
+one-role,5,9,p8,SKILL_LEVEL,farming 4
+one-role,5,9,p8,UPGRADE,plot 1
+one-role,5,10,p1,UPGRADE,plot 2
+one-role,5,10,p2,UPGRADE,plot 1
+one-role,5,10,p3,UPGRADE,plot 2
+one-role,5,10,p4,UPGRADE,plot 2
+one-role,5,10,p5,UPGRADE,plot 2
+one-role,5,10,p6,UPGRADE,plot 2
+one-role,5,10,p7,UPGRADE,plot 2
+one-role,5,10,p8,UPGRADE,plot 2
+one-role,5,11,p2,UPGRADE,plot 2
+one-role,5,11,p4,UPGRADE,plot 3
+one-role,5,11,p5,UPGRADE,plot 3
+one-role,5,11,p7,UPGRADE,plot 3
+one-role,5,11,p8,UPGRADE,plot 3
+one-role,5,12,p2,UPGRADE,plot 3
+one-role,5,13,p2,UPGRADE,plot 4
+one-role,5,13,p7,UPGRADE,plot 4
+one-role,5,14,p7,UPGRADE,plot 5
+one-role,5,15,p1,UPGRADE,plot 3
+one-role,5,15,p3,UPGRADE,plot 3
+one-role,5,15,p4,UPGRADE,plot 4
+one-role,5,15,p5,UPGRADE,plot 4
+one-role,5,15,p6,UPGRADE,plot 3
+one-role,5,15,p8,UPGRADE,plot 4
+one-role,5,18,p1,UPGRADE,plot 4
+one-role,5,18,p2,UPGRADE,plot 5
+one-role,5,18,p3,UPGRADE,plot 4
+one-role,5,18,p4,UPGRADE,plot 5
+one-role,5,18,p5,UPGRADE,plot 5
+one-role,5,18,p6,UPGRADE,plot 4
+one-role,5,18,p8,UPGRADE,plot 5
+one-role,5,19,p7,SKILL_LEVEL,farming 5
+one-role,5,20,p2,SKILL_LEVEL,farming 5
+one-role,5,20,p4,SKILL_LEVEL,farming 5
+one-role,5,20,p5,SKILL_LEVEL,farming 5
+one-role,5,20,p8,SKILL_LEVEL,farming 5
+one-role,5,21,p1,UPGRADE,plot 5
+one-role,5,21,p2,UPGRADE,plot 6
+one-role,5,21,p3,UPGRADE,plot 5
+one-role,5,21,p4,UPGRADE,plot 6
+one-role,5,21,p5,UPGRADE,plot 6
+one-role,5,21,p6,UPGRADE,plot 5
+one-role,5,21,p7,UPGRADE,plot 6
+one-role,5,21,p8,UPGRADE,plot 6
+one-role,5,22,p1,SKILL_LEVEL,farming 5
+one-role,5,22,p3,SKILL_LEVEL,farming 5
+one-role,5,22,p6,SKILL_LEVEL,farming 5
+one-role,5,24,p1,UPGRADE,plot 6
+one-role,5,24,p3,UPGRADE,plot 6
+one-role,5,24,p6,UPGRADE,plot 6
+one-role,5,37,p7,SKILL_LEVEL,farming 6
+one-role,5,38,p2,SKILL_LEVEL,farming 6
+one-role,5,38,p4,SKILL_LEVEL,farming 6
+one-role,5,38,p5,SKILL_LEVEL,farming 6
+one-role,5,38,p8,SKILL_LEVEL,farming 6
+one-role,5,40,p7,UPGRADE,house_upgrade_1
+one-role,5,41,p1,SKILL_LEVEL,farming 6
+one-role,5,41,p3,SKILL_LEVEL,farming 6
+one-role,5,41,p5,UPGRADE,house_upgrade_1
+one-role,5,41,p6,SKILL_LEVEL,farming 6
+one-role,5,42,p1,UPGRADE,house_upgrade_1
+one-role,5,42,p2,UPGRADE,house_upgrade_1
+one-role,5,42,p3,UPGRADE,house_upgrade_1
+one-role,5,42,p4,UPGRADE,house_upgrade_1
+one-role,5,42,p6,UPGRADE,house_upgrade_1
+one-role,5,42,p8,UPGRADE,house_upgrade_1
+one-role,5,76,p7,SKILL_LEVEL,farming 7
+one-role,5,77,p2,SKILL_LEVEL,farming 7
+one-role,5,77,p4,SKILL_LEVEL,farming 7
+one-role,5,77,p5,SKILL_LEVEL,farming 7
+one-role,5,77,p8,SKILL_LEVEL,farming 7
+one-role,5,82,p1,SKILL_LEVEL,farming 7
+one-role,5,82,p3,SKILL_LEVEL,farming 7
+one-role,5,82,p6,SKILL_LEVEL,farming 7
+one-role,5,106,p7,SKILL_LEVEL,farming 8
+one-role,5,107,p1,SKILL_LEVEL,farming 8
+one-role,5,107,p2,SKILL_LEVEL,farming 8
+one-role,5,107,p3,SKILL_LEVEL,farming 8
+one-role,5,107,p4,SKILL_LEVEL,farming 8
+one-role,5,107,p5,SKILL_LEVEL,farming 8
+one-role,5,107,p6,SKILL_LEVEL,farming 8
+one-role,5,107,p8,SKILL_LEVEL,farming 8
+one-role,5,134,p2,SKILL_LEVEL,business 2
+one-role,5,134,p4,SKILL_LEVEL,business 2
+one-role,5,134,p5,SKILL_LEVEL,business 2
+one-role,5,134,p7,SKILL_LEVEL,business 2
+one-role,5,134,p8,SKILL_LEVEL,business 2
+one-role,5,137,p2,SKILL_LEVEL,farming 9
+one-role,5,137,p4,SKILL_LEVEL,farming 9
+one-role,5,137,p5,SKILL_LEVEL,farming 9
+one-role,5,137,p7,SKILL_LEVEL,farming 9
+one-role,5,137,p8,SKILL_LEVEL,farming 9
+one-role,5,138,p1,SKILL_LEVEL,farming 9
+one-role,5,138,p3,SKILL_LEVEL,farming 9
+one-role,5,138,p6,SKILL_LEVEL,farming 9
+one-role,5,161,p1,SKILL_LEVEL,business 2
+one-role,5,161,p3,SKILL_LEVEL,business 2
+one-role,5,161,p6,SKILL_LEVEL,business 2
+one-role,5,203,p2,SKILL_LEVEL,farming 10
+one-role,5,203,p4,SKILL_LEVEL,farming 10
+one-role,5,203,p5,SKILL_LEVEL,farming 10
+one-role,5,203,p7,SKILL_LEVEL,farming 10
+one-role,5,203,p8,SKILL_LEVEL,farming 10
+one-role,5,205,p1,SKILL_LEVEL,farming 10
+one-role,5,205,p3,SKILL_LEVEL,farming 10
+one-role,5,205,p6,SKILL_LEVEL,farming 10
+one-role,5,809,p2,SKILL_LEVEL,business 3
+one-role,5,809,p4,SKILL_LEVEL,business 3
+one-role,5,809,p5,SKILL_LEVEL,business 3
+one-role,5,809,p7,SKILL_LEVEL,business 3
+one-role,5,809,p8,SKILL_LEVEL,business 3
+one-role,5,836,p1,SKILL_LEVEL,business 3
+one-role,5,836,p3,SKILL_LEVEL,business 3
+one-role,5,836,p6,SKILL_LEVEL,business 3

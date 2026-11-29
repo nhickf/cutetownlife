@@ -1,0 +1,404 @@
+# overrides: {"butcherStartingCash":6500,"pigletPrice":1000}
+scenario,seed,day,actor,kind,what
+butcher-low-cash,1,1,p1,SKILL_LEVEL,farming 2
+butcher-low-cash,1,1,p1,UNLOCK,crop carrot
+butcher-low-cash,1,1,p1,UNLOCK,crop pumpkin
+butcher-low-cash,1,1,p1,UPGRADE,watering_can_2
+butcher-low-cash,1,1,p2,SKILL_LEVEL,business 2
+butcher-low-cash,1,1,p3,SKILL_LEVEL,livestock 2
+butcher-low-cash,1,1,p3,UNLOCK,animal piglet
+butcher-low-cash,1,1,p4,SKILL_LEVEL,labor 2
+butcher-low-cash,1,1,p5,SKILL_LEVEL,farming 2
+butcher-low-cash,1,1,p5,UNLOCK,crop carrot
+butcher-low-cash,1,1,p5,UNLOCK,crop pumpkin
+butcher-low-cash,1,1,p5,UPGRADE,watering_can_2
+butcher-low-cash,1,3,p1,SKILL_LEVEL,farming 3
+butcher-low-cash,1,3,p4,SKILL_LEVEL,labor 3
+butcher-low-cash,1,3,p5,SKILL_LEVEL,farming 3
+butcher-low-cash,1,4,p2,SKILL_LEVEL,business 3
+butcher-low-cash,1,5,p3,SKILL_LEVEL,livestock 3
+butcher-low-cash,1,7,p1,UPGRADE,hoe_2
+butcher-low-cash,1,7,p5,UPGRADE,hoe_2
+butcher-low-cash,1,8,p1,SKILL_LEVEL,farming 4
+butcher-low-cash,1,8,p5,SKILL_LEVEL,farming 4
+butcher-low-cash,1,9,p1,UPGRADE,plot 1
+butcher-low-cash,1,9,p2,SKILL_LEVEL,business 4
+butcher-low-cash,1,9,p4,SKILL_LEVEL,labor 4
+butcher-low-cash,1,9,p5,UPGRADE,plot 1
+butcher-low-cash,1,10,p1,UPGRADE,plot 2
+butcher-low-cash,1,10,p5,UPGRADE,plot 2
+butcher-low-cash,1,11,p1,UPGRADE,plot 3
+butcher-low-cash,1,11,p3,SKILL_LEVEL,livestock 4
+butcher-low-cash,1,12,p5,UPGRADE,plot 3
+butcher-low-cash,1,13,p1,UPGRADE,plot 4
+butcher-low-cash,1,13,p3,SKILL_LEVEL,business 2
+butcher-low-cash,1,13,p5,UPGRADE,plot 4
+butcher-low-cash,1,14,p1,UPGRADE,plot 5
+butcher-low-cash,1,15,p5,UPGRADE,plot 5
+butcher-low-cash,1,16,p5,UPGRADE,plot 6
+butcher-low-cash,1,18,p1,UPGRADE,plot 6
+butcher-low-cash,1,19,p1,SKILL_LEVEL,farming 5
+butcher-low-cash,1,19,p5,SKILL_LEVEL,farming 5
+butcher-low-cash,1,23,p3,SKILL_LEVEL,business 3
+butcher-low-cash,1,29,p2,SKILL_LEVEL,business 5
+butcher-low-cash,1,29,p2,UPGRADE,house_upgrade_1
+butcher-low-cash,1,30,p3,SKILL_LEVEL,livestock 5
+butcher-low-cash,1,30,p4,SKILL_LEVEL,labor 5
+butcher-low-cash,1,38,p1,UPGRADE,house_upgrade_1
+butcher-low-cash,1,40,p1,SKILL_LEVEL,farming 6
+butcher-low-cash,1,40,p5,SKILL_LEVEL,farming 6
+butcher-low-cash,1,43,p4,UPGRADE,house_upgrade_1
+butcher-low-cash,1,48,p3,SKILL_LEVEL,business 4
+butcher-low-cash,1,59,p3,SKILL_LEVEL,livestock 6
+butcher-low-cash,1,62,p2,SKILL_LEVEL,business 6
+butcher-low-cash,1,64,p4,SKILL_LEVEL,labor 6
+butcher-low-cash,1,78,p1,SKILL_LEVEL,farming 7
+butcher-low-cash,1,79,p5,SKILL_LEVEL,farming 7
+butcher-low-cash,1,91,p5,SKILL_LEVEL,business 2
+butcher-low-cash,1,99,p3,SKILL_LEVEL,livestock 7
+butcher-low-cash,1,106,p1,SKILL_LEVEL,farming 8
+butcher-low-cash,1,106,p5,SKILL_LEVEL,farming 8
+butcher-low-cash,1,109,p1,SKILL_LEVEL,business 2
+butcher-low-cash,1,109,p2,SKILL_LEVEL,business 7
+butcher-low-cash,1,111,p4,SKILL_LEVEL,labor 7
+butcher-low-cash,1,135,p1,SKILL_LEVEL,farming 9
+butcher-low-cash,1,135,p5,SKILL_LEVEL,farming 9
+butcher-low-cash,1,143,p3,SKILL_LEVEL,business 5
+butcher-low-cash,1,148,p3,SKILL_LEVEL,livestock 8
+butcher-low-cash,1,166,p2,SKILL_LEVEL,business 8
+butcher-low-cash,1,170,p4,SKILL_LEVEL,labor 8
+butcher-low-cash,1,201,p1,SKILL_LEVEL,farming 10
+butcher-low-cash,1,201,p5,SKILL_LEVEL,farming 10
+butcher-low-cash,1,213,p3,SKILL_LEVEL,livestock 9
+butcher-low-cash,1,242,p2,SKILL_LEVEL,business 9
+butcher-low-cash,1,247,p4,SKILL_LEVEL,labor 9
+butcher-low-cash,1,248,p3,UPGRADE,ice_box
+butcher-low-cash,1,291,p3,SKILL_LEVEL,livestock 10
+butcher-low-cash,1,297,p3,SKILL_LEVEL,business 6
+butcher-low-cash,1,333,p5,SKILL_LEVEL,business 3
+butcher-low-cash,1,338,p2,SKILL_LEVEL,business 10
+butcher-low-cash,1,340,p4,SKILL_LEVEL,labor 10
+butcher-low-cash,1,506,p3,SKILL_LEVEL,business 7
+butcher-low-cash,1,768,p1,SKILL_LEVEL,business 3
+butcher-low-cash,1,774,p3,SKILL_LEVEL,business 8
+butcher-low-cash,2,1,p1,SKILL_LEVEL,farming 2
+butcher-low-cash,2,1,p1,UNLOCK,crop carrot
+butcher-low-cash,2,1,p1,UNLOCK,crop pumpkin
+butcher-low-cash,2,1,p1,UPGRADE,watering_can_2
+butcher-low-cash,2,1,p2,SKILL_LEVEL,business 2
+butcher-low-cash,2,1,p3,SKILL_LEVEL,livestock 2
+butcher-low-cash,2,1,p3,UNLOCK,animal piglet
+butcher-low-cash,2,1,p4,SKILL_LEVEL,labor 2
+butcher-low-cash,2,1,p5,SKILL_LEVEL,farming 2
+butcher-low-cash,2,1,p5,UNLOCK,crop carrot
+butcher-low-cash,2,1,p5,UNLOCK,crop pumpkin
+butcher-low-cash,2,1,p5,UPGRADE,watering_can_2
+butcher-low-cash,2,3,p1,SKILL_LEVEL,farming 3
+butcher-low-cash,2,3,p4,SKILL_LEVEL,labor 3
+butcher-low-cash,2,3,p5,SKILL_LEVEL,farming 3
+butcher-low-cash,2,4,p2,SKILL_LEVEL,business 3
+butcher-low-cash,2,5,p3,SKILL_LEVEL,livestock 3
+butcher-low-cash,2,7,p1,UPGRADE,hoe_2
+butcher-low-cash,2,7,p5,UPGRADE,hoe_2
+butcher-low-cash,2,8,p1,SKILL_LEVEL,farming 4
+butcher-low-cash,2,8,p5,SKILL_LEVEL,farming 4
+butcher-low-cash,2,9,p1,UPGRADE,plot 1
+butcher-low-cash,2,9,p2,SKILL_LEVEL,business 4
+butcher-low-cash,2,9,p4,SKILL_LEVEL,labor 4
+butcher-low-cash,2,9,p5,UPGRADE,plot 1
+butcher-low-cash,2,10,p1,UPGRADE,plot 2
+butcher-low-cash,2,10,p5,UPGRADE,plot 2
+butcher-low-cash,2,11,p1,UPGRADE,plot 3
+butcher-low-cash,2,11,p3,SKILL_LEVEL,livestock 4
+butcher-low-cash,2,12,p5,UPGRADE,plot 3
+butcher-low-cash,2,13,p1,UPGRADE,plot 4
+butcher-low-cash,2,13,p3,SKILL_LEVEL,business 2
+butcher-low-cash,2,13,p5,UPGRADE,plot 4
+butcher-low-cash,2,14,p1,UPGRADE,plot 5
+butcher-low-cash,2,15,p5,UPGRADE,plot 5
+butcher-low-cash,2,16,p5,UPGRADE,plot 6
+butcher-low-cash,2,18,p1,UPGRADE,plot 6
+butcher-low-cash,2,20,p1,SKILL_LEVEL,farming 5
+butcher-low-cash,2,20,p5,SKILL_LEVEL,farming 5
+butcher-low-cash,2,23,p3,SKILL_LEVEL,business 3
+butcher-low-cash,2,29,p2,UPGRADE,house_upgrade_1
+butcher-low-cash,2,30,p2,SKILL_LEVEL,business 5
+butcher-low-cash,2,30,p3,SKILL_LEVEL,livestock 5
+butcher-low-cash,2,30,p4,SKILL_LEVEL,labor 5
+butcher-low-cash,2,38,p1,SKILL_LEVEL,farming 6
+butcher-low-cash,2,38,p1,UPGRADE,house_upgrade_1
+butcher-low-cash,2,38,p5,SKILL_LEVEL,farming 6
+butcher-low-cash,2,43,p4,UPGRADE,house_upgrade_1
+butcher-low-cash,2,48,p3,SKILL_LEVEL,business 4
+butcher-low-cash,2,59,p3,SKILL_LEVEL,livestock 6
+butcher-low-cash,2,62,p2,SKILL_LEVEL,business 6
+butcher-low-cash,2,64,p4,SKILL_LEVEL,labor 6
+butcher-low-cash,2,72,p1,SKILL_LEVEL,farming 7
+butcher-low-cash,2,72,p5,SKILL_LEVEL,farming 7
+butcher-low-cash,2,93,p5,SKILL_LEVEL,business 2
+butcher-low-cash,2,98,p3,SKILL_LEVEL,livestock 7
+butcher-low-cash,2,101,p1,SKILL_LEVEL,farming 8
+butcher-low-cash,2,101,p5,SKILL_LEVEL,farming 8
+butcher-low-cash,2,107,p2,SKILL_LEVEL,business 7
+butcher-low-cash,2,111,p4,SKILL_LEVEL,labor 7
+butcher-low-cash,2,130,p1,SKILL_LEVEL,farming 9
+butcher-low-cash,2,130,p5,SKILL_LEVEL,farming 9
+butcher-low-cash,2,143,p3,SKILL_LEVEL,business 5
+butcher-low-cash,2,148,p3,SKILL_LEVEL,livestock 8
+butcher-low-cash,2,161,p1,SKILL_LEVEL,business 2
+butcher-low-cash,2,164,p2,SKILL_LEVEL,business 8
+butcher-low-cash,2,170,p4,SKILL_LEVEL,labor 8
+butcher-low-cash,2,190,p1,SKILL_LEVEL,farming 10
+butcher-low-cash,2,190,p5,SKILL_LEVEL,farming 10
+butcher-low-cash,2,213,p3,SKILL_LEVEL,livestock 9
+butcher-low-cash,2,239,p2,SKILL_LEVEL,business 9
+butcher-low-cash,2,247,p4,SKILL_LEVEL,labor 9
+butcher-low-cash,2,291,p3,SKILL_LEVEL,livestock 10
+butcher-low-cash,2,293,p3,SKILL_LEVEL,business 6
+butcher-low-cash,2,331,p2,SKILL_LEVEL,business 10
+butcher-low-cash,2,340,p4,SKILL_LEVEL,labor 10
+butcher-low-cash,2,395,p5,SKILL_LEVEL,business 3
+butcher-low-cash,2,507,p3,SKILL_LEVEL,business 7
+butcher-low-cash,2,710,p1,SKILL_LEVEL,business 3
+butcher-low-cash,2,768,p3,SKILL_LEVEL,business 8
+butcher-low-cash,3,1,p1,SKILL_LEVEL,farming 2
+butcher-low-cash,3,1,p1,UNLOCK,crop carrot
+butcher-low-cash,3,1,p1,UNLOCK,crop pumpkin
+butcher-low-cash,3,1,p1,UPGRADE,watering_can_2
+butcher-low-cash,3,1,p2,SKILL_LEVEL,business 2
+butcher-low-cash,3,1,p3,SKILL_LEVEL,livestock 2
+butcher-low-cash,3,1,p3,UNLOCK,animal piglet
+butcher-low-cash,3,1,p4,SKILL_LEVEL,labor 2
+butcher-low-cash,3,1,p5,SKILL_LEVEL,farming 2
+butcher-low-cash,3,1,p5,UNLOCK,crop carrot
+butcher-low-cash,3,1,p5,UNLOCK,crop pumpkin
+butcher-low-cash,3,1,p5,UPGRADE,watering_can_2
+butcher-low-cash,3,3,p1,SKILL_LEVEL,farming 3
+butcher-low-cash,3,3,p4,SKILL_LEVEL,labor 3
+butcher-low-cash,3,3,p5,SKILL_LEVEL,farming 3
+butcher-low-cash,3,4,p2,SKILL_LEVEL,business 3
+butcher-low-cash,3,5,p3,SKILL_LEVEL,livestock 3
+butcher-low-cash,3,7,p1,UPGRADE,hoe_2
+butcher-low-cash,3,7,p5,UPGRADE,hoe_2
+butcher-low-cash,3,8,p1,SKILL_LEVEL,farming 4
+butcher-low-cash,3,8,p5,SKILL_LEVEL,farming 4
+butcher-low-cash,3,9,p1,UPGRADE,plot 1
+butcher-low-cash,3,9,p2,SKILL_LEVEL,business 4
+butcher-low-cash,3,9,p4,SKILL_LEVEL,labor 4
+butcher-low-cash,3,9,p5,UPGRADE,plot 1
+butcher-low-cash,3,10,p1,UPGRADE,plot 2
+butcher-low-cash,3,10,p5,UPGRADE,plot 2
+butcher-low-cash,3,11,p1,UPGRADE,plot 3
+butcher-low-cash,3,11,p3,SKILL_LEVEL,livestock 4
+butcher-low-cash,3,12,p5,UPGRADE,plot 3
+butcher-low-cash,3,13,p1,UPGRADE,plot 4
+butcher-low-cash,3,13,p3,SKILL_LEVEL,business 2
+butcher-low-cash,3,14,p1,UPGRADE,plot 5
+butcher-low-cash,3,14,p5,UPGRADE,plot 4
+butcher-low-cash,3,15,p5,UPGRADE,plot 5
+butcher-low-cash,3,16,p5,UPGRADE,plot 6
+butcher-low-cash,3,18,p1,UPGRADE,plot 6
+butcher-low-cash,3,19,p1,SKILL_LEVEL,farming 5
+butcher-low-cash,3,19,p5,SKILL_LEVEL,farming 5
+butcher-low-cash,3,23,p3,SKILL_LEVEL,business 3
+butcher-low-cash,3,29,p2,SKILL_LEVEL,business 5
+butcher-low-cash,3,30,p2,UPGRADE,house_upgrade_1
+butcher-low-cash,3,30,p3,SKILL_LEVEL,livestock 5
+butcher-low-cash,3,30,p4,SKILL_LEVEL,labor 5
+butcher-low-cash,3,34,p1,SKILL_LEVEL,farming 6
+butcher-low-cash,3,35,p5,SKILL_LEVEL,farming 6
+butcher-low-cash,3,38,p1,UPGRADE,house_upgrade_1
+butcher-low-cash,3,43,p4,UPGRADE,house_upgrade_1
+butcher-low-cash,3,47,p3,SKILL_LEVEL,business 4
+butcher-low-cash,3,59,p3,SKILL_LEVEL,livestock 6
+butcher-low-cash,3,62,p2,SKILL_LEVEL,business 6
+butcher-low-cash,3,64,p4,SKILL_LEVEL,labor 6
+butcher-low-cash,3,66,p1,SKILL_LEVEL,farming 7
+butcher-low-cash,3,68,p5,SKILL_LEVEL,farming 7
+butcher-low-cash,3,78,p5,SKILL_LEVEL,business 2
+butcher-low-cash,3,99,p3,SKILL_LEVEL,livestock 7
+butcher-low-cash,3,100,p1,SKILL_LEVEL,farming 8
+butcher-low-cash,3,100,p5,SKILL_LEVEL,farming 8
+butcher-low-cash,3,110,p2,SKILL_LEVEL,business 7
+butcher-low-cash,3,111,p4,SKILL_LEVEL,labor 7
+butcher-low-cash,3,126,p1,SKILL_LEVEL,farming 9
+butcher-low-cash,3,126,p5,SKILL_LEVEL,farming 9
+butcher-low-cash,3,145,p3,SKILL_LEVEL,business 5
+butcher-low-cash,3,149,p3,SKILL_LEVEL,livestock 8
+butcher-low-cash,3,155,p1,SKILL_LEVEL,business 2
+butcher-low-cash,3,168,p2,SKILL_LEVEL,business 8
+butcher-low-cash,3,170,p4,SKILL_LEVEL,labor 8
+butcher-low-cash,3,188,p1,SKILL_LEVEL,farming 10
+butcher-low-cash,3,189,p5,SKILL_LEVEL,farming 10
+butcher-low-cash,3,214,p3,SKILL_LEVEL,livestock 9
+butcher-low-cash,3,241,p2,SKILL_LEVEL,business 9
+butcher-low-cash,3,247,p4,SKILL_LEVEL,labor 9
+butcher-low-cash,3,291,p3,UPGRADE,ice_box
+butcher-low-cash,3,292,p3,SKILL_LEVEL,livestock 10
+butcher-low-cash,3,297,p3,SKILL_LEVEL,business 6
+butcher-low-cash,3,334,p2,SKILL_LEVEL,business 10
+butcher-low-cash,3,340,p4,SKILL_LEVEL,labor 10
+butcher-low-cash,3,385,p5,SKILL_LEVEL,business 3
+butcher-low-cash,3,501,p3,SKILL_LEVEL,business 7
+butcher-low-cash,3,771,p3,SKILL_LEVEL,business 8
+butcher-low-cash,4,1,p1,SKILL_LEVEL,farming 2
+butcher-low-cash,4,1,p1,UNLOCK,crop carrot
+butcher-low-cash,4,1,p1,UNLOCK,crop pumpkin
+butcher-low-cash,4,1,p1,UPGRADE,watering_can_2
+butcher-low-cash,4,1,p2,SKILL_LEVEL,business 2
+butcher-low-cash,4,1,p3,SKILL_LEVEL,livestock 2
+butcher-low-cash,4,1,p3,UNLOCK,animal piglet
+butcher-low-cash,4,1,p4,SKILL_LEVEL,labor 2
+butcher-low-cash,4,1,p5,SKILL_LEVEL,farming 2
+butcher-low-cash,4,1,p5,UNLOCK,crop carrot
+butcher-low-cash,4,1,p5,UNLOCK,crop pumpkin
+butcher-low-cash,4,1,p5,UPGRADE,watering_can_2
+butcher-low-cash,4,3,p1,SKILL_LEVEL,farming 3
+butcher-low-cash,4,3,p4,SKILL_LEVEL,labor 3
+butcher-low-cash,4,3,p5,SKILL_LEVEL,farming 3
+butcher-low-cash,4,4,p2,SKILL_LEVEL,business 3
+butcher-low-cash,4,5,p3,SKILL_LEVEL,livestock 3
+butcher-low-cash,4,7,p1,UPGRADE,hoe_2
+butcher-low-cash,4,7,p5,UPGRADE,hoe_2
+butcher-low-cash,4,9,p1,SKILL_LEVEL,farming 4
+butcher-low-cash,4,9,p1,UPGRADE,plot 1
+butcher-low-cash,4,9,p2,SKILL_LEVEL,business 4
+butcher-low-cash,4,9,p4,SKILL_LEVEL,labor 4
+butcher-low-cash,4,9,p5,SKILL_LEVEL,farming 4
+butcher-low-cash,4,9,p5,UPGRADE,plot 1
+butcher-low-cash,4,10,p1,UPGRADE,plot 2
+butcher-low-cash,4,10,p5,UPGRADE,plot 2
+butcher-low-cash,4,11,p1,UPGRADE,plot 3
+butcher-low-cash,4,11,p3,SKILL_LEVEL,livestock 4
+butcher-low-cash,4,12,p5,UPGRADE,plot 3
+butcher-low-cash,4,13,p1,UPGRADE,plot 4
+butcher-low-cash,4,13,p3,SKILL_LEVEL,business 2
+butcher-low-cash,4,13,p5,UPGRADE,plot 4
+butcher-low-cash,4,14,p1,UPGRADE,plot 5
+butcher-low-cash,4,14,p5,UPGRADE,plot 5
+butcher-low-cash,4,15,p5,UPGRADE,plot 6
+butcher-low-cash,4,18,p1,UPGRADE,plot 6
+butcher-low-cash,4,21,p1,SKILL_LEVEL,farming 5
+butcher-low-cash,4,21,p5,SKILL_LEVEL,farming 5
+butcher-low-cash,4,23,p3,SKILL_LEVEL,business 3
+butcher-low-cash,4,28,p2,UPGRADE,house_upgrade_1
+butcher-low-cash,4,30,p2,SKILL_LEVEL,business 5
+butcher-low-cash,4,30,p3,SKILL_LEVEL,livestock 5
+butcher-low-cash,4,30,p4,SKILL_LEVEL,labor 5
+butcher-low-cash,4,38,p1,SKILL_LEVEL,farming 6
+butcher-low-cash,4,38,p1,UPGRADE,house_upgrade_1
+butcher-low-cash,4,38,p5,SKILL_LEVEL,farming 6
+butcher-low-cash,4,43,p4,UPGRADE,house_upgrade_1
+butcher-low-cash,4,47,p3,SKILL_LEVEL,business 4
+butcher-low-cash,4,59,p3,SKILL_LEVEL,livestock 6
+butcher-low-cash,4,62,p2,SKILL_LEVEL,business 6
+butcher-low-cash,4,64,p4,SKILL_LEVEL,labor 6
+butcher-low-cash,4,74,p5,SKILL_LEVEL,business 2
+butcher-low-cash,4,78,p1,SKILL_LEVEL,farming 7
+butcher-low-cash,4,78,p5,SKILL_LEVEL,farming 7
+butcher-low-cash,4,92,p3,UPGRADE,ice_box
+butcher-low-cash,4,98,p3,SKILL_LEVEL,livestock 7
+butcher-low-cash,4,104,p1,SKILL_LEVEL,farming 8
+butcher-low-cash,4,104,p5,SKILL_LEVEL,farming 8
+butcher-low-cash,4,109,p1,SKILL_LEVEL,business 2
+butcher-low-cash,4,109,p2,SKILL_LEVEL,business 7
+butcher-low-cash,4,111,p4,SKILL_LEVEL,labor 7
+butcher-low-cash,4,133,p5,SKILL_LEVEL,farming 9
+butcher-low-cash,4,134,p1,SKILL_LEVEL,farming 9
+butcher-low-cash,4,145,p3,SKILL_LEVEL,business 5
+butcher-low-cash,4,148,p3,SKILL_LEVEL,livestock 8
+butcher-low-cash,4,166,p2,SKILL_LEVEL,business 8
+butcher-low-cash,4,170,p4,SKILL_LEVEL,labor 8
+butcher-low-cash,4,198,p1,SKILL_LEVEL,farming 10
+butcher-low-cash,4,198,p5,SKILL_LEVEL,farming 10
+butcher-low-cash,4,212,p3,SKILL_LEVEL,livestock 9
+butcher-low-cash,4,245,p2,SKILL_LEVEL,business 9
+butcher-low-cash,4,247,p4,SKILL_LEVEL,labor 9
+butcher-low-cash,4,284,p5,SKILL_LEVEL,business 3
+butcher-low-cash,4,290,p3,SKILL_LEVEL,livestock 10
+butcher-low-cash,4,295,p3,SKILL_LEVEL,business 6
+butcher-low-cash,4,338,p2,SKILL_LEVEL,business 10
+butcher-low-cash,4,340,p4,SKILL_LEVEL,labor 10
+butcher-low-cash,4,504,p3,SKILL_LEVEL,business 7
+butcher-low-cash,4,573,p1,SKILL_LEVEL,business 3
+butcher-low-cash,4,771,p3,SKILL_LEVEL,business 8
+butcher-low-cash,5,1,p1,SKILL_LEVEL,farming 2
+butcher-low-cash,5,1,p1,UNLOCK,crop carrot
+butcher-low-cash,5,1,p1,UNLOCK,crop pumpkin
+butcher-low-cash,5,1,p1,UPGRADE,watering_can_2
+butcher-low-cash,5,1,p2,SKILL_LEVEL,business 2
+butcher-low-cash,5,1,p3,SKILL_LEVEL,livestock 2
+butcher-low-cash,5,1,p3,UNLOCK,animal piglet
+butcher-low-cash,5,1,p4,SKILL_LEVEL,labor 2
+butcher-low-cash,5,1,p5,SKILL_LEVEL,farming 2
+butcher-low-cash,5,1,p5,UNLOCK,crop carrot
+butcher-low-cash,5,1,p5,UNLOCK,crop pumpkin
+butcher-low-cash,5,1,p5,UPGRADE,watering_can_2
+butcher-low-cash,5,3,p1,SKILL_LEVEL,farming 3
+butcher-low-cash,5,3,p4,SKILL_LEVEL,labor 3
+butcher-low-cash,5,3,p5,SKILL_LEVEL,farming 3
+butcher-low-cash,5,4,p2,SKILL_LEVEL,business 3
+butcher-low-cash,5,5,p3,SKILL_LEVEL,livestock 3
+butcher-low-cash,5,7,p1,UPGRADE,hoe_2
+butcher-low-cash,5,7,p5,UPGRADE,hoe_2
+butcher-low-cash,5,9,p1,SKILL_LEVEL,farming 4
+butcher-low-cash,5,9,p1,UPGRADE,plot 1
+butcher-low-cash,5,9,p2,SKILL_LEVEL,business 4
+butcher-low-cash,5,9,p4,SKILL_LEVEL,labor 4
+butcher-low-cash,5,9,p5,SKILL_LEVEL,farming 4
+butcher-low-cash,5,9,p5,UPGRADE,plot 1
+butcher-low-cash,5,10,p1,UPGRADE,plot 2
+butcher-low-cash,5,10,p5,UPGRADE,plot 2
+butcher-low-cash,5,11,p1,UPGRADE,plot 3
+butcher-low-cash,5,11,p3,SKILL_LEVEL,livestock 4
+butcher-low-cash,5,12,p5,UPGRADE,plot 3
+butcher-low-cash,5,13,p1,UPGRADE,plot 4
+butcher-low-cash,5,13,p3,SKILL_LEVEL,business 2
+butcher-low-cash,5,13,p5,UPGRADE,plot 4
+butcher-low-cash,5,14,p1,UPGRADE,plot 5
+butcher-low-cash,5,14,p5,UPGRADE,plot 5
+butcher-low-cash,5,15,p5,UPGRADE,plot 6
+butcher-low-cash,5,18,p1,UPGRADE,plot 6
+butcher-low-cash,5,19,p1,SKILL_LEVEL,farming 5
+butcher-low-cash,5,19,p5,SKILL_LEVEL,farming 5
+butcher-low-cash,5,23,p3,SKILL_LEVEL,business 3
+butcher-low-cash,5,29,p2,SKILL_LEVEL,business 5
+butcher-low-cash,5,29,p2,UPGRADE,house_upgrade_1
+butcher-low-cash,5,30,p3,SKILL_LEVEL,livestock 5
+butcher-low-cash,5,30,p4,SKILL_LEVEL,labor 5
+butcher-low-cash,5,38,p1,SKILL_LEVEL,farming 6
+butcher-low-cash,5,38,p1,UPGRADE,house_upgrade_1
+butcher-low-cash,5,38,p5,SKILL_LEVEL,farming 6
+butcher-low-cash,5,43,p4,UPGRADE,house_upgrade_1
+butcher-low-cash,5,48,p3,SKILL_LEVEL,business 4
+butcher-low-cash,5,59,p3,SKILL_LEVEL,livestock 6
+butcher-low-cash,5,63,p2,SKILL_LEVEL,business 6
+butcher-low-cash,5,64,p4,SKILL_LEVEL,labor 6
+butcher-low-cash,5,73,p5,SKILL_LEVEL,farming 7
+butcher-low-cash,5,74,p1,SKILL_LEVEL,farming 7
+butcher-low-cash,5,81,p5,SKILL_LEVEL,business 2
+butcher-low-cash,5,98,p3,SKILL_LEVEL,livestock 7
+butcher-low-cash,5,103,p1,SKILL_LEVEL,farming 8
+butcher-low-cash,5,103,p5,SKILL_LEVEL,farming 8
+butcher-low-cash,5,106,p1,SKILL_LEVEL,business 2
+butcher-low-cash,5,109,p2,SKILL_LEVEL,business 7
+butcher-low-cash,5,111,p4,SKILL_LEVEL,labor 7
+butcher-low-cash,5,141,p3,SKILL_LEVEL,business 5
+butcher-low-cash,5,142,p1,SKILL_LEVEL,farming 9
+butcher-low-cash,5,142,p5,SKILL_LEVEL,farming 9
+butcher-low-cash,5,148,p3,SKILL_LEVEL,livestock 8
+butcher-low-cash,5,170,p2,SKILL_LEVEL,business 8
+butcher-low-cash,5,170,p4,SKILL_LEVEL,labor 8
+butcher-low-cash,5,207,p5,SKILL_LEVEL,farming 10
+butcher-low-cash,5,208,p1,SKILL_LEVEL,farming 10
+butcher-low-cash,5,213,p3,SKILL_LEVEL,livestock 9
+butcher-low-cash,5,245,p2,SKILL_LEVEL,business 9
+butcher-low-cash,5,247,p4,SKILL_LEVEL,labor 9
+butcher-low-cash,5,292,p3,SKILL_LEVEL,livestock 10
+butcher-low-cash,5,293,p3,SKILL_LEVEL,business 6
+butcher-low-cash,5,337,p2,SKILL_LEVEL,business 10
+butcher-low-cash,5,337,p5,SKILL_LEVEL,business 3
+butcher-low-cash,5,340,p4,SKILL_LEVEL,labor 10
+butcher-low-cash,5,501,p3,SKILL_LEVEL,business 7
+butcher-low-cash,5,617,p1,SKILL_LEVEL,business 3
+butcher-low-cash,5,771,p3,SKILL_LEVEL,business 8

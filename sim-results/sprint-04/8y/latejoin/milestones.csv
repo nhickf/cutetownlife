@@ -1,0 +1,605 @@
+# overrides: {}
+scenario,seed,day,actor,kind,what
+latejoin,1,1,p1,SKILL_LEVEL,farming 2
+latejoin,1,1,p1,UNLOCK,crop carrot
+latejoin,1,1,p1,UNLOCK,crop pumpkin
+latejoin,1,1,p1,UPGRADE,watering_can_2
+latejoin,1,3,p1,SKILL_LEVEL,farming 3
+latejoin,1,7,p1,UPGRADE,hoe_2
+latejoin,1,8,p1,SKILL_LEVEL,farming 4
+latejoin,1,9,p1,UPGRADE,plot 1
+latejoin,1,10,p1,UPGRADE,plot 2
+latejoin,1,11,p1,UPGRADE,plot 3
+latejoin,1,12,p1,UPGRADE,plot 4
+latejoin,1,13,p1,UPGRADE,plot 5
+latejoin,1,14,p1,UPGRADE,plot 6
+latejoin,1,15,p2,SKILL_LEVEL,business 2
+latejoin,1,17,p2,SKILL_LEVEL,business 3
+latejoin,1,19,p1,SKILL_LEVEL,farming 5
+latejoin,1,22,p2,SKILL_LEVEL,business 4
+latejoin,1,29,p3,SKILL_LEVEL,livestock 2
+latejoin,1,29,p3,UNLOCK,animal piglet
+latejoin,1,31,p1,UPGRADE,house_upgrade_1
+latejoin,1,33,p3,SKILL_LEVEL,livestock 3
+latejoin,1,35,p1,SKILL_LEVEL,farming 6
+latejoin,1,39,p3,SKILL_LEVEL,livestock 4
+latejoin,1,41,p3,SKILL_LEVEL,business 2
+latejoin,1,43,p2,SKILL_LEVEL,business 5
+latejoin,1,43,p4,SKILL_LEVEL,labor 2
+latejoin,1,45,p4,SKILL_LEVEL,labor 3
+latejoin,1,51,p3,SKILL_LEVEL,business 3
+latejoin,1,51,p4,SKILL_LEVEL,labor 4
+latejoin,1,52,p2,UPGRADE,house_upgrade_1
+latejoin,1,56,p3,SKILL_LEVEL,livestock 5
+latejoin,1,57,p5,SKILL_LEVEL,farming 2
+latejoin,1,57,p5,UNLOCK,crop carrot
+latejoin,1,57,p5,UNLOCK,crop pumpkin
+latejoin,1,57,p5,UPGRADE,watering_can_2
+latejoin,1,58,p5,UPGRADE,hoe_2
+latejoin,1,62,p5,SKILL_LEVEL,farming 3
+latejoin,1,66,p1,SKILL_LEVEL,farming 7
+latejoin,1,70,p4,UPGRADE,house_upgrade_1
+latejoin,1,71,p6,SKILL_LEVEL,business 2
+latejoin,1,72,p4,SKILL_LEVEL,labor 5
+latejoin,1,73,p6,SKILL_LEVEL,business 3
+latejoin,1,74,p5,SKILL_LEVEL,farming 4
+latejoin,1,75,p3,UPGRADE,house_upgrade_1
+latejoin,1,76,p2,SKILL_LEVEL,business 6
+latejoin,1,76,p3,SKILL_LEVEL,business 4
+latejoin,1,78,p6,SKILL_LEVEL,business 4
+latejoin,1,85,p7,SKILL_LEVEL,livestock 2
+latejoin,1,85,p7,UNLOCK,animal piglet
+latejoin,1,86,p3,SKILL_LEVEL,livestock 6
+latejoin,1,89,p7,SKILL_LEVEL,livestock 3
+latejoin,1,91,p1,SKILL_LEVEL,business 2
+latejoin,1,93,p5,UPGRADE,plot 1
+latejoin,1,94,p5,UPGRADE,plot 2
+latejoin,1,95,p5,UPGRADE,plot 3
+latejoin,1,95,p7,SKILL_LEVEL,livestock 4
+latejoin,1,96,p5,UPGRADE,plot 4
+latejoin,1,97,p5,UPGRADE,plot 5
+latejoin,1,97,p7,SKILL_LEVEL,business 2
+latejoin,1,98,p5,UPGRADE,plot 6
+latejoin,1,99,p5,SKILL_LEVEL,farming 5
+latejoin,1,99,p6,SKILL_LEVEL,business 5
+latejoin,1,99,p8,SKILL_LEVEL,labor 2
+latejoin,1,101,p1,SKILL_LEVEL,farming 8
+latejoin,1,101,p8,SKILL_LEVEL,labor 3
+latejoin,1,103,p5,UPGRADE,house_upgrade_1
+latejoin,1,106,p4,SKILL_LEVEL,labor 6
+latejoin,1,107,p7,SKILL_LEVEL,business 3
+latejoin,1,107,p8,SKILL_LEVEL,labor 4
+latejoin,1,112,p5,SKILL_LEVEL,farming 6
+latejoin,1,112,p7,SKILL_LEVEL,livestock 5
+latejoin,1,117,p6,UPGRADE,house_upgrade_1
+latejoin,1,121,p2,SKILL_LEVEL,business 7
+latejoin,1,125,p3,SKILL_LEVEL,livestock 7
+latejoin,1,126,p8,UPGRADE,house_upgrade_1
+latejoin,1,128,p8,SKILL_LEVEL,labor 5
+latejoin,1,130,p7,SKILL_LEVEL,business 4
+latejoin,1,131,p6,SKILL_LEVEL,business 6
+latejoin,1,131,p7,UPGRADE,house_upgrade_1
+latejoin,1,134,p1,SKILL_LEVEL,farming 9
+latejoin,1,134,p5,SKILL_LEVEL,farming 7
+latejoin,1,141,p7,SKILL_LEVEL,livestock 6
+latejoin,1,153,p4,SKILL_LEVEL,labor 7
+latejoin,1,155,p5,SKILL_LEVEL,business 2
+latejoin,1,162,p8,SKILL_LEVEL,labor 6
+latejoin,1,168,p5,SKILL_LEVEL,farming 8
+latejoin,1,171,p3,SKILL_LEVEL,business 5
+latejoin,1,175,p3,SKILL_LEVEL,livestock 8
+latejoin,1,175,p6,SKILL_LEVEL,business 7
+latejoin,1,176,p2,SKILL_LEVEL,business 8
+latejoin,1,181,p7,SKILL_LEVEL,livestock 7
+latejoin,1,198,p1,SKILL_LEVEL,farming 10
+latejoin,1,209,p8,SKILL_LEVEL,labor 7
+latejoin,1,212,p4,SKILL_LEVEL,labor 8
+latejoin,1,214,p5,SKILL_LEVEL,farming 9
+latejoin,1,228,p7,SKILL_LEVEL,business 5
+latejoin,1,231,p7,SKILL_LEVEL,livestock 8
+latejoin,1,233,p6,SKILL_LEVEL,business 8
+latejoin,1,240,p3,SKILL_LEVEL,livestock 9
+latejoin,1,248,p2,SKILL_LEVEL,business 9
+latejoin,1,253,p5,SKILL_LEVEL,farming 10
+latejoin,1,268,p8,SKILL_LEVEL,labor 8
+latejoin,1,289,p4,SKILL_LEVEL,labor 9
+latejoin,1,295,p7,SKILL_LEVEL,livestock 9
+latejoin,1,305,p6,SKILL_LEVEL,business 9
+latejoin,1,320,p3,SKILL_LEVEL,livestock 10
+latejoin,1,324,p3,SKILL_LEVEL,business 6
+latejoin,1,336,p2,SKILL_LEVEL,business 10
+latejoin,1,345,p8,SKILL_LEVEL,labor 9
+latejoin,1,374,p7,SKILL_LEVEL,livestock 10
+latejoin,1,382,p4,SKILL_LEVEL,labor 10
+latejoin,1,382,p7,SKILL_LEVEL,business 6
+latejoin,1,384,p3,UPGRADE,ice_box
+latejoin,1,392,p6,SKILL_LEVEL,business 10
+latejoin,1,438,p8,SKILL_LEVEL,labor 10
+latejoin,1,481,p1,SKILL_LEVEL,business 3
+latejoin,1,537,p3,SKILL_LEVEL,business 7
+latejoin,1,555,p5,SKILL_LEVEL,business 3
+latejoin,1,596,p7,SKILL_LEVEL,business 7
+latejoin,1,801,p3,SKILL_LEVEL,business 8
+latejoin,1,871,p7,SKILL_LEVEL,business 8
+latejoin,2,1,p1,SKILL_LEVEL,farming 2
+latejoin,2,1,p1,UNLOCK,crop carrot
+latejoin,2,1,p1,UNLOCK,crop pumpkin
+latejoin,2,1,p1,UPGRADE,watering_can_2
+latejoin,2,3,p1,SKILL_LEVEL,farming 3
+latejoin,2,7,p1,UPGRADE,hoe_2
+latejoin,2,8,p1,SKILL_LEVEL,farming 4
+latejoin,2,9,p1,UPGRADE,plot 1
+latejoin,2,10,p1,UPGRADE,plot 2
+latejoin,2,11,p1,UPGRADE,plot 3
+latejoin,2,12,p1,UPGRADE,plot 4
+latejoin,2,13,p1,UPGRADE,plot 5
+latejoin,2,14,p1,UPGRADE,plot 6
+latejoin,2,15,p2,SKILL_LEVEL,business 2
+latejoin,2,17,p2,SKILL_LEVEL,business 3
+latejoin,2,21,p1,SKILL_LEVEL,farming 5
+latejoin,2,22,p2,SKILL_LEVEL,business 4
+latejoin,2,29,p3,SKILL_LEVEL,livestock 2
+latejoin,2,29,p3,UNLOCK,animal piglet
+latejoin,2,31,p1,UPGRADE,house_upgrade_1
+latejoin,2,33,p3,SKILL_LEVEL,livestock 3
+latejoin,2,39,p1,SKILL_LEVEL,farming 6
+latejoin,2,39,p3,SKILL_LEVEL,livestock 4
+latejoin,2,41,p3,SKILL_LEVEL,business 2
+latejoin,2,43,p2,SKILL_LEVEL,business 5
+latejoin,2,43,p4,SKILL_LEVEL,labor 2
+latejoin,2,45,p4,SKILL_LEVEL,labor 3
+latejoin,2,49,p2,UPGRADE,house_upgrade_1
+latejoin,2,51,p3,SKILL_LEVEL,business 3
+latejoin,2,51,p4,SKILL_LEVEL,labor 4
+latejoin,2,56,p3,SKILL_LEVEL,livestock 5
+latejoin,2,57,p5,SKILL_LEVEL,farming 2
+latejoin,2,57,p5,UNLOCK,crop carrot
+latejoin,2,57,p5,UNLOCK,crop pumpkin
+latejoin,2,57,p5,UPGRADE,watering_can_2
+latejoin,2,58,p5,UPGRADE,hoe_2
+latejoin,2,60,p5,SKILL_LEVEL,farming 3
+latejoin,2,70,p4,UPGRADE,house_upgrade_1
+latejoin,2,71,p6,SKILL_LEVEL,business 2
+latejoin,2,72,p4,SKILL_LEVEL,labor 5
+latejoin,2,73,p6,SKILL_LEVEL,business 3
+latejoin,2,74,p1,SKILL_LEVEL,farming 7
+latejoin,2,74,p1,SKILL_LEVEL,business 2
+latejoin,2,74,p5,SKILL_LEVEL,farming 4
+latejoin,2,75,p3,SKILL_LEVEL,business 4
+latejoin,2,75,p3,UPGRADE,house_upgrade_1
+latejoin,2,76,p2,SKILL_LEVEL,business 6
+latejoin,2,78,p6,SKILL_LEVEL,business 4
+latejoin,2,85,p3,SKILL_LEVEL,livestock 6
+latejoin,2,85,p7,SKILL_LEVEL,livestock 2
+latejoin,2,85,p7,UNLOCK,animal piglet
+latejoin,2,89,p5,UPGRADE,plot 1
+latejoin,2,89,p7,SKILL_LEVEL,livestock 3
+latejoin,2,90,p5,UPGRADE,plot 2
+latejoin,2,91,p5,UPGRADE,plot 3
+latejoin,2,92,p5,UPGRADE,plot 4
+latejoin,2,93,p5,UPGRADE,plot 5
+latejoin,2,94,p5,UPGRADE,plot 6
+latejoin,2,95,p5,SKILL_LEVEL,farming 5
+latejoin,2,95,p7,SKILL_LEVEL,livestock 4
+latejoin,2,97,p5,UPGRADE,house_upgrade_1
+latejoin,2,97,p6,UPGRADE,house_upgrade_1
+latejoin,2,97,p7,SKILL_LEVEL,business 2
+latejoin,2,98,p6,SKILL_LEVEL,business 5
+latejoin,2,99,p8,SKILL_LEVEL,labor 2
+latejoin,2,101,p8,SKILL_LEVEL,labor 3
+latejoin,2,103,p1,SKILL_LEVEL,farming 8
+latejoin,2,106,p4,SKILL_LEVEL,labor 6
+latejoin,2,107,p7,SKILL_LEVEL,business 3
+latejoin,2,107,p8,SKILL_LEVEL,labor 4
+latejoin,2,109,p5,SKILL_LEVEL,farming 6
+latejoin,2,112,p7,SKILL_LEVEL,livestock 5
+latejoin,2,122,p2,SKILL_LEVEL,business 7
+latejoin,2,124,p3,SKILL_LEVEL,livestock 7
+latejoin,2,126,p8,UPGRADE,house_upgrade_1
+latejoin,2,128,p6,SKILL_LEVEL,business 6
+latejoin,2,128,p8,SKILL_LEVEL,labor 5
+latejoin,2,129,p5,SKILL_LEVEL,farming 7
+latejoin,2,130,p7,SKILL_LEVEL,business 4
+latejoin,2,131,p7,UPGRADE,house_upgrade_1
+latejoin,2,135,p1,SKILL_LEVEL,farming 9
+latejoin,2,141,p7,SKILL_LEVEL,livestock 6
+latejoin,2,147,p5,SKILL_LEVEL,business 2
+latejoin,2,153,p4,SKILL_LEVEL,labor 7
+latejoin,2,162,p5,SKILL_LEVEL,farming 8
+latejoin,2,162,p8,SKILL_LEVEL,labor 6
+latejoin,2,169,p3,SKILL_LEVEL,business 5
+latejoin,2,173,p6,SKILL_LEVEL,business 7
+latejoin,2,175,p3,SKILL_LEVEL,livestock 8
+latejoin,2,180,p2,SKILL_LEVEL,business 8
+latejoin,2,181,p7,SKILL_LEVEL,livestock 7
+latejoin,2,201,p1,SKILL_LEVEL,farming 10
+latejoin,2,209,p8,SKILL_LEVEL,labor 7
+latejoin,2,210,p5,SKILL_LEVEL,farming 9
+latejoin,2,212,p4,SKILL_LEVEL,labor 8
+latejoin,2,226,p7,SKILL_LEVEL,business 5
+latejoin,2,231,p6,SKILL_LEVEL,business 8
+latejoin,2,231,p7,SKILL_LEVEL,livestock 8
+latejoin,2,239,p3,SKILL_LEVEL,livestock 9
+latejoin,2,246,p5,SKILL_LEVEL,farming 10
+latejoin,2,252,p2,SKILL_LEVEL,business 9
+latejoin,2,268,p8,SKILL_LEVEL,labor 8
+latejoin,2,289,p4,SKILL_LEVEL,labor 9
+latejoin,2,297,p7,SKILL_LEVEL,livestock 9
+latejoin,2,305,p6,SKILL_LEVEL,business 9
+latejoin,2,320,p3,SKILL_LEVEL,livestock 10
+latejoin,2,331,p3,SKILL_LEVEL,business 6
+latejoin,2,341,p2,SKILL_LEVEL,business 10
+latejoin,2,345,p8,SKILL_LEVEL,labor 9
+latejoin,2,356,p1,SKILL_LEVEL,business 3
+latejoin,2,375,p7,SKILL_LEVEL,livestock 10
+latejoin,2,378,p7,SKILL_LEVEL,business 6
+latejoin,2,382,p4,SKILL_LEVEL,labor 10
+latejoin,2,391,p6,SKILL_LEVEL,business 10
+latejoin,2,438,p8,SKILL_LEVEL,labor 10
+latejoin,2,542,p5,SKILL_LEVEL,business 3
+latejoin,2,543,p3,SKILL_LEVEL,business 7
+latejoin,2,593,p7,SKILL_LEVEL,business 7
+latejoin,2,809,p3,SKILL_LEVEL,business 8
+latejoin,2,860,p7,SKILL_LEVEL,business 8
+latejoin,3,1,p1,SKILL_LEVEL,farming 2
+latejoin,3,1,p1,UNLOCK,crop carrot
+latejoin,3,1,p1,UNLOCK,crop pumpkin
+latejoin,3,1,p1,UPGRADE,watering_can_2
+latejoin,3,3,p1,SKILL_LEVEL,farming 3
+latejoin,3,7,p1,UPGRADE,hoe_2
+latejoin,3,8,p1,SKILL_LEVEL,farming 4
+latejoin,3,9,p1,UPGRADE,plot 1
+latejoin,3,10,p1,UPGRADE,plot 2
+latejoin,3,11,p1,UPGRADE,plot 3
+latejoin,3,12,p1,UPGRADE,plot 4
+latejoin,3,13,p1,UPGRADE,plot 5
+latejoin,3,14,p1,UPGRADE,plot 6
+latejoin,3,15,p2,SKILL_LEVEL,business 2
+latejoin,3,17,p2,SKILL_LEVEL,business 3
+latejoin,3,19,p1,SKILL_LEVEL,farming 5
+latejoin,3,22,p2,SKILL_LEVEL,business 4
+latejoin,3,29,p3,SKILL_LEVEL,livestock 2
+latejoin,3,29,p3,UNLOCK,animal piglet
+latejoin,3,31,p1,UPGRADE,house_upgrade_1
+latejoin,3,33,p3,SKILL_LEVEL,livestock 3
+latejoin,3,36,p1,SKILL_LEVEL,farming 6
+latejoin,3,39,p3,SKILL_LEVEL,livestock 4
+latejoin,3,41,p3,SKILL_LEVEL,business 2
+latejoin,3,43,p2,SKILL_LEVEL,business 5
+latejoin,3,43,p4,SKILL_LEVEL,labor 2
+latejoin,3,45,p4,SKILL_LEVEL,labor 3
+latejoin,3,50,p2,UPGRADE,house_upgrade_1
+latejoin,3,51,p3,SKILL_LEVEL,business 3
+latejoin,3,51,p4,SKILL_LEVEL,labor 4
+latejoin,3,56,p3,SKILL_LEVEL,livestock 5
+latejoin,3,57,p5,SKILL_LEVEL,farming 2
+latejoin,3,57,p5,UNLOCK,crop carrot
+latejoin,3,57,p5,UNLOCK,crop pumpkin
+latejoin,3,57,p5,UPGRADE,watering_can_2
+latejoin,3,58,p5,UPGRADE,hoe_2
+latejoin,3,60,p5,SKILL_LEVEL,farming 3
+latejoin,3,67,p1,SKILL_LEVEL,farming 7
+latejoin,3,70,p4,UPGRADE,house_upgrade_1
+latejoin,3,71,p6,SKILL_LEVEL,business 2
+latejoin,3,72,p4,SKILL_LEVEL,labor 5
+latejoin,3,73,p6,SKILL_LEVEL,business 3
+latejoin,3,75,p3,SKILL_LEVEL,business 4
+latejoin,3,75,p3,UPGRADE,house_upgrade_1
+latejoin,3,76,p2,SKILL_LEVEL,business 6
+latejoin,3,76,p5,SKILL_LEVEL,farming 4
+latejoin,3,78,p6,SKILL_LEVEL,business 4
+latejoin,3,85,p3,SKILL_LEVEL,livestock 6
+latejoin,3,85,p7,SKILL_LEVEL,livestock 2
+latejoin,3,85,p7,UNLOCK,animal piglet
+latejoin,3,89,p7,SKILL_LEVEL,livestock 3
+latejoin,3,91,p1,SKILL_LEVEL,business 2
+latejoin,3,91,p5,UPGRADE,plot 1
+latejoin,3,92,p5,UPGRADE,plot 2
+latejoin,3,93,p5,UPGRADE,plot 3
+latejoin,3,94,p5,UPGRADE,plot 4
+latejoin,3,95,p5,UPGRADE,plot 5
+latejoin,3,95,p7,SKILL_LEVEL,livestock 4
+latejoin,3,96,p5,UPGRADE,plot 6
+latejoin,3,97,p5,SKILL_LEVEL,farming 5
+latejoin,3,97,p7,SKILL_LEVEL,business 2
+latejoin,3,98,p6,SKILL_LEVEL,business 5
+latejoin,3,99,p8,SKILL_LEVEL,labor 2
+latejoin,3,101,p5,UPGRADE,house_upgrade_1
+latejoin,3,101,p8,SKILL_LEVEL,labor 3
+latejoin,3,103,p1,SKILL_LEVEL,farming 8
+latejoin,3,106,p4,SKILL_LEVEL,labor 6
+latejoin,3,106,p6,UPGRADE,house_upgrade_1
+latejoin,3,107,p7,SKILL_LEVEL,business 3
+latejoin,3,107,p8,SKILL_LEVEL,labor 4
+latejoin,3,112,p5,SKILL_LEVEL,farming 6
+latejoin,3,112,p7,SKILL_LEVEL,livestock 5
+latejoin,3,120,p2,SKILL_LEVEL,business 7
+latejoin,3,124,p3,SKILL_LEVEL,livestock 7
+latejoin,3,126,p8,UPGRADE,house_upgrade_1
+latejoin,3,128,p8,SKILL_LEVEL,labor 5
+latejoin,3,129,p5,SKILL_LEVEL,farming 7
+latejoin,3,130,p6,SKILL_LEVEL,business 6
+latejoin,3,130,p7,SKILL_LEVEL,business 4
+latejoin,3,131,p7,UPGRADE,house_upgrade_1
+latejoin,3,132,p1,SKILL_LEVEL,farming 9
+latejoin,3,141,p7,SKILL_LEVEL,livestock 6
+latejoin,3,153,p4,SKILL_LEVEL,labor 7
+latejoin,3,155,p5,SKILL_LEVEL,business 2
+latejoin,3,158,p5,SKILL_LEVEL,farming 8
+latejoin,3,162,p8,SKILL_LEVEL,labor 6
+latejoin,3,169,p3,SKILL_LEVEL,business 5
+latejoin,3,173,p6,SKILL_LEVEL,business 7
+latejoin,3,174,p3,SKILL_LEVEL,livestock 8
+latejoin,3,176,p2,SKILL_LEVEL,business 8
+latejoin,3,180,p7,SKILL_LEVEL,livestock 7
+latejoin,3,191,p1,SKILL_LEVEL,farming 10
+latejoin,3,209,p5,SKILL_LEVEL,farming 9
+latejoin,3,209,p8,SKILL_LEVEL,labor 7
+latejoin,3,212,p4,SKILL_LEVEL,labor 8
+latejoin,3,225,p7,SKILL_LEVEL,business 5
+latejoin,3,229,p6,SKILL_LEVEL,business 8
+latejoin,3,230,p7,SKILL_LEVEL,livestock 8
+latejoin,3,238,p3,SKILL_LEVEL,livestock 9
+latejoin,3,246,p5,SKILL_LEVEL,farming 10
+latejoin,3,247,p2,SKILL_LEVEL,business 9
+latejoin,3,268,p8,SKILL_LEVEL,labor 8
+latejoin,3,289,p4,SKILL_LEVEL,labor 9
+latejoin,3,294,p7,SKILL_LEVEL,livestock 9
+latejoin,3,300,p6,SKILL_LEVEL,business 9
+latejoin,3,318,p3,SKILL_LEVEL,livestock 10
+latejoin,3,324,p3,SKILL_LEVEL,business 6
+latejoin,3,335,p2,SKILL_LEVEL,business 10
+latejoin,3,345,p8,SKILL_LEVEL,labor 9
+latejoin,3,373,p7,SKILL_LEVEL,livestock 10
+latejoin,3,379,p7,SKILL_LEVEL,business 6
+latejoin,3,382,p4,SKILL_LEVEL,labor 10
+latejoin,3,387,p6,SKILL_LEVEL,business 10
+latejoin,3,438,p8,SKILL_LEVEL,labor 10
+latejoin,3,473,p1,SKILL_LEVEL,business 3
+latejoin,3,537,p3,SKILL_LEVEL,business 7
+latejoin,3,553,p5,SKILL_LEVEL,business 3
+latejoin,3,592,p7,SKILL_LEVEL,business 7
+latejoin,3,808,p3,SKILL_LEVEL,business 8
+latejoin,3,867,p7,SKILL_LEVEL,business 8
+latejoin,4,1,p1,SKILL_LEVEL,farming 2
+latejoin,4,1,p1,UNLOCK,crop carrot
+latejoin,4,1,p1,UNLOCK,crop pumpkin
+latejoin,4,1,p1,UPGRADE,watering_can_2
+latejoin,4,3,p1,SKILL_LEVEL,farming 3
+latejoin,4,7,p1,UPGRADE,hoe_2
+latejoin,4,9,p1,SKILL_LEVEL,farming 4
+latejoin,4,9,p1,UPGRADE,plot 1
+latejoin,4,10,p1,UPGRADE,plot 2
+latejoin,4,11,p1,UPGRADE,plot 3
+latejoin,4,12,p1,UPGRADE,plot 4
+latejoin,4,13,p1,UPGRADE,plot 5
+latejoin,4,14,p1,UPGRADE,plot 6
+latejoin,4,15,p2,SKILL_LEVEL,business 2
+latejoin,4,17,p2,SKILL_LEVEL,business 3
+latejoin,4,19,p1,SKILL_LEVEL,farming 5
+latejoin,4,22,p2,SKILL_LEVEL,business 4
+latejoin,4,29,p3,SKILL_LEVEL,livestock 2
+latejoin,4,29,p3,UNLOCK,animal piglet
+latejoin,4,31,p1,UPGRADE,house_upgrade_1
+latejoin,4,33,p1,SKILL_LEVEL,farming 6
+latejoin,4,33,p3,SKILL_LEVEL,livestock 3
+latejoin,4,39,p3,SKILL_LEVEL,livestock 4
+latejoin,4,41,p3,SKILL_LEVEL,business 2
+latejoin,4,43,p2,SKILL_LEVEL,business 5
+latejoin,4,43,p4,SKILL_LEVEL,labor 2
+latejoin,4,45,p4,SKILL_LEVEL,labor 3
+latejoin,4,49,p2,UPGRADE,house_upgrade_1
+latejoin,4,51,p3,SKILL_LEVEL,business 3
+latejoin,4,51,p4,SKILL_LEVEL,labor 4
+latejoin,4,56,p3,SKILL_LEVEL,livestock 5
+latejoin,4,57,p5,SKILL_LEVEL,farming 2
+latejoin,4,57,p5,UNLOCK,crop carrot
+latejoin,4,57,p5,UNLOCK,crop pumpkin
+latejoin,4,57,p5,UPGRADE,watering_can_2
+latejoin,4,58,p5,UPGRADE,hoe_2
+latejoin,4,62,p5,SKILL_LEVEL,farming 3
+latejoin,4,64,p1,SKILL_LEVEL,farming 7
+latejoin,4,70,p4,UPGRADE,house_upgrade_1
+latejoin,4,71,p6,SKILL_LEVEL,business 2
+latejoin,4,72,p4,SKILL_LEVEL,labor 5
+latejoin,4,73,p6,SKILL_LEVEL,business 3
+latejoin,4,75,p1,SKILL_LEVEL,business 2
+latejoin,4,75,p3,SKILL_LEVEL,business 4
+latejoin,4,75,p3,UPGRADE,house_upgrade_1
+latejoin,4,75,p5,SKILL_LEVEL,farming 4
+latejoin,4,76,p2,SKILL_LEVEL,business 6
+latejoin,4,78,p6,SKILL_LEVEL,business 4
+latejoin,4,85,p7,SKILL_LEVEL,livestock 2
+latejoin,4,85,p7,UNLOCK,animal piglet
+latejoin,4,86,p3,SKILL_LEVEL,livestock 6
+latejoin,4,89,p7,SKILL_LEVEL,livestock 3
+latejoin,4,93,p5,UPGRADE,plot 1
+latejoin,4,94,p5,UPGRADE,plot 2
+latejoin,4,95,p5,UPGRADE,plot 3
+latejoin,4,95,p7,SKILL_LEVEL,livestock 4
+latejoin,4,96,p5,UPGRADE,plot 4
+latejoin,4,97,p5,SKILL_LEVEL,farming 5
+latejoin,4,97,p5,UPGRADE,plot 5
+latejoin,4,97,p7,SKILL_LEVEL,business 2
+latejoin,4,99,p1,SKILL_LEVEL,farming 8
+latejoin,4,99,p5,UPGRADE,plot 6
+latejoin,4,99,p8,SKILL_LEVEL,labor 2
+latejoin,4,100,p6,SKILL_LEVEL,business 5
+latejoin,4,101,p8,SKILL_LEVEL,labor 3
+latejoin,4,102,p5,UPGRADE,house_upgrade_1
+latejoin,4,106,p4,SKILL_LEVEL,labor 6
+latejoin,4,107,p7,SKILL_LEVEL,business 3
+latejoin,4,107,p8,SKILL_LEVEL,labor 4
+latejoin,4,111,p6,UPGRADE,house_upgrade_1
+latejoin,4,112,p5,SKILL_LEVEL,farming 6
+latejoin,4,112,p7,SKILL_LEVEL,livestock 5
+latejoin,4,122,p2,SKILL_LEVEL,business 7
+latejoin,4,125,p3,SKILL_LEVEL,livestock 7
+latejoin,4,127,p8,UPGRADE,house_upgrade_1
+latejoin,4,128,p1,SKILL_LEVEL,farming 9
+latejoin,4,128,p8,SKILL_LEVEL,labor 5
+latejoin,4,130,p7,SKILL_LEVEL,business 4
+latejoin,4,131,p5,SKILL_LEVEL,farming 7
+latejoin,4,131,p7,UPGRADE,house_upgrade_1
+latejoin,4,132,p6,SKILL_LEVEL,business 6
+latejoin,4,141,p7,SKILL_LEVEL,livestock 6
+latejoin,4,153,p4,SKILL_LEVEL,labor 7
+latejoin,4,154,p5,SKILL_LEVEL,business 2
+latejoin,4,162,p5,SKILL_LEVEL,farming 8
+latejoin,4,162,p8,SKILL_LEVEL,labor 6
+latejoin,4,170,p3,SKILL_LEVEL,business 5
+latejoin,4,175,p3,SKILL_LEVEL,livestock 8
+latejoin,4,176,p6,SKILL_LEVEL,business 7
+latejoin,4,178,p2,SKILL_LEVEL,business 8
+latejoin,4,181,p7,SKILL_LEVEL,livestock 7
+latejoin,4,185,p1,SKILL_LEVEL,farming 10
+latejoin,4,209,p8,SKILL_LEVEL,labor 7
+latejoin,4,212,p4,SKILL_LEVEL,labor 8
+latejoin,4,221,p5,SKILL_LEVEL,farming 9
+latejoin,4,227,p7,SKILL_LEVEL,business 5
+latejoin,4,231,p7,SKILL_LEVEL,livestock 8
+latejoin,4,233,p6,SKILL_LEVEL,business 8
+latejoin,4,239,p3,SKILL_LEVEL,livestock 9
+latejoin,4,251,p2,SKILL_LEVEL,business 9
+latejoin,4,268,p8,SKILL_LEVEL,labor 8
+latejoin,4,271,p5,SKILL_LEVEL,farming 10
+latejoin,4,289,p4,SKILL_LEVEL,labor 9
+latejoin,4,295,p7,SKILL_LEVEL,livestock 9
+latejoin,4,308,p6,SKILL_LEVEL,business 9
+latejoin,4,319,p3,SKILL_LEVEL,livestock 10
+latejoin,4,329,p3,SKILL_LEVEL,business 6
+latejoin,4,341,p2,SKILL_LEVEL,business 10
+latejoin,4,345,p8,SKILL_LEVEL,labor 9
+latejoin,4,352,p7,UPGRADE,ice_box
+latejoin,4,374,p7,SKILL_LEVEL,livestock 10
+latejoin,4,379,p1,SKILL_LEVEL,business 3
+latejoin,4,382,p4,SKILL_LEVEL,labor 10
+latejoin,4,387,p7,SKILL_LEVEL,business 6
+latejoin,4,394,p6,SKILL_LEVEL,business 10
+latejoin,4,438,p8,SKILL_LEVEL,labor 10
+latejoin,4,443,p5,SKILL_LEVEL,business 3
+latejoin,4,539,p3,SKILL_LEVEL,business 7
+latejoin,4,597,p7,SKILL_LEVEL,business 7
+latejoin,4,604,p3,UPGRADE,ice_box
+latejoin,4,813,p3,SKILL_LEVEL,business 8
+latejoin,4,867,p7,SKILL_LEVEL,business 8
+latejoin,5,1,p1,SKILL_LEVEL,farming 2
+latejoin,5,1,p1,UNLOCK,crop carrot
+latejoin,5,1,p1,UNLOCK,crop pumpkin
+latejoin,5,1,p1,UPGRADE,watering_can_2
+latejoin,5,3,p1,SKILL_LEVEL,farming 3
+latejoin,5,7,p1,UPGRADE,hoe_2
+latejoin,5,9,p1,SKILL_LEVEL,farming 4
+latejoin,5,9,p1,UPGRADE,plot 1
+latejoin,5,10,p1,UPGRADE,plot 2
+latejoin,5,11,p1,UPGRADE,plot 3
+latejoin,5,12,p1,UPGRADE,plot 4
+latejoin,5,13,p1,UPGRADE,plot 5
+latejoin,5,14,p1,UPGRADE,plot 6
+latejoin,5,15,p2,SKILL_LEVEL,business 2
+latejoin,5,17,p2,SKILL_LEVEL,business 3
+latejoin,5,19,p1,SKILL_LEVEL,farming 5
+latejoin,5,22,p2,SKILL_LEVEL,business 4
+latejoin,5,29,p3,SKILL_LEVEL,livestock 2
+latejoin,5,29,p3,UNLOCK,animal piglet
+latejoin,5,31,p1,UPGRADE,house_upgrade_1
+latejoin,5,33,p3,SKILL_LEVEL,livestock 3
+latejoin,5,35,p1,SKILL_LEVEL,farming 6
+latejoin,5,39,p3,SKILL_LEVEL,livestock 4
+latejoin,5,41,p3,SKILL_LEVEL,business 2
+latejoin,5,43,p2,SKILL_LEVEL,business 5
+latejoin,5,43,p4,SKILL_LEVEL,labor 2
+latejoin,5,45,p4,SKILL_LEVEL,labor 3
+latejoin,5,49,p2,UPGRADE,house_upgrade_1
+latejoin,5,51,p3,SKILL_LEVEL,business 3
+latejoin,5,51,p4,SKILL_LEVEL,labor 4
+latejoin,5,56,p3,SKILL_LEVEL,livestock 5
+latejoin,5,57,p5,SKILL_LEVEL,farming 2
+latejoin,5,57,p5,UNLOCK,crop carrot
+latejoin,5,57,p5,UNLOCK,crop pumpkin
+latejoin,5,57,p5,UPGRADE,watering_can_2
+latejoin,5,58,p5,UPGRADE,hoe_2
+latejoin,5,62,p5,SKILL_LEVEL,farming 3
+latejoin,5,69,p1,SKILL_LEVEL,farming 7
+latejoin,5,70,p4,UPGRADE,house_upgrade_1
+latejoin,5,71,p6,SKILL_LEVEL,business 2
+latejoin,5,72,p4,SKILL_LEVEL,labor 5
+latejoin,5,73,p6,SKILL_LEVEL,business 3
+latejoin,5,75,p3,UPGRADE,house_upgrade_1
+latejoin,5,75,p5,SKILL_LEVEL,farming 4
+latejoin,5,76,p3,SKILL_LEVEL,business 4
+latejoin,5,77,p2,SKILL_LEVEL,business 6
+latejoin,5,78,p6,SKILL_LEVEL,business 4
+latejoin,5,79,p1,SKILL_LEVEL,business 2
+latejoin,5,82,p5,UPGRADE,plot 1
+latejoin,5,83,p5,UPGRADE,plot 2
+latejoin,5,85,p7,SKILL_LEVEL,livestock 2
+latejoin,5,85,p7,UNLOCK,animal piglet
+latejoin,5,87,p3,SKILL_LEVEL,livestock 6
+latejoin,5,89,p7,SKILL_LEVEL,livestock 3
+latejoin,5,91,p5,UPGRADE,plot 3
+latejoin,5,92,p5,UPGRADE,plot 4
+latejoin,5,93,p5,SKILL_LEVEL,farming 5
+latejoin,5,93,p5,UPGRADE,plot 5
+latejoin,5,94,p5,UPGRADE,plot 6
+latejoin,5,95,p7,SKILL_LEVEL,livestock 4
+latejoin,5,97,p1,SKILL_LEVEL,farming 8
+latejoin,5,97,p7,SKILL_LEVEL,business 2
+latejoin,5,98,p5,UPGRADE,house_upgrade_1
+latejoin,5,98,p6,SKILL_LEVEL,business 5
+latejoin,5,99,p8,SKILL_LEVEL,labor 2
+latejoin,5,101,p8,SKILL_LEVEL,labor 3
+latejoin,5,102,p6,UPGRADE,house_upgrade_1
+latejoin,5,105,p5,SKILL_LEVEL,farming 6
+latejoin,5,106,p4,SKILL_LEVEL,labor 6
+latejoin,5,107,p7,SKILL_LEVEL,business 3
+latejoin,5,107,p8,SKILL_LEVEL,labor 4
+latejoin,5,112,p7,SKILL_LEVEL,livestock 5
+latejoin,5,121,p2,SKILL_LEVEL,business 7
+latejoin,5,124,p5,SKILL_LEVEL,farming 7
+latejoin,5,125,p3,SKILL_LEVEL,livestock 7
+latejoin,5,126,p8,UPGRADE,house_upgrade_1
+latejoin,5,128,p1,SKILL_LEVEL,farming 9
+latejoin,5,128,p8,SKILL_LEVEL,labor 5
+latejoin,5,130,p6,SKILL_LEVEL,business 6
+latejoin,5,130,p7,SKILL_LEVEL,business 4
+latejoin,5,131,p7,UPGRADE,house_upgrade_1
+latejoin,5,141,p7,SKILL_LEVEL,livestock 6
+latejoin,5,147,p5,SKILL_LEVEL,business 2
+latejoin,5,153,p4,SKILL_LEVEL,labor 7
+latejoin,5,155,p5,SKILL_LEVEL,farming 8
+latejoin,5,162,p8,SKILL_LEVEL,labor 6
+latejoin,5,173,p3,SKILL_LEVEL,business 5
+latejoin,5,174,p6,SKILL_LEVEL,business 7
+latejoin,5,176,p2,SKILL_LEVEL,business 8
+latejoin,5,176,p3,SKILL_LEVEL,livestock 8
+latejoin,5,181,p7,SKILL_LEVEL,livestock 7
+latejoin,5,190,p1,SKILL_LEVEL,farming 10
+latejoin,5,207,p5,SKILL_LEVEL,farming 9
+latejoin,5,209,p8,SKILL_LEVEL,labor 7
+latejoin,5,212,p4,SKILL_LEVEL,labor 8
+latejoin,5,227,p7,SKILL_LEVEL,business 5
+latejoin,5,229,p6,SKILL_LEVEL,business 8
+latejoin,5,231,p7,SKILL_LEVEL,livestock 8
+latejoin,5,240,p3,SKILL_LEVEL,livestock 9
+latejoin,5,243,p5,SKILL_LEVEL,farming 10
+latejoin,5,248,p2,SKILL_LEVEL,business 9
+latejoin,5,268,p8,SKILL_LEVEL,labor 8
+latejoin,5,289,p4,SKILL_LEVEL,labor 9
+latejoin,5,295,p7,SKILL_LEVEL,livestock 9
+latejoin,5,301,p6,SKILL_LEVEL,business 9
+latejoin,5,318,p3,SKILL_LEVEL,livestock 10
+latejoin,5,325,p3,SKILL_LEVEL,business 6
+latejoin,5,335,p2,SKILL_LEVEL,business 10
+latejoin,5,345,p8,SKILL_LEVEL,labor 9
+latejoin,5,372,p7,SKILL_LEVEL,livestock 10
+latejoin,5,377,p7,SKILL_LEVEL,business 6
+latejoin,5,382,p4,SKILL_LEVEL,labor 10
+latejoin,5,386,p6,SKILL_LEVEL,business 10
+latejoin,5,438,p8,SKILL_LEVEL,labor 10
+latejoin,5,445,p1,SKILL_LEVEL,business 3
+latejoin,5,537,p3,SKILL_LEVEL,business 7
+latejoin,5,546,p5,SKILL_LEVEL,business 3
+latejoin,5,591,p7,SKILL_LEVEL,business 7
+latejoin,5,802,p3,SKILL_LEVEL,business 8
+latejoin,5,856,p7,SKILL_LEVEL,business 8

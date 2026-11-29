@@ -1,0 +1,202 @@
+# overrides: {}
+scenario,seed,day,actor,kind,what
+clock-skew,1,1,p1,SKILL_LEVEL,business 2
+clock-skew,1,1,p2,SKILL_LEVEL,business 2
+clock-skew,1,1,p3,SKILL_LEVEL,business 2
+clock-skew,1,1,p5,SKILL_LEVEL,business 2
+clock-skew,1,3,p2,SKILL_LEVEL,business 3
+clock-skew,1,3,p3,SKILL_LEVEL,business 3
+clock-skew,1,4,p1,SKILL_LEVEL,business 3
+clock-skew,1,4,p5,SKILL_LEVEL,business 3
+clock-skew,1,9,p1,SKILL_LEVEL,business 4
+clock-skew,1,9,p2,SKILL_LEVEL,business 4
+clock-skew,1,9,p3,SKILL_LEVEL,business 4
+clock-skew,1,9,p5,SKILL_LEVEL,business 4
+clock-skew,1,28,p3,SKILL_LEVEL,business 5
+clock-skew,1,29,p2,SKILL_LEVEL,business 5
+clock-skew,1,30,p5,SKILL_LEVEL,business 5
+clock-skew,1,31,p1,SKILL_LEVEL,business 5
+clock-skew,1,59,p3,SKILL_LEVEL,business 6
+clock-skew,1,61,p2,SKILL_LEVEL,business 6
+clock-skew,1,63,p5,SKILL_LEVEL,business 6
+clock-skew,1,64,p1,SKILL_LEVEL,business 6
+clock-skew,1,76,p1,UPGRADE,house_upgrade_1
+clock-skew,1,100,p2,UPGRADE,house_upgrade_1
+clock-skew,1,103,p3,SKILL_LEVEL,business 7
+clock-skew,1,105,p2,SKILL_LEVEL,business 7
+clock-skew,1,109,p5,SKILL_LEVEL,business 7
+clock-skew,1,109,p5,UPGRADE,house_upgrade_1
+clock-skew,1,111,p1,SKILL_LEVEL,business 7
+clock-skew,1,129,p3,UPGRADE,house_upgrade_1
+clock-skew,1,157,p3,SKILL_LEVEL,business 8
+clock-skew,1,159,p2,SKILL_LEVEL,business 8
+clock-skew,1,168,p1,SKILL_LEVEL,business 8
+clock-skew,1,169,p5,SKILL_LEVEL,business 8
+clock-skew,1,226,p3,SKILL_LEVEL,business 9
+clock-skew,1,230,p2,SKILL_LEVEL,business 9
+clock-skew,1,243,p1,SKILL_LEVEL,business 9
+clock-skew,1,243,p5,SKILL_LEVEL,business 9
+clock-skew,1,312,p3,SKILL_LEVEL,business 10
+clock-skew,1,318,p2,SKILL_LEVEL,business 10
+clock-skew,1,334,p1,SKILL_LEVEL,business 10
+clock-skew,1,334,p5,SKILL_LEVEL,business 10
+clock-skew,2,1,p1,SKILL_LEVEL,business 2
+clock-skew,2,1,p2,SKILL_LEVEL,business 2
+clock-skew,2,1,p3,SKILL_LEVEL,business 2
+clock-skew,2,1,p5,SKILL_LEVEL,business 2
+clock-skew,2,3,p2,SKILL_LEVEL,business 3
+clock-skew,2,3,p3,SKILL_LEVEL,business 3
+clock-skew,2,4,p1,SKILL_LEVEL,business 3
+clock-skew,2,4,p5,SKILL_LEVEL,business 3
+clock-skew,2,9,p1,SKILL_LEVEL,business 4
+clock-skew,2,9,p2,SKILL_LEVEL,business 4
+clock-skew,2,9,p3,SKILL_LEVEL,business 4
+clock-skew,2,9,p5,SKILL_LEVEL,business 4
+clock-skew,2,28,p3,SKILL_LEVEL,business 5
+clock-skew,2,29,p2,SKILL_LEVEL,business 5
+clock-skew,2,30,p5,SKILL_LEVEL,business 5
+clock-skew,2,31,p1,SKILL_LEVEL,business 5
+clock-skew,2,59,p3,SKILL_LEVEL,business 6
+clock-skew,2,60,p2,SKILL_LEVEL,business 6
+clock-skew,2,63,p5,SKILL_LEVEL,business 6
+clock-skew,2,64,p1,SKILL_LEVEL,business 6
+clock-skew,2,72,p1,UPGRADE,house_upgrade_1
+clock-skew,2,80,p2,UPGRADE,house_upgrade_1
+clock-skew,2,98,p5,UPGRADE,house_upgrade_1
+clock-skew,2,103,p3,SKILL_LEVEL,business 7
+clock-skew,2,105,p2,SKILL_LEVEL,business 7
+clock-skew,2,110,p5,SKILL_LEVEL,business 7
+clock-skew,2,111,p1,SKILL_LEVEL,business 7
+clock-skew,2,122,p3,UPGRADE,house_upgrade_1
+clock-skew,2,156,p3,SKILL_LEVEL,business 8
+clock-skew,2,160,p2,SKILL_LEVEL,business 8
+clock-skew,2,168,p5,SKILL_LEVEL,business 8
+clock-skew,2,170,p1,SKILL_LEVEL,business 8
+clock-skew,2,229,p3,SKILL_LEVEL,business 9
+clock-skew,2,237,p2,SKILL_LEVEL,business 9
+clock-skew,2,246,p5,SKILL_LEVEL,business 9
+clock-skew,2,248,p1,SKILL_LEVEL,business 9
+clock-skew,2,316,p3,SKILL_LEVEL,business 10
+clock-skew,2,328,p2,SKILL_LEVEL,business 10
+clock-skew,2,337,p5,SKILL_LEVEL,business 10
+clock-skew,2,342,p1,SKILL_LEVEL,business 10
+clock-skew,3,1,p1,SKILL_LEVEL,business 2
+clock-skew,3,1,p2,SKILL_LEVEL,business 2
+clock-skew,3,1,p3,SKILL_LEVEL,business 2
+clock-skew,3,1,p5,SKILL_LEVEL,business 2
+clock-skew,3,3,p2,SKILL_LEVEL,business 3
+clock-skew,3,3,p3,SKILL_LEVEL,business 3
+clock-skew,3,4,p1,SKILL_LEVEL,business 3
+clock-skew,3,4,p5,SKILL_LEVEL,business 3
+clock-skew,3,9,p1,SKILL_LEVEL,business 4
+clock-skew,3,9,p2,SKILL_LEVEL,business 4
+clock-skew,3,9,p3,SKILL_LEVEL,business 4
+clock-skew,3,9,p5,SKILL_LEVEL,business 4
+clock-skew,3,28,p3,SKILL_LEVEL,business 5
+clock-skew,3,29,p2,SKILL_LEVEL,business 5
+clock-skew,3,30,p5,SKILL_LEVEL,business 5
+clock-skew,3,31,p1,SKILL_LEVEL,business 5
+clock-skew,3,59,p3,SKILL_LEVEL,business 6
+clock-skew,3,60,p2,SKILL_LEVEL,business 6
+clock-skew,3,64,p1,SKILL_LEVEL,business 6
+clock-skew,3,65,p5,SKILL_LEVEL,business 6
+clock-skew,3,74,p1,UPGRADE,house_upgrade_1
+clock-skew,3,100,p2,UPGRADE,house_upgrade_1
+clock-skew,3,103,p5,UPGRADE,house_upgrade_1
+clock-skew,3,104,p3,SKILL_LEVEL,business 7
+clock-skew,3,106,p2,SKILL_LEVEL,business 7
+clock-skew,3,112,p1,SKILL_LEVEL,business 7
+clock-skew,3,112,p5,SKILL_LEVEL,business 7
+clock-skew,3,128,p3,UPGRADE,house_upgrade_1
+clock-skew,3,157,p3,SKILL_LEVEL,business 8
+clock-skew,3,160,p2,SKILL_LEVEL,business 8
+clock-skew,3,169,p1,SKILL_LEVEL,business 8
+clock-skew,3,172,p5,SKILL_LEVEL,business 8
+clock-skew,3,227,p3,SKILL_LEVEL,business 9
+clock-skew,3,231,p2,SKILL_LEVEL,business 9
+clock-skew,3,246,p5,SKILL_LEVEL,business 9
+clock-skew,3,247,p1,SKILL_LEVEL,business 9
+clock-skew,3,314,p3,SKILL_LEVEL,business 10
+clock-skew,3,319,p2,SKILL_LEVEL,business 10
+clock-skew,3,338,p5,SKILL_LEVEL,business 10
+clock-skew,3,341,p1,SKILL_LEVEL,business 10
+clock-skew,4,1,p1,SKILL_LEVEL,business 2
+clock-skew,4,1,p2,SKILL_LEVEL,business 2
+clock-skew,4,1,p3,SKILL_LEVEL,business 2
+clock-skew,4,1,p5,SKILL_LEVEL,business 2
+clock-skew,4,3,p2,SKILL_LEVEL,business 3
+clock-skew,4,3,p3,SKILL_LEVEL,business 3
+clock-skew,4,4,p1,SKILL_LEVEL,business 3
+clock-skew,4,4,p5,SKILL_LEVEL,business 3
+clock-skew,4,9,p1,SKILL_LEVEL,business 4
+clock-skew,4,9,p2,SKILL_LEVEL,business 4
+clock-skew,4,9,p3,SKILL_LEVEL,business 4
+clock-skew,4,9,p5,SKILL_LEVEL,business 4
+clock-skew,4,28,p3,SKILL_LEVEL,business 5
+clock-skew,4,29,p2,SKILL_LEVEL,business 5
+clock-skew,4,30,p5,SKILL_LEVEL,business 5
+clock-skew,4,31,p1,SKILL_LEVEL,business 5
+clock-skew,4,59,p3,SKILL_LEVEL,business 6
+clock-skew,4,60,p2,SKILL_LEVEL,business 6
+clock-skew,4,64,p1,SKILL_LEVEL,business 6
+clock-skew,4,64,p5,SKILL_LEVEL,business 6
+clock-skew,4,77,p1,UPGRADE,house_upgrade_1
+clock-skew,4,89,p2,UPGRADE,house_upgrade_1
+clock-skew,4,103,p3,SKILL_LEVEL,business 7
+clock-skew,4,105,p2,SKILL_LEVEL,business 7
+clock-skew,4,109,p5,UPGRADE,house_upgrade_1
+clock-skew,4,110,p5,SKILL_LEVEL,business 7
+clock-skew,4,113,p1,SKILL_LEVEL,business 7
+clock-skew,4,121,p3,UPGRADE,house_upgrade_1
+clock-skew,4,158,p3,SKILL_LEVEL,business 8
+clock-skew,4,161,p2,SKILL_LEVEL,business 8
+clock-skew,4,167,p5,SKILL_LEVEL,business 8
+clock-skew,4,174,p1,SKILL_LEVEL,business 8
+clock-skew,4,232,p3,SKILL_LEVEL,business 9
+clock-skew,4,235,p2,SKILL_LEVEL,business 9
+clock-skew,4,245,p5,SKILL_LEVEL,business 9
+clock-skew,4,251,p1,SKILL_LEVEL,business 9
+clock-skew,4,317,p3,SKILL_LEVEL,business 10
+clock-skew,4,322,p2,SKILL_LEVEL,business 10
+clock-skew,4,334,p5,SKILL_LEVEL,business 10
+clock-skew,4,343,p1,SKILL_LEVEL,business 10
+clock-skew,5,1,p1,SKILL_LEVEL,business 2
+clock-skew,5,1,p2,SKILL_LEVEL,business 2
+clock-skew,5,1,p3,SKILL_LEVEL,business 2
+clock-skew,5,1,p5,SKILL_LEVEL,business 2
+clock-skew,5,3,p2,SKILL_LEVEL,business 3
+clock-skew,5,3,p3,SKILL_LEVEL,business 3
+clock-skew,5,4,p1,SKILL_LEVEL,business 3
+clock-skew,5,4,p5,SKILL_LEVEL,business 3
+clock-skew,5,9,p1,SKILL_LEVEL,business 4
+clock-skew,5,9,p2,SKILL_LEVEL,business 4
+clock-skew,5,9,p3,SKILL_LEVEL,business 4
+clock-skew,5,9,p5,SKILL_LEVEL,business 4
+clock-skew,5,28,p3,SKILL_LEVEL,business 5
+clock-skew,5,29,p2,SKILL_LEVEL,business 5
+clock-skew,5,30,p5,SKILL_LEVEL,business 5
+clock-skew,5,31,p1,SKILL_LEVEL,business 5
+clock-skew,5,61,p3,SKILL_LEVEL,business 6
+clock-skew,5,62,p2,SKILL_LEVEL,business 6
+clock-skew,5,62,p5,SKILL_LEVEL,business 6
+clock-skew,5,64,p1,SKILL_LEVEL,business 6
+clock-skew,5,75,p1,UPGRADE,house_upgrade_1
+clock-skew,5,104,p2,UPGRADE,house_upgrade_1
+clock-skew,5,106,p3,SKILL_LEVEL,business 7
+clock-skew,5,108,p2,SKILL_LEVEL,business 7
+clock-skew,5,110,p5,SKILL_LEVEL,business 7
+clock-skew,5,112,p1,SKILL_LEVEL,business 7
+clock-skew,5,116,p5,UPGRADE,house_upgrade_1
+clock-skew,5,148,p3,UPGRADE,house_upgrade_1
+clock-skew,5,160,p3,SKILL_LEVEL,business 8
+clock-skew,5,163,p2,SKILL_LEVEL,business 8
+clock-skew,5,168,p5,SKILL_LEVEL,business 8
+clock-skew,5,171,p1,SKILL_LEVEL,business 8
+clock-skew,5,234,p3,SKILL_LEVEL,business 9
+clock-skew,5,237,p2,SKILL_LEVEL,business 9
+clock-skew,5,244,p5,SKILL_LEVEL,business 9
+clock-skew,5,249,p1,SKILL_LEVEL,business 9
+clock-skew,5,318,p3,SKILL_LEVEL,business 10
+clock-skew,5,327,p2,SKILL_LEVEL,business 10
+clock-skew,5,332,p5,SKILL_LEVEL,business 10
+clock-skew,5,341,p1,SKILL_LEVEL,business 10
