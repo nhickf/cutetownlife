@@ -30,3 +30,11 @@ dependencies {
 application {
     mainClass = "com.creativegrpcx.cutetownlife.tools.simbots.MainKt"
 }
+
+// Failed assertions print expected and actual in the console (CI's log), e.g. a moved save hash.
+tasks.test {
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        events("failed")
+    }
+}

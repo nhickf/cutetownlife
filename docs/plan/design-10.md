@@ -13,8 +13,8 @@ page per ticket, notes under "D-100x result", one PR per ticket into `develop`.
 |---|---|---|
 | D-1001 | Hosting: Play together on the title, host or join (and iPhone's join-only), the host setup (world, players, day timer, who can join, password, world rules), the host screen (QR, address, players with ping, AI neighbours in empty roles, kick and ban), stop hosting, the Android foreground notification, the PC host window | done (PR #103, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Host (D-1001)") |
 | D-1002 | Joining: games nearby (LAN), scanning the QR, typing an address, the password; connecting and its errors (full, other version, wrong password, banned, host gone); the first visit to a world (your character there, the late joiner's kit); losing the connection and coming back | done (PR #104, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Join (D-1002)") |
-| D-1003 | The shared day: other players in the world (name tag, what they are doing), sleeping and waiting (who is asleep, the host's timer), the night summary on a server, logging off with a helper (farmhand, animal keeper, stall keeper; wages, the 7-day stop), "while you were away" | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Shared day (D-1003)") |
-| D-1004 | Talking and seeing each other: the emote and quick-phrase wheel (a phrase with an item and price), speech bubbles, the chat log, a player's card (role, level, plaques, their board orders), the player list in the pause menu | todo |
+| D-1003 | The shared day: other players in the world (name tag, what they are doing), sleeping and waiting (who is asleep, the host's timer), the night summary on a server, logging off with a helper (farmhand, animal keeper, stall keeper; wages, the 7-day stop), "while you were away" | done (PR #107, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Shared day (D-1003)") |
+| D-1004 | Talking and seeing each other: the emote and quick-phrase wheel (a phrase with an item and price), speech bubbles, the chat log, a player's card (role, level, plaques, their board orders), the player list in the pause menu | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Chat (D-1004)") |
 
 **Order:** D-1001, D-1002, D-1003, D-1004 (each builds on the one before).
 
@@ -126,7 +126,7 @@ the host stops.
     timer and the helper rules (D-1003) only after they leave or time out.
 - **Placeholders:** players' pictures are the example character; the AI neighbours use Pilar's portrait.
 
-## D-1003 result (in review)
+## D-1003 result (done)
 
 Figma page **Shared day (D-1003)** (one section): other players in the world, waiting for the others after you
 sleep, the night summary on a server, the day timer running, leaving with a helper, and coming back (a short absence
@@ -137,10 +137,10 @@ and one past 7 days). All phone 2x.
   says when someone joins or leaves ("Jun joined the game."). Each player sees the others where they are on the
   viewer's own clock (design doc: NPC positions follow each viewer's clock; players are shown where the server last
   saw them).
-- **Nobody walks on crops** (PO decision, new rule): a planted tile blocks walking for everyone (you, other players,
-  AI neighbours, NPCs), like a fence; tilled soil with nothing planted is walkable. Farming already works from the tile
-  next to a plot (D-603's reach), so rows stay reachable. NPC and neighbour paths go around fields. Engine: planted
-  tiles join the D-303 collision as blockers that change during the day (planted, harvested), not a fixed map layer.
+- **Crops are walk-through** (PO decision, as in Stardew Valley; it replaces "nobody walks on crops" from PR #107):
+  everyone (you, other players, AI neighbours, NPCs) walks across planted tiles, and walking never harms a crop. No
+  collision change: the D-303 collision stays buildings, trunks and water. If trellis crops (beans, grapes) or giant
+  crops arrive later, those block walking, like in Stardew. NPC routines still keep to the paths.
 - **Waiting for the others:** going to bed on a server shows **Sleeping…** instead of the night summary: everyone with
   Asleep or "Up · 18:40" (their own clock), the host's timer if it is running, and **Phone** (the phone and the chat
   still work). Sleeping can't be undone: the bed ends your day, as offline.
@@ -179,3 +179,44 @@ and one past 7 days). All phone 2x.
   - Missed contract deliveries still count unless the farmhand has stock to hand over (design doc).
 - **Placeholders:** players use the example character in the world (the Cozy People sprites come with character
   creation).
+
+## D-1004 result (in review)
+
+Figma page **Chat (D-1004)** (one section): the chat art (our own, `our-art-v6`), the chat wheel, the **Selling…**
+phrase, bubbles in the world with the small log, the full chat log, a player's card, and the players list in the pause
+menu. All phone 2x.
+
+- **The rule** (design doc, decided): emotes and a wheel of quick phrases, shown as speech bubbles over the character
+  and in a small chat log. No free text and no voice in v1, so the game needs no chat moderation.
+- **Chat button:** a new HUD button under the phone button (`Icon/Chat`), on servers only. Hold it and the wheel opens;
+  slide to an entry and let go, or tap the button and then tap an entry. Desktop: T opens the wheel and 1–9 picks;
+  controller: hold the right shoulder and aim with the right stick (D-802, D-803).
+- **The wheel:** five emotes in the inner ring (wave, heart, laugh, thumbs up, come here) and six phrases around them:
+  **Selling…**, "Need help?", "Thanks!", "See you at the market", "Good morning!", "Good night!". The centre closes it.
+- **Selling…** (design doc: a phrase can carry an item and a price): pick a good from your bag, its quality shows as
+  stars, set the price per unit (with today's wholesale range beside it), see the bubble, **Say it**. **Also post it on
+  the board** (on by default) posts a matching sell order (3% fee, D-302), so the phrase turns into trade between
+  players: the sim found that trade far below its 15% check (CTL-408 to CTL-411).
+- **Bubbles:** over the speaker for 4 seconds (one at a time; a new one replaces the old). Emotes show the icon
+  alone. An item phrase shows the item icon, stars and price. Bubbles only show for players on screen; everyone
+  else's land in the log.
+- **Small log:** the last 3 lines under the clock, fading after 10 seconds; joins and leaves are grey. Tapping it opens
+  the **chat log**: today's lines with times, and **Find** on an item phrase, which opens the board at that order.
+- **A player's card** (tap a player or their bubble): their picture, name, role and the role's skill level, "In
+  Sampaguita since Dry 2", their Hall of Fame plaques (design doc), and **their board orders** with **Buy** / **Sell**
+  (fills the order, D-302). **Wave** sends the wave emote to them; **Mute** hides their bubbles and log lines for you
+  only (kept per world). The host also gets Kick and Ban here (D-1001).
+- **Players in the pause menu:** everyone with role and what they are doing (At the farm, At the market, Asleep, Away ·
+  helpers on), then the AI neighbours; tap for the card. The host also gets **Host screen**.
+- **Art:** `our-art-v6.json` = v5 plus a row at y 152: `Emote/Wave`, `Emote/Laugh`, `Emote/Thumbs up`, `Emote/Come
+  here` and `Icon/Chat` (16 x 16 each), drawn by `docs/design/tools/gen_emotes.py`; the heart emote is `Icon/Heart`.
+  The PNG is on Drive in `Our art (icons, FX)`. Code-drawn: AI-made for the store question.
+- **Dev notes:**
+  - A chat message is an id from a fixed list (an emote or a phrase), with an optional item, quality and price, never
+    text. The server checks it and passes it on. It never goes through core:sim and is not saved with the world (the
+    log is today's only).
+  - Rate limit: at most one message every 2 seconds per player, from the server.
+  - The board post from **Selling…** is a normal `PostOrder`.
+  - The atlas tool reads our art's sprite list (`docs/design/atlas/our-art-v5.json` today): moving it to
+    `our-art-v6.json` is the next atlas version.
+- **Placeholders:** players' pictures are the example character; no Hall of Fame plaques exist yet.

@@ -79,6 +79,12 @@ the app shell with the game repository, the renderer, walking with the HUD, and 
 day. Sprint 6: farm, market, stall and night sheets, character creation and the tutorial. Sprint 7: animals, jobs,
 bank, storms, the phone apps, settings, and a device pass.
 
+## Sprint 6: the world on screen, part 2 (M2) → [sprint-06.md](sprint-06.md)
+
+The first week playable: characters in the atlas (v2), the farm, the wholesale market and Hardware Store, the stall
+with haggling, the night summary and wake-up with passing out, eating with the meal cap, and character creation with
+the tutorial week and Grandma Pilar's first-season goal.
+
 ## Sprint 5–7: offline vertical slice (M2)
 
 Planned as epics, broken into tickets one sprint ahead:

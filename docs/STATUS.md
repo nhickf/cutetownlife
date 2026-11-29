@@ -28,6 +28,18 @@ Last updated: 2026-11-30 by the CLI (CTL-501 in review).
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | todo |
 
+## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
+
+| Id | Title | Depends on | Status |
+|---|---|---|---|
+| CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | todo |
+| CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | todo |
+| CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | todo |
+| CTL-604 | The stall and haggling (N2) | 603 | todo |
+| CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | todo |
+| CTL-606 | Eating (M4's meal cap) | 506 | todo |
+| CTL-607 | Character creation and the tutorial week (M11) | 601, 504 | todo |
+
 ## Sprint 3 tickets
 
 | Id | Title | Depends on | Status |
@@ -85,7 +97,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D7 | Shopkeepers and talking: the talk box, the cast behind the counters, gifts, people in the world → [plan/design-07.md](plan/design-07.md) | done (PRs #83, #84, #85, #86) |
 | D8 | Desktop, controller, missing icons, the house ladder, decorating → [plan/design-08.md](plan/design-08.md) | done (PRs #89, #90, #91, #93, #95) |
 | D9 | Festivals and requests: the festival day, contest mini-games, the service board and requests, festival extras → [plan/design-09.md](plan/design-09.md) | done (PRs #97, #99, #100, #101) |
-| D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | in progress (D-1001, D-1002 done in PRs #103, #104; D-1003 in review) |
+| D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | in progress (D-1001 to D-1003 done in PRs #103, #104, #107; D-1004 in review) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 

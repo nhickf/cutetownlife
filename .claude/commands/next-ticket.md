@@ -12,8 +12,11 @@ must be exactly one of the `LOOP:` lines below, because the script reads it.
    like the rows above it). Commit `Status: CTL-<id> done` straight to `develop` and push (docs only, no CI).
 3. Pick the ticket: the "Next ticket for the CLI" in STATUS.md, else the first `todo` in the current sprint's table
    whose dependencies are all `done`. Its spec is in the sprint file named in STATUS.md.
-   - None left: set the "Now" section to say the sprint is complete and the PO writes the next one, commit, push,
-     and end with `LOOP: SPRINT COMPLETE`.
+   - None left, and STATUS.md has a **planned** next sprint table: that sprint starts. Set "Sprint" in the "Now"
+     section to it (and its table heading to plain "Sprint N tickets"), commit `Status: sprint N starts` to `develop`,
+     push, and take its first `todo` whose dependencies are `done`.
+   - None left and no planned sprint: set the "Now" section to say the sprint is complete and the PO writes the next
+     one, commit, push, and end with `LOOP: SPRINT COMPLETE`.
    - The ticket can't be built without a decision only the PO or Nhick can make (it says "PO decides", or it needs
      a credential, a store, or files you can't reach): end with `LOOP: BLOCKED CTL-<id>: <why in one line>`.
 4. Build it exactly as `docs/plan/README.md` says (steps 2–5): branch `feat/CTL-<id>-<short-name>` from `develop`,
