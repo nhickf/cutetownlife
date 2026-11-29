@@ -12,7 +12,8 @@ Status lives in [../STATUS.md](../STATUS.md). Every UI ticket builds from the ap
 navigation through callbacks; per-frame values in Compose state). Pack art only through the atlas (never committed);
 without `CTL_ATLAS_DIR` everything draws the placeholder (CTL-401). Shared code runs on Android, iOS and desktop.
 
-Order: 501, 507 and 508 (any time) · 502 → 504; 503 → 504; 505 → 506.
+Order: 501, 507 and 508 (any time) · 502 → 504; 503 → 504; 505 → 506. While CTL-503 waits for Figma access
+(DECISIONS.md, 2026-11-30), 507 and 508 go first.
 
 ## CTL-501: Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income
 
@@ -62,6 +63,10 @@ every save has a version and old saves always load.
 
 Figma pages **Foundations** (D-101) and **Components** (D-102, frame "D-102 Review"), and the HUD's controls
 (D-103) where they are components.
+
+Needs the Figma MCP read tools in the session (`create_session`, `get_variable_defs`, `get_design_context`,
+`get_screenshot`, `get_metadata`). The token values come only from Figma: `design-01.md` names the tokens but not
+their colours, so don't build from the text alone or invent values (auto-PO, 2026-11-30).
 
 - `core:designsystem` (`cutetown.kmp.compose`): colour tokens from the Figma variables (`get_variable_defs`; modes
   Light and Dusk), the pixel font and type scale, spacing (4 px steps at 1×), and the **pixel scale**: 2 dp per art
