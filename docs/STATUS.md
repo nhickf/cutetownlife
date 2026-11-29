@@ -118,7 +118,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D11 | Fishing and mining: spots and the cast, the quarry, the cave and cave-ins, smelting and selling → [plan/design-11.md](plan/design-11.md) | done (PRs #114, #117, #118, #120) |
 | D9 | Festivals and requests: the festival day, contest mini-games, the service board and requests, festival extras → [plan/design-09.md](plan/design-09.md) | done (PRs #97, #99, #100, #101) |
 | D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | done (PRs #103, #104, #107, #110, #111) |
-| D12 | Collections and photos: the collection book, the village museum and Hall of Fame, photo mode, photos in the village → [plan/design-12.md](plan/design-12.md) | in progress (D-1201 done in PR #113; D-1202 done in PR #121; D-1203 in review) |
+| D12 | Collections and photos: the collection book, the village museum and Hall of Fame, photo mode, photos in the village → [plan/design-12.md](plan/design-12.md) | done (PRs #113, #121, #123, #124) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 
