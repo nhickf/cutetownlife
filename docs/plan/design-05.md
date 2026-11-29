@@ -42,6 +42,9 @@ house gets a wooden bed and more choice, by changing rects in the kit, not the m
 
 **Your house** (`maps/house-1.tmj`, `maps/house-2.tmj`):
 
+> **Changed by D-804 (2026-11-29):** the houses now come with only the bed and the storage chest; the other
+> furniture listed below becomes furniture the player buys and places (Decorate mode, D-805). See design-08.md.
+
 - **Starting house**, 8 x 7 tiles (6 x 4 to walk in): a window, the **bed** (`use: sleep`), a **storage chest**
   (`use: storage`), a table with two chairs, a rug, a plant. The door is in the bottom wall.
 - **House upgrade 1** (₱25,000, D-401), 11 x 8: two windows, the bed, **two storage chests** ("more storage"), a

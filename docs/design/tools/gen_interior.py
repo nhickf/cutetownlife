@@ -146,54 +146,33 @@ def link(room, target_map, target_spawn):
     room.doors[0]['properties'] = [{'name': 'target_map', 'type': 'string', 'value': target_map},
                                    {'name': 'target_spawn', 'type': 'string', 'value': target_spawn}]
 
+# Your house comes with only what day one needs: the bed (sleep) and one storage chest. Everything else is
+# furniture the player buys and places in Decorate mode (D-805); upgrades only add floor space and rooms (D-804).
+# The bed and chest carry the property movable=true: they start here and can be moved like any furniture.
+def starter(r, bed, chest, wake):
+    r.put('interior/bed-metal', *bed, use='sleep', label='bed')
+    r.objs[-1]['properties'].append({'name': 'movable', 'type': 'bool', 'value': True})
+    r.spawn('wake', *wake)   # where the player stands each morning, beside the bed (D-604); follows the bed when moved
+    r.put('interior/chest-wood', chest[0], chest[1], dx=chest[2], use='storage', label='storage chest')
+    r.objs[-1]['properties'].append({'name': 'movable', 'type': 'bool', 'value': True})
+
 def house_1():  # the starting house: one room, 8 x 7 tiles (inside 6 x 4)
     r = Room('house-1', 8, 7, wall='green', floor='wood', door_x=3)
     r.window(4)
-    r.put('interior/bed-metal', 6, 3, use='sleep', label='bed')
-    r.spawn('wake', 5 * 16 + 8, 3 * 16 + 8)   # where the player stands each morning, beside the bed (D-604)
-    r.put('interior/chest-wood', 4, 2, dx=1, use='storage', label='storage chest')
-    r.put('interior/chair-wood', 1, 2, dx=2, label='chair'); r.put('interior/chair-wood', 2, 2, dx=1, label='chair')
-    r.put('interior/table-wood', 1, 3, label='table')
-    r.put('interior/rug-oval', 2, 5, dx=8, collide=False, label='rug')
-    r.put('interior/plant', 6, 5, dx=4, label='plant')
+    starter(r, (6, 3), (4, 2, 1), (5 * 16 + 8, 3 * 16 + 8))
     link(r, 'village-v1', 'house-door'); return r
 
-def house_2():  # house upgrade 1: 11 x 8, more storage, a kitchen corner filled by the Kitchen set
+def house_2():  # house upgrade 1: the same room, bigger (11 x 8)
     r = Room('house-2', 11, 8, wall='green', floor='wood', door_x=5)
     r.window(4); r.window(7)
-    r.put('interior/kitchen-counter', 1, 2, label='kitchen', use='cook')
-    r.objs[-1]['properties'].append({'name': 'needs', 'type': 'string', 'value': 'KITCHEN_SET'})
-    r.put('interior/bed-metal', 9, 3, use='sleep', label='bed')
-    r.spawn('wake', 8 * 16 + 8, 3 * 16 + 8)
-    r.put('interior/chest-wood', 7, 2, dx=-6, use='storage', label='storage chest')
-    r.put('interior/chest-wood', 8, 5, dx=4, use='storage', label='storage chest 2')
-    r.put('interior/wardrobe', 1, 5, label='wardrobe')
-    r.put('interior/chair-wood', 3, 4, dx=2, label='chair'); r.put('interior/chair-wood', 4, 4, dx=1, label='chair')
-    r.put('interior/table-wood', 3, 5, label='table')
-    r.put('interior/rug-oval', 5, 6, dx=0, collide=False, label='rug')
-    r.put('interior/plant', 9, 6, dx=6, label='plant')
+    starter(r, (9, 3), (7, 2, -6), (8 * 16 + 8, 3 * 16 + 8))
     link(r, 'village-v1', 'house-door'); return r
 
-def house_3():  # house upgrade 2: 14 x 9, two rooms: the main room (kitchen, table, storage) and a bedroom
+def house_3():  # house upgrade 2: 14 x 9, two rooms: the main room and a bedroom through an inner doorway
     r = Room('house-3', 14, 9, wall='green', floor='wood', door_x=4)
     r.window(2); r.window(5); r.window(10)
     r.partition(8, gap=(5, 6))                                     # inner wall, doorway two tiles tall
-    r.put('interior/kitchen-counter', 1, 2, label='kitchen', use='cook')
-    r.objs[-1]['properties'].append({'name': 'needs', 'type': 'string', 'value': 'KITCHEN_SET'})
-    r.put('interior/chest-wood', 5, 2, dx=0, use='storage', label='storage chest')
-    r.put('interior/chest-wood', 6, 2, dx=4, use='storage', label='storage chest 2')
-    r.put('interior/chest-wood', 1, 7, dx=0, use='storage', label='storage chest 3')
-    r.put('interior/chair-wood', 2, 4, dx=2, label='chair'); r.put('interior/chair-wood', 3, 4, dx=1, label='chair')
-    r.put('interior/table-wood', 2, 5, label='table')
-    r.put('interior/rug-oval', 3, 7, dx=8, collide=False, label='rug')
-    r.put('interior/plant', 7, 7, dx=0, label='plant')
-    # bedroom
-    r.put('interior/bed-metal', 11, 3, use='sleep', label='bed')
-    r.spawn('wake', 10 * 16 + 8, 3 * 16 + 8)
-    r.spawn('bed-2', 12 * 16 + 8, 6 * 16 + 8)                       # where a second bed goes when someone moves in (family, later)
-    r.put('interior/wardrobe', 9, 7, dx=2, label='wardrobe')
-    r.put('interior/rug-oval', 10, 6, dx=4, collide=False, label='rug')
-    r.put('interior/plant', 12, 7, dx=4, label='plant')
+    starter(r, (11, 3), (5, 2, 0), (10 * 16 + 8, 3 * 16 + 8))
     link(r, 'village-v1', 'house-door'); return r
 
 def hardware_store():  # D-401's store: a counter with the clerk behind it, shelves, barrels of nails and tools

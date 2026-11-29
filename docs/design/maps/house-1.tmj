@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 23,
+ "nextobjectid": 14,
  "tilesets": [
   {
    "firstgid": 1,
@@ -202,6 +202,11 @@
        "name": "use",
        "type": "string",
        "value": "sleep"
+      },
+      {
+       "name": "movable",
+       "type": "bool",
+       "value": true
       }
      ]
     },
@@ -225,96 +230,11 @@
        "name": "use",
        "type": "string",
        "value": "storage"
-      }
-     ]
-    },
-    {
-     "id": 14,
-     "name": "chair",
-     "type": "sprite",
-     "x": 18,
-     "y": 32,
-     "width": 13,
-     "height": 16,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
+      },
       {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/chair-wood"
-      }
-     ]
-    },
-    {
-     "id": 16,
-     "name": "chair",
-     "type": "sprite",
-     "x": 33,
-     "y": 32,
-     "width": 13,
-     "height": 16,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/chair-wood"
-      }
-     ]
-    },
-    {
-     "id": 18,
-     "name": "table",
-     "type": "sprite",
-     "x": 16,
-     "y": 49,
-     "width": 32,
-     "height": 15,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/table-wood"
-      }
-     ]
-    },
-    {
-     "id": 20,
-     "name": "rug",
-     "type": "sprite",
-     "x": 40,
-     "y": 64,
-     "width": 48,
-     "height": 32,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/rug-oval"
-      }
-     ]
-    },
-    {
-     "id": 21,
-     "name": "plant",
-     "type": "sprite",
-     "x": 100,
-     "y": 72,
-     "width": 16,
-     "height": 24,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/plant"
+       "name": "movable",
+       "type": "bool",
+       "value": true
       }
      ]
     }
@@ -402,50 +322,6 @@
      "x": 65,
      "y": 32,
      "width": 30,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 15,
-     "name": "",
-     "type": "blocked",
-     "x": 18,
-     "y": 32,
-     "width": 13,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 17,
-     "name": "",
-     "type": "blocked",
-     "x": 33,
-     "y": 32,
-     "width": 13,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 19,
-     "name": "",
-     "type": "blocked",
-     "x": 16,
-     "y": 49,
-     "width": 32,
-     "height": 15,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 22,
-     "name": "",
-     "type": "blocked",
-     "x": 100,
-     "y": 80,
-     "width": 16,
      "height": 16,
      "rotation": 0,
      "visible": true

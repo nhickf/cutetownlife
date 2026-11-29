@@ -12,8 +12,9 @@ Figma page per ticket, notes under "D-80x result", one PR per ticket into `devel
 | D-802 | Desktop: the pause menu (Esc), the key help overlay, mouse play (hover, click to act in reach) and how the HUD hints switch between keyboard and mouse | done (PR #90, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Desktop (D-802)") |
 | D-803 | Controller: button glyphs (Xbox / PlayStation / generic), the focus ring through menus and sheets, and Settings → Controls with key and button rebinding | done (PR #91, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Controller (D-803)") |
 | D-804 | The house ladder: the starting house, upgrade 1 (`house-2`), upgrade 2 with a second room, and where the house grows on the lot; how each step looks from outside | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "House ladder (D-804)") |
+| D-805 | Decorate mode: buying furniture, placing, moving and rotating it on the grid inside your house, the rules (keep the door and bed reachable), and where furniture comes from (Hardware Store, later player-made) | todo |
 
-**Order:** D-801 first (small, unblocks the context button art in CTL-401), then D-802, D-803, D-804.
+**Order:** D-801 first (small, unblocks the context button art in CTL-401), then D-802, D-803, D-804, D-805.
 
 ## D-801 result (done)
 
@@ -123,23 +124,35 @@ Figma page **House ladder (D-804)**: the house from outside at each step (2x), i
 the Hardware Store's House section, and the morning line after an upgrade. Pack art is drawn as private
 colour-rect components (`Map/House 1..3 outside`, `Map/House 2..3 inside`, "(preview, pack art)").
 
+**PO decision (2026-11-29): upgrades add space, not furniture.** The house comes with only what day one needs, the
+bed (sleep) and one storage chest; everything else is furniture the player buys and places where they like
+(Decorate mode, D-805). An upgrade makes the room bigger or adds a room; whatever the player owns moves with them.
+
 | Step | Outside (Cozy Farm buildings) | Inside | Price and effect |
 |---|---|---|---|
-| Start | `house/player` (63 x 73) | `house-1`, 8 x 7: bed, chest, table, rug, plant | — |
-| Upgrade 1 | `house/player-2` (71 x 73): same red house, wider, two windows | `house-2`, 11 x 8: + second chest, wardrobe, kitchen corner (Kitchen set) | ₱25,000 (decided, D-401): +10 max stamina, goods keep a day longer |
-| Upgrade 2 | `house/player-3` (95 x 78): the red house with a side wing | `house-3`, 14 x 9, **two rooms**: main room (kitchen, table, three chests) and a bedroom through an inner doorway (bed, wardrobe, a `bed-2` spot) | **proposal:** ₱80,000, +10 more max stamina, a third chest; needs upgrade 1 |
+| Start | `house/player` (63 x 73) | `house-1`, 8 x 7, one room: bed and chest | — |
+| Upgrade 1 | `house/player-2` (71 x 73): same red house, wider, two windows | `house-2`, 11 x 8: the same room, bigger | ₱25,000 (decided, D-401): +10 max stamina, goods keep a day longer, more storage (the chest holds more) |
+| Upgrade 2 | `house/player-3` (94 x 73): the red house with a side wing | `house-3`, 14 x 9, **two rooms**: the main room and a bedroom through an inner doorway | **proposal:** ₱80,000, +10 more max stamina; needs upgrade 1 |
 | Upgrade 3 | no pack art fits (the big town house says "Community Center") | — | the design doc's mansion, a legacy goal; not in v1, needs its own building |
 
+- **Starter furniture:** the bed and the chest are ordinary furniture with `movable: true` in the maps; they start
+  where the maps put them and can be moved like anything else. The `wake` spawn follows the bed.
+- **When the house grows:** furniture keeps its place measured from the room's top-left corner; anything that would
+  land on a wall or block the door goes into the furniture box (D-805) instead of being lost. In house 3 the new
+  bedroom starts empty.
+- **Changed from D-501:** `house-1` and `house-2` no longer have a table, chairs, rug, plant, wardrobe, second chest
+  or kitchen corner. Those become furniture items (the economy plan already prices furniture at ₱300–2,000); the
+  Kitchen set becomes a kitchen counter you place, `use: cook` where it stands.
 - **Crops:** every step stops at the house's bottom edge (sheet row 111). The old `house/player` rect also caught
   the next sprite's post on the right and a doorstep patch under the door; both are gone (the village path already
   runs to the door).
 - **Same lot, same centre:** the house grows in place on its lot (tiles 3-8, row 15); the coop next door is not
-  touched (house 3's right edge stops 9 px short of it). The village object for "Your house" carries
-  `upgraded_sprite` (`house/player-2`) and `upgraded_sprite_2` (`house/player-3`); the engine swaps the sprite and
-  rebuilds its collider by the usual rule (the bottom half, at most 48 px).
+  touched. The village object for "Your house" carries `upgraded_sprite` (`house/player-2`) and
+  `upgraded_sprite_2` (`house/player-3`); the engine swaps the sprite and rebuilds its collider by the usual rule
+  (the bottom half, at most 48 px).
 - **The door:** houses 1 and 2 keep the door at x 80. House 3's door sits left of centre, so the door rect gets
   `upgraded_door_x_2` = 68. The door's maps: `house-1`, then `upgraded_map` `house-2`, then `upgraded_map_2`
-  `house-3`. The `house-door` spawn is unchanged (it sits on the path in front of every step).
+  `house-3`. The `house-door` spawn is unchanged.
 - **Inner wall:** `Room.partition(tx, gap)` in `gen_interior.py` draws a wood wall down a tile column with a doorway
   two tiles tall, and blocks it. It starts at the foot of the wall face (row 2) and never crosses it. The pack has
   no thicker inner wall, so it reads as a thin wall (placeholder).
@@ -147,11 +160,11 @@ colour-rect components (`Map/House 1..3 outside`, `Map/House 2..3 inside`, "(pre
   its effects and **Buy**, or a disabled "Needs upgrade 1"; the mansion row says "Later". Land tax rises with the
   house's value on its own (Upgrades.kt).
 - **When it happens:** bought today, built overnight. The next morning's day card adds "The builders finished
-  overnight. Your bedroom is through the doorway on the right." (upgrade 2) and you wake beside the new bed.
-  Anything in the old chests moves to the same chests in the new house; nothing is lost.
+  overnight. Your bedroom is through the doorway on the right." (upgrade 2).
 - **Seasonal art:** the pack has autumn and snow versions of these houses; they follow the season like the other
   buildings, later.
-- **Files:** `docs/design/maps/house-3.tmj` (new), `village-v1.tmj` and `atlas/sprites.json` regenerated (two new
-  sprites, the house props), `gen_interior.py` and `gen_village.py` updated.
-- **PO decision needed:** upgrade 2's price and effects (the ₱80,000, +10 stamina, third chest are proposals; the
-  design doc only lists "House upgrade 2" among the later goals).
+- **Files:** `docs/design/maps/house-1.tmj`, `house-2.tmj` (furniture removed), `house-3.tmj` (new), `village-v1.tmj`
+  and `atlas/sprites.json` regenerated, `gen_interior.py` and `gen_village.py` updated.
+- **Dev note:** furniture placement needs engine state (what you own, where it stands, saved in `GameState`); that
+  becomes a ticket after D-805 settles the rules.
+- **PO decision still needed:** upgrade 2's price and stamina (the ₱80,000 and +10 are proposals).

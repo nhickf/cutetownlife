@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 39,
+ "nextobjectid": 18,
  "tilesets": [
   {
    "firstgid": 1,
@@ -324,193 +324,6 @@
    "objects": [
     {
      "id": 13,
-     "name": "kitchen",
-     "type": "sprite",
-     "x": 16,
-     "y": 32,
-     "width": 64,
-     "height": 16,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/kitchen-counter"
-      },
-      {
-       "name": "use",
-       "type": "string",
-       "value": "cook"
-      },
-      {
-       "name": "needs",
-       "type": "string",
-       "value": "KITCHEN_SET"
-      }
-     ]
-    },
-    {
-     "id": 15,
-     "name": "storage chest",
-     "type": "sprite",
-     "x": 80,
-     "y": 30,
-     "width": 30,
-     "height": 18,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/chest-wood"
-      },
-      {
-       "name": "use",
-       "type": "string",
-       "value": "storage"
-      }
-     ]
-    },
-    {
-     "id": 17,
-     "name": "storage chest 2",
-     "type": "sprite",
-     "x": 100,
-     "y": 30,
-     "width": 30,
-     "height": 18,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/chest-wood"
-      },
-      {
-       "name": "use",
-       "type": "string",
-       "value": "storage"
-      }
-     ]
-    },
-    {
-     "id": 19,
-     "name": "storage chest 3",
-     "type": "sprite",
-     "x": 16,
-     "y": 110,
-     "width": 30,
-     "height": 18,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/chest-wood"
-      },
-      {
-       "name": "use",
-       "type": "string",
-       "value": "storage"
-      }
-     ]
-    },
-    {
-     "id": 21,
-     "name": "chair",
-     "type": "sprite",
-     "x": 34,
-     "y": 64,
-     "width": 13,
-     "height": 16,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/chair-wood"
-      }
-     ]
-    },
-    {
-     "id": 23,
-     "name": "chair",
-     "type": "sprite",
-     "x": 49,
-     "y": 64,
-     "width": 13,
-     "height": 16,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/chair-wood"
-      }
-     ]
-    },
-    {
-     "id": 25,
-     "name": "table",
-     "type": "sprite",
-     "x": 32,
-     "y": 81,
-     "width": 32,
-     "height": 15,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/table-wood"
-      }
-     ]
-    },
-    {
-     "id": 27,
-     "name": "rug",
-     "type": "sprite",
-     "x": 56,
-     "y": 96,
-     "width": 48,
-     "height": 32,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/rug-oval"
-      }
-     ]
-    },
-    {
-     "id": 28,
-     "name": "plant",
-     "type": "sprite",
-     "x": 112,
-     "y": 104,
-     "width": 16,
-     "height": 24,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/plant"
-      }
-     ]
-    },
-    {
-     "id": 30,
      "name": "bed",
      "type": "sprite",
      "x": 176,
@@ -529,60 +342,39 @@
        "name": "use",
        "type": "string",
        "value": "sleep"
+      },
+      {
+       "name": "movable",
+       "type": "bool",
+       "value": true
       }
      ]
     },
     {
-     "id": 34,
-     "name": "wardrobe",
+     "id": 16,
+     "name": "storage chest",
      "type": "sprite",
-     "x": 146,
-     "y": 103,
-     "width": 32,
-     "height": 25,
+     "x": 80,
+     "y": 30,
+     "width": 30,
+     "height": 18,
      "rotation": 0,
      "visible": true,
      "properties": [
       {
        "name": "sprite",
        "type": "string",
-       "value": "interior/wardrobe"
-      }
-     ]
-    },
-    {
-     "id": 36,
-     "name": "rug",
-     "type": "sprite",
-     "x": 164,
-     "y": 80,
-     "width": 48,
-     "height": 32,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
+       "value": "interior/chest-wood"
+      },
       {
-       "name": "sprite",
+       "name": "use",
        "type": "string",
-       "value": "interior/rug-oval"
-      }
-     ]
-    },
-    {
-     "id": 37,
-     "name": "plant",
-     "type": "sprite",
-     "x": 196,
-     "y": 104,
-     "width": 16,
-     "height": 24,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
+       "value": "storage"
+      },
       {
-       "name": "sprite",
-       "type": "string",
-       "value": "interior/plant"
+       "name": "movable",
+       "type": "bool",
+       "value": true
       }
      ]
     }
@@ -700,94 +492,6 @@
      "id": 14,
      "name": "",
      "type": "blocked",
-     "x": 16,
-     "y": 32,
-     "width": 64,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 16,
-     "name": "",
-     "type": "blocked",
-     "x": 80,
-     "y": 32,
-     "width": 30,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 18,
-     "name": "",
-     "type": "blocked",
-     "x": 100,
-     "y": 32,
-     "width": 30,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 20,
-     "name": "",
-     "type": "blocked",
-     "x": 16,
-     "y": 112,
-     "width": 30,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 22,
-     "name": "",
-     "type": "blocked",
-     "x": 34,
-     "y": 64,
-     "width": 13,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 24,
-     "name": "",
-     "type": "blocked",
-     "x": 49,
-     "y": 64,
-     "width": 13,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 26,
-     "name": "",
-     "type": "blocked",
-     "x": 32,
-     "y": 81,
-     "width": 32,
-     "height": 15,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 29,
-     "name": "",
-     "type": "blocked",
-     "x": 112,
-     "y": 112,
-     "width": 16,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 31,
-     "name": "",
-     "type": "blocked",
      "x": 176,
      "y": 48,
      "width": 27,
@@ -796,23 +500,12 @@
      "visible": true
     },
     {
-     "id": 35,
+     "id": 17,
      "name": "",
      "type": "blocked",
-     "x": 146,
-     "y": 112,
-     "width": 32,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 38,
-     "name": "",
-     "type": "blocked",
-     "x": 196,
-     "y": 112,
-     "width": 16,
+     "x": 80,
+     "y": 32,
+     "width": 30,
      "height": 16,
      "rotation": 0,
      "visible": true
@@ -838,19 +531,10 @@
      "point": true
     },
     {
-     "id": 32,
+     "id": 15,
      "name": "wake",
      "x": 168,
      "y": 56,
-     "width": 0,
-     "height": 0,
-     "point": true
-    },
-    {
-     "id": 33,
-     "name": "bed-2",
-     "x": 200,
-     "y": 104,
      "width": 0,
      "height": 0,
      "point": true
