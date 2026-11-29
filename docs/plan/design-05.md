@@ -12,7 +12,7 @@ only, never git). One PR per ticket into `develop`, notes here under "D-50x resu
 | D-501 | Interior kit (walls, floors, furniture rects, room generator) and your house: the starting house and house upgrade 1, the door to and from the village | in review |
 | D-502 | Hardware Store: a lot on the village map (it has none yet) and its room, with the counter where the D-401 sheet opens | in review |
 | D-503 | Cooperative and wholesale market rooms: counters, feed and animal corner, the Bank window (D-205) | in review |
-| D-504 | Inside, on screen: the door fade, the storage chest sheet (house storage, D-401 "more storage"), the bed's Sleep prompt, interior HUD rules (no weather overlay indoors) | todo |
+| D-504 | Inside, on screen: the door fade, the storage chest sheet (house storage, D-401 "more storage"), the bed's Sleep prompt, interior HUD rules (no weather overlay indoors) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page \"Inside (D-504)\") |
 
 **Order:** D-501 first (the kit), then D-502 and D-503 (rooms on the kit), D-504 any time after D-501.
 
@@ -88,4 +88,27 @@ reads **Shop** and opens that sheet; a `clerk-*` spawn behind it is where the sh
   closed state. The cooperative's hours are open (no rule in the doc yet).
 - **Placeholders:** feed bins and crates are barrels, and the shop counters are bare, until the farm pack's sacks
   and crates are added to the kit.
+
+## D-504 result (in review)
+
+Figma page **Inside (D-504)**. Behind the frames is `Map/House 1 (preview, pack art)`, the D-501 starting house
+drawn as colour rects at 1 art px (private: it is pack art; regenerate from `gen_interior.py`, never export).
+
+- **Going through a door** (3 frames): at the door the context button reads **Enter** (doors are a `doors` rect:
+  walking into it or pressing the button both work). Then a fade: the world goes to the night colour in 0.3 s,
+  the place name shows in the middle ("Your house", "Hardware Store"…), and the new map fades in over 0.3 s at its
+  `target_spawn`. The HUD stays; the controls dim during the fade and take no input. Leaving is the same, back to
+  the village spawn.
+- **Inside, the HUD:** no weather overlay (no rain, no dusk tint) and no weather particles; the clock keeps the
+  weather icon, so the player still knows it's raining. Rain and wind sound muffled (Settings → Sound, D-207).
+  Lights are on, so evening rooms don't darken. The map is centred when it's smaller than the screen, on the
+  night colour around it (no camera scroll in small rooms).
+- **The bed:** the context button reads **Sleep**. A small prompt: "Sleep now? It's 21:10. You wake at 05:00 with
+  full stamina. The night summary comes first." with **Not yet** / **Sleep**. Sleep goes to the night summary
+  (D-105). Before 18:00 the prompt says the day ends early and stays the same otherwise (no nap rule yet).
+- **The storage chest:** the Bag sheet with two grids: **Chest** (its slots, "5 of 12") and **Your bag**. Tap an
+  item in either to move it (**Take out** / **Put in**), **All** moves the whole stack. The filter tabs (All, Tools,
+  Seeds, Goods) apply to both. Goods keep ageing in the chest like in the bag (no fridge effect; an ice box is a
+  stall upgrade, D-401). House upgrade 1's second chest is a separate chest.
+- **Placeholders:** 12 slots per chest (D-401 left storage open); the 0.3 s fade times; muffled-sound level.
 
