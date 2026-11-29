@@ -33,7 +33,9 @@ needs.** If a ticket and the code disagree with something you believe the doc sa
 **Unattended:** `scripts/sprint-loop.sh` on the Mac runs this loop ticket after ticket with the CLI's
 `/next-ticket` and `/fix-review` commands, until the sprint is done or something needs Nhick (it sends a macOS
 notification). In that mode the ticket goes to `in review` in the PR's last commit, so no docs-only push follows.
-   Questions the review can't settle go to the PO in claude.ai.
+   Questions the review can't settle go to the PO in claude.ai. In the unattended loop the automated PO
+   (`/po-decide`) settles them instead, and blocked tickets too; every decision is a row in
+   [DECISIONS.md](DECISIONS.md) for the PO in claude.ai to read or overrule.
 
 ## Definition of done
 
