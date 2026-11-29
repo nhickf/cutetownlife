@@ -1,0 +1,41 @@
+package com.creativegrpcx.cutetownlife.core.designsystem
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+
+/**
+ * Text in the pixel style: [style] (the theme's body by default) in [color]. With [outline], a 1 art px outline in
+ * that colour is drawn under the text (button labels, quantities on slots). Styles marked uppercase in the type
+ * scale (label) are upper-cased here.
+ */
+@Composable
+fun PixelText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = CuteTown.type.body,
+    color: Color = CuteTown.colors.textPrimary,
+    outline: Color? = null,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    val shown = if (style == CuteTown.type.label) text.uppercase() else text
+    val unit = CuteTown.scale.px(LocalDensity.current)
+    Box(modifier) {
+        if (outline != null) {
+            // Twice the art pixel: a stroke is centred on the glyph edge, so 1 art px shows outside it.
+            BasicText(
+                shown,
+                Modifier.clearAndSetSemantics { },
+                style = style.copy(color = outline, drawStyle = Stroke(width = 2f * unit)),
+                maxLines = maxLines,
+            )
+        }
+        BasicText(shown, style = style.copy(color = color), maxLines = maxLines)
+    }
+}

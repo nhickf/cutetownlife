@@ -39,6 +39,7 @@ include(":core:common")
 include(":core:sim")
 include(":core:ai")
 include(":core:saves")
+include(":core:designsystem")
 
 include(":tools:sim-bots")
 include(":tools:atlas")
