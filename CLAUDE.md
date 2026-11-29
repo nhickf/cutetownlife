@@ -100,6 +100,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            FillOrder; the board holds a sell order's goods (they age there) and a buy order's money
                            (Player.boardCash), a 3% fee at posting (MoneyFlow.BOARD_FEE, a sink), trades as the
                            transfers PLAYER_TO_PLAYER (in) and BOARD_PURCHASES (out); orders come down on their last night,
+                           or earlier by CancelOrder (the poster only, fee kept); an order's price lies in
+                           boardMinPricePercent..boardMaxPricePercent (50..200) of the wholesale midpoint (CTL-410),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they

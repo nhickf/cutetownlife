@@ -267,6 +267,13 @@ data class Tunables(
     val boardFeePercent: Int = 3,
     /** A board order stays up at most this many days (the board offers 1, 3 and 7). */
     val boardMaxDays: Int = 7,
+    /**
+     * A board order's price is at least this percent of the good's wholesale midpoint ([wholesaleMidPrice]) at the
+     * poster's hour... (CTL-410: half to twice the wholesale price, so a player can't feed an alt account)
+     */
+    val boardMinPricePercent: Int = 50,
+    /** ...and at most this percent of it. */
+    val boardMaxPricePercent: Int = 200,
     /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
     val rainChancePercent: Map<Season, Int> = mapOf(
         Season.DRY to 10,

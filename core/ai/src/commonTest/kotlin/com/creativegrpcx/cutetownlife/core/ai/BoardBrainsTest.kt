@@ -10,7 +10,6 @@ import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Quality
-import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
@@ -83,10 +82,9 @@ class BoardBrainsTest {
 
     @Test
     fun aVendorFillsACheaperOrderBeforeBuyingWholesale() {
-        // A farmer's cabbage at half the wholesale quote: the vendor's plan takes it first.
+        // A farmer's cabbage at the board's lowest price, half the wholesale midpoint: the vendor's plan takes it first.
         val posted = world(farmer(Inventory.of(ItemIds.CABBAGE to 20L)), vendor())
-        val stock = posted.wholesaleStock.getValue(ItemIds.CABBAGE)
-        val cheap = (Wholesale.sellPrice(t, posted.population, ItemIds.CABBAGE, stock) / 2).toLong()
+        val cheap = (posted.wholesaleMidPrice("p1", ItemIds.CABBAGE) + 1) / 2
         val start = posted.act("p1", Action.PostOrder(ItemIds.CABBAGE, 20, cheap, days = 2))
         val farmerCash = start.players.first { it.id == "p1" }.cash
         val brain = VendorBrain(Table(start), "p2")
@@ -108,8 +106,10 @@ class BoardBrainsTest {
             id = "p2",
             animals = List(4) { Animal(it + 1, AnimalKind.CHICKEN) },
         )
-        val start = world(farmer(Inventory.of(ItemIds.CORN to 10L)), butcher)
-            .act("p1", Action.PostOrder(ItemIds.CORN, 10, price = 5, days = 2))
+        // Corn at the board's lowest price, half the wholesale midpoint: below the feed store's price a kilo.
+        val posted = world(farmer(Inventory.of(ItemIds.CORN to 10L)), butcher)
+        val cheap = (posted.wholesaleMidPrice("p1", ItemIds.CORN) + 1) / 2
+        val start = posted.act("p1", Action.PostOrder(ItemIds.CORN, 10, price = cheap, days = 2))
         val brain = ButcherBrain(Table(start), "p2")
         brain.playDay()
         assertTrue(brain.log.any { it.action is Action.FillOrder }, "${brain.log.map { it.action }}")

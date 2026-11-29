@@ -71,6 +71,11 @@ internal fun GameState.postOrder(
         price < 1 -> return reject(Rejection.InvalidAmount(price))
         days !in 1..tunables.boardMaxDays -> return reject(Rejection.InvalidDays(days, tunables.boardMaxDays))
     }
+    val mid = wholesaleMidPrice(actor, itemId)
+    if (price * 100 < mid * tunables.boardMinPricePercent || price * 100 > mid * tunables.boardMaxPricePercent) {
+        val min = (mid * tunables.boardMinPricePercent + 99) / 100
+        return reject(Rejection.PriceOutOfRange(price, min = min, max = mid * tunables.boardMaxPricePercent / 100))
+    }
     val fee = tunables.boardFee(quantity, price)
     val held = if (side == OrderSide.BUY) quantity * price else 0L
     if (player.cash < fee + held) return reject(Rejection.NotEnoughCash(needed = fee + held, available = player.cash))
@@ -148,6 +153,27 @@ internal fun GameState.fillOrder(actor: String, orderId: Int, quantity: Long): O
     }.unlessRejected(this)
 }
 
+/**
+ * [Action.CancelOrder]: the poster takes their open order down early, its goods (sell) or held money (buy) back as
+ * on its last night; the listing fee stays with the Village Fund.
+ */
+internal fun GameState.cancelOrder(actor: String, orderId: Int): Outcome {
+    val order = board.firstOrNull { it.id == orderId } ?: return reject(Rejection.NoSuchOrder(orderId))
+    if (order.playerId != actor) return reject(Rejection.NotYourOrder(orderId))
+    return copy(board = board.filter { it.id != orderId })
+        .spend(tunables.errandCost, actor) { it.withOrderBack(order) }
+        .unlessRejected(this)
+}
+
+/** [order]'s goods back to the poster's inventory, or the money a buy order held back to their cash. */
+private fun Player.withOrderBack(order: BoardOrder): Player = when (order.side) {
+    OrderSide.SELL -> copy(inventory = inventory.addAll(order.itemId, order.goods))
+
+    OrderSide.BUY -> (order.quantity * order.price).let { held ->
+        copy(cash = cash + held, boardCash = boardCash - held)
+    }
+}
+
 /** The board with [order] in place of its old self, or without it once nothing is left to fill. */
 private fun GameState.withOrder(order: BoardOrder): GameState = copy(
     board = if (order.quantity == 0L) {
@@ -178,13 +204,7 @@ internal fun GameState.boardOvernight(night: GameDate): Pair<GameState, Map<Stri
     }
     val (ending, open) = aged.partition { it.lastDay <= night.day }
     val returned = ending.fold(copy(board = open)) { state, order ->
-        val held = order.quantity * order.price
-        state.updatePlayer(order.playerId) {
-            when (order.side) {
-                OrderSide.SELL -> it.copy(inventory = it.inventory.addAll(order.itemId, order.goods))
-                OrderSide.BUY -> it.copy(cash = it.cash + held, boardCash = it.boardCash - held)
-            }
-        }
+        state.updatePlayer(order.playerId) { it.withOrderBack(order) }
     }
     return returned to spoiled
 }
