@@ -11,7 +11,7 @@ per ticket, portrait and landscape, notes here under "D-40x result", one PR per 
 | D-401 | Hardware Store (tools: tier 2 and repair; stall display and ice box; house upgrade 1) and tool condition on the hotbar (worn = +20% stamina) | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Hardware Store (D-401)") |
 | D-402 | Upkeep and the wish list: land tax and repairs in the night summary and the Bank, upcoming bills, and a wish list (the next thing to save for) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Upkeep + Wish list (D-402)") |
 | D-403 | Economy events: the Village Daily headline and the announcement days ahead, a HUD notice on the day, an event chip and price arrows on the market screens, the host setting Normal / Low / Off | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Economy events (D-403)") |
-| D-404 | Round 2 updates to existing screens: piglet ₱1,000 and the butcher's permit held from day 1 (D-203), corn as feed (D-203), buy and sell prices 12% apart at the wholesale market (D-104), stall cap 35 (D-105), board orders at the wholesale midpoint (D-302) | todo |
+| D-404 | Round 2 updates to existing screens: piglet ₱1,000 and the butcher's permit held from day 1 (D-203), corn as feed (D-203), buy and sell prices 12% apart at the wholesale market (D-104), stall cap 35 (D-105), board orders at the wholesale midpoint (D-302) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), edits on the D-104, D-105, D-203, D-302 and D-403 pages) |
 
 **Order:** D-401 and D-402 first (CTL-407 builds them), then D-403 (CTL-406), then D-404 (small edits, any time).
 
@@ -73,11 +73,33 @@ four places, so a new kind needs only words:
   price arrows show the effect (fuel hike: corn and rice, the goods brought from outside, go up; bumper harvest:
   that crop goes down). The chip pushes the list down a row; the list scrolls.
 - **Animal disease:** the same chip on the butcher's and the Animals screens; Sell and Butcher for the affected
-  animal are disabled with the reason ("Swine fever: pork can't be sold until Cool 12"). Not drawn; D-404 edits
-  those screens.
+  animal are disabled with the reason ("Swine fever: pork can't be sold until Cool 12"). Drawn in D-404
+  ("Pen · swine fever").
 - **Host setting:** Settings gets a **World** tab for the host (solo: the player): Economy events and Incidents,
   each Normal / Low / Off. Off: none; festivals stay in the calendar. A change starts next season, and an event
   already running finishes (CTL-406 schedules events at the start of a season). Other players don't see the tab.
 - **Placeholders:** "+15%" for outside stock (the doc gives +10–20%), "Low = fewer and milder" (no number yet:
   CTL-406 picks it), and the prices in the frames.
+
+## D-404 result (in review)
+
+Round 2 numbers on the screens that already exist (edited in place, so the pages stay the reference):
+
+- **Animals (D-203):** the Livestock permit card says "Held from day 1 for your role" with ₱250 a season, renewed
+  at season end (CTL-402; buying it for a second role stays ₱2,500 and shows only to players without it). Piglet
+  ₱1,000. **Corn as feed** (CTL-404): coops and pens show "Feed 3.4 kg · corn 6 kg" and how many days that lasts;
+  Feed all uses feed first, then corn from the bag (1 kg = 1 kg), and the store says so under the feed card.
+  New frame **Pen · swine fever** (the D-403 animal disease): the event chip, Butcher and Sell disabled with the end
+  day, and what to do (keep feeding, a vet visit or the vaccination upgrade; healthy farms sell at a premium after).
+- **Wholesale market (D-104):** buy and sell prices sit 12% either side of the middle price (CTL-404): tomato
+  ₱45 to buy and ₱35 to sell around a middle of ₱40, and the same for every good and frame (late hours +10% on top).
+  The opening line says it: "Buying costs 12% over the middle price…", "Selling pays 12% under the middle price…".
+- **Stall (D-105):** the price line adds "Shows up to 35 a good" (CTL-402 `stallCap`); the example lists 35 of
+  40 kg. The 1.5x-of-yesterday allowance (at least 20) stays out of the copy; the night summary's "30 of 30" sold
+  already tells the player what showed.
+- **Market board (D-302):** the post-an-order price starts at the wholesale middle and the hint names both sides
+  ("Wholesale: buy 27, sell 21. The middle, 24, suits you both."), fee 3% of the total. AI neighbors' orders sit at
+  the middle too and show the wholesale range ("wholesale 21–27"), as CTL-408's farmer brain posts them. The Prices
+  tab is headed "Today, middle price".
+- **Economy events (D-403):** the two market frames use the same new prices.
 
