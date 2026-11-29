@@ -167,7 +167,8 @@ From [design-review-1.md](design-review-1.md) (M4, M11, M2; decided 2026-11-29).
 **Acceptance criteria**
 - [ ] Unit tests: the healer fee at net worth ₱0, ₱50,000 and ₱1,000,000 is ₱100, ₱500 and ₱1,500; healer wake
       gives 90 stamina.
-- [ ] `solo`: the butcher's week 1 average is ≥ ₱0 ("Early targets" reports it) and "No losing role" still passes.
+- [ ] `solo`: "Early targets" reports the butcher's week 1 average (before/after in the PR) and "No losing role"
+      still passes. (The week 1 ≥ ₱0 target moved to CTL-509: DECISIONS.md, 2026-11-30, PR #115.)
 - [ ] The checks table shows the new jobs measure for `solo` and `server-4` (before/after in the PR).
 - [ ] An old save (fixture) loads: players keep their animals; only new games get the hens.
 
@@ -194,3 +195,25 @@ half of what vendors sell is meat and eggs (CTL-409), which no player supplies t
       `server-8`: say so in the PR, and choice (a) (farmers planting for vendors' demand) goes to Nhick and the PO.
 - [ ] The butcher's operating income per hour is not below CTL-501's by more than 3% in any of the three.
 - [ ] A lone vendor's display still pays back in ≤ 28 days (`payback`).
+
+## CTL-509: Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up)
+
+From `docs/plan/DECISIONS.md` (2026-11-30, PR #115). CTL-507 gave the butcher 2 laying hens, but its week 1 in
+`solo` went from −₱575 to −₱612: week 1 counts the animals and feed stock bought, and with eggs to show the brain
+keeps its stall at ₱100 a night for about ₱16 of eggs.
+
+- **Early targets (tools/sim-bots):** week 1 and last week measure operating income, as CTL-501 did for "No losing
+  role", "Roles even" and "Steady progress": purchases of wants and assets (tools, upgrades, the house, animals
+  bought) are left out; upkeep, rent, feed, seeds and taxes stay in. The bands in `checks.json` stay as they are.
+- **Butcher brain (core:ai):** take or keep the stall only when the goods it would list are expected to earn more
+  than the night's rent (`stallRent`) at the stall price; otherwise sell them wholesale and leave the stall given up
+  (CTL-412's errand). No new Tunable unless the PR says why.
+
+**Acceptance criteria**
+- [ ] A unit test: a butcher with only a few eggs (stall earnings below rent) sells them wholesale and gives up or
+      doesn't take the stall; one with a batch of meat keeps it.
+- [ ] `solo`: the butcher's week 1 average is ≥ ₱0 ("Early targets"), before/after for `solo` and `server-4`;
+      "No losing role" still passes. Not reached: say what is left (feed stock, rent) and the band goes to Nhick
+      and the PO; don't lower it here.
+- [ ] Every role's Early targets before/after (`solo`, `server-4`), and the butcher's operating income per hour
+      not below CTL-508's by more than 3%.
