@@ -11,8 +11,8 @@ Last updated: 2026-11-29 by the dev (CTL-405 in review).
 - **Sprint:** 4, economy round 2 (closes M1) → [plan/sprint-04.md](plan/sprint-04.md)
 - **Next ticket for the CLI:** **CTL-406** Economy events (E3)
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
-  Economy round 2 (E1–E5) is decided in the design doc. **CTL-405:** no `householdSpendPerResident` puts the money
-  supply in its band (solve: 33–36% in year 2 from ₱25 to ₱1,000); the PO sets the value (see PR).
+  Economy round 2 (E1–E5) is decided in the design doc. **CTL-405:** settled by the PO decision on PR #68
+  (`householdSpendPerResident` = 415, the money-supply criterion moves to CTL-407).
 
 ## Sprint 3 tickets
 
