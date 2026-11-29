@@ -137,6 +137,10 @@ and one past 7 days). All phone 2x.
   says when someone joins or leaves ("Jun joined the game."). Each player sees the others where they are on the
   viewer's own clock (design doc: NPC positions follow each viewer's clock; players are shown where the server last
   saw them).
+- **Nobody walks on crops** (PO decision, new rule): a planted tile blocks walking for everyone (you, other players,
+  AI neighbours, NPCs), like a fence; tilled soil with nothing planted is walkable. Farming already works from the tile
+  next to a plot (D-603's reach), so rows stay reachable. NPC and neighbour paths go around fields. Engine: planted
+  tiles join the D-303 collision as blockers that change during the day (planted, harvested), not a fixed map layer.
 - **Waiting for the others:** going to bed on a server shows **Sleeping…** instead of the night summary: everyone with
   Asleep or "Up · 18:40" (their own clock), the host's timer if it is running, and **Phone** (the phone and the chat
   still work). Sleeping can't be undone: the bed ends your day, as offline.
