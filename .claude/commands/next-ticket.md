@@ -12,7 +12,7 @@ must be exactly one of the `LOOP:` lines below, because the script reads it.
    like the rows above it). Commit `Status: CTL-<id> done` straight to `develop` and push (docs only, no CI).
 3. Pick the ticket: the "Next ticket for the CLI" in STATUS.md, else the first `todo` in the current sprint's table
    whose dependencies are all `done`. Its spec is in the sprint file named in STATUS.md.
-   - None left, and STATUS.md has a **planned** next sprint table: that sprint starts. Set "Sprint" in the "Now"
+   - None left, and STATUS.md has a **planned** sprint table: the lowest-numbered one starts. Set "Sprint" in the "Now"
      section to it (and its table heading to plain "Sprint N tickets"), commit `Status: sprint N starts` to `develop`,
      push, and take its first `todo` whose dependencies are `done`.
    - None left and no planned sprint: set the "Now" section to say the sprint is complete and the PO writes the next
