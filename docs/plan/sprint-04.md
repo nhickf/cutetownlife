@@ -118,11 +118,16 @@ approves them in the PR).
 - The stall display under `stallCap` 35 (PO decision on PR #62): measure its payback for a vendor alone with the new
   defaults. If it falls outside CTL-311's 5–10 days, back-solve the display's price (`--solve`) into that band and
   propose it here; the effect (× 1.15) stays.
+- Idle stall rent (PO decision on PR #63): count the nights a brain paid stall rent with nothing listed, per role
+  and scenario. A role that does it on more than 5% of its nights, or in a season it ends in debt, gets a follow-up
+  ticket (a brain rule to give up or skip the stall); otherwise no rule.
 
 **Acceptance criteria**
 - [ ] Results committed; the PR lists every check whose verdict changed since `sim-results/sprint-03`.
 - [ ] The PR reports the display's payback in days under the new defaults, and a back-solved price if it is outside
       5–10 days (no default changed without the PO's approval in the PR).
+- [ ] The PR reports idle stall-rent nights per role (PO decision on PR #63) and proposes a ticket if a role is over
+      5% of its nights or ends a season in debt with them.
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
