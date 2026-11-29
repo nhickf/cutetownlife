@@ -33,7 +33,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 7
+    const val CURRENT_VERSION = 8
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -43,7 +43,19 @@ object SaveCodec {
         4 to ::economyEvents,
         5 to ::upkeep,
         6 to ::marketplaceBoard,
+        7 to ::healerOnNetWorth,
     )
+
+    /**
+     * Version 7 → 8: the healer charges a share of net worth (CTL-507, Design Review M4), not of cash. The old
+     * percent-of-cash and its ₱500 cap have no meaning under the new rule, so a world saved before gets the new
+     * healer's defaults; its players keep everything they have (a butcher's animals included: only new butchers get
+     * the starting hens).
+     */
+    internal fun healerOnNetWorth(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        return JsonObject(state + ("tunables" to JsonObject(tunables - setOf("healerFeePercent", "healerMaxFee"))))
+    }
 
     /**
      * Version 6 → 7: the marketplace board (CTL-408). A world saved before starts with an empty board and nobody's

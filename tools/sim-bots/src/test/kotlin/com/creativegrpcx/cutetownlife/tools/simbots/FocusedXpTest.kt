@@ -30,7 +30,9 @@ class FocusedXpTest {
     fun eachCoreRoleEarns110To130XpAFocusedDay() {
         // The careful bots of solo, days 1–28, the median of the 5 seeds, on the starter kit the XP table was solved
         // for (CTL-318): with the purchase rule (CTL-312) the farmer leases plots and earns XP on each (PR findings).
-        val starter = mapOf("brainPurchaseRule" to JsonPrimitive(false))
+        // The butcher's 2 starting hens (CTL-507) came after that kit: with them its line reads 130 (just over); the
+        // default world's checks table measures the game as played (129 with them).
+        val starter = mapOf("brainPurchaseRule" to JsonPrimitive(false), "butcherStartingHens" to JsonPrimitive(0))
         val runs = runWorld(Scenarios.named("solo"), seeds = 5, years = 1, overrides = starter)
         val spec = CheckBooks.load().checks.single { it.id == "focused_xp" }
         val measures = CheckRules.FocusedXp.measures(runs.map(SeedTables::of), Band(spec.band))

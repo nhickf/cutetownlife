@@ -22,10 +22,17 @@ data class Tunables(
     val lateSleepStamina: Int = 90,
     /** After passing out, resting is free and wakes with this much stamina. */
     val restStamina: Int = 70,
-    /** After passing out, the healer charges this percent of cash (rounded half up), at most [healerMaxFee]. */
-    val healerFeePercent: Int = 5,
+    /**
+     * After passing out, the healer charges this many thousandths of net worth (rounded half up), at least
+     * [healerMinFee] and at most [healerMaxFee] (Design Review M4: 1%).
+     */
+    val healerFeePermille: Int = 10,
+    /** The least the healer charges, whatever the player is worth. */
+    val healerMinFee: Long = 100,
     /** The most the healer ever charges. */
-    val healerMaxFee: Long = 500,
+    val healerMaxFee: Long = 1_500,
+    /** After passing out, the healer wakes the player with this much stamina (Design Review M4). */
+    val healerWakeStamina: Int = 90,
     /** A new farmer's cash. */
     val farmerStartingCash: Long = 2_500,
     /** A new farmer's leased plots. Other roles start with none. */
@@ -380,6 +387,8 @@ data class Tunables(
         listOf(ItemIds.TOMATO, ItemIds.EGGPLANT, ItemIds.CABBAGE, ItemIds.CARROT, ItemIds.PUMPKIN),
     /** A new butcher's cash; the butcher also starts with a coop and pen lease and a meat stall. */
     val butcherStartingCash: Long = 9_000,
+    /** Adult laying hens a new butcher starts with, so it has eggs to sell from day 2 (Design Review M11). */
+    val butcherStartingHens: Int = 2,
     /** Chickens a leased coop holds. */
     val coopCapacity: Int = 8,
     /** Pigs a leased pen holds (bigger pens come in sprint 3). */

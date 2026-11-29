@@ -113,22 +113,33 @@ class ActionClockTest {
     }
 
     @Test
-    fun theHealerChargesFivePercentCappedAt500() {
-        val rich = reduce(passedOut(cash = 20_000), Action.ChooseWake(WakeChoice.HEALER)).state.player
-        assertEquals(19_500, rich.cash)
-        assertEquals(100, rich.stamina)
-        assertFalse(rich.mustChooseWake)
-
-        val modest = reduce(passedOut(cash = 2_000), Action.ChooseWake(WakeChoice.HEALER)).state.player
-        assertEquals(1_900, modest.cash)
+    fun theHealerChargesOnePercentOfNetWorthBetween100And1500() {
+        // Design Review M4, the ticket's three points.
+        assertEquals(100, Balance.DEFAULT.healerFee(0))
+        assertEquals(500, Balance.DEFAULT.healerFee(50_000))
+        assertEquals(1_500, Balance.DEFAULT.healerFee(1_000_000))
+        assertEquals(100, Balance.DEFAULT.healerFee(-5_000)) // in debt: still the floor
+        assertEquals(126, Balance.DEFAULT.healerFee(12_550)) // 125.5 rounds half up
     }
 
     @Test
-    fun theHealerFeeRoundsHalfUp() {
-        assertEquals(1, Balance.DEFAULT.healerFee(10)) // 0.5
-        assertEquals(0, Balance.DEFAULT.healerFee(9)) // 0.45
-        assertEquals(500, Balance.DEFAULT.healerFee(10_000))
-        assertEquals(0, Balance.DEFAULT.healerFee(-50))
+    fun theHealerWakesWithNinetyAndChargesOnNetWorth() {
+        // The plain new game's player is worth its cash: 1% of 20,000.
+        val rich = reduce(passedOut(cash = 20_000), Action.ChooseWake(WakeChoice.HEALER)).state.player
+        assertEquals(19_800, rich.cash)
+        assertEquals(90, rich.stamina)
+        assertFalse(rich.mustChooseWake)
+
+        val modest = reduce(passedOut(cash = 2_000), Action.ChooseWake(WakeChoice.HEALER)).state.player
+        assertEquals(1_900, modest.cash) // the ₱100 floor
+    }
+
+    @Test
+    fun aHealerFeeCashCantCoverBecomesDebt() {
+        val broke = reduce(passedOut(cash = 40), Action.ChooseWake(WakeChoice.HEALER)).state.player
+        assertEquals(0, broke.cash)
+        assertEquals(60, broke.debt)
+        assertEquals(0, broke.unpaidRentDays) // not rent: the stall isn't suspended for it
     }
 
     @Test

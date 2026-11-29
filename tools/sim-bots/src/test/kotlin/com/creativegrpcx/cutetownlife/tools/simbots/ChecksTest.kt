@@ -145,15 +145,25 @@ class ChecksTest {
 
     @Test
     fun jobsVsBusiness() {
-        val header = "actor,role,style,year,season,income,active_hours"
-        fun seed(workerIncome: Int) = SeedTables(
+        // Design Review M2: the worker's side-job pay an active hour against the median business role's net income an
+        // hour, in the Village's 25-45%. The worker's own net income (after its upgrades) doesn't count.
+        val header = "actor,role,style,year,season,income,active_hours,flow_salary"
+        fun seed(workerPay: Int) = SeedTables(
             224,
             actors = rows(
-                "$header\np1,FARMER,CAREFUL,1,RAINY,1000,10\np2,VENDOR,CAREFUL,1,RAINY,1000,10\n" +
-                    "p3,WORKER,CAREFUL,1,RAINY,$workerIncome,10",
+                "$header\np1,FARMER,CAREFUL,1,RAINY,1000,10,0\np2,VENDOR,CAREFUL,1,RAINY,1200,12,0\n" +
+                    "p3,WORKER,CAREFUL,1,RAINY,-5000,10,$workerPay",
             ),
         )
-        assertPassAndWarn("jobs_vs_business", seed(700), seed(400))
+        assertPassAndWarn("jobs_vs_business", seed(350), seed(500))
+        assertEquals(Verdict.WARN, verdict("jobs_vs_business", seed(200)))
+        // Season 1 isn't measured: with only Dry rows there is nothing to compare.
+        val dry =
+            SeedTables(
+                224,
+                actors = rows("$header\np1,FARMER,CAREFUL,1,DRY,1000,10,0\np3,WORKER,CAREFUL,1,DRY,0,10,350"),
+            )
+        assertEquals(Verdict.NA, verdict("jobs_vs_business", dry))
     }
 
     @Test
