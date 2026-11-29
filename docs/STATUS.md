@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-502 in review).
+Last updated: 2026-11-30 by the CLI (CTL-502 done).
 
 ## Now
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-30 by the CLI (CTL-502 in review).
 | Id | Title | Depends on | Status |
 |---|---|---|---|
 | CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | done (PR #108) |
-| CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | in review |
+| CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | done (PR #112) |
 | CTL-503 | Design system: tokens, font and components (core:designsystem) | — | todo |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
