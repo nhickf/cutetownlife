@@ -4,12 +4,12 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the auto-PO (decisions for PR #96: CTL-411 done).
+Last updated: 2026-11-29 by the CLI (CTL-412 in review).
 
 ## Now
 
 - **Sprint:** 4, economy round 2 (closes M1) → [plan/sprint-04.md](plan/sprint-04.md)
-- **Next ticket for the CLI:** **CTL-412** Give up the stall (idle stall rent)
+- **Next ticket for the CLI:** **CTL-401** Sprite atlas: build it from the packs, fetch it into the app
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
   Economy round 2 (E1–E5) is decided in the design doc. **CTL-405:** settled by the PO decision on PR #68
   (`householdSpendPerResident` = 415, the money-supply criterion moves to CTL-407). **CTL-407:** no land tax in
@@ -63,7 +63,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | CTL-409 | Round 2 findings run | 402–408 | done (PR #92) |
 | CTL-410 | Board follow-ups: take an order down, price limits (E4, part 3) | 408 | done (PR #94) |
 | CTL-411 | Shorter animal disease, butchers on the board (E3, E4 follow-ups) | 409 | done (PR #96) |
-| CTL-412 | Give up the stall (idle stall rent) | 409 | todo |
+| CTL-412 | Give up the stall (idle stall rent) | 409 | in review |
 | CTL-401 | Sprite atlas: build it from the packs, fetch it into the app (art track, any time) | — | todo |
 
 ## Design track

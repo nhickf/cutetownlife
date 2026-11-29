@@ -25,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
  * ([StallSales.soldBy]) and puts the reserve out for the 15:00 wave if the morning listing really sold out. Morning and
  * reserve together stay within the day's display room ([displayRoom]). Leftovers count as worth
  * nothing in the plan, so it doesn't over-buy goods that spoil; what it still holds goes out first the next day.
+ * A vendor whose day starts after the wholesale market closes, with nothing to list, works side jobs ([workShifts]).
  */
 class VendorBrain(
     table: GameTable,
@@ -40,6 +41,8 @@ class VendorBrain(
     override fun planDay() {
         if (state.marketClosedByStorm) return // a super typhoon closes the market for the day
         val chosen = choose(player.cash - CASH_BUFFER)
+        // A vendor that starts after the market closes and has nothing to list takes side jobs instead (CTL-412).
+        if (chosen.isEmpty() && !Wholesale.isOpen(state.tunables, player.clock)) return workShifts()
         if (!player.stallDisplay) noteGain(DISPLAY, chosen.sumOf { displayGain(it) }.toDouble())
         chosen.forEach { plan ->
             if (plan.toBuy <= 0) return@forEach

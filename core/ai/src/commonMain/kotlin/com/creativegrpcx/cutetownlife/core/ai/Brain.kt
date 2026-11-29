@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
@@ -15,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SeededRandom
+import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
@@ -28,12 +30,14 @@ import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.landTax
+import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
 import com.creativegrpcx.cutetownlife.core.sim.loanLimit
 import com.creativegrpcx.cutetownlife.core.sim.owns
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
+import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
@@ -113,6 +117,10 @@ class Table(start: GameState) : GameTable {
  * [difficulty] changes how well it decides, never what it may do: its payback limit, its tier mistakes
  * (`easyTierMistakePercent`, `normalTierMistakePercent`) and, for Normal and Hard, savings for idle cash. A human
  * bot ([difficulty] null) buys like Normal and makes no difficulty mistakes or savings.
+ *
+ * Idle stall rent (CTL-412): at the end of its day a brain gives up a stall that stands empty for
+ * [Tunables.stallIdleDays] nights by what it knows (tonight, its role's gap, the idle style's off days; an idle off
+ * day does only that), and takes a stall again before its next listing.
  */
 abstract class Brain(
     private val table: GameTable,
@@ -219,6 +227,32 @@ abstract class Brain(
             buyAWant()
         }
         if (player.bedtime == null && (difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD)) save()
+        giveUpIdleStall()
+    }
+
+    /**
+     * Days after today on which the brain knows it will list nothing on its stall (CTL-412), by its role's own plan
+     * (a butcher between batches); 0 when it may list tomorrow.
+     */
+    protected open fun idleDaysAhead(): Int = 0
+
+    /** Days after today the [style] doesn't play: the idle style's days until its next session. */
+    private fun styleOffDaysAhead(): Int {
+        if (style != Style.IDLE) return 0
+        val every = state.tunables.idlePlaysOneDayIn
+        val today = (state.date.day - 1) % every
+        return (styleDay - today - 1 + every) % every
+    }
+
+    /**
+     * Gives the stall up (CTL-412) when it stands empty tonight and stays empty for [Tunables.stallIdleDays] nights,
+     * tonight included, by what the brain knows ([idleDaysAhead], [styleOffDaysAhead]). [act] takes it again before
+     * the next listing.
+     */
+    private fun giveUpIdleStall() {
+        val stall = player.stall ?: return
+        if (stall.listings.isNotEmpty() || player.bedtime != null) return
+        if (1 + maxOf(idleDaysAhead(), styleOffDaysAhead()) >= state.tunables.stallIdleDays) act(Action.GiveUpStall)
     }
 
     /** A week of costs, the bills coming and the animals' feed: what every purchase leaves in cash. */
@@ -337,7 +371,11 @@ abstract class Brain(
 
             Style.CASUAL -> if (dayIndex % t.casualSkipOneDayIn != styleDay) until(t.casualBedtime)
 
-            Style.IDLE -> if (dayIndex % t.idlePlaysOneDayIn == styleDay) until(t.idleSessionEnds)
+            Style.IDLE -> if (dayIndex % t.idlePlaysOneDayIn == styleDay) {
+                until(t.idleSessionEnds)
+            } else {
+                giveUpIdleStall() // an off day: the one thing it does (CTL-412)
+            }
 
             Style.GREEDY -> {
                 val amount = if (player.loan == null) t.loanLimit(player.creditScore) else 0L
@@ -383,11 +421,41 @@ abstract class Brain(
     /** Everything the bot does between waking and going to bed. */
     protected abstract fun planDay()
 
+    /**
+     * Side jobs (the [WorkerBrain]'s day, and a role's day when its market can't be reached, CTL-412): from its clock
+     * the bot walks to the next start time of any job, works it, and repeats up to the daily limit while the stamina
+     * and the 02:00 limit allow.
+     */
+    protected fun workShifts() {
+        while (true) {
+            val (job, at) = nextShift() ?: return
+            if (at > player.clock) act(Action.Walk(at.minutes - player.clock.minutes))
+            act(Action.WorkShift(job))
+        }
+    }
+
+    /** The earliest shift from now that fits the stamina left and ends by 02:00, leaving the bot awake. */
+    private fun nextShift(): Pair<Job, Clock>? {
+        if (player.shiftsToday >= state.tunables.maxShiftsADay) return null // the day's shifts are done
+        val level = player.level(Skill.LABOR)
+        val cost = state.tunables.shiftCost(level)
+        if (cost.stamina >= player.stamina) return null // ending at 0 stamina would pass out
+        return state.tunables.shiftStarts.flatMap { (job, starts) -> starts.map { job to it } }
+            .filter { (_, at) -> at >= player.clock && at.minutes + cost.minutes < Clock.DAY_END.minutes }
+            .filter { (_, at) -> at.minutes + cost.minutes <= dayEnds.minutes }
+            .minByOrNull { (_, at) -> at }
+    }
+
     protected val player: Player get() = state.players.first { it.id == playerId }
 
     protected fun act(action: Action) {
         val date = state.date
         val at = player.clock
+        // A stall given up (CTL-412) is taken again when there is stock to list.
+        if (action is Action.StockStall && player.stall == null) {
+            act(Action.TakeStall)
+            if (player.stall == null || player.bedtime != null) return
+        }
         val styled = if (action is Action.StockStall) mistaken(action) else action
         if (dayEnds < Clock.DAY_END) {
             val preview = reduce(state, PlayerAction(playerId, styled))

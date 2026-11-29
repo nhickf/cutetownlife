@@ -15,8 +15,11 @@ import kotlin.test.assertTrue
 
 /** CTL-312: the shared purchase rule, by difficulty, on a fixed state. */
 class PurchaseRuleTest {
-    /** No storms, and no land tax in the reserve (CTL-407), so the reserve is the week of costs alone. */
-    private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap(), landTaxPermille = 0)
+    /**
+     * No storms, and no land tax in the reserve (CTL-407), so the reserve is the week of costs alone. The vendor lists
+     * nothing, so it keeps its empty stall (CTL-412) only with stallIdleDays out of reach.
+     */
+    private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap(), landTaxPermille = 0, stallIdleDays = 1_000)
     private val display = Purchase.Store(Upgrade.STALL_DISPLAY)
 
     /** A vendor that does nothing all day but note the display as worth [gain] pesos a day. */

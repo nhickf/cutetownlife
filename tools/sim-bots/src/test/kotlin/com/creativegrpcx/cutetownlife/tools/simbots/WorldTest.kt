@@ -163,6 +163,7 @@ class WorldTest {
         // CTL-408: the marketplace board, its trades and save version 7 moved it. CTL-410: only the two new board
         // price tunables in the save (without them the save is byte for byte the CTL-408 one). CTL-411: the animal
         // disease runs 7 days (eventDays in the save) and the butcher posts meat its stall can't show on the board.
-        const val SOLO_SEED_1_DAY_112 = "147b7eb20f6990dc50e577e852215133eda6cc6c3da18b1b4323ab7b27bda71b"
+        // CTL-412: stallIdleDays in the save, and the butcher gives its stall up on the nights it would stand empty.
+        const val SOLO_SEED_1_DAY_112 = "ded404511d49701e0e0226625fbcff65c576ddd169e621d572be588017abe2f3"
     }
 }

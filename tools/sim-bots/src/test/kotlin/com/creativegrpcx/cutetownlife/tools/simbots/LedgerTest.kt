@@ -131,8 +131,9 @@ class LedgerTest {
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee",
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
-            "solo,1,1,DRY,146073,0,120,1.00,100,1000,260720,132147,0,161175,76131,23414,0,0,-84567,-3218," +
-                "-7800,-250,-4960,-7908,-21200,0,0,0,3705,0,0,0,-1056,-800,-3705,-388",
+            // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
+            "solo,1,1,DRY,146873,0,120,1.00,100,1000,260720,131347,0,161175,76131,23414,0,0,-84567,-3218," +
+                "-7000,-250,-4960,-7908,-21200,0,0,0,3705,0,0,0,-1056,-800,-3705,-388",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

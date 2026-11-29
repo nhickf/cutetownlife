@@ -102,6 +102,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            transfers PLAYER_TO_PLAYER (in) and BOARD_PURCHASES (out); orders come down on their last night,
                            or earlier by CancelOrder (the poster only, fee kept); an order's price lies in
                            boardMinPricePercent..boardMaxPricePercent (50..200) of the wholesale midpoint (CTL-410),
+                           GiveUpStall / TakeStall (CTL-412): an errand at the village hall; no stall rent from the
+                           night it is given up, listed goods back to the inventory; taken again for the nightly rent; a vendor that starts after the market closes works side jobs,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -119,6 +121,9 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            brainOrderDays 0: no brain posts (a run with the board switched off, CTL-409)
                            Butchers post too (CTL-411): today's meat and last night's eggs, up to what vendors sold of
                            each yesterday, at the midpoint a vendor meets (05:00, the market at its normal stock)
+                           Idle stall (CTL-412): a brain gives its stall up when it stands empty for stallIdleDays
+                           nights (default 1: tonight; a butcher between batches, the idle style's off days) and takes
+                           it again before its next listing
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)

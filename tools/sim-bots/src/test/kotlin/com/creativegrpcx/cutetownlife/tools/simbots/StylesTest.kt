@@ -47,8 +47,12 @@ class StylesTest {
             it.at
     }
 
-    /** The days on which the bot did something besides going to bed. */
-    private fun Brain.activeDays(): Set<GameDate> = log.filter { it.action != Action.Sleep }.map { it.date }.toSet()
+    /**
+     * The days on which the bot did something besides going to bed; giving an empty stall up (CTL-412, an idle off
+     * day's one errand) doesn't count.
+     */
+    private fun Brain.activeDays(): Set<GameDate> =
+        log.filter { it.action != Action.Sleep && it.action != Action.GiveUpStall }.map { it.date }.toSet()
 
     @Test
     fun casualIsInBedByTwoAndSkipsADayAWeek() {
