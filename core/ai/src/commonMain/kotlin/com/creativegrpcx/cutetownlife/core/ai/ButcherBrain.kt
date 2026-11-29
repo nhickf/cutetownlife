@@ -41,7 +41,8 @@ import kotlin.math.floor
  * affects it only keeps it from offering that meat (the engine refuses the sale). Corn for feed comes from other
  * players' sell orders on the marketplace board first, while it costs less than feed (CTL-408). Like a farmer, it
  * posts its fresh meat and eggs on the board, up to what the vendors sold of each yesterday, before the stall
- * (CTL-411); with [Tunables.brainOrderDays] 0 it posts nothing.
+ * (CTL-411); with [Tunables.brainOrderDays] 0 it posts nothing. Between batches it gives its stall up
+ * ([idleDaysAhead], CTL-412).
  */
 class ButcherBrain(
     table: GameTable,
@@ -129,6 +130,23 @@ class ButcherBrain(
         val lowest = (today * t.boardMinPricePercent + 99) / 100
         return floor((buy + sell) / 2 + 0.5).toLong().coerceIn(lowest, today * t.boardMaxPricePercent / 100)
             .coerceAtLeast(1)
+    }
+
+    /**
+     * Between batches (CTL-412): the days after today before the first egg or meat, while it holds none it may sell.
+     * A hen lays from [Tunables.chickenAdultFedDays] fed days, a pig is ready at [Tunables.pigReadyFedDays], each
+     * counting today's feeding; tonight's eggs are on the stall tomorrow.
+     */
+    override fun idleDaysAhead(): Int {
+        val t = state.tunables
+        if (PRODUCTS.any { player.inventory.count(it) > 0 && !state.salesBlocked(playerId, it) }) return 0
+        return player.animals.minOfOrNull { animal ->
+            val fedDays = animal.fedDays + if (animal.fedToday) 1 else 0
+            when (animal.kind) {
+                AnimalKind.CHICKEN -> (t.chickenAdultFedDays - fedDays).coerceAtLeast(0)
+                AnimalKind.PIG -> (t.pigReadyFedDays - fedDays).coerceAtLeast(0)
+            }
+        } ?: Int.MAX_VALUE / 2
     }
 
     private fun buyAnimals() {

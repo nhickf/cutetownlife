@@ -548,6 +548,12 @@ data class Tunables(
      * posts (CTL-409, for a run with the board switched off).
      */
     val brainOrderDays: Int = 2,
+    /**
+     * A brain gives its stall up when it knows nothing will be listed on it for this many nights, tonight included
+     * (CTL-412), and takes it again when it has stock to list. 1: every night the stall would stand empty, since
+     * taking it back costs only an errand and each idle night costs the stall rent.
+     */
+    val stallIdleDays: Int = 1,
     /** An Easy neighbor lists this percent of its stall listings one tier off... */
     val easyTierMistakePercent: Int = 25,
     /** ...a Normal one this percent (a Hard one none). */

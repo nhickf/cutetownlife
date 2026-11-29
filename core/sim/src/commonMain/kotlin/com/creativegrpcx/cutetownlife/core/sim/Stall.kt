@@ -574,3 +574,23 @@ internal fun GameState.stockStall(actor: String, itemId: String, quantity: Long,
         ).gainXp(tunables, XpAction.STOCK_STALL)
     }
 }
+
+/**
+ * [Action.GiveUpStall] (CTL-412): the lease ends now, so the night charges no stall rent; what is listed comes back to
+ * the inventory, still aging. What was shown today still counts against the day's display room.
+ */
+internal fun GameState.giveUpStall(actor: String): Outcome {
+    val stall = player(actor).stall ?: return reject(Rejection.NoStall)
+    return spend(tunables.errandCost, actor) { after ->
+        val inventory = stall.listings.fold(after.inventory) { inventory, listing ->
+            inventory.addAll(listing.itemId, listing.batches)
+        }
+        after.copy(inventory = inventory, stall = null)
+    }
+}
+
+/** [Action.TakeStall] (CTL-412): an empty stall, its rent charged from tonight like any lease. */
+internal fun GameState.takeStall(actor: String): Outcome {
+    if (player(actor).stall != null) return reject(Rejection.HasStall)
+    return spend(tunables.errandCost, actor) { it.copy(stall = Stall()) }
+}

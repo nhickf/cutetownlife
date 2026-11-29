@@ -7,10 +7,12 @@ import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Animal
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Inventory
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,14 +50,20 @@ class FindingsTest {
 
     @Test
     fun aStallWithNothingListedAtNightIsAnIdleRentNight() {
-        // A vendor who goes straight to bed: a stall, nothing on it, rent charged.
-        val recorder = Recorder("t", 1, daily = false)
-        val again = World(listOf(ActorSpec(Kind.HUMAN, Role.VENDOR, Style.IDLE)), seed = 1)
-        recorder.begin(again)
-        again.play(7, recorder::afterNight)
-        val days = recorder.days.records()
-        assertTrue(days.any { it["idle_stall"] == "1" }, "an idle vendor rents an empty stall: $days")
-        assertTrue(days.filter { it["actions"] == "0" }.all { it["idle_stall"] == "1" }, "every day it only slept")
+        // A vendor who goes straight to bed and keeps its stall (stallIdleDays out of reach): nothing on it, rent
+        // charged.
+        fun days(tunables: Tunables): List<Map<String, String>> {
+            val recorder = Recorder("t", 1, daily = false)
+            val again = World(listOf(ActorSpec(Kind.HUMAN, Role.VENDOR, Style.IDLE)), seed = 1, tunables)
+            recorder.begin(again)
+            again.play(7, recorder::afterNight)
+            return recorder.days.records()
+        }
+        val kept = days(Balance.DEFAULT.copy(stallIdleDays = 1_000))
+        assertTrue(kept.any { it["idle_stall"] == "1" }, "an idle vendor rents an empty stall: $kept")
+        assertTrue(kept.filter { it["actions"] == "0" }.all { it["idle_stall"] == "1" }, "every day it only slept")
+        // CTL-412: by default it gives the stall up on its first off day, so no night rents an empty stall.
+        assertTrue(days(Balance.DEFAULT).none { it["idle_stall"] == "1" })
     }
 
     @Test

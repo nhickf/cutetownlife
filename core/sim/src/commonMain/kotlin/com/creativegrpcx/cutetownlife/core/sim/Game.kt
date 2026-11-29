@@ -280,6 +280,15 @@ sealed interface Action {
     /** Move [quantity] units of [itemId] from the inventory onto the stall at [tier]; they sell at night. */
     data class StockStall(val itemId: String, val quantity: Long, val tier: Tier) : Action
 
+    /**
+     * Give the stall lease back at the village hall (CTL-412): no stall rent from tonight, and anything listed today
+     * comes back to the inventory. Regulars, the display and the ice box stay the player's.
+     */
+    data object GiveUpStall : Action
+
+    /** Take a stall lease at the village hall; it costs the nightly stall rent from tonight, as every lease does. */
+    data object TakeStall : Action
+
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
 
@@ -414,6 +423,9 @@ sealed interface Rejection {
 
     /** The player has no stall lease. */
     data object NoStall : Rejection
+
+    /** The player already leases a stall; one each. */
+    data object HasStall : Rejection
 
     /** No player with [playerId] is in the game. */
     data class UnknownPlayer(val playerId: String) : Rejection
@@ -575,6 +587,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SellWholesale -> state.sellWholesale(actor, action.itemId, action.quantity)
 
         is Action.StockStall -> state.stockStall(actor, action.itemId, action.quantity, action.tier)
+
+        Action.GiveUpStall -> state.giveUpStall(actor)
+
+        Action.TakeStall -> state.takeStall(actor)
 
         is Action.ChooseWake -> state.chooseWake(actor, action.choice)
 

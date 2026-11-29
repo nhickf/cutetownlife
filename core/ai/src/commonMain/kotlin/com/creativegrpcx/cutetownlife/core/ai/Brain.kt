@@ -113,6 +113,10 @@ class Table(start: GameState) : GameTable {
  * [difficulty] changes how well it decides, never what it may do: its payback limit, its tier mistakes
  * (`easyTierMistakePercent`, `normalTierMistakePercent`) and, for Normal and Hard, savings for idle cash. A human
  * bot ([difficulty] null) buys like Normal and makes no difficulty mistakes or savings.
+ *
+ * Idle stall rent (CTL-412): at the end of its day a brain gives up a stall that stands empty for
+ * [Tunables.stallIdleDays] nights by what it knows (tonight, its role's gap, the idle style's off days; an idle off
+ * day does only that), and takes a stall again before its next listing.
  */
 abstract class Brain(
     private val table: GameTable,
@@ -219,6 +223,32 @@ abstract class Brain(
             buyAWant()
         }
         if (player.bedtime == null && (difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD)) save()
+        giveUpIdleStall()
+    }
+
+    /**
+     * Days after today on which the brain knows it will list nothing on its stall (CTL-412), by its role's own plan
+     * (a butcher between batches); 0 when it may list tomorrow.
+     */
+    protected open fun idleDaysAhead(): Int = 0
+
+    /** Days after today the [style] doesn't play: the idle style's days until its next session. */
+    private fun styleOffDaysAhead(): Int {
+        if (style != Style.IDLE) return 0
+        val every = state.tunables.idlePlaysOneDayIn
+        val today = (state.date.day - 1) % every
+        return (styleDay - today - 1 + every) % every
+    }
+
+    /**
+     * Gives the stall up (CTL-412) when it stands empty tonight and stays empty for [Tunables.stallIdleDays] nights,
+     * tonight included, by what the brain knows ([idleDaysAhead], [styleOffDaysAhead]). [act] takes it again before
+     * the next listing.
+     */
+    private fun giveUpIdleStall() {
+        val stall = player.stall ?: return
+        if (stall.listings.isNotEmpty() || player.bedtime != null) return
+        if (1 + maxOf(idleDaysAhead(), styleOffDaysAhead()) >= state.tunables.stallIdleDays) act(Action.GiveUpStall)
     }
 
     /** A week of costs, the bills coming and the animals' feed: what every purchase leaves in cash. */
@@ -337,7 +367,11 @@ abstract class Brain(
 
             Style.CASUAL -> if (dayIndex % t.casualSkipOneDayIn != styleDay) until(t.casualBedtime)
 
-            Style.IDLE -> if (dayIndex % t.idlePlaysOneDayIn == styleDay) until(t.idleSessionEnds)
+            Style.IDLE -> if (dayIndex % t.idlePlaysOneDayIn == styleDay) {
+                until(t.idleSessionEnds)
+            } else {
+                giveUpIdleStall() // an off day: the one thing it does (CTL-412)
+            }
 
             Style.GREEDY -> {
                 val amount = if (player.loan == null) t.loanLimit(player.creditScore) else 0L
@@ -388,6 +422,11 @@ abstract class Brain(
     protected fun act(action: Action) {
         val date = state.date
         val at = player.clock
+        // A stall given up (CTL-412) is taken again when there is stock to list.
+        if (action is Action.StockStall && player.stall == null) {
+            act(Action.TakeStall)
+            if (player.stall == null || player.bedtime != null) return
+        }
         val styled = if (action is Action.StockStall) mistaken(action) else action
         if (dayEnds < Clock.DAY_END) {
             val preview = reduce(state, PlayerAction(playerId, styled))

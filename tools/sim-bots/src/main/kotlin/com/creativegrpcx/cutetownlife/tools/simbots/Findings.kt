@@ -28,15 +28,22 @@ class Findings(
     private val off = eventsOff.map(SeedTables::of)
     private val noBoard = boardOff.map(SeedTables::of)
 
-    /** Per role: nights played, nights it paid stall rent with nothing listed, and seasons ended in debt with one. */
+    /**
+     * Per role: nights played, nights it paid stall rent with nothing listed, and seasons ended in debt with one; the
+     * careful players' nights apart ([carefulPercent], CTL-412's criterion).
+     */
     data class IdleStall(
         val role: String,
         val nights: Int,
         val idle: Int,
         val worstActorPercent: Double,
         val debtSeasons: Int,
+        val carefulNights: Int = 0,
+        val carefulIdle: Int = 0,
     ) {
         val percent: Double get() = if (nights == 0) 0.0 else idle * 100.0 / nights
+
+        val carefulPercent: Double get() = if (carefulNights == 0) 0.0 else carefulIdle * 100.0 / carefulNights
 
         /** Over 5% of its nights, or a season that ended in debt with idle rent in it: a follow-up ticket. */
         val needsRule: Boolean get() = percent > IDLE_LIMIT_PERCENT || debtSeasons > 0
@@ -61,6 +68,8 @@ class Findings(
                     days.count { (_, row) -> row.num("idle_stall") > 0 } * 100.0 / days.size
                 },
                 debtSeasons = debtSeasons,
+                carefulNights = rows.count { (_, row) -> row.careful },
+                carefulIdle = rows.count { (_, row) -> row.careful && row.num("idle_stall") > 0 },
             )
         }
 
@@ -177,13 +186,15 @@ class Findings(
             "Idle stall rent: nights a player paid stall rent with nothing listed (follow-up when > 5% or in debt)",
         )
         table(
-            listOf("Role", "Nights", "Idle-rent nights", "Share", "Worst actor", "Debt seasons with one", "Follow-up"),
+            listOf("Role", "Nights", "Idle-rent nights", "Share", "Careful share") +
+                listOf("Worst actor", "Debt seasons with one", "Follow-up"),
             idleStall().map {
                 listOf(
                     it.role.lowercase(),
                     "${it.nights}",
                     "${it.idle}",
                     fmt(it.percent, 1) + "%",
+                    if (it.carefulNights == 0) "n/a" else fmt(it.carefulPercent, 1) + "%",
                     fmt(it.worstActorPercent, 1) + "%",
                     "${it.debtSeasons}",
                     if (it.needsRule) "yes" else "no",
