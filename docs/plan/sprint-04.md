@@ -250,7 +250,8 @@ From the PO decision on PR #92 (CTL-409 findings).
 From the PO decision on PR #92: CTL-409's idle-stall table crossed PR #63's thresholds (la-nina butcher 7.6% of its
 nights; idle and late seats 23–100% and in debt), and there is no action to stop paying stall rent.
 - Engine: `GiveUpStall`: the stall's rent stops from that night; anything listed comes back to the player's
-  inventory. Taking a stall again later costs the usual price. Save format bump only if `GameState` changes.
+  inventory. Taking a stall again later costs the usual price (PO decision on PR #102: the nightly rent
+  from that night; no one-off lease price). Save format bump only if `GameState` changes.
 - Brains: give the stall up when nothing will be listed for `stallIdleDays` days (a Tunable, the dev's reasoned
   default): the butcher between batches, the idle style on its off days, a vendor that can't reach the market. Take
   it again when there is stock to list.
