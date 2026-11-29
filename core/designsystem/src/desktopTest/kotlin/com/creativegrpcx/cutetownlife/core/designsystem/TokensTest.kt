@@ -1,0 +1,68 @@
+package com.creativegrpcx.cutetownlife.core.designsystem
+
+import androidx.compose.ui.graphics.Color
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** The Kotlin tokens are exactly docs/design/tokens.json: any colour that differs fails here. */
+class TokensTest {
+    private val json: JsonObject = Json.parseToJsonElement(
+        File(System.getProperty("tokensJson") ?: error("run through Gradle: tokensJson not set")).readText(),
+    ).jsonObject
+
+    private fun JsonObject.tokens(): Map<String, String> =
+        filterKeys { !it.startsWith("_") }.mapValues { it.value.jsonPrimitive.content }
+
+    /** #rrggbb or #rrggbbaa, parsed here on its own so the test doesn't share the generator's code. */
+    private fun parse(hex: String): Color {
+        val h = hex.removePrefix("#")
+        val r = h.substring(0, 2).toInt(16)
+        val g = h.substring(2, 4).toInt(16)
+        val b = h.substring(4, 6).toInt(16)
+        val a = if (h.length == 8) h.substring(6, 8).toInt(16) else 255
+        return Color(red = r, green = g, blue = b, alpha = a)
+    }
+
+    @Test
+    fun lightColoursMatchTheJson() {
+        val light = json.getValue("semantic").jsonObject.getValue("light").jsonObject.tokens()
+        assertEquals(light.keys.toList(), semanticTokenNames)
+        light.forEach { (name, hex) -> assertEquals(parse(hex), LightColors.byToken(name), "light $name") }
+    }
+
+    @Test
+    fun duskColoursMatchTheJsonAndFallBackToLight() {
+        val semantic = json.getValue("semantic").jsonObject
+        val light = semantic.getValue("light").jsonObject.tokens()
+        val dusk = semantic.getValue("dusk").jsonObject.tokens()
+        semanticTokenNames.forEach { name ->
+            val expected = parse(dusk[name] ?: light.getValue(name))
+            assertEquals(expected, DuskColors.byToken(name), "dusk $name")
+        }
+    }
+
+    @Test
+    fun primitivesMatchTheJson() {
+        val primitives = json.getValue("primitives").jsonObject.tokens()
+        assertEquals(primitives.keys, primitiveTokens.keys)
+        primitives.forEach { (name, hex) -> assertEquals(parse(hex), primitiveTokens.getValue(name), name) }
+    }
+
+    @Test
+    fun spacingAndScaleMatchTheJson() {
+        val spacing = json.getValue("spacing").jsonObject
+        assertEquals(
+            spacing.values.map { it.jsonPrimitive.int },
+            listOf(Spacing.Space1, Spacing.Space2, Spacing.Space3, Spacing.Space4, Spacing.Space6, Spacing.Space8),
+        )
+        val scale = json.getValue("scale").jsonObject
+        assertEquals(scale.getValue("phoneTabletDpPerArtPx").jsonPrimitive.int, PixelScale.Phone.dpPerArtPx)
+        assertEquals(scale.getValue("minTouchArtPx").jsonPrimitive.int, ScaleTokens.MIN_TOUCH_ART_PX)
+    }
+}

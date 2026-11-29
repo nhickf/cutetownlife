@@ -9,9 +9,8 @@ Last updated: 2026-11-30 by the auto-PO (PR #119 decisions; CTL-510 added).
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-503** (unblocked 2026-11-30: the PO put the
-  Figma values in `docs/design/tokens.json`, so the loop needs no Figma tools for it), then 504 and 505; CTL-509 any
-  time; CTL-511 any time (CTL-508 is done); CTL-510 any time (engine only).
+- **Next ticket for the CLI:** **CTL-509** (engine only), then CTL-510 and CTL-511; CTL-504 and CTL-505 once CTL-503
+  (in review) is merged.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -26,7 +25,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #119 decisions; CTL-510 added).
 |---|---|---|---|
 | CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | done (PR #108) |
 | CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | done (PR #112) |
-| CTL-503 | Design system: tokens, font and components (core:designsystem) | — | todo (unblocked: values in docs/design/tokens.json) |
+| CTL-503 | Design system: tokens, font and components (core:designsystem) | — | in review |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |

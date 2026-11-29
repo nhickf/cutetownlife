@@ -54,6 +54,7 @@ Hard rules:
                                                   # (out stays outside the repo; prints the manifest SHA-256 to pin)
 ./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Drive Assets/Atlas copy>   # pinned atlas -> app resources
 ./gradlew :composeApp:run                         # desktop app
+./gradlew :core:designsystem:run                  # design-system catalog window (Light and Dusk)
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
 ./gradlew spotlessApply                           # format every .kt / .kts (ktlint)
 ./gradlew spotlessCheck                           # what CI runs
@@ -153,7 +154,15 @@ core/database              source: Room (collections book, notification schedule
 core/datastore             source: preferences
 core/data                  repositories; interfaces public, impls internal
 core/domain                use cases shared by 2+ features
-core/designsystem          pixel-UI theme + components
+core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
+                           docs/design/tokens.json (CtlColors, Light and Dusk; Primitives; Spacing; never edit them by
+                           hand, TokensTest checks them), the type scale, PixelScale (2 dp per art px on phones;
+                           desktop max(2, floor(window height / 270))), CuteTownTheme / CuteTown.colors|type|scale.
+                           Components drawn in art px from the tokens: PixelPanel (Panel, Inset), PixelButton,
+                           PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,
+                           PixelToast + ToastState/ToastHost, AdaptiveSheet (bottom in portrait, 180 px side panel in
+                           landscape and on desktop), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
+                           The pixel fonts (Jersey 10, Micro 5) are not bundled yet: PixelFonts.Fallback stands in
 core/render                Canvas world renderer: atlas, Tiled maps, camera
 core/ui                    shared composables that take core:model types
 core/notifications         local notifications (expect/actual)
