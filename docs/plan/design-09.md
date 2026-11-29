@@ -10,8 +10,8 @@ where villagers post paid requests that also grow friendship. Same loop: one Fig
 | Id | Deliverable | Status |
 |---|---|---|
 | D-901 | The festival day: the plaza dressed for it, the notices before and on the day, entering a contest (judged and played), the results and prizes, the storm clash; the festival art (bunting, parol, ribbons) | done (PR #97, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Festival day (D-901)") |
-| D-902 | Contest mini-games: one shared pattern (a timing bar) used by the rice-planting race, the lantern walk and the repair-and-help contest; Auto's average score; judged contests' scoring shown | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Contests (D-902)") |
-| D-903 | The service board and requests: the board (plaza and phone app), a request card (who, what, pay, skill or license, deadline), taking one, the request mark over the person, finishing it (deliver or do), the reward (pay, XP, hearts, reputation), storm repair requests | todo |
+| D-902 | Contest mini-games: one shared pattern (a timing bar) used by the rice-planting race, the lantern walk and the repair-and-help contest; Auto's average score; judged contests' scoring shown | done (PR #99, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Contests (D-902)") |
+| D-903 | The service board and requests: the board (plaza and phone app), a request card (who, what, pay, skill or license, deadline), taking one, the request mark over the person, finishing it (deliver or do), the reward (pay, XP, hearts, reputation), storm repair requests | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Requests (D-903)") |
 | D-904 | Festival extras: festival stalls for players, the traveling jeweler, comfort buys with short buffs, each festival's own decorations, the Christmas parols on houses | todo |
 
 **Order:** D-901 first (it frames the rest), then D-903, D-902, D-904.
@@ -60,7 +60,7 @@ Figma page **Festival day (D-901)**: the festival art (our own, `our-art-v4`), t
 - **Placeholders:** the contest table (a drawn table until D-904 picks a
   pack prop).
 
-## D-902 result (in review)
+## D-902 result (done)
 
 Figma page **Contests (D-902)**: the `Timing bar` component (Width = Normal, Relaxed) and its `Marker`, two frames
 of the rice-planting race on the phone, the "Your run" card, and the judged contest's score breakdown.
@@ -88,3 +88,44 @@ of the rice-planting race on the phone, the "Your run" card, and the judged cont
   so a server checks one number in range, and AI scores come from SeededRandom.
 - **Placeholders:** the seedling (the rice icon until the crop sheet's first rice stage is cut), the speed-up
   rule, the numbers (Tunables).
+
+## D-903 result (in review)
+
+Figma page **Requests (D-903)**: the board's Requests tab, a request's detail, finishing a delivery in the talk box,
+and the done and expired messages.
+
+- **Where requests live:** the village board at the plaza (D-204's Jobs Board) gets tabs: **Jobs** (shifts, as
+  before), **Requests** and **Mine (n)**. The phone's board app shows the same tabs, so requests can be read
+  anywhere; taking one works from both.
+- **A request card:** the requester's portrait and name, what they want, the pay (`Glyph/Peso`, green), what it
+  needs (an item and count, a skill level, or a licence) and the days left. A **Storm** tag marks repair work after
+  a typhoon (design doc: repair and cleanup requests fill the board). Requests you can't take yet stay on the list,
+  dimmed, with what they need, so they show what a skill opens up.
+- **Kinds (design doc: services, catering, hauling):** **Bring** (items to a person: "Bring 5 tomatoes"), **Fix**
+  (work at a place: fences, roofs, after storms; Labor or Trades), **Cater** (cooked food for an event; Cooking), and
+  later **Haul** (vehicles) and licensed work (check-ups). Villagers post one to three a day, more after a storm;
+  each lasts 1–5 days.
+- **Detail and taking:** the requester's line in their own words, then pay (paid on completion), what it needs and
+  what you have, the cost (window and stamina for Fix), the due day, and the reward (+1 heart, skill XP). **Take
+  it** or **Later**. Up to three taken at once ("Mine (3)"; Take is disabled with "You have 3 requests" past that).
+  On a server a taken request leaves everyone else's list.
+- **The request mark** (`Mark/Request`, D-801) floats over a villager with an open request you could take, and over
+  the requester of one you took, until it's done. The map app marks the place for Fix requests.
+- **Finishing:**
+  - **Bring:** talk to the requester with the items in your bag; the talk box (D-701) offers **Give tomatoes**
+    first (D-603's Talk stays the button). Quality doesn't matter unless the card says so ("good quality").
+  - **Fix:** walk to the marked place; the context button reads **Fix** (`Icon/Hammer`) with the window and stamina
+    cost; doing it plays the D-602 hammer effect and finishes the request.
+  - **Cater:** hand the dishes over on the event day (cooking, later).
+- **Reward:** float text over the requester (D-601: money, heart, XP), then a Positive toast "Request done: Nita
+  paid ₱300." Reputation +1 for each finished request (design doc: reputation from service requests).
+- **Expired:** the request leaves your list at night with a morning card line ("Nita found her tomatoes
+  elsewhere."). No hearts are lost and nothing is charged: a missed request only misses the reward.
+- **Players posting requests** (design doc: hauling between players) use the same card; posting puts the pay in
+  escrow like a board buy order (CTL-408's `boardCash`). Designed with Haul, later.
+- **Dev notes:** a request is `{id, kind, requester, wants (item + count | skill + level | place), pay, dueDay,
+  takenBy?}`; villagers' requests are rolled each morning from SeededRandom (more after a storm); finishing is an
+  engine action (`FinishRequest`) checked against the bag, the skill and the place. Pay is a faucet
+  (MoneyFlow `REQUEST_PAY`) for villager requests and a transfer for player ones.
+- **Placeholders:** the requesters' portraits (all Grandma Pilar's for now), the request counts and pay
+  (Tunables).
