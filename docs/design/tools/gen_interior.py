@@ -92,6 +92,13 @@ class Room:
         for dx in range(2):
             self.floor[0][tx + dx] = gid(self.wl['window'][0] + dx, self.wl['window'][1])
             self.floor[1][tx + dx] = gid(self.wl['window'][0] + dx, self.wl['window'][1] + 1)
+    def partition(self, tx, gap):
+        """An inner wall down tile column tx (below the wall face), open on the rows in gap (the doorway)."""
+        b = BORDERS['wood']
+        for y in range(2, self.h - 1):
+            if y in gap: continue
+            self.walls[y][tx] = gid(*b['l']); self.block(tx, y, 1, 1)
+        # nothing on rows 0-1: the inner wall stops at the foot of the wall face instead of crossing it
     def put(self, sprite, tx, ty_bottom, dx=0, dy=0, collide=True, use=None, label=None, depth=0):
         """Place a sprite with its bottom edge on the bottom of tile row ty_bottom (+dy px), left edge at tile tx (+dx px)."""
         s = SPRITES[sprite]; x = tx * 16 + dx; y = (ty_bottom + 1) * 16 - s['h'] + dy
@@ -139,32 +146,32 @@ def link(room, target_map, target_spawn):
     room.doors[0]['properties'] = [{'name': 'target_map', 'type': 'string', 'value': target_map},
                                    {'name': 'target_spawn', 'type': 'string', 'value': target_spawn}]
 
+# Your house comes with only what day one needs: the bed (sleep) and one storage chest. Everything else is
+# furniture the player buys and places in Decorate mode (D-805); upgrades only add floor space and rooms (D-804).
+# The bed and chest carry the property movable=true: they start here and can be moved like any furniture.
+def starter(r, bed, chest, wake):
+    r.put('interior/bed-metal', *bed, use='sleep', label='bed')
+    r.objs[-1]['properties'].append({'name': 'movable', 'type': 'bool', 'value': True})
+    r.spawn('wake', *wake)   # where the player stands each morning, beside the bed (D-604); follows the bed when moved
+    r.put('interior/chest-wood', chest[0], chest[1], dx=chest[2], use='storage', label='storage chest')
+    r.objs[-1]['properties'].append({'name': 'movable', 'type': 'bool', 'value': True})
+
 def house_1():  # the starting house: one room, 8 x 7 tiles (inside 6 x 4)
     r = Room('house-1', 8, 7, wall='green', floor='wood', door_x=3)
     r.window(4)
-    r.put('interior/bed-metal', 6, 3, use='sleep', label='bed')
-    r.spawn('wake', 5 * 16 + 8, 3 * 16 + 8)   # where the player stands each morning, beside the bed (D-604)
-    r.put('interior/chest-wood', 4, 2, dx=1, use='storage', label='storage chest')
-    r.put('interior/chair-wood', 1, 2, dx=2, label='chair'); r.put('interior/chair-wood', 2, 2, dx=1, label='chair')
-    r.put('interior/table-wood', 1, 3, label='table')
-    r.put('interior/rug-oval', 2, 5, dx=8, collide=False, label='rug')
-    r.put('interior/plant', 6, 5, dx=4, label='plant')
+    starter(r, (6, 3), (4, 2, 1), (5 * 16 + 8, 3 * 16 + 8))
     link(r, 'village-v1', 'house-door'); return r
 
-def house_2():  # house upgrade 1: 11 x 8, more storage, a kitchen corner filled by the Kitchen set
+def house_2():  # house upgrade 1: the same room, bigger (11 x 8)
     r = Room('house-2', 11, 8, wall='green', floor='wood', door_x=5)
     r.window(4); r.window(7)
-    r.put('interior/kitchen-counter', 1, 2, label='kitchen', use='cook')
-    r.objs[-1]['properties'].append({'name': 'needs', 'type': 'string', 'value': 'KITCHEN_SET'})
-    r.put('interior/bed-metal', 9, 3, use='sleep', label='bed')
-    r.spawn('wake', 8 * 16 + 8, 3 * 16 + 8)
-    r.put('interior/chest-wood', 7, 2, dx=-6, use='storage', label='storage chest')
-    r.put('interior/chest-wood', 8, 5, dx=4, use='storage', label='storage chest 2')
-    r.put('interior/wardrobe', 1, 5, label='wardrobe')
-    r.put('interior/chair-wood', 3, 4, dx=2, label='chair'); r.put('interior/chair-wood', 4, 4, dx=1, label='chair')
-    r.put('interior/table-wood', 3, 5, label='table')
-    r.put('interior/rug-oval', 5, 6, dx=0, collide=False, label='rug')
-    r.put('interior/plant', 9, 6, dx=6, label='plant')
+    starter(r, (9, 3), (7, 2, -6), (8 * 16 + 8, 3 * 16 + 8))
+    link(r, 'village-v1', 'house-door'); return r
+
+def house_3():  # house upgrade 2: one room again, bigger still (14 x 9)
+    r = Room('house-3', 14, 9, wall='green', floor='wood', door_x=4)
+    r.window(2); r.window(5); r.window(10)
+    starter(r, (11, 3), (5, 2, 0), (10 * 16 + 8, 3 * 16 + 8))
     link(r, 'village-v1', 'house-door'); return r
 
 def hardware_store():  # D-401's store: a counter with the clerk behind it, shelves, barrels of nails and tools
@@ -204,7 +211,7 @@ def market():  # D-104 wholesale market: produce shelves on the back wall, the t
     link(r, 'village-v1', 'market-door'); return r
 
 if __name__ == '__main__':
-    for room in (house_1(), house_2(), hardware_store(), cooperative(), market()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
+    for room in (house_1(), house_2(), house_3(), hardware_store(), cooperative(), market()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
     os.makedirs(f'{OUT}/atlas', exist_ok=True)
     json.dump({'version': 1, 'grid': 16, 'sources': {'town': 'Packs (raw)/town full.zip → town full/'}, 'sprites': SPRITES},
               open(f'{OUT}/atlas/interior-v1.json', 'w'), indent=1)

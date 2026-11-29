@@ -3306,15 +3306,25 @@
      "id": 18,
      "name": "Your house",
      "type": "sprite",
-     "x": 55,
-     "y": 165,
-     "width": 66,
-     "height": 75,
+     "x": 56,
+     "y": 167,
+     "width": 63,
+     "height": 73,
      "properties": [
       {
        "name": "sprite",
        "type": "string",
        "value": "house/player"
+      },
+      {
+       "name": "upgraded_sprite",
+       "type": "string",
+       "value": "house/player-2"
+      },
+      {
+       "name": "upgraded_sprite_2",
+       "type": "string",
+       "value": "house/player-3"
       }
      ]
     },
@@ -4468,10 +4478,10 @@
     {
      "id": 19,
      "name": "Your house",
-     "x": 55,
-     "y": 203,
-     "width": 66,
-     "height": 37
+     "x": 56,
+     "y": 204,
+     "width": 63,
+     "height": 36
     },
     {
      "id": 21,
@@ -5246,6 +5256,16 @@
        "name": "upgraded_map",
        "type": "string",
        "value": "house-2"
+      },
+      {
+       "name": "upgraded_map_2",
+       "type": "string",
+       "value": "house-3"
+      },
+      {
+       "name": "upgraded_door_x_2",
+       "type": "int",
+       "value": 68
       }
      ]
     },
