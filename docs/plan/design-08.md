@@ -12,7 +12,7 @@ Figma page per ticket, notes under "D-80x result", one PR per ticket into `devel
 | D-802 | Desktop: the pause menu (Esc), the key help overlay, mouse play (hover, click to act in reach) and how the HUD hints switch between keyboard and mouse | done (PR #90, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Desktop (D-802)") |
 | D-803 | Controller: button glyphs (Xbox / PlayStation / generic), the focus ring through menus and sheets, and Settings → Controls with key and button rebinding | done (PR #91, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Controller (D-803)") |
 | D-804 | The house ladder: the starting house, upgrade 1 (`house-2`), upgrade 2 (a bigger room still), and where the house grows on the lot; how each step looks from outside | done (PR #93, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "House ladder (D-804)") |
-| D-805 | Decorate mode: buying furniture, placing, moving and rotating it on the grid inside your house, the rules (keep the door and bed reachable), and where furniture comes from (Hardware Store, later player-made) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Decorate (D-805)") |
+| D-805 | Decorate mode: buying furniture, placing, moving and rotating it on the grid inside your house, the rules (keep the door and bed reachable), and where furniture comes from (Hardware Store, later player-made) | done (PR #95, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Decorate (D-805)") |
 
 **Order:** D-801 first (small, unblocks the context button art in CTL-401), then D-802, D-803, D-804, D-805.
 
@@ -132,7 +132,7 @@ bed (sleep) and one storage chest; everything else is furniture the player buys 
 |---|---|---|---|
 | Start | `house/player` (63 x 73) | `house-1`, 8 x 7, one room: bed and chest | — |
 | Upgrade 1 | `house/player-2` (71 x 73): same red house, wider, two windows | `house-2`, 11 x 8: the same room, bigger | ₱25,000 (decided, D-401): +10 max stamina, goods keep a day longer, more storage (the chest holds more) |
-| Upgrade 2 | `house/player-3` (94 x 73): the red house with a side wing | `house-3`, 14 x 9: one big room | **proposal:** ₱80,000, +10 more max stamina; needs upgrade 1 |
+| Upgrade 2 | `house/player-3` (94 x 73): the red house with a side wing | `house-3`, 14 x 9: one big room | ₱80,000, +10 more max stamina (starting values, Tunables); needs upgrade 1 |
 | Upgrade 3 | no pack art fits (the big town house says "Community Center") | — | the design doc's mansion, a legacy goal; not in v1, needs its own building |
 
 - **Starter furniture:** the bed and the chest are ordinary furniture with `movable: true` in the maps; they start
@@ -165,9 +165,10 @@ bed (sleep) and one storage chest; everything else is furniture the player buys 
   and `atlas/sprites.json` regenerated, `gen_interior.py` and `gen_village.py` updated.
 - **Dev note:** furniture placement needs engine state (what you own, where it stands, saved in `GameState`); that
   becomes a ticket after D-805 settles the rules.
-- **PO decision still needed:** upgrade 2's price and stamina (the ₱80,000 and +10 are proposals).
+- **Numbers:** upgrade 2's price and stamina are starting values; like every price they live in `Tunables` and get
+  tuned with the balance bots, not decided here (PO, 2026-11-29).
 
-## D-805 result (in review)
+## D-805 result (done)
 
 Figma page **Decorate (D-805)**: two Decorate frames on the phone (moving a piece; a blocked placement), the
 Hardware Store's Furniture tab, and the furniture as private colour-rect components (`Furniture/... (preview, pack
@@ -197,8 +198,8 @@ art)`). The room is house 2 with its starter bed and chest (D-804).
 - **The bed and chest** can be moved but never stored: there is always one bed and one chest in the house (Store is
   Disabled for them, with "You need your bed" / "Your things live here"). More chests can be bought; each adds the
   same storage.
-- **Buying:** the Hardware Store gets a **Furniture** tab next to Tools and House. Proposals (PO to confirm, in the
-  economy plan's ₱300–2,000 band): chair ₱300, small plant ₱300, plant ₱500, table ₱800, storage chest ₱1,000,
+- **Buying:** the Hardware Store gets a **Furniture** tab next to Tools and House. Starting prices (in the economy plan's ₱300–2,000
+  band; they live in `Tunables` and get tuned with the balance bots, PO 2026-11-29): chair ₱300, small plant ₱300, plant ₱500, table ₱800, storage chest ₱1,000,
   wardrobe ₱1,500, kitchen counter ₱2,000 (it replaces the D-402 Kitchen set: you cook where you put it). Bought
   pieces go to the furniture box. Later, players in the trades make furniture and sell it on the board (economy
   plan), and the full Cozy Interior pack adds more pieces.
@@ -209,4 +210,4 @@ art)`). The room is house 2 with its starter bed and chest (D-804).
   flipped}` per house map, saved in `GameState` (deterministic, no rendering state). The reachability check is a
   flood fill on the room's tile grid, run when a piece is placed. Maps keep the starter bed and chest as the default
   layout (`movable: true`).
-- **Placeholders:** the button spot, F as the key, the prices, Flip only (no rotation in the pack art).
+- **Placeholders:** the button spot, F as the key, Flip only (no rotation in the pack art).
