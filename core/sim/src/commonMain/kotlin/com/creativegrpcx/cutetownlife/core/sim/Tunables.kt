@@ -194,6 +194,17 @@ data class Tunables(
         BuyerWave(Clock.at(10, 0), Clock.at(15, 0), sharePercent = 20),
         BuyerWave(Clock.at(15, 0), Clock.at(19, 0), sharePercent = 30),
     ),
+    /**
+     * The NPC household budget (Design Review E5): what one resident spends at the stalls a day, before the wage
+     * index and the day's multipliers ([householdBudget]). Just above the village's basket at base prices (₱412.58
+     * a resident), so it binds only when prices rise. The CTL-405 back-solve found no value (₱25–1,000) that puts the money
+     * supply in its band: the PO sets it.
+     */
+    val householdSpendPerResident: Long = 415,
+    /** Every stall price in percent of the reference price's formula (100: as it is), for what-ifs and events. */
+    val stallPricePercent: Int = 100,
+    /** The goods households buy first from each wave's budget (needs); the rest share what is left. */
+    val householdStaples: List<String> = listOf(ItemIds.RICE, ItemIds.CORN, ItemIds.EGG),
     /** The Cheap tier's price, in percent of the day's retail reference price. */
     val cheapPricePercent: Int = 88,
     /** The Premium tier's price, in percent of the day's retail reference price. */

@@ -4,14 +4,15 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the dev (CTL-404 in review).
+Last updated: 2026-11-29 by the dev (CTL-405 in review).
 
 ## Now
 
 - **Sprint:** 4, economy round 2 (closes M1) → [plan/sprint-04.md](plan/sprint-04.md)
-- **Next ticket for the CLI:** **CTL-405** NPC household budget (E5)
+- **Next ticket for the CLI:** **CTL-406** Economy events (E3)
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
-  Economy round 2 (E1–E5) is decided in the design doc.
+  Economy round 2 (E1–E5) is decided in the design doc. **CTL-405:** settled by the PO decision on PR #68
+  (`householdSpendPerResident` = 415, the money-supply criterion moves to CTL-407).
 
 ## Sprint 3 tickets
 
@@ -48,7 +49,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | CTL-402 | Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1) | — | done (PR #62) |
 | CTL-403 | Brains keep feed money before buying animals (E1) | 402 | done (PR #63) |
 | CTL-404 | Wholesale spread 12%, corn as feed (E4, part 1) | 402 | done (PR #64) |
-| CTL-405 | NPC household budget (E5) | 404 | todo |
+| CTL-405 | NPC household budget (E5) | 404 | in review |
 | CTL-406 | Economy events (E3) | 405 | todo |
 | CTL-407 | Things to spend on: tools, upkeep, house upgrade 1, land tax (E2, part 1) | 403, 405 | todo |
 | CTL-408 | Marketplace board and the player-trade check (E4, part 2) | 404 | todo |
