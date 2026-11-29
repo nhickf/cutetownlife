@@ -4,20 +4,23 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (PR #115 decisions; CTL-509 added).
+Last updated: 2026-11-30 by the auto-PO (PR #119 decisions; CTL-510 added).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
 - **Next ticket for the CLI:** **CTL-503** (unblocked 2026-11-30: the PO put the
   Figma values in `docs/design/tokens.json`, so the loop needs no Figma tools for it), then 504 and 505; CTL-509 any
-  time (CTL-508 is in review).
+  time (CTL-508 is in review); CTL-510 any time (engine only).
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
   M12, M13 decided 2026-11-30 with fishing and mining ([plan/fishing-mining.md](plan/fishing-mining.md)).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
+- **Waiting on the PO:** trade between players after CTL-508 (PR #119): still 2.3% (server-4) and 3.5% (server-8)
+  against the 15% aim. Next lever: (a) farmers planting for vendors' demand, or vendors' meat orders above the
+  midpoint. Held for Nhick (DECISIONS.md, PR #119); nothing in sprint 5 waits on it.
 
 ## Sprint 5 tickets
 
@@ -32,6 +35,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #115 decisions; CTL-509 added).
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | in review |
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | todo |
+| CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 
@@ -111,7 +115,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D6 | In-world feedback: floating text, tool and farm effects, targeting and the context button, day edges → [plan/design-06.md](plan/design-06.md) | done (PRs #78, #79, #81, #82) |
 | D7 | Shopkeepers and talking: the talk box, the cast behind the counters, gifts, people in the world → [plan/design-07.md](plan/design-07.md) | done (PRs #83, #84, #85, #86) |
 | D8 | Desktop, controller, missing icons, the house ladder, decorating → [plan/design-08.md](plan/design-08.md) | done (PRs #89, #90, #91, #93, #95) |
-| D11 | Fishing and mining: spots and the cast, the quarry, the cave and cave-ins, smelting and selling → [plan/design-11.md](plan/design-11.md) | in progress (D-1101 done in PR #114; D-1102 done in PR #117) |
+| D11 | Fishing and mining: spots and the cast, the quarry, the cave and cave-ins, smelting and selling → [plan/design-11.md](plan/design-11.md) | in progress (D-1101 done in PR #114; D-1102 done in PR #117; D-1103 done in PR #118; D-1104 in review) |
 | D9 | Festivals and requests: the festival day, contest mini-games, the service board and requests, festival extras → [plan/design-09.md](plan/design-09.md) | done (PRs #97, #99, #100, #101) |
 | D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | done (PRs #103, #104, #107, #110, #111) |
 | D12 | Collections and photos: the collection book, the village museum and Hall of Fame, photo mode, photos in the village → [plan/design-12.md](plan/design-12.md) | in progress (D-1201 done in PR #113) |
