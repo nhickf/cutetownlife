@@ -13,7 +13,8 @@ Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
   operating income
 - **Waiting on Nhick:** build atlas v1 from the packs on the Mac, upload it to Drive as `Atlas/v1`, and pin
   `atlas.manifestSha256` (CTL-505 and CTL-506 work with the placeholder until then).
-- **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
+- **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
+  M5, M6, M9, M10, M12, M13, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
 
 ## Sprint 5 tickets
@@ -26,6 +27,7 @@ Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
+| CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | todo |
 
 ## Sprint 3 tickets
 

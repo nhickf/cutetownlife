@@ -12,7 +12,7 @@ Status lives in [../STATUS.md](../STATUS.md). Every UI ticket builds from the ap
 navigation through callbacks; per-frame values in Compose state). Pack art only through the atlas (never committed);
 without `CTL_ATLAS_DIR` everything draws the placeholder (CTL-401). Shared code runs on Android, iOS and desktop.
 
-Order: 501 (any time) · 502 → 504; 503 → 504; 505 → 506.
+Order: 501 and 507 (any time) · 502 → 504; 503 → 504; 505 → 506.
 
 ## CTL-501: Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income
 
@@ -138,3 +138,24 @@ Figma page **HUD (D-103)** (portrait, landscape, tablet, desktop) and the hotbar
 - [ ] On Android (portrait and landscape) and desktop: start a new game, walk to the house, go in, sleep, see the
       next morning; quit and Continue lands in the same day (screen recording in the PR).
 - [ ] Pass-out at 02:00 works as the engine rules say (the wake choice is a simple dialog until sprint 7).
+
+## CTL-507: Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure
+
+From [design-review-1.md](design-review-1.md) (M4, M11, M2; decided 2026-11-29).
+
+- **Healer (M4):** after passing out, `WakeChoice.HEALER` costs 1% of net worth (`healerFeePermille` 10, at least
+  `healerMinFee` 100, at most `healerMaxFee` 1,500) and wakes with `healerWakeStamina` 90 (was full); `REST` stays
+  70. Net worth as Design Review M3 defines it.
+- **Butcher's hens (M11):** a new butcher also starts with 2 adult laying hens (`butcherStartingHens` 2), so it
+  has eggs to sell from day 2.
+- **Jobs measure (M2):** in `tools/sim-bots`, income per hour = net income ÷ game minutes spent on actions and
+  travel (not waiting or sleeping). `jobs_vs_business` compares the worker's side-job pay per active hour with the
+  median business role's: band 25–45% (the Entry band, 35% ± 10%) while the town is a Village. Keep it advisory;
+  report the number.
+
+**Acceptance criteria**
+- [ ] Unit tests: the healer fee at net worth ₱0, ₱50,000 and ₱1,000,000 is ₱100, ₱500 and ₱1,500; healer wake
+      gives 90 stamina.
+- [ ] `solo`: the butcher's week 1 average is ≥ ₱0 ("Early targets" reports it) and "No losing role" still passes.
+- [ ] The checks table shows the new jobs measure for `solo` and `server-4` (before/after in the PR).
+- [ ] An old save (fixture) loads: players keep their animals; only new games get the hens.
