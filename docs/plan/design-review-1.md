@@ -32,7 +32,8 @@ B1–B8, M1, M3, M7, M8: see `docs/STATUS.md` ("Design Review round 1") and the 
 ## Waiting for their milestone
 
 M5 (ads on servers), M6 (away rules on servers), M9 (marriage money, asset prices, government caps), M10
-(sub-roles), M12 (cave-in warnings), M13 (v1 cave floors and gems), M15 (tricycle). Each is decided when its
+(sub-roles; mining already runs at half scale, F2), M15 (tricycle). M12 and M13 were decided with fishing and
+mining: see [fishing-mining.md](fishing-mining.md). Each is decided when its
 feature's sprint is planned.
 
 ## Where they land
