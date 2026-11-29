@@ -4,13 +4,13 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (PR #125: butcher week 1 held for Nhick).
+Last updated: 2026-11-30 by the auto-PO (PR #127: contracts follow-up CTL-513 added).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-504**, then CTL-505 (CTL-503 is merged; CTL-511 is in review);
-  CTL-512 (fonts, Dusk hover and focus) before CTL-506. The PO in claude.ai reads the Dusk
+- **Next ticket for the CLI:** **CTL-504**, then CTL-505 (CTL-503 and CTL-511 are merged);
+  CTL-512 (fonts, Dusk hover and focus) before CTL-506; CTL-513 (contracts follow-up) any time. The PO in claude.ai reads the Dusk
   `button/fill-hover` and `focus/ring` from Figma into `tokens.json` before CTL-512.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
@@ -20,7 +20,8 @@ Last updated: 2026-11-30 by the auto-PO (PR #125: butcher week 1 held for Nhick)
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
 - **Waiting on the PO:** butcher week 1 ≥ ₱0 (CTL-509 reached −₱145; what's left is week 1 feed stock): feed as an
   asset, daily feed in week 1, a starting feed stock, or the band. See DECISIONS.md (#125).
-- **Trade between players:** decided 2026-11-30: choice (a) through supply contracts, CTL-511 (any time after 508).
+- **Trade between players:** choice (a), supply contracts, is done (CTL-511: server-4 3.1%). Next lever decided
+  2026-11-30: partial signing and plots for contract demand, CTL-513.
 
 ## Sprint 5 tickets
 
@@ -36,8 +37,9 @@ Last updated: 2026-11-30 by the auto-PO (PR #125: butcher week 1 held for Nhick)
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | done (PR #119) |
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | done (PR #125) |
 | CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | done (PR #126) |
-| CTL-511 | Supply contracts: farmers grow for vendors (E4, choice a) | 508 | in review |
+| CTL-511 | Supply contracts: farmers grow for vendors (E4, choice a) | 508 | done (PR #127) |
 | CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | todo |
+| CTL-513 | Contracts follow-up: partial signing, plots for contract demand, season-crossing contracts (E4) | 511 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 

@@ -12,7 +12,7 @@ Status lives in [../STATUS.md](../STATUS.md). Every UI ticket builds from the ap
 navigation through callbacks; per-frame values in Compose state). Pack art only through the atlas (never committed);
 without `CTL_ATLAS_DIR` everything draws the placeholder (CTL-401). Shared code runs on Android, iOS and desktop.
 
-Order: 501, 507 and 508 (any time) · 502 → 504; 503 → 504; 505 → 506; 503 → 512 → 506. While CTL-503 waits for Figma access
+Order: 501, 507, 508 and 513 (any time) · 502 → 504; 503 → 504; 505 → 506; 503 → 512 → 506. While CTL-503 waits for Figma access
 (DECISIONS.md, 2026-11-30), 507 and 508 go first.
 
 ## CTL-501: Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income
@@ -297,3 +297,34 @@ CTL-506's HUD is judged on looks.
       texts ship with the fonts.
 - [ ] `TokensTest` checks the Dusk hover and focus values against `tokens.json` (no Light fallback left).
 - [ ] In the Dusk screenshot the Hover tab's label reads clearly on its fill.
+
+## CTL-513: Contracts follow-up: partial signing, plots for contract demand, season-crossing contracts (E4)
+
+From the PO decisions on PR #127 (DECISIONS.md, 2026-11-30). After CTL-511, trade between players is 3.1% in
+`server-4` (aim ≥ 15%). The PR showed that farmers' plots hold it back: big offers (16–28 kg a night) go unsigned,
+small ones are signed and delivered. Contracts that cross into a new season cause most missed deliveries and
+penalties. Choice **(a)+(b)** from the PR. A cool store (c) and more farmers per vendor (d) are not part of this
+ticket. Brain work only, plus the smallest engine change partial signing needs.
+
+- **Partial signing (a):** a farmer may sign part of an open offer, in whole kg a night, at least
+  `contractMinPartKg` (2). What's left stays open on the board for another farmer until the offer expires. Each part
+  is its own contract (its own penalty, end and renewal); the buyer pays the 3% fee on the part signed. A part counts
+  toward `maxContractsPerPlayer` on both sides. Vendors keep making one offer per crop.
+- **Plots for contract demand (b):** the farmer's plot purchase rule counts the plots its signed contracts need
+  (staggered groups included) as demand, so contracts can pay for new plots, under the same payback and reserve
+  rules as today.
+- **Season-crossing contracts:** a farmer declines a contract, or the part of one, whose days in the next season
+  need a crop it can't plant then, or one that pays less a plot-day there than its best crop that season. Other
+  contracts that cross a season are kept, sized for the slower season as now.
+- Report Trade between players for `server-4`, `server-8` and `solo` before and after (the share through contracts),
+  plus No losing role's lowest careful season.
+
+**Acceptance criteria**
+- [ ] Engine test: a part signing leaves the rest open, and the fee is paid on the part. Brain tests: a farmer signs
+      part of an offer too big for its plots, a farmer buys a plot for contract demand, a farmer declines a contract
+      it can't grow for in the next season. Same seed, same contracts.
+- [ ] Trade between players reported; the aim is ≥ 15% from season 3 in `server-4` (advisory). If it's still under
+      10%, the PR says what held it back.
+- [ ] Roles even and No losing role are not more than 5 points worse than after CTL-511. No losing role's lowest
+      careful season is reported against CTL-511's (server-4 ₱9,661, server-8 ₱11,060, solo ₱5,399) and is not
+      lower. `--set brainContractDays=0` still gives the pre-CTL-511 numbers.
