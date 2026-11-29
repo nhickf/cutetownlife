@@ -110,6 +110,14 @@
    "w": 85,
    "h": 92
   },
+  "building/hardware-store": {
+   "pack": "town",
+   "file": "buildings/buildings_all.png",
+   "x": 3,
+   "y": 759,
+   "w": 88,
+   "h": 89
+  },
   "prop/fountain": {
    "pack": "town",
    "file": "tiles/tiles.png",

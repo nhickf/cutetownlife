@@ -10,7 +10,7 @@ only, never git). One PR per ticket into `develop`, notes here under "D-50x resu
 | Id | Deliverable | Status |
 |---|---|---|
 | D-501 | Interior kit (walls, floors, furniture rects, room generator) and your house: the starting house and house upgrade 1, the door to and from the village | in review |
-| D-502 | Hardware Store: a lot on the village map (it has none yet) and its room, with the counter where the D-401 sheet opens | todo |
+| D-502 | Hardware Store: a lot on the village map (it has none yet) and its room, with the counter where the D-401 sheet opens | in review |
 | D-503 | Cooperative and wholesale market rooms: counters, feed and animal corner, the Bank window (D-205) | todo |
 | D-504 | Inside, on screen: the door fade, the storage chest sheet (house storage, D-401 "more storage"), the bed's Sleep prompt, interior HUD rules (no weather overlay indoors) | todo |
 
@@ -52,3 +52,22 @@ house gets a wooden bed and more choice, by changing rects in the kit, not the m
   back to `house-door`. `gen_village.py` writes the same, so the village can be regenerated.
 - **Open:** the bed is the blacksmith's metal bed until the full Cozy Interior pack is in; storage slots per chest
   are still a placeholder (D-401).
+
+## D-502 result (in review)
+
+- **On the village map:** the Hardware Store gets the Cozy Town blacksmith's house (green roof, horseshoe sign) on a
+  new lot east of the main street, next to the playground (tiles 40–46, front on row 43). The south street now runs
+  on east of the main street (to tile 46, grass before the river), with a 2-tile path to the door. New: a
+  `Hardware Store` place, a `hardware-door` spawn and a door rect leading to `hardware-store`. Regenerated with
+  `gen_village.py`; the rest of the map is unchanged apart from the grass variants that follow the new street.
+- **The room** (`maps/hardware-store.tmj`, 10 x 8 tiles, teal wall, parquet floor): two windows, a shelf on each
+  side of the back wall, the **counter** in the middle with a hammer, tongs and gloves on it, two barrels of nails,
+  a plant. The counter has `use: shop` and `shop: HARDWARE_STORE`: facing it, the context button reads **Shop** and
+  opens the D-401 sheet. A `clerk` spawn behind the counter is where the shopkeeper stands (an NPC from the Cozy
+  People pack, M3; until then the counter works with nobody behind it).
+- **Kit additions:** a 1-tile floor (`parquet`, `planks`) next to the 2 x 2 wood, a shop counter, barrels, small
+  tools to dress a counter, a small plant, and a `depth` property for things that sit on furniture (added to the
+  bottom edge when depth-sorting, so the tools draw on top of the counter).
+- **Placeholders:** the shelves are kitchen cabinets until a tool rack is found or drawn; the store's hours and
+  the clerk's name are open (M3 NPC routines).
+

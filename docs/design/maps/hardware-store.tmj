@@ -1,0 +1,622 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "width": 10,
+ "height": 8,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "infinite": false,
+ "properties": [
+  {
+   "name": "name",
+   "type": "string",
+   "value": "hardware-store"
+  },
+  {
+   "name": "atlas",
+   "type": "string",
+   "value": "Assets/Atlas/v1"
+  }
+ ],
+ "nextlayerid": 7,
+ "nextobjectid": 25,
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "name": "town-interior",
+   "image": "packs/town/interior/interior.png",
+   "imagewidth": 2224,
+   "imageheight": 1040,
+   "tilewidth": 16,
+   "tileheight": 16,
+   "columns": 139,
+   "tilecount": 9035,
+   "margin": 0,
+   "spacing": 0
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "name": "ground",
+   "type": "tilelayer",
+   "width": 10,
+   "height": 8,
+   "data": [
+    4315,
+    4316,
+    4317,
+    4315,
+    4315,
+    4315,
+    4315,
+    4316,
+    4317,
+    4315,
+    4454,
+    4455,
+    4456,
+    4454,
+    4454,
+    4454,
+    4454,
+    4455,
+    4456,
+    4454,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588,
+    4588
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 2,
+   "name": "walls",
+   "type": "tilelayer",
+   "width": 10,
+   "height": 8,
+   "data": [
+    1,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    2,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    419,
+    140,
+    559,
+    559,
+    559,
+    0,
+    559,
+    559,
+    559,
+    559,
+    141
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 3,
+   "name": "objects",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 9,
+     "name": "shelf",
+     "type": "sprite",
+     "x": 20,
+     "y": 32,
+     "width": 25,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/cabinet-wall"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "shelf",
+     "type": "sprite",
+     "x": 115,
+     "y": 32,
+     "width": 25,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/cabinet-wall"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "counter",
+     "type": "sprite",
+     "x": 56,
+     "y": 55,
+     "width": 48,
+     "height": 25,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/counter-shop"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "shop"
+      },
+      {
+       "name": "shop",
+       "type": "string",
+       "value": "HARDWARE_STORE"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "gloves",
+     "type": "sprite",
+     "x": 58,
+     "y": 54,
+     "width": 16,
+     "height": 14,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/deco-gloves"
+      },
+      {
+       "name": "depth",
+       "type": "int",
+       "value": 40
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "hammer",
+     "type": "sprite",
+     "x": 74,
+     "y": 59,
+     "width": 9,
+     "height": 9,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/deco-hammer"
+      },
+      {
+       "name": "depth",
+       "type": "int",
+       "value": 40
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "tongs",
+     "type": "sprite",
+     "x": 84,
+     "y": 57,
+     "width": 10,
+     "height": 11,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/deco-tongs"
+      },
+      {
+       "name": "depth",
+       "type": "int",
+       "value": 40
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "barrel of nails",
+     "type": "sprite",
+     "x": 18,
+     "y": 97,
+     "width": 11,
+     "height": 15,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/barrel"
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "barrel of nails",
+     "type": "sprite",
+     "x": 34,
+     "y": 97,
+     "width": 11,
+     "height": 15,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/barrel"
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "name": "plant",
+     "type": "sprite",
+     "x": 128,
+     "y": 97,
+     "width": 16,
+     "height": 15,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/plant-small"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 4,
+   "name": "collision",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 2,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 0,
+     "width": 160,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 3,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 0,
+     "width": 16,
+     "height": 128,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 4,
+     "name": "",
+     "type": "blocked",
+     "x": 144,
+     "y": 0,
+     "width": 16,
+     "height": 128,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 5,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 112,
+     "width": 64,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 6,
+     "name": "",
+     "type": "blocked",
+     "x": 80,
+     "y": 112,
+     "width": 80,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 10,
+     "name": "",
+     "type": "blocked",
+     "x": 20,
+     "y": 32,
+     "width": 25,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 12,
+     "name": "",
+     "type": "blocked",
+     "x": 115,
+     "y": 32,
+     "width": 25,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 14,
+     "name": "",
+     "type": "blocked",
+     "x": 56,
+     "y": 64,
+     "width": 48,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 19,
+     "name": "",
+     "type": "blocked",
+     "x": 18,
+     "y": 97,
+     "width": 11,
+     "height": 15,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 21,
+     "name": "",
+     "type": "blocked",
+     "x": 34,
+     "y": 97,
+     "width": 11,
+     "height": 15,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 23,
+     "name": "",
+     "type": "blocked",
+     "x": 128,
+     "y": 97,
+     "width": 16,
+     "height": 15,
+     "rotation": 0,
+     "visible": true
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 5,
+   "name": "spawns",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 7,
+     "name": "door",
+     "x": 72,
+     "y": 104,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 24,
+     "name": "clerk",
+     "x": 80,
+     "y": 44,
+     "width": 0,
+     "height": 0,
+     "point": true
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 6,
+   "name": "doors",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 8,
+     "name": "door",
+     "type": "door",
+     "x": 64,
+     "y": 112,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "target_map",
+       "type": "string",
+       "value": "village-v1"
+      },
+      {
+       "name": "target_spawn",
+       "type": "string",
+       "value": "hardware-door"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ]
+}

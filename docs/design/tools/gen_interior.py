@@ -22,8 +22,8 @@ WALLS = {  # 2-tile wall faces: plain and with a window (2 wide), top row then b
     'green': {'plain': (0, 31), 'window': (1, 31)},
     'teal': {'plain': (5, 31), 'window': (6, 31)},
 }
-FLOORS = {  # 2 x 2 repeating patterns
-    'wood': (6, 27), 'parquet': (0, 33), 'tiles-green': (2, 0),
+FLOORS = {  # repeating patterns: (tile x, tile y, size n for an n x n block)
+    'wood': (6, 27, 2), 'parquet': (0, 33, 1), 'planks': (5, 33, 1),
 }
 
 # ---------- furniture: sheet rect searched by alpha bbox ----------
@@ -43,6 +43,12 @@ SPRITES = {
     'interior/kitchen-stove': bbox(61, 39, 62, 41),
     'interior/kitchen-sink': bbox(62, 40, 63, 41),
     'interior/cabinet-wall': bbox(57, 39, 59, 40),
+    'interior/counter-shop': bbox(105, 27, 108, 29),
+    'interior/barrel': bbox(118, 33, 119, 34),
+    'interior/deco-hammer': bbox(37, 39, 38, 40),
+    'interior/deco-tongs': bbox(35, 39, 36, 40),
+    'interior/deco-gloves': bbox(38, 39, 39, 40),
+    'interior/plant-small': bbox(115, 27, 116, 28),
 }
 
 # ---------- room builder ----------
@@ -52,9 +58,9 @@ class Room:
         self.floor = [[0] * w for _ in range(h)]; self.walls = [[0] * w for _ in range(h)]
         self.objs, self.coll, self.spawns, self.doors = [], [], [], []
         self.oid = 1; self.door_x = door_x if door_x is not None else w // 2
-        fx, fy = FLOORS[floor]
+        fx, fy, fn = FLOORS[floor]
         for y in range(h):
-            for x in range(w): self.floor[y][x] = gid(fx + x % 2, fy + y % 2)
+            for x in range(w): self.floor[y][x] = gid(fx + x % fn, fy + y % fn)
         wl = WALLS[wall]
         for x in range(w):
             self.floor[0][x] = gid(wl['plain'][0], wl['plain'][1]); self.floor[1][x] = gid(wl['plain'][0], wl['plain'][1] + 1)
@@ -83,11 +89,12 @@ class Room:
         for dx in range(2):
             self.floor[0][tx + dx] = gid(self.wl['window'][0] + dx, self.wl['window'][1])
             self.floor[1][tx + dx] = gid(self.wl['window'][0] + dx, self.wl['window'][1] + 1)
-    def put(self, sprite, tx, ty_bottom, dx=0, collide=True, use=None, label=None):
-        """Place a sprite with its bottom edge on the bottom of tile row ty_bottom, left edge at tile tx (+dx px)."""
-        s = SPRITES[sprite]; x = tx * 16 + dx; y = (ty_bottom + 1) * 16 - s['h']
+    def put(self, sprite, tx, ty_bottom, dx=0, dy=0, collide=True, use=None, label=None, depth=0):
+        """Place a sprite with its bottom edge on the bottom of tile row ty_bottom (+dy px), left edge at tile tx (+dx px)."""
+        s = SPRITES[sprite]; x = tx * 16 + dx; y = (ty_bottom + 1) * 16 - s['h'] + dy
         props = [{'name': 'sprite', 'type': 'string', 'value': sprite}]
         if use: props.append({'name': 'use', 'type': 'string', 'value': use})
+        if depth: props.append({'name': 'depth', 'type': 'int', 'value': depth})  # added to the bottom edge when depth-sorting (things on a counter)
         self.objs.append(self.obj(label or sprite.split('/')[1], 'sprite', x, y, s['w'], s['h'], props))
         if collide:  # the bottom 16 px (or the whole sprite if shorter) blocks
             ch = min(16, s['h']); self.coll.append(self.obj('', 'blocked', x, y + s['h'] - ch, s['w'], ch))
@@ -112,7 +119,8 @@ class Room:
             im.alpha_composite(sheet.crop((tx * 16, ty * 16, tx * 16 + 16, ty * 16 + 16)), (pad + x * 16, pad + y * 16))
         for y in range(self.h):
             for x in range(self.w): tile(self.floor[y][x], x, y)
-        for o in sorted(self.objs, key=lambda o: o['y'] + o['height']):
+        dep = lambda o: next((p['value'] for p in o['properties'] if p['name'] == 'depth'), 0)
+        for o in sorted(self.objs, key=lambda o: o['y'] + o['height'] + dep(o)):
             s = SPRITES[o['properties'][0]['value']]
             im.alpha_composite(sheet.crop((s['x'], s['y'], s['x'] + s['w'], s['y'] + s['h'])), (pad + o['x'], pad + o['y']))
         for y in range(self.h):
@@ -154,8 +162,22 @@ def house_2():  # house upgrade 1: 11 x 8, more storage, a kitchen corner filled
     r.put('interior/plant', 9, 6, dx=6, label='plant')
     link(r, 'village-v1', 'house-door'); return r
 
+def hardware_store():  # D-401's store: a counter with the clerk behind it, shelves, barrels of nails and tools
+    r = Room('hardware-store', 10, 8, wall='teal', floor='parquet', door_x=4)
+    r.window(1); r.window(7)
+    r.put('interior/cabinet-wall', 1, 2, dx=4, label='shelf'); r.put('interior/cabinet-wall', 7, 2, dx=3, label='shelf')
+    r.put('interior/counter-shop', 3, 4, dx=8, use='shop', label='counter')
+    r.objs[-1]['properties'].append({'name': 'shop', 'type': 'string', 'value': 'HARDWARE_STORE'})
+    r.put('interior/deco-gloves', 3, 3, dx=10, dy=4, collide=False, label='gloves', depth=40)
+    r.put('interior/deco-hammer', 4, 3, dx=10, dy=4, collide=False, label='hammer', depth=40)
+    r.put('interior/deco-tongs', 5, 3, dx=4, dy=4, collide=False, label='tongs', depth=40)
+    r.put('interior/barrel', 1, 6, dx=2, label='barrel of nails'); r.put('interior/barrel', 2, 6, dx=2, label='barrel of nails')
+    r.put('interior/plant-small', 8, 6, dx=0, label='plant')
+    r.spawn('clerk', 5 * 16, 2 * 16 + 12)   # behind the counter, where the shopkeeper stands
+    link(r, 'village-v1', 'hardware-door'); return r
+
 if __name__ == '__main__':
-    for room in (house_1(), house_2()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
+    for room in (house_1(), house_2(), hardware_store()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
     os.makedirs(f'{OUT}/atlas', exist_ok=True)
     json.dump({'version': 1, 'grid': 16, 'sources': {'town': 'Packs (raw)/town full.zip → town full/'}, 'sprites': SPRITES},
               open(f'{OUT}/atlas/interior-v1.json', 'w'), indent=1)
