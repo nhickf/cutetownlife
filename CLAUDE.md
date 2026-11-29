@@ -186,7 +186,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)
                            No losing role, Roles even, Steady progress (CTL-501) and Early targets (CTL-509) measure operating income: income
                            less upgrades and animals bought; upkeep, rent, feed, seeds and taxes stay in
-                           `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone
+                           `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone, bought
+                           on day 1 and measured over the first season (DisplayPayback.paysBack, the test's verdict
+                           too); the year table under it is report only (CTL-510)
                            Jobs vs business (Design Review M2, CTL-507): the worker's side-job pay per active hour over
                            the median business role's net income per active hour, 25–45% in the Village (advisory)
                            Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory)

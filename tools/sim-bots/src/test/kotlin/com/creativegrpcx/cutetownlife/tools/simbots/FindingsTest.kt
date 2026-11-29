@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Animal
@@ -16,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -98,9 +100,22 @@ class FindingsTest {
 
     @Test
     fun aLoneVendorsDisplayPaysBackWithinOneSeason() {
-        // CTL-501: at ₱1,200 the median over the seeds is at most 28 days.
+        // CTL-501: at ₱1,200 the median over the seeds is at most 28 days, judged as `payback` judges it (CTL-510).
         val paybacks = SEEDS.map { DisplayPayback.of(it) }
         assertEquals(1_200, paybacks.first().price)
-        assertTrue(median(paybacks.map { it.days })!! <= DisplayPayback.MAX_DAYS, "$paybacks")
+        assertTrue(DisplayPayback.paysBack(paybacks), "$paybacks")
+        assertTrue("target ≤ 28: met" in DisplayPayback.report(paybacks, GameDate.DAYS_PER_SEASON))
+    }
+
+    @Test
+    fun aDisplayThatPaysBackIn43DaysMissesTheTarget() {
+        // CTL-510: the test and the command share one verdict, and 43 days fails it.
+        val paybacks = SEEDS.map { DisplayPayback(it, extraPerDay = 1_200 / 43.0, price = 1_200) }
+        assertFalse(DisplayPayback.paysBack(paybacks))
+        val report = DisplayPayback.report(paybacks, GameDate.DAYS_PER_SEASON)
+        assertTrue("43.0 days (target ≤ 28: MISSED)" in report, report)
+        assertTrue("≤ P781" in report, "the back-solved price: $report")
+        // Over a year the same numbers are report only: the target is the first season's.
+        assertTrue("report only" in DisplayPayback.report(paybacks, GameDate.DAYS_PER_YEAR))
     }
 }
