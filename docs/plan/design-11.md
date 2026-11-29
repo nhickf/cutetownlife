@@ -8,14 +8,14 @@ into `develop`. Pack art first (Cozy Fishing, Cozy Farm and Town); our own art o
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1101 | Fishing: the pond and river spots on the map and their targeting, the cast and the timing bar (with Auto and Relaxed, like D-902's mini-games), the bite and the catch card (fish, kg, quality, XP, "new fish" for the collection), bait, crab traps (set and collect), the small bangka on the river, the fish in the bag and on the stall, the deep-sea trip card | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Fishing (D-1101)") |
-| D-1102 | The quarry: the Quarry road project and the trip (jeep or walk), the open quarry's rock nodes, swinging, the carry limit and the mine cart to storage, the quarry pass | todo |
+| D-1101 | Fishing: the pond and river spots on the map and their targeting, the cast and the timing bar (with Auto and Relaxed, like D-902's mini-games), the bite and the catch card (fish, kg, quality, XP, "new fish" for the collection), bait, crab traps (set and collect), the small bangka on the river, the fish in the bag and on the stall, the deep-sea trip card | done (PR #114, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Fishing (D-1101)") |
+| D-1102 | The quarry: the Quarry road project and the trip (jeep or walk), the open quarry's rock nodes, swinging, the carry limit and the mine cart to storage, the quarry pass | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Quarry (D-1102)") |
 | D-1103 | The cave: a floor (rocks, the ladder, the elevator every 5 floors), the cave-in warning (dust, creak, the Step back / Shore up / Keep swinging prompt with the clock waiting), being injured and carried out, the hard hat and lamp, danger Real / Mild / Off in the host and world settings | todo |
 | D-1104 | Using what you mine: the blacksmith (smelting overnight, upgrading tools with bars), selling to the Hardware Store, the junkshop and the Village Fund (with the plaque for donations), the jeweler (rings and bands, gems at +50% until floors 21–40) | todo |
 
 **Order:** D-1101 first (sprint 7's CTL-705 waits on it), then D-1102 to D-1104 for sprint 8.
 
-## D-1101 result (in review)
+## D-1101 result (done)
 
 Figma page **Fishing (D-1101)** (one section): the art (pack-art previews: the pond and dock from the village map, seven
 fish, the tier 2 rod and the fish shadow; our own `our-art-v8`: the small bangka, the crab trap, the bait tin and the
@@ -69,3 +69,44 @@ are fishing-mining.md's (F1); all of them are Tunables.
     wait, the "!" and the bar, then shows the result.
   - A closed spot's reason comes from the engine's refusal, never from the UI.
 - **Placeholders:** the boatman is the example character until the cast has him; the stand-in fish sprites above.
+
+## D-1102 result (in review)
+
+Figma page **Quarry (D-1102)** (one section): the art (pack-art previews: a dirt tile and two rock nodes from Cozy
+Farm's tiles, stone, gravel and clay from Cozy Nature's rocks, and the open quarry built from them; our own
+`our-art-v9`: the mine cart and the quarry pass), then seven phone frames (2x): the Quarry road project, going to the
+quarry, the quarry pass, the open quarry, a swing, the carry limit and the mine cart, and quarry storage. Numbers are
+fishing-mining.md's (F2) and the design doc's Transport table; all of them are Tunables.
+
+- **Quarry road** (the town project that unlocks mining, design doc): the project sheet at the Village Hall (and in the
+  Village Daily's project bar): what it opens (the quarry, a jeep and tricycle stop, mining), the Village Fund's
+  progress toward the target (the sim sets the target; the frame shows a medium project's first guess), **Donate**.
+  Until it is built the quarry isn't on the Map app and the stop isn't there.
+- **Going there:** at the stop by the plaza (context **Travel**): **Jeep or tricycle** ₱25 and 40 min, or **Walk**,
+  free and 60 min, each way. The trip plays as a short ride scene and moves the clock (design doc, Transport; the ride scene is drawn with transport).
+- **The quarry pass** (₱1,000, at the Village Hall, yours for good): a sheet with the pass, the price and the line
+  that mining is a side income ("it fits a Worker or a Farmer"). Without it, the rocks show the D-603 disabled button
+  and the reason ("You need a quarry pass").
+- **The open quarry:** a dusty yard under a rock face, with **10 rock nodes a day** for you (each player has their
+  own on a server, design doc), back each morning. Facing a rock, the D-603 target outlines it and the context button
+  says **Break** with the pickaxe. Two HUD chips while you are here: **Rocks today 7 of 10** and **Carry 12 / 20 kg**.
+  The mine cart stands by the exit.
+- **A swing** (5 min, 8 stamina): the D-602 stone chips, then the floating text (D-601) "+4 kg stone" with its icon
+  and "Mining +3 XP". A rock gives 3–6 kg of stone, gravel or clay in one swing and is gone until tomorrow.
+- **The carry limit:** you carry **20 kg** on foot (30 with a backpack; design doc, Transport). When a swing would go
+  over, a Warning toast says "Bag full: 20 of 20 kg" and the find goes to the mine cart instead (nothing is lost). At
+  the cart (context **Load cart**) a sheet lists what you have (stone, gravel, clay) and **Send all** or **Keep**;
+  sent goods go to quarry storage.
+- **Quarry storage** (context **Storage** at the cart): what the cart brought (it keeps; nothing spoils), **Take**
+  what you can carry, or **Deliver** to your house for ₱20 per 50 kg started (the frame: 78 kg for ₱40), arriving the
+  next morning. A kariton or a vehicle carries more (design doc, Transport; their screens come with transport).
+- **Art:** pack-art previews are private Figma components (never exported): `Map/Dirt tile`, `Map/Rock node A/B`
+  (Cozy Farm `tiles.png`, the grey rocks at 144,450 and 176,450 and the dirt at 96,96), `Mined/Stone`, `Mined/Gravel`,
+  `Mined/Clay` (Cozy Nature's ROCKS row: chalk, pumice, mudstone stand in), and `Map/Quarry` assembled from them.
+  `our-art-v9.json` = v8 plus a row at y 200: `Prop/Mine cart` (24 x 16) and `Icon/Quarry pass` (16 x 16), drawn by
+  `docs/design/tools/gen_mining.py`; the PNG is on Drive in `Our art (icons, FX)`.
+- **For sprint 8:** a swing sends one action per rock; the engine rolls the kg and the good and returns what went to
+  the bag and what went to the cart. The carry limit and the per-day node count are engine state, so the chips read
+  them, never count on the screen.
+- **Placeholders:** the quarry is an assembled mock (a Tiled map comes with the quarry ticket); the project bar is drawn
+  here as a sheet; the ride scene comes with transport.
