@@ -66,7 +66,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D3+ | Map app redrawn from the real village map; map places and spawns fixed to the redone layout | done (PR #51) |
 | D4 | Economy round 2 on screen: Hardware Store, upkeep and wish list, economy events, round 2 edits → [plan/design-04.md](plan/design-04.md) | done (PRs #65, #66, #67, #69) |
 | D5 | Interiors: kit, your house, Hardware Store, Cooperative and market rooms, inside on screen → [plan/design-05.md](plan/design-05.md) | done (PRs #70, #71, #73, #74) |
-| D6 | In-world feedback: floating text, tool and farm effects, targeting and the context button, day edges → [plan/design-06.md](plan/design-06.md) | in progress (D-601 done, D-603 in review) |
+| D6 | In-world feedback: floating text, tool and farm effects, targeting and the context button, day edges → [plan/design-06.md](plan/design-06.md) | in progress (D-601 to D-603 done, D-604 in review) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 
