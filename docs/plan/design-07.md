@@ -12,12 +12,12 @@ one PR per ticket into `develop`. Characters are Cozy People sprites drawn as pr
 | D-701 | The talk box: portrait, name and role, hearts, the line, and the choices (Gift, Shop at a counter, Bye); a loved gift with its emote | done (PR #83, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Talk (D-701)") |
 | D-702 | The cast behind the counters: a Cozy People look for each shop owner (Hardware Store, cooperative, wholesale market, eatery), where they stand, their opening hours and what they say when closed | done (PR #85, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Cast (D-702)") |
 | D-703 | Gifts: picking a gift from the bag, the reactions (love, like, neutral, dislike), the birthday double, "already had a gift today" | done (PR #84, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Gifts (D-703)") |
-| D-704 | People in the world: the emote bubbles over heads, name tags on tap, AI neighbours (CTL-313) walking their day, and the profile with hearts and the routine at 2 hearts | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "People (D-704)") |
+| D-704 | People in the world: the emote bubbles over heads, name tags on tap, AI neighbours (CTL-313) walking their day, and the profile with hearts and the routine at 2 hearts | done (PR #86, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "People (D-704)") |
 
 **Order:** D-701 first (every conversation uses it), then D-703, D-702, D-704.
 
-**PO decision (D-702):** the design doc names the shop and service owners only by role. D-702 proposes names
-(Teddy, Carmen, Rudy; Mel is already on the village map) for the PO to approve or change.
+**PO decision (D-702, decided 2026-11-29):** the shop owners are **Teddy** (Hardware Store), **Carmen**
+(cooperative manager), **Rudy** (wholesale market manager) and **Mel** (eatery). Their hours are still proposals.
 
 ## D-701 result (done)
 
@@ -38,7 +38,7 @@ Figma page **Talk (D-701)**: four frames and private components (`Char/Grandma P
 - **Shopkeeper:** the Hardware Store owner behind the counter (the room at the indoor zoom, D-504), with **Shop**,
   **Gift** and **Bye**. Shopkeepers have hearts like everyone else.
 - **Landscape:** the box is centred at the bottom, 260 px wide, so the two people stay in view above it.
-- **Placeholders:** the owner's name (PO), the lines, and Grandma Pilar's look (grey bob and a violet dress until a
+- **Placeholders:** the lines, and Grandma Pilar's look (grey bob and a violet dress until a
   character sheet is decided in D-702).
 
 ## D-703 result (done)
@@ -70,7 +70,7 @@ after a gift.
 Figma page **Cast (D-702)**: the people behind the counters (Cozy People looks, private components) and the talk
 box at closing time.
 
-| Name (proposal) | Role (doc) | Where | Hours (proposal) | When closed |
+| Name (decided) | Role (doc) | Where | Hours (proposal) | When closed |
 |---|---|---|---|---|
 | Teddy | Hardware Store owner | behind the counter, `clerk` spawn (D-502) | 08:00–17:00, closed Sunday | "Closed for today. Back at eight!" |
 | Carmen | Cooperative manager | the Bank window, `clerk-bank` (D-503); a clerk runs Animals and feed (`clerk-animals`) | 08:00–16:00, Monday to Friday | "The cooperative opens at eight." |
@@ -84,9 +84,9 @@ box at closing time.
 - **Closed:** the door still opens but the counter is empty; facing it, the context button is Disabled with
   **Closed**, and tapping it shows the owner's closed line with the hours as a toast (D-603). The owner follows
   their routine elsewhere (home, the plaza, church on Sunday: the doc's NPC schedules, D-704).
-- **Needs the PO:** the four names and the three proposed hours (only the market's hours are decided).
+- **Needs the PO:** the three proposed hours (only the market's hours are decided). The names are approved.
 
-## D-704 result (in review)
+## D-704 result (done)
 
 Figma page **People (D-704)**: name tags in the world, the **People** app (list and profile) and the phone home
 with its ninth tile.
