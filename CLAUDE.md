@@ -20,7 +20,9 @@ Application / bundle ID: `com.creativegrpcx.cutetownlife` (permanent once shippe
 The architecture follows Shin (`nhickf/projectanime`): same toolchain, convention plugins, dependency rules and
 state management. When in doubt, copy what Shin does.
 
-**Source of truth for rules and numbers:** the design doc "Cute Town Life — Game Mechanics Design" (Claude Docs).
+**Source of truth for rules and numbers:** the design doc "Cute Town Life — Game Mechanics Design" (Claude Docs:
+container `{"kind":"project","id":"84de0513-9a7f-428c-b7c5-dfe48d5b7b39"}`, prose node `8c0cd4b7-b053`; read it with
+`payload {"kind":"search","text":"..."}` and `engine: "prose"`, never whole, and never edit it from the CLI).
 Code follows the doc; balance targets become tests in `tools/sim-bots`. English only in game text.
 
 Hard rules:

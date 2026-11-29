@@ -26,9 +26,15 @@ mkdir -p "$LOG_DIR"
 # prompt goes before these options (step passes it first).
 CLAUDE_OPTS=(--permission-mode acceptEdits
   --allowedTools "Read" "Edit" "Write" "Glob" "Grep" "Bash(./gradlew:*)" "Bash(git:*)" "Bash(gh pr:*)"
-  "Bash(gh api:*)" "Bash(gh run view:*)" "Bash(ls:*)" "Bash(mkdir:*)" "Bash(python3:*)")
-# The PO step may also read the design doc in Claude Docs (when the CLI's claude.ai login has the connector).
-PO_TOOLS=("mcp__claude_ai_Claude_Docs__guide" "mcp__claude_ai_Claude_Docs__query" "mcp__claude_ai_Claude_Docs__read")
+  "Bash(gh api:*)" "Bash(gh run view:*)" "Bash(ls:*)" "Bash(mkdir:*)" "Bash(python3:*)"
+  # The claude.ai connectors, read-only: the design doc in Claude Docs and the Figma file. Their tools are deferred
+  # in a -p session, so ToolSearch must be allowed to load them. Names as `claude -p` lists them.
+  "ToolSearch"
+  "mcp__claude_ai_Claude_Docs__guide" "mcp__claude_ai_Claude_Docs__read" "mcp__claude_ai_Claude_Docs__query"
+  "mcp__claude_ai_Claude_Docs__export"
+  "mcp__claude_ai_Figma__whoami" "mcp__claude_ai_Figma__create_session" "mcp__claude_ai_Figma__get_metadata"
+  "mcp__claude_ai_Figma__get_variable_defs" "mcp__claude_ai_Figma__get_design_context"
+  "mcp__claude_ai_Figma__get_screenshot")
 
 say() { printf '\n[%s] %s\n' "$(date +%H:%M)" "$*"; }
 notify() {
@@ -40,9 +46,7 @@ notify() {
 step() {
   local name=$1; shift
   local log="$LOG_DIR/$(date +%Y%m%d-%H%M%S)-$name.log"
-  local opts=("${CLAUDE_OPTS[@]}")
-  [ "$name" = po-decide ] && opts+=("${PO_TOOLS[@]}")
-  claude -p "$@" "${opts[@]}" | tee "$log" >&2
+  claude -p "$@" "${CLAUDE_OPTS[@]}" < /dev/null | tee "$log" >&2
   grep -E '^LOOP: ' "$log" | tail -n 1
 }
 
@@ -63,6 +67,19 @@ decide() {
     "LOOP: HOLD "*) verdict="HOLD ${line#LOOP: HOLD }" ;;
     *) verdict="HOLD ${line:-the PO step ended without a LOOP line (see $LOG_DIR)}" ;;
   esac
+}
+
+# CI skips the PO review on a push that only changes docs/, so a fix that only rewrites the ticket would wait for
+# a review that never comes. Reopening the PR runs the review again (the skip applies to pushes only).
+rereview_if_docs_only() {
+  local pr=$1 before=$2 after changed
+  after=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
+  [ "$after" = "$before" ] && return
+  changed=$(gh api "repos/{owner}/{repo}/compare/$before...$after" -q '.files[].filename' | grep -v '^docs/')
+  if [ -z "$changed" ]; then
+    say "PR #$pr: the fix only changed docs/, reopening it so the PO review runs again"
+    gh pr close "$pr" >/dev/null && gh pr reopen "$pr" >/dev/null
+  fi
 }
 
 # True when the newest PO review on the PR left an answer for "the PO in claude.ai".
@@ -154,6 +171,7 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
         rounds=$((rounds + 1))
         if [ "$rounds" -gt "$MAX_ROUNDS" ]; then notify "PR #$pr still not approved after $MAX_ROUNDS rounds: needs Nhick."; exit 1; fi
         say "PR #$pr: $result, fixing (round $rounds)"
+        head_before=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
         line=$(step fix-review "/fix-review $pr")
         if [ "${line#LOOP: BLOCKED}" != "$line" ]; then
           decide "$pr"
@@ -161,7 +179,8 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
           say "PR #$pr: PO decided, fixing again"
           line=$(step fix-review "/fix-review $pr")
         fi
-        [ "$line" = "LOOP: PUSHED" ] || { notify "Stopped on PR #$pr: ${line:-no LOOP line}"; exit 1; } ;;
+        [ "$line" = "LOOP: PUSHED" ] || { notify "Stopped on PR #$pr: ${line:-no LOOP line}"; exit 1; }
+        rereview_if_docs_only "$pr" "$head_before" ;;
       HELD) notify "PR #$pr is approved but held for you to merge (see its comments). Run the loop again after."; exit 0 ;;
       TIMEOUT) notify "No PO review on PR #$pr after $REVIEW_TIMEOUT_MIN min: check CI."; exit 1 ;;
     esac
