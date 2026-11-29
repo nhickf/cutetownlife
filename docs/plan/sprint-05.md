@@ -12,7 +12,7 @@ Status lives in [../STATUS.md](../STATUS.md). Every UI ticket builds from the ap
 navigation through callbacks; per-frame values in Compose state). Pack art only through the atlas (never committed);
 without `CTL_ATLAS_DIR` everything draws the placeholder (CTL-401). Shared code runs on Android, iOS and desktop.
 
-Order: 501 and 507 (any time) · 502 → 504; 503 → 504; 505 → 506.
+Order: 501, 507 and 508 (any time) · 502 → 504; 503 → 504; 505 → 506.
 
 ## CTL-501: Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income
 
@@ -159,3 +159,27 @@ From [design-review-1.md](design-review-1.md) (M4, M11, M2; decided 2026-11-29).
 - [ ] `solo`: the butcher's week 1 average is ≥ ₱0 ("Early targets" reports it) and "No losing role" still passes.
 - [ ] The checks table shows the new jobs measure for `solo` and `server-4` (before/after in the PR).
 - [ ] An old save (fixture) loads: players keep their animals; only new games get the hens.
+
+## CTL-508: Butchers fill vendors' meat and egg buy orders (E4 follow-up)
+
+From `docs/plan/DECISIONS.md` (2026-11-30, PR #108). CTL-501's buy orders lifted trade between players to 2–5%;
+half of what vendors sell is meat and eggs (CTL-409), which no player supplies through the board today.
+
+- **Vendors (core:ai):** CTL-501's buy-order rule also covers egg, chicken meat and pork, but only while a butcher
+  is in the world (the same reason crops need a farmer: an order nobody can fill only costs its fee). Same
+  quantity rule (`soldYesterday × brainOrderDays` less held and open orders), price (`wholesaleMidPrice`), length
+  and cash buffer.
+- **Butchers (core:ai):** before selling meat or eggs wholesale, fill open buy orders for them, dearest first,
+  while an order pays more than the wholesale sell quote (`Brain.sellToBuyOrders`, as farmers do). Filling costs
+  the butcher no fee. `butcherPostsSellOrders` stays false.
+- `brainOrderDays` 0 still switches every brain's board use off. No new Tunable unless the PR says why.
+
+**Acceptance criteria**
+- [ ] A unit test: a butcher with pork and an open pork buy order fills it before selling wholesale; one that
+      pays less than wholesale is left.
+- [ ] A unit test: a vendor posts no meat or egg buy order when no butcher is in the world.
+- [ ] "Trade between players" is reported for `solo`, `server-4` and `server-8` before/after (CTL-501's numbers
+      as before); aim ≥ 15% from season 3, report it if not (no gate yet). Still under 5% in `server-4` or
+      `server-8`: say so in the PR, and choice (a) (farmers planting for vendors' demand) goes to Nhick and the PO.
+- [ ] The butcher's operating income per hour is not below CTL-501's by more than 3% in any of the three.
+- [ ] A lone vendor's display still pays back in ≤ 28 days (`payback`).

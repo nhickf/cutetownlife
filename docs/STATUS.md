@@ -27,6 +27,7 @@ Last updated: 2026-11-30 by the CLI (CTL-501 in review).
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | todo |
+| CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 
