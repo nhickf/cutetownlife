@@ -171,7 +171,7 @@ class CooperativeTest {
     fun savingsAreNeverTakenForRentOrLoans() {
         var state = GameState.newVendor(seed = 1).at(Clock.at(8, 0)).act(Action.TakeLoan(5_000))
         state = state.act(Action.Deposit(state.player.cash)).sleep(1)
-        assertEquals(11_000, state.player.savings)
+        assertEquals(7_000, state.player.savings) // the vendor's P2,000 and the loan
         assertEquals(100 + 188, state.player.debt)
         assertEquals(9, state.player.creditScore)
     }

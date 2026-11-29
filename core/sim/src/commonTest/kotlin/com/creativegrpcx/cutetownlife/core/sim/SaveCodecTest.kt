@@ -87,6 +87,25 @@ class SaveCodecTest {
     }
 
     @Test
+    fun aSaveFromBeforeTheFreeRolePermitKeepsItsPermitsAndNumbers() {
+        // A world saved before CTL-402: a butcher who never bought the permit, one who did, the old defaults.
+        val oldNumbers = Balance.DEFAULT.copy(pigletPrice = 2_500, stallCap = 60, vendorStartingCash = 6_000)
+        val old = GameState.newServer(seed = 3, humans = listOf(Role.BUTCHER, Role.BUTCHER), tunables = oldNumbers)
+        val saved = old.copy(
+            players = old.players.mapIndexed { i, p -> if (i == 0) p.copy(livestockPermit = false) else p },
+        )
+        val loaded = roundTrip(saved)
+        assertEquals(listOf(false, true), loaded.players.take(2).map { it.livestockPermit })
+        assertEquals(oldNumbers, loaded.tunables)
+        // A version 1 save has no per-player clock; its butcher without the permit field still has none.
+        val v1 = """{"version":1,"state":{"players":[{"id":"p1","name":"P","cash":9000,"role":"BUTCHER"}],""" +
+            """"rngState":1}}"""
+        val result = SaveCodec.decode(v1)
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(false, result.state.players.single().livestockPermit)
+    }
+
+    @Test
     fun theDateIsSavedAsItsDayNumber() {
         val text = SaveCodec.encode(GameState.new(seed = 1).copy(date = GameDate(31)))
         assertTrue("\"date\":31" in text, text)

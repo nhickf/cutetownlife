@@ -157,8 +157,8 @@ data class Tunables(
     val wholesaleLateFrom: Clock = Clock.at(8, 0),
     /** The late-hours surcharge on wholesale buys, in percent. */
     val lateBuySurchargePercent: Int = 10,
-    /** A new vendor's cash; the vendor also starts with a stall lease. */
-    val vendorStartingCash: Long = 6_000,
+    /** A new vendor's cash; the vendor also starts with a stall lease (Design Review E1: ₱2,000). */
+    val vendorStartingCash: Long = 2_000,
     /** The vendor's core perk: regulars at the start of the game. */
     val vendorStartingRegulars: Int = 10,
     /** The vendor's core perk: this many percent more buyers, applied to the vendor's weight in every wave. */
@@ -173,8 +173,8 @@ data class Tunables(
     val effectiveListingPercent: Int = 150,
     /** ...but never less than this allowance (units)... */
     val displayAllowance: Long = 20,
-    /** ...and never more than the stall cap (units), per player, good and day. */
-    val stallCap: Long = 60,
+    /** ...and never more than the stall cap (units), per player, good and day (Design Review E1: 35). */
+    val stallCap: Long = 35,
     /** Per-good allowances, by item id, in place of [displayAllowance] (none by default). */
     val displayAllowanceByGood: Map<String, Long> = emptyMap(),
     /** Per-good stall caps, by item id, in place of [stallCap] (none by default). */
@@ -263,14 +263,14 @@ data class Tunables(
     val coopCapacity: Int = 8,
     /** Pigs a leased pen holds (bigger pens come in sprint 3). */
     val penCapacity: Int = 2,
-    /** The livestock permit, needed to buy animals. */
+    /** The livestock permit, needed to buy animals; a new butcher starts holding it ([withRolePermit]). */
     val livestockPermitPrice: Long = 2_500,
     /** Renewing the livestock permit: charged on the last night of every season, for the next one. */
     val livestockPermitRenewal: Long = 250,
     /** A chick, on sale from day 1. */
     val chickPrice: Long = 120,
-    /** A piglet, on sale from Livestock level [pigletLivestockLevel]. */
-    val pigletPrice: Long = 2_500,
+    /** A piglet, on sale from Livestock level [pigletLivestockLevel] (Design Review E1: ₱1,000). */
+    val pigletPrice: Long = 1_000,
     /** The Livestock level a player needs to buy a piglet. */
     val pigletLivestockLevel: Int = 2,
     /** Animal feed at the cooperative, per kg. */
@@ -342,7 +342,8 @@ data class Tunables(
         XpAction.FEED to 6,
         XpAction.COLLECT to 6,
         XpAction.BUTCHER to 60,
-        XpAction.STOCK_STALL to 11,
+        // Re-solved in CTL-402: the stall cap of 35 shows fewer units, so the vendor's 11 fell to 106 XP a day.
+        XpAction.STOCK_STALL to 14,
         XpAction.SELL to 1,
         XpAction.HAGGLE to 5,
         XpAction.WHOLESALE_TRADE to 1,

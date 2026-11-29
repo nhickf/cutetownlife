@@ -44,9 +44,12 @@ data class GameState(
     val stormToday: Storm? = null,
 ) {
     companion object {
-        /** A new game's players get the tutorial bonus in their core skill ([withTutorialBonus]). */
+        /**
+         * A new game's players get the tutorial bonus in their core skill ([withTutorialBonus]) and the permit their
+         * core role needs ([withRolePermit]).
+         */
         private fun GameState.withTutorialBonuses(): GameState =
-            copy(players = players.map { it.withTutorialBonus(tunables) })
+            copy(players = players.map { it.withTutorialBonus(tunables).withRolePermit() })
 
         const val STARTING_CASH = 1_500L
 
@@ -76,7 +79,10 @@ data class GameState(
             tunables = tunables,
         ).withTutorialBonuses()
 
-        /** A new game whose player is a butcher: the butcher's cash, a coop and pen lease and a meat stall. */
+        /**
+         * A new game whose player is a butcher: the butcher's cash, a coop and pen lease, a meat stall and the
+         * livestock permit.
+         */
         fun newButcher(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(
                 Player(

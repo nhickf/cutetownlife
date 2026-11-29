@@ -54,21 +54,23 @@ val TARGETS: Map<String, Target> = mapOf(
     "Farmer" to Target(
         week1 = 300L..500L,
         lastWeek = 1_800L..2_500L,
-        pendingPo = "income can't grow: the 4 starting plots are all a farmer ever has (no plot leasing) and Farming " +
-            "levels add no yield, so days 24-30 earn what week 1 does; the targets need about 4x growth",
+        pendingPo = "the 4 starting plots already earn about P620 a day in week 1, above range; leased plots and " +
+            "Farming yields (CTL-310) lift days 24-30 to about P1,530, short of P1,800, while wholesale keeps a " +
+            "5% spread (E4's 12% comes in CTL-404)",
     ),
     "Vendor" to Target(
         week1 = 400L..700L,
         lastWeek = 2_000L..2_800L,
-        pendingPo = "the stall's share grows only through regulars (+1 a good day, weight 1 + r/60), about +30% in a " +
-            "month; the targets need about 2x growth from a week 1 that is already above range",
+        pendingPo = "with P2,000 to start and a stall cap of 35 units a good a day (Design Review E1), week 1 earns " +
+            "about P1,220, above range, and days 24-30 about P990: the cap keeps the stall from doubling its sales, " +
+            "and nothing yet makes a vendor's margin grow (E2, E4: CTL-404, CTL-407)",
     ),
     "Butcher" to Target(
         week1 = 0L..NO_LIMIT,
         lastWeek = 2_000L..2_800L,
-        pendingPo = "nothing a butcher makes can be sold: the stall and the wholesale market only take goods in " +
-            "the village demand table (no egg, chicken meat or pork); and pigs need Livestock 2 (100 XP), " +
-            "about 80 days at 1.25 XP a day from feeding",
+        pendingPo = "week 1 is the barn being stocked: the permit now comes with the role (E1), so day 1 buys 8 " +
+            "chicks, feed and a P1,000 piglet, about -P670 a day over the week; days 24-30 earn about P1,610 while " +
+            "the pigs grow, short of P2,000",
     ),
     "Worker" to Target(
         week1 = 350L..500L,

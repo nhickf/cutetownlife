@@ -80,11 +80,11 @@ class MeasuresTest {
         // Each season's count in actors.csv adds up to the log.
         assertEquals(logged.size, run.recorder.actors.column("milestones").sumOf { it.toInt() })
 
-        // A butcher's first day is purchases (a permit, chicks, feed) and a feeding: only the feeding's level and
-        // its unlock are logged, nothing for what it bought.
+        // A butcher's first day is purchases (chicks, feed, a piglet; the permit comes with the role since CTL-402)
+        // and a feeding: only the feeding's level and its unlock are logged, nothing for what it bought.
         val butcher = runWorld(Scenario("barn", 1, 1, listOf(ActorSpec(Kind.HUMAN, Role.BUTCHER))), years = 1).single()
         val firstDay = butcher.world.seats.single().bot.log.filter { it.date == GameDate.FIRST }.map { it.action }
-        assertTrue(firstDay.any { it is Action.BuyPermit } && firstDay.any { it is Action.BuyAnimal }, "$firstDay")
+        assertTrue(firstDay.none { it is Action.BuyPermit } && firstDay.any { it is Action.BuyAnimal }, "$firstDay")
         val dayOne = butcher.recorder.milestones.records().filter { it["day"] == "1" }.map { it.getValue("what") }
         assertEquals(listOf("livestock 2", "animal piglet"), dayOne)
     }

@@ -71,8 +71,8 @@ class MarketTest {
     fun anEffectiveListingFollowsYesterdaysSales() {
         val t = Balance.DEFAULT
         assertEquals(20, t.displayLimit(TOMATO, soldYesterday = 0))
-        assertEquals(45, t.displayLimit(TOMATO, soldYesterday = 30))
-        assertEquals(60, t.displayLimit(TOMATO, soldYesterday = 50)) // 75, capped
+        assertEquals(30, t.displayLimit(TOMATO, soldYesterday = 20))
+        assertEquals(35, t.displayLimit(TOMATO, soldYesterday = 30)) // 45, capped at 35 (Design Review E1)
         assertEquals(20, t.displayLimit(TOMATO, soldYesterday = 13)) // 19.5 rounds to 20, the allowance anyway
         assertEquals(30, t.copy(stallCapByGood = mapOf(TOMATO to 30)).displayLimit(TOMATO, 50))
         assertEquals(5, t.copy(displayAllowanceByGood = mapOf(TOMATO to 5)).displayLimit(TOMATO, 0))
@@ -84,7 +84,7 @@ class MarketTest {
                 soldYesterday = mapOf(TOMATO to soldYesterday),
             )
         }.act(Action.StockStall(TOMATO, 100, Tier.FAIR))
-        listOf(0L to 20L, 30L to 45L, 50L to 60L).forEach { (sold, shown) ->
+        listOf(0L to 20L, 20L to 30L, 30L to 35L).forEach { (sold, shown) ->
             val state = listed(sold)
             assertEquals(shown, state.player.stall!!.listings.single().quantity, "sold $sold")
             assertEquals(100 - shown, state.player.inventory.count(TOMATO), "sold $sold")
