@@ -11,14 +11,14 @@ page per ticket, notes under "D-100x result", one PR per ticket into `develop`.
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1001 | Hosting: Play together on the title, host or join (and iPhone's join-only), the host setup (world, players, day timer, who can join, password, world rules), the host screen (QR, address, players with ping, AI neighbours in empty roles, kick and ban), stop hosting, the Android foreground notification, the PC host window | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Host (D-1001)") |
-| D-1002 | Joining: games nearby (LAN), scanning the QR, typing an address, the password; connecting and its errors (full, other version, wrong password, banned, host gone); the first visit to a world (your character there, the late joiner's kit); losing the connection and coming back | todo |
+| D-1001 | Hosting: Play together on the title, host or join (and iPhone's join-only), the host setup (world, players, day timer, who can join, password, world rules), the host screen (QR, address, players with ping, AI neighbours in empty roles, kick and ban), stop hosting, the Android foreground notification, the PC host window | done (PR #103, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Host (D-1001)") |
+| D-1002 | Joining: games nearby (LAN), scanning the QR, typing an address, the password; connecting and its errors (full, other version, wrong password, banned, host gone); the first visit to a world (your character there, the late joiner's kit); losing the connection and coming back | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Join (D-1002)") |
 | D-1003 | The shared day: other players in the world (name tag, what they are doing), sleeping and waiting (who is asleep, the host's timer), the night summary on a server, logging off with a helper (farmhand, animal keeper, stall keeper; wages, the 7-day stop), "while you were away" | todo |
 | D-1004 | Talking and seeing each other: the emote and quick-phrase wheel (a phrase with an item and price), speech bubbles, the chat log, a player's card (role, level, plaques, their board orders), the player list in the pause menu | todo |
 
 **Order:** D-1001, D-1002, D-1003, D-1004 (each builds on the one before).
 
-## D-1001 result (in review)
+## D-1001 result (done)
 
 Figma page **Host (D-1001)** (one section): the title with Play together, the host-or-join choice (and its iPhone
 version), the host setup, the hosting screen, the player menu (kick and ban), the stop-hosting confirm, the Android
@@ -73,3 +73,55 @@ notification while hosting (all phone 2x), and the PC host window (640 x 360, 2x
   - Hosting cap: 4 on a phone, 8 on a PC (design doc). AI neighbours fill empty core roles (`GameState.newServer`).
 - **Placeholders:** every player's picture is the example character (the Cozy People pack's player sprites come with
   character creation); the notification's small icon waits for the app icon's monochrome version.
+
+## D-1002 result (in review)
+
+Figma page **Join (D-1002)** (one section): games nearby, scanning the code, typing an address, the password, joining,
+the errors, the first visit, the welcome kit (all phone 2x), then losing the connection, giving up, and the title after
+the host stops.
+
+- **Join a game** (from Play together):
+  - **Recent:** worlds you have played on, with your character there ("Mara (Vendor) · Dry 14") and when you last
+    played; one tap goes straight in when the host is up.
+  - **On this Wi-Fi:** games found by discovery while the screen is open ("Searching"): the world, "Nhick's game",
+    players n of max, and a tag: Password, Full or Needs v0.2.0 (the last two greyed out, with the reason).
+  - A line for when nothing shows (same Wi-Fi, or use the code or the address), **Scan code**, **Address**, and
+    **Join** for the selected game.
+- **Scan the code:** the camera with a viewfinder; it joins on its own once it reads the host's QR (D-1001). The
+  first time, the system asks for the camera; without it, Address still works. The same link scanned with the phone's
+  own camera opens the game at this step.
+- **Type an address:** address and port (both on the host's screen). A line says that over the internet the host
+  forwards the port first (no relay in v1, D-1001).
+- **Password:** a sheet with the world's name and the host ("Nhick set a password"), the field, **Remember for this
+  game** (on by default), Cancel and Join.
+- **Joining:** a card with the steps (reaching the game, same version, loading the village, your character) and a
+  bar; Cancel.
+- **When it can't join:** one sheet at a time, each with what happened and what to do: can't reach the game (Try
+  again), full (OK), different version (Update, or ask the host), wrong password (Try again), banned (OK). The page
+  shows all five together.
+- **First visit:** "Welcome to Sampaguita", the date and the village size, **who lives here** (players with their
+  roles and the host, then the AI neighbours), and **Make my character** (D-106's steps; the creator's world settings
+  are skipped, they are the host's). Any role is open, several players can share one.
+- **An AI neighbour stays when a player takes their role** (PO decision): neighbours are part of the cast (design
+  doc), and the town's size factor already grows with the number of players, so the market makes room.
+- **Welcome kit** (only when you join after day 1): the role's starter kit and the **join grant** ("A quarter of the
+  middle player's net worth, up to ₱50,000", design doc and `Town.kt`; the numbers are Tunables). Grandma Pilar's
+  tutorial runs for you alone.
+- **Losing the connection:** a banner over the dimmed world ("Connection lost · Trying again (2)…"); input pauses,
+  because only the host's world counts and nothing is played offline. When it is back, play goes on where your clock
+  was. After 30 seconds, a sheet: "Can't reach Nhick's game", everything up to your last action is saved on the host,
+  **Title** or **Try again**.
+- **The host stops:** guests land on the title with a Warning toast, "Nhick stopped hosting." (D-1001's confirm).
+- **Dev notes:**
+  - A player on a server is a device player id (made once, kept in the app's preferences) plus their character in
+    that world, so the same phone rejoins as the same character. Moving a character to another phone comes later.
+  - The join check sends the game version and a protocol version; any difference is "Different version".
+  - The QR's `ctl://join?...` link needs an Android intent filter and an iOS URL scheme so the system camera opens the
+    game.
+  - Remembered passwords live in the platform's secure storage (Android Keystore, iOS Keychain), per world, never in a
+    save.
+  - Discovery runs only while the Join screen is open (battery). iOS shows the local network prompt the first time
+    (D-1001's notes).
+  - Reconnect: retry with backoff for 30 seconds before the sheet; a player who drops counts as offline for the day
+    timer and the helper rules (D-1003) only after they leave or time out.
+- **Placeholders:** players' pictures are the example character; the AI neighbours use Pilar's portrait.
