@@ -26,9 +26,15 @@ mkdir -p "$LOG_DIR"
 # prompt goes before these options (step passes it first).
 CLAUDE_OPTS=(--permission-mode acceptEdits
   --allowedTools "Read" "Edit" "Write" "Glob" "Grep" "Bash(./gradlew:*)" "Bash(git:*)" "Bash(gh pr:*)"
-  "Bash(gh api:*)" "Bash(gh run view:*)" "Bash(ls:*)" "Bash(mkdir:*)" "Bash(python3:*)")
-# The PO step may also read the design doc in Claude Docs (when the CLI's claude.ai login has the connector).
-PO_TOOLS=("mcp__claude_ai_Claude_Docs__guide" "mcp__claude_ai_Claude_Docs__query" "mcp__claude_ai_Claude_Docs__read")
+  "Bash(gh api:*)" "Bash(gh run view:*)" "Bash(ls:*)" "Bash(mkdir:*)" "Bash(python3:*)"
+  # The claude.ai connectors, read-only: the design doc in Claude Docs and the Figma file. Their tools are deferred
+  # in a -p session, so ToolSearch must be allowed to load them. Names as `claude -p` lists them.
+  "ToolSearch"
+  "mcp__claude_ai_Claude_Docs__guide" "mcp__claude_ai_Claude_Docs__read" "mcp__claude_ai_Claude_Docs__query"
+  "mcp__claude_ai_Claude_Docs__export"
+  "mcp__claude_ai_Figma__whoami" "mcp__claude_ai_Figma__create_session" "mcp__claude_ai_Figma__get_metadata"
+  "mcp__claude_ai_Figma__get_variable_defs" "mcp__claude_ai_Figma__get_design_context"
+  "mcp__claude_ai_Figma__get_screenshot")
 
 say() { printf '\n[%s] %s\n' "$(date +%H:%M)" "$*"; }
 notify() {
@@ -40,9 +46,7 @@ notify() {
 step() {
   local name=$1; shift
   local log="$LOG_DIR/$(date +%Y%m%d-%H%M%S)-$name.log"
-  local opts=("${CLAUDE_OPTS[@]}")
-  [ "$name" = po-decide ] && opts+=("${PO_TOOLS[@]}")
-  claude -p "$@" "${opts[@]}" | tee "$log" >&2
+  claude -p "$@" "${CLAUDE_OPTS[@]}" < /dev/null | tee "$log" >&2
   grep -E '^LOOP: ' "$log" | tail -n 1
 }
 

@@ -16,8 +16,10 @@ overrule them. Your last line of output must be exactly one of the `LOOP:` lines
    - every answer in the newest `## PO review` comment that says it goes to Nhick and the PO in claude.ai;
    - every "Questions for PO" item in the PR body the review left open.
    Skip items already in `docs/plan/DECISIONS.md` for this PR.
-3. If you can read the design doc "Cute Town Life — Game Mechanics Design" with the Claude Docs tools, check each
-   item against it. If you can't, decide from the tickets, the PR's findings and CLAUDE.md, and say so in the log.
+3. Check each item against the design doc. Load the Claude Docs tools with ToolSearch, call `guide` with
+   `["topic.index"]`, then `read` with container `{"kind":"project","id":"84de0513-9a7f-428c-b7c5-dfe48d5b7b39"}`,
+   ref `{"object":"node","id":"8c0cd4b7-b053"}`, `engine: "prose"` and payload `{"kind":"search","text":"..."}` (the
+   doc is ~250k characters: search, never read it whole). If you can't, decide from the tickets, the PR's findings and CLAUDE.md, and say so in the log.
    You may run `./gradlew :tools:sim-bots:run --args="world ..."` to check a number. Don't change code.
 4. Decide each item: choose, say why in one or two sentences, and say what changes. Prefer the smallest change that
    keeps the sprint moving: move a criterion that a ticket can't meet to the ticket that can, change a measure only

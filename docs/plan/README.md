@@ -5,7 +5,7 @@ Roles:
   answers questions, reviews PRs against the acceptance criteria.
 - **Dev (Claude Code CLI in Android Studio, with Nhick):** picks the next ticket, builds it, opens the PR.
 
-The design doc lives in Claude Docs, which the CLI can't read. **Every ticket carries the numbers and rules it
+The design doc lives in Claude Docs, which the CLI can only search (read-only; ids in CLAUDE.md). **Every ticket carries the numbers and rules it
 needs.** Round 2's economy decisions are copied in [economy-round-2.md](economy-round-2.md), the Design Review
 tab's in [design-review-1.md](design-review-1.md), and fishing and mining in [fishing-mining.md](fishing-mining.md). If a ticket and the code disagree with something you believe the doc says, the ticket wins; note it under
 "Questions for PO" in the PR.
