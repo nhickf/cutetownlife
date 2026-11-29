@@ -29,6 +29,18 @@ Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | todo |
 
+## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
+
+| Id | Title | Depends on | Status |
+|---|---|---|---|
+| CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | todo |
+| CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | todo |
+| CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | todo |
+| CTL-604 | The stall and haggling (N2) | 603 | todo |
+| CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | todo |
+| CTL-606 | Eating (M4's meal cap) | 506 | todo |
+| CTL-607 | Character creation and the tutorial week (M11) | 601, 504 | todo |
+
 ## Sprint 3 tickets
 
 | Id | Title | Depends on | Status |

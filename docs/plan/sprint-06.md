@@ -1,0 +1,139 @@
+# Sprint 6: the world on screen, part 2 (M2)
+
+After sprint 5 the player can start a game, walk the village and sleep. Sprint 6 makes the first week playable:
+characters in the atlas, the farm, the wholesale market and the Hardware Store, the stall with haggling, the night
+summary and wake-up, eating, and character creation with the tutorial. Sprint 7 adds animals, jobs and skills, the
+bank, the phone apps, storms on screen, settings and a device pass.
+
+Status lives in [../STATUS.md](../STATUS.md). Rules as in sprint 5: build from the approved Figma frames (file
+[Cute Town Life](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), pages named per ticket) with the Figma MCP;
+one `UiState` per screen; per-frame values in Compose state; engine changes are `Tunables` with tests; pack art only
+through the atlas. The design notes for each page are in `docs/plan/design-0N.md` under "D-xxx result".
+Decisions behind the numbers: [design-review-1.md](design-review-1.md) and [economy-round-2.md](economy-round-2.md).
+
+Order: 601 (any time) · 602 → 603 → 604 · 605 · 606 · 601 → 607. All need sprint 5's CTL-506.
+
+## CTL-601: Characters in the atlas: Cozy People layers (atlas v2)
+
+The player and every NPC are drawn from the Cozy People pack's layers (body, hair, clothes; walk and tool frames),
+which atlas v1 doesn't have.
+
+- Add a sprite list `docs/design/atlas/characters-v1.json` (pack `people`): every layer sheet the D-106 creator and
+  the D-702 cast use, with frames and `frameMs` for idle, walk (4 directions) and the tool actions (D-602). Read the
+  pack from `CTL_PACKS_DIR` (the unzipped packs on the Mac, outside the repo: `<dir>/people/...`); if it isn't set
+  or the pack isn't there, end with `LOOP: BLOCKED CTL-601: needs the Cozy People pack unzipped into
+  CTL_PACKS_DIR/people` (Nhick unzips `Characters/char1.zip` with `char1.z01`).
+- `tools/atlas` reads the new list by default; a test with a fixture sheet checks the frames.
+- `core:render`: a `Character` drawable composed from layer ids (the order body → clothes → hair), facing and
+  frame from Compose state; the saves' portrait layer ids (CTL-502) use it.
+- Bump `atlas.version` to 2 in the PR description's instructions (Nhick builds and uploads `Atlas/v2` and pins the
+  SHA); the code works with v1 + placeholders until then.
+
+**Acceptance criteria**
+- [ ] The builder includes every `characters-v1.json` sprite; the fixture test checks a 4-frame walk.
+- [ ] The player walks with the walk frames in 4 directions on desktop (placeholder boxes without v2).
+
+## CTL-602: The farm: targeting, plant, water, harvest, tools on the hotbar
+
+Figma: "Farm + Market (D-104)" (farm part), "Targeting (D-603)", "Feedback (D-601)", "Tool effects (D-602)",
+"Hardware Store (D-401)" (tool condition on the hotbar), D-404's round 2 edits.
+
+- The player's plots on the village map are interactables; the targeting rules of D-603 pick the tile in reach and
+  highlight it; the context button shows Plant / Water / Harvest (or why it's disabled: no stamina, needs a tool,
+  bag full, not ready).
+- Plant opens the seed picker sheet (seeds you own, what's in season, days to grow); Water and Harvest act at once.
+  All through the engine (`Plant`, `Water`, `Harvest`, `EarlyHarvest` on a typhoon warning), costs from the engine.
+- Hotbar: the watering can and hoe with their condition (worn below 50 = +20% stamina, shown as on D-401).
+- Floating text for items, XP, money and stamina (D-601); tool effect strips (D-602) timed to the action.
+- Planted tiles block walking (D-1003's note).
+
+**Acceptance criteria**
+- [ ] ViewModel tests: the context verb for an empty, a growing, a dry and a ready plot; a worn tool shows the
+      higher stamina cost; harvesting adds the yield and its quality to the bag.
+- [ ] On device: plant, water, sleep, water again until ready, harvest (recording in the PR).
+
+## CTL-603: Wholesale market and Hardware Store: the counters and their sheets
+
+Figma: "Farm + Market (D-104)" (market part), "Hardware Store (D-401)", "Economy events (D-403)" (event chip and
+price arrows), "Talk (D-701)" (Shop and Bye only), "Shopkeepers (D-702)", D-404's edits, the rooms from D-502/D-503.
+
+- Walking into the market and the Hardware Store rooms; the shopkeeper behind the counter (D-702's look, hours and
+  closed lines); talking opens the talk box with **Shop** and **Bye** (gifts come in sprint 7).
+- Wholesale sheet: buy and sell at the engine's prices (12% either side of the middle), today's stock, open hours
+  (05:00–10:00), the event chip and price arrows when an economy event runs.
+- Hardware Store sheet: tier 2 tools (₱800), repairs (10% of the tier price), stall display (₱1,200), ice box, house
+  upgrade 1 (₱25,000), with the wish list's "N days of income" from D-402.
+
+**Acceptance criteria**
+- [ ] ViewModel tests: buying more than the stock or the cash allows is refused with the engine's reason; a closed
+      counter shows the closed line; buying the house upgrade raises max stamina by 10.
+- [ ] On device: sell a harvest at the market, buy a tier 2 hoe, see its lower stamina cost on the next plant.
+
+## CTL-604: The stall and haggling (N2)
+
+Figma: "Stall + Night (D-105)" (stall part), D-404's edits (stall cap 35, board orders shown on the stall).
+
+- Stall sheet: items from the bag, amounts (up to the cap of 35 per good, the display's limit), Cheap / Fair /
+  Premium; the stall's state during the buyer waves (shoppers are visuals; sales settle at night, Design Review B3).
+- **Haggling (engine, Design Review N2):** about 1 shopper in 10 (`haggleChancePercent` 10) offers 85–95% of the
+  tier price (`haggleOfferMinPercent` 85, `haggleOfferMaxPercent` 95). While the player is at their stall, up to 3
+  a day (`hagglePromptsPerDay` 3) become a prompt: **Accept** (sale at the offer, +1 regular), **Counter** once at
+  the midpoint (succeeds at 50% + 5% per Business level, at most 90%; seeded), or **Decline** (−1 regular when it
+  happens more than twice a day). All other haggles settle automatically: accepted when the offer is inside the
+  item's tier band. Each haggle pays `HAGGLE` XP (5). Rolls on the stall's own `SeededRandom` stream.
+
+**Acceptance criteria**
+- [ ] Engine tests: the prompt cap holds; auto-settled haggles stay inside the tier band; same seed, same haggles;
+      the simulator's checks for `solo` move by less than 3% (haggles happen for bots too).
+- [ ] On device: stock the stall, get a haggle prompt while standing at it, counter it.
+
+## CTL-605: The night summary, the wake-up card, passing out
+
+Figma: "Stall + Night (D-105)" (night summary), "Day edges (D-604)", "Weather + bad nights (D-206)" (pass-out),
+"Upkeep + wish list (D-402)" (bills in the summary), "Economy events (D-403)" (the news on the wake card).
+
+- Replaces sprint 5's placeholder night card: units sold, income, spoiled stock, costs (rent, feed, land tax,
+  repairs), XP and level-ups, from `NightSummary`; then the morning card (date, weather, today's events and news).
+- Passing out at 02:00: the pass-out screen with the healer (**1% of net worth, ₱100–1,500, wake at 90**, Design
+  Review M4 and CTL-507) or rest (wake at 70). The late-sleep notice as on D-206.
+- The first day of a season gets its card (D-604).
+
+**Acceptance criteria**
+- [ ] ViewModel tests: the summary's lines add up to the day's cash change; the healer price shown equals the
+      engine's fee.
+- [ ] On device: a day with sales and a spoiled item, then a pass-out night (recording in the PR).
+
+## CTL-606: Eating (M4's meal cap)
+
+- Engine: `Eat(itemId)` for food items (cooked dishes and eatery meals; each has `stamina` in the catalog).
+  Stamina rises only up to max; the first 3 meals a day give full value, later ones 25% (`fullMealsPerDay` 3,
+  `extraMealPercent` 25). Resets at night.
+- The eatery: Mel's counter (D-702) sells meals (a ₱45 meal gives 15 stamina; the catalog's dishes and prices).
+- Eat from the bag (the bag sheet) and at the eatery; floating stamina text (D-601).
+
+**Acceptance criteria**
+- [ ] Engine tests: the 4th meal gives 25%; eating at max stamina is refused with a reason; the count resets
+      at night.
+- [ ] On device: buy and eat a meal at the eatery when tired.
+
+## CTL-607: Character creation and the tutorial week (M11)
+
+Figma: "Character + Tutorial (D-106)". Decisions: [design-review-1.md](design-review-1.md), M11.
+
+- Character creation: name, look (Cozy People layers from CTL-601), role (the 4 roles the engine has: farmer,
+  vendor, butcher, worker; Fisher and Student shown as "coming soon"), village name; replaces sprint 5's default
+  "Juan".
+- The tutorial: Grandma Pilar's tips as the D-106 overlay, in M11's order: day 1 moving, the context button and
+  **eating**; day 2 **spoilage** and the stall; day 3 the wholesale market; day 4 **storm warnings** in the Village
+  Daily; day 5 the **town project bar**; loans are shown in the Bank, never offered. Skippable with the confirm
+  dialog.
+- **First-season goal:** Grandma Pilar gives 3 goals for the role (farmer: harvest 50 kg, sell at the stall on 5
+  days, save ₱5,000; vendor: sell 200 units, reach 15 regulars, save ₱8,000; butcher: collect 30 eggs, butcher one
+  animal, save ₱6,000; worker: work 20 shifts, reach Labor 3, save ₱6,000), shown on the HUD's goal chip; done
+  gives a small gift (a tier 2 tool or ₱1,000).
+- The butcher starts with 2 laying hens (CTL-507).
+
+**Acceptance criteria**
+- [ ] ViewModel tests: creation validates the name (1–16 letters and spaces, a small word filter as a list in `core:common`);
+      each tutorial step shows on its day and only once; a goal completes from engine state.
+- [ ] On device: a new farmer goes from creation through day 2's tips (recording in the PR).

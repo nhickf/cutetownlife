@@ -38,5 +38,6 @@ feature's sprint is planned.
 ## Where they land
 
 - Sprint 5, CTL-507: M4's healer and wake (engine), the butcher's hens, and M2's measure in the simulator.
-- Sprint 6: M11's tutorial order and first-season goal (feature:setup), N2 with the stall sheet (haggling), M4's
-  meal cap with eating, the refund rule with role switching, "no incidents days 1–7" when incidents arrive.
+- Sprint 6: CTL-607 (M11's tutorial order and first-season goal), CTL-604 (N2 haggling), CTL-606 (M4's meal cap),
+  CTL-605 (the new healer on the pass-out screen). Later: the refund rule with role switching, "no incidents on
+  days 1–7" when incidents arrive.
