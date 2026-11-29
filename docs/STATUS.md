@@ -4,15 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the dev (CTL-507 in review; CTL-503 blocked on Figma tool access).
+Last updated: 2026-11-30 by the auto-PO (PR #115 decisions; CTL-509 added).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-508** Butchers fill vendors' meat and egg buy orders (CTL-507 is in review).
-  **CTL-503** is blocked until the unattended loop can read Figma: Nhick adds the Figma MCP read tools
-  (`create_session`, `get_variable_defs`, `get_design_context`, `get_screenshot`, `get_metadata`) to
-  `scripts/sprint-loop.sh`'s `--allowedTools`, or runs CTL-503 in an interactive session. 504 and 505 wait on 503.
+- **Next ticket for the CLI:** **CTL-507** (PR #115, PO decision 2026-11-30: week 1 ≥ ₱0 moved to CTL-509), then **CTL-508**,
+  then **CTL-503** (unblocked 2026-11-30: the PO put the
+  Figma values in `docs/design/tokens.json`, so the loop needs no Figma tools for it), then 504 and 505; CTL-509 after 508 (any time).
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -26,12 +25,13 @@ Last updated: 2026-11-30 by the dev (CTL-507 in review; CTL-503 blocked on Figma
 |---|---|---|---|
 | CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | done (PR #108) |
 | CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | done (PR #112) |
-| CTL-503 | Design system: tokens, font and components (core:designsystem) | — | blocked (the loop's CLI can't use the Figma MCP tools; Nhick allows them in sprint-loop.sh or runs it interactively) |
+| CTL-503 | Design system: tokens, font and components (core:designsystem) | — | todo (unblocked: values in docs/design/tokens.json) |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
-| CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | in review |
+| CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | todo |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | todo |
+| CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 
@@ -111,10 +111,10 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D6 | In-world feedback: floating text, tool and farm effects, targeting and the context button, day edges → [plan/design-06.md](plan/design-06.md) | done (PRs #78, #79, #81, #82) |
 | D7 | Shopkeepers and talking: the talk box, the cast behind the counters, gifts, people in the world → [plan/design-07.md](plan/design-07.md) | done (PRs #83, #84, #85, #86) |
 | D8 | Desktop, controller, missing icons, the house ladder, decorating → [plan/design-08.md](plan/design-08.md) | done (PRs #89, #90, #91, #93, #95) |
-| D11 | Fishing and mining: spots and the cast, the quarry, the cave and cave-ins, smelting and selling → [plan/design-11.md](plan/design-11.md) | todo (D-1101 first: CTL-705 waits on it) |
+| D11 | Fishing and mining: spots and the cast, the quarry, the cave and cave-ins, smelting and selling → [plan/design-11.md](plan/design-11.md) | in progress (D-1101 in review; CTL-705 builds from it) |
 | D9 | Festivals and requests: the festival day, contest mini-games, the service board and requests, festival extras → [plan/design-09.md](plan/design-09.md) | done (PRs #97, #99, #100, #101) |
 | D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | done (PRs #103, #104, #107, #110, #111) |
-| D12 | Collections and photos: the collection book, the village museum and Hall of Fame, photo mode, photos in the village → [plan/design-12.md](plan/design-12.md) | in progress (D-1201 in review) |
+| D12 | Collections and photos: the collection book, the village museum and Hall of Fame, photo mode, photos in the village → [plan/design-12.md](plan/design-12.md) | in progress (D-1201 done in PR #113) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 

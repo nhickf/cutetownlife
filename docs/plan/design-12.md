@@ -10,14 +10,14 @@ one Figma page per ticket, notes under "D-120x result", one PR per ticket into `
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1201 | The collection book: the phone app, the pages by kind (crops, fish, mined, dishes), an entry (where, seasons, price, quality pages), what a not-found entry shows, the first-find card, a set complete and its bonus | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Collections (D-1201)") |
+| D-1201 | The collection book: the phone app, the pages by kind (crops, fish, mined, dishes), an entry (where, seasons, price, quality pages), what a not-found entry shows, the first-find card, a set complete and its bonus | done (PR #113, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Collections (D-1201)") |
 | D-1202 | The village museum and the Hall of Fame: the museum project, donating, the sets and their rewards, Nora at the museum, the museum room, the plaques wall at the plaza | todo |
 | D-1203 | Photo mode: opening it, framing (pan, zoom), poses and emotes, filters, frames and stickers, the shutter, the album app, saving to the phone and sharing | todo |
 | D-1204 | Photos in the village: group photos on a server, the festival photo contest, a photo on the Village Daily's front page, photos as furniture (a frame on the wall) | todo |
 
 **Order:** D-1201, D-1202, D-1203, D-1204.
 
-## D-1201 result (in review)
+## D-1201 result (done)
 
 Figma page **Collections (D-1201)** (one section): two new icons (our own art, `our-art-v7`), the phone home with the
 **Collection** app, the book on the Crops page, an entry, the Fish page with an entry not found yet, the first-find

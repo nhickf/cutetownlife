@@ -64,12 +64,16 @@ every save has a version and old saves always load.
 Figma pages **Foundations** (D-101) and **Components** (D-102, frame "D-102 Review"), and the HUD's controls
 (D-103) where they are components.
 
-Needs the Figma MCP read tools in the session (`create_session`, `get_variable_defs`, `get_design_context`,
-`get_screenshot`, `get_metadata`). The token values come only from Figma: `design-01.md` names the tokens but not
-their colours, so don't build from the text alone or invent values (auto-PO, 2026-11-30).
+**Unblocked (PO in claude.ai, 2026-11-30): no Figma access needed.** The PO read the values from Figma into
+[`docs/design/tokens.json`](../design/tokens.json): the 39 primitives, the 31 semantic colours in Light and Dusk
+(plus `button/fill-hover` and `focus/ring`), the type scale (Jersey 10, Micro 5), spacing and the scale rules. The
+components' shapes, sizes and states are in `design-01.md` under "D-102 result" (the table) and "D-103 result".
+Build from those two. Generate the Kotlin tokens from `tokens.json` (a small Gradle task or a checked-in generated
+file with a test that it matches the JSON), never by hand. If the Figma MCP tools happen to be available, compare
+with the frames; if not, the catalog screenshots in the PR are what Nhick compares.
 
-- `core:designsystem` (`cutetown.kmp.compose`): colour tokens from the Figma variables (`get_variable_defs`; modes
-  Light and Dusk), the pixel font and type scale, spacing (4 px steps at 1×), and the **pixel scale**: 2 dp per art
+- `core:designsystem` (`cutetown.kmp.compose`): colour tokens from `docs/design/tokens.json` (modes Light and
+  Dusk), the pixel font and type scale, spacing (4 px steps at 1×), and the **pixel scale**: 2 dp per art
   pixel on phones and tablets; on desktop `floor(window height in dp / 270)`, at least 2 (a setting later). Art is
   drawn at whole-number scales with no smoothing (`FilterQuality.None`).
 - Components with every state from the frames (default, pressed, disabled, selected, hover and focus on desktop):
@@ -81,7 +85,9 @@ their colours, so don't build from the text alone or invent values (auto-PO, 202
 **Acceptance criteria**
 - [ ] Compose UI tests (desktop) for the stepper's limits, the chips' single choice and the sheet/side-panel switch
       at the landscape breakpoint.
-- [ ] Screenshots of the catalog window (light and dusk) attached to the PR, side by side with the Figma frames.
+- [ ] Screenshots of the catalog window (light and dusk) attached to the PR (side by side with the Figma frames
+      when the Figma tools are available).
+- [ ] A test fails when a colour in the Kotlin tokens differs from `tokens.json`.
 - [ ] Every component works with keyboard focus on desktop and has a content description for TalkBack/VoiceOver.
 
 ## CTL-504: App shell: Koin, navigation, the game repository, title and saves
@@ -161,7 +167,8 @@ From [design-review-1.md](design-review-1.md) (M4, M11, M2; decided 2026-11-29).
 **Acceptance criteria**
 - [ ] Unit tests: the healer fee at net worth ₱0, ₱50,000 and ₱1,000,000 is ₱100, ₱500 and ₱1,500; healer wake
       gives 90 stamina.
-- [ ] `solo`: the butcher's week 1 average is ≥ ₱0 ("Early targets" reports it) and "No losing role" still passes.
+- [ ] `solo`: "Early targets" reports the butcher's week 1 average (before/after in the PR) and "No losing role"
+      still passes. (The week 1 ≥ ₱0 target moved to CTL-509: DECISIONS.md, 2026-11-30, PR #115.)
 - [ ] The checks table shows the new jobs measure for `solo` and `server-4` (before/after in the PR).
 - [ ] An old save (fixture) loads: players keep their animals; only new games get the hens.
 
@@ -188,3 +195,25 @@ half of what vendors sell is meat and eggs (CTL-409), which no player supplies t
       `server-8`: say so in the PR, and choice (a) (farmers planting for vendors' demand) goes to Nhick and the PO.
 - [ ] The butcher's operating income per hour is not below CTL-501's by more than 3% in any of the three.
 - [ ] A lone vendor's display still pays back in ≤ 28 days (`payback`).
+
+## CTL-509: Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up)
+
+From `docs/plan/DECISIONS.md` (2026-11-30, PR #115). CTL-507 gave the butcher 2 laying hens, but its week 1 in
+`solo` went from −₱575 to −₱612: week 1 counts the animals and feed stock bought, and with eggs to show the brain
+keeps its stall at ₱100 a night for about ₱16 of eggs.
+
+- **Early targets (tools/sim-bots):** week 1 and last week measure operating income, as CTL-501 did for "No losing
+  role", "Roles even" and "Steady progress": purchases of wants and assets (tools, upgrades, the house, animals
+  bought) are left out; upkeep, rent, feed, seeds and taxes stay in. The bands in `checks.json` stay as they are.
+- **Butcher brain (core:ai):** take or keep the stall only when the goods it would list are expected to earn more
+  than the night's rent (`stallRent`) at the stall price; otherwise sell them wholesale and leave the stall given up
+  (CTL-412's errand). No new Tunable unless the PR says why.
+
+**Acceptance criteria**
+- [ ] A unit test: a butcher with only a few eggs (stall earnings below rent) sells them wholesale and gives up or
+      doesn't take the stall; one with a batch of meat keeps it.
+- [ ] `solo`: the butcher's week 1 average is ≥ ₱0 ("Early targets"), before/after for `solo` and `server-4`;
+      "No losing role" still passes. Not reached: say what is left (feed stock, rent) and the band goes to Nhick
+      and the PO; don't lower it here.
+- [ ] Every role's Early targets before/after (`solo`, `server-4`), and the butcher's operating income per hour
+      not below CTL-508's by more than 3%.
