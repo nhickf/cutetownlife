@@ -1,4 +1,4 @@
-package com.creativegrpcx.cutetownlife.atlas
+package com.creativegrpcx.cutetownlife.core.render
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

@@ -75,9 +75,9 @@ composeApp               ✓ Android app (CuteTownApplication starts Koin), desk
                            once per process with a platform module (the SaveLocation); App(): CuteTownTheme + the
                            Navigation 3 back stack (TitleKey, SavesKey, WorldKey(slot); every key in the saved-state
                            configuration; entering a world leaves only the title under it); autosave on ON_STOP and on
-                           closing the desktop window. WorldKey shows a placeholder until feature:world (CTL-506)
-                           Sprite atlas (CTL-401): Atlas.load() reads files/atlas/ (fetchAtlas, git-ignored) or falls
-                           back to placeholders (a coloured box with the name); Sprite(atlas, name) draws one
+                           closing the desktop window. WorldKey shows a placeholder over the village until feature:world
+                           (CTL-506). Resources: files/atlas/ (fetchAtlas, git-ignored) and files/maps/*.tmj, which
+                           syncAppResources copies from docs/design/maps at build time (never edit the copies)
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar and action clock, items, ids. No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities
@@ -185,7 +185,15 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            PixelToast + ToastState/ToastHost, ConfirmDialog (D-201, reusable), AdaptiveSheet (bottom in portrait, 180 px side panel in
                            landscape and on desktop), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
                            The pixel fonts (Jersey 10, Micro 5) are not bundled yet: PixelFonts.Fallback stands in
-core/render                Canvas world renderer: atlas, Tiled maps, camera
+core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atlas.load(read) with the app's Res reader:
+                           atlas.png/json and the tileset sheets farm-terrain(-wet) and interior; anything missing ->
+                           placeholders, coloured boxes), Sprite(atlas, name); TiledMap.parse (.tmj: tile layers, a
+                           `tall` layer joins the depth sort, sprites, collision, doors, interactables = objects with
+                           `use`, spawns, places); CollisionGrid (a tile is blocked when a collision rect covers its
+                           centre or a tile has `blocked`; doorAt / interactableAt); cameraOrigin (follows, clamps,
+                           centres small maps); depthOrder (foot y); MapView (Canvas: flat layers cached in one image,
+                           wet terrain on rainy days, whole px per art px from the design system, no smoothing,
+                           frameMs animation in Compose state); FrameMeter (frame time read-out)
 core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, pesos, playTime)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads

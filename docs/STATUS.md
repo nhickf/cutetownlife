@@ -4,13 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (PR #128: build follow-up CTL-514 added).
+Last updated: 2026-11-30 by the CLI (CTL-505 in review).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-505** (CTL-504 is done);
-  CTL-512 (fonts, Dusk hover and focus) before CTL-506; CTL-513 (contracts follow-up) any time; CTL-514 (build follow-ups) before the next develop → main PR. The PO in claude.ai reads the Dusk
+- **Next ticket for the CLI:** **CTL-512** (CTL-505 is in review; CTL-506 needs 512);
+  CTL-513 (contracts follow-up) any time; CTL-514 (build follow-ups) before the next develop → main PR (its atlas
+  test part was done by CTL-505: `AtlasTest` moved to core:render `desktopTest`). The PO in claude.ai reads the Dusk
   `button/fill-hover` and `focus/ring` from Figma into `tokens.json` before CTL-512.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
@@ -31,7 +32,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #128: build follow-up CTL-514 added)
 | CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | done (PR #112) |
 | CTL-503 | Design system: tokens, font and components (core:designsystem) | — | done (PR #122) |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | done (PR #128) |
-| CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
+| CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | in review |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505, 512 | todo |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | done (PR #119) |

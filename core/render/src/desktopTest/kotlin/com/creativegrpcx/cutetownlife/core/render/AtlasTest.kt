@@ -1,9 +1,11 @@
-package com.creativegrpcx.cutetownlife.atlas
+package com.creativegrpcx.cutetownlife.core.render
 
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -44,6 +46,38 @@ class AtlasTest {
         val atlas = Atlas.load(read = { json.encodeToByteArray() }, decode = { image })
         assertSame(image, atlas.image)
         assertEquals(3, atlas.sprites.size)
+        assertEquals(Atlas.SHEETS.toSet(), atlas.sheets.keys)
+    }
+
+    @Test
+    fun tilesets_find_their_sheets_and_the_wet_terrain() = runTest {
+        val dry = ImageBitmap(1, 1)
+        val wet = ImageBitmap(2, 2)
+        val interior = ImageBitmap(3, 3)
+        val images = mapOf("farm-terrain" to dry, "farm-terrain-wet" to wet, "interior" to interior)
+        val atlas = Atlas.load(
+            read = { path ->
+                if (path == Atlas.JSON) json.encodeToByteArray() else path.substringAfterLast('/').encodeToByteArray()
+            },
+            decode = { bytes -> images[bytes.decodeToString().removeSuffix(".png")] ?: dry },
+        )
+        assertSame(dry, atlas.sheet("farm-terrain", wet = false))
+        assertSame(wet, atlas.sheet("farm-terrain", wet = true))
+        // Interiors have no wet sheet: rain changes nothing indoors.
+        assertSame(interior, atlas.sheet("town-interior", wet = true))
+        assertNull(atlas.sheet("unknown", wet = false))
+    }
+
+    @Test
+    fun a_missing_sheet_leaves_only_that_sheet_out() = runTest {
+        val image = ImageBitmap(1, 1)
+        val atlas = Atlas.load(
+            read = { path -> if (path.endsWith("-wet.png")) error("not fetched") else json.encodeToByteArray() },
+            decode = { image },
+        )
+        assertFalse(atlas.isPlaceholder)
+        assertEquals(setOf("farm-terrain", "interior"), atlas.sheets.keys)
+        assertSame(image, atlas.sheet("farm-terrain", wet = true))
     }
 
     @Test
