@@ -12,8 +12,8 @@ def bbox(path, box):
     im=Image.open(path).convert('RGBA').crop(box); b=im.getbbox(); return [box[0]+b[0], box[1]+b[1], b[2]-b[0], b[3]-b[1]]
 FB=f'{FARM}/Buildings/buildings.png'; TB=f'{TOWN}/buildings/buildings_all.png'; FT=f'{FARM}/tiles/tiles.png'; TT=f'{TOWN}/tiles/tiles.png'
 spr_src={
- 'house/player':      ('farm','Buildings/buildings.png',FB,(0,36,66,114)),
- 'house/player-2':    ('farm','Buildings/buildings.png',FB,(580,36,652,116)),   # after house upgrade 1 (D-804)
+ 'house/player':      ('farm','Buildings/buildings.png',FB,(0,36,63,112)),   # stops above the doorstep patch and the next sprite's post
+ 'house/player-2':    ('farm','Buildings/buildings.png',FB,(580,36,652,112)),   # after house upgrade 1 (D-804)
  'house/player-3':    ('farm','Buildings/buildings.png',FB,(976,36,1071,114)),  # after house upgrade 2 (D-804)
  'building/barn':     ('farm','Buildings/buildings.png',FB,(0,114,72,194)),
  'building/coop':     ('farm','Buildings/buildings.png',FB,(0,200,64,276)),

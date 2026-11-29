@@ -11,8 +11,8 @@
    "file": "Buildings/buildings.png",
    "x": 0,
    "y": 39,
-   "w": 66,
-   "h": 75
+   "w": 63,
+   "h": 73
   },
   "house/player-2": {
    "pack": "farm",
@@ -20,7 +20,7 @@
    "x": 580,
    "y": 39,
    "w": 71,
-   "h": 77
+   "h": 73
   },
   "house/player-3": {
    "pack": "farm",

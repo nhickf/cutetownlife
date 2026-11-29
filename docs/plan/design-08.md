@@ -125,11 +125,14 @@ colour-rect components (`Map/House 1..3 outside`, `Map/House 2..3 inside`, "(pre
 
 | Step | Outside (Cozy Farm buildings) | Inside | Price and effect |
 |---|---|---|---|
-| Start | `house/player` (66 x 78) | `house-1`, 8 x 7: bed, chest, table, rug, plant | — |
-| Upgrade 1 | `house/player-2` (72 x 80): same red house, wider, two windows | `house-2`, 11 x 8: + second chest, wardrobe, kitchen corner (Kitchen set) | ₱25,000 (decided, D-401): +10 max stamina, goods keep a day longer |
+| Start | `house/player` (63 x 73) | `house-1`, 8 x 7: bed, chest, table, rug, plant | — |
+| Upgrade 1 | `house/player-2` (71 x 73): same red house, wider, two windows | `house-2`, 11 x 8: + second chest, wardrobe, kitchen corner (Kitchen set) | ₱25,000 (decided, D-401): +10 max stamina, goods keep a day longer |
 | Upgrade 2 | `house/player-3` (95 x 78): the red house with a side wing | `house-3`, 14 x 9, **two rooms**: main room (kitchen, table, three chests) and a bedroom through an inner doorway (bed, wardrobe, a `bed-2` spot) | **proposal:** ₱80,000, +10 more max stamina, a third chest; needs upgrade 1 |
 | Upgrade 3 | no pack art fits (the big town house says "Community Center") | — | the design doc's mansion, a legacy goal; not in v1, needs its own building |
 
+- **Crops:** every step stops at the house's bottom edge (sheet row 111). The old `house/player` rect also caught
+  the next sprite's post on the right and a doorstep patch under the door; both are gone (the village path already
+  runs to the door).
 - **Same lot, same centre:** the house grows in place on its lot (tiles 3-8, row 15); the coop next door is not
   touched (house 3's right edge stops 9 px short of it). The village object for "Your house" carries
   `upgraded_sprite` (`house/player-2`) and `upgraded_sprite_2` (`house/player-3`); the engine swaps the sprite and
