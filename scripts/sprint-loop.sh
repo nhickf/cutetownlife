@@ -69,6 +69,19 @@ decide() {
   esac
 }
 
+# CI skips the PO review on a push that only changes docs/, so a fix that only rewrites the ticket would wait for
+# a review that never comes. Reopening the PR runs the review again (the skip applies to pushes only).
+rereview_if_docs_only() {
+  local pr=$1 before=$2 after changed
+  after=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
+  [ "$after" = "$before" ] && return
+  changed=$(gh api "repos/{owner}/{repo}/compare/$before...$after" -q '.files[].filename' | grep -v '^docs/')
+  if [ -z "$changed" ]; then
+    say "PR #$pr: the fix only changed docs/, reopening it so the PO review runs again"
+    gh pr close "$pr" >/dev/null && gh pr reopen "$pr" >/dev/null
+  fi
+}
+
 # True when the newest PO review on the PR left an answer for "the PO in claude.ai".
 review_left_questions() {
   gh api "repos/{owner}/{repo}/issues/$1/comments" --paginate \
@@ -158,6 +171,7 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
         rounds=$((rounds + 1))
         if [ "$rounds" -gt "$MAX_ROUNDS" ]; then notify "PR #$pr still not approved after $MAX_ROUNDS rounds: needs Nhick."; exit 1; fi
         say "PR #$pr: $result, fixing (round $rounds)"
+        head_before=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
         line=$(step fix-review "/fix-review $pr")
         if [ "${line#LOOP: BLOCKED}" != "$line" ]; then
           decide "$pr"
@@ -165,7 +179,8 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
           say "PR #$pr: PO decided, fixing again"
           line=$(step fix-review "/fix-review $pr")
         fi
-        [ "$line" = "LOOP: PUSHED" ] || { notify "Stopped on PR #$pr: ${line:-no LOOP line}"; exit 1; } ;;
+        [ "$line" = "LOOP: PUSHED" ] || { notify "Stopped on PR #$pr: ${line:-no LOOP line}"; exit 1; }
+        rereview_if_docs_only "$pr" "$head_before" ;;
       HELD) notify "PR #$pr is approved but held for you to merge (see its comments). Run the loop again after."; exit 0 ;;
       TIMEOUT) notify "No PO review on PR #$pr after $REVIEW_TIMEOUT_MIN min: check CI."; exit 1 ;;
     esac
