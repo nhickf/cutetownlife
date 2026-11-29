@@ -233,6 +233,34 @@ data class Tunables(
     val hardwareOpens: Clock = Clock.at(8, 0),
     /** ...and closes at this time: a visit must end by then. */
     val hardwareCloses: Clock = Clock.at(18, 0),
+    // Things to spend on (Design Review E2, CTL-407): tools, upkeep, the house upgrade, land tax.
+    /** A tier 1 tool (everyone starts with a watering can and a hoe) counts as this much: repairs and property. */
+    val toolTier1Price: Long = 400,
+    /** A tier 2 tool at the Hardware Store. */
+    val toolTier2Price: Long = 800,
+    /** A tier 2 tool's action costs this percent of the stamina (75: saves 25%), rounded half up. */
+    val toolTier2StaminaPercent: Int = 75,
+    /** A tool's condition (0–100) drops this much per use (0: tools never wear). */
+    val toolWearPerUse: Int = 1,
+    /** Below this condition a tool is worn... */
+    val wornToolBelow: Int = 50,
+    /** ...and its action costs this percent of the stamina (120: +20%), rounded half up. */
+    val wornToolStaminaPercent: Int = 120,
+    /** A repair costs this percent of the tool's tier price (rounded half up) and restores it to 100. */
+    val toolRepairPercent: Int = 10,
+    /** House upgrade 1 at the Hardware Store. */
+    val houseUpgrade1Price: Long = 25_000,
+    /** ...adds this much max stamina... */
+    val houseUpgrade1Stamina: Int = 10,
+    /** ...and keeps goods at home this many days longer before they spoil (on top of the ice box). */
+    val houseUpgrade1ExtraDays: Int = 1,
+    /** What the starter house counts for in property value (it was never bought, so not in net worth). */
+    val starterHouseValue: Long = 20_000,
+    /**
+     * Land tax per season in thousandths of the property value (10 = 1%), rounded half up, charged on the
+     * season's last night ([MoneyFlow.LAND_TAX]); unpaid, it becomes debt like plot rent.
+     */
+    val landTaxPermille: Int = 10,
     /** What an asset counts for in net worth, in percent of what it cost (Design Review M3: 80% buy-back). */
     val assetResalePercent: Int = 80,
     /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
@@ -500,6 +528,8 @@ data class Tunables(
     val brainHistoryDays: Int = 7,
     /** After a purchase, at least this many days of the brain's average costs stay in cash. */
     val reserveCostDays: Int = 7,
+    /** A careful brain buys the house upgrade only with cash ≥ this percent of its price (on top of the reserve). */
+    val carefulHouseCashPercent: Int = 150,
     /** An Easy neighbor lists this percent of its stall listings one tier off... */
     val easyTierMistakePercent: Int = 25,
     /** ...a Normal one this percent (a Hard one none). */

@@ -85,11 +85,13 @@ class LedgerTest {
                 state.sleepChecked(if (night == 0) opening.player else state.player)
         }
 
-        // The season's last night paid interest; on the new season's first morning its totals moved.
+        // The season's last night paid interest and took the land tax (CTL-407); on the new season's first morning
+        // its totals moved.
+        val lastNight = mapOf(MoneyFlow.SAVINGS_INTEREST to 120L, MoneyFlow.LAND_TAX to -208L)
         assertEquals(GameDate(29), state.date)
-        assertEquals(mapOf(MoneyFlow.SAVINGS_INTEREST to 120L), state.player.lastSeasonFlows)
+        assertEquals(lastNight, state.player.lastSeasonFlows)
         assertEquals(emptyMap(), state.player.flowsSeason)
-        assertEquals(mapOf(MoneyFlow.SAVINGS_INTEREST to 120L), state.dayFlows)
+        assertEquals(lastNight, state.dayFlows)
     }
 
     @Test

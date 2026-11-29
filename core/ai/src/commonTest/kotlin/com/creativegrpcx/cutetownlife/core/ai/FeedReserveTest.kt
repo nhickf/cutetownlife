@@ -16,7 +16,8 @@ import kotlin.test.assertTrue
 
 /** CTL-403 (Design Review E1): a brain keeps the feed for what it owns and what it buys before it buys an animal. */
 class FeedReserveTest {
-    private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
+    /** No storms, and no land tax in the reserve (CTL-407), so the reserve is the feed and the week of costs alone. */
+    private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap(), landTaxPermille = 0)
 
     /**
      * A butcher at Livestock 2 with a full coop of grown hens and their feed for today and [Tunables.reserveCostDays]

@@ -1,7 +1,11 @@
 {
   "checks": [
     { "id": "price_stability", "group": "Not broken", "name": "Price stability", "band": { "min": 0.7, "max": 1.4 } },
-    { "id": "money_supply", "group": "Not broken", "name": "Money supply", "band": { "year2Percent": 25, "laterPercent": 12 } },
+    {
+      "id": "money_supply", "group": "Not broken", "name": "Money supply", "band": { "year2Percent": 25, "laterPercent": 12 },
+      "reportOnly": true,
+      "note": "report only (CTL-407, PO 2026-11-29): no land tax in 0.5-3% reaches the band; prices come from goods, not money"
+    },
     { "id": "no_runaway", "group": "Not broken", "name": "No runaway player", "band": { "maxRatio": 3 } },
     { "id": "no_losing_role", "group": "Not broken", "name": "No losing role", "band": { "minIncome": 0 } },
     { "id": "no_exploit", "group": "Not broken", "name": "No exploit", "band": { "maxRatio": 2 } },
@@ -54,6 +58,10 @@
     {
       "id": "event_recovery", "group": "Events", "name": "Prices recover after events",
       "band": { "min": 0.7, "max": 1.4, "withinDays": 14 }
+    },
+    {
+      "id": "wants_upkeep", "group": "Spending", "name": "Things to spend on", "band": { "minPercent": 40, "fromYear": 2 },
+      "note": "wants = upgrades (plots, display, ice box, tier 2 tools, house); upkeep = repairs + land tax; income = net income + that spending"
     }
   ]
 }

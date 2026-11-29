@@ -12,8 +12,9 @@ class ChecksTest {
 
     private fun rows(text: String) = CsvTable.parse(text.trimIndent()).records()
 
+    /** The rule's own verdict, a report-only check's included ([aReportOnlyCheckIsMeasuredWithoutAVerdict]). */
     private fun verdict(id: String, vararg seeds: SeedTables): Verdict {
-        val spec = book.checks.single { it.id == id }
+        val spec = book.checks.single { it.id == id }.copy(reportOnly = false)
         return runChecks(seeds.toList(), CheckBook(listOf(spec))).single().verdict
     }
 
@@ -359,6 +360,40 @@ class ChecksTest {
     }
 
     @Test
+    fun wantsUpkeep() {
+        // Year 2 on: a careful farmer earns ₱1,000 a day before spending and spends some of it on wants and upkeep.
+        val header = "day,year,actor,role,style,income,flow_upgrades,flow_repairs,flow_land_tax"
+        fun seed(upgrades: Int) = SeedTables(
+            400,
+            daily = daily(
+                header,
+                // Year 1 doesn't count: a whole year of income with nothing bought would sink it.
+                "1,1,p1,FARMER,CAREFUL,100000,0,0,0",
+                "113,2,p1,FARMER,CAREFUL,${1_000 - upgrades - 100},-$upgrades,-40,-60",
+                "114,2,p2,WORKER,CASUAL,1000,0,0,0",
+            ),
+        )
+        // ₱300 + ₱100 of ₱1,000 is 40%: a pass; ₱200 + ₱100 is 30%: a warning. The casual worker doesn't count.
+        assertPassAndWarn("wants_upkeep", seed(300), seed(200))
+        assertEquals(Verdict.NA, verdict("wants_upkeep", SeedTables(100, daily = seed(300).daily.take(1))))
+    }
+
+    @Test
+    fun aReportOnlyCheckIsMeasuredWithoutAVerdict() {
+        val seed = SeedTables(112, goods = rows("good,avg_price_to_base\nrice,2.0"))
+        val spec = book.checks.single { it.id == "price_stability" }
+        val result = runChecks(listOf(seed), CheckBook(listOf(spec.copy(reportOnly = true)))).single()
+        assertEquals(Verdict.REPORT, result.verdict)
+        assertTrue("2.00×" in result.measured, result.measured)
+        assertEquals("Checks: 0 passed, 0 warned, 0 n/a, 1 report only", checksSummary(listOf(result)))
+        val none = SeedTables(112)
+        assertEquals(
+            Verdict.NA,
+            runChecks(listOf(none), CheckBook(listOf(spec.copy(reportOnly = true)))).single().verdict,
+        )
+    }
+
+    @Test
     fun everyCheckIsTheMedianOfTheSeeds() {
         val header = "good,avg_price_to_base"
         val bad = SeedTables(112, goods = rows("$header\nrice,2.0"))
@@ -392,6 +427,6 @@ class ChecksTest {
         book.checks.forEach { assertTrue(it.name in report, it.name) }
         val summary = checksSummary(results)
         assertTrue(report.trimEnd().endsWith(summary), report)
-        assertTrue(Regex("""Checks: \d+ passed, \d+ warned, \d+ n/a""").matches(summary), summary)
+        assertTrue(Regex("""Checks: \d+ passed, \d+ warned, \d+ n/a(, \d+ report only)?""").matches(summary), summary)
     }
 }

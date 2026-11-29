@@ -105,17 +105,20 @@ class CooperativeTest {
         assertEquals(6_000, state.player.cash)
         assertEquals(Loan(principal = 5_000, dailyPayment = 188, paymentsLeft = 28), state.player.loan)
 
+        // Night 28 is the season's last: the land tax (CTL-407, 1% of the ₱20,800 house and tools) is due too.
+        val landTax = 208L
         repeat(28) { night ->
             val before = state.player.cash
             state = state.sleep(1)
-            assertEquals(before - 188, state.player.cash, "night ${night + 1}")
+            val tax = if (night == 27) landTax else 0
+            assertEquals(before - 188 - tax, state.player.cash, "night ${night + 1}")
             assertEquals(188, state.lastNight!!.players.single().loanPayment)
         }
         assertNull(state.player.loan)
-        assertEquals(6_000 - 28 * 188L, state.player.cash)
+        assertEquals(6_000 - 28 * 188L - landTax, state.player.cash)
 
         state = state.sleep(1)
-        assertEquals(6_000 - 28 * 188L, state.player.cash)
+        assertEquals(6_000 - 28 * 188L - landTax, state.player.cash)
         assertEquals(0, state.lastNight!!.players.single().loanPayment)
         assertEquals(Balance.MAX_CREDIT_SCORE, state.player.creditScore)
     }

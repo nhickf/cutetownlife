@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import java.io.File
 import java.util.Locale
@@ -17,12 +18,16 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** A check's outcome: in its band, out of it (advisory: never fails CI), or not measurable yet. */
-enum class Verdict(val label: String) { PASS("pass"), WARN("warn"), NA("n/a") }
+/**
+ * A check's outcome: in its band, out of it (advisory: never fails CI), not measurable yet, or measured without a
+ * verdict (a [CheckSpec.reportOnly] check).
+ */
+enum class Verdict(val label: String) { PASS("pass"), WARN("warn"), NA("n/a"), REPORT("report") }
 
 /**
  * One check as `checks.json` describes it: [id] (the rule's name in [CheckRules]), the report's [group] and
- * [name], and its [band] (numbers the rule reads by name). [note] prints under the table.
+ * [name], and its [band] (numbers the rule reads by name). [note] prints under the table. A [reportOnly] check is
+ * measured and printed (and can be solved for) but gets no verdict.
  */
 @Serializable
 data class CheckSpec(
@@ -31,6 +36,7 @@ data class CheckSpec(
     val name: String,
     val band: JsonObject = JsonObject(emptyMap()),
     val note: String = "",
+    val reportOnly: Boolean = false,
 )
 
 /** The checks to run, in report order. */
@@ -100,7 +106,8 @@ fun runChecks(seeds: List<SeedTables>, book: CheckBook): List<CheckResult> = boo
     val rule = CheckRules.ALL.getValue(spec.id)
     val band = Band(spec.band)
     val (verdict, measured) = rule.judge(seeds, band)
-    CheckResult(spec, measured, rule.bandText(band), verdict)
+    val reported = spec.reportOnly && verdict != Verdict.NA
+    CheckResult(spec, measured, rule.bandText(band), if (reported) Verdict.REPORT else verdict)
 }
 
 /** The checks table and its summary line. */
@@ -113,9 +120,12 @@ fun checksReport(results: List<CheckResult>): String = buildString {
     appendLine(checksSummary(results))
 }
 
-fun checksSummary(results: List<CheckResult>): String =
-    "Checks: ${results.count { it.verdict == Verdict.PASS }} passed, " +
-        "${results.count { it.verdict == Verdict.WARN }} warned, ${results.count { it.verdict == Verdict.NA }} n/a"
+fun checksSummary(results: List<CheckResult>): String {
+    val reported = results.count { it.verdict == Verdict.REPORT }
+    return "Checks: ${results.count { it.verdict == Verdict.PASS }} passed, " +
+        "${results.count { it.verdict == Verdict.WARN }} warned, ${results.count { it.verdict == Verdict.NA }} n/a" +
+        if (reported > 0) ", $reported report only" else ""
+}
 
 /** A check's numbers from `checks.json`. */
 class Band(private val json: JsonObject) {
@@ -256,6 +266,7 @@ object CheckRules {
         "phone_sessions" to PhoneSessions,
         "event_income" to EventIncome,
         "event_recovery" to EventRecovery,
+        "wants_upkeep" to WantsUpkeep,
     )
 
     /**
@@ -351,6 +362,53 @@ object CheckRules {
                 .map { it.second.lowercase() }.distinct().sorted()
             return if (slow.isEmpty()) "" else "not back: " + slow.joinToString()
         }
+    }
+
+    /**
+     * Things to spend on (Design Review E2, CTL-407): from `fromYear`, what each careful actor spends on wants (the
+     * price ladder: [MoneyFlow.UPGRADES]) and upkeep (tool repairs, land tax) is at least `minPercent` of their
+     * income before that spending (their net income plus it): the lowest, median of seeds; the detail gives each role's.
+     */
+    object WantsUpkeep : MeasuredRule() {
+        override fun bandText(band: Band) = "careful wants + upkeep ≥ ${fmt(
+            band.num("minPercent"),
+            0,
+        )}% of income from year ${band.num("fromYear").toInt()}"
+
+        private fun shares(seed: SeedTables, band: Band): List<Pair<String, Double>> = seed.daily
+            .filter { it.careful && it.getValue("year").toInt() >= band.num("fromYear").toInt() }
+            .groupBy { it.getValue("actor") }
+            .mapNotNull { (_, rows) ->
+                val spent = -rows.sumOf { row -> WANTS_AND_UPKEEP.sumOf { row.num(it) } }
+                val income = rows.sumOf { it.num("income") } + spent
+                if (income <= 0) null else rows.first().getValue("role") to spent * 100 / income
+            }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val percent = { v: Double -> fmt(v, 0) + "%" }
+            return listOf(
+                Measure(
+                    "lowest",
+                    seeds.medianOf { s -> shares(s, band).minOfOrNull { it.second } },
+                    atLeast(band.num("minPercent")),
+                    show = percent,
+                ),
+            )
+        }
+
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val roles = seeds.flatMap { shares(it, band) }.map { it.first }.distinct().sorted()
+            return roles.joinToString { role ->
+                val share = seeds.medianOf { s ->
+                    median(shares(s, band).filter { it.first == role }.map { it.second })
+                }
+                "${role.lowercase()} " + (share?.let { fmt(it, 0) + "%" } ?: "n/a")
+            }
+        }
+
+        /** The days.csv columns of wants and upkeep (negative: money out). */
+        private val WANTS_AND_UPKEEP = listOf(MoneyFlow.UPGRADES, MoneyFlow.REPAIRS, MoneyFlow.LAND_TAX)
+            .map { "flow_" + it.name.lowercase() }
     }
 
     /** Every good's season average stall price within `min`–`max` × base: the lowest and the highest. */

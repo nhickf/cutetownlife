@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 
@@ -20,6 +21,9 @@ class ShiftStackerBot(table: Table, playerId: String, style: Style = Style.CAREF
     constructor(start: GameState) : this(Table(start), SOLO_PLAYER_ID)
 
     override val name = "ShiftStacker"
+
+    /** Nothing from the wish list either (CTL-407): its income stays what side jobs alone pay. */
+    override fun wants(): List<Upgrade> = emptyList()
 
     override fun planDay() {
         repeat(state.tunables.maxShiftsADay) {
