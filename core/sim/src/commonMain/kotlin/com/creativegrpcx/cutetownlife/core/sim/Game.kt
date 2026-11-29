@@ -50,6 +50,10 @@ data class GameState(
     val board: List<BoardOrder> = emptyList(),
     /** The id the next order posted on the board gets. */
     val nextOrderId: Int = 1,
+    /** Supply contracts offered and signed, oldest first (CTL-511, [Contract]); ended ones are gone. */
+    val contracts: List<Contract> = emptyList(),
+    /** The id the next contract offered gets. */
+    val nextContractId: Int = 1,
 ) {
     companion object {
         /**
@@ -348,6 +352,27 @@ sealed interface Action {
     /** Take the player's own open board order [orderId] down early: goods or held money back, the fee stays paid. */
     data class CancelOrder(val orderId: Int) : Action
 
+    /**
+     * Offer a supply contract at the Village Hall (CTL-511): [kgPerDay] units of [itemId] a night at [price] pesos a
+     * unit for [days] nights, the first [startsIn] nights after it is signed; [side] BUY: the offerer buys. Made to
+     * player [to] only, or (null) open on the board.
+     */
+    data class OfferContract(
+        val itemId: String,
+        val kgPerDay: Long,
+        val price: Long,
+        val days: Int,
+        val to: String? = null,
+        val side: OrderSide = OrderSide.BUY,
+        val startsIn: Int = 1,
+    ) : Action
+
+    /** Sign the open contract offer [contractId]: the buyer pays the board fee now ([contractFee]). */
+    data class AcceptContract(val contractId: Int) : Action
+
+    /** Take down an open offer of one's own, or end a signed contract before its first delivery day. */
+    data class CancelContract(val contractId: Int) : Action
+
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
 }
@@ -515,6 +540,30 @@ sealed interface Rejection {
 
     /** A board order's [price] must lie in [min]..[max], half to twice the good's wholesale midpoint by default. */
     data class PriceOutOfRange(val price: Long, val min: Long, val max: Long) : Rejection
+
+    /** A contract's length (or its start, in days after signing) must lie in [min]..[max]. */
+    data class InvalidContractDays(val days: Int, val min: Int, val max: Int) : Rejection
+
+    /** A contract can't be offered to oneself. */
+    data object ContractWithSelf : Rejection
+
+    /** The player already has [max] contracts, offered or signed, on this side. */
+    data class TooManyContracts(val max: Int) : Rejection
+
+    /** No open offer (or, to cancel, no contract) has this id. */
+    data class NoSuchContract(val contractId: Int) : Rejection
+
+    /** A player can't sign their own offer. */
+    data class OwnContract(val contractId: Int) : Rejection
+
+    /** The offer was made to another player. */
+    data class NotOfferedToYou(val contractId: Int) : Rejection
+
+    /** Only the two sides of contract [contractId] can cancel it. */
+    data class NotYourContract(val contractId: Int) : Rejection
+
+    /** Contract [contractId] has reached its first delivery day: it can't be cancelled any more. */
+    data class ContractStarted(val contractId: Int) : Rejection
 }
 
 /**
@@ -628,6 +677,12 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.FillOrder -> state.fillOrder(actor, action.orderId, action.quantity)
 
         is Action.CancelOrder -> state.cancelOrder(actor, action.orderId)
+
+        is Action.OfferContract -> state.offerContract(actor, action)
+
+        is Action.AcceptContract -> state.acceptContract(actor, action.contractId)
+
+        is Action.CancelContract -> state.cancelContract(actor, action.contractId)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

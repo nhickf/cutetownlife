@@ -20,6 +20,8 @@ enum class Weather {
  * tonight (paid or added to debt), [interest] the savings interest paid on the season's last night and [landTax] the
  * land tax charged then (CTL-407). [flows] are
  * the day's money totals by [MoneyFlow] (the night's included) and [activeMinutes] the clock time spent on actions.
+ * [contractSales] is what the player's supply-contract deliveries earned tonight (CTL-511; in [flows] as
+ * [MoneyFlow.PLAYER_TO_PLAYER] with the board's sales).
  */
 @Serializable
 data class PlayerNight(
@@ -33,6 +35,7 @@ data class PlayerNight(
     val landTax: Long = 0,
     val flows: Map<MoneyFlow, Long> = emptyMap(),
     val activeMinutes: Int = 0,
+    val contractSales: Long = 0,
 )
 
 /**
@@ -70,7 +73,8 @@ enum class NightStep {
 
     /**
      * Wages for the day's shifts (debt first), then stall rent and, on a season's first night, plot rent, on its last
-     * night land tax, then loan payments (feed contracts join later).
+     * night land tax, then loan payments; then supply contracts deliver ([contractsOvernight], CTL-511), so the goods
+     * are at the buyer's before the market opens.
      */
     CASH_FLOWS,
 
@@ -137,6 +141,7 @@ private class Night(private val evening: GameState) {
     private val loanPayment = evening.players.associate { it.id to (it.loan?.dailyPayment ?: 0L) }
     private val interest = mutableMapOf<String, Long>()
     private val spoiled = mutableMapOf<String, Map<String, Long>>()
+    private var contractSales: Map<String, Long> = emptyMap()
 
     fun run(step: NightStep) {
         when (step) {
@@ -155,18 +160,24 @@ private class Night(private val evening: GameState) {
                 }
             }
 
-            NightStep.CASH_FLOWS -> players { player ->
-                val due = if (player.stall != null) t.stallRent else 0L
-                // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
-                val plotRent = if (date.dayOfSeason == 1) t.plotRentPerSeason * player.plots.size else 0L
-                rent[player.id] = due + plotRent
-                // Land tax (CTL-407): on a season's last night, on the property as it stands; unpaid, it's debt.
-                val tax = if (newSeason) state.landTax(player) else 0L
-                landTax[player.id] = tax
-                player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
-                    .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
-                    .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
-                    .loanPaid(t)
+            NightStep.CASH_FLOWS -> {
+                players { player ->
+                    val due = if (player.stall != null) t.stallRent else 0L
+                    // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
+                    val plotRent = if (date.dayOfSeason == 1) t.plotRentPerSeason * player.plots.size else 0L
+                    rent[player.id] = due + plotRent
+                    // Land tax (CTL-407): on a season's last night, on the property as it stands; unpaid, it's debt.
+                    val tax = if (newSeason) state.landTax(player) else 0L
+                    landTax[player.id] = tax
+                    player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
+                        .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
+                        .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
+                        .loanPaid(t)
+                }
+                // Supply contracts deliver once the night's bills are paid (CTL-511).
+                val (after, sold) = state.contractsOvernight(date)
+                state = after
+                contractSales = sold
             }
 
             NightStep.PRODUCTION -> {
@@ -265,6 +276,7 @@ private class Night(private val evening: GameState) {
                     interest = interest.getValue(player.id),
                     flows = player.flowsToday,
                     activeMinutes = player.activeMinutesToday,
+                    contractSales = contractSales[player.id] ?: 0L,
                 )
             },
             weatherTomorrow = weather,

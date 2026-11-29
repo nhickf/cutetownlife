@@ -114,30 +114,33 @@ class LedgerTest {
             "scenario,seed,year,season,actor,kind,role,style,difficulty,cash,savings,loans,debt,net_worth," +
                 "gained_net_worth,income,active_hours,income_per_hour,upgrades_bought,level_farming,level_livestock," +
                 "level_business,level_fishing,level_mining,level_labor,level_trades,level_tech,level_public_service," +
-                "level_health,level_cooking,milestones,core_xp,flow_town_buyers,flow_wholesale_sell,flow_salary," +
-                "flow_loan_out,flow_savings_interest,flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits," +
-                "flow_animals,flow_feed_and_seed,flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot," +
-                "flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs," +
-                "flow_board_purchases,flow_board_fee",
+                "level_health,level_cooking,milestones,core_xp,contract_sales,flow_town_buyers,flow_wholesale_sell," +
+                "flow_salary,flow_loan_out,flow_savings_interest,flow_wholesale_buy,flow_sales_tax,flow_rent," +
+                "flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades,flow_loan_interest,flow_loan_repay," +
+                "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
+                "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty",
             // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
             // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,29938,0,0,0,31713,29213,27438,37.00,741.57,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,6312,0,32714,0,0,0,0,0,-1100,0,0,-2190,-10600,0,0,0,9463,0,0,0,-216,-400," +
-                "0,-233",
+            // CTL-511: the neighbors' supply contracts move what the farmer sells where (none of its own yet).
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,30791,0,0,0,32576,30076,28291,38.58,733.24,8," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,6406,0,0,34900,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,8119,0,0,0,-216," +
+                "-400,0,-192,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
                 "transfers,flow_town_buyers,flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest," +
                 "flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed," +
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
-                "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee",
+                "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee," +
+                "flow_contract_penalty",
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
             // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
             // CTL-501: buy orders put far more through the board, at the middle price, and less through wholesale.
             // CTL-507: the butcher's 2 starting hens: 2 chicks fewer bought, eggs from day 2, so 7 more nights' rent.
             // CTL-509: the butcher's few eggs go wholesale without a stall, 24 nights' rent less.
-            "solo,1,1,DRY,143906,0,120,1.00,100,1000,244860,118454,0,161774,59672,23414,0,0,-70353,-3237," +
-                "-5300,-250,-4720,-7578,-23700,0,0,0,27202,0,0,0,-1096,-720,-27202,-1500",
+            // CTL-511: supply contracts from week 2; the board's trades (contracts included) still net to 0.
+            "solo,1,1,DRY,147676,0,120,1.00,100,1000,247119,116943,0,165170,58535,23414,0,0,-71967,-3304," +
+                "-5300,-250,-4720,-7488,-20700,0,0,0,26751,0,0,0,-1096,-640,-26751,-1478,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

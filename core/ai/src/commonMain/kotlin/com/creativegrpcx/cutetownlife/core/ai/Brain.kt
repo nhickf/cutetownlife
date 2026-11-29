@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.ai
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Contract
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Job
@@ -26,6 +27,8 @@ import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.boardFee
 import com.creativegrpcx.cutetownlife.core.sim.boardOrders
+import com.creativegrpcx.cutetownlife.core.sim.contractFee
+import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
@@ -615,6 +618,64 @@ abstract class Brain(
             left -= got
         }
         return quantity - left
+    }
+
+    /** This player's signed supply contracts on [side] (CTL-511): [OrderSide.SELL] as the seller. */
+    protected fun signedContracts(side: OrderSide): List<Contract> =
+        state.contractsOf(playerId, side).filter { it.signed }
+
+    /**
+     * Offers to buy [kgPerDay] of [itemId] a night for [Tunables.brainContractDays] nights at the board's middle
+     * price (CTL-511), the first [startsIn] nights after it is signed (none when that is past
+     * [Tunables.contractMaxStartDays]: a crop that slow can't be grown for it), to [to] or open on the board, while
+     * the cash covers the fee due at signing with [keep] left. With [Tunables.brainContractDays] 0 no brain offers one.
+     */
+    protected fun offerContract(itemId: String, kgPerDay: Long, startsIn: Int, keep: Long, to: String? = null) {
+        val t = state.tunables
+        if (t.brainContractDays <= 0 || kgPerDay < 1 || player.bedtime != null) return
+        if (startsIn > t.contractMaxStartDays) return
+        if (state.contractsOf(playerId, OrderSide.BUY).size >= t.maxContractsPerPlayer) return
+        val price = state.wholesaleMidPrice(playerId, itemId)
+        if (player.cash - t.contractFee(kgPerDay, price, t.brainContractDays) < keep) return
+        act(
+            Action.OfferContract(
+                itemId,
+                kgPerDay,
+                price,
+                t.brainContractDays,
+                to,
+                OrderSide.BUY,
+                startsIn.coerceAtLeast(1),
+            ),
+        )
+    }
+
+    /**
+     * Renews each contract this brain buys on that has delivered at least [Tunables.brainContractRenewPercent] of its
+     * units so far (CTL-511), once it is within [lead] days of its end (what a new offer for the good would give the
+     * farmer to plant): the same amount to the same seller, starting the night after it ends, unless another contract
+     * already brings that good.
+     */
+    protected fun renewContracts(keep: Long, lead: (String) -> Int) {
+        val t = state.tunables
+        val today = state.date.day
+        val mine = state.contractsOf(playerId, OrderSide.BUY)
+        mine.filter { it.signed && it.lastDay - today < lead(it.itemId) }.forEach { ending ->
+            val due = ending.delivered + ending.missed
+            if (due == 0L || ending.delivered * 100 < due * t.brainContractRenewPercent) return@forEach
+            if (mine.any { it.id != ending.id && it.itemId == ending.itemId }) return@forEach
+            offerContract(ending.itemId, ending.kgPerDay, ending.lastDay + 1 - today, keep = keep, to = ending.seller)
+        }
+    }
+
+    /** Units of [itemId] this brain's signed contracts bring on the next [nights] nights, tonight's included. */
+    protected fun contractIncoming(itemId: String, nights: Int): Long {
+        val today = state.date.day
+        return signedContracts(OrderSide.BUY).filter { it.itemId == itemId }.sumOf { contract ->
+            val from = maxOf(today, contract.firstDay)
+            val to = minOf(today + nights - 1, contract.lastDay)
+            (to - from + 1).coerceAtLeast(0) * contract.kgPerDay
+        }
     }
 
     /** Thrown by [act] when the next action would end after today's [dayEnds]: the style goes to bed. */

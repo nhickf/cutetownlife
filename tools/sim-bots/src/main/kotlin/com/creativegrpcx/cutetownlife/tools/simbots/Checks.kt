@@ -311,13 +311,16 @@ object CheckRules {
         override fun bandText(band: Band) = "trade between players ≥ ${fmt(band.num("minPercent"), 0)}% of business " +
             "income from season ${band.num("fromSeason").toInt()}"
 
+        /** One seed's actors.csv rows from the band's `fromSeason`-th season on. */
+        private fun fromSeason(seed: SeedTables, band: Band): List<Map<String, String>> = seed.actors.filter {
+            val season = (it.getValue("year").toInt() - 1) * Season.entries.size +
+                Season.valueOf(it.getValue("season")).ordinal + 1
+            season >= band.num("fromSeason").toInt()
+        }
+
         /** One seed's pesos traded between players and its business income, from `fromSeason` on. */
         private fun totals(seed: SeedTables, band: Band): Pair<Double, Double> {
-            val rows = seed.actors.filter {
-                val season = (it.getValue("year").toInt() - 1) * Season.entries.size +
-                    Season.valueOf(it.getValue("season")).ordinal + 1
-                season >= band.num("fromSeason").toInt()
-            }
+            val rows = fromSeason(seed, band)
             val traded = rows.sumOf { it.num(TRADE_COLUMN) }
             return traded to rows.sumOf { row -> BUSINESS_COLUMNS.sumOf { row.num(it) } }
         }
@@ -330,10 +333,27 @@ object CheckRules {
             return listOf(Measure("", share, atLeast(band.num("minPercent"))) { fmt(it, 1) + "%" })
         }
 
-        override fun detail(seeds: List<SeedTables>, band: Band): String =
-            seeds.medianOf { totals(it, band).first }?.let { peso(it) + " traded" }.orEmpty()
+        /** The pesos traded and, when the rows have them, the share of it that came through supply contracts (CTL-511). */
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val traded = seeds.medianOf { totals(it, band).first } ?: return ""
+            val contracts = seeds.medianOf { seed ->
+                val rows = fromSeason(seed, band)
+                val total = rows.sumOf { it.num(TRADE_COLUMN) }
+                if (total <= 0 ||
+                    rows.none { CONTRACT_COLUMN in it }
+                ) {
+                    null
+                } else {
+                    rows.sumOf { it.num(CONTRACT_COLUMN) } * 100 / total
+                }
+            }
+            return peso(traded) + " traded" + contracts?.let { ", ${fmt(it, 0)}% through contracts" }.orEmpty()
+        }
 
         private val TRADE_COLUMN = "flow_" + MoneyFlow.PLAYER_TO_PLAYER.name.lowercase()
+
+        /** What supply contracts delivered, in actors.csv (CTL-511). */
+        private const val CONTRACT_COLUMN = "contract_sales"
 
         /** Goods sold, money in: the days.csv and actors.csv columns of business income. */
         private val BUSINESS_COLUMNS = listOf(

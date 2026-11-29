@@ -95,6 +95,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     val prices = CsvTable(PRICES_HEADER)
 
     private val activeMinutes = mutableMapOf<String, Int>()
+    private val contractSales = mutableMapOf<String, Long>()
     private val milestonesSeason = mutableMapOf<String, Int>()
     private val goodsSeason = mutableMapOf<String, GoodSeason>()
     private val startNetWorth = mutableMapOf<String, Long>()
@@ -147,6 +148,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             val day = night.players.first { it.playerId == id }
             val player = state.player(id)
             activeMinutes.merge(id, day.activeMinutes, Int::plus)
+            contractSales.merge(id, day.contractSales, Long::plus)
             reachedMilestones(actor, player, date)
             boughtUpgrades(actor, player, date)
             val log = actor.bot.log
@@ -242,7 +244,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(netWorth - startNetWorth.getValue(actor.playerId), income) +
                     listOf(decimal(minutes / 60.0), if (minutes == 0) "" else decimal(income * 60.0 / minutes)) +
                     listOf(upgrades.getValue(actor.playerId).size) + Skill.entries.map { player.level(it) } +
-                    listOf(milestonesSeason[actor.playerId] ?: 0, coreXp) + MoneyFlow.entries.map { flows[it] ?: 0 },
+                    listOf(milestonesSeason[actor.playerId] ?: 0, coreXp, contractSales[actor.playerId] ?: 0) +
+                    MoneyFlow.entries.map { flows[it] ?: 0 },
             )
         }
         val flows = MoneyFlow.entries.associateWith { kind -> state.players.sumOf { it.lastSeasonFlows[kind] ?: 0 } }
@@ -265,6 +268,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             )
         }
         activeMinutes.clear()
+        contractSales.clear()
         milestonesSeason.clear()
         goodsSeason.clear()
     }
@@ -311,7 +315,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         val ACTORS_HEADER = listOf("scenario", "seed", "year", "season") + WHO +
             listOf("cash", "savings", "loans", "debt", "net_worth", "gained_net_worth", "income", "active_hours") +
             listOf("income_per_hour", "upgrades_bought") + Skill.entries.map { "level_" + it.name.lowercase() } +
-            listOf("milestones", "core_xp") + FLOW_COLUMNS
+            listOf("milestones", "core_xp", "contract_sales") + FLOW_COLUMNS
 
         val TOWN_HEADER = listOf("scenario", "seed", "year", "season", "money_supply", "debt") +
             listOf("population", "size_factor", "prosperity", "wage_index") +

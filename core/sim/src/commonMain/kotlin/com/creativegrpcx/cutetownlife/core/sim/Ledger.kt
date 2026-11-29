@@ -79,6 +79,12 @@ enum class MoneyFlow {
 
     /** The marketplace board's listing fee, into the Village Fund ([boardFee]). */
     BOARD_FEE,
+
+    /**
+     * A supply contract's penalty for a short delivery (CTL-511): out of the seller (negative), into the buyer
+     * (positive), so it nets to zero across the players.
+     */
+    CONTRACT_PENALTY,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -94,7 +100,7 @@ enum class MoneyFlow {
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE,
             -> FlowClass.SINK
 
-            PLAYER_TO_PLAYER, BOARD_PURCHASES -> FlowClass.TRANSFER
+            PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY -> FlowClass.TRANSFER
         }
 }
 

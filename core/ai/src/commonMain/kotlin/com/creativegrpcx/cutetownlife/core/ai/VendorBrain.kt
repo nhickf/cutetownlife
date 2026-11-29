@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Batch
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Stall
@@ -15,8 +16,10 @@ import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.dailyDemand
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
+import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
 
@@ -30,7 +33,8 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
  * nothing in the plan, so it doesn't over-buy goods that spoil; what it still holds goes out first the next day.
  * A vendor whose day starts after the wholesale market closes, with nothing to list, works side jobs ([workShifts]).
  * Once the stall is stocked it posts buy orders for the next days' crops ([postBuyOrders], CTL-501); what the farmers
- * fill is in its inventory the next morning, where the plan counts it as held.
+ * fill is in its inventory the next morning, where the plan counts it as held. Before it buys, it offers supply
+ * contracts for the crops it sold most last week and renews those that delivered well ([offerContracts], CTL-511).
  */
 class VendorBrain(
     table: GameTable,
@@ -45,6 +49,7 @@ class VendorBrain(
 
     override fun planDay() {
         if (state.marketClosedByStorm) return // a super typhoon closes the market for the day
+        offerContracts() // before the cash goes on today's stock
         val chosen = choose(player.cash - CASH_BUFFER)
         // A vendor that starts after the market closes and has nothing to list takes side jobs instead (CTL-412).
         if (chosen.isEmpty() && !Wholesale.isOpen(state.tunables, player.clock)) return workShifts()
@@ -100,8 +105,50 @@ class VendorBrain(
         player.soldYesterday.filter { (itemId, sold) ->
             sold > 0 && itemId in Wholesale.goods(t) && filled(itemId)
         }.forEach { (itemId, sold) ->
-            if (player.bedtime == null) postBuyOrder(itemId, need = sold * t.brainOrderDays, keep = CASH_BUFFER)
+            // What its supply contracts bring over those days is held already (CTL-511).
+            val coming = contractIncoming(itemId, t.brainOrderDays)
+            if (player.bedtime == null) {
+                postBuyOrder(itemId, need = sold * t.brainOrderDays, keep = CASH_BUFFER, held = coming)
+            }
         }
+    }
+
+    /** What the stall sold of each good on each of the last [WEEK] days, oldest first ([noteSales]). */
+    private val week = ArrayDeque<Map<String, Long>>()
+    private var noted: Int = 0
+
+    /** Remembers yesterday's stall sales, once a day. */
+    private fun noteSales() {
+        if (noted == state.date.day || state.date.day == 1) return
+        noted = state.date.day
+        week.addLast(player.soldYesterday)
+        while (week.size > WEEK) week.removeFirst()
+    }
+
+    /**
+     * Supply contracts (CTL-511, Design Review E4 choice a): it renews one ending tonight that delivered well
+     * ([renewContracts]); then, with a week of sales remembered and a farmer in the world, it offers on the board
+     * for the crops it sold most last week, one contract a crop, [Tunables.brainContractSharePercent] of its average
+     * day, starting when a farmer who plants it the day it signs can deliver, plus [Tunables.brainContractSlackDays].
+     */
+    private fun offerContracts() {
+        val t = state.tunables
+        noteSales()
+        if (t.brainContractDays <= 0) return
+        fun lead(itemId: String) =
+            t.growDays(Catalog.item(itemId), state.date.season, Role.FARMER) + t.brainContractSlackDays
+        renewContracts(keep = CASH_BUFFER, lead = ::lead)
+        if (week.size < WEEK || state.players.none { it.id != playerId && it.role == Role.FARMER }) return
+        val mine = state.contractsOf(playerId, OrderSide.BUY)
+        week.flatMap { it.entries }.groupBy({ it.key }, { it.value })
+            .mapValues { (_, sold) -> sold.sum() }
+            .filterKeys { Catalog.item(it).category == ItemCategory.CROP && it in Wholesale.goods(t) }
+            .entries.sortedWith(compareBy({ -it.value }, { it.key }))
+            .forEach { (itemId, sold) ->
+                if (mine.any { it.itemId == itemId }) return@forEach
+                val kg = sold * t.brainContractSharePercent / 100 / WEEK
+                offerContract(itemId, kg, lead(itemId), keep = CASH_BUFFER)
+            }
     }
 
     /** Today's plans within [budget]: the most profitable good, then the next, up to [GOODS_BY_SIX]. */
@@ -238,5 +285,8 @@ class VendorBrain(
         const val CASH_BUFFER = 200L
 
         const val STEP = 5L
+
+        /** Days of stall sales a contract offer looks back on ("last week"). */
+        const val WEEK = 7
     }
 }

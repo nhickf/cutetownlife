@@ -158,7 +158,8 @@ class StylesTest {
         listOf("styles-farmer", "styles-vendor", "idle-server", "one-role", "la-nina").forEach { name ->
             val run = runWorld(Scenarios.named(name), seeds = 1, years = 1).single()
             assertEquals(GameDate.DAYS_PER_YEAR + 1, run.world.state.date.day, name)
-            assertEquals(0, run.world.seats.sumOf { it.bot.rejections.size }, name)
+            val rejections = run.world.seats.flatMap { it.bot.rejections }
+            assertEquals(0, rejections.size, "$name: $rejections")
         }
         val laNina = Scenarios.named("la-nina")
         assertEquals(Scenarios.named("solo").actors, laNina.actors)

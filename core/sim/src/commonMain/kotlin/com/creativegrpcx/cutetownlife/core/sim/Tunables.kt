@@ -284,6 +284,16 @@ data class Tunables(
     val boardMinPricePercent: Int = 50,
     /** ...and at most this percent of it. */
     val boardMaxPricePercent: Int = 200,
+    /** A supply contract (CTL-511) runs at least this many nights... */
+    val contractMinDays: Int = 7,
+    /** ...and at most this many. */
+    val contractMaxDays: Int = 28,
+    /** A contract's first delivery is at most this many days after it is signed. */
+    val contractMaxStartDays: Int = 28,
+    /** A short delivery pays the buyer this percent of the missing units' value. */
+    val contractPenaltyPercent: Int = 20,
+    /** A player has at most this many contracts, offered or signed, as the seller, and as many as the buyer. */
+    val maxContractsPerPlayer: Int = 3,
     /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
     val rainChancePercent: Map<Season, Int> = mapOf(
         Season.DRY to 10,
@@ -566,6 +576,17 @@ data class Tunables(
      * it cost the butcher 16–19% of its pay per hour for under a point of trade between players.
      */
     val butcherPostsSellOrders: Boolean = false,
+    /**
+     * Vendor and butcher brains offer supply contracts this many nights long (CTL-511) for what they used most last
+     * week; 0: no brain offers one (a run without contracts).
+     */
+    val brainContractDays: Int = 14,
+    /** ...for this percent of their average daily need of the good... */
+    val brainContractSharePercent: Int = 80,
+    /** ...starting this many days after the farmer could first harvest for it (planted the day it is signed)... */
+    val brainContractSlackDays: Int = 2,
+    /** ...and renew one on its last day when at least this percent of it was delivered. */
+    val brainContractRenewPercent: Int = 90,
     /**
      * A brain gives its stall up when it knows nothing will be listed on it for this many nights, tonight included
      * (CTL-412), and takes it again when it has stock to list. 1: every night the stall would stand empty, since
