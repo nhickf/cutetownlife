@@ -56,13 +56,15 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
   multiply it). Buyers spend it across the three waves in the waves' shares, needs first (staples, then the rest).
   When the goods they'd buy cost more than the wave's budget, they buy fewer units, cheapest offers first.
 - Unspent budget is not saved: tomorrow's budget is computed fresh.
-- Back-solve `householdSpendPerResident` with `--solve householdSpendPerResident --for "money_supply"` and put the
-  value in the doc's table (PO approves in the PR).
+- `householdSpendPerResident` = 415 (PO decision on PR #68): just above the base-price basket (₱412.58 a resident),
+  so the budget is a cap that binds when prices rise (CTL-406 events), not a faucet cut. The back-solve showed no
+  value in 25..1000 moves "Money supply" (33–36% in year 2): without a sink that grows with wealth, cutting a faucet
+  scales gains and supply together. That criterion moves to CTL-407. Staples: rice, corn, egg (a tunable).
 
 **Acceptance criteria**
 - [ ] A unit test: with prices doubled, NPC units bought fall and NPC money paid never exceeds the budget.
-- [ ] "Money supply" passes in `solo` and `server-4` (≤ 25% a season in year 2, ≤ 12% from year 3) with the
-      solved value, and "Price stability" still passes.
+- [ ] "Price stability" still passes in `solo` and `server-4`; the PR reports "Money supply" before/after (no gate,
+      moved to CTL-407 by the PO decision on PR #68).
 
 ## CTL-406: Economy events (E3)
 
@@ -96,6 +98,11 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
 **Acceptance criteria**
 - [ ] New check (advisory): from year 2, spending on wants and upkeep ≥ 40% of a careful player's income; report it.
 - [ ] Tycoon pace and the role checks don't get worse than CTL-405's run by more than 10% (report both).
+- [ ] "Money supply" (moved from CTL-405, PO decision on PR #68) passes in `solo` and `server-4` (≤ 25% a season
+      in year 2, ≤ 12% from year 3). The wealth-scaled sinks (land tax, upkeep) are the lever: if the defaults don't
+      reach the band, back-solve the land tax percent with `--solve ... --for "money_supply: year 2"` and propose
+      it in the PR (PO approves). If no value in a sane range reaches it, report the sweep and stop: the measure
+      itself then goes to Nhick and the PO in claude.ai.
 
 ## CTL-408: Marketplace board and the player-trade check (E4, part 2)
 
@@ -115,15 +122,33 @@ animals it couldn't feed. Every brain that buys animals (or anything with a dail
 Run every scenario for 5 and 8 years after 402–408, commit `sim-results/sprint-04/` like CTL-314, and write
 `WARNS.md`: which checks moved, and what still warns. Update the design doc numbers the back-solves found (the PO
 approves them in the PR).
+- The stall display under `stallCap` 35 (PO decision on PR #62): measure its payback for a vendor alone with the new
+  defaults. If it falls outside CTL-311's 5–10 days, back-solve the display's price (`--solve`) into that band and
+  propose it here; the effect (× 1.15) stays.
+- Idle stall rent (PO decision on PR #63): count the nights a brain paid stall rent with nothing listed, per role
+  and scenario. A role that does it on more than 5% of its nights, or in a season it ends in debt, gets a follow-up
+  ticket (a brain rule to give up or skip the stall); otherwise no rule.
+- Corn spoiled while feed was held (PO decision on PR #64): count, per role and scenario, the kilos of corn that
+  spoiled in an inventory that also held feed, and how often animals ate corn. If spoiled corn is over 5% of the
+  corn a role held, propose a follow-up ticket for corn-first feeding; otherwise feed stays first.
 
 **Acceptance criteria**
 - [ ] Results committed; the PR lists every check whose verdict changed since `sim-results/sprint-03`.
+- [ ] The PR reports the display's payback in days under the new defaults, and a back-solved price if it is outside
+      5–10 days (no default changed without the PO's approval in the PR).
+- [ ] The PR reports idle stall-rent nights per role (PO decision on PR #63) and proposes a ticket if a role is over
+      5% of its nights or ends a season in debt with them.
+- [ ] The PR reports corn eaten as feed and corn spoiled next to feed per role (PO decision on PR #64), and proposes
+      a corn-first ticket if spoiled corn is over 5% of the corn a role held.
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
 The design track (D3) left the inputs for the art pipeline: `docs/design/atlas/sprites.json` (pack sprites: pack,
 file, rectangle), `docs/design/atlas/our-art-v1.json` (our own art sheet), `docs/design/tools/wet_terrain.py` (the
-wet terrain recipe) and the village map `docs/design/maps/village-v1.tmj`. Decided in D3: **the atlas lives on
+wet terrain recipe) and the village map `docs/design/maps/village-v1.tmj`. D5 adds `docs/design/atlas/interior-v1.json`
+(furniture rects on the Cozy Town interior sheet) and the interior maps (`maps/house-*.tmj`, tileset
+`packs/town/interior/interior.png`): merge its sprites like `sprites.json`, and ship the interior sheet's tiles the
+same way as the farm terrain. Decided in D3: **the atlas lives on
 Drive, not in git** (`Apps/Farming Sim/Assets/Atlas/vN/`); the repo pins which version the app uses.
 
 **Part 1: the atlas builder (`tools/atlas`, JVM, no UI deps, like `tools/sim-bots`)**
@@ -157,7 +182,7 @@ Drive, not in git** (`Apps/Farming Sim/Assets/Atlas/vN/`); the repo pins which v
 
 **Acceptance criteria**
 - [ ] Running the builder twice on the same inputs gives identical SHA-256 for every output file.
-- [ ] Every name in `sprites.json` and `our-art-v1.json` is in `atlas.json` with the same size; no two rectangles
+- [ ] Every name in `sprites.json`, `our-art-v1.json` and `interior-v1.json` is in `atlas.json` with the same size; no two rectangles
       overlap; the atlas is at most 2048 x 2048.
 - [ ] `farm-terrain-wet.png` has the same size as the source; a fixture dirt pixel and grass pixel come out at the
       recipe's values.

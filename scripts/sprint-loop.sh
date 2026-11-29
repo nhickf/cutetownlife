@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Runs the sprint unattended on your machine: the Claude CLI builds the next ticket and opens its PR, CI's PO
-# review approves or asks for changes, CI merges what it approves, and the loop moves on, until the sprint is done,
-# a ticket is blocked, or a PR needs Nhick (held paths, failed merge, too many review rounds).
+# review approves or asks for changes, CI merges what it approves, and the loop moves on, until the sprint is done
+# or a PR needs Nhick (held paths, failed merge, too many review rounds).
+# What needs a PO decision (a blocked ticket or PR, a review answer left for the PO in claude.ai) goes to the
+# automated PO (/po-decide): it decides, updates the ticket, logs the decision in docs/plan/DECISIONS.md for Nhick
+# and the PO in claude.ai to read or overrule, and the loop goes on. It holds for Nhick what it may not decide.
 #
 #   scripts/sprint-loop.sh            # until the sprint is done (at most 12 tickets)
 #   MAX_TICKETS=1 scripts/sprint-loop.sh
+#   PO_CATCH_UP="62 63" scripts/sprint-loop.sh   # first let the PO settle what these merged PRs left open
 #
 # Needs: claude (logged in), gh (logged in), run from the repo root. Stop any time with Ctrl-C: the next run picks
 # up where this one stopped (an open PR is waited on, not started again).
@@ -13,6 +17,7 @@ set -uo pipefail
 MAX_TICKETS=${MAX_TICKETS:-12}
 MAX_ROUNDS=${MAX_ROUNDS:-3}           # review rounds per PR before it stops for Nhick
 REVIEW_TIMEOUT_MIN=${REVIEW_TIMEOUT_MIN:-60}
+MAX_DECISIONS=${MAX_DECISIONS:-6}     # automated PO decisions per run before it stops for Nhick
 LOG_DIR=${LOG_DIR:-build/sprint-loop}
 mkdir -p "$LOG_DIR"
 
@@ -22,6 +27,8 @@ mkdir -p "$LOG_DIR"
 CLAUDE_OPTS=(--permission-mode acceptEdits
   --allowedTools "Read" "Edit" "Write" "Glob" "Grep" "Bash(./gradlew:*)" "Bash(git:*)" "Bash(gh pr:*)"
   "Bash(gh api:*)" "Bash(gh run view:*)" "Bash(ls:*)" "Bash(mkdir:*)" "Bash(python3:*)")
+# The PO step may also read the design doc in Claude Docs (when the CLI's claude.ai login has the connector).
+PO_TOOLS=("mcp__claude_ai_Claude_Docs__guide" "mcp__claude_ai_Claude_Docs__query" "mcp__claude_ai_Claude_Docs__read")
 
 say() { printf '\n[%s] %s\n' "$(date +%H:%M)" "$*"; }
 notify() {
@@ -33,8 +40,35 @@ notify() {
 step() {
   local name=$1; shift
   local log="$LOG_DIR/$(date +%Y%m%d-%H%M%S)-$name.log"
-  claude -p "$@" "${CLAUDE_OPTS[@]}" | tee "$log" >&2
+  local opts=("${CLAUDE_OPTS[@]}")
+  [ "$name" = po-decide ] && opts+=("${PO_TOOLS[@]}")
+  claude -p "$@" "${opts[@]}" | tee "$log" >&2
   grep -E '^LOOP: ' "$log" | tail -n 1
+}
+
+# Asks the automated PO to decide what's open on a PR (a number) or a blocked ticket ("CTL-<id> <why>"). Prints
+# DECIDED, or HOLD <why> when Nhick must decide.
+decisions=0
+decide() {
+  decisions=$((decisions + 1))
+  if [ "$decisions" -gt "$MAX_DECISIONS" ]; then
+    echo "HOLD $MAX_DECISIONS PO decisions this run; Nhick reviews docs/plan/DECISIONS.md"; return
+  fi
+  say "Asking the PO: $1" >&2
+  local line
+  line=$(step po-decide "/po-decide $1")
+  git switch -q develop && git pull -q --ff-only
+  case "$line" in
+    "LOOP: DECIDED") echo DECIDED ;;
+    "LOOP: HOLD "*) echo "HOLD ${line#LOOP: HOLD }" ;;
+    *) echo "HOLD ${line:-the PO step ended without a LOOP line (see $LOG_DIR)}" ;;
+  esac
+}
+
+# True when the newest PO review on the PR left an answer for "the PO in claude.ai".
+review_left_questions() {
+  gh api "repos/{owner}/{repo}/issues/$1/comments" --paginate \
+    -q '[.[] | select(.body | startswith("## PO review"))] | last | .body // ""' | grep -q 'claude\.ai'
 }
 
 open_pr() {
@@ -77,6 +111,11 @@ wait_for_review() {
   echo TIMEOUT
 }
 
+for done_pr in ${PO_CATCH_UP:-}; do
+  verdict=$(decide "$done_pr")
+  [ "$verdict" = DECIDED ] || say "PR #$done_pr: questions held for Nhick (${verdict#HOLD }); going on"
+done
+
 tickets=0
 while [ "$tickets" -lt "$MAX_TICKETS" ]; do
   git switch -q develop && git pull -q --ff-only
@@ -88,6 +127,11 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
     case "$line" in
       "LOOP: PR "*) pr=${line#LOOP: PR } ;;
       "LOOP: SPRINT COMPLETE") notify "Sprint complete. Ask the PO in claude.ai for the next sprint."; exit 0 ;;
+      "LOOP: BLOCKED CTL-"*)
+        blocked=${line#LOOP: BLOCKED }
+        verdict=$(decide "${blocked/:/}")
+        [ "$verdict" = DECIDED ] && continue
+        notify "Stopped on ${blocked%%:*}: ${verdict#HOLD }"; exit 1 ;;
       *) notify "Stopped: ${line:-the CLI ended without a LOOP line (see $LOG_DIR)}"; exit 1 ;;
     esac
   else
@@ -98,12 +142,25 @@ while [ "$tickets" -lt "$MAX_TICKETS" ]; do
   while :; do
     result=$(wait_for_review "$pr")
     case "$result" in
-      MERGED) say "PR #$pr merged"; tickets=$((tickets + 1)); break ;;
+      MERGED)
+        say "PR #$pr merged"; tickets=$((tickets + 1))
+        # Questions the review left for the PO don't block the merged PR; the PO settles them for later tickets.
+        if review_left_questions "$pr"; then
+          verdict=$(decide "$pr")
+          [ "$verdict" = DECIDED ] || say "PR #$pr: questions held for Nhick (${verdict#HOLD }); going on"
+        fi
+        break ;;
       CHANGES|CHECKS_FAILED)
         rounds=$((rounds + 1))
         if [ "$rounds" -gt "$MAX_ROUNDS" ]; then notify "PR #$pr still not approved after $MAX_ROUNDS rounds: needs Nhick."; exit 1; fi
         say "PR #$pr: $result, fixing (round $rounds)"
         line=$(step fix-review "/fix-review $pr")
+        if [ "${line#LOOP: BLOCKED}" != "$line" ]; then
+          verdict=$(decide "$pr")
+          [ "$verdict" = DECIDED ] || { notify "Stopped on PR #$pr: ${verdict#HOLD }"; exit 1; }
+          say "PR #$pr: PO decided, fixing again"
+          line=$(step fix-review "/fix-review $pr")
+        fi
         [ "$line" = "LOOP: PUSHED" ] || { notify "Stopped on PR #$pr: ${line:-no LOOP line}"; exit 1; } ;;
       HELD) notify "PR #$pr is approved but held for you to merge (see its comments). Run the loop again after."; exit 0 ;;
       TIMEOUT) notify "No PO review on PR #$pr after $REVIEW_TIMEOUT_MIN min: check CI."; exit 1 ;;

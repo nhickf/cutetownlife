@@ -1,0 +1,145 @@
+{
+ "version": 1,
+ "grid": 16,
+ "sources": {
+  "town": "Packs (raw)/town full.zip \u2192 town full/"
+ },
+ "sprites": {
+  "interior/bed-metal": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 787,
+   "y": 640,
+   "w": 27,
+   "h": 32
+  },
+  "interior/chest-wood": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 322,
+   "y": 494,
+   "w": 30,
+   "h": 18
+  },
+  "interior/wardrobe": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 368,
+   "y": 503,
+   "w": 32,
+   "h": 25
+  },
+  "interior/table-wood": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 864,
+   "y": 497,
+   "w": 32,
+   "h": 15
+  },
+  "interior/chair-wood": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 914,
+   "y": 496,
+   "w": 13,
+   "h": 16
+  },
+  "interior/rug-oval": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 512,
+   "y": 416,
+   "w": 48,
+   "h": 32
+  },
+  "interior/plant": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 80,
+   "y": 712,
+   "w": 16,
+   "h": 24
+  },
+  "interior/kitchen-counter": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 912,
+   "y": 640,
+   "w": 64,
+   "h": 16
+  },
+  "interior/kitchen-stove": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 976,
+   "y": 624,
+   "w": 16,
+   "h": 32
+  },
+  "interior/kitchen-sink": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 992,
+   "y": 640,
+   "w": 16,
+   "h": 16
+  },
+  "interior/cabinet-wall": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 915,
+   "y": 624,
+   "w": 25,
+   "h": 16
+  },
+  "interior/counter-shop": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 1680,
+   "y": 432,
+   "w": 48,
+   "h": 25
+  },
+  "interior/barrel": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 1890,
+   "y": 529,
+   "w": 11,
+   "h": 15
+  },
+  "interior/deco-hammer": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 595,
+   "y": 627,
+   "w": 9,
+   "h": 9
+  },
+  "interior/deco-tongs": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 562,
+   "y": 626,
+   "w": 10,
+   "h": 11
+  },
+  "interior/deco-gloves": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 608,
+   "y": 625,
+   "w": 16,
+   "h": 14
+  },
+  "interior/plant-small": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 1840,
+   "y": 433,
+   "w": 16,
+   "h": 15
+  }
+ }
+}
