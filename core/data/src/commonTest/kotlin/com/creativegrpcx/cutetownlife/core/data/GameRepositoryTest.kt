@@ -1,0 +1,107 @@
+package com.creativegrpcx.cutetownlife.core.data
+
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.saves.SaveStore
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
+
+/** CTL-504: the running game through a day and a night, autosaved, and loaded again by a new repository. */
+class GameRepositoryTest {
+    private val fs = FakeFileSystem()
+    private val root = "/data/saves".toPath()
+    private val time = TestTimeSource()
+
+    private fun TestScope.repository() = DefaultGameRepository(
+        store = SaveStore(fs, root),
+        dispatcher = StandardTestDispatcher(testScheduler),
+        seeds = { 7 },
+        time = time,
+    )
+
+    @Test
+    fun aDayAndANightAutosaveAndANewRepositoryLoadsTheSaveEqual() = runTest {
+        val repository = repository()
+        assertEquals(OpenResult.Opened(), repository.newGame(slot = 2))
+        val morning = assertNotNull(repository.game.value)
+        assertEquals("Juan", morning.player.name)
+        assertEquals(Role.FARMER, morning.player.role)
+        assertEquals("Bagong Nayon", morning.villageName)
+        // The neighbors played their day before the human acts.
+        assertTrue(morning.state.players.filter { it.isNeighbor }.all { it.bedtime != null })
+
+        val walked = assertNotNull(repository.act(Action.Walk(30)))
+        assertTrue(walked.accepted)
+        assertEquals(GameDate.FIRST, repository.game.value!!.state.date)
+
+        time += 20.minutes
+        assertTrue(repository.act(Action.Sleep)!!.accepted)
+        val night = repository.nights.first()
+        assertEquals(GameDate.FIRST, night.night)
+        val nextMorning = repository.game.value!!.state
+        assertEquals(GameDate(2), nextMorning.date)
+        assertTrue(nextMorning.players.filter { it.isNeighbor }.all { it.bedtime != null })
+
+        // The autosave after the night is what a new repository (the next launch) opens.
+        val relaunched = repository()
+        assertEquals(OpenResult.Opened(), relaunched.open(2))
+        assertEquals(nextMorning, relaunched.game.value!!.state)
+        val slots = relaunched.saves.first()
+        assertEquals(2, slots.last)
+        val card = assertNotNull(assertIs<SaveSlot.Filled>(slots.slot(2)).card)
+        assertEquals("Juan", card.characterName)
+        assertEquals("Bagong Nayon", card.villageName)
+        assertEquals(GameDate(2), card.date)
+        assertEquals(20 * 60L, card.playTimeSeconds)
+    }
+
+    @Test
+    fun anEmptySlotDoesNotOpen() = runTest {
+        val repository = repository()
+        assertEquals(OpenResult.Empty, repository.open(1))
+        assertNull(repository.game.value)
+        assertNull(repository.act(Action.Sleep))
+        assertFalse(repository.save())
+    }
+
+    @Test
+    fun deletingTheRunningGamesSlotEndsTheGameAndEmptiesTheSlot() = runTest {
+        val repository = repository()
+        repository.newGame(slot = 1)
+        assertTrue(repository.delete(1))
+        assertNull(repository.game.value)
+        assertFalse(repository.save())
+        val slots = repository.saves.first()
+        assertIs<SaveSlot.Empty>(slots.slot(1))
+        assertNull(slots.last)
+    }
+
+    @Test
+    fun savingInTheBackgroundKeepsTheDayAsItIs() = runTest {
+        val repository = repository()
+        repository.newGame(slot = 3)
+        repository.act(Action.Walk(60))
+        assertTrue(repository.save())
+        val midday = repository.game.value!!.state
+
+        val relaunched = repository()
+        relaunched.open(3)
+        // The neighbors had played already, so loading doesn't play their day twice.
+        assertEquals(midday, relaunched.game.value!!.state)
+    }
+}

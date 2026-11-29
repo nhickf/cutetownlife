@@ -1,0 +1,200 @@
+package com.creativegrpcx.cutetownlife.core.data
+
+import com.creativegrpcx.cutetownlife.core.ai.Neighbors
+import com.creativegrpcx.cutetownlife.core.ai.Table
+import com.creativegrpcx.cutetownlife.core.saves.LoadResult
+import com.creativegrpcx.cutetownlife.core.saves.SaveMeta
+import com.creativegrpcx.cutetownlife.core.saves.SaveProblem
+import com.creativegrpcx.cutetownlife.core.saves.SaveStore
+import com.creativegrpcx.cutetownlife.core.saves.SlotEntry
+import com.creativegrpcx.cutetownlife.core.saves.WriteResult
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.NightSummary
+import com.creativegrpcx.cutetownlife.core.sim.Outcome
+import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
+import com.creativegrpcx.cutetownlife.core.sim.newSolo
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.withContext
+
+/**
+ * The [GameRepository] and [SavesRepository] on this device: one [Table] shared by the human and the neighbors, and
+ * the slots in [store], changed only on [dispatcher] (serial, so actions and saves never interleave). [seeds] gives a
+ * new world its seed (the engine itself only rolls [SeededRandom][com.creativegrpcx.cutetownlife.core.sim.SeededRandom]);
+ * [time] measures the play time.
+ */
+internal class DefaultGameRepository(
+    private val store: SaveStore,
+    private val dispatcher: CoroutineDispatcher,
+    private val seeds: () -> Int,
+    private val time: TimeSource = TimeSource.Monotonic,
+) : GameRepository,
+    SavesRepository {
+    /** The running game's engine side. */
+    private class Session(
+        val slot: Int,
+        val table: Table,
+        val neighbors: Neighbors,
+        val villageName: String,
+        val playedBefore: Long,
+        val since: TimeMark,
+        val portraitLayers: List<String>,
+    ) {
+        val playerId: String = table.state.players.first { it.human }.id
+    }
+
+    private var session: Session? = null
+    private val running = MutableStateFlow<RunningGame?>(null)
+    private val nightEvents = Channel<NightSummary>(Channel.UNLIMITED)
+
+    override val game: StateFlow<RunningGame?> = running.asStateFlow()
+    override val nights: Flow<NightSummary> = nightEvents.receiveAsFlow()
+
+    private val slots = MutableStateFlow<SaveSlots?>(null)
+    override val saves: Flow<SaveSlots> = slots
+        .onStart { if (slots.value == null) withContext(dispatcher) { refreshSlots() } }
+        .filterNotNull()
+
+    override suspend fun delete(slot: Int): Boolean = withContext(dispatcher) {
+        // A game running in the slot ends with it, so no autosave brings it back.
+        if (session?.slot == slot) {
+            session = null
+            running.value = null
+        }
+        val done = store.delete(slot) == WriteResult.Done
+        refreshSlots()
+        done
+    }
+
+    override suspend fun newGame(slot: Int, name: String, villageName: String): OpenResult = withContext(dispatcher) {
+        val seed = seeds()
+        val start = GameState.newSolo(seed = seed, role = Role.FARMER)
+        val human = start.players.first { it.human }.id
+        val state = start.copy(players = start.players.map { if (it.id == human) it.copy(name = name) else it })
+        start(slot, state, villageName, playedBefore = 0, portraitLayers = emptyList())
+        if (saveNow()) OpenResult.Opened() else OpenResult.Failed("couldn't write slot $slot")
+    }
+
+    override suspend fun open(slot: Int): OpenResult = withContext(dispatcher) {
+        if (session?.slot == slot) return@withContext OpenResult.Opened()
+        when (val loaded = store.load(slot)) {
+            is LoadResult.Loaded -> {
+                val info = loaded.info
+                start(
+                    slot,
+                    loaded.state,
+                    villageName = info?.villageName ?: GameRepository.DEFAULT_VILLAGE,
+                    playedBefore = info?.playTimeSeconds ?: 0,
+                    portraitLayers = info?.portraitLayers.orEmpty(),
+                )
+                OpenResult.Opened(recovered = loaded.recovered != null)
+            }
+
+            LoadResult.Empty -> OpenResult.Empty
+
+            is LoadResult.Failed -> OpenResult.Failed("${describe(loaded.world)}; backup: ${describe(loaded.backup)}")
+        }
+    }
+
+    override suspend fun act(action: Action): Outcome? = withContext(dispatcher) {
+        val current = session ?: return@withContext null
+        val before = current.table.state.date
+        val outcome = current.table.apply(PlayerAction(current.playerId, action))
+        if (outcome.accepted && outcome.state.date != before) {
+            outcome.state.lastNight?.let { nightEvents.trySend(it) }
+            morning(current)
+            saveNow()
+        }
+        publish(current)
+        outcome.copy(state = current.table.state)
+    }
+
+    override suspend fun save(): Boolean = withContext(dispatcher) { saveNow() }
+
+    override suspend fun close() = withContext(dispatcher) {
+        saveNow()
+        session = null
+        running.value = null
+    }
+
+    private fun start(
+        slot: Int,
+        state: GameState,
+        villageName: String,
+        playedBefore: Long,
+        portraitLayers: List<String>,
+    ) {
+        // A game running in another slot is kept before this one takes over.
+        if (session?.slot != slot) saveNow()
+        val table = Table(state)
+        val next = Session(
+            slot = slot,
+            table = table,
+            neighbors = Neighbors(table, state.rngState),
+            villageName = villageName,
+            playedBefore = playedBefore,
+            since = time.markNow(),
+            portraitLayers = portraitLayers,
+        )
+        session = next
+        morning(next)
+        publish(next)
+    }
+
+    /** The neighbors play their day if they haven't yet (a new morning, or a game saved before they did). */
+    private fun morning(session: Session) {
+        if (session.table.state.players.any { it.isNeighbor && it.bedtime == null }) session.neighbors.playDay()
+    }
+
+    private fun publish(session: Session) {
+        running.value = RunningGame(session.slot, session.table.state, session.playerId, session.villageName)
+    }
+
+    private fun saveNow(): Boolean {
+        val current = session ?: return false
+        val meta = SaveMeta(
+            villageName = current.villageName,
+            playTimeSeconds = current.playedBefore + current.since.elapsedNow().inWholeSeconds,
+            portraitLayers = current.portraitLayers,
+        )
+        val done = store.save(current.slot, current.table.state, meta) == WriteResult.Done
+        refreshSlots()
+        return done
+    }
+
+    private fun refreshSlots() {
+        slots.value = SaveSlots(
+            slots = store.slots().map { entry ->
+                when (entry) {
+                    is SlotEntry.Empty -> SaveSlot.Empty(entry.slot)
+
+                    is SlotEntry.Filled -> SaveSlot.Filled(
+                        entry.slot,
+                        entry.info?.let {
+                            SlotCard(it.characterName, it.role, it.villageName, it.date, it.cash, it.playTimeSeconds)
+                        },
+                    )
+                }
+            },
+            last = store.lastSaved(),
+        )
+    }
+
+    private fun describe(problem: SaveProblem): String = when (problem) {
+        SaveProblem.Missing -> "missing"
+        is SaveProblem.Unreadable -> "unreadable (${problem.message})"
+        is SaveProblem.Undecodable -> "doesn't load (${problem.result})"
+    }
+}

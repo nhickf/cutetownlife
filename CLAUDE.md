@@ -71,7 +71,11 @@ Done so far marked ✓; the rest arrive pass by pass (design doc, Build order).
 ```
 build-logic/convention   ✓ cutetown.kmp.library | .kmp.compose | .kmp.feature
 build-logic/release-kit  ✓ mobile-release-kit convention (one app-version, signing; secrets prefix CTL)
-composeApp               ✓ Android app, desktop main(), iOS MainViewController; later Koin graph + Navigation 3 shell
+composeApp               ✓ Android app (CuteTownApplication starts Koin), desktop main(), iOS MainViewController; initKoin
+                           once per process with a platform module (the SaveLocation); App(): CuteTownTheme + the
+                           Navigation 3 back stack (TitleKey, SavesKey, WorldKey(slot); every key in the saved-state
+                           configuration; entering a world leaves only the title under it); autosave on ON_STOP and on
+                           closing the desktop window. WorldKey shows a placeholder until feature:world (CTL-506)
                            Sprite atlas (CTL-401): Atlas.load() reads files/atlas/ (fetchAtlas, git-ignored) or falls
                            back to placeholders (a coloured box with the name); Sprite(atlas, name) draws one
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
@@ -157,7 +161,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            more a plot-day than their best crop), plant for it first, keep its kg back;
                            brainContractDays 0: no brain offers one
 core/netplay               source: Ktor client to a game server, LAN discovery
-core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (Android filesDir/saves,
+core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
+                           written last, kept in last-slot beside them) (Android filesDir/saves,
                            iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,
                            versioned, migrations) + slot.json (SlotInfo, the slot card). Atomic writes (tmp, fsync,
                            rename); the previous good world kept as world.json.bak and loaded when world.json doesn't
@@ -165,23 +170,28 @@ core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under 
                            May depend only on core:sim (checked in its build file); tests use okio's FakeFileSystem
 core/database              source: Room (collections book, notification schedule)
 core/datastore             source: preferences
-core/data                  repositories; interfaces public, impls internal
-core/domain                use cases shared by 2+ features
+core/data                ✓ repositories; interfaces public, impls internal (dataModule). GameRepository (CTL-504): the
+                           running game as a StateFlow, actions through reduce on one serial dispatcher, the neighbors'
+                           day each morning (when any is still awake), the night's NightSummary once on `nights`, autosave
+                           after each night; newGame (until sprint 6: farmer "Juan" in "Bagong Nayon"), open, save,
+                           close. SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete
+core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light and Dusk; Primitives; Spacing; never edit them by
                            hand, TokensTest checks them), the type scale, PixelScale (2 dp per art px on phones;
                            desktop max(2, floor(window height / 270))), CuteTownTheme / CuteTown.colors|type|scale.
                            Components drawn in art px from the tokens: PixelPanel (Panel, Inset), PixelButton,
                            PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,
-                           PixelToast + ToastState/ToastHost, AdaptiveSheet (bottom in portrait, 180 px side panel in
+                           PixelToast + ToastState/ToastHost, ConfirmDialog (D-201, reusable), AdaptiveSheet (bottom in portrait, 180 px side panel in
                            landscape and on desktop), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
                            The pixel fonts (Jersey 10, Micro 5) are not bundled yet: PixelFonts.Fallback stands in
 core/render                Canvas world renderer: atlas, Tiled maps, camera
-core/ui                    shared composables that take core:model types
+core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, pesos, playTime)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
-core/testing               fakes and test worlds
-feature/<name>             world, phone, setup, host, photo, collections, shop, settings
+core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine, FakeSavesRepository, testCard)
+feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey
+feature/<name>             world, phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/

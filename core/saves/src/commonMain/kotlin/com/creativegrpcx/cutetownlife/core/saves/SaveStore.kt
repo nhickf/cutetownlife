@@ -79,6 +79,7 @@ class SaveStore(private val fileSystem: FileSystem, val root: Path) {
     private fun world(slot: Int) = dir(slot) / WORLD
     private fun backup(slot: Int) = dir(slot) / BACKUP
     private fun card(slot: Int) = dir(slot) / CARD
+    private val last = root / LAST
 
     /** Every slot, 1..[SLOTS], filled or empty. */
     fun slots(): List<SlotEntry> = (1..SLOTS).map { slot ->
@@ -97,6 +98,17 @@ class SaveStore(private val fileSystem: FileSystem, val root: Path) {
         if (read(world) is Decoded.Ok) fileSystem.atomicMove(world, backup(slot))
         fileSystem.atomicMove(tmp, world)
         writeAtomically(card(slot), cardJson.encodeToString(SlotInfo.serializer(), SlotInfo.of(state, meta)))
+        writeAtomically(last, slot.toString())
+    }
+
+    /**
+     * The slot saved most recently (the title's Continue), if it is still filled; otherwise the first filled slot, or
+     * null when every slot is empty.
+     */
+    fun lastSaved(): Int? {
+        val filled = slots().filterIsInstance<SlotEntry.Filled>().map { it.slot }
+        val recorded = readText(last)?.trim()?.toIntOrNull()
+        return recorded?.takeIf { it in filled } ?: filled.firstOrNull()
     }
 
     /** Loads [slot]'s world, or its backup when the world doesn't load. */
@@ -121,7 +133,10 @@ class SaveStore(private val fileSystem: FileSystem, val root: Path) {
     }
 
     /** Empties [slot]: its world, backup and card. */
-    fun delete(slot: Int): WriteResult = writing { fileSystem.deleteRecursively(dir(slot)) }
+    fun delete(slot: Int): WriteResult = writing {
+        fileSystem.deleteRecursively(dir(slot))
+        if (readText(last)?.trim() == slot.toString()) fileSystem.delete(last)
+    }
 
     /**
      * Writes [slot] to [sink] as one zip file: the world that loads (the save, or its backup) as `world.json`, and
@@ -167,6 +182,7 @@ class SaveStore(private val fileSystem: FileSystem, val root: Path) {
             writeAtomically(world(slot), worldText)
             fileSystem.delete(backup(slot))
             writeAtomically(card(slot), cardText)
+            writeAtomically(last, slot.toString())
         }
     }
 
@@ -232,6 +248,9 @@ class SaveStore(private val fileSystem: FileSystem, val root: Path) {
         internal const val WORLD = "world.json"
         internal const val BACKUP = "world.json.bak"
         internal const val CARD = "slot.json"
+
+        /** Beside the slot folders: the number of the slot saved last. */
+        internal const val LAST = "last-slot"
 
         private val cardJson = Json {
             encodeDefaults = true

@@ -9,7 +9,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #127: contracts follow-up CTL-513 ad
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-504**, then CTL-505 (CTL-503 and CTL-511 are merged);
+- **Next ticket for the CLI:** **CTL-505** (CTL-504 is in review);
   CTL-512 (fonts, Dusk hover and focus) before CTL-506; CTL-513 (contracts follow-up) any time. The PO in claude.ai reads the Dusk
   `button/fill-hover` and `focus/ring` from Figma into `tokens.json` before CTL-512.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
@@ -30,7 +30,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #127: contracts follow-up CTL-513 ad
 | CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | done (PR #108) |
 | CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | done (PR #112) |
 | CTL-503 | Design system: tokens, font and components (core:designsystem) | — | done (PR #122) |
-| CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
+| CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | in review |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505, 512 | todo |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
