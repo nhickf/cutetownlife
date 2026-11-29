@@ -12,7 +12,7 @@ one PR per ticket into `develop`. Characters are Cozy People sprites drawn as pr
 | D-701 | The talk box: portrait, name and role, hearts, the line, and the choices (Gift, Shop at a counter, Bye); a loved gift with its emote | done (PR #83, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Talk (D-701)") |
 | D-702 | The cast behind the counters: a Cozy People look for each shop owner (Hardware Store, cooperative, wholesale market, eatery), where they stand, their opening hours and what they say when closed | done (PR #85, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Cast (D-702)") |
 | D-703 | Gifts: picking a gift from the bag, the reactions (love, like, neutral, dislike), the birthday double, "already had a gift today" | done (PR #84, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Gifts (D-703)") |
-| D-704 | People in the world: the emote bubbles over heads, name tags on tap, AI neighbours (CTL-313) walking their day, and the profile with hearts and the routine at 2 hearts | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "People (D-704)") |
+| D-704 | People in the world: the emote bubbles over heads, name tags on tap, AI neighbours (CTL-313) walking their day, and the profile with hearts and the routine at 2 hearts | done (PR #86, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "People (D-704)") |
 
 **Order:** D-701 first (every conversation uses it), then D-703, D-702, D-704.
 
@@ -86,7 +86,7 @@ box at closing time.
   their routine elsewhere (home, the plaza, church on Sunday: the doc's NPC schedules, D-704).
 - **Needs the PO:** the three proposed hours (only the market's hours are decided). The names are approved.
 
-## D-704 result (in review)
+## D-704 result (done)
 
 Figma page **People (D-704)**: name tags in the world, the **People** app (list and profile) and the phone home
 with its ninth tile.
