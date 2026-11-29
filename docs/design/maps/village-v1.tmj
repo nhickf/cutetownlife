@@ -3315,6 +3315,16 @@
        "name": "sprite",
        "type": "string",
        "value": "house/player"
+      },
+      {
+       "name": "upgraded_sprite",
+       "type": "string",
+       "value": "house/player-2"
+      },
+      {
+       "name": "upgraded_sprite_2",
+       "type": "string",
+       "value": "house/player-3"
       }
      ]
     },
@@ -5246,6 +5256,16 @@
        "name": "upgraded_map",
        "type": "string",
        "value": "house-2"
+      },
+      {
+       "name": "upgraded_map_2",
+       "type": "string",
+       "value": "house-3"
+      },
+      {
+       "name": "upgraded_door_x_2",
+       "type": "int",
+       "value": 68
       }
      ]
     },

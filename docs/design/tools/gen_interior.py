@@ -92,6 +92,13 @@ class Room:
         for dx in range(2):
             self.floor[0][tx + dx] = gid(self.wl['window'][0] + dx, self.wl['window'][1])
             self.floor[1][tx + dx] = gid(self.wl['window'][0] + dx, self.wl['window'][1] + 1)
+    def partition(self, tx, gap):
+        """An inner wall down tile column tx (below the wall face), open on the rows in gap (the doorway)."""
+        b = BORDERS['wood']
+        for y in range(2, self.h - 1):
+            if y in gap: continue
+            self.walls[y][tx] = gid(*b['l']); self.block(tx, y, 1, 1)
+        self.walls[1][tx] = gid(*b['l']); self.walls[0][tx] = gid(*b['t'])
     def put(self, sprite, tx, ty_bottom, dx=0, dy=0, collide=True, use=None, label=None, depth=0):
         """Place a sprite with its bottom edge on the bottom of tile row ty_bottom (+dy px), left edge at tile tx (+dx px)."""
         s = SPRITES[sprite]; x = tx * 16 + dx; y = (ty_bottom + 1) * 16 - s['h'] + dy
@@ -167,6 +174,28 @@ def house_2():  # house upgrade 1: 11 x 8, more storage, a kitchen corner filled
     r.put('interior/plant', 9, 6, dx=6, label='plant')
     link(r, 'village-v1', 'house-door'); return r
 
+def house_3():  # house upgrade 2: 14 x 9, two rooms: the main room (kitchen, table, storage) and a bedroom
+    r = Room('house-3', 14, 9, wall='green', floor='wood', door_x=4)
+    r.window(2); r.window(5); r.window(10)
+    r.partition(8, gap=(5, 6))                                     # inner wall, doorway two tiles tall
+    r.put('interior/kitchen-counter', 1, 2, label='kitchen', use='cook')
+    r.objs[-1]['properties'].append({'name': 'needs', 'type': 'string', 'value': 'KITCHEN_SET'})
+    r.put('interior/chest-wood', 5, 2, dx=0, use='storage', label='storage chest')
+    r.put('interior/chest-wood', 6, 2, dx=4, use='storage', label='storage chest 2')
+    r.put('interior/chest-wood', 1, 7, dx=0, use='storage', label='storage chest 3')
+    r.put('interior/chair-wood', 2, 4, dx=2, label='chair'); r.put('interior/chair-wood', 3, 4, dx=1, label='chair')
+    r.put('interior/table-wood', 2, 5, label='table')
+    r.put('interior/rug-oval', 3, 7, dx=8, collide=False, label='rug')
+    r.put('interior/plant', 7, 7, dx=0, label='plant')
+    # bedroom
+    r.put('interior/bed-metal', 11, 3, use='sleep', label='bed')
+    r.spawn('wake', 10 * 16 + 8, 3 * 16 + 8)
+    r.spawn('bed-2', 12 * 16 + 8, 6 * 16 + 8)                       # where a second bed goes when someone moves in (family, later)
+    r.put('interior/wardrobe', 9, 7, dx=2, label='wardrobe')
+    r.put('interior/rug-oval', 10, 6, dx=4, collide=False, label='rug')
+    r.put('interior/plant', 12, 7, dx=4, label='plant')
+    link(r, 'village-v1', 'house-door'); return r
+
 def hardware_store():  # D-401's store: a counter with the clerk behind it, shelves, barrels of nails and tools
     r = Room('hardware-store', 10, 8, wall='teal', floor='parquet', door_x=4)
     r.window(1); r.window(7)
@@ -204,7 +233,7 @@ def market():  # D-104 wholesale market: produce shelves on the back wall, the t
     link(r, 'village-v1', 'market-door'); return r
 
 if __name__ == '__main__':
-    for room in (house_1(), house_2(), hardware_store(), cooperative(), market()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
+    for room in (house_1(), house_2(), house_3(), hardware_store(), cooperative(), market()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
     os.makedirs(f'{OUT}/atlas', exist_ok=True)
     json.dump({'version': 1, 'grid': 16, 'sources': {'town': 'Packs (raw)/town full.zip → town full/'}, 'sprites': SPRITES},
               open(f'{OUT}/atlas/interior-v1.json', 'w'), indent=1)

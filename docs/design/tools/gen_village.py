@@ -13,6 +13,8 @@ def bbox(path, box):
 FB=f'{FARM}/Buildings/buildings.png'; TB=f'{TOWN}/buildings/buildings_all.png'; FT=f'{FARM}/tiles/tiles.png'; TT=f'{TOWN}/tiles/tiles.png'
 spr_src={
  'house/player':      ('farm','Buildings/buildings.png',FB,(0,36,66,114)),
+ 'house/player-2':    ('farm','Buildings/buildings.png',FB,(580,36,652,116)),   # after house upgrade 1 (D-804)
+ 'house/player-3':    ('farm','Buildings/buildings.png',FB,(976,36,1071,114)),  # after house upgrade 2 (D-804)
  'building/barn':     ('farm','Buildings/buildings.png',FB,(0,114,72,194)),
  'building/coop':     ('farm','Buildings/buildings.png',FB,(0,200,64,276)),
  'house/timber':      ('farm','Buildings/buildings.png',FB,(0,452,76,532)),
@@ -82,6 +84,9 @@ lot('building/eatery',22,28,29,'Eatery (Mel)',30)
 lot('building/library',36,46,29,'Library (Iris)',30)
 # your farm on the lane
 lot('house/player',3,8,15,'Your house',16)
+# the house grows in place (D-804): same lot, same centre; the engine swaps the sprite and rebuilds its collider
+objs[-1]['properties']+= [{'name':'upgraded_sprite','type':'string','value':'house/player-2'},
+                          {'name':'upgraded_sprite_2','type':'string','value':'house/player-3'}]
 lot('building/coop',9,13,15,'Coop',16)
 lot('building/barn',13,18,15,'Pen and barn',16)
 # south of the main road, facing the south street
@@ -138,9 +143,10 @@ for n,(x0,y0,w,h) in {'Your farm':(2,9,16,20),'Your house':(3,10,5,6),'Plaza':(1
 # doors: a door rect on the village side leads into an interior map (gen_interior.py); interiors lead back to a spawn
 spawns.append({'id':nid(),'name':'house-door','x':88,'y':248,'width':0,'height':0,'point':True})
 door_props=lambda m,sp,up=None: [{'name':'target_map','type':'string','value':m},{'name':'target_spawn','type':'string','value':sp}]+([{'name':'upgraded_map','type':'string','value':up}] if up else [])
+HOUSE_UP=[{'name':'upgraded_map_2','type':'string','value':'house-3'},{'name':'upgraded_door_x_2','type':'int','value':68}]  # house-3's door sits left of centre
 spawns.append({'id':nid(),'name':'hardware-door','x':688,'y':43*16+8,'width':0,'height':0,'point':True})
 spawns.append({'id':nid(),'name':'coop-door','x':669,'y':10*16+8,'width':0,'height':0,'point':True})
-doors=[{'id':nid(),'name':'Your house','type':'door','x':80,'y':224,'width':16,'height':16,'properties':door_props('house-1','door','house-2')},
+doors=[{'id':nid(),'name':'Your house','type':'door','x':80,'y':224,'width':16,'height':16,'properties':door_props('house-1','door','house-2')+HOUSE_UP},
        {'id':nid(),'name':'Hardware Store','type':'door','x':680,'y':43*16-16,'width':16,'height':16,'properties':door_props('hardware-store','door')},
        {'id':nid(),'name':'Market','type':'door','x':505,'y':10*16-16,'width':16,'height':16,'properties':door_props('market','door')},
        {'id':nid(),'name':'Cooperative','type':'door','x':661,'y':10*16-16,'width':16,'height':16,'properties':door_props('cooperative','door')}]

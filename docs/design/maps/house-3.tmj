@@ -1,0 +1,899 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "width": 14,
+ "height": 9,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "infinite": false,
+ "properties": [
+  {
+   "name": "name",
+   "type": "string",
+   "value": "house-3"
+  },
+  {
+   "name": "atlas",
+   "type": "string",
+   "value": "Assets/Atlas/v1"
+  }
+ ],
+ "nextlayerid": 7,
+ "nextobjectid": 39,
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "name": "town-interior",
+   "image": "packs/town/interior/interior.png",
+   "imagewidth": 2224,
+   "imageheight": 1040,
+   "tilewidth": 16,
+   "tileheight": 16,
+   "columns": 139,
+   "tilecount": 9035,
+   "margin": 0,
+   "spacing": 0
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "name": "ground",
+   "type": "tilelayer",
+   "width": 14,
+   "height": 9,
+   "data": [
+    4310,
+    4310,
+    4311,
+    4312,
+    4310,
+    4311,
+    4312,
+    4310,
+    4310,
+    4310,
+    4311,
+    4312,
+    4310,
+    4310,
+    4449,
+    4449,
+    4450,
+    4451,
+    4449,
+    4450,
+    4451,
+    4449,
+    4449,
+    4449,
+    4450,
+    4451,
+    4449,
+    4449,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3899,
+    3900,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761,
+    3760,
+    3761
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 2,
+   "name": "walls",
+   "type": "tilelayer",
+   "width": 14,
+   "height": 9,
+   "data": [
+    1,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    557,
+    2,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    418,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    418,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    418,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    418,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    419,
+    418,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    418,
+    0,
+    0,
+    0,
+    0,
+    419,
+    140,
+    559,
+    559,
+    559,
+    0,
+    559,
+    559,
+    559,
+    559,
+    559,
+    559,
+    559,
+    559,
+    141
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 3,
+   "name": "objects",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 13,
+     "name": "kitchen",
+     "type": "sprite",
+     "x": 16,
+     "y": 32,
+     "width": 64,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/kitchen-counter"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "cook"
+      },
+      {
+       "name": "needs",
+       "type": "string",
+       "value": "KITCHEN_SET"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "storage chest",
+     "type": "sprite",
+     "x": 80,
+     "y": 30,
+     "width": 30,
+     "height": 18,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/chest-wood"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "storage"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "storage chest 2",
+     "type": "sprite",
+     "x": 100,
+     "y": 30,
+     "width": 30,
+     "height": 18,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/chest-wood"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "storage"
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "storage chest 3",
+     "type": "sprite",
+     "x": 16,
+     "y": 110,
+     "width": 30,
+     "height": 18,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/chest-wood"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "storage"
+      }
+     ]
+    },
+    {
+     "id": 21,
+     "name": "chair",
+     "type": "sprite",
+     "x": 34,
+     "y": 64,
+     "width": 13,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/chair-wood"
+      }
+     ]
+    },
+    {
+     "id": 23,
+     "name": "chair",
+     "type": "sprite",
+     "x": 49,
+     "y": 64,
+     "width": 13,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/chair-wood"
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "name": "table",
+     "type": "sprite",
+     "x": 32,
+     "y": 81,
+     "width": 32,
+     "height": 15,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/table-wood"
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "rug",
+     "type": "sprite",
+     "x": 56,
+     "y": 96,
+     "width": 48,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/rug-oval"
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "name": "plant",
+     "type": "sprite",
+     "x": 112,
+     "y": 104,
+     "width": 16,
+     "height": 24,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/plant"
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "bed",
+     "type": "sprite",
+     "x": 176,
+     "y": 32,
+     "width": 27,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/bed-metal"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "sleep"
+      }
+     ]
+    },
+    {
+     "id": 34,
+     "name": "wardrobe",
+     "type": "sprite",
+     "x": 146,
+     "y": 103,
+     "width": 32,
+     "height": 25,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/wardrobe"
+      }
+     ]
+    },
+    {
+     "id": 36,
+     "name": "rug",
+     "type": "sprite",
+     "x": 164,
+     "y": 80,
+     "width": 48,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/rug-oval"
+      }
+     ]
+    },
+    {
+     "id": 37,
+     "name": "plant",
+     "type": "sprite",
+     "x": 196,
+     "y": 104,
+     "width": 16,
+     "height": 24,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "interior/plant"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 4,
+   "name": "collision",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 2,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 0,
+     "width": 224,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 3,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 0,
+     "width": 16,
+     "height": 144,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 4,
+     "name": "",
+     "type": "blocked",
+     "x": 208,
+     "y": 0,
+     "width": 16,
+     "height": 144,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 5,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 128,
+     "width": 64,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 6,
+     "name": "",
+     "type": "blocked",
+     "x": 80,
+     "y": 128,
+     "width": 144,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 9,
+     "name": "",
+     "type": "blocked",
+     "x": 128,
+     "y": 32,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 10,
+     "name": "",
+     "type": "blocked",
+     "x": 128,
+     "y": 48,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 11,
+     "name": "",
+     "type": "blocked",
+     "x": 128,
+     "y": 64,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 12,
+     "name": "",
+     "type": "blocked",
+     "x": 128,
+     "y": 112,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 14,
+     "name": "",
+     "type": "blocked",
+     "x": 16,
+     "y": 32,
+     "width": 64,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 16,
+     "name": "",
+     "type": "blocked",
+     "x": 80,
+     "y": 32,
+     "width": 30,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 18,
+     "name": "",
+     "type": "blocked",
+     "x": 100,
+     "y": 32,
+     "width": 30,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 20,
+     "name": "",
+     "type": "blocked",
+     "x": 16,
+     "y": 112,
+     "width": 30,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 22,
+     "name": "",
+     "type": "blocked",
+     "x": 34,
+     "y": 64,
+     "width": 13,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 24,
+     "name": "",
+     "type": "blocked",
+     "x": 49,
+     "y": 64,
+     "width": 13,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 26,
+     "name": "",
+     "type": "blocked",
+     "x": 32,
+     "y": 81,
+     "width": 32,
+     "height": 15,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 29,
+     "name": "",
+     "type": "blocked",
+     "x": 112,
+     "y": 112,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 31,
+     "name": "",
+     "type": "blocked",
+     "x": 176,
+     "y": 48,
+     "width": 27,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 35,
+     "name": "",
+     "type": "blocked",
+     "x": 146,
+     "y": 112,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 38,
+     "name": "",
+     "type": "blocked",
+     "x": 196,
+     "y": 112,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 5,
+   "name": "spawns",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 7,
+     "name": "door",
+     "x": 72,
+     "y": 120,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 32,
+     "name": "wake",
+     "x": 168,
+     "y": 56,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 33,
+     "name": "bed-2",
+     "x": 200,
+     "y": 104,
+     "width": 0,
+     "height": 0,
+     "point": true
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 6,
+   "name": "doors",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 8,
+     "name": "door",
+     "type": "door",
+     "x": 64,
+     "y": 128,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "target_map",
+       "type": "string",
+       "value": "village-v1"
+      },
+      {
+       "name": "target_spawn",
+       "type": "string",
+       "value": "house-door"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ]
+}

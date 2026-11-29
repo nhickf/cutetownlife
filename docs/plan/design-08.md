@@ -10,8 +10,8 @@ Figma page per ticket, notes under "D-80x result", one PR per ticket into `devel
 |---|---|---|
 | D-801 | Missing icons: door (Enter), moon (Sleep), feed bag (Feed) and the request mark over a person, as our own art in `our-art-v3` | done (PR #89, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Icons (D-801)") |
 | D-802 | Desktop: the pause menu (Esc), the key help overlay, mouse play (hover, click to act in reach) and how the HUD hints switch between keyboard and mouse | done (PR #90, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Desktop (D-802)") |
-| D-803 | Controller: button glyphs (Xbox / PlayStation / generic), the focus ring through menus and sheets, and Settings → Controls with key and button rebinding | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Controller (D-803)") |
-| D-804 | The house ladder: the starting house, upgrade 1 (`house-2`), upgrade 2 with a second room, and where the house grows on the lot; how each step looks from outside | todo |
+| D-803 | Controller: button glyphs (Xbox / PlayStation / generic), the focus ring through menus and sheets, and Settings → Controls with key and button rebinding | done (PR #91, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Controller (D-803)") |
+| D-804 | The house ladder: the starting house, upgrade 1 (`house-2`), upgrade 2 with a second room, and where the house grows on the lot; how each step looks from outside | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "House ladder (D-804)") |
 
 **Order:** D-801 first (small, unblocks the context button art in CTL-401), then D-802, D-803, D-804.
 
@@ -71,7 +71,7 @@ one new component, `Cursor/Pointer` (our art, 7 x 11, hot spot at the top-left p
   (accessibility, big cursors).
 - **Placeholders:** the long-press-on-clock menu for touch, F1 as the help key, the tag's offset from the pointer.
 
-## D-803 result (in review)
+## D-803 result (done)
 
 Figma page **Controller (D-803)**: the `Pad glyph` component set (our art), a 4x preview, and four desktop frames:
 the HUD with a controller, the pause menu with focus, and Settings → Controls for the keyboard and the controller.
@@ -116,3 +116,38 @@ the HUD with a controller, the pause menu with focus, and Settings → Controls 
 - **Replaces** D-207's "The key list (rebinding later)" on desktop Settings.
 - **Placeholders:** the Select glyph's picture, whether West opens the bag or the second action in every sheet,
   the dead-zone setting (not shown; default 20%).
+
+## D-804 result (in review)
+
+Figma page **House ladder (D-804)**: the house from outside at each step (2x), inside at each step (2x, art px),
+the Hardware Store's House section, and the morning line after an upgrade. Pack art is drawn as private
+colour-rect components (`Map/House 1..3 outside`, `Map/House 2..3 inside`, "(preview, pack art)").
+
+| Step | Outside (Cozy Farm buildings) | Inside | Price and effect |
+|---|---|---|---|
+| Start | `house/player` (66 x 78) | `house-1`, 8 x 7: bed, chest, table, rug, plant | — |
+| Upgrade 1 | `house/player-2` (72 x 80): same red house, wider, two windows | `house-2`, 11 x 8: + second chest, wardrobe, kitchen corner (Kitchen set) | ₱25,000 (decided, D-401): +10 max stamina, goods keep a day longer |
+| Upgrade 2 | `house/player-3` (95 x 78): the red house with a side wing | `house-3`, 14 x 9, **two rooms**: main room (kitchen, table, three chests) and a bedroom through an inner doorway (bed, wardrobe, a `bed-2` spot) | **proposal:** ₱80,000, +10 more max stamina, a third chest; needs upgrade 1 |
+| Upgrade 3 | no pack art fits (the big town house says "Community Center") | — | the design doc's mansion, a legacy goal; not in v1, needs its own building |
+
+- **Same lot, same centre:** the house grows in place on its lot (tiles 3-8, row 15); the coop next door is not
+  touched (house 3's right edge stops 9 px short of it). The village object for "Your house" carries
+  `upgraded_sprite` (`house/player-2`) and `upgraded_sprite_2` (`house/player-3`); the engine swaps the sprite and
+  rebuilds its collider by the usual rule (the bottom half, at most 48 px).
+- **The door:** houses 1 and 2 keep the door at x 80. House 3's door sits left of centre, so the door rect gets
+  `upgraded_door_x_2` = 68. The door's maps: `house-1`, then `upgraded_map` `house-2`, then `upgraded_map_2`
+  `house-3`. The `house-door` spawn is unchanged (it sits on the path in front of every step).
+- **Inner wall:** `Room.partition(tx, gap)` in `gen_interior.py` draws a wood wall down a tile column with a doorway
+  two tiles tall, and blocks it. The pack has no thicker inner wall, so it reads as a thin wall (placeholder).
+- **Where to buy:** the Hardware Store's House section (D-401): upgrade 1 shows **Owned** once bought; upgrade 2 shows
+  its effects and **Buy**, or a disabled "Needs upgrade 1"; the mansion row says "Later". Land tax rises with the
+  house's value on its own (Upgrades.kt).
+- **When it happens:** bought today, built overnight. The next morning's day card adds "The builders finished
+  overnight. Your bedroom is through the doorway on the right." (upgrade 2) and you wake beside the new bed.
+  Anything in the old chests moves to the same chests in the new house; nothing is lost.
+- **Seasonal art:** the pack has autumn and snow versions of these houses; they follow the season like the other
+  buildings, later.
+- **Files:** `docs/design/maps/house-3.tmj` (new), `village-v1.tmj` and `atlas/sprites.json` regenerated (two new
+  sprites, the house props), `gen_interior.py` and `gen_village.py` updated.
+- **PO decision needed:** upgrade 2's price and effects (the ₱80,000, +10 stamina, third chest are proposals; the
+  design doc only lists "House upgrade 2" among the later goals).

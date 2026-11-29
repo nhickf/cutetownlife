@@ -14,6 +14,22 @@
    "w": 66,
    "h": 75
   },
+  "house/player-2": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 580,
+   "y": 39,
+   "w": 71,
+   "h": 77
+  },
+  "house/player-3": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 976,
+   "y": 39,
+   "w": 94,
+   "h": 73
+  },
   "building/barn": {
    "pack": "farm",
    "file": "Buildings/buildings.png",
