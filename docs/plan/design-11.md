@@ -10,8 +10,8 @@ into `develop`. Pack art first (Cozy Fishing, Cozy Farm and Town); our own art o
 |---|---|---|
 | D-1101 | Fishing: the pond and river spots on the map and their targeting, the cast and the timing bar (with Auto and Relaxed, like D-902's mini-games), the bite and the catch card (fish, kg, quality, XP, "new fish" for the collection), bait, crab traps (set and collect), the small bangka on the river, the fish in the bag and on the stall, the deep-sea trip card | done (PR #114, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Fishing (D-1101)") |
 | D-1102 | The quarry: the Quarry road project and the trip (jeep or walk), the open quarry's rock nodes, swinging, the carry limit and the mine cart to storage, the quarry pass | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Quarry (D-1102)"; PR #117) |
-| D-1103 | The cave: a floor (rocks, the ladder, the elevator every 5 floors), the cave-in warning (dust, creak, the Step back / Shore up / Keep swinging prompt with the clock waiting), being injured and carried out, the hard hat and lamp, danger Real / Mild / Off in the host and world settings | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Cave (D-1103)") |
-| D-1104 | Using what you mine: the blacksmith (smelting overnight, upgrading tools with bars), selling to the Hardware Store, the junkshop and the Village Fund (with the plaque for donations), the jeweler (rings and bands, gems at +50% until floors 21–40) | todo |
+| D-1103 | The cave: a floor (rocks, the ladder, the elevator every 5 floors), the cave-in warning (dust, creak, the Step back / Shore up / Keep swinging prompt with the clock waiting), being injured and carried out, the hard hat and lamp, danger Real / Mild / Off in the host and world settings | done ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Cave (D-1103)"; PR #118) |
+| D-1104 | Using what you mine: the blacksmith (smelting overnight, upgrading tools with bars), selling to the Hardware Store, the junkshop and the Village Fund (with the plaque for donations), the jeweler (rings and bands, gems at +50% until floors 21–40) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Using ore (D-1104)") |
 
 **Order:** D-1101 first (sprint 7's CTL-705 waits on it), then D-1102 to D-1104 for sprint 8.
 
@@ -111,7 +111,7 @@ fishing-mining.md's (F2) and the design doc's Transport table; all of them are T
 - **Placeholders:** the quarry is an assembled mock (a Tiled map comes with the quarry ticket); the project bar is drawn
   here as a sheet; the ride scene comes with transport.
 
-## D-1103 result (in review)
+## D-1103 result (done)
 
 Figma page **Cave (D-1103)** (one section): the art (pack-art previews: coal, copper ore, iron ore, silver ore,
 quartz and amethyst from Cozy Nature, and a cave floor mock; our own `our-art-v10`), then nine phone frames (2x).
@@ -154,7 +154,7 @@ Rules are fishing-mining.md's (F2, M12, M13) and the design doc's Mining section
   "Insurance paid back ₱…" when it lands.
 - **Mining gear** (Hardware Store counter, D-401/D-502): **Hard hat** (cave-ins half as likely) and **Lamp** (the
   warning one swing earlier), each bought once and worn on every trip; **Support beam** shows "Blacksmith": beams are
-  made at the blacksmith from wood and an iron bar (D-1104). Owned gear shows **Owned** instead of a price.
+  crafted (Mining 3: 2 lumber and an iron bar) or made by Ramon to order (D-1104). Owned gear shows **Owned** instead of a price.
 - **Mining danger** (Settings → World, host only, D-403's segmented control): **Real / Mild / Off** with the line "Real:
   a cave-in can hurt you (carried out, some ore lost). Mild: warnings, nobody gets hurt. Off: no cave-ins." and "Only
   the host can change this; it applies from the next swing. A new offline world starts on Mild." The host setup's
@@ -171,9 +171,64 @@ Rules are fishing-mining.md's (F2, M12, M13) and the design doc's Mining section
   `StepBack`, `ShoreUp` or `KeepSwinging` and shows nothing else (the clock is the engine's, so it really waits). The
   card's danger line, the dropped list and the treatment price come from the engine's outcome, never computed on screen.
 - **Numbers this ticket had to pick (PO, change freely; CTL-704 back-solves prices):** hard hat ₱600 and lamp ₱900
-  (the frames' placeholders); the Health Worker fee uses the pass-out healer's rule (D-206: 5% of cash, at most ₱500;
-  ₱75 at ₱1,500), since the doc only says "a fee"; "Step back" ends the warning and leaves the rock (the doc says "leave
+  (the frames' placeholders); the Health Worker fee uses the pass-out healer's rule (Design Review M4, CTL-507: 1% of net
+  worth, ₱100 to ₱1,500; the frame's ₱75 is from before M4), since the doc only says "a fee"; "Step back" ends the warning and leaves the rock (the doc says "leave
   the spot"); "Rest a day" means waking at half stamina tomorrow; the quarry pass also opens the cave.
 - **Placeholders:** the cave floor is an assembled mock (floors are generated, so there is no Tiled map per floor; the
   floor builder comes with CTL-703's screen ticket); the Hardware Store room behind the gear sheet is the D-502 tint;
   the HUD's stamina bar isn't lowered to 20 in the injured frame.
+
+## D-1104 result (in review)
+
+Figma page **Using ore (D-1104)** (one section): the art (pack-art previews: jade and ruby from Cozy Nature; our own
+`our-art-v11`), then ten phone frames (2x). Rules are fishing-mining.md's (F2), the design doc's Mining section, item
+catalog and Family section; every number is a Tunable. The shops' sheets use the D-401 tabbed sheet; the room behind
+each is the placeholder tint until its map ticket.
+
+- **The blacksmith** (Ramon, the design doc's cast; his shop's place on the map comes with its map ticket). Three tabs:
+  - **Smelt:** "Ramon smelts overnight: 4 ore and 1 coal make a bar. ₱30 a bar." A list of what you carry that can be
+    smelted: each ore with how many bars it makes ("Copper ore 9 → 2 bars", "Silver ore 2 (need 4)" with a dash), and
+    coal needed against coal held. "Ready tomorrow from 06:00. Leftover ore stays in your bag." **Smelt · ₱90**
+    (disabled with the reason when coal or money is short). The night's overnight-jobs step (design doc, the night
+    order) finishes it.
+  - **Ready next morning:** the Smelt tab shows "Your bars are ready." with the bars, "Mining +6 XP for smelting" and
+    **Collect**; uncollected bars wait at the shop (they never spoil).
+  - **Upgrade:** tier 3 is Ramon's (tier 2 stays at the Hardware Store, D-401): the tool chips (pickaxe, hoe, watering
+    can, rod), the upgrade's price and bars (the doc's steel row: ₱5,000 and 5 steel bars, Skill 6, −40% stamina and
+    better quality), what you hold against what it needs, and "Ramon keeps the tool for a day" (design doc).
+    **Upgrade** is disabled until the bars, the money and the skill are all there.
+  - **Make:** orders collected the next day: **Steel bar** (an iron bar and coal), **Support beam** (2 lumber and an
+    iron bar) and **Ring to order** (a bar and a gem, design doc: "bring the bar and the gem and pay a fee"), each with
+    Ramon's fee.
+- **Selling** (wholesale-formula prices, design doc: the price falls as more comes in that day and recovers overnight;
+  the sheet shows today's bid):
+  - **Hardware Store → Sell** (a fourth tab on D-401's sheet, Teddy): stone, gravel and bars, each with kg or count and
+    today's price, **All / Choose** and **Sell · ₱…**.
+  - **Junkshop** (Joel, the design doc's cast; he runs it beside the tricycle line): low ore and coal. A line points
+    silver ore, gems and gold to the city traders (with the jeep route) and bars to the Hardware Store.
+- **The Village Fund** (Village Hall; tabs **Sell** and **Donate**):
+  - **Sell:** stone ₱5/kg and gravel ₱4/kg, fixed, paid out of the fund (a transfer, not new money), with **In the fund
+    now ₱…**. When the fund can't pay, the sheet says so and buys nothing (CTL-703).
+  - **Donate:** the current project's progress in money and materials ("Seawall: ₱38,200 of ₱60,000, stone 410 of 800
+    kg"), what you give (stone, gravel, money), "Gifts aren't paid back. Your name goes on the seawall's plaque, and
+    people think better of you" (reputation, design doc) and **Donate**.
+- **The donor plaque:** every finished project gets `Prop/Plaque` by its entrance (context **Read**). Its sheet: the
+  project, when it was built, and every donor with what they gave, biggest gift first (players by name, AI neighbors
+  by role, the Village Fund last). The Hall of Fame stays D-1202's.
+- **The jeweler** (the traveling jeweler at festivals, D-904, and the City jeweler; tabs **Rings** and **Gems**): made
+  pieces at +50% while gold, jade and ruby lie below floor 20: copper ring ₱600, engagement ring (simple) ₱4,500,
+  wedding bands (pair) ₱7,500, gold bar ₱3,300, ruby ₱1,350 (the doc's base × 1.5). "Or bring a bar and a gem to Ramon
+  (Make tab) and pay only his fee. Wedding bands need 2 gold bars." **Buy**.
+- **Art:** pack-art previews are private Figma components (never exported): `Mined/Jade` and `Mined/Ruby` (Cozy
+  Nature, the gem row at 48,160 and 144,160). `our-art-v11.json` = v10 plus a row at y 240 (16 x 16 each):
+  `Item/Copper bar`, `Item/Iron bar`, `Item/Steel bar`, `Item/Silver bar`, `Item/Gold bar`, `Item/Copper ring`,
+  `Item/Engagement ring`, `Item/Wedding bands`, `Prop/Plaque`, `Icon/Anvil`, drawn by
+  `docs/design/tools/gen_smelt.py`; the PNG is on Drive in `Our art (icons, FX)`. No pack has bars or rings.
+- **For sprint 8 (CTL-703):** every price on these sheets is the engine's quote at the moment the sheet opens
+  (`SellToHardware`, `SellToJunkshop`, `SellToFund`, smelting); the sheet never computes one. Smelting and orders are
+  overnight jobs keyed to the player; the Ready state reads them.
+- **Numbers this ticket had to pick (PO, change freely):** Ramon's fees for a steel bar (₱40), a support beam (₱60) and
+  a ring to order (₱300); the tier 3 upgrade uses the doc's steel row as written (₱5,000 and 5 steel bars); bars
+  uncollected wait at the shop; coal sells at the junkshop.
+- **Placeholders:** the blacksmith's, the junkshop's and the jeweler's rooms (the tint); the seawall as the current
+  project (the doc names the seawall among stone's uses); the sample prices are today's bids for a quiet day.
