@@ -9,8 +9,8 @@ as private colour-rect components in Figma (they are never exported or published
 | Id | Deliverable | Status |
 |---|---|---|
 | D-601 | Floating feedback: item, XP, money and stamina-cost text over the world, how several merge and stack, the level-up moment | done (PR #78, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Feedback (D-601)") |
-| D-602 | Tool and farm effects: till, water, plant, harvest, feed and collect, drawn as small effect strips in our own art (like the weather effects, D-206), timed to the Cozy People tool animations | todo |
-| D-603 | Targeting and the context button: which tile or object is in reach, its highlight, the button's icon and label for every action, and why it is disabled (no stamina, closed, needs a tool, bag full) | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Targeting (D-603)") |
+| D-602 | Tool and farm effects: till, water, plant, harvest, feed and collect, drawn as small effect strips in our own art (like the weather effects, D-206), timed to the Cozy People tool animations | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Effects (D-602)") |
+| D-603 | Targeting and the context button: which tile or object is in reach, its highlight, the button's icon and label for every action, and why it is disabled (no stamina, closed, needs a tool, bag full) | done (PR #79, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Targeting (D-603)") |
 | D-604 | Day edges: falling asleep into the night summary, the morning wake-up card (date, weather, today's events), the first day of a season | todo |
 
 **Order:** D-601 first (every action uses it), then D-603 (the button that starts every action), D-602, D-604.
@@ -39,7 +39,7 @@ Figma page **Feedback (D-601)**: a `Float` component set and four frames over a 
 - **Placeholders:** the timings (0.8 s, 0.3 s, 0.5 s merge, 1.5 s level-up) and the colours of the four kinds,
   until a device test.
 
-## D-603 result (in review)
+## D-603 result (done)
 
 Figma page **Targeting (D-603)**: a `Cursor` component set and four frames (private plot-row backdrops with the
 Cozy People farmer facing right).
@@ -72,4 +72,31 @@ Cozy People farmer facing right).
   (with the hours), **Not ripe** ("ripe in 3 days"), **Watered** (already today), **No seeds**, **Needs a permit**.
   The cursor turns red. With nothing in reach the button shows the held tool, Disabled, with no label.
 - **Placeholders:** the door and moon icons (our own art, D-206 style), the pulse timing.
+
+## D-602 result (in review)
+
+Figma page **Effects (D-602)**: the effect components (our art, 1x, same names as in the atlas) with a 6x strip,
+and three world frames: till, water, harvest.
+
+| Effect | Frames | Plays on | Starts at |
+|---|---|---|---|
+| `FX/Dust` (soil puff) | 4 x 16 x 8, 100 ms | Till | HOE frame 3, when the blade hits; the tile turns tilled at the same frame |
+| `FX/Splash` (v1) + wet soil | 4 x 8 x 8, 80 ms | Water | WATER frame 2; the tile turns wet (`wet_terrain.py`) when the splash ends |
+| `FX/Seed` (seed drops, soil closes) | 3 x 8 x 8, 120 ms | Plant | PICK UP frame 2 |
+| `FX/Pop` (leaf bits and a glint) | 4 x 16 x 16, 90 ms | Harvest | PICK UP frame 3; the crop sprite goes and the item float (D-601) rises |
+| `FX/Grain` (grain scattered) | 3 x 16 x 8, 120 ms | Feed | PICK UP frame 2, at the trough |
+| `FX/Sparkle` (four-point twinkle) | 4 x 8 x 8, 100 ms | Collect (egg) | PICK UP frame 4, on the item in hand |
+| `FX/Chips wood` / `FX/Chips stone` | 3 x 16 x 16, 80 ms | Chop / Break | AXE / PICKAXE frame 4 (the 60 ms hit frame) |
+
+- Frame timings come from the Cozy People pack (`info.txt`: HOE 200/150/200/200/200 ms, WATER 300/600, PICK UP
+  150/150/100/100/150, AXE and PICKAXE 100/100/250/60/100). The result of an action (tilled, wet, harvested)
+  appears on the effect's start frame, not when the animation ends, so the game never looks a beat late.
+- Effects draw on the world layer above the tile and below the player when they are behind the player's feet,
+  above otherwise (the same depth sort as sprites). They play once and never loop.
+- **Art:** drawn in code (`docs/design/tools/gen_fx.py`) in the pack palette, so they count as AI-made like the v1
+  weather effects. `our-art-v2.png` (v1 plus a new row) is on Drive in `Our art (icons, FX)`;
+  `docs/design/atlas/our-art-v2.json` lists every rect with frames, timing and cue. The atlas builder (CTL-401)
+  reads v2 from now on (v1 rects are unchanged).
+- **Placeholders:** the effects are a first pass at 1x; the tilled-soil look in the frame is a stand-in for the
+  farm pack's tilled tile.
 
