@@ -9,9 +9,9 @@ as private colour-rect components in Figma (they are never exported or published
 | Id | Deliverable | Status |
 |---|---|---|
 | D-601 | Floating feedback: item, XP, money and stamina-cost text over the world, how several merge and stack, the level-up moment | done (PR #78, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Feedback (D-601)") |
-| D-602 | Tool and farm effects: till, water, plant, harvest, feed and collect, drawn as small effect strips in our own art (like the weather effects, D-206), timed to the Cozy People tool animations | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Effects (D-602)") |
+| D-602 | Tool and farm effects: till, water, plant, harvest, feed and collect, drawn as small effect strips in our own art (like the weather effects, D-206), timed to the Cozy People tool animations | done (PR #81, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Effects (D-602)") |
 | D-603 | Targeting and the context button: which tile or object is in reach, its highlight, the button's icon and label for every action, and why it is disabled (no stamina, closed, needs a tool, bag full) | done (PR #79, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Targeting (D-603)") |
-| D-604 | Day edges: falling asleep into the night summary, the morning wake-up card (date, weather, today's events), the first day of a season | todo |
+| D-604 | Day edges: falling asleep into the night summary, the morning wake-up card (date, weather, today's events), the first day of a season | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Day edges (D-604)") |
 
 **Order:** D-601 first (every action uses it), then D-603 (the button that starts every action), D-602, D-604.
 The pass-out screen, late-sleep notice and storm warnings are already designed (D-206).
@@ -73,7 +73,7 @@ Cozy People farmer facing right).
   The cursor turns red. With nothing in reach the button shows the held tool, Disabled, with no label.
 - **Placeholders:** the door and moon icons (our own art, D-206 style), the pulse timing.
 
-## D-602 result (in review)
+## D-602 result (done)
 
 Figma page **Effects (D-602)**: the effect components (our art, 1x, same names as in the atlas) with a 6x strip,
 and three world frames: till, water, harvest.
@@ -99,4 +99,30 @@ and three world frames: till, water, harvest.
   reads v2 from now on (v1 rects are unchanged).
 - **Placeholders:** the effects are a first pass at 1x; the tilled-soil look in the frame is a stand-in for the
   farm pack's tilled tile.
+
+## D-604 result (in review)
+
+Figma page **Day edges (D-604)**: falling asleep, the morning day card, the first day of a season, and the day card
+in landscape, all over the starting house at the indoor zoom (D-504).
+
+- **Falling asleep:** after **Sleep** (the bed prompt, D-504, or the late-sleep confirm, D-206) the world fades
+  in 0.5 s to the indoor backdrop colour, with "Rainy 8 is done" and "Saving the day…" in the middle. The game
+  autosaves here (the day's resolution, M2 saves epic); the line shows for at least 0.6 s even when the save is
+  quicker, then the night summary (D-105) opens. If the save fails, a Danger toast "Couldn't save. Try again"
+  waits for a tap and the night summary still opens. A pass-out goes to the D-206 screen instead.
+- **Morning:** **Sleep** on the night summary fades the house back in at 05:00 (or the late-sleep wake time) with
+  the player at the new `wake` spawn beside the bed (added to `house-1` and `house-2` by `gen_interior.py`). The
+  **day card** sits over the room: the date and weekday in the Title font with today's weather icon and line
+  (the forecast confirmed the night before), then **Today**, at most three lines in this order: a storm warning,
+  a festival, a payday, birthdays, an economy event starting (D-403), board orders or messages for you. The rest
+  stays in the phone (Calendar, Messages). The card goes on a tap or the first move, and the clock starts then,
+  so nobody loses morning minutes reading it. HUD and controls stay visible behind it; the context button shows
+  the held tool, Disabled, with nothing in reach.
+- **First day of a season:** the day card becomes the season card: the season's name and "Year 1 · day 1 of 28",
+  **Last season** (money earned, from the ledger, and the best seller by units), **This season** (one line from the
+  doc about the season, the Calendar for its festivals), and "Land tax and permits were paid last night" (D-402).
+  On Dry 1 (New Year) it adds the inflation line ("Prices from the city rose 4%", D-403).
+- **Landscape:** the card is centred at the top between the clock and the wallet, 200 px wide.
+- **Placeholders:** the fade times, the recap numbers in the frame, the season lines (one per season, to write with
+  the doc's season descriptions).
 

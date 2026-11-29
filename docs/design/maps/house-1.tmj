@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 22,
+ "nextobjectid": 23,
  "tilesets": [
   {
    "firstgid": 1,
@@ -206,7 +206,7 @@
      ]
     },
     {
-     "id": 11,
+     "id": 12,
      "name": "storage chest",
      "type": "sprite",
      "x": 65,
@@ -229,7 +229,7 @@
      ]
     },
     {
-     "id": 13,
+     "id": 14,
      "name": "chair",
      "type": "sprite",
      "x": 18,
@@ -247,7 +247,7 @@
      ]
     },
     {
-     "id": 15,
+     "id": 16,
      "name": "chair",
      "type": "sprite",
      "x": 33,
@@ -265,7 +265,7 @@
      ]
     },
     {
-     "id": 17,
+     "id": 18,
      "name": "table",
      "type": "sprite",
      "x": 16,
@@ -283,7 +283,7 @@
      ]
     },
     {
-     "id": 19,
+     "id": 20,
      "name": "rug",
      "type": "sprite",
      "x": 40,
@@ -301,7 +301,7 @@
      ]
     },
     {
-     "id": 20,
+     "id": 21,
      "name": "plant",
      "type": "sprite",
      "x": 100,
@@ -396,7 +396,7 @@
      "visible": true
     },
     {
-     "id": 12,
+     "id": 13,
      "name": "",
      "type": "blocked",
      "x": 65,
@@ -407,7 +407,7 @@
      "visible": true
     },
     {
-     "id": 14,
+     "id": 15,
      "name": "",
      "type": "blocked",
      "x": 18,
@@ -418,7 +418,7 @@
      "visible": true
     },
     {
-     "id": 16,
+     "id": 17,
      "name": "",
      "type": "blocked",
      "x": 33,
@@ -429,7 +429,7 @@
      "visible": true
     },
     {
-     "id": 18,
+     "id": 19,
      "name": "",
      "type": "blocked",
      "x": 16,
@@ -440,7 +440,7 @@
      "visible": true
     },
     {
-     "id": 21,
+     "id": 22,
      "name": "",
      "type": "blocked",
      "x": 100,
@@ -466,6 +466,15 @@
      "name": "door",
      "x": 56,
      "y": 88,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 11,
+     "name": "wake",
+     "x": 88,
+     "y": 56,
      "width": 0,
      "height": 0,
      "point": true
