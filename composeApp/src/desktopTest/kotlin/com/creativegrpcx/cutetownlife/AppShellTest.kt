@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.creativegrpcx.cutetownlife.core.data.dataModule
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTownTheme
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
+import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
 import com.creativegrpcx.cutetownlife.feature.setup.ContinueGame
 import com.creativegrpcx.cutetownlife.feature.setup.SavesScreen
@@ -24,6 +25,8 @@ import com.creativegrpcx.cutetownlife.feature.setup.SlotUi
 import com.creativegrpcx.cutetownlife.feature.setup.TitleScreen
 import com.creativegrpcx.cutetownlife.feature.setup.TitleUiState
 import com.creativegrpcx.cutetownlife.feature.setup.setupModule
+import com.creativegrpcx.cutetownlife.world.WorldPlaceholder
+import com.creativegrpcx.cutetownlife.world.WorldUiState
 import com.creativegrpcx.cutetownlife.world.worldModule
 import java.io.File
 import java.nio.file.Files
@@ -113,10 +116,47 @@ class AppShellTest {
         render(out, "saves-landscape", 760, 360) { SavesScreen(SavesUiState(slots, selected = 1), {}, {}) }
     }
 
-    private fun render(out: File, name: String, width: Int, height: Int, content: @Composable () -> Unit) {
+    /**
+     * CTL-505: the world screen draws the village (maps copied into the app's resources) with the placeholder atlas,
+     * and with the fetched one when `files/atlas/` has it (that image shows purchased art: build/ only, never git).
+     */
+    @Test
+    fun rendersTheVillage() {
+        val out = File("build/screens").apply { mkdirs() }
+        val world = WorldUiState(
+            loading = false,
+            who = "Juan · Bagong Nayon",
+            date = "Year 1 · Dry 1",
+            clock = "06:00",
+            cash = "₱1,500",
+            stamina = "100 stamina",
+        )
+        render(out, "world-placeholder", 760, 360, frames = 20) {
+            WorldPlaceholder(world, {}, loadAtlas = { Atlas.Placeholder })
+        }
+        render(out, "world-atlas", 760, 360, frames = 20) { WorldPlaceholder(world, {}) }
+        render(out, "world-atlas-whole", 760, 360, frames = 20) { WorldPlaceholder(world.copy(overview = true), {}) }
+        assertTrue(File(out, "world-placeholder.png").length() > 0)
+    }
+
+    private fun render(
+        out: File,
+        name: String,
+        width: Int,
+        height: Int,
+        frames: Int = 1,
+        content: @Composable () -> Unit,
+    ) {
         val png = ImageComposeScene(width * 2, height * 2, density = Density(2f)) {
             CuteTownTheme(scale = PixelScale.Phone) { content() }
-        }.use { it.render().encodeToData(EncodedImageFormat.PNG)!!.bytes }
+        }.use { scene ->
+            // Later frames let the world screen finish loading its map and atlas.
+            repeat(frames - 1) {
+                scene.render(it * 16_666_667L)
+                Thread.sleep(20)
+            }
+            scene.render(frames * 16_666_667L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+        }
         File(out, "$name.png").writeBytes(png)
     }
 }

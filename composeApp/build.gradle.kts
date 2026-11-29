@@ -78,6 +78,7 @@ kotlin {
             implementation(projects.core.data)
             implementation(projects.core.saves)
             implementation(projects.core.designsystem)
+            implementation(projects.core.render)
             implementation(projects.core.ui)
             implementation(projects.feature.setup)
         }
@@ -90,8 +91,25 @@ kotlin {
     }
 }
 
+// The maps (CTL-505): docs/design/maps/*.tmj are copied into the app's resources at build time as files/maps/, next
+// to src/commonMain/composeResources (the fetched atlas). Edit the maps in Tiled under docs/, never the copies.
+val appResources = tasks.register<Sync>("syncAppResources") {
+    group = "assets"
+    description = "Copies composeResources and the Tiled maps into one resources folder for Compose Resources"
+    from(layout.projectDirectory.dir("src/commonMain/composeResources"))
+    from(rootProject.layout.projectDirectory.dir("docs/design/maps")) {
+        include("*.tmj")
+        into("files/maps")
+    }
+    into(layout.buildDirectory.dir("generated/appResources"))
+}
+
 compose.resources {
     packageOfResClass = "com.creativegrpcx.cutetownlife.resources"
+    customDirectory(
+        sourceSetName = "commonMain",
+        directoryProvider = appResources.map { layout.projectDirectory.dir(it.destinationDir.absolutePath) },
+    )
 }
 
 // The sprite atlas (CTL-401): `fetchAtlas` copies the version pinned in gradle/atlas.properties from CTL_ATLAS_DIR

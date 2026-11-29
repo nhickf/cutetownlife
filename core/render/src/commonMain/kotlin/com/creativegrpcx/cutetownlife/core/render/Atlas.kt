@@ -1,7 +1,6 @@
-package com.creativegrpcx.cutetownlife.atlas
+package com.creativegrpcx.cutetownlife.core.render
 
 import androidx.compose.ui.graphics.ImageBitmap
-import com.creativegrpcx.cutetownlife.resources.Res
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
@@ -23,20 +22,41 @@ data class AtlasSprite(
 ) {
     /** Width of one frame. */
     val frameWidth: Int get() = w / frames
+
+    /** The frame showing at [timeMs] of animation time (always 0 for a still sprite). */
+    fun frameAt(timeMs: Long): Int = if (frames <= 1 || frameMs <= 0) 0 else ((timeMs / frameMs) % frames).toInt()
 }
 
 /**
  * The sprite atlas the app draws from (CTL-401): the one `:composeApp:fetchAtlas` put in `files/atlas/`, or
  * [Placeholder] when none was fetched (CI, a new machine), which draws each sprite as a coloured box with its name.
+ * [sheets] are the tileset sheets beside it (farm-terrain, farm-terrain-wet, interior) by file name.
  */
-class Atlas(val image: ImageBitmap?, val sprites: Map<String, AtlasSprite>) {
+class Atlas(
+    val image: ImageBitmap?,
+    val sprites: Map<String, AtlasSprite>,
+    val sheets: Map<String, ImageBitmap> = emptyMap(),
+) {
     val isPlaceholder: Boolean get() = image == null
+
+    /** The sheet a map's tileset draws from: its wet version on rainy days when there is one. */
+    fun sheet(tileset: String, wet: Boolean): ImageBitmap? {
+        val name = TILESET_SHEETS[tileset] ?: tileset
+        return (if (wet) sheets["$name-wet"] else null) ?: sheets[name]
+    }
 
     companion object {
         val Placeholder = Atlas(image = null, sprites = emptyMap())
 
-        const val JSON = "files/atlas/atlas.json"
-        const val PNG = "files/atlas/atlas.png"
+        const val DIR = "files/atlas"
+        const val JSON = "$DIR/atlas.json"
+        const val PNG = "$DIR/atlas.png"
+
+        /** The tileset sheets next to the atlas, by file name without `.png`. */
+        val SHEETS = listOf("farm-terrain", "farm-terrain-wet", "interior")
+
+        /** A map tileset's name -> its sheet's, where they differ (the maps name the packs' sheets). */
+        private val TILESET_SHEETS = mapOf("town-interior" to "interior")
 
         /** Parses `atlas.json`: `{ version, sprites: { name: { x, y, w, h, frames?, frameMs?, tileable? } } }`. */
         fun parse(text: String): Map<String, AtlasSprite> {
@@ -55,14 +75,27 @@ class Atlas(val image: ImageBitmap?, val sprites: Map<String, AtlasSprite>) {
             }
         }
 
-        /** Loads the fetched atlas through [read] (the app's resources); anything missing or broken: [Placeholder]. */
+        /**
+         * Loads the fetched atlas through [read] (the app's resources, `Res::readBytes`); anything missing or broken:
+         * [Placeholder]. A missing tileset sheet only leaves that sheet out (its tiles draw as placeholders).
+         */
         @OptIn(ExperimentalResourceApi::class)
         suspend fun load(
-            read: suspend (String) -> ByteArray = { Res.readBytes(it) },
+            read: suspend (String) -> ByteArray,
             decode: (ByteArray) -> ImageBitmap = { it.decodeToImageBitmap() },
         ): Atlas = try {
             val sprites = parse(read(JSON).decodeToString())
-            Atlas(decode(read(PNG)), sprites)
+            val image = decode(read(PNG))
+            val sheets = SHEETS.mapNotNull { name ->
+                try {
+                    name to decode(read("$DIR/$name.png"))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+            }.toMap()
+            Atlas(image, sprites, sheets)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
