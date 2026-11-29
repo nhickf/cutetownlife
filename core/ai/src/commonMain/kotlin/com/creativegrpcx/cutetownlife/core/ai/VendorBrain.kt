@@ -1,10 +1,12 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Batch
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Stall
 import com.creativegrpcx.cutetownlife.core.sim.StallListing
@@ -12,6 +14,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.dailyDemand
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
@@ -26,6 +29,8 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
  * reserve together stay within the day's display room ([displayRoom]). Leftovers count as worth
  * nothing in the plan, so it doesn't over-buy goods that spoil; what it still holds goes out first the next day.
  * A vendor whose day starts after the wholesale market closes, with nothing to list, works side jobs ([workShifts]).
+ * Once the stall is stocked it posts buy orders for the next days' crops ([postBuyOrders], CTL-501); what the farmers
+ * fill is in its inventory the next morning, where the plan counts it as held.
  */
 class VendorBrain(
     table: GameTable,
@@ -59,6 +64,7 @@ class VendorBrain(
             if (plan.toBuy > fromBoard) act(Action.BuyWholesale(plan.itemId, plan.toBuy - fromBoard))
         }
         chosen.forEach { act(Action.StockStall(it.itemId, it.morning, Tier.FAIR)) }
+        postBuyOrders()
 
         if (chosen.none { it.reserve > 0 } || player.clock >= RESTOCK_AT) return
         act(Action.Wait(RESTOCK_AT.minutes - player.clock.minutes)) // waiting at the stall isn't active time
@@ -69,6 +75,22 @@ class VendorBrain(
         chosen.filter { it.reserve > 0 && it.itemId in soldOut }.forEach { plan ->
             val units = minOf(plan.reserve, player.inventory.count(plan.itemId))
             if (units > 0) act(Action.StockStall(plan.itemId, units, Tier.FAIR))
+        }
+    }
+
+    /**
+     * Buy orders for the next [Tunables.brainOrderDays] days (CTL-501, Design Review E4 choice b): for each crop it
+     * sold yesterday, that many units a day, less what it holds (today's reserve included), at the board's middle
+     * price. Only crops, and only with a farmer in the world: farmers are the ones who fill buy orders, and an order
+     * no one fills costs its fee and holds its money for nothing.
+     */
+    private fun postBuyOrders() {
+        val t = state.tunables
+        if (state.players.none { it.id != playerId && it.role == Role.FARMER }) return
+        player.soldYesterday.filter { (itemId, sold) ->
+            sold > 0 && itemId in Wholesale.goods(t) && Catalog.item(itemId).category == ItemCategory.CROP
+        }.forEach { (itemId, sold) ->
+            if (player.bedtime == null) postBuyOrder(itemId, need = sold * t.brainOrderDays, keep = CASH_BUFFER)
         }
     }
 

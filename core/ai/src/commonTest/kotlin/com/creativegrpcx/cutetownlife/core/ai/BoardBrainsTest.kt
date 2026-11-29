@@ -84,13 +84,17 @@ class BoardBrainsTest {
         assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
     }
 
-    /** A butcher with [beyondStall] more kilos of today's pork than its stall can show, and a vendor who sold 8. */
-    private fun butcherWithMeat(beyondStall: Long = 20): GameState {
+    /**
+     * A butcher with [beyondStall] more kilos of today's pork than its stall can show, and a vendor who sold 8; with
+     * [posting], butchers post sell orders (CTL-411, off by default since CTL-501).
+     */
+    private fun butcherWithMeat(beyondStall: Long = 20, posting: Boolean = true): GameState {
         val today = GameState.newButcher(seed = 1, t).date
         val butcher = GameState.newButcher(seed = 1, t).players.single()
         val room = world(butcher).displayRoom(butcher.id, ItemIds.PORK)
         val meat = butcher.copy(inventory = Inventory().add(ItemIds.PORK, room + beyondStall, today))
         return world(meat, vendor(soldYesterday = mapOf(ItemIds.PORK to 8L)))
+            .let { it.copy(tunables = it.tunables.copy(butcherPostsSellOrders = posting)) }
     }
 
     private fun GameState.porkListed(): Long = players.first { it.id == "p1" }.stall?.listings.orEmpty()

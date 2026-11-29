@@ -164,6 +164,8 @@ class WorldTest {
         // price tunables in the save (without them the save is byte for byte the CTL-408 one). CTL-411: the animal
         // disease runs 7 days (eventDays in the save) and the butcher posts meat its stall can't show on the board.
         // CTL-412: stallIdleDays in the save, and the butcher gives its stall up on the nights it would stand empty.
-        const val SOLO_SEED_1_DAY_112 = "ded404511d49701e0e0226625fbcff65c576ddd169e621d572be588017abe2f3"
+        // CTL-501: vendors post buy orders that farmers fill, butchers no longer post (butcherPostsSellOrders in the
+        // save), and the display costs ₱1,200.
+        const val SOLO_SEED_1_DAY_112 = "ba852205fa10cec0f2c40cadbc05b63c7ea8b7859af225d35f0815043e2ad0cf"
     }
 }

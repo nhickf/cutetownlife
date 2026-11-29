@@ -243,6 +243,29 @@ class ChecksTest {
     }
 
     @Test
+    fun theRoleChecksMeasureOperatingIncome() {
+        // CTL-501: purchases of wants and assets (the house, animals bought) stay out of the role checks; upkeep
+        // (land tax) stays in. Season 2 buys the house and restocks the coop: income 200 - 25,000 - 960.
+        val header = "actor,role,style,income,flow_upgrades,flow_animals,flow_land_tax,active_hours"
+        val house = "p1,FARMER,CAREFUL,${200 - 25_000 - 960},-25000,-960,-50,10"
+        val seed = SeedTables(
+            224,
+            actors = rows("$header\np1,FARMER,CAREFUL,100,0,0,0,10\n$house\np2,VENDOR,CAREFUL,150,0,0,0,10"),
+        )
+        assertEquals(200.0, rows("$header\n$house").single().operatingIncome())
+        assertEquals(Verdict.PASS, verdict("no_losing_role", seed))
+        assertEquals(Verdict.PASS, verdict("steady_progress", seed))
+        // The same season with only running costs that big is a loss and a drop.
+        val lost = SeedTables(
+            224,
+            actors = rows("$header\np1,FARMER,CAREFUL,100,0,0,0,10\np1,FARMER,CAREFUL,-25760,0,0,-50,10"),
+        )
+        assertEquals(Verdict.WARN, verdict("no_losing_role", lost))
+        assertEquals(Verdict.WARN, verdict("steady_progress", lost))
+        assertTrue("operating income" in book.checks.single { it.id == "roles_even" }.note)
+    }
+
+    @Test
     fun lookForward() {
         fun seed(vararg days: Int) = SeedTables(
             224,

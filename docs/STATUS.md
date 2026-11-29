@@ -4,13 +4,12 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
+Last updated: 2026-11-30 by the CLI (CTL-501 in review).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-501** Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200,
-  operating income
+- **Next ticket for the CLI:** **CTL-502** Saves: three slots, autosave, never lose a save (core:saves)
 - **Waiting on Nhick:** build atlas v1 from the packs on the Mac, upload it to Drive as `Atlas/v1`, and pin
   `atlas.manifestSha256` (CTL-505 and CTL-506 work with the placeholder until then).
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
@@ -20,7 +19,7 @@ Last updated: 2026-11-29 by the CLI (CTL-401 done; sprint 4 complete).
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | todo |
+| CTL-501 | Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income | — | in review |
 | CTL-502 | Saves: three slots, autosave, never lose a save (core:saves) | — | todo |
 | CTL-503 | Design system: tokens, font and components (core:designsystem) | — | todo |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |

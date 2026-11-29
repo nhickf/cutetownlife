@@ -493,7 +493,8 @@ abstract class Brain(
      * Puts part of [itemId] up as a sell order on the marketplace board (CTL-408, CTL-411): [boardShare] units at
      * [price] (the middle of the wholesale quotes, [wholesaleMidPrice]) for [Tunables.brainOrderDays] days, while the
      * cash left after the fee stays at [keep] or more, at most [most] units. With [Tunables.brainOrderDays] 0 it
-     * posts nothing (CTL-409).
+     * posts nothing (CTL-409). [supplied] units the vendors already got today (the buy orders filled, CTL-501) come
+     * off what they want.
      */
     protected fun postToBoard(
         itemId: String,
@@ -501,9 +502,10 @@ abstract class Brain(
         keep: Long = 0,
         price: Long = state.wholesaleMidPrice(playerId, itemId),
         most: Long = Long.MAX_VALUE,
+        supplied: Long = 0,
     ) {
         val t = state.tunables
-        val units = minOf(boardShare(itemId, since), player.inventory.count(itemId), most)
+        val units = minOf(boardShare(itemId, since) - supplied, player.inventory.count(itemId), most)
         if (t.brainOrderDays > 0 && units > 0 && player.cash - t.boardFee(units, price) >= keep) {
             act(Action.PostOrder(itemId, units, price, t.brainOrderDays))
         }
@@ -521,6 +523,50 @@ abstract class Brain(
             .sumOf { it.soldYesterday[itemId] ?: 0L }
         val up = state.boardOrders(itemId, OrderSide.SELL).sumOf { it.quantity }
         return minOf(fresh, wanted - up).coerceAtLeast(0)
+    }
+
+    /**
+     * Puts a buy order for [itemId] on the board (CTL-501, Design Review E4 choice b): what the brain expects to
+     * [need] over the next [Tunables.brainOrderDays] days, less what it holds (and [held] besides) and what its own
+     * open buy orders for it still want, at [price] (the board's middle price, [wholesaleMidPrice]) for
+     * [Tunables.brainOrderDays] days, as far as the cash covers the money held and the fee with [keep] left. With
+     * [Tunables.brainOrderDays] 0 it posts nothing. An order no one fills lapses on its last night, its money back.
+     */
+    protected fun postBuyOrder(
+        itemId: String,
+        need: Long,
+        keep: Long,
+        held: Long = 0,
+        price: Long = state.wholesaleMidPrice(playerId, itemId),
+    ) {
+        val t = state.tunables
+        if (t.brainOrderDays <= 0) return
+        val open = state.boardOrders(itemId, OrderSide.BUY).filter { it.playerId == playerId }.sumOf { it.quantity }
+        var units = need - player.inventory.count(itemId) - held - open
+        // The order holds its money on the board and the fee is paid now: both come out of the cash above [keep].
+        units = minOf(units, ((player.cash - keep) / price).coerceAtLeast(0))
+        while (units > 0 && units * price + t.boardFee(units, price) > player.cash - keep) units--
+        if (units > 0) act(Action.PostOrder(itemId, units, price, t.brainOrderDays, OrderSide.BUY))
+    }
+
+    /**
+     * Fills other players' buy orders for [itemId] from the inventory (CTL-501), dearest first, while an order pays
+     * more a unit than [worthIt] says the brain's other way to sell gets. Returns the units sold.
+     */
+    protected fun sellToBuyOrders(itemId: String, worthIt: (Long) -> Boolean): Long {
+        var sold = 0L
+        for (order in state.boardOrders(itemId, OrderSide.BUY)) {
+            val units = minOf(order.quantity, player.inventory.count(itemId))
+            if (units <= 0 || player.bedtime != null) break
+            if (order.playerId == playerId || state.salesBlocked(playerId, itemId)) continue
+            if (!worthIt(order.price)) break
+            val before = player.inventory.count(itemId)
+            act(Action.FillOrder(order.id, units))
+            val gone = before - player.inventory.count(itemId)
+            if (gone <= 0) break
+            sold += gone
+        }
+        return sold
     }
 
     /**

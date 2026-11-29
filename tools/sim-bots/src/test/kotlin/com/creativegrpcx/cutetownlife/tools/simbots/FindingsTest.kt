@@ -95,4 +95,12 @@ class FindingsTest {
         assertTrue(payback.extraPerDay > 0, "the display sells more: $payback")
         assertEquals(payback.price / payback.extraPerDay, payback.days)
     }
+
+    @Test
+    fun aLoneVendorsDisplayPaysBackWithinOneSeason() {
+        // CTL-501: at ₱1,200 the median over the seeds is at most 28 days.
+        val paybacks = SEEDS.map { DisplayPayback.of(it) }
+        assertEquals(1_200, paybacks.first().price)
+        assertTrue(median(paybacks.map { it.days })!! <= DisplayPayback.MAX_DAYS, "$paybacks")
+    }
 }

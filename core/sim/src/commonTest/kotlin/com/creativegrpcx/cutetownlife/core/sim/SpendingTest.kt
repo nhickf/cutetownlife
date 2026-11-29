@@ -126,8 +126,8 @@ class SpendingTest {
             stallDisplay = true,
             tools = mapOf(Tool.HOE to HeldTool(tier = 2)),
         )
-        assertEquals(20_000 + 25_000 + 4_000 + 3_000 + 800 + 400L, farmer.propertyValue(owned))
-        assertEquals(532L, farmer.landTax(owned)) // 1% of ₱53,200
+        assertEquals(20_000 + 25_000 + 4_000 + 1_200 + 800 + 400L, farmer.propertyValue(owned))
+        assertEquals(514L, farmer.landTax(owned)) // 1% of ₱51,400
     }
 
     /** Sleeps until the night of [day] is over (the morning after it). */

@@ -120,9 +120,10 @@ class LedgerTest {
                 "flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs," +
                 "flow_board_purchases,flow_board_fee",
             // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,25716,0,0,0,26996,24496,23216,32.42,716.17,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,5993,0,34127,0,0,0,0,0,-1100,0,0,-2190,-10600,0,0,0,3705,0,0,0,-216,-400," +
-                "0,-110",
+            // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,29938,0,0,0,31713,29213,27438,37.00,741.57,8," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,6312,0,32714,0,0,0,0,0,-1100,0,0,-2190,-10600,0,0,0,9463,0,0,0,-216,-400," +
+                "0,-233",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -132,8 +133,9 @@ class LedgerTest {
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee",
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
             // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
-            "solo,1,1,DRY,146873,0,120,1.00,100,1000,260720,131347,0,161175,76131,23414,0,0,-84567,-3218," +
-                "-7000,-250,-4960,-7908,-21200,0,0,0,3705,0,0,0,-1056,-800,-3705,-388",
+            // CTL-501: buy orders put far more through the board, at the middle price, and less through wholesale.
+            "solo,1,1,DRY,142572,0,120,1.00,100,1000,245485,120413,0,162966,59105,23414,0,0,-70353,-3256," +
+                "-7000,-250,-4960,-7578,-23700,0,0,0,27202,0,0,0,-1096,-720,-27202,-1500",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

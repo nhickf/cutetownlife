@@ -347,7 +347,13 @@ data class DisplayPayback(val seed: Int, val extraPerDay: Double, val price: Lon
             return DisplayPayback(seed, extra, t.stallDisplayPrice)
         }
 
-        /** The report: each seed, the median, and the price range that would put the median in 5–10 days. */
+        /**
+         * The display pays back within one season: at most this many days for a vendor alone (CTL-501, the PO's
+         * decision with the ₱1,200 price; CTL-311's 5–10 days before).
+         */
+        const val MAX_DAYS = 28.0
+
+        /** The report: each seed, the median, and the highest price that would put the median within [MAX_DAYS]. */
         fun report(days: Int = GameDate.DAYS_PER_SEASON, tunables: Tunables = Balance.DEFAULT): String = buildString {
             val paybacks = SEEDS.map { of(it, days, tunables) }
             appendLine("Stall display payback, a vendor alone, days 1-$days, display P${tunables.stallDisplayPrice}")
@@ -357,13 +363,11 @@ data class DisplayPayback(val seed: Int, val extraPerDay: Double, val price: Lon
             )
             val extra = median(paybacks.map { it.extraPerDay })!!
             val payback = median(paybacks.map { it.days })!!
-            appendLine("Median: ${peso(Math.round(extra))} a day, ${fmt(payback, 1)} days (band 5-10)")
-            if (payback !in 5.0..10.0 && extra > 0) {
+            appendLine("Median: ${peso(Math.round(extra))} a day, ${fmt(payback, 1)} days (band ≤ ${MAX_DAYS.toInt()})")
+            if (payback > MAX_DAYS && extra > 0) {
                 appendLine(
-                    "Price for 5-10 days at that gain: ${peso(Math.round(extra * 5))}-" +
-                        "${peso(Math.round(extra * 10))} " +
-                        "(the payback is the price over a gain the price doesn't change; 7.5 days: " +
-                        "${peso(Math.round(extra * 7.5))})",
+                    "Price for ≤ ${MAX_DAYS.toInt()} days at that gain: ≤ ${peso(Math.round(extra * MAX_DAYS))} " +
+                        "(the payback is the price over a gain the price doesn't change)",
                 )
             }
         }

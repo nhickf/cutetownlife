@@ -151,7 +151,7 @@ class OverridesTest {
         val result = runSweep(Scenarios.named("solo"), Sweep("stallRent", 100, 100, 1), seeds = 2, years = 1)
         val runs = result.runs.getValue(100)
         val row = result.table.records().single()
-        val supply = runs.map { run -> run.world.state.players.sumOf { it.cash + it.savings } }.average()
+        val supply = runs.map { run -> run.world.state.players.sumOf { it.cash + it.savings + it.boardCash } }.average()
         assertEquals(Math.round(supply).toString(), row["money_supply"])
         val townBuyers = runs.map { run -> run.recorder.town.column("flow_town_buyers").sumOf { it.toLong() } }
         assertEquals(Math.round(townBuyers.average()).toString(), row["flow_town_buyers"])

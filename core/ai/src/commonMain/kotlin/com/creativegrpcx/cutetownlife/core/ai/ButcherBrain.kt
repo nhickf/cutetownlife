@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StallSales
@@ -39,10 +40,11 @@ import kotlin.math.floor
  * eggs, which needs nothing from the bot. Economy events (Design Review E3), one rule: when a fuel hike (or a
  * conflict overseas) is announced it stocks up to [Tunables.fuelHikeFeedDays] of feed. An animal disease that
  * affects it only keeps it from offering that meat (the engine refuses the sale). Corn for feed comes from other
- * players' sell orders on the marketplace board first, while it costs less than feed (CTL-408). Like a farmer, it
- * posts its fresh meat and eggs on the board, up to what the vendors sold of each yesterday, before the stall
- * (CTL-411); with [Tunables.brainOrderDays] 0 it posts nothing. Between batches it gives its stall up
- * ([idleDaysAhead], CTL-412).
+ * players' sell orders on the marketplace board first, while it costs less than feed (CTL-408), and it posts a buy
+ * order for the next days' corn while that costs less than feed ([postCornBuyOrder], CTL-501). With
+ * [Tunables.butcherPostsSellOrders] (off by default, CTL-501) it posts its fresh meat and eggs on the board like a
+ * farmer, up to what the vendors sold of each yesterday, before the stall (CTL-411); with [Tunables.brainOrderDays]
+ * 0 it posts nothing. Between batches it gives its stall up ([idleDaysAhead], CTL-412).
  */
 class ButcherBrain(
     table: GameTable,
@@ -74,7 +76,8 @@ class ButcherBrain(
     }
 
     /**
-     * Part of the fresh meat and eggs goes on the board first, as a farmer's harvest does ([postToBoard], CTL-411):
+     * With [Tunables.butcherPostsSellOrders], part of the fresh meat and eggs goes on the board first, as a farmer's
+     * harvest does ([postToBoard], CTL-411):
      * meat butchered today and the eggs laid last night, while [CASH_BUFFER] stays in cash. The rest goes on the
      * stall (or wholesale) when the market is open. Only what the stall can't show today goes up ([stallRoom]): a
      * farmer posts what it would otherwise sell wholesale, and a butcher's stall pays more than the board, while meat
@@ -87,7 +90,7 @@ class ButcherBrain(
         val since = if (state.date.day > 1) GameDate(state.date.day - 1) else state.date
         PRODUCTS.forEach { itemId ->
             if (player.inventory.count(itemId) == 0L || state.salesBlocked(playerId, itemId)) return@forEach
-            if (itemId in Wholesale.goods(t)) {
+            if (t.butcherPostsSellOrders && itemId in Wholesale.goods(t)) {
                 val most = player.inventory.count(itemId) - stallRoom(itemId, open)
                 postToBoard(itemId, since, keep = CASH_BUFFER, price = morningMid(itemId), most = most)
             }
@@ -219,6 +222,22 @@ class ButcherBrain(
             }
         }
         if (!short(daily)) act(Action.FeedAnimals)
+        postCornBuyOrder(daily)
+    }
+
+    /**
+     * A buy order for feed corn (CTL-501): the herd's [daily] need over the next [Tunables.brainOrderDays] days, less
+     * the feed and corn held, at the board's middle price, but only while a kilo of it with the board's fee costs
+     * less than a kilo of feed (Design Review E4: 1 kg corn = 1 kg feed); otherwise the feed store stays cheaper.
+     */
+    private fun postCornBuyOrder(daily: Long) {
+        val t = state.tunables
+        if (ItemIds.CORN !in Wholesale.goods(t) || player.bedtime != null) return
+        if (state.players.none { it.id != playerId && it.role == Role.FARMER }) return // no one to fill it
+        val price = state.wholesaleMidPrice(playerId, ItemIds.CORN)
+        if (price * (100 + t.boardFeePercent) >= state.feedPrice(player, 1) * 100) return
+        val need = (daily * t.brainOrderDays - player.feedGrams + 999) / 1_000
+        postBuyOrder(ItemIds.CORN, need, keep = CASH_BUFFER, price = price)
     }
 
     /** True while the feed stock and the corn held don't cover a day's [daily] need. */

@@ -27,6 +27,7 @@ import com.creativegrpcx.cutetownlife.core.sim.plotCap
 import com.creativegrpcx.cutetownlife.core.sim.seedPrice
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 
 /**
@@ -38,7 +39,8 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * up), when it may plant rice. The marketplace board (Design Review E4, CTL-408): part of today's harvest goes up as
  * a sell order at the middle of the wholesale quotes ([wholesaleMidPrice]) for [Tunables.brainOrderDays] days, as
  * much as the vendors sold of it yesterday ([sellHarvest]); what comes back unsold is sold wholesale the next morning.
- * With [Tunables.brainOrderDays] 0 it posts nothing (CTL-409: the board switched off for a run).
+ * With [Tunables.brainOrderDays] 0 it posts nothing (CTL-409: the board switched off for a run). Before any of that
+ * it fills the vendors' and butchers' buy orders (CTL-501), which pay the board's middle price.
  */
 class FarmerBrain(
     table: GameTable,
@@ -76,23 +78,35 @@ class FarmerBrain(
     }
 
     /**
-     * The harvest goes out: goods held from before today are sold wholesale first, then part of today's harvest goes
-     * on the board ([postToBoard]) while the cash left after the fee still buys today's [seeds] (the board pays
-     * later), and the rest is sold wholesale. A super typhoon closes the market: only the board takes goods then.
+     * The harvest goes out: other players' buy orders are filled first, oldest goods first, while they pay more a
+     * unit than the wholesale market ([sellToBuyOrders], CTL-501); then goods held from before today are sold
+     * wholesale, part of today's harvest goes on the board ([postToBoard], less what the buy orders took) while the
+     * cash left after the fee still buys today's [seeds] (the board pays later), and the rest is sold wholesale. A
+     * super typhoon closes the market: only the board takes goods then.
      */
     private fun sellHarvest(seeds: Long) {
         val t = state.tunables
         val open = !state.marketClosedByStorm
         val goods = player.inventory.batches.keys.filter { it in Wholesale.goods(t) }
         goods.forEach { itemId ->
-            val older = player.inventory.batches.getValue(itemId).filter { it.acquiredOn != state.date }
+            val filled = sellToBuyOrders(itemId) { price -> price > wholesaleSellQuote(itemId) }
+            val older = player.inventory.batches[itemId].orEmpty().filter { it.acquiredOn != state.date }
             if (open && older.isNotEmpty()) act(Action.SellWholesale(itemId, older.sumOf { it.quantity }))
             // Oldest first, then normal quality first: what goes up now is today's normal units.
-            postToBoard(itemId, keep = seeds)
+            postToBoard(itemId, keep = seeds, supplied = filled)
             val left = player.inventory.count(itemId)
             if (open && left > 0) act(Action.SellWholesale(itemId, left))
         }
     }
+
+    /** What the wholesale market pays a unit of [itemId] now (normal quality, at today's event prices). */
+    private fun wholesaleSellQuote(itemId: String): Double = Wholesale.sellPrice(
+        state.tunables,
+        state.population,
+        itemId,
+        state.wholesaleStock.getValue(itemId),
+        state.wholesaleSellFactor(itemId),
+    )
 
     /** The one rule for a conflict overseas: rice while one is announced or running, if rice may be planted. */
     private fun preferRice(): Boolean {
