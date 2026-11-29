@@ -1,8 +1,9 @@
 # Draws the D-901 festival art (our own art, pack palette, dark outline like the item icons) and appends it to
 # the our-art sheet as a new row: bunting (a string of flags), a parol (the Filipino star lantern), the prize
 # ribbon and a contest table banner.
-# Usage: python3 -I gen_festival.py <our-art-v3.png> <out-dir>
-#   writes <out-dir>/our-art-v4.png, <out-dir>/festival-v4.json (the new rects) and festival-preview.png (6x)
+# Usage: python3 -I gen_festival.py <our-art-v3.png> <out-dir> [v5]
+#   writes <out-dir>/our-art-<ver>.png, <out-dir>/festival-<ver>.json (the new rects) and festival-preview.png (6x);
+#   v5 (D-904) adds the festival buntings after the v4 pieces (same rects for those)
 # Generated in code, so it counts as AI-made for the store AI-content question (like the v1-v3 art).
 import json, sys
 from PIL import Image
@@ -82,8 +83,16 @@ def ribbon():  # 16 x 16: a blue rosette with two tails (first place)
 def ribbon2(): return [[{'b': 'C', 'B': 'Y'}.get(c, c) for c in row] for row in ribbon()]   # second: silver-cream
 def ribbon3(): return [[{'b': 'w', 'B': 'R', 'y': 'Y'}.get(c, c) for c in row] for row in ribbon()]   # third: bronze
 
+def recolour(g, m): return [[m.get(c, c) for c in row] for row in g]
+C.update({'o2': (238, 130, 60), 'G2': (60, 120, 70)})
+# D-904: one bunting per festival mood (v5); the D-901 art keeps its rects, the new pieces follow on the same row
 ART = [('Deco/Bunting', bunting()), ('Deco/Parol', parol()), ('Icon/Ribbon first', ribbon()),
        ('Icon/Ribbon second', ribbon2()), ('Icon/Ribbon third', ribbon3())]
+if len(sys.argv) > 3 and sys.argv[3] == 'v5':
+    ART += [('Deco/Bunting planting', recolour(bunting(), {'r': 'g', 'b': 'G', 'y': 'y'})),
+            ('Deco/Bunting harvest', recolour(bunting(), {'b': 'o2', 'g': 'Y'})),
+            ('Deco/Bunting christmas', recolour(bunting(), {'y': 'c', 'b': 'G2', 'g': 'G2'}))]
+VER = sys.argv[3] if len(sys.argv) > 3 else 'v4'
 
 if __name__ == '__main__':
     v3 = Image.open(SRC).convert('RGBA'); y0 = v3.height; h = max(len(g) for _, g in ART)
@@ -94,6 +103,6 @@ if __name__ == '__main__':
             for x, c in enumerate(row):
                 if c != '.': sheet.putpixel((x0 + x, y0 + y), C[c] + (255,))
         rects[name] = {'x': x0, 'y': y0, 'w': len(g[0]), 'h': len(g)}; x0 += len(g[0])
-    sheet.save(f'{OUT}/our-art-v4.png'); json.dump(rects, open(f'{OUT}/festival-v4.json', 'w'), indent=1)
+    sheet.save(f'{OUT}/our-art-{VER}.png'); json.dump(rects, open(f'{OUT}/festival-{VER}.json', 'w'), indent=1)
     prev = sheet.crop((0, y0, x0, y0 + h)); bg = Image.new('RGBA', prev.size, (200, 170, 120, 255)); bg.alpha_composite(prev)
     bg.resize((prev.width * 6, prev.height * 6), Image.NEAREST).save(f'{OUT}/festival-preview.png')

@@ -1,0 +1,279 @@
+{
+ "version": 2,
+ "image": "our-art-v5.png",
+ "note": "Art we drew in the pack palette (AI-drawn, counts for the store AI-content question). Exported 1x from the Figma components of the same names. v2 adds the D-602 tool and farm effects (drawn by docs/design/tools/gen_fx.py) in a row under v1; v1 rects are unchanged. v3 adds the D-801 icons (door, moon, feed bag, request mark; drawn by docs/design/tools/gen_icons.py) in a row under v2; v1 and v2 rects are unchanged. v4 adds the D-901 festival art (bunting, parol, prize ribbons; drawn by docs/design/tools/gen_festival.py) in a row under v3; earlier rects are unchanged. v5 adds the D-904 festival buntings (planting, harvest, christmas) after the v4 pieces on the same row (gen_festival.py ... v5); earlier rects are unchanged.",
+ "sprites": {
+  "Icon/Newspaper": {
+   "x": 0,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Board": {
+   "x": 16,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Coin": {
+   "x": 32,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Map": {
+   "x": 48,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Envelope": {
+   "x": 64,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Book": {
+   "x": 80,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Calendar": {
+   "x": 96,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Birthday": {
+   "x": 0,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/Festival": {
+   "x": 8,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/Payday": {
+   "x": 16,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/Storm": {
+   "x": 24,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/School": {
+   "x": 32,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Glyph/Peso": {
+   "x": 40,
+   "y": 16,
+   "w": 8,
+   "h": 8
+  },
+  "FX/Rain light": {
+   "x": 0,
+   "y": 24,
+   "w": 64,
+   "h": 64,
+   "tileable": true
+  },
+  "FX/Rain heavy": {
+   "x": 64,
+   "y": 24,
+   "w": 64,
+   "h": 64,
+   "tileable": true
+  },
+  "FX/Wind": {
+   "x": 128,
+   "y": 24,
+   "w": 64,
+   "h": 64,
+   "tileable": true
+  },
+  "FX/Splash": {
+   "x": 0,
+   "y": 88,
+   "w": 32,
+   "h": 8,
+   "frames": 4,
+   "frameMs": 80
+  },
+  "FX/Leaf": {
+   "x": 32,
+   "y": 88,
+   "w": 32,
+   "h": 8,
+   "frames": 4,
+   "frameMs": 120
+  },
+  "FX/Puddle": {
+   "x": 64,
+   "y": 88,
+   "w": 16,
+   "h": 16
+  },
+  "FX/Ripple": {
+   "x": 80,
+   "y": 88,
+   "w": 48,
+   "h": 16,
+   "frames": 3,
+   "frameMs": 120
+  },
+  "FX/Drip": {
+   "x": 128,
+   "y": 88,
+   "w": 16,
+   "h": 12,
+   "frames": 4,
+   "frameMs": 120
+  },
+  "FX/Dust": {
+   "x": 0,
+   "y": 104,
+   "w": 64,
+   "h": 8,
+   "frames": 4,
+   "frameMs": 100,
+   "cue": "HOE frame 3 (the blade hits the soil)"
+  },
+  "FX/Seed": {
+   "x": 64,
+   "y": 104,
+   "w": 24,
+   "h": 8,
+   "frames": 3,
+   "frameMs": 120,
+   "cue": "PICK UP frame 2 (the hand lowers)"
+  },
+  "FX/Pop": {
+   "x": 88,
+   "y": 104,
+   "w": 64,
+   "h": 16,
+   "frames": 4,
+   "frameMs": 90,
+   "cue": "PICK UP frame 3 (the crop comes up)"
+  },
+  "FX/Grain": {
+   "x": 152,
+   "y": 104,
+   "w": 48,
+   "h": 8,
+   "frames": 3,
+   "frameMs": 120,
+   "cue": "PICK UP frame 2"
+  },
+  "FX/Sparkle": {
+   "x": 200,
+   "y": 104,
+   "w": 32,
+   "h": 8,
+   "frames": 4,
+   "frameMs": 100,
+   "cue": "PICK UP frame 4 (item in hand)"
+  },
+  "FX/Chips wood": {
+   "x": 232,
+   "y": 104,
+   "w": 48,
+   "h": 16,
+   "frames": 3,
+   "frameMs": 80,
+   "cue": "AXE frame 4 (the 60 ms hit frame)"
+  },
+  "FX/Chips stone": {
+   "x": 280,
+   "y": 104,
+   "w": 48,
+   "h": 16,
+   "frames": 3,
+   "frameMs": 80,
+   "cue": "PICKAXE frame 4 (the 60 ms hit frame)"
+  },
+  "Icon/Door": {
+   "x": 0,
+   "y": 120,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Moon": {
+   "x": 16,
+   "y": 120,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Feed": {
+   "x": 32,
+   "y": 120,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Request": {
+   "x": 48,
+   "y": 120,
+   "w": 16,
+   "h": 16
+  },
+  "Deco/Bunting": {
+   "x": 0,
+   "y": 136,
+   "w": 48,
+   "h": 12
+  },
+  "Deco/Parol": {
+   "x": 48,
+   "y": 136,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon first": {
+   "x": 64,
+   "y": 136,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon second": {
+   "x": 80,
+   "y": 136,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon third": {
+   "x": 96,
+   "y": 136,
+   "w": 16,
+   "h": 16
+  },
+  "Deco/Bunting planting": {
+   "x": 112,
+   "y": 136,
+   "w": 48,
+   "h": 12
+  },
+  "Deco/Bunting harvest": {
+   "x": 160,
+   "y": 136,
+   "w": 48,
+   "h": 12
+  },
+  "Deco/Bunting christmas": {
+   "x": 208,
+   "y": 136,
+   "w": 48,
+   "h": 12
+  }
+ }
+}

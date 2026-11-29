@@ -11,8 +11,8 @@ where villagers post paid requests that also grow friendship. Same loop: one Fig
 |---|---|---|
 | D-901 | The festival day: the plaza dressed for it, the notices before and on the day, entering a contest (judged and played), the results and prizes, the storm clash; the festival art (bunting, parol, ribbons) | done (PR #97, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Festival day (D-901)") |
 | D-902 | Contest mini-games: one shared pattern (a timing bar) used by the rice-planting race, the lantern walk and the repair-and-help contest; Auto's average score; judged contests' scoring shown | done (PR #99, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Contests (D-902)") |
-| D-903 | The service board and requests: the board (plaza and phone app), a request card (who, what, pay, skill or license, deadline), taking one, the request mark over the person, finishing it (deliver or do), the reward (pay, XP, hearts, reputation), storm repair requests | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Requests (D-903)") |
-| D-904 | Festival extras: festival stalls for players, the traveling jeweler, comfort buys with short buffs, each festival's own decorations, the Christmas parols on houses | todo |
+| D-903 | The service board and requests: the board (plaza and phone app), a request card (who, what, pay, skill or license, deadline), taking one, the request mark over the person, finishing it (deliver or do), the reward (pay, XP, hearts, reputation), storm repair requests | done (PR #100, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Requests (D-903)") |
+| D-904 | Festival extras: festival stalls for players, the traveling jeweler, comfort buys with short buffs, each festival's own decorations, the Christmas parols on houses | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Festival extras (D-904)") |
 
 **Order:** D-901 first (it frames the rest), then D-903, D-902, D-904.
 
@@ -89,7 +89,7 @@ of the rice-planting race on the phone, the "Your run" card, and the judged cont
 - **Placeholders:** the seedling (the rice icon until the crop sheet's first rice stage is cut), the speed-up
   rule, the numbers (Tunables).
 
-## D-903 result (in review)
+## D-903 result (done)
 
 Figma page **Requests (D-903)**: the board's Requests tab, a request's detail, finishing a delivery in the talk box,
 and the done and expired messages.
@@ -129,3 +129,37 @@ and the done and expired messages.
   (MoneyFlow `REQUEST_PAY`) for villager requests and a transfer for player ones.
 - **Placeholders:** the requesters' portraits (all Grandma Pilar's for now), the request counts and pay
   (Tunables).
+
+## D-904 result (in review)
+
+Figma page **Festival extras (D-904)**: the Village Fiesta afternoon with the festival stall slots (2x), renting a
+slot, a food cart's comfort buys and the boost chip on the HUD, the traveling jeweler, and the decorations by
+festival. New components: three bunting colourways (our art, `our-art-v5`) and the food cart (Cozy Town food
+truck, open window; private colour-rect preview).
+
+- **Festival stalls for players** (design doc: extra stall slots): dashed slots on the plaza, numbered. Talk to the
+  contest table's clerk or tap a free slot to rent it for the afternoon and evening: rent to the Village Fund
+  (starting value ₱150), today's buyers ×1.7 and the festival's own goods higher still (the Fiesta's meat ×1.7),
+  stocked with the D-105 stall sheet. One festival stall per player; your own stall stays open in the morning;
+  unsold goods come home at night. NPC vendors take the slots nobody rents.
+- **Food carts** (design doc: comfort spending): the pack's food trucks, parked at the plaza edge. Snacks restore
+  stamina now and may add one short boost: **Refreshed** (actions cost 10% less stamina until the next window). One
+  boost at a time; a chip under the stamina bar shows it with its end time. Snacks bought here are liked as gifts by
+  everyone (D-703), so they double as small presents. Starting menu: halo-halo, bibingka, pork barbecue, puto
+  bumbong (prices are Tunables). The Christmas Festival's cart wears its bow (the pack's red-bow truck).
+- **The traveling jeweler** (design doc: at every festival, +50%): a stall with a purple cloth; rings, necklaces
+  and charms with what each is for (a proposal later, a loved birthday gift). Ramon the blacksmith, the City jeweler
+  and the crafting bench (Mining 6) are cheaper; the sheet says so.
+- **Decorations by festival:** the rainbow bunting for the Fiesta and the Fruit Fair; green and yellow for the
+  Planting Festival and the Thanksgiving; orange and gold for the Harvest Fair and Neighbors' Day; red, green and
+  cream for Christmas. Christmas also puts a **parol** by every house door and on the lamp posts from the first day
+  of the Cool season to New Year; the player's house gets one too (a free decoration in the furniture box from Cool
+  1). The Rainy Day Bazaar hangs its bunting inside the cooperative room.
+- **Art:** `our-art-v5.json` = v4 plus `Deco/Bunting planting`, `Deco/Bunting harvest`, `Deco/Bunting christmas`
+  after the v4 pieces on the same row (`gen_festival.py <v3.png> <out> v5`; v4's output is unchanged). The PNG is on
+  Drive in `Our art (icons, FX)`. Code-drawn: AI-made for the store question. The food carts are pack art (Cozy
+  Town buildings sheet, the food trucks' open frames) and stay private.
+- **Dev notes:** a festival stall is a stall with `festivalDay` and its own rent (MoneyFlow `FESTIVAL_STALL_RENT`, a
+  transfer to the Village Fund); snacks are consumables with `stamina` and an optional `boost` (kind + until window);
+  the jeweler is a shop with a price multiplier of 150%.
+- **Placeholders:** the jeweler's stand (a drawn table) and the jeweler's look (Pilar's sprite for now).
