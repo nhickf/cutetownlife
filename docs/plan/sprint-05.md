@@ -194,7 +194,8 @@ half of what vendors sell is meat and eggs (CTL-409), which no player supplies t
       as before); aim ≥ 15% from season 3, report it if not (no gate yet). Still under 5% in `server-4` or
       `server-8`: say so in the PR, and choice (a) (farmers planting for vendors' demand) goes to Nhick and the PO.
 - [ ] The butcher's operating income per hour is not below CTL-501's by more than 3% in any of the three.
-- [ ] A lone vendor's display still pays back in ≤ 28 days (`payback`).
+- [ ] `payback` reported before/after: unchanged by this ticket (a vendor alone has no butcher). The ≤ 28 days
+      target moved to CTL-510 (PO decision for PR #119: it read 43.0 days on `develop` before this PR).
 
 ## CTL-509: Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up)
 
@@ -217,3 +218,28 @@ keeps its stall at ₱100 a night for about ₱16 of eggs.
       and the PO; don't lower it here.
 - [ ] Every role's Early targets before/after (`solo`, `server-4`), and the butcher's operating income per hour
       not below CTL-508's by more than 3%.
+
+## CTL-510: The display's payback slipped to 43 days: find what moved it (E2 follow-up)
+
+From `docs/plan/DECISIONS.md` (2026-11-30, PR #119). CTL-501 measured a lone vendor's stall display paying back
+in 25.7 days (₱47 a day, `payback`, every seed). On `develop` at 2180298 it reads 43.0 days (₱28 a day), so it
+moved after PR #108: the merges since are CTL-502 (saves), #109 (deterministic pow) and CTL-507 (healer, wake,
+hens, the jobs measure; the likely one). `FindingsTest.aLoneVendorsDisplayPaysBackWithinOneSeason` still passes,
+so that test doesn't measure what `payback` does.
+
+- **Find the cause (tools/sim-bots, core:ai, core:sim):** run `payback` at 8aaef3a (PR #108's merge) and each
+  merge after it to find the commit that moved it, then say in the PR what in that change costs the lone vendor
+  ₱19 a day with the display.
+- **Fix it at the cause** when the cause is a bug or a brain rule (a vendor's day, its wake time, the healer), not
+  by changing the display: `stallDisplayPrice` stays ₱1,200 and the effect stays × 1.15 (Nhick's decision, row 32).
+- **Make the test and the command agree:** the test fails when `payback` misses 28 days.
+- If only a new display price or effect can reach ≤ 28 days (the run suggests ≤ ₱782), don't change it: report
+  the back-solved value and it goes to Nhick and the PO.
+
+**Acceptance criteria**
+- [ ] The PR names the commit and the rule that moved `payback` from 25.7 to 43.0 days.
+- [ ] `payback` ≤ 28 days for a lone vendor with `stallDisplayPrice` ₱1,200, or the back-solved price reported
+      for Nhick and the PO.
+- [ ] `FindingsTest.aLoneVendorsDisplayPaysBackWithinOneSeason` (or its replacement) fails at 43 days.
+- [ ] No losing role and Roles even before/after (`solo`, `server-4`); the vendor's operating income per hour not
+      below CTL-508's by more than 3%.
