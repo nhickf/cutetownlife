@@ -54,8 +54,9 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | CTL-405 | NPC household budget (E5) | 404 | done (PR #68) |
 | CTL-406 | Economy events (E3) | 405 | done (PR #76) |
 | CTL-407 | Things to spend on: tools, upkeep, house upgrade 1, land tax (E2, part 1) | 403, 405 | done (PR #80) |
-| CTL-408 | Marketplace board and the player-trade check (E4, part 2) | 404 | in review |
+| CTL-408 | Marketplace board and the player-trade check (E4, part 2) | 404 | done (PR #88) |
 | CTL-409 | Round 2 findings run | 402–408 | todo |
+| CTL-410 | Board follow-ups: take an order down, price limits (E4, part 3) | 408 | todo |
 | CTL-401 | Sprite atlas: build it from the packs, fetch it into the app (art track, any time) | — | todo |
 
 ## Design track

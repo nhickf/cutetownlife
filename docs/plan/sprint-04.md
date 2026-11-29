@@ -11,7 +11,7 @@ Status lives in [../STATUS.md](../STATUS.md). Every ticket: new numbers are `Tun
 engine stays deterministic (`SeededRandom` only), save format bumps with a migration when `GameState` changes, and
 the PR description pastes the before/after of the checks table for `solo` and `server-4`.
 
-Order: 402 → 403 → 404 → 405 → 406 → 407 → 408 → 409; 401 any time.
+Order: 402 → 403 → 404 → 405 → 406 → 407 → 408 → 409 → 410; 401 any time.
 
 ## CTL-402: Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1)
 
@@ -187,9 +187,19 @@ approves them in the PR).
   (₱8,431 → ₱5,327) and Steady progress (15 → 18 drops) moved by more than 10% with events on, but not with
   them off. Report both checks with events on and off across all seeds, so a real regression shows apart from the
   stream.
+- Trade between players (PO decision on PR #88): report `player_trade` (share and pesos) in every scenario, 5 and
+  8 years. The 15% band stays (it is the doc's E4 check). Build no new trade rule here. If the share is under 5% in
+  `server-4` or `server-8`, the PR asks Nhick and the PO to choose between (a) farmers planting for the vendors'
+  demand and (b) vendor buy orders, with the per-good overlap (what farmers grew against what vendors sold) as the
+  evidence.
+- Bad luck and the board (PO decision on PR #88): report "Bad luck hurts, doesn't ruin" with board posting on and
+  off, in `solo` and `server-4`, across all seeds. If an off switch is needed, make it a Tunable (for example
+  `brainOrderDays` = 0 means no brain posts), default unchanged.
 
 **Acceptance criteria**
 - [ ] Results committed; the PR lists every check whose verdict changed since `sim-results/sprint-03`.
+- [ ] The PR reports Trade between players in every scenario and Bad luck with board posting on and off (PO
+      decision on PR #88).
 - [ ] The PR reports the display's payback in days under the new defaults, and a back-solved price if it is outside
       5–10 days (no default changed without the PO's approval in the PR).
 - [ ] The PR reports idle stall-rent nights per role (PO decision on PR #63) and proposes a ticket if a role is over
@@ -198,6 +208,23 @@ approves them in the PR).
       a corn-first ticket if spoiled corn is over 5% of the corn a role held.
 - [ ] The PR reports `event_income` and the season measure per event kind and role (PO decision on PR #76), and a
       back-solved lever for any event in which a careful player loses over a whole season.
+
+## CTL-410: Board follow-ups: take an order down, price limits (E4, part 3)
+
+From the PO decision on PR #88 (CTL-408 follow-ups). The fee stays a sink like plot rent and land tax.
+- `CancelOrder(orderId)`: the poster takes an open order down early. Its goods (sell) or held money (buy) go back
+  as on the last night; the fee isn't refunded. Only the poster may cancel (else `NoSuchOrder` / a new rejection).
+- Price limits on `PostOrder`, against feeding an alt account: an order's price must lie between
+  `boardMinPriceFactor` × and `boardMaxPriceFactor` × the good's wholesale midpoint (`wholesaleMidPrice`), defaults
+  0.5 and 2.0 (the D-302 proposal: half to twice the wholesale price). Outside it: a new rejection. Both are Tunables.
+- Brains: no change needed (farmers post at the midpoint), but the brains' tests still pass.
+- Save format: bump only if `GameState` changes.
+
+**Acceptance criteria**
+- [ ] A unit test: a cancelled sell order returns its goods, a cancelled buy order its money, the fee stays paid,
+      and another player can't cancel it.
+- [ ] A unit test: an order priced below half or above twice the midpoint is refused; one at either limit is posted.
+- [ ] `world solo` and `world server-4` checks are unchanged (same seeds), or the PR names why.
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 
