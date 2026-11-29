@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
@@ -16,10 +17,12 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.displayLimit
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
+import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.livestockPermitPrice
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
@@ -47,7 +50,8 @@ import kotlin.math.floor
  * [Tunables.butcherPostsSellOrders] (off by default, CTL-501) it posts its fresh meat and eggs on the board like a
  * farmer, up to what the vendors sold of each yesterday, before the stall (CTL-411); with [Tunables.brainOrderDays]
  * 0 it posts nothing. What the stall won't sell goes to vendors' buy orders for it first (CTL-508). Between batches
- * it gives its stall up ([idleDaysAhead], CTL-412).
+ * it gives its stall up ([idleDaysAhead], CTL-412). It offers a supply contract for feed corn on the same terms as
+ * its corn buy orders ([offerCornContract], CTL-511).
  */
 class ButcherBrain(
     table: GameTable,
@@ -231,6 +235,26 @@ class ButcherBrain(
         }
         if (!short(daily)) act(Action.FeedAnimals)
         postCornBuyOrder(daily)
+        offerCornContract(daily)
+    }
+
+    /**
+     * A supply contract for feed corn (CTL-511): renewed when one ending tonight delivered well; otherwise, with
+     * none for corn offered or running, [Tunables.brainContractSharePercent] of the herd's [daily] need, starting
+     * when a farmer who plants corn the day it signs can deliver, plus [Tunables.brainContractSlackDays]. Only with a
+     * farmer in the world and while corn at the board's middle price with the fee costs less than feed, as for its
+     * buy orders.
+     */
+    private fun offerCornContract(daily: Long) {
+        val t = state.tunables
+        if (t.brainContractDays <= 0 || ItemIds.CORN !in Wholesale.goods(t) || player.bedtime != null) return
+        if (state.players.none { it.id != playerId && it.role == Role.FARMER }) return
+        val price = state.wholesaleMidPrice(playerId, ItemIds.CORN)
+        if (price * (100 + t.boardFeePercent) >= state.feedPrice(player, 1) * 100) return
+        val lead = t.growDays(Catalog.item(ItemIds.CORN), state.date.season, Role.FARMER) + t.brainContractSlackDays
+        renewContracts(keep = CASH_BUFFER) { lead }
+        if (state.contractsOf(playerId, OrderSide.BUY).any { it.itemId == ItemIds.CORN }) return
+        offerContract(ItemIds.CORN, daily * t.brainContractSharePercent / 100 / 1_000, lead, keep = CASH_BUFFER)
     }
 
     /**
@@ -245,7 +269,8 @@ class ButcherBrain(
         val price = state.wholesaleMidPrice(playerId, ItemIds.CORN)
         if (price * (100 + t.boardFeePercent) >= state.feedPrice(player, 1) * 100) return
         val need = (daily * t.brainOrderDays - player.feedGrams + 999) / 1_000
-        postBuyOrder(ItemIds.CORN, need, keep = CASH_BUFFER, price = price)
+        val coming = contractIncoming(ItemIds.CORN, t.brainOrderDays) // a supply contract's corn (CTL-511)
+        postBuyOrder(ItemIds.CORN, need, keep = CASH_BUFFER, held = coming, price = price)
     }
 
     /** True while the feed stock and the corn held don't cover a day's [daily] need. */

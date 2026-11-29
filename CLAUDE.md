@@ -112,6 +112,11 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            boardMinPricePercent..boardMaxPricePercent (50..200) of the wholesale midpoint (CTL-410),
                            GiveUpStall / TakeStall (CTL-412): an errand at the village hall; no stall rent from the
                            night it is given up, listed goods back to the inventory; taken again for the nightly rent; a vendor that starts after the market closes works side jobs,
+                           supply contracts (CTL-511, Contracts.kt): OfferContract (to a player or open; kg a night,
+                           price, 7..28 nights, startsIn), AcceptContract (the buyer pays the 3% board fee), CancelContract
+                           (before the first delivery day); deliveries in the night's CASH_FLOWS step as board trades, a
+                           short one pays contractPenaltyPercent (20) of the missing value (MoneyFlow.CONTRACT_PENALTY, a
+                           transfer), the buyer's shortfall becomes debt; at most maxContractsPerPlayer (3) a side,
                            passing out (Design Review M4, CTL-507): REST wakes with 70, HEALER with 90 for 1% of net
                            worth (₱100..₱1,500; what cash can't cover becomes debt); a new butcher starts with 2 adult
                            laying hens (butcherStartingHens, M11),
@@ -145,6 +150,12 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            it again before its next listing
                            Butcher stall (CTL-509): a butcher takes or keeps its stall only when what it would show
                            earns more after tax than the night's rent (butcherStallPays); a few eggs go wholesale
+                           Supply contracts (CTL-511): a vendor offers for the crops it sold most last week (80% of its
+                           average day, brainContractDays 14, starting when a crop planted on signing is ready + 2),
+                           a butcher for feed corn while corn beats feed; both renew one that delivered ≥ 90%; farmers
+                           sign what they can grow (plots free, staggered when the crop keeps less than it grows, pays
+                           more a plot-day than their best crop), plant for it first, keep its kg back;
+                           brainContractDays 0: no brain offers one
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (Android filesDir/saves,
                            iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,
@@ -191,7 +202,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            too); the year table under it is report only (CTL-510)
                            Jobs vs business (Design Review M2, CTL-507): the worker's side-job pay per active hour over
                            the median business role's net income per active hour, 25–45% in the Village (advisory)
-                           Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory)
+                           Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory);
+                           its detail shows the share through supply contracts (actors.csv contract_sales, CTL-511)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in

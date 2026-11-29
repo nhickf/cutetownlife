@@ -16,7 +16,8 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * The round 2 findings run's extra measures (CTL-409) for one scenario: [runs] as the scenario says, [eventsOff] the
  * same seeds with every economy event off (rolled, scheduled and the calendar's) and [boardOff] with no brain posting
- * on the marketplace board (`brainOrderDays` 0). Pooled over the seeds unless a line says per seed.
+ * on the marketplace board (`brainOrderDays` and `brainContractDays` 0). Pooled over the seeds unless a line says per
+ * seed.
  */
 class Findings(
     val runs: List<WorldRun>,
@@ -263,7 +264,7 @@ class Findings(
             appendLine("  $id off: " + perSeed(id, off).joinToString(" | ") + " | median " + median(id, off))
         }
         appendLine()
-        appendLine("Board posting on and off (brainOrderDays 0), per seed (median of seeds last)")
+        appendLine("Board posting on and off (brainOrderDays and brainContractDays 0), per seed (median of seeds last)")
         listOf("bad_luck", "player_trade").forEach { id ->
             appendLine("  $id on:  " + perSeed(id, on).joinToString(" | ") + " | median " + median(id, on))
             appendLine("  $id off: " + perSeed(id, noBoard).joinToString(" | ") + " | median " + median(id, noBoard))
@@ -301,8 +302,9 @@ class Findings(
         fun eventsOff(overrides: Map<String, JsonElement>) =
             overrides + ("economyEvents" to JsonPrimitive(EventFrequency.OFF.name))
 
-        /** [overrides] with no brain posting on the board. */
-        fun boardOff(overrides: Map<String, JsonElement>) = overrides + ("brainOrderDays" to JsonPrimitive(0))
+        /** [overrides] with no brain posting on the board: no orders and no supply contracts (CTL-511). */
+        fun boardOff(overrides: Map<String, JsonElement>) =
+            overrides + ("brainOrderDays" to JsonPrimitive(0)) + ("brainContractDays" to JsonPrimitive(0))
 
         /** Plays [scenario] three ways and returns its findings. */
         fun of(

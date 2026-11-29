@@ -167,6 +167,7 @@ class WorldTest {
         // CTL-501: vendors post buy orders that farmers fill, butchers no longer post (butcherPostsSellOrders in the
         // save), and the display costs ₱1,200. CTL-507: the healer tunables in the save, the butcher's 2 starting hens.
         // CTL-509: the butcher takes its stall only when what it shows pays the rent.
-        const val SOLO_SEED_1_DAY_112 = "5e1776c38f5519c986392ac43e6fd0f5db87e3dd2558489e675eb6dd4f8bd26c"
+        // CTL-511: supply contracts (the contracts and their tunables in the save; vendors offer, farmers grow).
+        const val SOLO_SEED_1_DAY_112 = "26ff67499baf9f1ac02f95075e525f32c8f91ed2b85a9764459bf11b0d7d9a05"
     }
 }

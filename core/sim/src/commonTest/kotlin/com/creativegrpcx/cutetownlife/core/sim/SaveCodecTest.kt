@@ -166,6 +166,23 @@ class SaveCodecTest {
     }
 
     @Test
+    fun aSaveFromBeforeSupplyContractsLoadsWithNone() {
+        // A save written before CTL-511 has no contracts, no contract id and none of the contract tunables.
+        val envelope = Json.parseToJsonElement(SaveCodec.encode(GameState.new(seed = 5))).jsonObject
+        val state = envelope.getValue("state").jsonObject
+        val contractTunables = Tunables.NAMES.filter { "ontract" in it }.toSet()
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - contractTunables)
+        val old = JsonObject(
+            envelope + ("state" to JsonObject(state - setOf("contracts", "nextContractId") + ("tunables" to tunables))),
+        ).toString()
+        val result = SaveCodec.decode(old)
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(emptyList(), result.state.contracts)
+        assertEquals(1, result.state.nextContractId)
+        assertEquals(Balance.DEFAULT, result.state.tunables)
+    }
+
+    @Test
     fun theDateIsSavedAsItsDayNumber() {
         val text = SaveCodec.encode(GameState.new(seed = 1).copy(date = GameDate(31)))
         assertTrue("\"date\":31" in text, text)

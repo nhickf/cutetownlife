@@ -5,10 +5,12 @@ import com.creativegrpcx.cutetownlife.core.model.Item
 import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.Contract
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
@@ -18,6 +20,8 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.contractFee
+import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.growDays
@@ -39,7 +43,9 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * a sell order at the middle of the wholesale quotes ([wholesaleMidPrice]) for [Tunables.brainOrderDays] days, as
  * much as the vendors sold of it yesterday ([sellHarvest]); what comes back unsold is sold wholesale the next morning.
  * With [Tunables.brainOrderDays] 0 it posts nothing (CTL-409: the board switched off for a run). Before any of that
- * it fills the vendors' and butchers' buy orders (CTL-501), which pay the board's middle price.
+ * it fills the vendors' and butchers' buy orders (CTL-501), which pay the board's middle price. Supply contracts
+ * (CTL-511): after the harvest it signs the offers it can grow for ([acceptContracts]), plants their crops first
+ * ([contractCrops]) and keeps their kg until its next harvest back from the market ([contractKeep]).
  */
 class FarmerBrain(
     table: GameTable,
@@ -63,14 +69,26 @@ class FarmerBrain(
                 }
             }
         }
+        acceptContracts()
         val crop =
             bestCrop(state.date.season, player.role, player.level(Skill.FARMING), state.tunables, state.population)
         val empty = player.plots.indices.filter { player.plots[it] == Plot.Empty }
-        val rice = if (preferRice()) (empty.size + 1) / 2 else 0
-        val seeds = rice * (if (rice > 0) state.seedPrice(ItemIds.RICE) else 0L) +
-            (empty.size - rice) * state.seedPrice(crop.id)
+        // Plots for the supply contracts first (CTL-511), then as before.
+        val contracted = contractCrops().take(empty.size)
+        val rest = empty.size - contracted.size
+        val rice = if (preferRice()) (rest + 1) / 2 else 0
+        val seeds = contracted.sumOf { state.seedPrice(it) } +
+            rice * (if (rice > 0) state.seedPrice(ItemIds.RICE) else 0L) + (rest - rice) * state.seedPrice(crop.id)
         sellHarvest(seeds)
-        empty.forEachIndexed { n, i -> act(Action.Plant(i, if (n < rice) ItemIds.RICE else crop.id)) }
+        empty.forEachIndexed { n, i ->
+            val cropId = when {
+                n < contracted.size -> contracted[n]
+                n - contracted.size < rice -> ItemIds.RICE
+                else -> crop.id
+            }
+            act(Action.Plant(i, cropId))
+            if (n < contracted.size) plantedFor[cropId] = state.date.day
+        }
         player.plots.forEachIndexed { i, plot ->
             if (plot is Plot.Growing && !plot.wateredToday) act(Action.Water(i))
         }
@@ -88,13 +106,145 @@ class FarmerBrain(
         val open = !state.marketClosedByStorm
         val goods = player.inventory.batches.keys.filter { it in Wholesale.goods(t) }
         goods.forEach { itemId ->
-            val filled = sellToBuyOrders(itemId) { price -> price > wholesaleSellQuote(itemId) }
+            // The supply contracts' kg until the next harvest stay home for their deliveries (CTL-511).
+            val kept = contractKeep(itemId)
+            fun spare() = (player.inventory.count(itemId) - kept).coerceAtLeast(0)
+            val filled = sellToBuyOrders(itemId, most = spare()) { price -> price > wholesaleSellQuote(itemId) }
             val older = player.inventory.batches[itemId].orEmpty().filter { it.acquiredOn != state.date }
-            if (open && older.isNotEmpty()) act(Action.SellWholesale(itemId, older.sumOf { it.quantity }))
+            val olderUnits = minOf(older.sumOf { it.quantity }, spare())
+            if (open && olderUnits > 0) act(Action.SellWholesale(itemId, olderUnits))
             // Oldest first, then normal quality first: what goes up now is today's normal units.
-            postToBoard(itemId, keep = seeds, supplied = filled)
-            val left = player.inventory.count(itemId)
+            postToBoard(itemId, keep = seeds, most = spare(), supplied = filled)
+            val left = spare()
             if (open && left > 0) act(Action.SellWholesale(itemId, left))
+        }
+    }
+
+    /** The day it last planted each crop for its contracts: staggered groups go in [Supply.every] days apart. */
+    private val plantedFor = mutableMapOf<String, Int>()
+
+    /**
+     * How a contract's kg grow this season: a crop takes [grow] days and a harvest covers [every] nights (its grow
+     * days, or its shelf life when the crop keeps less long), so [groups] plantings of [group] plots each, [every] days
+     * apart, keep the deliveries going: [plots] in all.
+     */
+    private class Supply(val grow: Int, val every: Int, val group: Int, val groups: Int) {
+        val plots: Int get() = group * groups
+    }
+
+    private fun supply(contract: Contract, season: Season = state.date.season): Supply {
+        val t = state.tunables
+        val crop = Catalog.item(contract.itemId)
+        val grow = t.growDays(crop, season, player.role)
+        val every = minOf(grow, crop.shelfDays ?: grow).coerceAtLeast(1)
+        val perPlot = t.yieldUnits(crop, season).coerceAtLeast(1)
+        val group = ((contract.kgPerDay * every + perPlot - 1) / perPlot).toInt()
+        return Supply(grow, every, group, (grow + every - 1) / every)
+    }
+
+    /**
+     * Signs the open offers to buy a crop that it can fill (CTL-511), oldest first, up to
+     * [Tunables.maxContractsPerPlayer]: a crop it may plant, starting no sooner than a crop planted today is ready
+     * (unless it renews one it already grows for that buyer), that pays more a plot-day than its best crop sold
+     * wholesale ([paysBetter]), with plots for it ([Supply.plots]) not promised to its other contracts over the same
+     * nights, the first group of them free in time.
+     */
+    private fun acceptContracts() {
+        val t = state.tunables
+        if (t.brainContractDays <= 0) return
+        state.contracts.filter {
+            !it.signed && it.side == OrderSide.BUY && it.offeredBy != playerId && (it.to == null || it.to == playerId)
+        }.forEach { offer ->
+            if (player.bedtime != null) return
+            if (state.contractsOf(playerId, OrderSide.SELL).size >= t.maxContractsPerPlayer) return
+            // The buyer pays the fee at signing: an offer it can't pay for now waits.
+            val buyer = state.players.first { it.id == offer.offeredBy }
+            if (buyer.cash < t.contractFee(offer.kgPerDay, offer.price, offer.days)) return@forEach
+            if (canFill(offer)) act(Action.AcceptContract(offer.id))
+        }
+    }
+
+    private fun canFill(offer: Contract): Boolean {
+        val crop = Catalog.item(offer.itemId)
+        val info = crop.crop ?: return false
+        if (info.farmingLevel > player.level(Skill.FARMING) || offer.itemId !in Wholesale.goods(state.tunables)) {
+            return false
+        }
+        val supply = supply(offer)
+        val mine = signedContracts(OrderSide.SELL)
+        val renewal = offer.to == playerId && mine.any { it.itemId == offer.itemId && it.buyer == offer.offeredBy }
+        if (!renewal && offer.startsIn < supply.grow) return false
+        val firstDay = state.date.day + offer.startsIn
+        val lastDay = firstDay + offer.days - 1
+        // A contract that runs into the next season is grown for the slower of the two.
+        val needs = maxOf(supply, supply(offer, GameDate(lastDay).season), compareBy { it.plots })
+        if (!paysBetter(offer, needs)) return false
+        val promised = mine.filter { it.lastDay >= firstDay && it.firstDay <= lastDay }.sumOf { supply(it).plots }
+        val inTime = if (renewal) {
+            player.plots.size
+        } else {
+            player.plots.count { plot ->
+                when (plot) {
+                    Plot.Empty, is Plot.Ready -> true
+                    is Plot.Growing -> plot.daysNeeded - plot.daysGrown <= offer.startsIn - supply.grow
+                }
+            }
+        }
+        return inTime - promised >= supply.group && player.plots.size - promised >= needs.plots
+    }
+
+    /**
+     * Whether [offer] earns more a plot-day, at today's wholesale quotes and this season's yields, than the best
+     * crop sold wholesale ([bestCrop]): its kg at the offer's price and the rest of the harvest wholesale, less the
+     * seeds.
+     */
+    private fun paysBetter(offer: Contract, supply: Supply): Boolean {
+        val t = state.tunables
+        val season = state.date.season
+        val crop = Catalog.item(offer.itemId)
+        val harvest = supply.plots * t.yieldUnits(crop, season).toDouble()
+        val sold = minOf(harvest, offer.kgPerDay * supply.grow.toDouble())
+        val pesos = sold * offer.price + (harvest - sold) * wholesaleSellQuote(offer.itemId) -
+            supply.plots * state.seedPrice(offer.itemId)
+        val best = bestCrop(season, player.role, player.level(Skill.FARMING), t, state.population)
+        val bestPesos = wholesaleSellQuote(best.id) * t.yieldUnits(best, season) - state.seedPrice(best.id)
+        return pesos / (supply.plots * supply.grow) >= bestPesos / t.growDays(best, season, player.role)
+    }
+
+    /**
+     * The crops to plant first today for the contracts it sells on: per crop, the plots they need less the plots
+     * growing it, for contracts whose nights a crop planted today still reaches; a crop that keeps less long than it
+     * grows goes in one group at a time, [Supply.every] days apart.
+     */
+    private fun contractCrops(): List<String> {
+        val today = state.date.day
+        return signedContracts(OrderSide.SELL).filter { contract ->
+            val supply = supply(contract)
+            today + supply.grow <= contract.lastDay && today + supply.grow + supply.every > contract.firstDay
+        }.groupBy { it.itemId }.flatMap { (itemId, contracts) ->
+            val supplies = contracts.map { supply(it) }
+            val missing = supplies.sumOf { it.plots } - player.plots.count { (it as? Plot.Growing)?.cropId == itemId }
+            val last = plantedFor[itemId]
+            val now = when {
+                missing <= 0 -> 0
+                supplies.all { it.groups == 1 } -> missing
+                last != null && today - last < supplies.minOf { it.every } -> 0
+                else -> minOf(missing, supplies.sumOf { it.group })
+            }
+            List(now) { itemId }
+        }
+    }
+
+    /** What of [itemId] stays home for its supply contracts: their kg on the nights until the next harvest. */
+    private fun contractKeep(itemId: String): Long {
+        val crop = Catalog.item(itemId)
+        if (crop.crop == null) return 0
+        val today = state.date.day
+        return signedContracts(OrderSide.SELL).filter { it.itemId == itemId }.sumOf { contract ->
+            val nights = supply(contract).every
+            val from = maxOf(today, contract.firstDay)
+            val to = minOf(today + nights - 1, contract.lastDay)
+            (to - from + 1).coerceAtLeast(0) * contract.kgPerDay
         }
     }
 
