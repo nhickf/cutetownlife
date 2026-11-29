@@ -185,7 +185,7 @@ class SkillsTest {
         )
         assertEquals(
             AnimalKind.PIG,
-            barn.withXp(Skill.LIVESTOCK, 100).act(Action.BuyAnimal(AnimalKind.PIG)).player.animals.single().kind,
+            barn.withXp(Skill.LIVESTOCK, 100).act(Action.BuyAnimal(AnimalKind.PIG)).player.animals.last().kind,
         )
     }
 

@@ -4,12 +4,12 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (CTL-503 blocked on Figma tool access; 507 and 508 first).
+Last updated: 2026-11-30 by the dev (CTL-507 in review; CTL-503 blocked on Figma tool access).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-507** Design Review round 1 leftovers in the engine, then **CTL-508**.
+- **Next ticket for the CLI:** **CTL-508** Butchers fill vendors' meat and egg buy orders (CTL-507 is in review).
   **CTL-503** is blocked until the unattended loop can read Figma: Nhick adds the Figma MCP read tools
   (`create_session`, `get_variable_defs`, `get_design_context`, `get_screenshot`, `get_metadata`) to
   `scripts/sprint-loop.sh`'s `--allowedTools`, or runs CTL-503 in an interactive session. 504 and 505 wait on 503.
@@ -30,7 +30,7 @@ Last updated: 2026-11-30 by the auto-PO (CTL-503 blocked on Figma tool access; 5
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | todo |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | todo |
 | CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505 | todo |
-| CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | todo |
+| CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | in review |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)

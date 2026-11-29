@@ -88,8 +88,8 @@ data class GameState(
         ).withTutorialBonuses()
 
         /**
-         * A new game whose player is a butcher: the butcher's cash, a coop and pen lease, a meat stall and the
-         * livestock permit.
+         * A new game whose player is a butcher: the butcher's cash, a coop and pen lease, a meat stall, the
+         * livestock permit and [Tunables.butcherStartingHens] adult laying hens (Design Review M11).
          */
         fun newButcher(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(
@@ -101,6 +101,14 @@ data class GameState(
                     stall = Stall(),
                     coopCapacity = tunables.coopCapacity,
                     penCapacity = tunables.penCapacity,
+                    animals = List(tunables.butcherStartingHens) { i ->
+                        Animal(
+                            id = i + 1,
+                            kind = AnimalKind.CHICKEN,
+                            fedDays = tunables.chickenAdultFedDays,
+                            happiness = tunables.startingHappiness,
+                        )
+                    },
                 ),
             ),
             rngState = seed,
@@ -226,7 +234,7 @@ data class Bedtime(val at: Clock, val passedOut: Boolean)
 
 /** How a player who passed out recovers the next morning. */
 enum class WakeChoice {
-    /** Pay the healer (a share of cash, capped) and wake with full stamina. */
+    /** Pay the healer (a share of net worth, with a floor and a cap) and wake with more stamina than resting. */
     HEALER,
 
     /** Free, but wake with less stamina. */
@@ -659,17 +667,22 @@ private fun GameState.goToBed(actor: String, passedOut: Boolean): GameState {
     return if (state.players.all { it.bedtime != null }) state.endDay() else state
 }
 
-/** What the healer charges a player with [cash]: 5% rounded half up, capped. */
-internal fun Tunables.healerFee(cash: Long): Long =
-    ((cash.coerceAtLeast(0) * healerFeePercent + 50) / 100).coerceAtMost(healerMaxFee)
+/**
+ * What the healer charges a player worth [netWorth] ([GameState.netWorth]): [Tunables.healerFeePermille] of it,
+ * rounded half up, between [Tunables.healerMinFee] and [Tunables.healerMaxFee] (Design Review M4).
+ */
+internal fun Tunables.healerFee(netWorth: Long): Long =
+    roundDiv(netWorth.coerceAtLeast(0) * healerFeePermille, 1_000).coerceIn(healerMinFee, healerMaxFee)
 
 private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
     val player = player(actor)
     if (!player.mustChooseWake) return reject(Rejection.NoWakeChoicePending)
     val woken = when (choice) {
-        WakeChoice.HEALER ->
-            player.copy(cash = player.cash - tunables.healerFee(player.cash), stamina = player.maxStamina(tunables))
-                .flow(MoneyFlow.HILOT, -tunables.healerFee(player.cash))
+        // What cash can't cover becomes debt, as rent does.
+        WakeChoice.HEALER -> tunables.healerFee(netWorth(actor)).let { fee ->
+            player.charge(fee, unpaidRent = false).copy(stamina = tunables.healerWakeStamina)
+                .flow(MoneyFlow.HILOT, -fee)
+        }
 
         WakeChoice.REST -> player.copy(stamina = tunables.restStamina)
     }

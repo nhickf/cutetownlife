@@ -19,8 +19,8 @@
       "note": "operating income (CTL-501): income less purchases of wants and assets (upgrades, tools, the house, animals bought); upkeep, rent, feed, seeds and taxes stay in"
     },
     {
-      "id": "jobs_vs_business", "group": "Balanced", "name": "Jobs vs business", "band": { "minPercent": 55, "maxPercent": 85 },
-      "note": "advisory until Design Review M2 settles how it is measured; workers' income per hour vs the other careful roles' median"
+      "id": "jobs_vs_business", "group": "Balanced", "name": "Jobs vs business", "band": { "minPercent": 25, "maxPercent": 45 },
+      "note": "advisory (Design Review M2, CTL-507): the careful worker's side-job pay per active hour (actions and travel, not waiting or sleeping) vs the median business role's net income per active hour; the Village's Entry band, 35% ± 10% (from Town, licensed jobs against 55-85%)"
     },
     {
       "id": "early_targets", "group": "Balanced", "name": "Early targets",
