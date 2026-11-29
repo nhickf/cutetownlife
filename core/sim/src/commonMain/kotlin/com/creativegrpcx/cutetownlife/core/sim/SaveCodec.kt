@@ -33,7 +33,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 5
+    const val CURRENT_VERSION = 6
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -41,7 +41,18 @@ object SaveCodec {
         2 to ::wholesaleSpread,
         3 to ::householdBudget,
         4 to ::economyEvents,
+        5 to ::upkeep,
     )
+
+    /**
+     * Version 5 → 6: upkeep (CTL-407): land tax and tool wear. A world saved before keeps playing without them, so
+     * loading it doesn't change its costs; tier 2 tools and the house upgrade are on sale there too.
+     */
+    internal fun upkeep(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: JsonObject(emptyMap())
+        val none = mapOf("landTaxPermille" to JsonPrimitive(0), "toolWearPerUse" to JsonPrimitive(0))
+        return JsonObject(state + ("tunables" to JsonObject(none + tunables)))
+    }
 
     /**
      * Version 4 → 5: economy events (CTL-406, default Normal). A world saved before keeps playing without them, so

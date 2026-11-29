@@ -1,20 +1,32 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import kotlinx.serialization.Serializable
 
-/** What the Hardware Store sells (CTL-311); each is bought once. */
+/** What the Hardware Store sells (CTL-311, CTL-407); each is bought once. */
 enum class Upgrade {
     /** Buyers weigh the stall × [Tunables.stallDisplayWeightPercent]; needs a stall. */
     STALL_DISPLAY,
 
     /** Goods keep [Tunables.iceBoxExtraDays] longer before they spoil. */
     ICE_BOX,
+
+    /** A tier 2 watering can: watering costs [Tunables.toolTier2StaminaPercent] of the stamina. */
+    WATERING_CAN_2,
+
+    /** A tier 2 hoe: planting and harvesting cost [Tunables.toolTier2StaminaPercent] of the stamina. */
+    HOE_2,
+
+    /** House upgrade 1: +[Tunables.houseUpgrade1Stamina] max stamina, goods keep a day longer at home. */
+    HOUSE_UPGRADE_1,
 }
 
 /** [upgrade]'s price. */
 fun Tunables.price(upgrade: Upgrade): Long = when (upgrade) {
     Upgrade.STALL_DISPLAY -> stallDisplayPrice
     Upgrade.ICE_BOX -> iceBoxPrice
+    Upgrade.WATERING_CAN_2, Upgrade.HOE_2 -> toolTier2Price
+    Upgrade.HOUSE_UPGRADE_1 -> houseUpgrade1Price
 }
 
 /** True while the Hardware Store takes an [Tunables.errandCost]-long visit starting at [clock] (08:00, ending by 18:00). */
@@ -25,7 +37,18 @@ fun Tunables.hardwareStoreOpen(clock: Clock): Boolean =
 fun Player.owns(upgrade: Upgrade): Boolean = when (upgrade) {
     Upgrade.STALL_DISPLAY -> stallDisplay
     Upgrade.ICE_BOX -> iceBox
+    Upgrade.WATERING_CAN_2 -> tool(Tool.WATERING_CAN).tier >= 2
+    Upgrade.HOE_2 -> tool(Tool.HOE).tier >= 2
+    Upgrade.HOUSE_UPGRADE_1 -> houseUpgrade1
 }
+
+/** The tool a tier 2 [upgrade] replaces, or null for an upgrade that isn't a tool. */
+val Upgrade.tool: Tool?
+    get() = when (this) {
+        Upgrade.WATERING_CAN_2 -> Tool.WATERING_CAN
+        Upgrade.HOE_2 -> Tool.HOE
+        Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX, Upgrade.HOUSE_UPGRADE_1 -> null
+    }
 
 /** Buys [upgrade] at the Hardware Store: its price ([MoneyFlow.UPGRADES]), 10 minutes, no stamina. */
 internal fun GameState.buyUpgrade(actor: String, upgrade: Upgrade): Outcome {
@@ -43,9 +66,105 @@ internal fun GameState.buyUpgrade(actor: String, upgrade: Upgrade): Outcome {
         else -> spend(tunables.errandCost, actor) {
             val bought = when (upgrade) {
                 Upgrade.STALL_DISPLAY -> it.copy(stallDisplay = true)
+
                 Upgrade.ICE_BOX -> it.copy(iceBox = true)
+
+                Upgrade.WATERING_CAN_2, Upgrade.HOE_2 -> it.copy(
+                    tools =
+                        it.tools + (upgrade.tool!! to HeldTool(tier = 2)),
+                )
+
+                Upgrade.HOUSE_UPGRADE_1 -> it.copy(houseUpgrade1 = true)
             }
             bought.copy(cash = it.cash - price).flow(MoneyFlow.UPGRADES, -price)
         }
     }
 }
+
+/** A farming tool (CTL-407): each player holds one of each, tier 1 at the start ([Player.tool]). */
+@Serializable
+enum class Tool {
+    /** Used to water ([Action.Water]). */
+    WATERING_CAN,
+
+    /** Used to plant and to harvest ([Action.Plant], [Action.Harvest], [Action.EarlyHarvest]). */
+    HOE,
+}
+
+/** A tool as a player holds it: its [tier] (1 or 2) and its [condition], 0..[MAX_CONDITION]. */
+@Serializable
+data class HeldTool(val tier: Int = 1, val condition: Int = MAX_CONDITION) {
+    companion object {
+        /** A new or repaired tool's condition. */
+        const val MAX_CONDITION = 100
+    }
+}
+
+/** The [tool] [Player] holds: a fresh tier 1 one until it is used or replaced. */
+fun Player.tool(tool: Tool): HeldTool = tools[tool] ?: HeldTool()
+
+/** True when [held] is worn: below [Tunables.wornToolBelow], its action costs more stamina. */
+fun Tunables.worn(held: HeldTool): Boolean = held.condition < wornToolBelow
+
+/** [cost] done with [held]: a tier 2 tool saves stamina, a worn one costs more (rounded half up). */
+fun Tunables.withTool(cost: Cost, held: HeldTool): Cost {
+    val tier = if (held.tier >= 2) toolTier2StaminaPercent else 100
+    val wear = if (worn(held)) wornToolStaminaPercent else 100
+    return cost.copy(stamina = roundDiv(cost.stamina.toLong() * tier * wear, 10_000).toInt())
+}
+
+/** What [held]'s tier counts for: its price, a tier 1 tool at [Tunables.toolTier1Price]. */
+fun Tunables.toolPrice(held: HeldTool): Long = if (held.tier >= 2) toolTier2Price else toolTier1Price
+
+/** Repairing [held] today: [Tunables.toolRepairPercent] of its tier price (rounded half up), after inflation. */
+fun GameState.repairPrice(held: HeldTool): Long =
+    inflated(roundDiv(tunables.toolPrice(held) * tunables.toolRepairPercent, 100))
+
+/** [cost] for [player]'s next use of [tool]. */
+internal fun GameState.toolCost(player: Player, cost: Cost, tool: Tool): Cost =
+    tunables.withTool(cost, player.tool(tool))
+
+/** One use of [tool]: its condition drops by [Tunables.toolWearPerUse], never below 0. */
+internal fun Player.used(tool: Tool, t: Tunables): Player {
+    if (t.toolWearPerUse == 0) return this
+    val held = tool(tool)
+    return copy(tools = tools + (tool to held.copy(condition = (held.condition - t.toolWearPerUse).coerceAtLeast(0))))
+}
+
+/** Repairs [tool] at the Hardware Store ([repairPrice], [MoneyFlow.REPAIRS]): back to 100, 10 minutes, no stamina. */
+internal fun GameState.repairTool(actor: String, tool: Tool): Outcome {
+    val player = player(actor)
+    val held = player.tool(tool)
+    val price = repairPrice(held)
+    return when {
+        !tunables.hardwareStoreOpen(player.clock) -> reject(Rejection.HardwareStoreClosed)
+
+        held.condition >= HeldTool.MAX_CONDITION -> reject(Rejection.NothingToRepair(tool))
+
+        player.cash < price -> reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
+
+        else -> spend(tunables.errandCost, actor) {
+            it.copy(cash = it.cash - price, tools = it.tools + (tool to held.copy(condition = HeldTool.MAX_CONDITION)))
+                .flow(MoneyFlow.REPAIRS, -price)
+        }
+    }
+}
+
+/** [Player]'s most stamina: [Balance.MAX_STAMINA], plus [Tunables.houseUpgrade1Stamina] with the house upgrade. */
+fun Player.maxStamina(t: Tunables): Int = Balance.MAX_STAMINA + if (houseUpgrade1) t.houseUpgrade1Stamina else 0
+
+/**
+ * What [player]'s property is worth today, for the land tax: the house ([Tunables.starterHouseValue], plus house
+ * upgrade 1's price), the stall display and the ice box at their price, and each tool at its tier's price, after
+ * inflation. Plot leases and animals aren't property.
+ */
+fun GameState.propertyValue(player: Player): Long {
+    val t = tunables
+    val house = t.starterHouseValue + if (player.houseUpgrade1) t.houseUpgrade1Price else 0
+    val upgrades = listOf(Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX).filter { player.owns(it) }.sumOf { t.price(it) }
+    val tools = Tool.entries.sumOf { t.toolPrice(player.tool(it)) }
+    return inflated(house + upgrades + tools)
+}
+
+/** [player]'s land tax for a season: [Tunables.landTaxPermille] of the [propertyValue], rounded half up. */
+fun GameState.landTax(player: Player): Long = roundDiv(propertyValue(player) * tunables.landTaxPermille, 1_000)

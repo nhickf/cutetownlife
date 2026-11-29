@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.shiftPay
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,14 +43,21 @@ class ShiftStackerTest {
         // A farmer pays rent on its 4 starting plots on each season's first night (days 1 and 29, CTL-310), side jobs
         // or not: its shifts alone are the week's net with that rent added back.
         val plotRent = 4 * Balance.DEFAULT.plotRentPerSeason / 7.0
+
+        // Every role pays the season's land tax on night 28 (CTL-407), inside days 24-30: added back the same way.
+        fun landTax(start: GameState) = start.landTax(start.players.single()) / 7.0
         val farmer = run { GameState.newFarmer(it) }
         assertTrue(median(farmer.map { it.week1Average + plotRent })!! in 450.0..650.0, "farmer week 1")
-        assertTrue(median(farmer.map { it.lastWeekAverage + plotRent })!! in 700.0..950.0, "farmer days 24-30")
+        val farmerTax = landTax(GameState.newFarmer(1))
+        assertTrue(
+            median(farmer.map { it.lastWeekAverage + plotRent + farmerTax })!! in 700.0..950.0,
+            "farmer days 24-30",
+        )
         listOf<(Int) -> GameState>({ GameState.newWorker(it) }, { GameState.newVendor(it) })
             .forEach { start ->
                 val runs = run(start)
                 val week1 = median(runs.map { it.week1Average.toDouble() })!!
-                val lastWeek = median(runs.map { it.lastWeekAverage.toDouble() })!!
+                val lastWeek = median(runs.map { it.lastWeekAverage.toDouble() })!! + landTax(start(1))
                 assertTrue(week1 in 450.0..650.0, "week 1 $week1")
                 assertTrue(lastWeek in 700.0..950.0, "days 24-30 $lastWeek")
             }

@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import java.io.File
 import java.util.Locale
@@ -17,12 +18,16 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** A check's outcome: in its band, out of it (advisory: never fails CI), or not measurable yet. */
-enum class Verdict(val label: String) { PASS("pass"), WARN("warn"), NA("n/a") }
+/**
+ * A check's outcome: in its band, out of it (advisory: never fails CI), not measurable yet, or measured without a
+ * verdict (a [CheckSpec.reportOnly] check).
+ */
+enum class Verdict(val label: String) { PASS("pass"), WARN("warn"), NA("n/a"), REPORT("report") }
 
 /**
  * One check as `checks.json` describes it: [id] (the rule's name in [CheckRules]), the report's [group] and
- * [name], and its [band] (numbers the rule reads by name). [note] prints under the table.
+ * [name], and its [band] (numbers the rule reads by name). [note] prints under the table. A [reportOnly] check is
+ * measured and printed (and can be solved for) but gets no verdict.
  */
 @Serializable
 data class CheckSpec(
@@ -31,6 +36,7 @@ data class CheckSpec(
     val name: String,
     val band: JsonObject = JsonObject(emptyMap()),
     val note: String = "",
+    val reportOnly: Boolean = false,
 )
 
 /** The checks to run, in report order. */
@@ -100,7 +106,8 @@ fun runChecks(seeds: List<SeedTables>, book: CheckBook): List<CheckResult> = boo
     val rule = CheckRules.ALL.getValue(spec.id)
     val band = Band(spec.band)
     val (verdict, measured) = rule.judge(seeds, band)
-    CheckResult(spec, measured, rule.bandText(band), verdict)
+    val reported = spec.reportOnly && verdict != Verdict.NA
+    CheckResult(spec, measured, rule.bandText(band), if (reported) Verdict.REPORT else verdict)
 }
 
 /** The checks table and its summary line. */
@@ -113,9 +120,12 @@ fun checksReport(results: List<CheckResult>): String = buildString {
     appendLine(checksSummary(results))
 }
 
-fun checksSummary(results: List<CheckResult>): String =
-    "Checks: ${results.count { it.verdict == Verdict.PASS }} passed, " +
-        "${results.count { it.verdict == Verdict.WARN }} warned, ${results.count { it.verdict == Verdict.NA }} n/a"
+fun checksSummary(results: List<CheckResult>): String {
+    val reported = results.count { it.verdict == Verdict.REPORT }
+    return "Checks: ${results.count { it.verdict == Verdict.PASS }} passed, " +
+        "${results.count { it.verdict == Verdict.WARN }} warned, ${results.count { it.verdict == Verdict.NA }} n/a" +
+        if (reported > 0) ", $reported report only" else ""
+}
 
 /** A check's numbers from `checks.json`. */
 class Band(private val json: JsonObject) {
@@ -214,6 +224,25 @@ private fun verdict(pass: Boolean) = if (pass) Verdict.PASS else Verdict.WARN
 
 private fun Map<String, String>.num(column: String): Double = getValue(column).toDoubleOrNull() ?: 0.0
 
+/**
+ * [column] (a row's `income` or `net_flow`) before wants: what went to the price ladder ([MoneyFlow.UPGRADES], money
+ * out) added back, as M3's milestones leave purchases out (CTL-407). Net worth already counts upgrades at 80%.
+ */
+private fun Map<String, String>.beforeWants(column: String = "income"): Double =
+    num(column) - (this[UPGRADES_COLUMN]?.toDoubleOrNull() ?: 0.0)
+
+private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
+
+/**
+ * A day's `income` before wants and scheduled upkeep: [beforeWants] with land tax and tool repairs added back too. The
+ * window checks (Bad luck, Income in every event) use it, as a bill due on a known night isn't harm from a storm or
+ * an event (PO decision, CTL-407). Season-long checks keep upkeep in.
+ */
+private fun Map<String, String>.beforeUpkeep(): Double =
+    beforeWants() - UPKEEP_COLUMNS.sumOf { this[it]?.toDoubleOrNull() ?: 0.0 }
+
+private val UPKEEP_COLUMNS = listOf(MoneyFlow.LAND_TAX, MoneyFlow.REPAIRS).map { "flow_" + it.name.lowercase() }
+
 private val Map<String, String>.careful: Boolean get() = this["style"] == Style.CAREFUL.name
 
 private val Map<String, String>.human: Boolean get() = this["kind"] == Kind.HUMAN.name
@@ -256,10 +285,11 @@ object CheckRules {
         "phone_sessions" to PhoneSessions,
         "event_income" to EventIncome,
         "event_recovery" to EventRecovery,
+        "wants_upkeep" to WantsUpkeep,
     )
 
     /**
-     * Economy events (CTL-406): every careful actor's net income (`income`) summed over each event's days plus the
+     * Economy events (CTL-406): every careful actor's net income before wants and upkeep (`income`) summed over each event's days plus the
      * `afterDays` after it stays above `minIncome`: the lowest, median of seeds. Only actors who played every day of
      * the window count. The settled rule makes an animal disease's affected players unable to sell that meat, so
      * the second measure, "unaffected", leaves those players out of that disease: it shows whether anyone else loses.
@@ -281,7 +311,7 @@ object CheckRules {
                 .map { (actor, rows) ->
                     val hit = actor in affected
                     val what = "${event.getValue("kind")} ${rows.first()["role"]}" + if (hit) " (affected)" else ""
-                    Net(rows.sumOf { it.num("income") }, what, hit)
+                    Net(rows.sumOf { it.beforeUpkeep() }, what, hit)
                 }
         }
 
@@ -351,6 +381,53 @@ object CheckRules {
                 .map { it.second.lowercase() }.distinct().sorted()
             return if (slow.isEmpty()) "" else "not back: " + slow.joinToString()
         }
+    }
+
+    /**
+     * Things to spend on (Design Review E2, CTL-407): from `fromYear`, what each careful actor spends on wants (the
+     * price ladder: [MoneyFlow.UPGRADES]) and upkeep (tool repairs, land tax) is at least `minPercent` of their
+     * income before that spending (their net income plus it): the lowest, median of seeds; the detail gives each role's.
+     */
+    object WantsUpkeep : MeasuredRule() {
+        override fun bandText(band: Band) = "careful wants + upkeep ≥ ${fmt(
+            band.num("minPercent"),
+            0,
+        )}% of income from year ${band.num("fromYear").toInt()}"
+
+        private fun shares(seed: SeedTables, band: Band): List<Pair<String, Double>> = seed.daily
+            .filter { it.careful && it.getValue("year").toInt() >= band.num("fromYear").toInt() }
+            .groupBy { it.getValue("actor") }
+            .mapNotNull { (_, rows) ->
+                val spent = -rows.sumOf { row -> WANTS_AND_UPKEEP.sumOf { row.num(it) } }
+                val income = rows.sumOf { it.num("income") } + spent
+                if (income <= 0) null else rows.first().getValue("role") to spent * 100 / income
+            }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val percent = { v: Double -> fmt(v, 0) + "%" }
+            return listOf(
+                Measure(
+                    "lowest",
+                    seeds.medianOf { s -> shares(s, band).minOfOrNull { it.second } },
+                    atLeast(band.num("minPercent")),
+                    show = percent,
+                ),
+            )
+        }
+
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val roles = seeds.flatMap { shares(it, band) }.map { it.first }.distinct().sorted()
+            return roles.joinToString { role ->
+                val share = seeds.medianOf { s ->
+                    median(shares(s, band).filter { it.first == role }.map { it.second })
+                }
+                "${role.lowercase()} " + (share?.let { fmt(it, 0) + "%" } ?: "n/a")
+            }
+        }
+
+        /** The days.csv columns of wants and upkeep (negative: money out). */
+        private val WANTS_AND_UPKEEP = listOf(MoneyFlow.UPGRADES, MoneyFlow.REPAIRS, MoneyFlow.LAND_TAX)
+            .map { "flow_" + it.name.lowercase() }
     }
 
     /** Every good's season average stall price within `min`–`max` × base: the lowest and the highest. */
@@ -467,18 +544,18 @@ object CheckRules {
         }
     }
 
-    /** No careful actor's season income below `minIncome`. */
+    /** No careful actor's season income (before wants) below `minIncome`. */
     object NoLosingRole : MeasuredRule() {
         override fun bandText(band: Band) = "careful season income ≥ ${peso(band.num("minIncome"))}"
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
-            val lowest = seeds.medianOf { seed -> seed.actors.filter { it.careful }.minOfOrNull { it.num("income") } }
+            val lowest = seeds.medianOf { seed -> seed.actors.filter { it.careful }.minOfOrNull { it.beforeWants() } }
             return listOf(Measure("", lowest, atLeast(band.num("minIncome")), show = ::peso))
         }
 
         override fun detail(seeds: List<SeedTables>, band: Band): String {
             val losing = seeds.flatMap { seed -> seed.actors.filter { it.careful } }
-                .filter { it.num("income") < band.num("minIncome") }.map { it.getValue("role") }.distinct().sorted()
+                .filter { it.beforeWants() < band.num("minIncome") }.map { it.getValue("role") }.distinct().sorted()
             return if (losing.isEmpty()) "" else "losing: " + losing.joinToString()
         }
     }
@@ -552,7 +629,7 @@ object CheckRules {
         }.distinct().sorted().joinToString()
     }
 
-    /** Careful income per active hour by role, after season 1: every role within ±`maxDeviationPercent` of the median. */
+    /** Careful income (before wants) per active hour by role, after season 1: every role within ±`maxDeviationPercent` of the median. */
     object RolesEven : MeasuredRule() {
         override fun bandText(band: Band) = "each role ±${fmt(band.num("maxDeviationPercent"), 0)}% of the median"
 
@@ -565,7 +642,7 @@ object CheckRules {
         fun perRole(seed: SeedTables): Map<String, Double> = careful(seed).groupBy { it.getValue("role") }
             .mapValues { (_, rows) ->
                 val hours = rows.sumOf { it.num("active_hours") }
-                if (hours <= 0) null else rows.sumOf { it.num("income") } / hours
+                if (hours <= 0) null else rows.sumOf { it.beforeWants() } / hours
             }.filterValues { it != null }.mapValues { it.value!! }
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
@@ -606,7 +683,7 @@ object CheckRules {
         }
     }
 
-    /** Careful actors' week 1 and days 24–30 daily net, per role, in the doc's ranges (`roles`). */
+    /** Careful actors' week 1 and days 24–30 daily net (before wants), per role, in the doc's ranges (`roles`). */
     object EarlyTargets : MeasuredRule() {
         override fun bandText(band: Band) = "per role, week 1 and days 24–30 (checks.json)"
 
@@ -618,7 +695,7 @@ object CheckRules {
                     val actors = seed.daily.filter { it.careful && it["role"] == role }.groupBy { it.getValue("actor") }
                     return median(
                         actors.values.map { days ->
-                            days.filter { it.dayNumber in range }.map { it.num("net_flow") }.average()
+                            days.filter { it.dayNumber in range }.map { it.beforeWants("net_flow") }.average()
                         },
                     )
                 }
@@ -724,7 +801,7 @@ object CheckRules {
         }
     }
 
-    /** Careful income each season ≥ the season before (year 1, Typhoon may dip), ≥ the same season a year back after. */
+    /** Careful income (before wants) each season ≥ the season before (year 1, Typhoon may dip), ≥ the same season a year back after. */
     object SteadyProgress : CheckRule() {
         override fun bandText(band: Band) = "no season below the one it follows"
 
@@ -732,7 +809,7 @@ object CheckRules {
             val drops = seeds.medianOf { seed ->
                 val careful = seed.actors.filter { it.careful }.byActor()
                 if (careful.isEmpty()) return@medianOf null
-                careful.values.sumOf { seasons -> drops(seasons.map { it.num("income") }) }.toDouble()
+                careful.values.sumOf { seasons -> drops(seasons.map { it.beforeWants() }) }.toDouble()
             } ?: return na
             return verdict(drops <= band.num("maxDrops")) to "${fmt(drops, 0)} drops"
         }
@@ -827,7 +904,7 @@ object CheckRules {
         }
     }
 
-    /** A storm's lost income ÷ a good day (the median daily income of the 14 days before), and the days to recover. */
+    /** A storm's lost income (before wants and upkeep) ÷ a good day (the median daily income of the 14 days before), and the days to recover. */
     object BadLuck : MeasuredRule() {
         override fun bandText(band: Band) = "loss ≤ ${fmt(band.num("maxDays"), 1)} good days " +
             "(${fmt(band.num("maxDaysSuper"), 1)} super), back within ${band.num("recoverDays").toInt()} d"
@@ -838,9 +915,9 @@ object CheckRules {
                 val byDay = rows.sortedBy { it.dayNumber }
                 byDay.indices.filter { byDay[it].getValue("landfall").isNotEmpty() && it >= GOOD_DAY_SPAN }
                     .mapNotNull { i ->
-                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.num("income") })!!
+                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.beforeUpkeep() })!!
                         if (good <= 0) return@mapNotNull null
-                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.num("income") }
+                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.beforeUpkeep() }
                         val loss = after.sumOf { maxOf(0.0, good - it) }
                         Triple(byDay[i].getValue("landfall"), loss / good, after.any { it >= good })
                     }

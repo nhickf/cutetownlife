@@ -198,6 +198,10 @@ data class Player(
     val lastActiveDay: Int = 0,
     /** The day the player joined the world (1 from the start): no economy event starts in their first season. */
     val joinedDay: Int = 1,
+    /** The tools held, by kind; a tool not in the map is a fresh tier 1 one ([tool]). */
+    val tools: Map<Tool, HeldTool> = emptyMap(),
+    /** House upgrade 1 (CTL-407): more max stamina ([maxStamina]) and goods keep a day longer at home. */
+    val houseUpgrade1: Boolean = false,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -254,6 +258,9 @@ sealed interface Action {
 
     /** Buy [upgrade] at the Hardware Store. */
     data class BuyUpgrade(val upgrade: Upgrade) : Action
+
+    /** Repair [tool] at the Hardware Store, back to full condition. */
+    data class RepairTool(val tool: Tool) : Action
 
     /** Harvest the growing crop on [plot] early, for part of its yield, while a typhoon is announced. */
     data class EarlyHarvest(val plot: Int) : Action
@@ -347,6 +354,9 @@ sealed interface Rejection {
 
     /** The player already owns [upgrade]; each is bought once. */
     data class AlreadyOwned(val upgrade: Upgrade) : Rejection
+
+    /** [tool] is in full condition: there is nothing to repair. */
+    data class NothingToRepair(val tool: Tool) : Rejection
 
     /** The Hardware Store is closed (it takes visits from 08:00 that end by 18:00). */
     data object HardwareStoreClosed : Rejection
@@ -519,6 +529,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.BuyUpgrade -> state.buyUpgrade(actor, action.upgrade)
 
+        is Action.RepairTool -> state.repairTool(actor, action.tool)
+
         is Action.BuyWholesale -> state.buyWholesale(actor, action.itemId, action.quantity)
 
         is Action.SellWholesale -> state.sellWholesale(actor, action.itemId, action.quantity)
@@ -594,7 +606,7 @@ private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
     if (!player.mustChooseWake) return reject(Rejection.NoWakeChoicePending)
     val woken = when (choice) {
         WakeChoice.HEALER ->
-            player.copy(cash = player.cash - tunables.healerFee(player.cash), stamina = Balance.MAX_STAMINA)
+            player.copy(cash = player.cash - tunables.healerFee(player.cash), stamina = player.maxStamina(tunables))
                 .flow(MoneyFlow.HILOT, -tunables.healerFee(player.cash))
 
         WakeChoice.REST -> player.copy(stamina = tunables.restStamina)

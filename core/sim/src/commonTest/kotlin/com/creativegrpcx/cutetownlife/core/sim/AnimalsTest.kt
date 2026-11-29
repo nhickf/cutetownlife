@@ -236,10 +236,11 @@ class AnimalsTest {
 
         val lastDryDay = state.copy(date = GameDate(GameDate.DAYS_PER_SEASON)).withPlayer { it.copy(cash = 1_000) }
         val renewed = lastDryDay.act(Action.Sleep)
-        assertEquals(1_000 - 250 - 100, renewed.player.cash) // renewal and stall rent
+        // Renewal, stall rent and the season's land tax (CTL-407: 1% of the ₱20,800 house and tools).
+        assertEquals(1_000 - 250 - 100 - 208, renewed.player.cash)
 
         val broke = lastDryDay.withPlayer { it.copy(cash = 0) }.act(Action.Sleep)
-        assertEquals(350, broke.player.debt)
+        assertEquals(350 + 208, broke.player.debt)
         assertEquals(1, broke.player.unpaidRentDays, "only the rent counts towards a stall suspension")
     }
 

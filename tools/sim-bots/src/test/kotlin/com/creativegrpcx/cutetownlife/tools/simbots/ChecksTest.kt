@@ -12,8 +12,9 @@ class ChecksTest {
 
     private fun rows(text: String) = CsvTable.parse(text.trimIndent()).records()
 
+    /** The rule's own verdict, a report-only check's included ([aReportOnlyCheckIsMeasuredWithoutAVerdict]). */
     private fun verdict(id: String, vararg seeds: SeedTables): Verdict {
-        val spec = book.checks.single { it.id == id }
+        val spec = book.checks.single { it.id == id }.copy(reportOnly = false)
         return runChecks(seeds.toList(), CheckBook(listOf(spec))).single().verdict
     }
 
@@ -72,6 +73,16 @@ class ChecksTest {
             SeedTables(112, actors = rows("$header\np1,FARMER,CAREFUL,500\np2,BUTCHER,CASUAL,-900")),
             SeedTables(112, actors = rows("$header\np1,FARMER,CAREFUL,500\np2,BUTCHER,CAREFUL,-900")),
         )
+    }
+
+    @Test
+    fun aPurchaseIsNotLostIncome() {
+        // The income checks leave wants out (CTL-407): a ₱25,000 house in a ₱13,000 season isn't a losing season.
+        val header = "actor,role,style,income,flow_upgrades"
+        val house = SeedTables(112, actors = rows("$header\np1,BUTCHER,CAREFUL,-12000,-25000"))
+        assertEquals(Verdict.PASS, verdict("no_losing_role", house))
+        val losing = SeedTables(112, actors = rows("$header\np1,BUTCHER,CAREFUL,-27000,-25000"))
+        assertEquals(Verdict.WARN, verdict("no_losing_role", losing))
     }
 
     @Test
@@ -277,6 +288,31 @@ class ChecksTest {
     }
 
     @Test
+    fun aBillInAStormWindowIsNotStormLoss() {
+        // The window checks leave scheduled upkeep out (CTL-407): the season's land tax and a repair on the third day
+        // after landfall are a known bill, not storm harm. Before upkeep that day earns ₱100, so the loss is 1.5 days.
+        val header = "day,actor,style,income,flow_land_tax,flow_repairs,landfall"
+        fun seed(landTax: Int, repairs: Int) = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..14).map { "$it,p1,CAREFUL,100,0,0," } +
+                        listOf(
+                            "15,p1,CAREFUL,0,0,0,STORM",
+                            "16,p1,CAREFUL,50,0,0,",
+                            "17,p1,CAREFUL,-560,$landTax,$repairs,",
+                            "18,p1,CAREFUL,100,0,0,",
+                        )
+                    ).toTypedArray(),
+            ),
+        )
+        assertEquals(Verdict.PASS, verdict("bad_luck", seed(landTax = -600, repairs = -60)))
+        // The same ₱560 loss that isn't a bill is storm loss and still warns.
+        assertEquals(Verdict.WARN, verdict("bad_luck", seed(landTax = 0, repairs = 0)))
+    }
+
+    @Test
     fun idleSafe() {
         val header = "day,actor,style,debt,income"
         assertPassAndWarn(
@@ -342,6 +378,30 @@ class ChecksTest {
     }
 
     @Test
+    fun aBillInAnEventWindowIsNotEventLoss() {
+        // The drought of [eventIncome], with the season's land tax and a repair (₱660) on day 20, inside its window.
+        // Before upkeep the window nets +70 as before: a pass. The same ₱660 that isn't a bill sinks it to -590.
+        val drought = rows("kind,start_day,end_day,strength,item,affected\nDROUGHT,5,18,20,,")
+        val header = "day,actor,role,style,income,flow_land_tax,flow_repairs"
+        fun seed(landTax: Int, repairs: Int) = SeedTables(
+            40,
+            daily = daily(
+                header,
+                *(1..40).map {
+                    when {
+                        it == 20 -> "$it,p1,FARMER,CAREFUL,-630,$landTax,$repairs"
+                        it > 18 -> "$it,p1,FARMER,CAREFUL,30,0,0"
+                        else -> "$it,p1,FARMER,CAREFUL,-10,0,0"
+                    }
+                }.toTypedArray(),
+            ),
+            events = drought,
+        )
+        assertEquals(Verdict.PASS, verdict("event_income", seed(landTax = -600, repairs = -60)))
+        assertEquals(Verdict.WARN, verdict("event_income", seed(landTax = 0, repairs = 0)))
+    }
+
+    @Test
     fun eventRecovery() {
         val events = rows("kind,start_day,end_day,strength,item\nFESTIVAL_BOOM,5,7,50,")
         fun seed(backOn: Int) = SeedTables(
@@ -356,6 +416,40 @@ class ChecksTest {
         assertPassAndWarn("event_recovery", seed(12), seed(30))
         val late = rows("kind,start_day,end_day,strength,item\nFESTIVAL_BOOM,35,37,50,")
         assertEquals(Verdict.NA, verdict("event_recovery", SeedTables(40, events = late, prices = seed(12).prices)))
+    }
+
+    @Test
+    fun wantsUpkeep() {
+        // Year 2 on: a careful farmer earns ₱1,000 a day before spending and spends some of it on wants and upkeep.
+        val header = "day,year,actor,role,style,income,flow_upgrades,flow_repairs,flow_land_tax"
+        fun seed(upgrades: Int) = SeedTables(
+            400,
+            daily = daily(
+                header,
+                // Year 1 doesn't count: a whole year of income with nothing bought would sink it.
+                "1,1,p1,FARMER,CAREFUL,100000,0,0,0",
+                "113,2,p1,FARMER,CAREFUL,${1_000 - upgrades - 100},-$upgrades,-40,-60",
+                "114,2,p2,WORKER,CASUAL,1000,0,0,0",
+            ),
+        )
+        // ₱300 + ₱100 of ₱1,000 is 40%: a pass; ₱200 + ₱100 is 30%: a warning. The casual worker doesn't count.
+        assertPassAndWarn("wants_upkeep", seed(300), seed(200))
+        assertEquals(Verdict.NA, verdict("wants_upkeep", SeedTables(100, daily = seed(300).daily.take(1))))
+    }
+
+    @Test
+    fun aReportOnlyCheckIsMeasuredWithoutAVerdict() {
+        val seed = SeedTables(112, goods = rows("good,avg_price_to_base\nrice,2.0"))
+        val spec = book.checks.single { it.id == "price_stability" }
+        val result = runChecks(listOf(seed), CheckBook(listOf(spec.copy(reportOnly = true)))).single()
+        assertEquals(Verdict.REPORT, result.verdict)
+        assertTrue("2.00×" in result.measured, result.measured)
+        assertEquals("Checks: 0 passed, 0 warned, 0 n/a, 1 report only", checksSummary(listOf(result)))
+        val none = SeedTables(112)
+        assertEquals(
+            Verdict.NA,
+            runChecks(listOf(none), CheckBook(listOf(spec.copy(reportOnly = true)))).single().verdict,
+        )
     }
 
     @Test
@@ -392,6 +486,6 @@ class ChecksTest {
         book.checks.forEach { assertTrue(it.name in report, it.name) }
         val summary = checksSummary(results)
         assertTrue(report.trimEnd().endsWith(summary), report)
-        assertTrue(Regex("""Checks: \d+ passed, \d+ warned, \d+ n/a""").matches(summary), summary)
+        assertTrue(Regex("""Checks: \d+ passed, \d+ warned, \d+ n/a(, \d+ report only)?""").matches(summary), summary)
     }
 }

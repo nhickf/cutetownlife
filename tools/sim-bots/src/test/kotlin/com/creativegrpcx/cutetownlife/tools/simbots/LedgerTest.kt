@@ -109,18 +109,22 @@ class LedgerTest {
             "scenario,seed,year,season,actor,kind,role,style,difficulty,cash,savings,loans,debt,net_worth," +
                 "gained_net_worth,income,active_hours,income_per_hour,upgrades_bought,level_farming,level_livestock," +
                 "level_business,level_fishing,level_mining,level_labor,level_trades,level_tech,level_public_service," +
-                "level_health,level_cooking,milestones,core_xp",
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,27607,0,0,0,27607,25107,25107,31.58,794.94,6," +
-                "5,1,1,1,1,1,1,1,1,1,1,12,6218",
+                "level_health,level_cooking,milestones,core_xp,flow_town_buyers,flow_wholesale_sell,flow_salary," +
+                "flow_loan_out,flow_savings_interest,flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits," +
+                "flow_animals,flow_feed_and_seed,flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot," +
+                "flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs",
+            // CTL-407: two tier 2 tools bought (8 upgrades), repairs and the land tax; the season's flows by kind.
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,24512,0,0,0,25792,23292,22012,32.33,680.78,8," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,6125,0,36458,0,0,0,0,0,-1100,0,0,-2130,-10600,0,0,0,0,0,0,0,-216,-400",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
                 "transfers,flow_town_buyers,flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest," +
                 "flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed," +
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
-                "flow_join_grant,flow_animal_sales",
-            "solo,1,1,DRY,150594,0,120,1.00,100,1000,264226,131132,0,161007,79805,23414,0,0,-89059,-3215," +
-                "-7800,-250,-4960,-7848,-18000,0,0,0,0,0,0,0",
+                "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs",
+            "solo,1,1,DRY,144819,0,120,1.00,100,1000,263613,136294,0,161007,79192,23414,0,0,-89225,-3215," +
+                "-7800,-250,-4960,-7788,-21200,0,0,0,0,0,0,0,-1056,-800",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

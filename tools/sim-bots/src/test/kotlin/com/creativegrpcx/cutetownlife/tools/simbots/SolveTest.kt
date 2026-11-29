@@ -113,7 +113,9 @@ class SolveTest {
 
     @Test
     fun severalSolvesRunInOrderThenOnceMore() {
-        val worker = SolveTarget("foremanRate", "early_targets: worker days 24-30", 0L..800L)
+        // Up to ₱600: from ₱700 the worker neighbor can afford house upgrade 1 inside days 24-30 (CTL-407), so the
+        // week's income falls again and the range has no single crossing.
+        val worker = SolveTarget("foremanRate", "early_targets: worker days 24-30", 0L..600L)
         val result = solve(solo, listOf(vendorWeek1, worker), seeds = 1, years = 1)
         assertEquals(listOf("displayAllowance", "foremanRate"), result.answers.map { it.target.tunable })
         assertTrue(result.answers.none { it.stopped }, result.answers.joinToString { it.line })

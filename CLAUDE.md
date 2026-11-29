@@ -88,6 +88,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            most one running, on a stream of their own (the weather never moves), none in a player's
                            first season; festival days (14, 28) and New Year inflation from the calendar; announced in
                            NightSummary.news,
+                           things to spend on (Design Review E2, Upgrades.kt): watering can and hoe with condition
+                           (worn below 50: +20% stamina; RepairTool 10% of the tier price), tier 2 tools (-25% stamina),
+                           HOUSE_UPGRADE_1 (+10 max stamina, goods keep a day longer), land tax each season's last
+                           night (landTaxPermille of the property value: house, upgrades, tools; MoneyFlow.LAND_TAX),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -97,6 +101,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            Every purchase keeps the herd's feed in cash (feedReserve: reserveCostDays, or until a new
                            animal first earns), so a brain never buys an animal it can't feed (CTL-403)
                            The butcher buys wholesale corn as feed when it costs less than the feed store (CTL-404)
+                           The wish list (CTL-407): repair worn tools, then tier 2 tools (farmers), then house upgrade
+                           1, one a day, each only when the reserve stays in cash (careful: house at 1.5x its price)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)
@@ -121,7 +127,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            CSV export: actors.csv, town.csv, goods.csv, milestones.csv, events.csv (+ days.csv and
                            prices.csv with --daily)
                            Checks: every world run prints a checks table (median of seeds, advisory), bands in
-                           tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns
+                           tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns;
+                           a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)
 ```
 
 ## Dependency rules

@@ -13,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.SeededRandom
 import com.creativegrpcx.cutetownlife.core.sim.Tier
+import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
@@ -20,9 +21,15 @@ import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
+import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
 import com.creativegrpcx.cutetownlife.core.sim.loanLimit
+import com.creativegrpcx.cutetownlife.core.sim.owns
 import com.creativegrpcx.cutetownlife.core.sim.reduce
+import com.creativegrpcx.cutetownlife.core.sim.repairPrice
+import com.creativegrpcx.cutetownlife.core.sim.tool
+import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
+import com.creativegrpcx.cutetownlife.core.sim.worn
 
 /** One simulated day: cash at its start and after its night, the day's weather and what the night resolved. */
 data class DayReport(
@@ -173,8 +180,12 @@ abstract class Brain(
         while (days.size > t.brainHistoryDays) days.removeFirst()
     }
 
-    /** Bills the brain knows are coming that cash must cover: next season's rent on the plots it leases. */
-    protected open val upcomingBills: Long get() = player.plots.size * state.tunables.plotRentPerSeason
+    /**
+     * Bills the brain knows are coming that cash must cover: next season's rent on the plots it leases and this
+     * season's land tax.
+     */
+    protected open val upcomingBills: Long get() = player.plots.size * state.tunables.plotRentPerSeason +
+        state.landTax(player)
 
     /**
      * What the feed for the animals the player owns plus [purchase], when it is one, costs for the next
@@ -191,11 +202,60 @@ abstract class Brain(
         return if (grams <= 0) 0 else state.feedPrice(player, (grams + 999) / 1_000)
     }
 
-    /** The day's plan, then purchases and (for a Normal or Hard neighbor) savings. */
+    /** The day's plan, then purchases, repairs and wants, and (for a Normal or Hard neighbor) savings. */
     private fun dayPlan() {
         planDay()
-        if (player.bedtime == null && state.tunables.brainPurchaseRule) buyWhatPaysBack()
+        if (player.bedtime == null && state.tunables.brainPurchaseRule) {
+            buyWhatPaysBack()
+            repairWornTools()
+            buyAWant()
+        }
         if (player.bedtime == null && (difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD)) save()
+    }
+
+    /** A week of costs, the bills coming and the animals' feed: what every purchase leaves in cash. */
+    private fun reserve(purchase: Purchase? = null): Long =
+        costsPerDay * state.tunables.reserveCostDays + upcomingBills + feedReserve(purchase)
+
+    /** Waits for the Hardware Store to open if it hasn't yet; true when a visit fits now. */
+    private fun atHardwareStore(): Boolean {
+        val t = state.tunables
+        if (player.clock < t.hardwareOpens) act(Action.Wait(t.hardwareOpens.minutes - player.clock.minutes))
+        return player.bedtime == null && t.hardwareStoreOpen(player.clock)
+    }
+
+    /** Upkeep (CTL-407): every worn tool is repaired at the Hardware Store when the repair leaves the [reserve]. */
+    private fun repairWornTools() {
+        val t = state.tunables
+        Tool.entries.filter { t.worn(player.tool(it)) }.forEach { tool ->
+            if (player.cash - state.repairPrice(player.tool(tool)) < reserve() || !atHardwareStore()) return
+            act(Action.RepairTool(tool))
+        }
+    }
+
+    /**
+     * The wish list (Design Review E2): tier 2 tools for a player who farms, then house upgrade 1, in that order,
+     * which is also cheapest first.
+     */
+    protected open fun wants(): List<Upgrade> =
+        (if (player.plots.isNotEmpty()) listOf(Upgrade.WATERING_CAN_2, Upgrade.HOE_2) else emptyList()) +
+            Upgrade.HOUSE_UPGRADE_1
+
+    /**
+     * Buys the first want not yet owned when cash covers its price plus the [reserve]; a careful brain also waits
+     * for cash ≥ [Tunables.carefulHouseCashPercent] of the house upgrade's price. One a day.
+     */
+    private fun buyAWant() {
+        val want = wants().firstOrNull { !player.owns(it) } ?: return
+        val price = state.upgradePrice(want)
+        if (player.cash - price < reserve()) return
+        val careful = style == Style.CAREFUL || style == Style.WAIT_AT_DAWN
+        if (careful && want == Upgrade.HOUSE_UPGRADE_1 &&
+            player.cash * 100 < price * state.tunables.carefulHouseCashPercent
+        ) {
+            return
+        }
+        if (atHardwareStore()) act(Action.BuyUpgrade(want))
     }
 
     /** Every option the [PurchaseRule] allows today, quickest payback first, one of each. */
@@ -206,13 +266,10 @@ abstract class Brain(
         options.sortedBy { (purchase, gain) -> purchase.price(state) / gain }.forEach { (purchase, gain) ->
             // A week of costs, the bills coming, a new plot's own rent and a week of feed stay in cash.
             val ownRent = if (purchase == Purchase.Plot) t.plotRentPerSeason else 0L
-            val reserve = costsPerDay * t.reserveCostDays + upcomingBills + ownRent + feedReserve(purchase)
+            val reserve = reserve(purchase) + ownRent
             if (player.bedtime != null) return
             if (!PurchaseRule.shouldBuy(purchase.price(state), gain, player.cash, reserve, limit)) return@forEach
-            if (purchase.atHardwareStore) {
-                if (player.clock < t.hardwareOpens) act(Action.Wait(t.hardwareOpens.minutes - player.clock.minutes))
-                if (!t.hardwareStoreOpen(player.clock)) return@forEach
-            }
+            if (purchase.atHardwareStore && !atHardwareStore()) return@forEach
             act(purchase.action)
         }
     }
@@ -360,7 +417,7 @@ abstract class Brain(
     private class DayOver : RuntimeException()
 
     private companion object {
-        /** One-off purchases, left out of the running costs. */
-        val ONE_OFF = setOf(MoneyFlow.UPGRADES, MoneyFlow.ANIMALS)
+        /** One-off purchases and the season's land tax (an [upcomingBills] item), left out of the running costs. */
+        val ONE_OFF = setOf(MoneyFlow.UPGRADES, MoneyFlow.ANIMALS, MoneyFlow.LAND_TAX)
     }
 }

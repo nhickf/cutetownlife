@@ -17,7 +17,8 @@ enum class Weather {
 /**
  * One player's night: stall [sales], the [rent] charged, the units [spoiled] per item, and the [debt] owed to the
  * Village Fund afterwards (rent or loan payments the player couldn't pay). [loanPayment] is the loan payment due
- * tonight (paid or added to debt) and [interest] the savings interest paid on the season's last night. [flows] are
+ * tonight (paid or added to debt), [interest] the savings interest paid on the season's last night and [landTax] the
+ * land tax charged then (CTL-407). [flows] are
  * the day's money totals by [MoneyFlow] (the night's included) and [activeMinutes] the clock time spent on actions.
  */
 @Serializable
@@ -29,6 +30,7 @@ data class PlayerNight(
     val debt: Long = 0,
     val loanPayment: Long = 0,
     val interest: Long = 0,
+    val landTax: Long = 0,
     val flows: Map<MoneyFlow, Long> = emptyMap(),
     val activeMinutes: Int = 0,
 )
@@ -67,8 +69,8 @@ enum class NightStep {
     STALL_SALES,
 
     /**
-     * Wages for the day's shifts (debt first), then stall rent and, on a season's first night, plot rent, then loan
-     * payments (feed contracts and taxes join later).
+     * Wages for the day's shifts (debt first), then stall rent and, on a season's first night, plot rent, on its last
+     * night land tax, then loan payments (feed contracts join later).
      */
     CASH_FLOWS,
 
@@ -128,6 +130,7 @@ private class Night(private val evening: GameState) {
     private var sales: List<StallSale> = emptyList()
     private var goods: List<GoodDay> = emptyList()
     private val rent = mutableMapOf<String, Long>()
+    private val landTax = mutableMapOf<String, Long>()
     private val loanPayment = evening.players.associate { it.id to (it.loan?.dailyPayment ?: 0L) }
     private val interest = mutableMapOf<String, Long>()
     private val spoiled = mutableMapOf<String, Map<String, Long>>()
@@ -154,8 +157,12 @@ private class Night(private val evening: GameState) {
                 // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
                 val plotRent = if (date.dayOfSeason == 1) t.plotRentPerSeason * player.plots.size else 0L
                 rent[player.id] = due + plotRent
+                // Land tax (CTL-407): on a season's last night, on the property as it stands; unpaid, it's debt.
+                val tax = if (newSeason) state.landTax(player) else 0L
+                landTax[player.id] = tax
                 player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
                     .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
+                    .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
                     .loanPaid(t)
             }
 
@@ -165,7 +172,8 @@ private class Night(private val evening: GameState) {
             }
 
             NightStep.AGEING -> players { player ->
-                val extra = if (player.iceBox) t.iceBoxExtraDays else 0
+                val extra = (if (player.iceBox) t.iceBoxExtraDays else 0) +
+                    if (player.houseUpgrade1) t.houseUpgrade1ExtraDays else 0
                 val (kept, gone) = player.inventory.spoil(date, extra)
                 spoiled[player.id] = gone
                 player.copy(inventory = kept)
@@ -237,6 +245,7 @@ private class Night(private val evening: GameState) {
                     playerId = player.id,
                     sales = sales.filter { it.playerId == player.id },
                     rent = rent.getValue(player.id),
+                    landTax = landTax.getValue(player.id),
                     spoiled = spoiled.getValue(player.id),
                     debt = player.debt,
                     loanPayment = loanPayment.getValue(player.id),
@@ -291,7 +300,7 @@ private class Night(private val evening: GameState) {
 private fun Player.wokenUp(t: Tunables, bedtime: Bedtime?): Player = when {
     bedtime == null || bedtime.passedOut -> copy(stamina = 0, mustChooseWake = true)
     bedtime.at.isAfterMidnight -> copy(stamina = t.lateSleepStamina)
-    else -> copy(stamina = Balance.MAX_STAMINA)
+    else -> copy(stamina = maxStamina(t))
 }
 
 /**

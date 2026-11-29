@@ -99,7 +99,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     private val startNetWorth = mutableMapOf<String, Long>()
     private val levels = mutableMapOf<String, Map<Skill, Int>>()
     private val startPlots = mutableMapOf<String, Int>()
-    private val upgrades = mutableMapOf<String, Int>()
+    private val upgrades = mutableMapOf<String, Set<String>>()
     private val logged = mutableMapOf<String, Int>()
 
     /** The storm landing on the morning of the next day played, from the last night's summary. */
@@ -117,7 +117,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         startNetWorth[actor.playerId] = netWorth
         levels[actor.playerId] = world.state.player(actor.playerId).levels().mapValues { 1 }
         startPlots[actor.playerId] = world.state.player(actor.playerId).plots.size
-        upgrades[actor.playerId] = 0
+        upgrades[actor.playerId] = emptySet()
         logged[actor.playerId] = 0
     }
 
@@ -190,9 +190,10 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     /** Logs each upgrade [player] bought since the last check: a leased plot, the stall display, the ice box. */
     private fun boughtUpgrades(actor: Actor, player: Player, date: GameDate) {
         val owned = player.upgradesBought(startPlots.getValue(actor.playerId))
+        // By name, not by count: a plot leased after an upgrade comes first in the list.
         val before = upgrades.getValue(actor.playerId)
-        if (owned.size > before) owned.drop(before).forEach { milestone(actor, date, KIND_UPGRADE, it) }
-        upgrades[actor.playerId] = owned.size
+        (owned - before).forEach { milestone(actor, date, KIND_UPGRADE, it) }
+        upgrades[actor.playerId] = owned.toSet()
     }
 
     private fun milestone(actor: Actor, date: GameDate, kind: String, what: String) {
@@ -215,8 +216,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(player.cash, player.savings, player.loanLeft, player.debt, netWorth) +
                     listOf(netWorth - startNetWorth.getValue(actor.playerId), income) +
                     listOf(decimal(minutes / 60.0), if (minutes == 0) "" else decimal(income * 60.0 / minutes)) +
-                    listOf(upgrades.getValue(actor.playerId)) + Skill.entries.map { player.level(it) } +
-                    listOf(milestonesSeason[actor.playerId] ?: 0, coreXp),
+                    listOf(upgrades.getValue(actor.playerId).size) + Skill.entries.map { player.level(it) } +
+                    listOf(milestonesSeason[actor.playerId] ?: 0, coreXp) + MoneyFlow.entries.map { flows[it] ?: 0 },
             )
         }
         val flows = MoneyFlow.entries.associateWith { kind -> state.players.sumOf { it.lastSeasonFlows[kind] ?: 0 } }
@@ -285,7 +286,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         val ACTORS_HEADER = listOf("scenario", "seed", "year", "season") + WHO +
             listOf("cash", "savings", "loans", "debt", "net_worth", "gained_net_worth", "income", "active_hours") +
             listOf("income_per_hour", "upgrades_bought") + Skill.entries.map { "level_" + it.name.lowercase() } +
-            listOf("milestones", "core_xp")
+            listOf("milestones", "core_xp") + FLOW_COLUMNS
 
         val TOWN_HEADER = listOf("scenario", "seed", "year", "season", "money_supply", "debt") +
             listOf("population", "size_factor", "prosperity", "wage_index") +

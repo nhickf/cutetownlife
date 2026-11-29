@@ -41,7 +41,7 @@ enum class MoneyFlow {
     /** Animal feed and seed packs. */
     FEED_AND_SEED,
 
-    /** Upgrades bought with money: plot leases, the stall display, the ice box. */
+    /** Upgrades bought with money: plot leases, the stall display, the ice box, tier 2 tools, the house upgrade. */
     UPGRADES,
 
     /** The interest part of a nightly loan payment. */
@@ -64,6 +64,12 @@ enum class MoneyFlow {
 
     /** A grown animal sold live to the butcher shop ([Action.SellAnimal]). */
     ANIMAL_SALES,
+
+    /** Land tax on the property, charged on a season's last night into the Village Fund (CTL-407). */
+    LAND_TAX,
+
+    /** Tool repairs at the Hardware Store ([Action.RepairTool]). */
+    REPAIRS,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -76,7 +82,7 @@ enum class MoneyFlow {
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
-            OTHER,
+            OTHER, LAND_TAX, REPAIRS,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER -> FlowClass.TRANSFER
@@ -107,7 +113,7 @@ val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
 /**
  * What player [playerId] is worth (Design Review M3): cash + savings + goods at today's wholesale sell quote (by
  * quality; goods the market doesn't trade count 0) + assets at [Tunables.assetResalePercent] of what they cost
- * (animals, the ice box, the stall display; the starting coop and pen were never bought, so they count 0) − loan
+ * (animals and every [Upgrade] owned; the starting coop, pen, house and tier 1 tools were never bought, so they count 0) − loan
  * principal still owed − debt.
  */
 fun GameState.netWorth(playerId: String): Long {
@@ -118,7 +124,7 @@ fun GameState.netWorth(playerId: String): Long {
         t.valueOf(batches, Wholesale.sellPrice(t, population, itemId, stock)) // silver and gold count for more
     }
     val paid = player.animals.sumOf { if (it.kind == AnimalKind.CHICKEN) t.chickPrice else t.pigletPrice } +
-        (if (player.iceBox) t.iceBoxPrice else 0) + if (player.stallDisplay) t.stallDisplayPrice else 0
+        Upgrade.entries.filter { player.owns(it) }.sumOf { t.price(it) }
     return player.cash + player.savings + goods + paid * t.assetResalePercent / 100 - player.loanLeft - player.debt
 }
 
