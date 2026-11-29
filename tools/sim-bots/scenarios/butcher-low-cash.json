@@ -1,0 +1,14 @@
+{
+  "name": "butcher-low-cash",
+  "years": 5,
+  "seeds": 5,
+  "overrides": { "butcherStartingCash": 6500, "pigletPrice": 1000 },
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+  ],
+  "notes": "Regression for CTL-403 (Design Review E1, what-if 40): solo with the butcher at P6,500 and P1,000 piglets. The butcher brain keeps a week of feed for its animals before it buys one; it must stay out of a debt spiral."
+}

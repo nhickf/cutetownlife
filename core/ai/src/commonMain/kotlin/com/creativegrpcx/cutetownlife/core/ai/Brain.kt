@@ -18,6 +18,7 @@ import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
+import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
 import com.creativegrpcx.cutetownlife.core.sim.loanLimit
@@ -175,6 +176,21 @@ abstract class Brain(
     /** Bills the brain knows are coming that cash must cover: next season's rent on the plots it leases. */
     protected open val upcomingBills: Long get() = player.plots.size * state.tunables.plotRentPerSeason
 
+    /**
+     * What the feed for the animals the player owns plus [purchase], when it is one, costs for the next
+     * [Tunables.reserveCostDays] days, or until a new animal first earns ([Purchase.Animal.fedDaysToEarn]) when
+     * that is longer, less the feed already in stock (Design Review E1, CTL-403). Every purchase keeps it in cash,
+     * so a brain never buys an animal it can't feed until it pays.
+     */
+    protected fun feedReserve(purchase: Purchase? = null): Long {
+        val t = state.tunables
+        val animal = purchase as? Purchase.Animal
+        val daily = player.animals.sumOf { it.feedGrams(t) } + (animal?.feedGrams(t) ?: 0L)
+        val days = maxOf(t.reserveCostDays, animal?.fedDaysToEarn(t) ?: 0)
+        val grams = daily * days - player.feedGrams
+        return if (grams <= 0) 0 else t.feedPrice(player, (grams + 999) / 1_000)
+    }
+
     /** The day's plan, then purchases and (for a Normal or Hard neighbor) savings. */
     private fun dayPlan() {
         planDay()
@@ -188,9 +204,9 @@ abstract class Brain(
         val limit = PurchaseRule.paybackLimitDays(t, difficulty, state.date)
         val options = purchaseOptions().map { it to expectedGain(it) }.filter { it.second > 0 }
         options.sortedBy { (purchase, gain) -> purchase.price(t) / gain }.forEach { (purchase, gain) ->
-            // A week of costs, the bills coming, and a new plot's own rent stay in cash.
+            // A week of costs, the bills coming, a new plot's own rent and a week of feed stay in cash.
             val ownRent = if (purchase == Purchase.Plot) t.plotRentPerSeason else 0L
-            val reserve = costsPerDay * t.reserveCostDays + upcomingBills + ownRent
+            val reserve = costsPerDay * t.reserveCostDays + upcomingBills + ownRent + feedReserve(purchase)
             if (player.bedtime != null) return
             if (!PurchaseRule.shouldBuy(purchase.price(t), gain, player.cash, reserve, limit)) return@forEach
             if (purchase.atHardwareStore) {
