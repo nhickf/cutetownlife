@@ -22,9 +22,9 @@ class AnimalsTest {
         return outcome.state
     }
 
-    /** A butcher with a permit and plenty of feed. */
+    /** A butcher with a permit, plenty of feed and an empty coop (without the starting hens). */
     private val butcher = GameState.newButcher(seed = 1)
-        .withPlayer { it.copy(livestockPermit = true, feedGrams = 100_000) }
+        .withPlayer { it.copy(livestockPermit = true, feedGrams = 100_000, animals = emptyList()) }
 
     private fun eggsLaidOn(state: GameState): List<GameDate> =
         state.player.inventory.batches[EGG].orEmpty().map { it.acquiredOn }
@@ -49,6 +49,24 @@ class AnimalsTest {
         assertEquals(Stall(), player.stall)
         assertTrue(player.livestockPermit)
         assertEquals(0, player.permitsBought)
+    }
+
+    @Test
+    fun aNewButcherStartsWithTwoLayingHensAndHasEggsToSellOnDayTwo() {
+        // Design Review M11: adult hens, so fed on day 1 they lay that night.
+        val start = GameState.newButcher(seed = 1)
+        assertEquals(2, start.player.animals.size)
+        assertTrue(start.player.animals.all { it.kind == AnimalKind.CHICKEN && it.grown(start.tunables) })
+        assertEquals(listOf(1, 2), start.player.animals.map { it.id })
+        val dayTwo = start.act(Action.BuyFeed(1)).act(Action.FeedAnimals).act(Action.Sleep)
+        assertEquals(GameDate(2), dayTwo.date)
+        assertEquals(2, dayTwo.player.inventory[EGG])
+        // A chick bought next gets the next id; the hens take 2 of the coop's 8 places.
+        assertEquals(3, dayTwo.act(Action.BuyAnimal(AnimalKind.CHICKEN)).player.animals.last().id)
+        assertEquals(
+            0,
+            GameState.newButcher(seed = 1, Balance.DEFAULT.copy(butcherStartingHens = 0)).player.animals.size,
+        )
     }
 
     @Test

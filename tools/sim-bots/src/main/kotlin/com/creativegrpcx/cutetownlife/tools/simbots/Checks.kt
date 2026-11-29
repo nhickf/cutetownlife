@@ -726,23 +726,48 @@ object CheckRules {
         }
     }
 
-    /** Side-job income per active hour as a share of business income per hour (advisory until Design Review M2). */
+    /**
+     * Design Review M2's measure: the careful worker's side-job pay ([MoneyFlow.SALARY]) per active hour as a share
+     * of the median business role's net income (`income`) per active hour, after season 1. An active hour is clock
+     * time on actions and travel (`active_hours`: not waiting or sleeping). The band is the Village's (the Entry band,
+     * 35% ± 10%); every season is a Village's until promotion to Town exists (Town pace). Advisory.
+     */
     object JobsVsBusiness : MeasuredRule() {
         override fun bandText(band: Band) =
-            "${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% (advisory)"
+            "side-job pay an hour ${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% of " +
+                "business (advisory)"
+
+        private fun perHour(rows: List<Map<String, String>>, pay: (Map<String, String>) -> Double): Double? {
+            val hours = rows.sumOf { it.num("active_hours") }
+            return if (hours <= 0) null else rows.sumOf(pay) / hours
+        }
+
+        /** The worker's pay an hour and the median business role's net income an hour in [seed]. */
+        private fun rates(seed: SeedTables): Pair<Double?, Double?> {
+            val byRole = RolesEven.careful(seed).groupBy { it.getValue("role") }
+            val jobs = byRole[Role.WORKER.name]?.let { rows -> perHour(rows) { it.num(SALARY_COLUMN) } }
+            val business = median(
+                byRole.filterKeys {
+                    it != Role.WORKER.name
+                }.values.mapNotNull { rows -> perHour(rows) { it.num("income") } },
+            )
+            return jobs to business
+        }
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val share = seeds.medianOf { seed ->
-                val perRole = RolesEven.careful(seed).groupBy { it.getValue("role") }.mapValues { (_, rows) ->
-                    rows.sumOf { it.num("income") } / rows.sumOf { it.num("active_hours") }.coerceAtLeast(1e-9)
-                }
-                val jobs = perRole[Role.WORKER.name] ?: return@medianOf null
-                val business =
-                    median(perRole.filterKeys { it != Role.WORKER.name }.values.toList()) ?: return@medianOf null
-                if (business <= 0) null else jobs / business * 100
+                val (jobs, business) = rates(seed)
+                if (jobs == null || business == null || business <= 0) null else jobs / business * 100
             }
-            return listOf(Measure("", share, band.num("minPercent")..band.num("maxPercent")) { fmt(it, 0) + "%" })
+            val hourly = { v: Double -> peso(v) + "/h" }
+            return listOf(
+                Measure("", share, band.num("minPercent")..band.num("maxPercent")) { fmt(it, 0) + "%" },
+                Measure("jobs", seeds.medianOf { rates(it).first }, ANY, judged = false, show = hourly),
+                Measure("business", seeds.medianOf { rates(it).second }, ANY, judged = false, show = hourly),
+            )
         }
+
+        private val SALARY_COLUMN = "flow_" + MoneyFlow.SALARY.name.lowercase()
     }
 
     /** Careful actors' week 1 and days 24–30 daily net (before wants), per role, in the doc's ranges (`roles`). */

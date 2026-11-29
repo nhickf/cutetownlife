@@ -109,6 +109,9 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            boardMinPricePercent..boardMaxPricePercent (50..200) of the wholesale midpoint (CTL-410),
                            GiveUpStall / TakeStall (CTL-412): an errand at the village hall; no stall rent from the
                            night it is given up, listed goods back to the inventory; taken again for the nightly rent; a vendor that starts after the market closes works side jobs,
+                           passing out (Design Review M4, CTL-507): REST wakes with 70, HEALER with 90 for 1% of net
+                           worth (₱100..₱1,500; what cash can't cover becomes debt); a new butcher starts with 2 adult
+                           laying hens (butcherStartingHens, M11),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -168,6 +171,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            No losing role, Roles even and Steady progress measure operating income (CTL-501): income
                            less upgrades and animals bought; upkeep, rent, feed, seeds and taxes stay in
                            `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone
+                           Jobs vs business (Design Review M2, CTL-507): the worker's side-job pay per active hour over
+                           the median business role's net income per active hour, 25–45% in the Village (advisory)
                            Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
