@@ -243,3 +243,33 @@ so that test doesn't measure what `payback` does.
 - [ ] `FindingsTest.aLoneVendorsDisplayPaysBackWithinOneSeason` (or its replacement) fails at 43 days.
 - [ ] No losing role and Roles even before/after (`solo`, `server-4`); the vendor's operating income per hour not
       below CTL-508's by more than 3%.
+
+## CTL-511: Supply contracts: farmers grow for vendors (E4, choice a)
+
+PO decision (claude.ai, 2026-11-30, on PR #119): trade between players is still 2–5% after buy orders and butchers
+filling them, because farmers grow whatever they grow and sell it the day it's ripe. Choice **(a)**, built on the
+design doc's **supply contracts** (Economy → Trading between players, decided v1): a fixed amount a day at a fixed
+price for a set number of days, signed by both players; a missed delivery pays a small penalty. Meat and egg orders
+above the middle price are **not** taken: that moves money to the butcher without making anyone need anyone.
+
+- Engine: `OfferContract(to?, item, kgPerDay, price, days)` (to a player, or open on the board), `AcceptContract`,
+  `CancelContract` (before it starts only). Each morning before the market, a running contract moves up to
+  `kgPerDay` from the seller's inventory to the buyer at the price (as a board trade: `PLAYER_TO_PLAYER` /
+  `BOARD_PURCHASES`, the 3% board fee once at signing, from the buyer). A short delivery pays the buyer
+  `contractPenaltyPercent` (20) of the missing value; the buyer short of cash pays what it can and the rest is debt.
+  Length 7–28 days; at most `maxContractsPerPlayer` (3) running per side.
+- Vendor and butcher brains offer contracts for the goods they sold most last week (vendors: their staples and
+  vegetables; butchers: corn as feed), about 80% of their average daily need, at the wholesale middle price, for 14
+  days; they renew a contract that delivered well.
+- Farmer brains accept open contracts they can fill from their plots (counting days to grow), plant for them first,
+  then plant the rest as before; they keep the contract's kg back from the market.
+- Report "Trade between players" for `server-4`, `server-8` and `solo` before/after, with the share of it that came
+  through contracts.
+
+**Acceptance criteria**
+- [ ] Engine tests: a delivery moves goods and money once; a short delivery pays the penalty; the buyer's debt when
+      short of cash; contracts end on their last day; same seed, same contracts.
+- [ ] Trade between players reported; the aim is ≥ 15% from season 3 in `server-4` (advisory). If it's still under
+      10%, the PR says which side held back (farmers' plots, vendors' offers, price) so the PO can decide the next
+      lever.
+- [ ] Roles even and No losing role don't get worse by more than 5 points; an old save loads.

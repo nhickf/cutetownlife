@@ -50,7 +50,8 @@ butcher → meat and eggs; fisher → fish; miner → stone, clay, metal, gems; 
 transport → moves goods for a fee; worker → staffs projects and businesses; student → tutoring, then licensed jobs;
 government → taxes, policies, the fund. Check: in multiplayer, trade between players ≥ 15% of business income from
 season 3 (advisory first). Vendors and butchers post buy orders for the next 2 days at the middle price and farmers
-fill them before selling wholesale; butchers' own sell posting is a switch, off by default.
+fill them before selling wholesale; butchers' own sell posting is a switch, off by default. Supply contracts (2026-11-30): vendors and butchers
+offer 14-day contracts at the middle price; farmers accept what their plots can fill and plant for them first.
 
 ## E5: NPC household budget (corrected after PR #68)
 

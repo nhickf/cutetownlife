@@ -17,9 +17,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #119 decisions; CTL-510 added).
   M12, M13 decided 2026-11-30 with fishing and mining ([plan/fishing-mining.md](plan/fishing-mining.md)).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
-- **Waiting on the PO:** trade between players after CTL-508 (PR #119): still 2.3% (server-4) and 3.5% (server-8)
-  against the 15% aim. Next lever: (a) farmers planting for vendors' demand, or vendors' meat orders above the
-  midpoint. Held for Nhick (DECISIONS.md, PR #119); nothing in sprint 5 waits on it.
+- **Trade between players:** decided 2026-11-30: choice (a) through supply contracts, CTL-511 (any time after 508).
 
 ## Sprint 5 tickets
 
@@ -35,6 +33,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #119 decisions; CTL-510 added).
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | todo |
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | todo |
 | CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | todo |
+| CTL-511 | Supply contracts: farmers grow for vendors (E4, choice a) | 508 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 
