@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
@@ -15,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SeededRandom
+import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
@@ -28,12 +30,14 @@ import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.landTax
+import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
 import com.creativegrpcx.cutetownlife.core.sim.loanLimit
 import com.creativegrpcx.cutetownlife.core.sim.owns
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
+import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
@@ -416,6 +420,31 @@ abstract class Brain(
 
     /** Everything the bot does between waking and going to bed. */
     protected abstract fun planDay()
+
+    /**
+     * Side jobs (the [WorkerBrain]'s day, and a role's day when its market can't be reached, CTL-412): from its clock
+     * the bot walks to the next start time of any job, works it, and repeats up to the daily limit while the stamina
+     * and the 02:00 limit allow.
+     */
+    protected fun workShifts() {
+        while (true) {
+            val (job, at) = nextShift() ?: return
+            if (at > player.clock) act(Action.Walk(at.minutes - player.clock.minutes))
+            act(Action.WorkShift(job))
+        }
+    }
+
+    /** The earliest shift from now that fits the stamina left and ends by 02:00, leaving the bot awake. */
+    private fun nextShift(): Pair<Job, Clock>? {
+        if (player.shiftsToday >= state.tunables.maxShiftsADay) return null // the day's shifts are done
+        val level = player.level(Skill.LABOR)
+        val cost = state.tunables.shiftCost(level)
+        if (cost.stamina >= player.stamina) return null // ending at 0 stamina would pass out
+        return state.tunables.shiftStarts.flatMap { (job, starts) -> starts.map { job to it } }
+            .filter { (_, at) -> at >= player.clock && at.minutes + cost.minutes < Clock.DAY_END.minutes }
+            .filter { (_, at) -> at.minutes + cost.minutes <= dayEnds.minutes }
+            .minByOrNull { (_, at) -> at }
+    }
 
     protected val player: Player get() = state.players.first { it.id == playerId }
 

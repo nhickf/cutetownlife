@@ -103,8 +103,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            or earlier by CancelOrder (the poster only, fee kept); an order's price lies in
                            boardMinPricePercent..boardMaxPricePercent (50..200) of the wholesale midpoint (CTL-410),
                            GiveUpStall / TakeStall (CTL-412): an errand at the village hall; no stall rent from the
-                           night it is given up, listed goods back to the inventory; taken again for the nightly rent,
-
+                           night it is given up, listed goods back to the inventory; taken again for the nightly rent; a vendor that starts after the market closes works side jobs,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they

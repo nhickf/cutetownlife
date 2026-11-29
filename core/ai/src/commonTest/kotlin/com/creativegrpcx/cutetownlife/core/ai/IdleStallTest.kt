@@ -48,6 +48,21 @@ class IdleStallTest {
     }
 
     @Test
+    fun aVendorThatStartsAfterTheMarketClosesWorksSideJobs() {
+        // The clock-skew scenario's late seat: 6 h behind, it starts at 11:00, after the wholesale market closes.
+        val brain = VendorBrain(seed = 1).apply { startDelayMinutes = 360 }
+        val reports = List(7) {
+            brain.playDay()
+            brain.wake()
+            brain.state.lastNight!!
+        }
+        assertEquals(emptyList(), brain.rejections)
+        assertEquals(emptyList(), brain.log.filter { it.action is Action.BuyWholesale })
+        assertTrue(brain.log.count { it.action is Action.WorkShift } >= 7)
+        assertTrue(reports.all { night -> night.players.single().rent == 0L })
+    }
+
+    @Test
     fun aCarefulVendorKeepsItsStall() {
         // No storms: a super typhoon closes the market, and that day's empty stall is given up too.
         val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
