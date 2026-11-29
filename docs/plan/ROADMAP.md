@@ -7,7 +7,7 @@ single CLI session.
 |---|---|---|---|
 | M0 Web prototype | Visual reference only | — | done (frozen) |
 | M1 Core sim + balance bots | The economy runs in Kotlin and the bots hit the Balancing targets | 1 ✓, 2 ✓, 3 ✓, 4 ✓ | done |
-| M2 Offline vertical slice | One playable year on a phone: farm, stall, jobs, saves, tutorial | 5, 6, 7 | **now** |
+| M2 Offline vertical slice | One playable year on a phone: farm, stall, fishing, jobs, saves, tutorial | 5, 6, 7, 8 | **now** |
 | M3 Village life | NPCs, dating, festivals, incidents, story, Cozy People characters | 6+ | later |
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | later | later |
 | M5 Growth and release | Transport, mining cave, Town level, shop, ads, store release | later | later |
@@ -44,7 +44,10 @@ requests, festival extras.
 [design-10.md](design-10.md): D10, multiplayer: hosting a game, joining one, the shared day (sleeping, helpers,
 other players in the world), and talking with emotes and quick phrases.
 
-[design-11.md](design-11.md): D11, collections and photos: the collection book, the village museum and Hall of Fame,
+[design-11.md](design-11.md): D11, fishing and mining: spots and the cast, the quarry, the cave and cave-ins,
+smelting and selling (sprints 7 and 8 build from it).
+
+[design-12.md](design-12.md): D12, collections and photos: the collection book, the village museum and Hall of Fame,
 photo mode, and photos in the village (group photos, the photo contest, the Village Daily).
 
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
@@ -88,7 +91,13 @@ The first week playable: characters in the atlas (v2), the farm, the wholesale m
 with haggling, the night summary and wake-up with passing out, eating with the meal cap, and character creation with
 the tutorial week and Grandma Pilar's first-season goal.
 
-## Sprint 5–7: offline vertical slice (M2)
+## Sprint 7: fishing and mining (M2) → [sprint-07.md](sprint-07.md)
+
+Fishing (the Fisher core role) and mining (a sub-role) in the engine and the simulator, each with its brain and
+back-solved numbers (Design Reviews F1, F2, M12, M13), then fishing on screen. Sprint 8: mining on screen and the rest
+of the M2 screens (animals, jobs and skills, bank, phone apps, storms, settings) and a device pass.
+
+## Sprint 5–8: offline vertical slice (M2)
 
 Planned as epics, broken into tickets one sprint ahead:
 - **Saves** (core:saves): save files with okio, versions + migrations, autosave at day resolution.

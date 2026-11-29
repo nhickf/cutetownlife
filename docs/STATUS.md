@@ -13,7 +13,8 @@ Last updated: 2026-11-30 by the CLI (CTL-501 done).
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
-  M5, M6, M9, M10, M12, M13, M15 wait for their milestone.
+  M12, M13 decided 2026-11-30 with fishing and mining ([plan/fishing-mining.md](plan/fishing-mining.md)).
+  M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
 
 ## Sprint 5 tickets
@@ -40,6 +41,16 @@ Last updated: 2026-11-30 by the CLI (CTL-501 done).
 | CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | todo |
 | CTL-606 | Eating (M4's meal cap) | 506 | todo |
 | CTL-607 | Character creation and the tutorial week (M11) | 601, 504 | todo |
+
+## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
+
+| Id | Title | Depends on | Status |
+|---|---|---|---|
+| CTL-701 | Fishing in the engine (F1) | — | todo |
+| CTL-702 | The fisher brain, its seat in the worlds, back-solved catches (F1) | 701 | todo |
+| CTL-703 | Mining in the engine (F2, M12, M13) | — | todo |
+| CTL-704 | The miner sub-role brain, back-solved drops (F2, M12) | 703 | todo |
+| CTL-705 | Fishing on screen | 702, D-1101 | todo |
 
 ## Sprint 3 tickets
 
@@ -97,9 +108,10 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D6 | In-world feedback: floating text, tool and farm effects, targeting and the context button, day edges → [plan/design-06.md](plan/design-06.md) | done (PRs #78, #79, #81, #82) |
 | D7 | Shopkeepers and talking: the talk box, the cast behind the counters, gifts, people in the world → [plan/design-07.md](plan/design-07.md) | done (PRs #83, #84, #85, #86) |
 | D8 | Desktop, controller, missing icons, the house ladder, decorating → [plan/design-08.md](plan/design-08.md) | done (PRs #89, #90, #91, #93, #95) |
+| D11 | Fishing and mining: spots and the cast, the quarry, the cave and cave-ins, smelting and selling → [plan/design-11.md](plan/design-11.md) | todo (D-1101 first: CTL-705 waits on it) |
 | D9 | Festivals and requests: the festival day, contest mini-games, the service board and requests, festival extras → [plan/design-09.md](plan/design-09.md) | done (PRs #97, #99, #100, #101) |
 | D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | done (PRs #103, #104, #107, #110, #111) |
-| D11 | Collections and photos: the collection book, the village museum and Hall of Fame, photo mode, photos in the village → [plan/design-11.md](plan/design-11.md) | in progress (D-1101 in review) |
+| D12 | Collections and photos: the collection book, the village museum and Hall of Fame, photo mode, photos in the village → [plan/design-12.md](plan/design-12.md) | in progress (D-1201 in review) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 
