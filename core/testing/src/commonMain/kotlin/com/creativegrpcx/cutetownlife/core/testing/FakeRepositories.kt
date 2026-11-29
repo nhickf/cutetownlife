@@ -1,0 +1,115 @@
+package com.creativegrpcx.cutetownlife.core.testing
+
+import com.creativegrpcx.cutetownlife.core.data.GameRepository
+import com.creativegrpcx.cutetownlife.core.data.OpenResult
+import com.creativegrpcx.cutetownlife.core.data.RunningGame
+import com.creativegrpcx.cutetownlife.core.data.SaveSlot
+import com.creativegrpcx.cutetownlife.core.data.SaveSlots
+import com.creativegrpcx.cutetownlife.core.data.SavesRepository
+import com.creativegrpcx.cutetownlife.core.data.SlotCard
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.NightSummary
+import com.creativegrpcx.cutetownlife.core.sim.Outcome
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.newSolo
+import com.creativegrpcx.cutetownlife.core.sim.reduce
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+
+/** A filled slot's card for tests: Juan, a farmer in Bagong Nayon. */
+fun testCard(
+    name: String = "Juan",
+    village: String = "Bagong Nayon",
+    date: GameDate = GameDate(3),
+    cash: Long = 1_500,
+    playTimeSeconds: Long = 600,
+) = SlotCard(name, Role.FARMER, village, date, cash, playTimeSeconds)
+
+/** In-memory slots; [filled] maps a slot to its card. [deleted] records every delete. */
+class FakeSavesRepository(filled: Map<Int, SlotCard> = emptyMap(), last: Int? = filled.keys.firstOrNull()) :
+    SavesRepository {
+    private val state = MutableStateFlow(slotsOf(filled, last))
+    val deleted = mutableListOf<Int>()
+
+    override val saves: Flow<SaveSlots> = state.asStateFlow()
+
+    /** Fills [slot] with [card] and makes it the last saved, as a save would. */
+    fun fill(slot: Int, card: SlotCard = testCard()) {
+        val filled = state.value.slots.filterIsInstance<SaveSlot.Filled>().associate { it.slot to it.card!! }
+        state.value = slotsOf(filled + (slot to card), slot)
+    }
+
+    override suspend fun delete(slot: Int): Boolean {
+        deleted += slot
+        val filled = state.value.slots.filterIsInstance<SaveSlot.Filled>()
+            .filter { it.slot != slot }
+            .associate { it.slot to it.card!! }
+        state.value = slotsOf(filled, state.value.last.takeIf { it != slot } ?: filled.keys.firstOrNull())
+        return true
+    }
+
+    private companion object {
+        fun slotsOf(filled: Map<Int, SlotCard>, last: Int?) = SaveSlots(
+            slots = (1..3).map { slot -> filled[slot]?.let { SaveSlot.Filled(slot, it) } ?: SaveSlot.Empty(slot) },
+            last = last,
+        )
+    }
+}
+
+/**
+ * A game repository on the real engine without files: [newGame] and [open] start a solo farmer world, [act] reduces
+ * it. The calls are recorded in [opened], [newGames] and [saves]; [saves] files new games into [slots] when given.
+ */
+class FakeGameRepository(private val slots: FakeSavesRepository? = null) : GameRepository {
+    private val running = MutableStateFlow<RunningGame?>(null)
+    private val nightEvents = Channel<NightSummary>(Channel.UNLIMITED)
+    val opened = mutableListOf<Int>()
+    val newGames = mutableListOf<Int>()
+    var saves = 0
+        private set
+
+    override val game: StateFlow<RunningGame?> = running.asStateFlow()
+    override val nights: Flow<NightSummary> = nightEvents.receiveAsFlow()
+
+    override suspend fun newGame(slot: Int, name: String, villageName: String): OpenResult {
+        newGames += slot
+        start(slot, name, villageName)
+        slots?.fill(slot, testCard(name = name, village = villageName, date = GameDate.FIRST))
+        return OpenResult.Opened()
+    }
+
+    override suspend fun open(slot: Int): OpenResult {
+        opened += slot
+        if (running.value?.slot != slot) start(slot, GameRepository.DEFAULT_NAME, GameRepository.DEFAULT_VILLAGE)
+        return OpenResult.Opened()
+    }
+
+    override suspend fun act(action: Action): Outcome? {
+        val game = running.value ?: return null
+        val outcome = reduce(game.state, action)
+        running.value = game.copy(state = outcome.state)
+        if (outcome.state.date != game.state.date) outcome.state.lastNight?.let { nightEvents.trySend(it) }
+        return outcome
+    }
+
+    override suspend fun save(): Boolean {
+        saves++
+        return running.value != null
+    }
+
+    override suspend fun close() {
+        running.value = null
+    }
+
+    private fun start(slot: Int, name: String, villageName: String) {
+        val state = GameState.newSolo(seed = 1, role = Role.FARMER)
+        val named = state.copy(players = state.players.map { if (it.human) it.copy(name = name) else it })
+        running.value = RunningGame(slot, named, "p1", villageName)
+    }
+}

@@ -175,6 +175,20 @@ class SaveStoreTest {
     }
 
     @Test
+    fun lastSavedIsTheSlotWrittenMostRecentlyWhileItIsFilled() {
+        assertNull(store.lastSaved())
+        store.save(2, played(1), meta)
+        store.save(1, played(1), meta)
+        assertEquals(1, SaveStore(fs, root).lastSaved())
+        store.save(2, played(2), meta)
+        assertEquals(2, store.lastSaved())
+        store.delete(2)
+        assertEquals(1, store.lastSaved())
+        store.delete(1)
+        assertNull(store.lastSaved())
+    }
+
+    @Test
     fun anExportedSlotImportsIntoAnotherSlotEqual() {
         val state = played(5)
         store.save(1, state, meta)

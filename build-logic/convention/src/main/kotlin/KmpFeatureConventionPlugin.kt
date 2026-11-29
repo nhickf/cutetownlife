@@ -23,7 +23,8 @@ class KmpFeatureConventionPlugin : Plugin<Project> {
             sourceSets.getByName("commonMain").dependencies {
                 implementation(project(":core:model"))
                 implementation(project(":core:common"))
-                implementation(project(":core:domain"))
+                // core:domain arrives with the first use case two features share; until then there is none.
+                if (findProject(":core:domain") != null) implementation(project(":core:domain"))
                 implementation(project(":core:data"))
                 implementation(project(":core:designsystem"))
                 implementation(project(":core:ui"))

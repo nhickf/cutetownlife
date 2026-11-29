@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -19,7 +20,8 @@ import androidx.compose.ui.semantics.semantics
 /**
  * A button (D-102): at least 24 art px high (the touch minimum). Default has a 2 px lip; Pressed drops it and moves
  * the label 1 px down. Cream label with a 1 px dark outline. Enter and Space press it on desktop; the label is what
- * TalkBack and VoiceOver read unless [contentDescription] says more.
+ * TalkBack and VoiceOver read unless [contentDescription] says more. [labelColor] replaces the cream label (Delete's
+ * `status/danger` in the D-201 confirm dialog).
  */
 @Composable
 fun PixelButton(
@@ -28,11 +30,13 @@ fun PixelButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentDescription: String? = null,
+    labelColor: Color? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     ButtonVisual(
         text = text,
         look = lookOf(interactionSource, enabled),
+        labelColor = labelColor,
         modifier = modifier
             .hoverable(interactionSource, enabled)
             .clickable(
@@ -48,7 +52,7 @@ fun PixelButton(
 
 /** The button as drawn in [look]; the catalog shows each state through this. */
 @Composable
-internal fun ButtonVisual(text: String, look: Look, modifier: Modifier = Modifier) {
+internal fun ButtonVisual(text: String, look: Look, modifier: Modifier = Modifier, labelColor: Color? = null) {
     val colors = CuteTown.colors
     val scale = CuteTown.scale
     val state = look.state
@@ -85,7 +89,7 @@ internal fun ButtonVisual(text: String, look: Look, modifier: Modifier = Modifie
             text,
             Modifier.offset(y = scale.dp(if (pressed) 0 else -1)),
             style = CuteTown.type.body,
-            color = if (state == ControlState.Disabled) colors.textDisabled else colors.textOnButton,
+            color = if (state == ControlState.Disabled) colors.textDisabled else labelColor ?: colors.textOnButton,
             outline = if (state == ControlState.Disabled) null else colors.textOnButtonOutline,
             maxLines = 1,
         )

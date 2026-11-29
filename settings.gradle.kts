@@ -40,6 +40,11 @@ include(":core:sim")
 include(":core:ai")
 include(":core:saves")
 include(":core:designsystem")
+include(":core:data")
+include(":core:ui")
+include(":core:testing")
+
+include(":feature:setup")
 
 include(":tools:sim-bots")
 include(":tools:atlas")
