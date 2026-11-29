@@ -1,0 +1,257 @@
+Overrides: {"stallCap":20}
+World: solo, 560 days x 5 seeds
+One human farmer and the 4 neighbors of a solo world. Fisher and Student have no brain yet; a Farmer fills their seat.
+
+Seed 1: day 561, 560 nights, 2009 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P812,730  P0          7567     0
+p2     NEIGHBOR  Vendor   CAREFUL  P147,596  P779,950    4518     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,918    P330,498    2562     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,158,510  8385     0
+
+Seed 2: day 561, 560 nights, 971 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P815,651  P0          7428     0
+p2     NEIGHBOR  Vendor   CAREFUL  P149,463  P794,037    4516     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,910    P326,028    2538     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,168,389  8225     0
+
+Seed 3: day 561, 560 nights, 785 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P807,631  P0          7364     0
+p2     NEIGHBOR  Vendor   CAREFUL  P146,163  P797,662    4531     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,974    P310,968    2548     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,144,784  8131     0
+
+Seed 4: day 561, 560 nights, 789 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P812,551  P0          7401     0
+p2     NEIGHBOR  Vendor   CAREFUL  P145,467  P785,803    4525     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,114    P299,167    2548     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,167,214  8168     0
+
+Seed 5: day 561, 560 nights, 729 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P816,067  P0          7278     0
+p2     NEIGHBOR  Vendor   CAREFUL  P141,301  P807,890    4556     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,124    P296,566    2551     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,180,576  8108     0
+
+Total 5283 ms
+Checks: 4 passed, 13 warned, 5 n/a
+Overrides: {"stallCap":30}
+World: solo, 560 days x 5 seeds
+One human farmer and the 4 neighbors of a solo world. Fisher and Student have no brain yet; a Farmer fills their seat.
+
+Seed 1: day 561, 560 nights, 688 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P842,389  P0          7522     0
+p2     NEIGHBOR  Vendor   CAREFUL  P150,632  P989,829    4526     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,486    P314,325    2542     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,186,822  8323     0
+
+Seed 2: day 561, 560 nights, 752 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P833,467  P0          7503     0
+p2     NEIGHBOR  Vendor   CAREFUL  P136,676  P1,007,302  4525     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,486    P329,167    2560     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,200,370  8313     0
+
+Seed 3: day 561, 560 nights, 665 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P812,631  P0          7572     0
+p2     NEIGHBOR  Vendor   CAREFUL  P146,698  P994,079    4536     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,534    P327,955    2524     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,192,595  8378     0
+
+Seed 4: day 561, 560 nights, 724 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P824,794  P0          7532     0
+p2     NEIGHBOR  Vendor   CAREFUL  P136,266  P1,013,183  4547     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,185    P338,644    2546     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,211,612  8311     0
+
+Seed 5: day 561, 560 nights, 666 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P855,644  P0          7543     0
+p2     NEIGHBOR  Vendor   CAREFUL  P161,648  P1,004,168  4559     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,129    P334,307    2595     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,230,914  8372     0
+
+Total 3495 ms
+Checks: 4 passed, 13 warned, 5 n/a
+Overrides: {"stallCap":40}
+World: solo, 560 days x 5 seeds
+One human farmer and the 4 neighbors of a solo world. Fisher and Student have no brain yet; a Farmer fills their seat.
+
+Seed 1: day 561, 560 nights, 760 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P855,101  P0          7522     0
+p2     NEIGHBOR  Vendor   CAREFUL  P157,210  P1,204,861  4530     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,486    P314,087    2532     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,231,138  8319     0
+
+Seed 2: day 561, 560 nights, 725 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P845,598  P0          7503     0
+p2     NEIGHBOR  Vendor   CAREFUL  P160,138  P1,185,669  4528     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,430    P323,802    2552     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,249,788  8315     0
+
+Seed 3: day 561, 560 nights, 773 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P865,237  P0          7470     0
+p2     NEIGHBOR  Vendor   CAREFUL  P168,346  P1,234,503  4567     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,157    P329,606    2580     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,291,235  8275     0
+
+Seed 4: day 561, 560 nights, 714 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P836,509  P0          7532     0
+p2     NEIGHBOR  Vendor   CAREFUL  P154,830  P1,195,764  4545     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,136    P327,603    2558     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,260,765  8311     0
+
+Seed 5: day 561, 560 nights, 748 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P869,179  P0          7543     0
+p2     NEIGHBOR  Vendor   CAREFUL  P172,108  P1,196,030  4562     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,157    P326,946    2581     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,281,151  8376     0
+
+Total 3720 ms
+Checks: 4 passed, 13 warned, 5 n/a
+Overrides: {"stallCap":50}
+World: solo, 560 days x 5 seeds
+One human farmer and the 4 neighbors of a solo world. Fisher and Student have no brain yet; a Farmer fills their seat.
+
+Seed 1: day 561, 560 nights, 743 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P870,499  P0          7522     0
+p2     NEIGHBOR  Vendor   CAREFUL  P175,785  P1,378,699  4517     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,524    P315,394    2543     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,286,521  8325     0
+
+Seed 2: day 561, 560 nights, 767 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P856,046  P0          7503     0
+p2     NEIGHBOR  Vendor   CAREFUL  P161,562  P1,367,815  4518     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,430    P318,632    2556     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,296,097  8313     0
+
+Seed 3: day 561, 560 nights, 815 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P879,096  P0          7470     0
+p2     NEIGHBOR  Vendor   CAREFUL  P182,100  P1,397,865  4541     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,151    P324,890    2560     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,353,473  8275     0
+
+Seed 4: day 561, 560 nights, 736 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P848,814  P0          7532     0
+p2     NEIGHBOR  Vendor   CAREFUL  P153,288  P1,369,732  4534     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,108    P320,494    2558     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,318,327  8311     0
+
+Seed 5: day 561, 560 nights, 779 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P883,046  P0          7543     0
+p2     NEIGHBOR  Vendor   CAREFUL  P177,410  P1,396,102  4562     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,107    P324,085    2557     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,340,059  8382     0
+
+Total 3840 ms
+Checks: 4 passed, 13 warned, 5 n/a
+Overrides: {"stallCap":60}
+World: solo, 560 days x 5 seeds
+One human farmer and the 4 neighbors of a solo world. Fisher and Student have no brain yet; a Farmer fills their seat.
+
+Seed 1: day 561, 560 nights, 805 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P883,035  P0          7522     0
+p2     NEIGHBOR  Vendor   CAREFUL  P145,665  P1,561,827  4505     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,486    P307,509    2538     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,334,991  8317     0
+
+Seed 2: day 561, 560 nights, 817 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P868,850  P0          7503     0
+p2     NEIGHBOR  Vendor   CAREFUL  P152,564  P1,537,711  4527     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,374    P320,037    2552     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,358,184  8315     0
+
+Seed 3: day 561, 560 nights, 816 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P889,534  P0          7470     0
+p2     NEIGHBOR  Vendor   CAREFUL  P151,260  P1,594,885  4542     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,079    P327,847    2560     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,410,953  8273     0
+
+Seed 4: day 561, 560 nights, 813 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P864,599  P0          7587     0
+p2     NEIGHBOR  Vendor   CAREFUL  P154,573  P1,522,535  4524     0
+p3     NEIGHBOR  Butcher  CAREFUL  P9,805    P318,460    2543     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P6,976    P1,356,383  8375     0
+
+Seed 5: day 561, 560 nights, 787 ms
+Actor  Kind      Role     Style    Cash      Savings     Actions  Refused
+-----  --------  -------  -------  --------  ----------  -------  -------
+p1     HUMAN     Farmer   CAREFUL  P896,104  P0          7543     0
+p2     NEIGHBOR  Vendor   CAREFUL  P154,522  P1,554,951  4559     0
+p3     NEIGHBOR  Butcher  CAREFUL  P8,151    P324,091    2557     0
+p4     NEIGHBOR  Worker   CAREFUL  P582,416  P0          2240     0
+p5     NEIGHBOR  Farmer   CAREFUL  P5,996    P1,395,887  8384     0
+
+Total 4038 ms
+Checks: 4 passed, 13 warned, 5 n/a
+Sweep stallCap=20..60:10: build/sim/solo/sweep.csv, each value's CSVs in build/sim/solo/
+
