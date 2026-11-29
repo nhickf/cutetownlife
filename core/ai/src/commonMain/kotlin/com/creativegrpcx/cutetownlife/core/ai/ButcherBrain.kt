@@ -89,11 +89,14 @@ class ButcherBrain(
      * farmer posts what it would otherwise sell wholesale, and a butcher's stall pays more than the board, while meat
      * sold to a vendor competes with the butcher's own stall. The price is the midpoint the vendors will see
      * ([morningMid]): the butcher posts after the vendors have bought, when today's midpoint is above the next
-     * morning's quote, and an order no vendor fills keeps the meat off the stall for most of its shelf life.
+     * morning's quote, and an order no vendor fills keeps the meat off the stall for most of its shelf life. The stall
+     * is used only when what it would show today earns more than the night's rent ([butcherStallPays], CTL-509): a
+     * few eggs go wholesale instead, and the empty stall is given up at the end of the day.
      */
     private fun sell(open: Boolean) {
         val t = state.tunables
         val since = if (state.date.day > 1) GameDate(state.date.day - 1) else state.date
+        val stall = state.butcherStallPays(playerId)
         PRODUCTS.forEach { itemId ->
             if (player.inventory.count(itemId) == 0L || state.salesBlocked(playerId, itemId)) return@forEach
             if (itemId in Wholesale.goods(t)) {
@@ -107,7 +110,7 @@ class ButcherBrain(
             val units = player.inventory.count(itemId)
             if (!open || units == 0L) return@forEach
             when {
-                itemId in t.villageDemand && !player.stallSuspended(t) ->
+                stall && itemId in t.villageDemand && !player.stallSuspended(t) ->
                     act(Action.StockStall(itemId, units, Tier.FAIR))
 
                 itemId in Wholesale.goods(t) && Wholesale.isOpen(t, player.clock) ->
@@ -139,14 +142,16 @@ class ButcherBrain(
     }
 
     /**
-     * Between batches (CTL-412): the days after today before the first egg or meat, while it holds none it may sell.
-     * A hen lays from [Tunables.chickenAdultFedDays] fed days, a pig is ready at [Tunables.pigReadyFedDays], each
-     * counting today's feeding; tonight's eggs are on the stall tomorrow.
+     * Between batches (CTL-412): the days after today before the first egg or meat worth a stall, while what it holds
+     * isn't ([butcherStallPays], CTL-509). A hen lays from [Tunables.chickenAdultFedDays] fed days, a pig is ready at
+     * [Tunables.pigReadyFedDays], each counting today's feeding; tonight's eggs are on the stall tomorrow. Hens count
+     * only when the whole flock's eggs of a day would earn more than the rent ([eggsPay]).
      */
     override fun idleDaysAhead(): Int {
         val t = state.tunables
-        if (PRODUCTS.any { player.inventory.count(it) > 0 && !state.salesBlocked(playerId, it) }) return 0
-        return player.animals.minOfOrNull { animal ->
+        if (state.butcherStallPays(playerId)) return 0
+        val hens = player.animals.count { it.kind == AnimalKind.CHICKEN }
+        return player.animals.filter { it.kind != AnimalKind.CHICKEN || state.eggsPay(hens) }.minOfOrNull { animal ->
             val fedDays = animal.fedDays + if (animal.fedToday) 1 else 0
             when (animal.kind) {
                 AnimalKind.CHICKEN -> (t.chickenAdultFedDays - fedDays).coerceAtLeast(0)
@@ -292,7 +297,7 @@ class ButcherBrain(
     }
 
     private companion object {
-        val PRODUCTS = listOf(ItemIds.EGG, ItemIds.CHICKEN_MEAT, ItemIds.PORK)
+        val PRODUCTS = BUTCHER_PRODUCTS
 
         /** Cash kept back for the night's stall rent. */
         const val CASH_BUFFER = 200L
@@ -310,20 +315,46 @@ class ButcherBrain(
  * it when the stall doesn't take it (it goes wholesale); otherwise what spoils tonight beyond today's [stallRoom], and
  * what is left beyond tomorrow's room too (as much as today's limit; the stall shows the oldest first). Tomorrow's new
  * eggs and meat are left out, so it errs on the stall's side. A vendor posts a meat or egg buy order only while a
- * butcher has some.
+ * butcher has some. All of it, too, on a day the stall doesn't pay its rent ([butcherStallPays], CTL-509).
  */
 internal fun GameState.butcherSurplus(playerId: String, itemId: String): Long {
     val t = tunables
     val player = players.first { it.id == playerId }
     val held = player.inventory.count(itemId)
     if (held == 0L || salesBlocked(playerId, itemId)) return 0
-    if (itemId !in t.villageDemand || player.stallSuspended(t)) return held
+    if (itemId !in t.villageDemand || player.stallSuspended(t) || !butcherStallPays(playerId)) return held
     val today = stallRoom(playerId, itemId)
     val tomorrow = t.displayLimit(itemId, player.soldYesterday[itemId] ?: 0)
     val spoils = spoilsTonight(player, itemId)
     return (spoils - today).coerceAtLeast(0) +
         (held - spoils - (today - spoils).coerceAtLeast(0) - tomorrow).coerceAtLeast(0)
 }
+
+/**
+ * Whether butcher [playerId]'s stall pays today (CTL-509): what it would show of its eggs and meat ([stallRoom], the
+ * goods it may sell) earns more after sales tax at the day's reference price ([StallSales.referencePrice]) than the
+ * night's [Tunables.stallRent]. A few eggs don't: they go wholesale and the stall stays given up.
+ */
+internal fun GameState.butcherStallPays(playerId: String): Boolean {
+    val player = players.first { it.id == playerId }
+    val shown = BUTCHER_PRODUCTS.filter { !salesBlocked(playerId, it) }
+        .associateWith { minOf(player.inventory.count(it), stallRoom(playerId, it)) }
+    return stallEarnings(shown) > tunables.stallRent
+}
+
+/** Whether [hens] laying hens' eggs of one day would pay the stall's rent on their own ([butcherStallPays]). */
+internal fun GameState.eggsPay(hens: Int): Boolean =
+    stallEarnings(mapOf(ItemIds.EGG to hens.toLong() * tunables.eggsPerHenPerDay)) > tunables.stallRent
+
+/** What [shown] units of each good earn on a stall after sales tax, at the reference price for that many units. */
+private fun GameState.stallEarnings(shown: Map<String, Long>): Double {
+    val t = tunables
+    return shown.entries.filter { it.value > 0 }.sumOf { (itemId, units) ->
+        units * StallSales.referencePrice(t, itemId, units)
+    } * (100 - t.salesTaxPercent) / 100
+}
+
+private val BUTCHER_PRODUCTS = listOf(ItemIds.EGG, ItemIds.CHICKEN_MEAT, ItemIds.PORK)
 
 /** Units of [itemId] [player] holds that age out tonight (shelf life plus the ice box and house upgrade days). */
 private fun GameState.spoilsTonight(player: Player, itemId: String): Long {
