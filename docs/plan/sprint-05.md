@@ -12,7 +12,7 @@ Status lives in [../STATUS.md](../STATUS.md). Every UI ticket builds from the ap
 navigation through callbacks; per-frame values in Compose state). Pack art only through the atlas (never committed);
 without `CTL_ATLAS_DIR` everything draws the placeholder (CTL-401). Shared code runs on Android, iOS and desktop.
 
-Order: 501, 507, 508 and 513 (any time) · 502 → 504; 503 → 504; 505 → 506; 503 → 512 → 506. While CTL-503 waits for Figma access
+Order: 501, 507, 508, 513 and 514 (any time; 514 before the next develop → main PR) · 502 → 504; 503 → 504; 505 → 506; 503 → 512 → 506. While CTL-503 waits for Figma access
 (DECISIONS.md, 2026-11-30), 507 and 508 go first.
 
 ## CTL-501: Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income
@@ -328,3 +328,23 @@ ticket. Brain work only, plus the smallest engine change partial signing needs.
 - [ ] Roles even and No losing role are not more than 5 points worse than after CTL-511. No losing role's lowest
       careful season is reported against CTL-511's (server-4 ₱9,661, server-8 ₱11,060, solo ₱5,399) and is not
       lower. `--set brainContractDays=0` still gives the pre-CTL-511 numbers.
+
+## CTL-514: Build follow-ups: the atlas test on Android, okio with kotlinx-datetime 0.7 (CTL-504 follow-up)
+
+From the PO decisions on PR #128 (DECISIONS.md, 2026-11-30). Two build problems CTL-504 found and left alone. Neither
+changes the game; both must be fixed before the next develop → main PR, whose full build runs the Android unit tests.
+
+- **The atlas test on Android:** `AtlasTest.a_fetched_atlas_loads_its_sprites` (composeApp `commonTest`, from
+  CTL-401) fails in `:composeApp:testDebugUnitTest` because `android.graphics.Bitmap` is not mocked on the JVM. Move
+  it to `desktopTest` (or keep the image decoding out of the Android unit-test run another way); it must still run in
+  `desktopTest`. If CTL-505 already did this, say so and skip it.
+- **okio and kotlinx-datetime:** okio's `FakeFileSystem` 3.9.1 needs kotlinx-datetime 0.6 (`Clock`), but material3
+  brings in 0.7.1, so composeApp's UI test uses a temp folder. Bump `okio` in `gradle/libs.versions.toml` to a
+  release whose `FakeFileSystem` works with kotlinx-datetime 0.7, and switch `AppShellTest` to `FakeFileSystem`. If
+  no okio release does, keep the temp folder and say why in the PR. (The PR touches `libs.versions.toml`, so it waits
+  for Nhick's merge.)
+
+**Acceptance criteria**
+- [ ] `./gradlew :composeApp:testDebugUnitTest` passes; `AtlasTest` still runs in `desktopTest`.
+- [ ] `AppShellTest` runs on `FakeFileSystem`, or the PR says which okio versions were tried and why none fit.
+- [ ] `./gradlew testDebugUnitTest desktopTest` and `spotlessCheck` pass.
