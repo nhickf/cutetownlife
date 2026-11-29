@@ -43,20 +43,25 @@ class LedgerTest {
     fun everyActorsFlowsAddUpInASharedWorld() {
         val world = World(Scenarios.named("server-8").actors, seed = 1)
         var before = world.state.players
+        var traded = 0L
         world.play(GameDate.DAYS_PER_YEAR) {
             val night = it.state.lastNight!!
             it.state.players.forEachIndexed { i, player ->
                 val flows = night.players.first { p -> p.playerId == player.id }.flows
                 checkDay("${player.id} day ${night.night.day}", before[i], player, flows)
-                // No player-to-player trade exists yet, so this is 0 every day; the check is ready for when it does.
+                // Board trades (CTL-408): what one player is paid another pays, so the transfers net to 0 every day.
                 assertEquals(
                     0,
-                    night.players.sumOf { p -> p.flows[MoneyFlow.PLAYER_TO_PLAYER] ?: 0 },
+                    night.players.sumOf { p ->
+                        (p.flows[MoneyFlow.PLAYER_TO_PLAYER] ?: 0) + (p.flows[MoneyFlow.BOARD_PURCHASES] ?: 0)
+                    },
                     "day ${night.night.day}",
                 )
             }
+            traded += night.players.sumOf { p -> p.flows[MoneyFlow.PLAYER_TO_PLAYER] ?: 0 }
             before = it.state.players
         }
+        assertTrue(traded > 0, "players traded on the board")
     }
 
     @Test
@@ -112,19 +117,22 @@ class LedgerTest {
                 "level_health,level_cooking,milestones,core_xp,flow_town_buyers,flow_wholesale_sell,flow_salary," +
                 "flow_loan_out,flow_savings_interest,flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits," +
                 "flow_animals,flow_feed_and_seed,flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot," +
-                "flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs",
-            // CTL-407: two tier 2 tools bought (8 upgrades), repairs and the land tax; the season's flows by kind.
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,24512,0,0,0,25792,23292,22012,32.33,680.78,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,6125,0,36458,0,0,0,0,0,-1100,0,0,-2130,-10600,0,0,0,0,0,0,0,-216,-400",
+                "flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs," +
+                "flow_board_purchases,flow_board_fee",
+            // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,25716,0,0,0,26996,24496,23216,32.42,716.17,8," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,5993,0,34127,0,0,0,0,0,-1100,0,0,-2190,-10600,0,0,0,3705,0,0,0,-216,-400," +
+                "0,-110",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
                 "transfers,flow_town_buyers,flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest," +
                 "flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed," +
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
-                "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs",
-            "solo,1,1,DRY,144819,0,120,1.00,100,1000,263613,136294,0,161007,79192,23414,0,0,-89225,-3215," +
-                "-7800,-250,-4960,-7788,-21200,0,0,0,0,0,0,0,-1056,-800",
+                "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee",
+            // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
+            "solo,1,1,DRY,146073,0,120,1.00,100,1000,260720,132147,0,161175,76131,23414,0,0,-84567,-3218," +
+                "-7800,-250,-4960,-7908,-21200,0,0,0,3705,0,0,0,-1056,-800,-3705,-388",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

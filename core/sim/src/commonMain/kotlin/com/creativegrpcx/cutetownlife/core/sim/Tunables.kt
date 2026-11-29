@@ -263,6 +263,10 @@ data class Tunables(
     val landTaxPermille: Int = 10,
     /** What an asset counts for in net worth, in percent of what it cost (Design Review M3: 80% buy-back). */
     val assetResalePercent: Int = 80,
+    /** The marketplace board's listing fee, in percent of an order's value, paid when it is posted (CTL-408). */
+    val boardFeePercent: Int = 3,
+    /** A board order stays up at most this many days (the board offers 1, 3 and 7). */
+    val boardMaxDays: Int = 7,
     /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
     val rainChancePercent: Map<Season, Int> = mapOf(
         Season.DRY to 10,
@@ -530,6 +534,11 @@ data class Tunables(
     val reserveCostDays: Int = 7,
     /** A careful brain buys the house upgrade only with cash ≥ this percent of its price (on top of the reserve). */
     val carefulHouseCashPercent: Int = 150,
+    /**
+     * A farmer brain posts its harvest on the board for this many days (CTL-408): today and tomorrow, so a buyer who
+     * plays before it today still finds the order tomorrow, and the goods come back before they spoil.
+     */
+    val brainOrderDays: Int = 2,
     /** An Easy neighbor lists this percent of its stall listings one tier off... */
     val easyTierMistakePercent: Int = 25,
     /** ...a Normal one this percent (a Hard one none). */

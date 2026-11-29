@@ -33,7 +33,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 6
+    const val CURRENT_VERSION = 7
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -42,7 +42,17 @@ object SaveCodec {
         3 to ::householdBudget,
         4 to ::economyEvents,
         5 to ::upkeep,
+        6 to ::marketplaceBoard,
     )
+
+    /**
+     * Version 6 → 7: the marketplace board (CTL-408). A world saved before starts with an empty board and nobody's
+     * money on it; nothing it had changes.
+     */
+    internal fun marketplaceBoard(state: JsonObject): JsonObject {
+        val empty = mapOf("board" to JsonArray(emptyList()), "nextOrderId" to JsonPrimitive(1))
+        return JsonObject(empty + state)
+    }
 
     /**
      * Version 5 → 6: upkeep (CTL-407): land tax and tool wear. A world saved before keeps playing without them, so

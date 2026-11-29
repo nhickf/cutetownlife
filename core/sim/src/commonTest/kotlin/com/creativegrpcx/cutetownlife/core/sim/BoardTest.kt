@@ -1,0 +1,164 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CABBAGE
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.TOMATO
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+
+class BoardTest {
+    /** A farmer (p1) holding 20 kg of tomato and a vendor (p2), both at 05:00 on day 1. */
+    private val world: GameState = GameState.newFarmer(seed = 1).let { state ->
+        val farmer = state.players.single().copy(inventory = Inventory.of(TOMATO to 20L))
+        val vendor = GameState.newVendor(seed = 1).players.single().copy(id = "p2", name = "Vendor")
+        state.copy(players = listOf(farmer, vendor))
+    }
+
+    private fun GameState.p(id: String): Player = players.first { it.id == id }
+
+    private fun GameState.act(id: String, action: Action): GameState {
+        val outcome = reduce(this, PlayerAction(id, action))
+        assertNull(outcome.rejection, "$id $action")
+        return outcome.state
+    }
+
+    private fun GameState.refused(id: String, action: Action): Rejection {
+        val outcome = reduce(this, PlayerAction(id, action))
+        assertEquals(this, outcome.state, "a refusal changes nothing")
+        return outcome.rejection!!
+    }
+
+    private fun GameState.sleepAll(): GameState = players.fold(this) { s, p -> s.act(p.id, Action.Sleep) }
+
+    @Test
+    fun aSellOrderFilledByAnotherPlayerMovesGoodsAndMoneyOnceAndTheFeeGoesToTheFund() {
+        val posted = world.act("p1", Action.PostOrder(TOMATO, quantity = 20, price = 80, days = 1))
+        val fee = 48L // 3% of 20 × ₱80
+        assertEquals(fee, Balance.DEFAULT.boardFee(20, 80))
+        assertEquals(world.p("p1").cash - fee, posted.p("p1").cash)
+        assertEquals(0, posted.p("p1").inventory.count(TOMATO), "the goods are in the board's storage")
+        assertEquals(mapOf(MoneyFlow.BOARD_FEE to -fee), posted.p("p1").flowsToday)
+        val order = posted.board.single()
+        assertEquals(BoardOrder(1, "p1", OrderSide.SELL, TOMATO, 20, 80, lastDay = 1, order.goods), order)
+
+        // p1 is asleep: the board fills the order without them.
+        val away = posted.act("p1", Action.Sleep)
+        val filled = away.act("p2", Action.FillOrder(order.id, 15))
+        assertEquals(away.p("p2").cash - 15 * 80, filled.p("p2").cash)
+        assertEquals(15, filled.p("p2").inventory.count(TOMATO))
+        assertEquals(away.p("p1").cash + 15 * 80, filled.p("p1").cash)
+        assertEquals(1_200L, filled.p("p1").flowsToday[MoneyFlow.PLAYER_TO_PLAYER])
+        assertEquals(-1_200L, filled.p("p2").flowsToday[MoneyFlow.BOARD_PURCHASES])
+        assertEquals(5, filled.board.single().quantity)
+        assertEquals(
+            world.players.sumOf { it.money } - fee,
+            filled.players.sumOf { it.money },
+            "only the fee leaves the players: the trade itself is counted once",
+        )
+
+        assertEquals(Rejection.NotEnoughStock(TOMATO, available = 5), filled.refused("p2", Action.FillOrder(1, 6)))
+        val emptied = filled.act("p2", Action.FillOrder(1, 5))
+        assertTrue(emptied.board.isEmpty(), "a filled order comes down")
+        assertEquals(20, emptied.p("p2").inventory.count(TOMATO))
+        assertEquals(Rejection.NoSuchOrder(1), emptied.refused("p2", Action.FillOrder(1, 1)))
+    }
+
+    @Test
+    fun aBuyOrderHoldsItsMoneyOnTheBoardAndPaysTheSellerWhoFillsIt() {
+        val posted = world.act("p2", Action.PostOrder(TOMATO, 10, 70, days = 3, side = OrderSide.BUY))
+        val fee = Balance.DEFAULT.boardFee(10, 70) // 21
+        assertEquals(world.p("p2").cash - 700 - fee, posted.p("p2").cash)
+        assertEquals(700, posted.p("p2").boardCash)
+        assertEquals(world.p("p2").money - fee, posted.p("p2").money, "money on the board is still theirs")
+
+        val filled = posted.act("p1", Action.FillOrder(1, 10))
+        assertEquals(world.p("p1").cash + 700, filled.p("p1").cash)
+        assertEquals(10, filled.p("p1").inventory.count(TOMATO))
+        assertEquals(10, filled.p("p2").inventory.count(TOMATO))
+        assertEquals(0, filled.p("p2").boardCash)
+        assertEquals(700L, filled.p("p1").flowsToday[MoneyFlow.PLAYER_TO_PLAYER])
+        assertEquals(-700L, filled.p("p2").flowsToday[MoneyFlow.BOARD_PURCHASES])
+        assertTrue(filled.board.isEmpty())
+    }
+
+    @Test
+    fun unfilledOrdersComeDownOnTheirLastNightGoodsAndMoneyBack() {
+        val posted = world
+            .act("p1", Action.PostOrder(TOMATO, 20, 80, days = 2))
+            .act("p2", Action.PostOrder(CABBAGE, 5, 60, days = 1, side = OrderSide.BUY))
+        val cash = posted.p("p2").cash
+
+        val night1 = posted.sleepAll()
+        assertEquals(listOf(1), night1.board.map { it.id }, "the buy order's one day is over, the sell order stays")
+        assertEquals(
+            cash + 300 - Balance.DEFAULT.stallRent,
+            night1.p("p2").cash,
+            "the money back, the stall's rent paid",
+        )
+        assertEquals(0, night1.p("p2").boardCash)
+
+        val night2 = night1.sleepAll()
+        assertTrue(night2.board.isEmpty())
+        val back = night2.p("p1").inventory.batches.getValue(TOMATO)
+        assertEquals(listOf(Batch(20, GameDate(1))), back, "the goods come back as they went up, dates kept")
+    }
+
+    @Test
+    fun goodsOnTheBoardSpoilLikeGoodsAtHome() {
+        // Tomato keeps 3 days: bought on day 1, it spoils on night 3, on the board as at home.
+        var state = world.act("p1", Action.PostOrder(TOMATO, 20, 80, days = 7))
+        repeat(2) { state = state.sleepAll() }
+        assertEquals(20, state.board.single().quantity)
+        state = state.sleepAll()
+        assertTrue(state.board.isEmpty(), "nothing left to sell")
+        assertEquals(mapOf(TOMATO to 20L), state.lastNight!!.players.first { it.playerId == "p1" }.spoiled)
+    }
+
+    @Test
+    fun postingMovesNetWorthOnlyByTheFee() {
+        val posted = world.act("p1", Action.PostOrder(TOMATO, 20, 80, days = 1))
+        assertEquals(world.netWorth("p1") - 48, posted.netWorth("p1"))
+    }
+
+    @Test
+    fun theBoardRefusesWhatItCantDo() {
+        val posted = world.act("p1", Action.PostOrder(TOMATO, 10, 80, days = 1))
+        assertEquals(Rejection.OwnOrder(1), posted.refused("p1", Action.FillOrder(1, 1)))
+        assertEquals(Rejection.InvalidDays(0, 7), world.refused("p1", Action.PostOrder(TOMATO, 1, 80, days = 0)))
+        assertEquals(Rejection.InvalidDays(8, 7), world.refused("p1", Action.PostOrder(TOMATO, 1, 80, days = 8)))
+        assertEquals(Rejection.NotTraded("feed"), world.refused("p1", Action.PostOrder("feed", 1, 80, days = 1)))
+        assertEquals(Rejection.InvalidQuantity(0), world.refused("p1", Action.PostOrder(TOMATO, 0, 80, days = 1)))
+        assertEquals(Rejection.InvalidAmount(0), world.refused("p1", Action.PostOrder(TOMATO, 1, 0, days = 1)))
+        assertEquals(
+            Rejection.NotEnoughGoods(TOMATO, available = 20),
+            world.refused("p1", Action.PostOrder(TOMATO, 21, 80, days = 1)),
+        )
+        val broke = world.copy(players = world.players.map { if (it.id == "p2") it.copy(cash = 100) else it })
+        assertIs<Rejection.NotEnoughCash>(broke.refused("p2", Action.PostOrder(TOMATO, 2, 50, 1, OrderSide.BUY)))
+        assertIs<Rejection.NotEnoughCash>(posted.copy(players = broke.players).refused("p2", Action.FillOrder(1, 2)))
+        val wanted = posted.act("p2", Action.PostOrder(CABBAGE, 5, 60, 1, OrderSide.BUY))
+        assertEquals(Rejection.NotEnoughGoods(CABBAGE, available = 0), wanted.refused("p1", Action.FillOrder(2, 1)))
+    }
+
+    @Test
+    fun anOpenOrderSurvivesASaveAndAnOldSaveLoadsWithAnEmptyBoard() {
+        val posted = world
+            .act("p1", Action.PostOrder(TOMATO, 20, 80, days = 3))
+            .act("p2", Action.PostOrder(CABBAGE, 5, 60, days = 3, side = OrderSide.BUY))
+        assertEquals(DecodeResult.Ok(posted, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(posted)))
+
+        val saved = Json.parseToJsonElement(SaveCodec.encode(world)).jsonObject
+        val v6State = JsonObject(saved.getValue("state").jsonObject - "board" - "nextOrderId")
+        val v6 = JsonObject(mapOf("version" to JsonPrimitive(6), "state" to v6State)).toString()
+        val loaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(v6))
+        assertEquals(6, loaded.fromVersion)
+        assertEquals(world, loaded.state)
+    }
+}

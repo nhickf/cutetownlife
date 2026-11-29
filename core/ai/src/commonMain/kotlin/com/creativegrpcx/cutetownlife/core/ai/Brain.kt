@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
@@ -18,6 +19,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.boardOrders
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
@@ -27,6 +29,7 @@ import com.creativegrpcx.cutetownlife.core.sim.loanLimit
 import com.creativegrpcx.cutetownlife.core.sim.owns
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
+import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.worn
@@ -411,6 +414,44 @@ abstract class Brain(
             Tier.PREMIUM -> Tier.FAIR
         }
         return action.copy(tier = tier)
+    }
+
+    /**
+     * What the cheapest [quantity] units of [itemId] on other players' sell orders cost, counting only orders below
+     * [maxPrice] a unit: the units on offer (up to [quantity]) and their pesos. What [buyFromBoard] would buy.
+     */
+    protected fun boardOffer(itemId: String, quantity: Long, maxPrice: Double): Pair<Long, Long> {
+        var units = 0L
+        var pesos = 0L
+        for (order in state.boardOrders(itemId, OrderSide.SELL)) {
+            if (units >= quantity || order.price >= maxPrice) break
+            if (order.playerId == playerId || state.salesBlocked(order.playerId, itemId)) continue
+            val take = minOf(quantity - units, order.quantity)
+            units += take
+            pesos += take * order.price
+        }
+        return units to pesos
+    }
+
+    /**
+     * Buys up to [quantity] units of [itemId] from other players' sell orders on the marketplace board (CTL-408),
+     * cheapest first, while [worthIt] says a lot (units, pesos) beats the brain's other way to get them and cash
+     * stays at [keep] or more. Returns the units bought.
+     */
+    protected fun buyFromBoard(itemId: String, quantity: Long, keep: Long = 0, worthIt: (Long, Long) -> Boolean): Long {
+        var left = quantity
+        for (order in state.boardOrders(itemId, OrderSide.SELL)) {
+            if (left <= 0 || player.bedtime != null) break
+            if (order.playerId == playerId || state.salesBlocked(order.playerId, itemId)) continue
+            val units = minOf(left, order.quantity, ((player.cash - keep) / order.price).coerceAtLeast(0))
+            if (units <= 0 || !worthIt(units, units * order.price)) break
+            val before = player.inventory.count(itemId)
+            act(Action.FillOrder(order.id, units))
+            val got = player.inventory.count(itemId) - before
+            if (got <= 0) break
+            left -= got
+        }
+        return quantity - left
     }
 
     /** Thrown by [act] when the next action would end after today's [dayEnds]: the style goes to bed. */

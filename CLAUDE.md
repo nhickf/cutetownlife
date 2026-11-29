@@ -92,6 +92,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            (worn below 50: +20% stamina; RepairTool 10% of the tier price), tier 2 tools (-25% stamina),
                            HOUSE_UPGRADE_1 (+10 max stamina, goods keep a day longer), land tax each season's last
                            night (landTaxPermille of the property value: house, upgrades, tools; MoneyFlow.LAND_TAX),
+                           the marketplace board (Design Review E4, Board.kt): PostOrder (sell or buy, 1..7 days) and
+                           FillOrder; the board holds a sell order's goods (they age there) and a buy order's money
+                           (Player.boardCash), a 3% fee at posting (MoneyFlow.BOARD_FEE, a sink), trades as the
+                           transfers PLAYER_TO_PLAYER (in) and BOARD_PURCHASES (out); orders come down on their last night,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -103,6 +107,9 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            The butcher buys wholesale corn as feed when it costs less than the feed store (CTL-404)
                            The wish list (CTL-407): repair worn tools, then tier 2 tools (farmers), then house upgrade
                            1, one a day, each only when the reserve stays in cash (careful: house at 1.5x its price)
+                           The board (CTL-408): farmers post today's normal-quality harvest at the wholesale midpoint
+                           for brainOrderDays, up to what vendors sold of it yesterday; vendors (in their plan) and
+                           butchers (corn, below feed) fill other players' orders before buying wholesale
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves                 source: save files (kotlinx.serialization + okio), versions + migrations
 core/database              source: Room (collections book, notification schedule)
@@ -129,6 +136,7 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Checks: every world run prints a checks table (median of seeds, advisory), bands in
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns;
                            a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)
+                           Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory)
 ```
 
 ## Dependency rules

@@ -1,0 +1,190 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import kotlinx.serialization.Serializable
+
+/** Which way a [BoardOrder] trades: the poster sells goods, or wants to buy them. */
+@Serializable
+enum class OrderSide { SELL, BUY }
+
+/**
+ * One open order on the marketplace board at the Village Hall (Design Review E4): [playerId] sells or wants
+ * [quantity] units of [itemId] at [price] pesos a unit, up on the board until the night of [lastDay]. The board's
+ * storage holds what the order needs, so it fills while the poster is away: a sell order holds its [goods] (they age
+ * as they would at home), a buy order holds quantity × price in the poster's [Player.boardCash].
+ */
+@Serializable
+data class BoardOrder(
+    val id: Int,
+    val playerId: String,
+    val side: OrderSide,
+    val itemId: String,
+    val quantity: Long,
+    val price: Long,
+    val lastDay: Int,
+    val goods: List<Batch> = emptyList(),
+)
+
+/** The listing fee for [quantity] units at [price]: [Tunables.boardFeePercent] of the order's value, rounded half up. */
+fun Tunables.boardFee(quantity: Long, price: Long): Long = (quantity * price * boardFeePercent + 50) / 100
+
+/**
+ * The middle of today's wholesale quotes for [itemId] at player [playerId]'s hour, what they'd pay and what they'd
+ * get a unit, rounded half up: the price at which a direct deal pays both sides better than the market (Design
+ * Review E4).
+ */
+fun GameState.wholesaleMidPrice(playerId: String, itemId: String): Long {
+    val stock = wholesaleStock.getValue(itemId)
+    val buy = Wholesale.buyPrice(
+        tunables,
+        population,
+        itemId,
+        stock,
+        player(playerId).clock,
+        wholesaleBuyFactor(itemId),
+    )
+    val sell = Wholesale.sellPrice(tunables, population, itemId, stock, wholesaleSellFactor(itemId))
+    return total((buy + sell) / 2, 1).coerceAtLeast(1)
+}
+
+/** The board's open orders for [itemId] on [side], cheapest first for sell orders and dearest first for buy orders. */
+fun GameState.boardOrders(itemId: String, side: OrderSide): List<BoardOrder> = board
+    .filter { it.itemId == itemId && it.side == side }
+    .sortedWith(compareBy({ if (side == OrderSide.SELL) it.price else -it.price }, { it.id }))
+
+/**
+ * [Action.PostOrder]: the listing fee goes to the Village Fund (a sink, like rent), and the goods (a sell order) or
+ * the money (a buy order) move into the board's storage.
+ */
+internal fun GameState.postOrder(
+    actor: String,
+    itemId: String,
+    quantity: Long,
+    price: Long,
+    days: Int,
+    side: OrderSide,
+): Outcome {
+    val player = player(actor)
+    when {
+        itemId !in Wholesale.goods(tunables) -> return reject(Rejection.NotTraded(itemId))
+        quantity < 1 -> return reject(Rejection.InvalidQuantity(quantity))
+        price < 1 -> return reject(Rejection.InvalidAmount(price))
+        days !in 1..tunables.boardMaxDays -> return reject(Rejection.InvalidDays(days, tunables.boardMaxDays))
+    }
+    val fee = tunables.boardFee(quantity, price)
+    val held = if (side == OrderSide.BUY) quantity * price else 0L
+    if (player.cash < fee + held) return reject(Rejection.NotEnoughCash(needed = fee + held, available = player.cash))
+    if (side == OrderSide.SELL) {
+        if (salesBlocked(actor, itemId)) return reject(Rejection.SalesBlocked(itemId))
+        val count = player.inventory.count(itemId)
+        if (count < quantity) return reject(Rejection.NotEnoughGoods(itemId, available = count))
+    }
+    val goods = if (side == OrderSide.SELL) player.inventory.take(itemId, quantity) else null
+    val order = BoardOrder(
+        id = nextOrderId,
+        playerId = actor,
+        side = side,
+        itemId = itemId,
+        quantity = quantity,
+        price = price,
+        lastDay = date.day + days - 1,
+        goods = goods?.second.orEmpty(),
+    )
+    return copy(board = board + order, nextOrderId = nextOrderId + 1)
+        .spend(tunables.errandCost, actor) {
+            it.copy(
+                cash = it.cash - fee - held,
+                boardCash = it.boardCash + held,
+                inventory = goods?.first ?: it.inventory,
+            ).flow(MoneyFlow.BOARD_FEE, -fee).gainXp(tunables, XpAction.WHOLESALE_TRADE)
+        }
+        .unlessRejected(this)
+}
+
+/**
+ * [Action.FillOrder]: [quantity] units of order [orderId] change hands once. Filling a sell order pays the poster
+ * and takes its goods from the board; filling a buy order hands the filler's goods to the poster and pays the filler
+ * from the money the board holds. The poster may be away (or asleep): the board does it for them.
+ */
+internal fun GameState.fillOrder(actor: String, orderId: Int, quantity: Long): Outcome {
+    val order = board.firstOrNull { it.id == orderId } ?: return reject(Rejection.NoSuchOrder(orderId))
+    val filler = player(actor)
+    when {
+        order.playerId == actor -> return reject(Rejection.OwnOrder(orderId))
+        quantity < 1 -> return reject(Rejection.InvalidQuantity(quantity))
+        quantity > order.quantity -> return reject(Rejection.NotEnoughStock(order.itemId, available = order.quantity))
+    }
+    val pesos = quantity * order.price
+    val left = order.copy(quantity = order.quantity - quantity)
+    return when (order.side) {
+        OrderSide.SELL -> {
+            if (salesBlocked(order.playerId, order.itemId)) return reject(Rejection.SalesBlocked(order.itemId))
+            if (filler.cash < pesos) return reject(Rejection.NotEnoughCash(needed = pesos, available = filler.cash))
+            val (kept, taken) = splitOldest(order.goods, quantity)
+            withOrder(left.copy(goods = kept))
+                .updatePlayer(order.playerId) { it.earn(pesos).flow(MoneyFlow.PLAYER_TO_PLAYER, pesos) }
+                .spend(tunables.errandCost, actor) {
+                    it.copy(cash = it.cash - pesos, inventory = it.inventory.addAll(order.itemId, taken))
+                        .flow(MoneyFlow.BOARD_PURCHASES, -pesos)
+                        .gainXp(tunables, XpAction.WHOLESALE_TRADE)
+                }
+        }
+
+        OrderSide.BUY -> {
+            if (salesBlocked(actor, order.itemId)) return reject(Rejection.SalesBlocked(order.itemId))
+            val count = filler.inventory.count(order.itemId)
+            if (count < quantity) return reject(Rejection.NotEnoughGoods(order.itemId, available = count))
+            val (inventory, taken) = filler.inventory.take(order.itemId, quantity)
+            withOrder(left)
+                .updatePlayer(order.playerId) {
+                    it.copy(boardCash = it.boardCash - pesos, inventory = it.inventory.addAll(order.itemId, taken))
+                        .flow(MoneyFlow.BOARD_PURCHASES, -pesos)
+                }
+                .spend(tunables.errandCost, actor) {
+                    it.copy(inventory = inventory).earn(pesos).flow(MoneyFlow.PLAYER_TO_PLAYER, pesos)
+                        .gainXp(tunables, XpAction.WHOLESALE_TRADE)
+                }
+        }
+    }.unlessRejected(this)
+}
+
+/** The board with [order] in place of its old self, or without it once nothing is left to fill. */
+private fun GameState.withOrder(order: BoardOrder): GameState = copy(
+    board = if (order.quantity == 0L) {
+        board.filter { it.id != order.id }
+    } else {
+        board.map { if (it.id == order.id) order else it }
+    },
+)
+
+/**
+ * The board's night (in [NightStep.AGEING]): goods on sell orders age like goods at home and spoil on the same
+ * night; then every order whose last day is [night] comes down, its goods back to the poster's inventory and the
+ * money a buy order held back to their cash. Returns the state and the units spoiled on the board, per player and
+ * item.
+ */
+internal fun GameState.boardOvernight(night: GameDate): Pair<GameState, Map<String, Map<String, Long>>> {
+    val spoiled = mutableMapOf<String, MutableMap<String, Long>>()
+    val aged = board.mapNotNull { order ->
+        if (order.side == OrderSide.BUY) return@mapNotNull order
+        val (kept, gone) = Inventory(mapOf(order.itemId to order.goods)).spoil(night, extraDays = 0)
+        gone[order.itemId]?.let { units ->
+            val mine = spoiled.getOrPut(order.playerId) { mutableMapOf() }
+            mine[order.itemId] = (mine[order.itemId] ?: 0L) + units
+        }
+        val goods = kept.batches[order.itemId].orEmpty()
+        val quantity = goods.sumOf { it.quantity }
+        if (quantity == 0L) null else order.copy(quantity = quantity, goods = goods)
+    }
+    val (ending, open) = aged.partition { it.lastDay <= night.day }
+    val returned = ending.fold(copy(board = open)) { state, order ->
+        val held = order.quantity * order.price
+        state.updatePlayer(order.playerId) {
+            when (order.side) {
+                OrderSide.SELL -> it.copy(inventory = it.inventory.addAll(order.itemId, order.goods))
+                OrderSide.BUY -> it.copy(cash = it.cash + held, boardCash = it.boardCash - held)
+            }
+        }
+    }
+    return returned to spoiled
+}

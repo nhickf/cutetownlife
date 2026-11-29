@@ -53,7 +53,10 @@ enum class MoneyFlow {
     /** The healer's fee after passing out. */
     HILOT,
 
-    /** Money between players (no player-to-player trade exists yet); it nets to zero across the players. */
+    /**
+     * Money from another player: goods sold on the marketplace board (CTL-408). With [BOARD_PURCHASES] it nets to
+     * zero across the players.
+     */
     PLAYER_TO_PLAYER,
 
     /** [Action.Pay]: a payment priced by the caller, for systems the engine doesn't tag yet. */
@@ -70,6 +73,12 @@ enum class MoneyFlow {
 
     /** Tool repairs at the Hardware Store ([Action.RepairTool]). */
     REPAIRS,
+
+    /** Money to another player: goods bought on the marketplace board, the other side of [PLAYER_TO_PLAYER]. */
+    BOARD_PURCHASES,
+
+    /** The marketplace board's listing fee, into the Village Fund ([boardFee]). */
+    BOARD_FEE,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -82,10 +91,10 @@ enum class MoneyFlow {
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
-            OTHER, LAND_TAX, REPAIRS,
+            OTHER, LAND_TAX, REPAIRS, BOARD_FEE,
             -> FlowClass.SINK
 
-            PLAYER_TO_PLAYER -> FlowClass.TRANSFER
+            PLAYER_TO_PLAYER, BOARD_PURCHASES -> FlowClass.TRANSFER
         }
 }
 
@@ -102,10 +111,10 @@ enum class FlowClass {
 }
 
 /**
- * The money a player has: cash and savings, less debt to the Village Fund. Every [MoneyFlow] changes it by exactly
- * its amount, so a day's flows sum to the day's change in it.
+ * The money a player has: cash, savings and what the marketplace board holds for their buy orders, less debt to the
+ * Village Fund. Every [MoneyFlow] changes it by exactly its amount, so a day's flows sum to the day's change in it.
  */
-val Player.money: Long get() = cash + savings - debt
+val Player.money: Long get() = cash + savings + boardCash - debt
 
 /** The loan principal still to repay (0 without a loan). [money] less this changes by every non-principal flow. */
 val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
@@ -114,18 +123,22 @@ val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
  * What player [playerId] is worth (Design Review M3): cash + savings + goods at today's wholesale sell quote (by
  * quality; goods the market doesn't trade count 0) + assets at [Tunables.assetResalePercent] of what they cost
  * (animals and every [Upgrade] owned; the starting coop, pen, house and tier 1 tools were never bought, so they count 0) − loan
- * principal still owed − debt.
+ * principal still owed − debt. Goods and money on the marketplace board are still the player's and count the same.
  */
 fun GameState.netWorth(playerId: String): Long {
     val player = player(playerId)
     val t = tunables
-    val goods = player.inventory.batches.entries.sumOf { (itemId, batches) ->
+    val onBoard = board.filter { it.playerId == playerId }.groupBy { it.itemId }
+        .mapValues { (_, orders) -> orders.flatMap { it.goods } }
+    val goods = (player.inventory.batches.keys + onBoard.keys).sumOf { itemId ->
         val stock = wholesaleStock[itemId] ?: return@sumOf 0L
+        val batches = player.inventory.batches[itemId].orEmpty() + onBoard[itemId].orEmpty()
         t.valueOf(batches, Wholesale.sellPrice(t, population, itemId, stock)) // silver and gold count for more
     }
     val paid = player.animals.sumOf { if (it.kind == AnimalKind.CHICKEN) t.chickPrice else t.pigletPrice } +
         Upgrade.entries.filter { player.owns(it) }.sumOf { t.price(it) }
-    return player.cash + player.savings + goods + paid * t.assetResalePercent / 100 - player.loanLeft - player.debt
+    return player.cash + player.savings + player.boardCash + goods + paid * t.assetResalePercent / 100 -
+        player.loanLeft - player.debt
 }
 
 /** Adds [amount] pesos of [kind] to today's and the season's totals. */

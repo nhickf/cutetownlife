@@ -1,0 +1,104 @@
+package com.creativegrpcx.cutetownlife.core.ai
+
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Animal
+import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
+import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Inventory
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
+import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.reduce
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** CTL-408 (Design Review E4): farmers post on the marketplace board, vendors and butchers fill before wholesale. */
+class BoardBrainsTest {
+    private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
+
+    private fun farmer(inventory: Inventory = Inventory()): Player =
+        GameState.newFarmer(seed = 1, t).players.single().copy(inventory = inventory)
+
+    private fun vendor(soldYesterday: Map<String, Long> = emptyMap()): Player =
+        GameState.newVendor(seed = 1, t).players.single().copy(id = "p2", soldYesterday = soldYesterday)
+
+    private fun world(vararg players: Player) = GameState(players = players.toList(), rngState = 1, tunables = t)
+
+    private fun GameState.act(id: String, action: Action): GameState {
+        val outcome = reduce(this, PlayerAction(id, action))
+        assertNull(outcome.rejection, "$id $action")
+        return outcome.state
+    }
+
+    @Test
+    fun aFarmerPostsTodaysNormalHarvestUpToWhatTheVendorsSoldAndSellsTheRestWholesale() {
+        val today = GameState.newFarmer(seed = 1, t).date
+        val harvest = Inventory()
+            .add(ItemIds.CABBAGE, 30, today)
+            .add(ItemIds.CABBAGE, 5, today, Quality.SILVER)
+        val start = world(farmer(harvest), vendor(soldYesterday = mapOf(ItemIds.CABBAGE to 12L)))
+        val price = start.wholesaleMidPrice("p1", ItemIds.CABBAGE)
+        val brain = FarmerBrain(Table(start), "p1")
+        brain.playDay()
+
+        val order = brain.state.board.single()
+        assertEquals(OrderSide.SELL, order.side)
+        assertEquals(12, order.quantity, "what the vendor sold yesterday")
+        assertEquals(price, order.price, "the middle of the wholesale quotes")
+        assertTrue(order.goods.all { it.quality == Quality.NORMAL }, "silver goes to the wholesale market")
+        assertEquals(0, brain.state.players.first { it.id == "p1" }.inventory.count(ItemIds.CABBAGE))
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun aFarmerWithNoVendorAroundSellsItAllWholesaleAsBefore() {
+        val today = GameState.newFarmer(seed = 1, t).date
+        val brain = FarmerBrain(Table(world(farmer(Inventory().add(ItemIds.CABBAGE, 30, today)))), "p1")
+        brain.playDay()
+        assertTrue(brain.state.board.isEmpty())
+        assertTrue(brain.log.none { it.action is Action.PostOrder })
+    }
+
+    @Test
+    fun aVendorFillsACheaperOrderBeforeBuyingWholesale() {
+        // A farmer's cabbage at half the wholesale quote: the vendor's plan takes it first.
+        val posted = world(farmer(Inventory.of(ItemIds.CABBAGE to 20L)), vendor())
+        val stock = posted.wholesaleStock.getValue(ItemIds.CABBAGE)
+        val cheap = (Wholesale.sellPrice(t, posted.population, ItemIds.CABBAGE, stock) / 2).toLong()
+        val start = posted.act("p1", Action.PostOrder(ItemIds.CABBAGE, 20, cheap, days = 2))
+        val farmerCash = start.players.first { it.id == "p1" }.cash
+        val brain = VendorBrain(Table(start), "p2")
+        brain.playDay()
+
+        val fills = brain.log.filter { it.action is Action.FillOrder }
+        assertTrue(fills.isNotEmpty(), "${brain.log.map { it.action }}")
+        val bought = 20 - (brain.state.board.firstOrNull()?.quantity ?: 0L)
+        assertEquals(farmerCash + bought * cheap, brain.state.players.first { it.id == "p1" }.cash)
+        val firstFill = brain.log.indexOfFirst { it.action is Action.FillOrder }
+        val cabbageBuy = brain.log.indexOfFirst { (it.action as? Action.BuyWholesale)?.itemId == ItemIds.CABBAGE }
+        assertTrue(cabbageBuy == -1 || cabbageBuy > firstFill, "the board first")
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun aButcherFillsCornBelowTheFeedPrice() {
+        val butcher = GameState.newButcher(seed = 1, t).players.single().copy(
+            id = "p2",
+            animals = List(4) { Animal(it + 1, AnimalKind.CHICKEN) },
+        )
+        val start = world(farmer(Inventory.of(ItemIds.CORN to 10L)), butcher)
+            .act("p1", Action.PostOrder(ItemIds.CORN, 10, price = 5, days = 2))
+        val brain = ButcherBrain(Table(start), "p2")
+        brain.playDay()
+        assertTrue(brain.log.any { it.action is Action.FillOrder }, "${brain.log.map { it.action }}")
+        assertTrue(brain.log.none { it.action is Action.BuyFeed }, "the corn feeds the flock")
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+}

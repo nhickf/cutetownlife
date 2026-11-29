@@ -46,6 +46,10 @@ data class GameState(
     val economyEvents: List<EconomyEvent> = emptyList(),
     /** Inflation so far in thousandths (1000 = none): seed, upgrade and permit prices follow it ([inflated]). */
     val priceIndexPermille: Int = WAGE_INDEX_BASE,
+    /** The marketplace board's open orders, oldest first (CTL-408, [BoardOrder]). */
+    val board: List<BoardOrder> = emptyList(),
+    /** The id the next order posted on the board gets. */
+    val nextOrderId: Int = 1,
 ) {
     companion object {
         /**
@@ -202,6 +206,8 @@ data class Player(
     val tools: Map<Tool, HeldTool> = emptyMap(),
     /** House upgrade 1 (CTL-407): more max stamina ([maxStamina]) and goods keep a day longer at home. */
     val houseUpgrade1: Boolean = false,
+    /** Pesos the marketplace board holds for this player's buy orders (CTL-408): still theirs, not cash to spend. */
+    val boardCash: Long = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -306,6 +312,21 @@ sealed interface Action {
 
     /** Borrow [amount] pesos from the cooperative, repaid at night by [loanDailyPayment] for [Tunables.loanDays] nights. */
     data class TakeLoan(val amount: Long) : Action
+
+    /**
+     * Post an order on the marketplace board: sell (or, [side] BUY, want) [quantity] units of [itemId] at [price]
+     * pesos a unit for [days] days, today included; the listing fee is paid now ([boardFee]).
+     */
+    data class PostOrder(
+        val itemId: String,
+        val quantity: Long,
+        val price: Long,
+        val days: Int,
+        val side: OrderSide = OrderSide.SELL,
+    ) : Action
+
+    /** Fill [quantity] units of another player's board order [orderId]: buy from a sell order, sell into a buy order. */
+    data class FillOrder(val orderId: Int, val quantity: Long) : Action
 
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
@@ -456,6 +477,15 @@ sealed interface Rejection {
 
     /** An animal disease keeps this player from selling [itemId] (stall, wholesale or live) today. */
     data class SalesBlocked(val itemId: String) : Rejection
+
+    /** A board order stays up 1 to [max] days. */
+    data class InvalidDays(val days: Int, val max: Int) : Rejection
+
+    /** No open board order has this id (it filled, or came down). */
+    data class NoSuchOrder(val orderId: Int) : Rejection
+
+    /** A player can't fill their own board order. */
+    data class OwnOrder(val orderId: Int) : Rejection
 }
 
 /**
@@ -558,6 +588,11 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.Withdraw -> state.withdraw(actor, action.amount)
 
         is Action.TakeLoan -> state.takeLoan(actor, action.amount)
+
+        is Action.PostOrder ->
+            state.postOrder(actor, action.itemId, action.quantity, action.price, action.days, action.side)
+
+        is Action.FillOrder -> state.fillOrder(actor, action.orderId, action.quantity)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

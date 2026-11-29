@@ -438,6 +438,31 @@ class ChecksTest {
     }
 
     @Test
+    fun playerTrade() {
+        val header = "year,season,actor,flow_town_buyers,flow_wholesale_sell,flow_animal_sales,flow_player_to_player," +
+            "flow_board_purchases"
+        fun seed(traded: Int) = SeedTables(
+            336,
+            actors = rows(
+                header + "\n" + listOf(
+                    // Seasons 1 and 2 don't count: a season of nothing but trade would lift it.
+                    "1,DRY,p1,0,0,0,50000,0",
+                    "1,RAINY,p2,0,0,0,0,-50000",
+                    // From season 3: ₱1,000 of goods sold, [traded] of it to another player.
+                    "1,TYPHOON,p1,0,${800 - traded},0,$traded,0",
+                    "1,TYPHOON,p2,200,0,0,0,-$traded",
+                ).joinToString("\n"),
+            ),
+        )
+        // ₱150 of ₱1,000 is 15%: a pass; ₱100 is 10%: a warning.
+        assertPassAndWarn("player_trade", seed(150), seed(100))
+        val text = runChecks(listOf(seed(150)), CheckBook(listOf(book.checks.single { it.id == "player_trade" })))
+            .single().measured
+        assertEquals("15.0%; P150 traded", text)
+        assertEquals(Verdict.NA, verdict("player_trade", SeedTables(56, actors = seed(150).actors.take(2))))
+    }
+
+    @Test
     fun aReportOnlyCheckIsMeasuredWithoutAVerdict() {
         val seed = SeedTables(112, goods = rows("good,avg_price_to_base\nrice,2.0"))
         val spec = book.checks.single { it.id == "price_stability" }

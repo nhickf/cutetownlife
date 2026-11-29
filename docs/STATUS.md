@@ -4,12 +4,12 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-29 by the dev (CTL-407 done).
+Last updated: 2026-11-29 by the dev (CTL-408 in review).
 
 ## Now
 
 - **Sprint:** 4, economy round 2 (closes M1) → [plan/sprint-04.md](plan/sprint-04.md)
-- **Next ticket for the CLI:** **CTL-408** Marketplace board and the player-trade check (E4, part 2)
+- **Next ticket for the CLI:** **CTL-409** Round 2 findings run
 - **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
   Economy round 2 (E1–E5) is decided in the design doc. **CTL-405:** settled by the PO decision on PR #68
   (`householdSpendPerResident` = 415, the money-supply criterion moves to CTL-407). **CTL-407:** no land tax in
@@ -54,7 +54,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | CTL-405 | NPC household budget (E5) | 404 | done (PR #68) |
 | CTL-406 | Economy events (E3) | 405 | done (PR #76) |
 | CTL-407 | Things to spend on: tools, upkeep, house upgrade 1, land tax (E2, part 1) | 403, 405 | done (PR #80) |
-| CTL-408 | Marketplace board and the player-trade check (E4, part 2) | 404 | todo |
+| CTL-408 | Marketplace board and the player-trade check (E4, part 2) | 404 | in review |
 | CTL-409 | Round 2 findings run | 402–408 | todo |
 | CTL-401 | Sprite atlas: build it from the packs, fetch it into the app (art track, any time) | — | todo |
 

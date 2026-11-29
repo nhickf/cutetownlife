@@ -62,6 +62,10 @@
     {
       "id": "wants_upkeep", "group": "Spending", "name": "Things to spend on", "band": { "minPercent": 40, "fromYear": 2 },
       "note": "wants = upgrades (plots, display, ice box, tier 2 tools, house); upkeep = repairs + land tax; income = net income + that spending"
+    },
+    {
+      "id": "player_trade", "group": "Trade", "name": "Trade between players", "band": { "minPercent": 15, "fromSeason": 3 },
+      "note": "advisory (CTL-408): board sales over goods sold (town buyers, wholesale, live animals, the board); neighbors count as players"
     }
   ]
 }

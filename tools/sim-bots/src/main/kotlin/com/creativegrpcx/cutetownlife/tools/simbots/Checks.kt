@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
@@ -286,7 +287,51 @@ object CheckRules {
         "event_income" to EventIncome,
         "event_recovery" to EventRecovery,
         "wants_upkeep" to WantsUpkeep,
+        "player_trade" to PlayerTrade,
     )
+
+    /**
+     * Roles that need each other (Design Review E4, CTL-408): from the run's `fromSeason`-th season, what players sold
+     * each other on the marketplace board ([MoneyFlow.PLAYER_TO_PLAYER]) is at least `minPercent` of every actor's
+     * business income (goods sold: to the town's buyers, the wholesale market, the butcher shop, and each other),
+     * median of seeds. AI neighbors are players, so a solo world measures it too.
+     */
+    object PlayerTrade : MeasuredRule() {
+        override fun bandText(band: Band) = "trade between players ≥ ${fmt(band.num("minPercent"), 0)}% of business " +
+            "income from season ${band.num("fromSeason").toInt()}"
+
+        /** One seed's pesos traded between players and its business income, from `fromSeason` on. */
+        private fun totals(seed: SeedTables, band: Band): Pair<Double, Double> {
+            val rows = seed.actors.filter {
+                val season = (it.getValue("year").toInt() - 1) * Season.entries.size +
+                    Season.valueOf(it.getValue("season")).ordinal + 1
+                season >= band.num("fromSeason").toInt()
+            }
+            val traded = rows.sumOf { it.num(TRADE_COLUMN) }
+            return traded to rows.sumOf { row -> BUSINESS_COLUMNS.sumOf { row.num(it) } }
+        }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val share = seeds.medianOf { seed ->
+                val (traded, business) = totals(seed, band)
+                if (business <= 0) null else traded * 100 / business
+            }
+            return listOf(Measure("", share, atLeast(band.num("minPercent"))) { fmt(it, 1) + "%" })
+        }
+
+        override fun detail(seeds: List<SeedTables>, band: Band): String =
+            seeds.medianOf { totals(it, band).first }?.let { peso(it) + " traded" }.orEmpty()
+
+        private val TRADE_COLUMN = "flow_" + MoneyFlow.PLAYER_TO_PLAYER.name.lowercase()
+
+        /** Goods sold, money in: the days.csv and actors.csv columns of business income. */
+        private val BUSINESS_COLUMNS = listOf(
+            MoneyFlow.TOWN_BUYERS,
+            MoneyFlow.WHOLESALE_SELL,
+            MoneyFlow.ANIMAL_SALES,
+            MoneyFlow.PLAYER_TO_PLAYER,
+        ).map { "flow_" + it.name.lowercase() }
+    }
 
     /**
      * Economy events (CTL-406): every careful actor's net income before wants and upkeep (`income`) summed over each event's days plus the
