@@ -11,7 +11,7 @@ as private colour-rect components in Figma (they are never exported or published
 | D-601 | Floating feedback: item, XP, money and stamina-cost text over the world, how several merge and stack, the level-up moment | done (PR #78, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Feedback (D-601)") |
 | D-602 | Tool and farm effects: till, water, plant, harvest, feed and collect, drawn as small effect strips in our own art (like the weather effects, D-206), timed to the Cozy People tool animations | done (PR #81, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Effects (D-602)") |
 | D-603 | Targeting and the context button: which tile or object is in reach, its highlight, the button's icon and label for every action, and why it is disabled (no stamina, closed, needs a tool, bag full) | done (PR #79, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Targeting (D-603)") |
-| D-604 | Day edges: falling asleep into the night summary, the morning wake-up card (date, weather, today's events), the first day of a season | in review ([Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Day edges (D-604)") |
+| D-604 | Day edges: falling asleep into the night summary, the morning wake-up card (date, weather, today's events), the first day of a season | done (PR #82, [Figma](https://www.figma.com/design/ZFzvCc8FGXAENkQCSLPba2), page "Day edges (D-604)") |
 
 **Order:** D-601 first (every action uses it), then D-603 (the button that starts every action), D-602, D-604.
 The pass-out screen, late-sleep notice and storm warnings are already designed (D-206).
@@ -100,7 +100,7 @@ and three world frames: till, water, harvest.
 - **Placeholders:** the effects are a first pass at 1x; the tilled-soil look in the frame is a stand-in for the
   farm pack's tilled tile.
 
-## D-604 result (in review)
+## D-604 result (done)
 
 Figma page **Day edges (D-604)**: falling asleep, the morning day card, the first day of a season, and the day card
 in landscape, all over the starting house at the indoor zoom (D-504).
