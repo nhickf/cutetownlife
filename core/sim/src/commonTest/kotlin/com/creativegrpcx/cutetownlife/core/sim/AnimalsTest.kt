@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.sim
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CHICKEN_MEAT
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CORN
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGG
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.PORK
 import kotlin.test.Test
@@ -164,6 +165,39 @@ class AnimalsTest {
         assertEquals(state.player.feedGrams - 3 * 200, fed.player.feedGrams)
         assertEquals(state.player.clock + 15, fed.player.clock)
         assertEquals(state.player.stamina - 5, fed.player.stamina)
+    }
+
+    @Test
+    fun withNoFeedTheAnimalsEatCornAndNoFeedIsBought() {
+        // Design Review E4: 1 kg of corn = 1 kg of feed. A pig (2 kg) and a chicken (0.2 kg) with 0.5 kg of feed in
+        // stock eat it, then 2 kg of corn (1.7 kg short, whole kilos); the 0.3 kg left over stays as feed.
+        val start = livestockTwo.withPlayer { it.copy(feedGrams = 0) }
+            .act(Action.BuyAnimal(AnimalKind.PIG))
+            .act(Action.BuyAnimal(AnimalKind.CHICKEN))
+            .withPlayer { it.copy(feedGrams = 500, inventory = Inventory.of(CORN to 5L)) }
+        val fed = start.act(Action.FeedAnimals)
+        assertTrue(fed.player.animals.all { it.fedToday })
+        assertEquals(3, fed.player.inventory[CORN])
+        assertEquals(300, fed.player.feedGrams)
+        assertEquals(null, fed.player.flowsToday[MoneyFlow.FEED_AND_SEED])
+
+        // A day on corn alone, no feed in stock: the night's ledger shows no feed purchase.
+        val cornOnly = start.withPlayer { it.copy(feedGrams = 0) }
+        val night = cornOnly.act(Action.FeedAnimals).act(Action.Sleep)
+        assertEquals(1, night.player.animals.first().fedDays)
+        assertEquals(null, night.lastNight!!.players.single().flows[MoneyFlow.FEED_AND_SEED])
+
+        // The feed stock goes first: with enough feed, the corn is kept (to sell).
+        val withFeed = start.withPlayer { it.copy(feedGrams = 10_000) }.act(Action.FeedAnimals)
+        assertEquals(5, withFeed.player.inventory[CORN])
+        assertEquals(10_000 - 2_200, withFeed.player.feedGrams)
+
+        // Not enough feed and corn together: refused, counting the corn.
+        val short = start.withPlayer { it.copy(feedGrams = 100, inventory = Inventory.of(CORN to 1L)) }
+        assertEquals(
+            Rejection.NotEnoughFeed(neededGrams = 2_200, availableGrams = 1_100),
+            reduce(short, Action.FeedAnimals).rejection,
+        )
     }
 
     @Test

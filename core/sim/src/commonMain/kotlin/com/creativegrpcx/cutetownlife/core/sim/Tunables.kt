@@ -147,6 +147,13 @@ data class Tunables(
     /** The wholesale market takes its last trade before this time (it opens before anyone wakes). */
     val wholesaleCloses: Clock = Clock.at(10, 0),
     /**
+     * The wholesale market sells to players for this percent above its middle price (Design Review E4: 12, was 5),
+     * so buying and reselling the same good loses about twice this.
+     */
+    val wholesaleBuySurchargePercent: Int = 12,
+    /** ...and buys from players for this percent below it (Design Review E4: 12, was 5). */
+    val wholesaleSellDiscountPercent: Int = 12,
+    /**
      * Wholesale buys are priced by the buyer's own hour (Design Review B4): from this time they cost
      * [earlyBuySurchargePercent] more...
      */

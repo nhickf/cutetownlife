@@ -7,9 +7,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 class SaveCodecTest {
     private fun roundTrip(state: GameState): GameState {
@@ -103,6 +105,24 @@ class SaveCodecTest {
         val result = SaveCodec.decode(v1)
         assertIs<DecodeResult.Ok>(result)
         assertEquals(false, result.state.players.single().livestockPermit)
+    }
+
+    @Test
+    fun aSaveFromBeforeTheTunableSpreadKeepsFivePercent() {
+        // A version 2 save has no spread in its tunables: it was played at ±5% and loads that way (CTL-404).
+        val spread = listOf("wholesaleBuySurchargePercent", "wholesaleSellDiscountPercent")
+        val envelope = Json.parseToJsonElement(SaveCodec.encode(GameState.new(seed = 5))).jsonObject
+        val state = envelope.getValue("state").jsonObject
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - spread.toSet())
+        val v2 = JsonObject(
+            mapOf("version" to JsonPrimitive(2), "state" to JsonObject(state + ("tunables" to tunables))),
+        ).toString()
+        val result = SaveCodec.decode(v2)
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(2, result.fromVersion)
+        val old = Balance.DEFAULT.copy(wholesaleBuySurchargePercent = 5, wholesaleSellDiscountPercent = 5)
+        assertEquals(old, result.state.tunables)
+        assertEquals(12, roundTrip(GameState.new(seed = 5)).tunables.wholesaleSellDiscountPercent) // new worlds: 12%
     }
 
     @Test

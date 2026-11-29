@@ -54,16 +54,16 @@ val TARGETS: Map<String, Target> = mapOf(
     "Farmer" to Target(
         week1 = 300L..500L,
         lastWeek = 1_800L..2_500L,
-        pendingPo = "the 4 starting plots already earn about P620 a day in week 1, above range; leased plots and " +
-            "Farming yields (CTL-310) lift days 24-30 to about P1,530, short of P1,800, while wholesale keeps a " +
-            "5% spread (E4's 12% comes in CTL-404)",
+        pendingPo = "the 4 starting plots already earn about P760 a day in week 1, above range; leased plots and " +
+            "Farming yields (CTL-310) lift days 24-30 to about P1,420, short of P1,800, now that wholesale buys " +
+            "12% under its middle price (Design Review E4, CTL-404)",
     ),
     "Vendor" to Target(
         week1 = 400L..700L,
         lastWeek = 2_000L..2_800L,
-        pendingPo = "with P2,000 to start and a stall cap of 35 units a good a day (Design Review E1), week 1 earns " +
-            "about P1,220, above range, and days 24-30 about P990: the cap keeps the stall from doubling its sales, " +
-            "and nothing yet makes a vendor's margin grow (E2, E4: CTL-404, CTL-407)",
+        pendingPo = "with P2,000 to start, a stall cap of 35 units a good a day (E1) and wholesale stock 12% over " +
+            "its middle price (E4), week 1 earns about P940, above range, and days 24-30 about P830: the cap keeps " +
+            "the stall from doubling its sales, and nothing yet makes a vendor's margin grow (E2: CTL-407)",
     ),
     "Butcher" to Target(
         week1 = 0L..NO_LIMIT,

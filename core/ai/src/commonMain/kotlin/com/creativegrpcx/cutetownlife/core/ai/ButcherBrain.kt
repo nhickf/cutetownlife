@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StallSales
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.level
@@ -126,13 +127,35 @@ class ButcherBrain(
     private fun feed() {
         if (player.animals.isEmpty()) return
         val daily = player.animals.sumOf { it.feedGrams(state.tunables) }
-        if (player.feedGrams < daily) {
-            // A week's feed, or as much as the cash buys when that is short, so the animals keep growing (CTL-403).
-            val week = (daily * FEED_DAYS - player.feedGrams + 999) / 1_000
-            val kg = (week downTo 1).firstOrNull { state.tunables.feedPrice(player, it) <= player.cash }
-            if (kg != null) act(Action.BuyFeed(kg))
+        if (player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 < daily) {
+            buyCorn(daily)
+            if (player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 < daily) {
+                // A week's feed, or as much as the cash buys when that is short, so the animals keep growing (CTL-403).
+                val week = (daily * FEED_DAYS - player.feedGrams + 999) / 1_000
+                val kg = (week downTo 1).firstOrNull { state.tunables.feedPrice(player, it) <= player.cash }
+                if (kg != null) act(Action.BuyFeed(kg))
+            }
         }
-        if (player.feedGrams >= daily) act(Action.FeedAnimals)
+        if (player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 >= daily) act(Action.FeedAnimals)
+    }
+
+    /**
+     * Corn from the wholesale market instead of feed when it costs less (Design Review E4: 1 kg corn = 1 kg feed),
+     * e.g. after a farmer's harvest floods the market: the herd's need for as many days as corn keeps (its shelf
+     * life, at most a week), or what the market holds and the cash buys.
+     */
+    private fun buyCorn(daily: Long) {
+        val t = state.tunables
+        if (ItemIds.CORN !in Wholesale.goods(t) || state.marketClosedByStorm || !Wholesale.isOpen(t, player.clock)) {
+            return
+        }
+        val days = minOf(FEED_DAYS, Catalog.item(ItemIds.CORN).shelfDays?.toLong() ?: FEED_DAYS)
+        val stock = state.wholesaleStock[ItemIds.CORN] ?: 0L
+        val need = minOf((daily * days - player.feedGrams + 999) / 1_000, stock)
+        val haggle = if (player.level(Skill.BUSINESS) >= t.haggleBusinessLevel) t.haggleDiscountPercent else 0
+        fun cost(kg: Long) = Wholesale.buyTotal(t, state.population, ItemIds.CORN, stock, kg, player.clock, haggle)
+        val kg = (need downTo 1).firstOrNull { cost(it) <= player.cash } ?: return
+        if (cost(kg) < t.feedPrice(player, kg)) act(Action.BuyWholesale(ItemIds.CORN, kg))
     }
 
     private companion object {

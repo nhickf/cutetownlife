@@ -6,8 +6,6 @@ import kotlin.math.sqrt
 /** The economy's price formulas (design doc, Economy). All prices are in pesos. */
 object Pricing {
     private const val WHOLESALE_SHARE = 0.55
-    private const val BUY_MARKUP = 1.05
-    private const val SELL_DISCOUNT = 0.95
     private const val RETAIL_ELASTICITY = 0.45
 
     /**
@@ -19,13 +17,13 @@ object Pricing {
         return WHOLESALE_SHARE * basePrice * pressure
     }
 
-    /** What a player pays when buying at the wholesale market. */
-    fun wholesaleBuy(basePrice: Int, demand: Double, supply: Double): Double =
-        wholesale(basePrice, demand, supply) * BUY_MARKUP
+    /** What a player pays when buying at the wholesale market: the middle price plus [surchargePercent]. */
+    fun wholesaleBuy(basePrice: Int, demand: Double, supply: Double, surchargePercent: Int): Double =
+        wholesale(basePrice, demand, supply) * (100 + surchargePercent) / 100
 
-    /** What a player gets when selling to the wholesale market. */
-    fun wholesaleSell(basePrice: Int, demand: Double, supply: Double): Double =
-        wholesale(basePrice, demand, supply) * SELL_DISCOUNT
+    /** What a player gets when selling to the wholesale market: the middle price less [discountPercent]. */
+    fun wholesaleSell(basePrice: Int, demand: Double, supply: Double, discountPercent: Int): Double =
+        wholesale(basePrice, demand, supply) * (100 - discountPercent) / 100
 
     /**
      * A stall's fair price for the day: `base * clamp((demand / (competitorStock + ownStock))^0.45, 0.55, 1.8)`.
