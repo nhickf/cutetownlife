@@ -1,7 +1,123 @@
-# Sprint 4 (draft): the world on screen, part 1 (starts M2)
+# Sprint 4: economy round 2 (closes M1), plus the sprite atlas
 
-**Status: draft.** Only the tickets the design track already knows are here; the PO writes the rest of the sprint
-(world renderer, player movement, HUD wiring) when sprint 3 closes. Status lives in [../STATUS.md](../STATUS.md).
+The sprint 3 findings and about 30 what-if runs (`sim/what-if-1`, `sim/what-if-2`) showed an economy that is too easy
+early, has nothing to spend on, never makes players need each other (₱0 traded between players in five years), and
+whose money supply grows ~33% a season whatever the tuning. The design doc now has the answers, **Design Reviews
+E1–E5** (Economy → Things to spend on, Economy events, Roles that need each other, NPC household budget; Growth
+model → Simulator findings, round 2). This sprint builds them in `core:sim` / `core:ai` and measures them in
+`tools/sim-bots`. CTL-401 (the art pipeline) runs alongside; M2's screens move to sprints 5–7.
+
+Status lives in [../STATUS.md](../STATUS.md). Every ticket: new numbers are `Tunables` (defaults = the doc's), the
+engine stays deterministic (`SeededRandom` only), save format bumps with a migration when `GameState` changes, and
+the PR description pastes the before/after of the checks table for `solo` and `server-4`.
+
+Order: 402 → 403 → 404 → 405 → 406 → 407 → 408 → 409; 401 any time.
+
+## CTL-402: Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1)
+
+- A new player whose core role needs a permit starts holding it (`livestockPermit = true` for the butcher; the same
+  rule for every future role permit). No charge, starting cash unchanged; the season renewal still applies.
+  `BuyPermit` stays for a player adding a second role.
+- Defaults: `pigletPrice` 1,000 (was 2,500), `stallCap` 35 (was 60), `vendorStartingCash` 2,000 (was 6,000).
+- The balance report's `TARGETS` keep their ranges; update the `pendingPo` texts that no longer hold.
+
+**Acceptance criteria**
+- [ ] A new solo game's butcher holds the permit on day 1 and has ₱9,000; nothing is charged for it.
+- [ ] `world solo` matches `sim-results/what-if-2/50-recommended` within 1% on the butcher's worst season and
+      the vendor's 5-year net worth (same seeds); "No losing role" and "No debt spiral" pass.
+- [ ] A save from before this change loads and keeps its players' permits as they were.
+
+## CTL-403: Brains keep feed money before buying animals (E1)
+
+What-if 40 (free permit + ₱1,000 piglets + ₱6,500 cash) put the AI butcher in debt for 20 seasons: it bought
+animals it couldn't feed. Every brain that buys animals (or anything with a daily cost) keeps the next
+`reserveCostDays` of upkeep for what it already owns, plus the new purchase's, before it buys.
+
+**Acceptance criteria**
+- [ ] A regression scenario `butcher-low-cash.json` (butcher with ₱6,500 and ₱1,000 piglets) has "No debt
+      spiral" pass and the butcher's net worth positive at the end of every year, 5 seeds.
+- [ ] A unit test: a butcher brain with cash for exactly one piglet but not its 7 days of feed does not buy it.
+
+## CTL-404: Wholesale spread 12%, corn as feed (E4, part 1)
+
+- `wholesaleBuySurchargePercent` / `wholesaleSellDiscountPercent` (new names for today's ±5%), defaults 12.
+- Animals can eat corn from the player's inventory, 1 kg corn = 1 kg feed (feed store first only if no corn, or a
+  brain choice by price). The butcher brain buys corn when corn's price is below feed's.
+- A sweep `--sweep wholesaleSellDiscountPercent=5..15:5` in the PR shows the farmer and vendor incomes.
+
+**Acceptance criteria**
+- [ ] Buying then selling the same good at the wholesale market the same hour loses about 24%.
+- [ ] `FeedAnimals` uses corn when there is no feed; the ledger shows no feed purchase that day.
+- [ ] "Early targets": the vendor's week 1 average falls toward its range (report the number; no gate yet).
+
+## CTL-405: NPC household budget (E5)
+
+- Each day: `budget = residents × householdSpendPerResident × wageIndex` (new tunable; festivals and later events
+  multiply it). Buyers spend it across the three waves in the waves' shares, needs first (staples, then the rest).
+  When the goods they'd buy cost more than the wave's budget, they buy fewer units, cheapest offers first.
+- Unspent budget is not saved: tomorrow's budget is computed fresh.
+- Back-solve `householdSpendPerResident` with `--solve householdSpendPerResident --for "money_supply"` and put the
+  value in the doc's table (PO approves in the PR).
+
+**Acceptance criteria**
+- [ ] A unit test: with prices doubled, NPC units bought fall and NPC money paid never exceeds the budget.
+- [ ] "Money supply" passes in `solo` and `server-4` (≤ 25% a season in year 2, ≤ 12% from year 3) with the
+      solved value, and "Price stability" still passes.
+
+## CTL-406: Economy events (E3)
+
+- `EconomyEvent(kind, startDay, days, strength)` scheduled from `SeededRandom` at the start of each season (at
+  most one running, none in a player's first season), or from a scenario's `"events"` list. Host setting
+  Normal / Low / Off (a tunable).
+- Kinds and effects (numbers are tunables, defaults from the doc's table): `FUEL_HIKE` (fuel index → feed store and
+  outside wholesale stock prices), `CONFLICT_OVERSEAS` (fuel, fertilizer, rice demand +30%, NPC budget −10%),
+  `DROUGHT` (Dry season: crops need two waterings, vegetable yield −20%), `BUMPER_HARVEST` (one crop's wholesale
+  stock +50%), `ANIMAL_DISEASE` (pork or chicken: affected sales blocked, demand −40%), `FESTIVAL_BOOM` (NPC budget
+  and demand +30–100% on festival days), `INFLATION` (seed, upgrade and permit prices +3–5% each New Year, wage
+  index follows).
+- A news item per event (announced N days ahead) in the day's `NightSummary`, so the UI and the Village Daily can
+  show it later. AI brains react with one rule each (stock feed before a fuel hike, prefer rice in a conflict).
+- Scenario `events-all.json`: every kind once in 5 years.
+
+**Acceptance criteria**
+- [ ] New checks (advisory): a careful player's income stays above ₱0 in every event; prices return to
+      0.7–1.4× within 14 days after an event ends.
+- [ ] Same seed, same events; `Off` schedules none; the checks table for `events-all` is in the PR.
+
+## CTL-407: Things to spend on: tools, upkeep, house upgrade 1, land tax (E2, part 1)
+
+- Tools with condition: the watering can, hoe and pickaxe each have tier 1 (start) and tier 2 (price from the doc's
+  ladder, saves stamina). Condition drops per use; under 50% an action costs +20% stamina; `RepairTool` costs 10% of
+  the price.
+- `HOUSE_UPGRADE_1` (₱25,000 starting point: more storage, +10 max stamina) and land tax each season, 1% of the
+  property value, into the Village Fund.
+- Brains buy from a wish list: the next affordable want with payback or comfort value, keeping the reserve rule.
+
+**Acceptance criteria**
+- [ ] New check (advisory): from year 2, spending on wants and upkeep ≥ 40% of a careful player's income; report it.
+- [ ] Tycoon pace and the role checks don't get worse than CTL-405's run by more than 10% (report both).
+
+## CTL-408: Marketplace board and the player-trade check (E4, part 2)
+
+- The board in the engine: `PostOrder(item, quantity, price, days, side)`, `FillOrder(orderId, quantity)`; goods and
+  money move through board storage; a 3% fee to the Village Fund (doc: Trading between players).
+- Brains use it: a farmer posts sell orders at the midpoint of wholesale buy and sell; vendors and butchers fill them
+  before buying wholesale.
+- New check (advisory): in `server-4` and `server-8`, trade between players ≥ 15% of business income from season 3.
+
+**Acceptance criteria**
+- [ ] A unit test: an order filled by another player moves goods and money once, the fee to the fund.
+- [ ] The player-trade check reports > 0 in `server-4`; ₱0 in `solo` is expected (neighbors count as players, so
+      report it there too).
+
+## CTL-409: Round 2 findings run
+
+Run every scenario for 5 and 8 years after 402–408, commit `sim-results/sprint-04/` like CTL-314, and write
+`WARNS.md`: which checks moved, and what still warns. Update the design doc numbers the back-solves found (the PO
+approves them in the PR).
+
+**Acceptance criteria**
+- [ ] Results committed; the PR lists every check whose verdict changed since `sim-results/sprint-03`.
 
 ## CTL-401: Sprite atlas: build it from the packs, fetch it into the app
 

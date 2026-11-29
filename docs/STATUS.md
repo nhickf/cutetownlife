@@ -4,15 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-28 by the PO.
+Last updated: 2026-11-29 by the PO.
 
 ## Now
 
-- **Sprint:** 3, the world simulator → [plan/sprint-03.md](plan/sprint-03.md) (milestone M1)
-- **Next ticket for the CLI:** **CTL-314** Findings run: all scenarios, 5 and 8 years, results committed
-- **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure; CTL-305 keeps that check advisory),
-  **M6** (away rules; "idle is safe" will warn until then), **M10** (sub-roles; before any sub-role ticket). The rest
-  (M4, M5, M9, M11–M15, N1, N2) have no sprint 3 ticket.
+- **Sprint:** 4, economy round 2 (closes M1) → [plan/sprint-04.md](plan/sprint-04.md)
+- **Next ticket for the CLI:** **CTL-402** Round 2 numbers: core role permit, piglets, stall cap, vendor cash
+- **Waiting on the PO:** Design Review **M2** (jobs-vs-business measure), **M6** (away rules), **M10** (sub-roles).
+  Economy round 2 (E1–E5) is decided in the design doc.
 
 ## Sprint 3 tickets
 
@@ -38,15 +37,23 @@ Last updated: 2026-11-28 by the PO.
 | CTL-319 | Shared stock on servers: real-time order, price by own hour | 305 | done (PR #55) |
 | CTL-312 | Brains in core:ai: payback purchases and difficulty | 308, 309, 310, 311, 318 | done (PR #56) |
 | CTL-313 | AI neighbors in the world | 312 | done (PR #57) |
-| CTL-314 | Findings run: all scenarios, 5 and 8 years, results committed | 313, 315, 316, 319 | in review (PR #58) |
+| CTL-314 | Findings run: all scenarios, 5 and 8 years, results committed | 313, 315, 316, 319 | done (PR #58) |
 
 Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 310 / 311 → 315 → 319 → 312 → 313 → 314.
 
-## Sprint 4 (draft, starts M2)
+## Sprint 4 tickets
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-401 | Sprite atlas: build it from the packs, fetch it into the app → [plan/sprint-04.md](plan/sprint-04.md) | — | todo |
+| CTL-402 | Round 2 numbers: core role permit, piglets, stall cap, vendor cash (E1) | — | todo |
+| CTL-403 | Brains keep feed money before buying animals (E1) | 402 | todo |
+| CTL-404 | Wholesale spread 12%, corn as feed (E4, part 1) | 402 | todo |
+| CTL-405 | NPC household budget (E5) | 404 | todo |
+| CTL-406 | Economy events (E3) | 405 | todo |
+| CTL-407 | Things to spend on: tools, upkeep, house upgrade 1, land tax (E2, part 1) | 403, 405 | todo |
+| CTL-408 | Marketplace board and the player-trade check (E4, part 2) | 404 | todo |
+| CTL-409 | Round 2 findings run | 402–408 | todo |
+| CTL-401 | Sprite atlas: build it from the packs, fetch it into the app (art track, any time) | — | todo |
 
 ## Design track
 
@@ -71,5 +78,15 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | M3 | Fairness on net worth gained since day 1; net worth definition; careful = played well; median of 5 seeds; milestones exclude purchases | 305 |
 | M7 | Size factor ratchets each season from active humans; late-joiner kit | 307 |
 | M8 | Money-supply alarm 25% (year 2) / 12% (year 3+); more Town projects; mastery stars in v1; 8-year scenario | 305, 314 |
+
+Round 2 (2026-11-29), decided in the design doc:
+
+| Item | Decision | Tickets |
+|---|---|---|
+| E1 | Core roles start with their permit; piglets ₱1,000; stall cap 35; vendor cash ₱2,000; brains keep feed money | 402, 403 |
+| E2 | Things to spend on: a price ladder, upkeep (tool wear, vehicle service, land tax, school fees), a wish list | 407 |
+| E3 | Economy events: fuel hike, conflict overseas, drought, bumper harvest, animal disease, festival boom, inflation | 406 |
+| E4 | Roles that need each other: 12% wholesale spread, corn as feed, the marketplace board, a player-trade check | 404, 408 |
+| E5 | NPC household budget: residents × spend per resident × wage index, back-solved to the money-supply band | 405 |
 
 Open: M2, M4–M6, M9–M15, N1, N2.

@@ -189,5 +189,7 @@ lanes and workflow are the next release-kit step now that `iosApp` exists. Store
     pushes, approves or merges.
   - Changes to only Markdown, `docs/` or `.claude/` don't run CI.
   - The iOS job is manual (Run workflow, or the `ios` label on a PR).
+- `What-if sweeps` workflow: push a `sim/<name>` branch with experiments in `tools/sim-bots/what-if/*.args`; each runs
+  as its own job and the results are committed back to that branch under `sim-results/<name>/` (see that README).
 - Cloud sessions may not reach Maven Central / Google Maven / the Gradle plugin portal. When Gradle can't resolve
   dependencies locally, push a branch and use CI as the build of record.
