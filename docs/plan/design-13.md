@@ -48,4 +48,10 @@ Rules are the design doc's Cosmetics and M4's meals (decided).
 - **Dev notes (CTL-606):** the meal count is per player per day, reset at the night; `EatFood(item)` in core:sim
   checks the count and the maximum, so the bag and the eatery share one rule. A cosmetic is an account item, not an
   inventory item; what a player wears is part of the player state sent to others.
+  - **Hats sit on the head, not on a fixed spot:** the head moves between walk frames and directions (it bobs a
+    pixel while walking, and faces four ways), so a hat drawn at one fixed offset floats or sinks. Each cosmetic is
+    drawn on the body's own 32 x 32 frame grid (one cell per direction and frame, like the pack's character layers)
+    and layered over the body cell for cell, so it follows the head with no offsets in code. Where a cosmetic is a
+    single 16 x 16 icon (the furniture-box look), the renderer needs a head-anchor table per body frame instead; the
+    frame grid is the preferred route. The brim sits about 6 px below the top of the head (on the forehead).
 - **Placeholders:** Mel's talk frame stands on the hardware store's background (the eatery inside isn't drawn yet).
