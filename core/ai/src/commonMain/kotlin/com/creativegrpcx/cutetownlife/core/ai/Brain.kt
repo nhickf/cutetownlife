@@ -44,7 +44,6 @@ import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
-import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
 import com.creativegrpcx.cutetownlife.core.sim.worn
 
 /** One simulated day: cash at its start and after its night, the day's weather and what the night resolved. */
@@ -587,13 +586,7 @@ abstract class Brain(
     }
 
     /** What the wholesale market pays a unit of [itemId] now (normal quality, at today's event prices). */
-    protected fun wholesaleSellQuote(itemId: String): Double = Wholesale.sellPrice(
-        state.tunables,
-        state.population,
-        itemId,
-        state.wholesaleStock.getValue(itemId),
-        state.wholesaleSellFactor(itemId),
-    )
+    protected fun wholesaleSellQuote(itemId: String): Double = state.wholesaleSellQuote(itemId)
 
     /**
      * What the cheapest [quantity] units of [itemId] on other players' sell orders cost, counting only orders below
@@ -638,30 +631,32 @@ abstract class Brain(
         state.contractsOf(playerId, side).filter { it.signed }
 
     /**
-     * Offers to buy [kgPerDay] of [itemId] a night for [Tunables.brainContractDays] nights at the board's middle
-     * price (CTL-511), the first [startsIn] nights after it is signed (none when that is past
-     * [Tunables.contractMaxStartDays]: a crop that slow can't be grown for it), to [to] or open on the board, while
-     * the cash covers the fee due at signing with [keep] left. With [Tunables.brainContractDays] 0 no brain offers one.
+     * Offers to buy [kgPerDay] of [itemId] a night for [contractNights] nights (by default
+     * [Tunables.brainContractDays]) at the board's middle price (CTL-511), the first [startsIn] nights after it is
+     * signed (none when that is past [Tunables.contractMaxStartDays]: a crop that slow can't be grown for it), to [to]
+     * or open on the board, while it has a slot for it ([contractSlots]) and the cash covers the fee due at signing
+     * with [keep] left. With [Tunables.brainContractDays] 0 no brain offers one.
      */
     protected fun offerContract(itemId: String, kgPerDay: Long, startsIn: Int, keep: Long, to: String? = null) {
         val t = state.tunables
         if (t.brainContractDays <= 0 || kgPerDay < 1 || player.bedtime != null) return
         if (startsIn > t.contractMaxStartDays) return
-        if (state.contractsOf(playerId, OrderSide.BUY).size >= t.maxContractsPerPlayer) return
+        if (state.contractsOf(playerId, OrderSide.BUY).size >= contractSlots()) return
         val price = state.wholesaleMidPrice(playerId, itemId)
-        if (player.cash - t.contractFee(kgPerDay, price, t.brainContractDays) < keep) return
-        act(
-            Action.OfferContract(
-                itemId,
-                kgPerDay,
-                price,
-                t.brainContractDays,
-                to,
-                OrderSide.BUY,
-                startsIn.coerceAtLeast(1),
-            ),
-        )
+        val nights = contractNights(itemId, kgPerDay, price, startsIn.coerceAtLeast(1)) ?: return
+        if (player.cash - t.contractFee(kgPerDay, price, nights) < keep) return
+        act(Action.OfferContract(itemId, kgPerDay, price, nights, to, OrderSide.BUY, startsIn.coerceAtLeast(1)))
     }
+
+    /** How many contracts this brain may buy on at once: [Tunables.maxContractsPerPlayer] unless a role keeps one free. */
+    protected open fun contractSlots(): Int = state.tunables.maxContractsPerPlayer
+
+    /**
+     * The nights an offer for [kgPerDay] of [itemId] at [price], starting [startsIn] nights on, runs for, or null to
+     * offer none: [Tunables.brainContractDays] unless a role shortens or skips it.
+     */
+    protected open fun contractNights(itemId: String, kgPerDay: Long, price: Long, startsIn: Int): Int? =
+        state.tunables.brainContractDays
 
     /**
      * Renews each contract this brain buys on that has delivered at least [Tunables.brainContractRenewPercent] of its

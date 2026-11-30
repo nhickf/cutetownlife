@@ -170,6 +170,8 @@ class WorldTest {
         // CTL-511: supply contracts (the contracts and their tunables in the save; vendors offer, farmers grow).
         // CTL-513: contractMinPartKg in the save; farmers sign parts, lease plots for contracts, decline what the next
         // season can't pay for.
-        const val SOLO_SEED_1_DAY_112 = "d3c566accd944fce0db791944938a600d2a706ad78492c4148c98cd400bea65d"
+        // CTL-516: vendors offer only what a farmer grows well in each season the contract runs in, shorten or skip
+        // the rest, and keep a slot free while an open offer can be split.
+        const val SOLO_SEED_1_DAY_112 = "e67ce0fa330ff0de06c6359b533b8ad02e7a901d99f3eb5c709d20a18a940670"
     }
 }

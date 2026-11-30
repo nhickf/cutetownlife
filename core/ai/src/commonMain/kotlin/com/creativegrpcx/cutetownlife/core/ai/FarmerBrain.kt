@@ -123,24 +123,9 @@ class FarmerBrain(
     /** The day it last planted each crop for its contracts: staggered groups go in [Supply.every] days apart. */
     private val plantedFor = mutableMapOf<String, Int>()
 
-    /**
-     * How a contract's kg grow this season: a crop takes [grow] days and a harvest covers [every] nights (its grow
-     * days, or its shelf life when the crop keeps less long), so [groups] plantings of [group] plots each, [every] days
-     * apart, keep the deliveries going: [plots] in all.
-     */
-    private class Supply(val grow: Int, val every: Int, val group: Int, val groups: Int) {
-        val plots: Int get() = group * groups
-    }
-
-    private fun supply(contract: Contract, season: Season = state.date.season): Supply {
-        val t = state.tunables
-        val crop = Catalog.item(contract.itemId)
-        val grow = t.growDays(crop, season, player.role)
-        val every = minOf(grow, crop.shelfDays ?: grow).coerceAtLeast(1)
-        val perPlot = t.yieldUnits(crop, season).coerceAtLeast(1)
-        val group = ((contract.kgPerDay * every + perPlot - 1) / perPlot).toInt()
-        return Supply(grow, every, group, (grow + every - 1) / every)
-    }
+    /** How [contract]'s kg grow in [season] for this farmer ([Supply]). */
+    private fun supply(contract: Contract, season: Season = state.date.season): Supply =
+        state.contractSupply(contract.itemId, contract.kgPerDay, season, player.role)
 
     /** What [contract] needs to the end, [lastDay]: grown for the slower of this season and the one it ends in. */
     private fun needs(contract: Contract, lastDay: Int = contract.lastDay): Supply =
@@ -214,28 +199,21 @@ class FarmerBrain(
         return inTime - promised >= supply.group && player.plots.size + leased - promised >= needs.plots
     }
 
-    /**
-     * Whether [offer] earns more a plot-day, at today's wholesale quotes and [season]'s yields, than that season's
-     * best crop sold wholesale ([bestCrop]): its kg at the offer's price and the rest of the harvest wholesale, less
-     * the seeds.
-     */
-    private fun paysBetter(offer: Contract, supply: Supply, season: Season = state.date.season): Boolean {
-        val t = state.tunables
-        val best = bestCrop(season, player.role, player.level(Skill.FARMING), t, state.population)
-        val bestPesos = wholesaleSellQuote(best.id) * t.yieldUnits(best, season) - state.seedPrice(best.id)
-        return plotDayPesos(offer, supply, season) >= bestPesos / t.growDays(best, season, player.role)
-    }
+    /** Whether [offer] pays this farmer at least its best crop a plot-day in [season] ([contractPaysBetter]). */
+    private fun paysBetter(offer: Contract, supply: Supply, season: Season = state.date.season): Boolean =
+        state.contractPaysBetter(
+            offer.itemId,
+            offer.kgPerDay,
+            offer.price,
+            supply,
+            season,
+            player.role,
+            player.level(Skill.FARMING),
+        )
 
-    /** What [offer] earns a plot-day grown as [supply] in [season]: its kg at its price, the rest wholesale, less seeds. */
-    private fun plotDayPesos(offer: Contract, supply: Supply, season: Season = state.date.season): Double {
-        val t = state.tunables
-        val crop = Catalog.item(offer.itemId)
-        val harvest = supply.plots * t.yieldUnits(crop, season).toDouble()
-        val sold = minOf(harvest, offer.kgPerDay * supply.grow.toDouble())
-        val pesos = sold * offer.price + (harvest - sold) * wholesaleSellQuote(offer.itemId) -
-            supply.plots * state.seedPrice(offer.itemId)
-        return pesos / (supply.plots * supply.grow)
-    }
+    /** What [offer] earns a plot-day grown as [supply] in [season] ([contractPlotDayPesos]). */
+    private fun plotDayPesos(offer: Contract, supply: Supply, season: Season = state.date.season): Double =
+        state.contractPlotDayPesos(offer.itemId, offer.kgPerDay, offer.price, supply, season)
 
     /** A plot's rent a day, spread over the season. */
     private fun rentPerDay(): Double = state.tunables.plotRentPerSeason.toDouble() / GameDate.DAYS_PER_SEASON
