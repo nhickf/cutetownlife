@@ -168,6 +168,8 @@ class WorldTest {
         // save), and the display costs ₱1,200. CTL-507: the healer tunables in the save, the butcher's 2 starting hens.
         // CTL-509: the butcher takes its stall only when what it shows pays the rent.
         // CTL-511: supply contracts (the contracts and their tunables in the save; vendors offer, farmers grow).
-        const val SOLO_SEED_1_DAY_112 = "26ff67499baf9f1ac02f95075e525f32c8f91ed2b85a9764459bf11b0d7d9a05"
+        // CTL-513: contractMinPartKg in the save; farmers sign parts, lease plots for contracts, decline what the next
+        // season can't pay for.
+        const val SOLO_SEED_1_DAY_112 = "d3c566accd944fce0db791944938a600d2a706ad78492c4148c98cd400bea65d"
     }
 }

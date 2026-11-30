@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Contract
@@ -15,12 +16,16 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
+import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** CTL-511 (Design Review E4, choice a): vendors offer supply contracts, farmers sign, grow for them and deliver. */
+/**
+ * CTL-511 (Design Review E4, choice a): vendors offer supply contracts, farmers sign, grow for them and deliver.
+ * CTL-513: farmers sign parts, lease plots for contract demand and decline what the next season can't grow.
+ */
 class ContractBrainsTest {
     private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
 
@@ -125,6 +130,59 @@ class ContractBrainsTest {
     fun withBrainContractDaysZeroNoBrainOffersOne() {
         val vendor = play(days = 10, tunables = t.copy(brainContractDays = 0))
         assertEquals(emptyList(), vendor.state.contracts)
+    }
+
+    /** The vendor's offer of [kgPerDay] tomato a night for 14 nights, made on the world's day, that a farmer can plant for. */
+    private fun tomatoOffer(kgPerDay: Long, world: GameState = world(farmer(), vendor())): GameState {
+        val price = world.wholesaleMidPrice("p2", ItemIds.TOMATO)
+        return world.act("p2", Action.OfferContract(ItemIds.TOMATO, kgPerDay, price, 14, startsIn = tomatoGrow + 2))
+    }
+
+    @Test
+    fun aFarmerSignsPartOfAnOfferTooBigForItsPlots() {
+        // 40 kg a night needs more than the 4 starting plots; no plot leased for it (the purchase rule is off).
+        val start = tomatoOffer(40, world(farmer(), vendor(), tunables = t.copy(brainPurchaseRule = false)))
+        val brain = FarmerBrain(Table(start), "p1").apply { playDay() }
+        val accept = brain.log.map { it.action }.filterIsInstance<Action.AcceptContract>().single()
+        val part = checkNotNull(accept.kgPerDay) { "signed all of it" }
+        assertTrue(part in t.contractMinPartKg until 40, "part $part")
+        val (open, signed) = brain.state.contracts.partition { !it.signed }
+        assertEquals(40 - part, open.single().kgPerDay, "the rest stays open")
+        assertEquals("p1" to part, signed.single().let { it.signedBy to it.kgPerDay })
+        // What it signed fits its 4 plots: a harvest covers the nights until the next one.
+        val tomato = Catalog.item(ItemIds.TOMATO)
+        val fourPlots = 4 * t.yieldUnits(tomato, brain.state.date.season)
+        assertTrue(part * minOf(tomatoGrow, tomato.shelfDays!!) <= fourPlots, "part $part fits 4 plots")
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun aFarmerLeasesAPlotForContractDemand() {
+        val rich = farmer().copy(cash = 20_000)
+        val price = world(rich, vendor()).wholesaleMidPrice("p2", ItemIds.TOMATO)
+        // Signed for 40 kg a night: more plots than the 4 it leases.
+        val contract = Contract(
+            1, "p2", OrderSide.BUY, ItemIds.TOMATO, 40, price, 14, tomatoGrow + 2, 1,
+            signedBy = "p1", firstDay = 1 + tomatoGrow + 2,
+        )
+        fun leases(contracts: List<Contract>): Int {
+            val start = world(rich, vendor(), contracts = contracts).copy(nextContractId = 2)
+            val brain = FarmerBrain(Table(start), "p1").apply { playDay() }
+            return brain.log.count { it.action == Action.LeasePlot }
+        }
+        assertEquals(1, leases(listOf(contract)), "one plot a day for the contract's demand")
+        assertEquals(0, leases(emptyList()), "no history yet, no contract: nothing to lease for")
+    }
+
+    @Test
+    fun aFarmerDeclinesAContractItCantGrowForInTheNextSeason() {
+        // Offered on day 20 of the dry season, it runs into the rainy one, where tomato is off-season and pays less a
+        // plot-day than eggplant, the rainy season's best crop. The same offer on day 1 is signed (above).
+        val late = world(farmer(), vendor()).copy(date = GameDate(20))
+        val start = tomatoOffer(10, late)
+        val brain = FarmerBrain(Table(start), "p1").apply { playDay() }
+        assertNull(brain.state.contracts.single().signedBy)
+        assertTrue(brain.log.none { it.action is Action.AcceptContract })
     }
 
     @Test

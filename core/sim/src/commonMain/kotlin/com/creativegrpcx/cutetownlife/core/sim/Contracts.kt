@@ -96,27 +96,43 @@ internal fun GameState.offerContract(actor: String, offer: Action.OfferContract)
 }
 
 /**
- * [Action.AcceptContract]: [actor] signs an open offer (one made to them, or open on the board). The buyer pays the
- * board fee now ([contractFee], a sink like any board fee); the first delivery is [Contract.startsIn] nights on.
+ * [Action.AcceptContract]: [actor] signs an open offer (one made to them, or open on the board), all of it or a part
+ * of [part] kg a night (CTL-513). The buyer pays the board fee on what is signed now ([contractFee], a sink like any
+ * board fee); the first delivery is [Contract.startsIn] nights on. A part is a contract of its own with the next id
+ * (its own penalty and end); the rest of the offer stays open under its id until it is signed or comes down, and the
+ * part counts toward [Tunables.maxContractsPerPlayer] on both sides.
  */
-internal fun GameState.acceptContract(actor: String, contractId: Int): Outcome {
+internal fun GameState.acceptContract(actor: String, contractId: Int, part: Long? = null): Outcome {
     val t = tunables
     val offer = contracts.firstOrNull { it.id == contractId && !it.signed }
         ?: return reject(Rejection.NoSuchContract(contractId))
     val side = if (offer.side == OrderSide.BUY) OrderSide.SELL else OrderSide.BUY
+    val kg = part ?: offer.kgPerDay
+    val whole = kg == offer.kgPerDay
     when {
         offer.offeredBy == actor -> return reject(Rejection.OwnContract(contractId))
 
         offer.to != null && offer.to != actor -> return reject(Rejection.NotOfferedToYou(contractId))
 
-        contractsOf(actor, side).size >= t.maxContractsPerPlayer ->
+        !whole && kg !in t.contractMinPartKg until offer.kgPerDay ->
+            return reject(Rejection.InvalidContractPart(kg, t.contractMinPartKg, offer.kgPerDay - 1))
+
+        contractsOf(actor, side).size >= t.maxContractsPerPlayer ||
+            (!whole && contractsOf(offer.offeredBy, offer.side).size >= t.maxContractsPerPlayer) ->
             return reject(Rejection.TooManyContracts(t.maxContractsPerPlayer))
     }
-    val signed = offer.copy(signedBy = actor, firstDay = date.day + offer.startsIn)
+    val id = if (whole) contractId else nextContractId
+    val signed = offer.copy(id = id, kgPerDay = kg, signedBy = actor, firstDay = date.day + offer.startsIn)
     val buyer = player(checkNotNull(signed.buyer))
-    val fee = t.contractFee(offer.kgPerDay, offer.price, offer.days)
+    val fee = t.contractFee(kg, offer.price, offer.days)
     if (buyer.cash < fee) return reject(Rejection.NotEnoughCash(needed = fee, available = buyer.cash))
-    return copy(contracts = contracts.map { if (it.id == contractId) signed else it })
+    val after = if (whole) {
+        copy(contracts = contracts.map { if (it.id == contractId) signed else it })
+    } else {
+        val rest = offer.copy(kgPerDay = offer.kgPerDay - kg)
+        copy(contracts = contracts.map { if (it.id == contractId) rest else it } + signed, nextContractId = id + 1)
+    }
+    return after
         .updatePlayer(buyer.id) { it.copy(cash = it.cash - fee).flow(MoneyFlow.BOARD_FEE, -fee) }
         .spend(t.errandCost, actor)
         .unlessRejected(this)
