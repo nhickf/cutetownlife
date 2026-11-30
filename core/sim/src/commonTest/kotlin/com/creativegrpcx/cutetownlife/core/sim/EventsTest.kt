@@ -54,6 +54,60 @@ class EventsTest {
     }
 
     @Test
+    fun whatThePlayersDoNeverMovesTheEvents() {
+        // CTL-517: the events come from the world seed and the season. One world sleeps through; the other buys feed
+        // each morning and its game stream is somewhere else entirely, as a different brain would leave it.
+        val years = 5 * GameDate.DAYS_PER_YEAR
+        fun idle(seed: Int) = GameState.newButcher(seed).nights(years)
+        fun busy(seed: Int): GameState {
+            var state = GameState.newButcher(seed).let { it.copy(rngState = it.rngState xor 0x5A5A_1234) }
+            repeat(years) {
+                val player = state.players.single()
+                if (state.feedPrice(player, 1) <= player.cash) state = state.act(Action.BuyFeed(1))
+                state = state.nights(1)
+            }
+            return state
+        }
+        val (a, b) = idle(3) to busy(3)
+        assertTrue(a.rngState != b.rngState && a.players != b.players, "the two worlds played differently")
+        assertTrue(a.economyEvents.any { it.kind in ROLLED_KINDS }, "${a.economyEvents}")
+        assertEquals(a.economyEvents, b.economyEvents)
+        assertEquals(a.priceIndexPermille, b.priceIndexPermille)
+        // Another seed, other events; the same seed again, the same world.
+        assertTrue(idle(4).economyEvents != a.economyEvents)
+        assertEquals(a, idle(3))
+    }
+
+    @Test
+    fun anAnimalDiseasesAffectedPlayersComeFromTheWorldSeed() {
+        val butcher = GameState.newButcher(seed = 1, off)
+        val first = butcher.players.single()
+        val butchers = (1..12).map { first.copy(id = "b$it", name = "B$it") }
+        val disease = EconomyEvent(ANIMAL_DISEASE, startDay = 2, days = 14, strength = 40, itemId = ItemIds.PORK)
+        val world = butcher.copy(players = butchers).with(disease)
+        fun GameState.affected() = eventStarts(disease, eventStartSeed(disease)).economyEvents.single().affected
+        val affected = world.affected().orEmpty()
+        assertTrue(affected.isNotEmpty() && affected.size < butchers.size, "$affected")
+        assertTrue("b4" in affected, "$affected")
+        // The game stream elsewhere, or a player without the permit, leaves the others' rolls as they were.
+        assertEquals(affected, world.copy(rngState = world.rngState xor 0x7777).affected())
+        val noPermit = world.copy(
+            players = butchers.map {
+                if (it.id ==
+                    "b4"
+                ) {
+                    it.copy(livestockPermit = false)
+                } else {
+                    it
+                }
+            },
+        )
+        assertEquals(affected - "b4", noPermit.affected())
+        // Another world seed, other players.
+        assertTrue(world.copy(worldSeed = 2).affected() != affected)
+    }
+
+    @Test
     fun rolledEventsKeepTheRules() {
         val t = Balance.DEFAULT
         val worlds = (1..8).map { seed -> GameState.new(seed).nights(3 * GameDate.DAYS_PER_YEAR).economyEvents }
