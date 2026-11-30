@@ -4,14 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-610 in review).
+Last updated: 2026-11-30 by the CLI (CTL-610 done).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-607** (character creation and the tutorial week). CTL-610 is in review; once
-  it merges Nhick builds atlas v2 from it (the default lists, `--version 2`) and pins it. CTL-521 can start (CTL-519
+- **Next ticket for the CLI:** **CTL-607** (character creation and the tutorial week). CTL-610 is done (PR #163):
+  Nhick builds atlas v2 from it (the default lists, `--version 2`) and pins it. CTL-521 can start (CTL-519
   done, PR #162).
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
@@ -65,7 +65,7 @@ Last updated: 2026-11-30 by the CLI (CTL-610 in review).
 | CTL-520 | Butcher week 1, closed: growing animals' feed counts with the animal, then a patient-role band | 515 | todo |
 | CTL-521 | Trade between players, measured on what roles buy (E4 measure) | 519 | todo |
 | CTL-609 | Tunables headroom: the livestock numbers nested, with a save migration (CTL-606 follow-up) | 606 | todo |
-| CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | in review |
+| CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | done (PR #163) |
 
 ## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
 
