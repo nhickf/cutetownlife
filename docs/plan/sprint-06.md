@@ -169,3 +169,36 @@ alternative (f).
       under 10%, the PR says what held it back.
 - [ ] Roles even and No losing role no more than 5 points worse than CTL-518. No losing role's lowest careful season
       not lower. Butcher week 1 not lower. `--set brainContractDays=0` unchanged.
+
+## CTL-520: Butcher week 1, closed: growing animals' feed counts with the animal, then a patient-role band
+
+PO decision (claude.ai, 2026-11-30, on PR #138), final for this question: the butcher's week 1 is −₱94 a day after
+CTL-515, all of it feed eaten by chicks and a piglet that don't earn yet.
+
+- Operating income counts feed eaten by an animal that hasn't yet produced (laid, been butchered or sold) as part
+  of that animal's value, like the animal's price (CTL-501 leaves assets bought out). From its first product on,
+  its feed is a running cost as now. When an animal is sold or butchered, its counted feed leaves with it.
+- Whatever is left after that is accepted: the design doc calls livestock "patient, big payouts". The butcher's
+  Early target for week 1 becomes **≥ −₱100 a day**, with **days 8–14 ≥ ₱0** added as a new butcher target
+  (`TARGETS` and `checks.json`). No starting feed, no change to play.
+
+**Acceptance criteria**
+- [ ] A unit test: a chick's feed is counted with the chick until its first egg, then as cost.
+- [ ] `solo` and `server-4`: the butcher's week 1 and days 8–14 reported; both inside the new bands.
+- [ ] No other role's checks move.
+
+## CTL-521: Trade between players, measured on what roles buy (E4 measure)
+
+PO decision (claude.ai, 2026-11-30): trade between players is 3.5–4.1% of **goods sold**, but most goods are sold to
+NPC shoppers at stalls, so that share can't reach 15% however well players trade. What shows whether roles need each
+other is where a role's **inputs** come from.
+
+- New measure "Inputs from players": the share of what vendors, butchers (and later cooks) buy for their work that
+  comes from other players (board fills, contracts) rather than the wholesale market or the feed store, by value,
+  from season 3, in multiplayer scenarios. Aim **≥ 40%** in `server-4` and `server-8` (advisory).
+- Keep "Trade between players" (share of goods sold) as a report-only line, so the two can be compared.
+
+**Acceptance criteria**
+- [ ] The new check in `checks.json` and the report; a unit test on a hand-made day (a vendor buying 10 kg from a
+      player and 30 kg wholesale reads 25%).
+- [ ] Both numbers reported for `server-4`, `server-8` and `solo` after CTL-519.

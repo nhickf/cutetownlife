@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (CTL-601 blocked on the Cozy People pack).
+Last updated: 2026-11-30 by the PO (CTL-520, CTL-521; CTL-601 waits on the loop's read access).
 
 ## Now
 
@@ -19,17 +19,11 @@ Last updated: 2026-11-30 by the auto-PO (CTL-601 blocked on the Cozy People pack
   M12, M13 decided 2026-11-30 with fishing and mining ([plan/fishing-mining.md](plan/fishing-mining.md)).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
-- **Waiting on Nhick:** the Cozy People pack for CTL-601 (above).
-- **Waiting on the PO:** butcher week 1 ≥ ₱0. CTL-515 (held inputs at cost) took it from −₱145 to −₱94 (solo and
-  server-4); what's left is feed eaten by chicks and a piglet that don't earn yet. Options: count a growing animal's
-  feed as part of the animal (the dev's pick, a small `HeldInputs` change), a starting feed stock, or the band. See
-  DECISIONS.md (#125, #138).
-- **Trade between players:** choice (a), supply contracts, is done (CTL-511: server-4 3.1%). Next lever decided
-  2026-11-30: partial signing and plots for contract demand, CTL-513 (done: server-4 2.7%). Next: vendors offer
-  in season and leave a slot for parts, CTL-516 (auto-PO on #134); then more offers per vendor, CTL-518 (auto-PO on
-  #140; done: server-4 3.5%, server-8 4.1%). CTL-517 seeds economy events from the world seed so brain changes
-  can't move them. Next: meat and egg contracts between vendors and butchers, CTL-519 (auto-PO on #149, sprint 6,
-  brain only); (f) still not now.
+- **Waiting on Nhick:** `.claude/settings.local.json` (git-ignored) giving the loop read-only access to
+  `~/ctl-atlas/packs`, for CTL-601. The pack itself is already unzipped.
+- **Decided by the PO in claude.ai (2026-11-30):** butcher week 1 → CTL-520 (growing animals' feed counts with the
+  animal, then week 1 ≥ −₱100 and days 8–14 ≥ ₱0); trade between players → CTL-521 (measured on inputs bought from
+  players, aim ≥ 40%).
 
 ## Sprint 5 tickets
 
@@ -58,7 +52,7 @@ Last updated: 2026-11-30 by the auto-PO (CTL-601 blocked on the Cozy People pack
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | blocked (needs the Cozy People pack in CTL_PACKS_DIR/people, readable by the loop) |
+| CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | todo (the pack is unzipped; needs Nhick's `.claude/settings.local.json` letting the loop read `~/ctl-atlas/packs`) |
 | CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | todo |
 | CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | todo |
 | CTL-604 | The stall and haggling (N2) | 603 | todo |
@@ -66,6 +60,8 @@ Last updated: 2026-11-30 by the auto-PO (CTL-601 blocked on the Cozy People pack
 | CTL-606 | Eating (M4's meal cap) | 506 | todo |
 | CTL-607 | Character creation and the tutorial week (M11) | 601, 504 | todo |
 | CTL-519 | Meat and egg supply contracts between vendors and butchers (E4, trade between players) | 518 | todo |
+| CTL-520 | Butcher week 1, closed: growing animals' feed counts with the animal, then a patient-role band | 515 | todo |
+| CTL-521 | Trade between players, measured on what roles buy (E4 measure) | 519 | todo |
 
 ## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
 
