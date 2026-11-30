@@ -147,9 +147,11 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            (Player.mealsToday, reset at night); numbers nested in Tunables.eating (EatingTunables),
                            first-season goals (CTL-607, Design Review M11, Goals.kt): Player.tally counts what a player
                            has done (kg harvested, stall sale days, units sold, eggs laid, animals butchered or sold
-                           live, shifts; read by nothing else), FirstSeasonGoals.of(role) gives 3 goals a role,
+                           live, shifts, whole kg of fish into the bag; read by nothing else), FirstSeasonGoals.of(role)
+                           gives 3 goals a role (the fisher's, CTL-708: 60 kg of fish, Fishing 3, ₱6,000),
                            goalProgress() measures them from the state; ClaimGoalGift (once, all met, first season):
-                           a farmer a tier 2 tool it lacks, anyone else ₱1,000 (MoneyFlow.GOAL_GIFT, a faucet). Only
+                           a farmer a tier 2 tool it lacks, a fisher the tier 2 rod (ROD_2) it lacks, anyone else
+                           ₱1,000 (MoneyFlow.GOAL_GIFT, a faucet). Only
                            humans claim it (the world screen, automatically); its numbers are Tunables.goals
                            (GoalTunables: byRole, giftPesos; CTL-609),
                            fishing (Design Review F1, CTL-701, Fishing.kt): Role.FISHER (GameState.newFisher: ₱3,000,
@@ -187,7 +189,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only;
                            every find (node or rock) is mineKgPercent (2,350, back-solved, CTL-704) of the units rolled,
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
-                           their markets; version 11: mining)
+                           their markets; version 11: mining; version 12: the fisher's goals, the fish tally at 0)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

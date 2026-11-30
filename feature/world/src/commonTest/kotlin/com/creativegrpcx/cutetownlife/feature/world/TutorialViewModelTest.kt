@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tally
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.tool
@@ -171,6 +172,32 @@ class TutorialViewModelTest {
         assertEquals(2, running.player.tool(Tool.WATERING_CAN).tier)
         assertNull(world.ui.goals)
         assertTrue(world.ui.toast!!.message.contains("a tier 2 watering can"))
+    }
+
+    @Test
+    fun aFisherSeesItsGoalsAndGetsTheTier2Rod() = runTest {
+        game.newGame(1, NewGame("Ana", "San Roque", Role.FISHER))
+        val world = world()
+        val goals = world.ui.goals!!
+        assertEquals("Goals 0/3", goals.chip)
+        assertEquals(listOf("Catch 60 kg of fish", "Reach Fishing 3", "Save ₱6,000"), goals.rows.map { it.label })
+        assertTrue(goals.gift.contains("a tier 2 rod"))
+
+        human { it.copy(tally = Tally(fishKg = 12)) }
+        assertEquals("12 / 60 kg", world.ui.goals!!.rows[0].progress)
+        assertEquals("Level 1 / 3", world.ui.goals!!.rows[1].progress)
+
+        human {
+            it.copy(
+                tally = Tally(fishKg = 60),
+                skillMilliXp = mapOf(Skill.FISHING to 10_000_000),
+                cash = 6_000,
+            )
+        }
+        assertTrue(running.player.goalGiftClaimed)
+        assertEquals(2, running.player.tool(Tool.ROD).tier)
+        assertNull(world.ui.goals)
+        assertTrue(world.ui.toast!!.message.contains("a tier 2 rod"))
     }
 
     @Test

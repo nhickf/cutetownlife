@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -33,7 +34,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 11
+    const val CURRENT_VERSION = 12
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -47,7 +48,22 @@ object SaveCodec {
         8 to ::livestockNested,
         9 to ::fishing,
         10 to ::mining,
+        11 to ::fisherGoals,
     )
+
+    /**
+     * Version 11 → 12: the fisher's first-season goals (CTL-708). A world saved before gets them at their defaults in
+     * its goal table (a table that has them keeps its own); its players' fish tally starts at 0.
+     */
+    internal fun fisherGoals(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val goals = tunables["goals"] as? JsonObject ?: return state
+        val byRole = goals["byRole"] as? JsonObject ?: return state
+        if (Role.FISHER.name in byRole) return state
+        val fisher = json.encodeToJsonElement(FirstSeasonGoals.of(Role.FISHER))
+        val added = JsonObject(goals + ("byRole" to JsonObject(byRole + (Role.FISHER.name to fisher))))
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("goals" to added))))
+    }
 
     /**
      * Version 10 → 11: mining (CTL-703). A world saved before has no quarry road, nobody holds a pass, and the Village

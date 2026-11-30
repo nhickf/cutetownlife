@@ -23,6 +23,8 @@ data class Tally(
     val animalsButchered: Int = 0,
     /** Side-job shifts worked. */
     val shiftsWorked: Int = 0,
+    /** Whole kg of fish landed in the bag, traps' crab too; a fish counted in pieces as its weight (CTL-708). */
+    val fishKg: Long = 0,
 )
 
 /** What a first-season goal measures (CTL-607, Design Review M11). */
@@ -35,6 +37,8 @@ enum class GoalKind {
     ANIMALS_BUTCHERED,
     SHIFTS_WORKED,
     LABOR_LEVEL,
+    FISH_KG,
+    FISHING_LEVEL,
 
     /** Cash and savings together. */
     SAVINGS,
@@ -72,6 +76,11 @@ data class GoalTunables(
             Goal(GoalKind.LABOR_LEVEL, 3),
             Goal(GoalKind.SAVINGS, 6_000),
         ),
+        Role.FISHER to listOf(
+            Goal(GoalKind.FISH_KG, 60),
+            Goal(GoalKind.FISHING_LEVEL, 3),
+            Goal(GoalKind.SAVINGS, 6_000),
+        ),
     ),
 )
 
@@ -96,14 +105,16 @@ object FirstSeasonGoals {
     fun of(role: Role, goals: GoalTunables = Balance.DEFAULT.goals): List<Goal> = goals.byRole[role].orEmpty()
 
     /**
-     * The gift [player] gets: a farmer a tier 2 tool they don't hold yet (the watering can, then the hoe), anyone
-     * else (or a farmer holding both) [GoalTunables.giftPesos].
+     * The gift [player] gets: a farmer a tier 2 tool they don't hold yet (the watering can, then the hoe), a fisher
+     * the tier 2 rod (CTL-708), anyone else (or one holding its tools) [GoalTunables.giftPesos].
      */
     fun giftFor(player: Player, goals: GoalTunables = Balance.DEFAULT.goals): GoalGift {
-        if (player.role == Role.FARMER) {
-            listOf(Upgrade.WATERING_CAN_2, Upgrade.HOE_2).firstOrNull { !player.owns(it) }
-                ?.let { return GoalGift.Tool(it) }
+        val tools = when (player.role) {
+            Role.FARMER -> listOf(Upgrade.WATERING_CAN_2, Upgrade.HOE_2)
+            Role.FISHER -> listOf(Upgrade.ROD_2)
+            else -> emptyList()
         }
+        tools.firstOrNull { !player.owns(it) }?.let { return GoalGift.Tool(it) }
         return GoalGift.Pesos(goals.giftPesos)
     }
 }
@@ -126,6 +137,8 @@ fun Player.goalProgress(goals: GoalTunables = Balance.DEFAULT.goals): List<GoalP
             GoalKind.ANIMALS_BUTCHERED -> tally.animalsButchered.toLong()
             GoalKind.SHIFTS_WORKED -> tally.shiftsWorked.toLong()
             GoalKind.LABOR_LEVEL -> level(Skill.LABOR).toLong()
+            GoalKind.FISH_KG -> tally.fishKg
+            GoalKind.FISHING_LEVEL -> level(Skill.FISHING).toLong()
             GoalKind.SAVINGS -> cash + savings
         }
         GoalProgress(goal, done.coerceIn(0, goal.target))
