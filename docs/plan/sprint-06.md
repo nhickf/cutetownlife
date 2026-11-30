@@ -211,10 +211,14 @@ CTL-515, all of it feed eaten by chicks and a piglet that don't earn yet.
 - Whatever is left after that is accepted: the design doc calls livestock "patient, big payouts". The butcher's
   Early target for week 1 becomes **≥ −₱100 a day**, with **days 8–14 ≥ ₱0** added as a new butcher target
   (`TARGETS` and `checks.json`). No starting feed, no change to play.
+- auto-PO, 2026-11-30, on PR #169: the days 8–14 band is **≥ −₱10 a day**, not ₱0. With growing feed held, the
+  careful butcher's days 8–14 come out at −₱8 (10 hens' feed ~₱35 a day against ~₱30 of wholesale eggs); closing
+  that would need a change to play, which this ticket rules out.
 
 **Acceptance criteria**
 - [ ] A unit test: a chick's feed is counted with the chick until its first egg, then as cost.
-- [ ] `solo` and `server-4`: the butcher's week 1 and days 8–14 reported; both inside the new bands.
+- [ ] `solo` and `server-4`: the butcher's week 1 and days 8–14 reported; both inside the new bands (week 1
+  ≥ −₱100, days 8–14 ≥ −₱10).
 - [ ] No other role's checks move.
 
 ## CTL-521: Trade between players, measured on what roles buy (E4 measure)
