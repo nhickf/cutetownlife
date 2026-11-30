@@ -12,7 +12,7 @@ Status lives in [../STATUS.md](../STATUS.md). Every UI ticket builds from the ap
 navigation through callbacks; per-frame values in Compose state). Pack art only through the atlas (never committed);
 without `CTL_ATLAS_DIR` everything draws the placeholder (CTL-401). Shared code runs on Android, iOS and desktop.
 
-Order: 501, 507, 508, 513 and 514 (any time; 514 before the next develop → main PR) · 502 → 504; 503 → 504; 505 → 506; 503 → 512 → 506. While CTL-503 waits for Figma access
+Order: 501, 507, 508, 513, 516 and 514 (any time; 514 before the next develop → main PR) · 502 → 504; 503 → 504; 505 → 506; 503 → 512 → 506. While CTL-503 waits for Figma access
 (DECISIONS.md, 2026-11-30), 507 and 508 go first.
 
 ## CTL-501: Round 2 decisions: vendor buy orders, butcher posting off, display ₱1,200, operating income
@@ -368,3 +368,31 @@ no starting feed, no daily feed buying, no lower target.
 - [ ] `solo` and `server-4`: the butcher's week 1 average is reported before/after; ≥ ₱0 is the aim. If it's still
       below, the PR shows what's left and the PO decides (no target change in this ticket).
 - [ ] No other role's Early targets move by more than ₱50 a day.
+
+## CTL-516: Vendors offer contracts farmers can grow: in season, a slot left for parts (E4)
+
+From the PO decisions on PR #134 (DECISIONS.md, 2026-11-30). After CTL-513, trade between players is 2.7% in
+`server-4` and 3.7% in `server-8` (same 10 seeds; aim ≥ 15%). The PR's refusal log shows the blocker is now on the
+vendor side: vendors offer for last week's sales, often a crop that is out of season for farmers or an offer that
+crosses into the next season, so farmers decline it at every part size. And a vendor whose open offers fill its 3
+contract slots leaves no room to split one. Choice **(e)+(g)** from the PR, brain only (core:ai), no engine change.
+Pricing offers against the farmer's alternative (f) is not part of this ticket.
+
+- **In season (e):** a vendor offers a crop only when, over each season the contract's nights fall in, a farmer
+  would grow it at least as well a plot-day as that season's best crop sold wholesale (the same test CTL-513's
+  farmers use to decline). Otherwise the offer is shortened to end on the season's last night, when that still
+  leaves at least 7 nights; else that crop isn't offered until the next season.
+- **A slot for parts (g):** a vendor keeps one of its `maxContractsPerPlayer` slots free while it has an open offer
+  big enough to split (≥ 2 × `contractMinPartKg` kg a night), so a part can be signed.
+- Report Trade between players for `server-4`, `server-8` and `solo` before (CTL-513, `11d5379`) and after, on the
+  same 10 seeds (1–10, 5 years), plus the share through contracts and why it's still low if it is.
+
+**Acceptance criteria**
+- [ ] Brain tests: a vendor doesn't offer a crop that pays a farmer less a plot-day than the season's best crop; a
+      vendor shortens an offer that would cross into the next season (and skips it under 7 nights); a vendor with an
+      open splittable offer keeps a contract slot free. Same seed, same contracts.
+- [ ] Trade between players reported on the matched 10 seeds; the aim is ≥ 15% from season 3 in `server-4`
+      (advisory). If it's still under 10%, the PR says what held it back.
+- [ ] Roles even and No losing role are not more than 5 points worse than CTL-513, and No losing role's lowest
+      careful season is not lower, both on the same 10 seeds. `--set brainContractDays=0` still gives the
+      pre-CTL-511 numbers.

@@ -20,7 +20,8 @@ Last updated: 2026-11-30 by the CLI (CTL-513 in review).
 - **Waiting on the PO:** butcher week 1 ≥ ₱0 (CTL-509 reached −₱145; what's left is week 1 feed stock): feed as an
   asset, daily feed in week 1, a starting feed stock, or the band. See DECISIONS.md (#125).
 - **Trade between players:** choice (a), supply contracts, is done (CTL-511: server-4 3.1%). Next lever decided
-  2026-11-30: partial signing and plots for contract demand, CTL-513.
+  2026-11-30: partial signing and plots for contract demand, CTL-513 (done: server-4 2.7%). Next: vendors offer
+  in season and leave a slot for parts, CTL-516 (auto-PO on #134).
 
 ## Sprint 5 tickets
 
@@ -38,9 +39,10 @@ Last updated: 2026-11-30 by the CLI (CTL-513 in review).
 | CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | done (PR #126) |
 | CTL-511 | Supply contracts: farmers grow for vendors (E4, choice a) | 508 | done (PR #127) |
 | CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | done (PR #130) |
-| CTL-513 | Contracts follow-up: partial signing, plots for contract demand, season-crossing contracts (E4) | 511 | in review |
+| CTL-513 | Contracts follow-up: partial signing, plots for contract demand, season-crossing contracts (E4) | 511 | done (PR #134) |
 | CTL-514 | Build follow-ups: the atlas test on Android, okio with kotlinx-datetime 0.7 (CTL-504 follow-up) | 504 | todo |
 | CTL-515 | Operating income counts held inputs: feed, seeds and feed corn at cost (butcher week 1) | 509 | todo |
+| CTL-516 | Vendors offer contracts farmers can grow: in season, a slot left for parts (E4) | 513 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 
