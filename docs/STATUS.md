@@ -46,7 +46,7 @@ Last updated: 2026-11-30 by the auto-PO (decisions for #140).
 | CTL-514 | Build follow-ups: the atlas test on Android, okio with kotlinx-datetime 0.7 (CTL-504 follow-up) | 504 | done (PR #136) |
 | CTL-515 | Operating income counts held inputs: feed, seeds and feed corn at cost (butcher week 1) | 509 | done (PR #138) |
 | CTL-516 | Vendors offer contracts farmers can grow: in season, a slot left for parts (E4) | 513 | done (PR #140) |
-| CTL-517 | Economy events seeded from the world seed and the season (balance comparisons) | — | in review |
+| CTL-517 | Economy events seeded from the world seed and the season (balance comparisons) | — | done (PR #145) |
 | CTL-518 | More contract offers per vendor (E4, trade between players) | 516 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
