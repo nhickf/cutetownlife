@@ -42,9 +42,10 @@ Last updated: 2026-11-30 by the CLI (CTL-505 done).
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | done (PR #125) |
 | CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | done (PR #126) |
 | CTL-511 | Supply contracts: farmers grow for vendors (E4, choice a) | 508 | done (PR #127) |
-| CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | blocked (fonts not in docs/design/fonts/) |
+| CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | todo (fonts in docs/design/fonts/, Dusk values in tokens.json) |
 | CTL-513 | Contracts follow-up: partial signing, plots for contract demand, season-crossing contracts (E4) | 511 | todo |
 | CTL-514 | Build follow-ups: the atlas test on Android, okio with kotlinx-datetime 0.7 (CTL-504 follow-up) | 504 | todo |
+| CTL-515 | Operating income counts held inputs: feed, seeds and feed corn at cost (butcher week 1) | 509 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 

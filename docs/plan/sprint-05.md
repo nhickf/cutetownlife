@@ -348,3 +348,23 @@ changes the game; both must be fixed before the next develop → main PR, whose 
 - [ ] `./gradlew :composeApp:testDebugUnitTest` passes; `AtlasTest` still runs in `desktopTest`.
 - [ ] `AppShellTest` runs on `FakeFileSystem`, or the PR says which okio versions were tried and why none fit.
 - [ ] `./gradlew testDebugUnitTest desktopTest` and `spotlessCheck` pass.
+
+## CTL-515: Operating income counts held inputs: feed, seeds and feed corn at cost (butcher week 1)
+
+PO decision (claude.ai, 2026-11-30, on PR #125): the butcher's week 1 ends at −₱145 a day, all of it feed bought on
+days 1 and 4 for chicks that don't lay yet. That feed isn't lost: it sits in the barn. Operating income (CTL-501)
+already leaves out assets bought; held **inputs** are the same kind of thing. So the measure changes, not the game:
+no starting feed, no daily feed buying, no lower target.
+
+- Operating income (used by Early targets, No losing role, Roles even and Steady progress) adds the change in held
+  inputs, valued at what was paid for them (feed, feed corn, seeds, bait when fishing exists): bought and still held
+  counts as kept, used or spoiled counts as spent. Goods held to sell are already in net worth; leave those as they
+  are.
+- Value held inputs first-in first-out at their purchase price (the ledger's `FEED_AND_SEED` flows give the cost).
+
+**Acceptance criteria**
+- [ ] A unit test: buying 10 kg of feed and using 3 kg the same day counts 3 kg as spent in that day's operating
+      income; the rest counts the day it's used or spoils.
+- [ ] `solo` and `server-4`: the butcher's week 1 average is reported before/after; ≥ ₱0 is the aim. If it's still
+      below, the PR shows what's left and the PO decides (no target change in this ticket).
+- [ ] No other role's Early targets move by more than ₱50 a day.
