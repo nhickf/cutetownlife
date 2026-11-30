@@ -4,14 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-512 done).
+Last updated: 2026-11-30 by the CLI (CTL-506 in review).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-506**;
-  CTL-513 (contracts follow-up) any time; CTL-514 (build follow-ups) before the next develop → main PR (its atlas
-  test part was done by CTL-505: `AtlasTest` moved to core:render `desktopTest`); CTL-515 (held inputs) any time.
+- **Next ticket for the CLI:** **CTL-513** (contracts follow-up); then CTL-514 (build follow-ups, before the next
+  develop → main PR; its atlas test part was done by CTL-505: `AtlasTest` moved to core:render `desktopTest`) and
+  CTL-515 (held inputs).
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -32,7 +32,7 @@ Last updated: 2026-11-30 by the CLI (CTL-512 done).
 | CTL-503 | Design system: tokens, font and components (core:designsystem) | — | done (PR #122) |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | done (PR #128) |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | done (PR #129) |
-| CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505, 512 | todo |
+| CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505, 512 | in review |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | done (PR #119) |
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | done (PR #125) |

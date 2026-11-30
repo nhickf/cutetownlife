@@ -1,0 +1,44 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.Tile
+import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlinx.coroutines.test.runTest
+
+class PathsTest {
+    private suspend fun load(id: String) = TiledMap.parse(id, TestMaps.read("files/maps/$id.tmj").decodeToString())
+
+    @Test
+    fun theShortestWalkGoesAroundTheWall() = runTest {
+        val grid = CollisionGrid.of(load("village-v1"))
+        // The wall fills column 10, rows 0..4: the way round is through row 5.
+        val path = assertNotNull(findPath(grid, Tile(9, 2), Tile(11, 2)))
+        assertEquals(Tile(11, 2), path.last())
+        assertEquals(2 + 3 + 3, path.size)
+        assertEquals(Tile(10, 5), path.first { it.x == 10 })
+        // Every step is one tile in one of four directions.
+        (listOf(Tile(9, 2)) + path).zipWithNext().forEach { (a, b) ->
+            assertEquals(1, kotlin.math.abs(a.x - b.x) + kotlin.math.abs(a.y - b.y))
+        }
+    }
+
+    @Test
+    fun aWallIsNoGoalButADoorIs() = runTest {
+        val grid = CollisionGrid.of(load("village-v1"))
+        assertNull(findPath(grid, Tile(1, 2), Tile(10, 2)))
+        assertEquals(emptyList(), findPath(grid, Tile(1, 2), Tile(1, 2)))
+        assertEquals(Tile(6, 2), findPath(grid, Tile(1, 2), Tile(6, 2))?.last())
+    }
+
+    @Test
+    fun theBedIsInReachBesideIt() = runTest {
+        val house = load("house-1")
+        assertEquals(Verb.Sleep, inReach(house, Tile(5, 3), Clock(0))?.verb)
+        assertNull(inReach(house, Tile(1, 1), Clock(0)))
+    }
+}
