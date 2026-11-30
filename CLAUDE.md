@@ -188,6 +188,13 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            vendorContractSharePercent (100) of its average day, and tops a crop up with the rest once
                            its signed contracts still delivering when a new one would start cover less than
                            brainContractTopUpPercent (100) of that; none while an offer for the crop is open
+                           CTL-519 (AnimalContracts.kt): vendors offer for the meat and eggs they sold last week too
+                           (sized as for crops, eggs from 1 night + slack for brainContractDays, meat contractMinDays),
+                           only while the world has a butcher and at most what a butcher would sign; a butcher signs
+                           what its herd delivers night by night (eggs laid at night, pork the morning a pig is ready,
+                           shelf days counted) at a price at least its stall's after tax (wholesale while its eggs
+                           don't pay the stall), and keeps those units back (contractKeep); pork, 2 days' shelf in
+                           batches, can't fill 7 nights, so meat contracts don't happen yet
                            CTL-604: brains never tend the stall (no prompts; their haggles settle at night), and the
                            vendor's forecasts run without haggles (a day's rolls aren't foreseen)
 core/netplay               source: Ktor client to a game server, LAN discovery
@@ -303,7 +310,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Jobs vs business (Design Review M2, CTL-507): the worker's side-job pay per active hour over
                            the median business role's net income per active hour, 25–45% in the Village (advisory)
                            Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory);
-                           its detail shows the share through supply contracts (actors.csv contract_sales, CTL-511)
+                           its detail shows the share through supply contracts (actors.csv contract_sales, CTL-511),
+                           split into crops and meat and eggs (the butchers' deliveries, CTL-519)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in
