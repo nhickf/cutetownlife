@@ -590,6 +590,16 @@ data class Tunables(
     /** ...and renew one on its last day when at least this percent of it was delivered. */
     val brainContractRenewPercent: Int = 90,
     /**
+     * A vendor offers for this percent of its average day of a crop over the last week (CTL-518, was
+     * [brainContractSharePercent], which the butcher's feed corn keeps)...
+     */
+    val vendorContractSharePercent: Int = 100,
+    /**
+     * ...and offers more of a crop it buys on contract (CTL-518) once its signed contracts cover less than this
+     * percent of what it would offer now: the rest. 0: one contract a crop at a time, as before.
+     */
+    val brainContractTopUpPercent: Int = 100,
+    /**
      * A brain gives its stall up when it knows nothing will be listed on it for this many nights, tonight included
      * (CTL-412), and takes it again when it has stock to list. 1: every night the stall would stand empty, since
      * taking it back costs only an errand and each idle night costs the stall rent.

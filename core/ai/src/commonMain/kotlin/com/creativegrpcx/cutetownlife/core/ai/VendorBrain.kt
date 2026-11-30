@@ -132,29 +132,53 @@ class VendorBrain(
     /**
      * Supply contracts (CTL-511, Design Review E4 choice a): it renews one ending tonight that delivered well
      * ([renewContracts]); then, with a week of sales remembered and a farmer in the world, it offers on the board
-     * for the crops it sold most last week, one contract a crop, [Tunables.brainContractSharePercent] of its average
-     * day, starting when a farmer who plants it the day it signs can deliver, plus [Tunables.brainContractSlackDays].
-     * Only crops a farmer would grow for it in each season it runs in ([offerNights]), and with a slot left for a
-     * part while an open offer can be split ([offerSlots], CTL-516).
+     * for each crop it sold last week, most sold first, [Tunables.vendorContractSharePercent] of its average day,
+     * topped up when what it signed covers too little ([toOffer], CTL-518), starting when a farmer who plants it the
+     * day it signs can deliver, plus [Tunables.brainContractSlackDays]. Only crops a farmer would grow for it in each
+     * season it runs in ([offerNights]), and with a slot left for a part while an open offer can be split
+     * ([offerSlots], CTL-516).
      */
     private fun offerContracts() {
-        val t = state.tunables
         noteSales()
-        if (t.brainContractDays <= 0) return
-        fun lead(itemId: String) =
-            t.growDays(Catalog.item(itemId), state.date.season, Role.FARMER) + t.brainContractSlackDays
+        if (state.tunables.brainContractDays <= 0) return
         renewContracts(keep = CASH_BUFFER, lead = ::lead)
-        if (week.size < WEEK || state.players.none { it.id != playerId && it.role == Role.FARMER }) return
-        val mine = state.contractsOf(playerId, OrderSide.BUY)
-        week.flatMap { it.entries }.groupBy({ it.key }, { it.value })
-            .mapValues { (_, sold) -> sold.sum() }
-            .filterKeys { Catalog.item(it).category == ItemCategory.CROP && it in Wholesale.goods(t) }
+        if (week.size < WEEK) return
+        offerCrops(week.flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { (_, sold) -> sold.sum() })
+    }
+
+    /** Days from signing to a contract's first night for [itemId]: a farmer plants it that day, plus some slack. */
+    private fun lead(itemId: String): Int = state.tunables.let {
+        it.growDays(Catalog.item(itemId), state.date.season, Role.FARMER) + it.brainContractSlackDays
+    }
+
+    /**
+     * Offers for the crops in [weekSold] (units sold over the last [WEEK] days), most sold first (CTL-518: each one,
+     * not only the top one), while a farmer is in the world to grow them.
+     */
+    internal fun offerCrops(weekSold: Map<String, Long>) {
+        val t = state.tunables
+        if (state.players.none { it.id != playerId && it.role == Role.FARMER }) return
+        weekSold.filterKeys { Catalog.item(it).category == ItemCategory.CROP && it in Wholesale.goods(t) }
             .entries.sortedWith(compareBy({ -it.value }, { it.key }))
             .forEach { (itemId, sold) ->
-                if (mine.any { it.itemId == itemId }) return@forEach
-                val kg = sold * t.brainContractSharePercent / 100 / WEEK
+                val kg = toOffer(itemId, sold * t.vendorContractSharePercent / 100 / WEEK, lead(itemId))
                 offerContract(itemId, kg, lead(itemId), keep = CASH_BUFFER)
             }
+    }
+
+    /**
+     * Kg a night of [target] still to offer for [itemId] (CTL-518): all of it while it buys none of the crop on
+     * contract; none while an offer for it is open; else the rest, once the signed contracts still delivering [lead]
+     * nights on (when a new one would start) cover less than [Tunables.brainContractTopUpPercent] of [target]. So an
+     * offer made while a crop's sales were still rising, small for the week behind it, no longer holds the crop to
+     * that size until it ends.
+     */
+    internal fun toOffer(itemId: String, target: Long, lead: Int): Long {
+        val crop = state.contractsOf(playerId, OrderSide.BUY).filter { it.itemId == itemId }
+        if (crop.isEmpty()) return target
+        if (crop.any { !it.signed }) return 0
+        val covered = crop.filter { it.lastDay >= state.date.day + lead }.sumOf { it.kgPerDay }
+        return if (covered * 100 < target * state.tunables.brainContractTopUpPercent) target - covered else 0
     }
 
     override fun contractSlots(): Int = offerSlots()

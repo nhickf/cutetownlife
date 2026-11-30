@@ -173,6 +173,7 @@ class WorldTest {
         // CTL-516: vendors offer only what a farmer grows well in each season the contract runs in, shorten or skip
         // the rest, and keep a slot free while an open offer can be split.
         // CTL-517: worldSeed in the save; economy events roll from it and the season.
-        const val SOLO_SEED_1_DAY_112 = "1c564907eea2334d0c63dca05720f5b3a0a6b549b091632f0a989ee4e8f2655f"
+        // CTL-518: vendorContractSharePercent and brainContractTopUpPercent in the save; vendors offer more.
+        const val SOLO_SEED_1_DAY_112 = "87518c9dbe34cde6f9849a69d6696ed051119b3629e21e50e3bdddc832cef2bb"
     }
 }

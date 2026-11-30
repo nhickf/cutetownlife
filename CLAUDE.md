@@ -169,6 +169,10 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            as the season's best crop in each season the nights fall in (ContractFit.kt, the farmers'
                            own test); else shortened to the season's last night (≥ contractMinDays) or not offered;
                            it keeps a contract slot free while an open offer can be split (≥ 2 × contractMinPartKg)
+                           CTL-518: a vendor offers for each crop it sold last week (most sold first) for
+                           vendorContractSharePercent (100) of its average day, and tops a crop up with the rest once
+                           its signed contracts still delivering when a new one would start cover less than
+                           brainContractTopUpPercent (100) of that; none while an offer for the crop is open
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
