@@ -11,7 +11,7 @@ ticket into `develop`.
 |---|---|---|
 | D-1401 | Offices and elections: the offices at the Village Hall and who holds them, running for office, the campaign, voting day and the ballot, the results and taking office | in review |
 | D-1402 | Being in office: the Chief's desk (projects, quotas, the budget), council votes, the honorarium, the public ledger as everyone sees it | in review |
-| D-1403 | The reporter and the Village Daily: the reporter job, investigating (talking, the ledger, photographing evidence), the story builder, the editor, publishing and the pay | todo |
+| D-1403 | The reporter and the Village Daily: the reporter job, investigating (talking, the ledger, photographing evidence), the story builder, the editor, publishing and the pay | in review |
 | D-1404 | Scandals and incidents: an official's shady option and the evidence it leaves, a scandal breaking (the paper, the hearing, the outcome), village incidents (at most one at a time), the server's Clean / Drama / AI only setting | todo |
 
 **Order:** D-1401, D-1402, D-1403, D-1404.
@@ -94,3 +94,41 @@ board at the Hall; any 3 players can call a recall vote.
   action, council votes are actions too, and the night applies what passed (rates from the next season's first
   night), so the server, the phone and the bots agree.
 - **Placeholders:** sheet icons stand in for tax, project and staff badges; frames 5 and 6 stand on the farm mock.
+
+## D-1403 result (in review)
+
+Figma page **Reporter + Village Daily (D-1403)** (one section): nine phone frames (2x), no new art. Rules are the
+design doc's Village Daily and Reporter (decided): Reporter is a Jobs Board role (Public Service skill) paid per
+story; reporters investigate by talking to villagers, checking the public ledger and photographing evidence; a story
+needs enough evidence before the editor (Nora) runs it; a false or weak story costs the reporter's credibility; ads
+in the paper pay reporters; a story tip (loved by Nora and Mika) counts as a loved gift.
+
+- **Getting the job:** at the Jobs Board, or by talking to Nora at the Daily (**Work**: "Got a nose for news? I pay
+  for every story that runs."). Like every Jobs Board role it can be a sub-role.
+- **Leads** (a **Notebook** tab in the phone, PO decision): the leads the reporter knows about, each with a rough
+  difficulty ("The fiesta line · board vs cost", "Record harvest at Lena's · easy", "Who took the quarry stone? ·
+  hard"); **Open** / **Published**. Leads come from the ledger (a line that doesn't match its paper trail), from
+  villagers' story tips, from incidents (D-1404) and from the day's news (records, new businesses). Easy leads are
+  good-news stories with one piece of evidence; scandal leads need three.
+- **Evidence, three kinds** (the doc's): **the ledger** (on the Fund board, a line whose receipts at the Hall don't
+  add up: "₱2,000 of the fiesta line has no receipt." **Note it**), **a witness** (a villager who saw it; talking adds
+  **Note it** to the talk box; toast "Evidence: a witness (2 of 3 for a strong story).") and **a photo** (photo mode,
+  D-1203, at the place; a chip names what the shot proves: "Evidence: receipt").
+- **The story builder:** the headline question, the evidence with checks, the strength (**weak** 1, **fair** 2,
+  **strong** 3 for a scandal), **Facts only** or **Bold headline** (a bold headline pays a little more and costs more
+  credibility if the story is weak; PO decision), **Send to Nora**.
+- **The editor:** strong enough runs ("A gap in the books, a witness and the receipt. That holds. Page one
+  tomorrow."); not enough comes back with what's missing ("Not enough yet. Bring one more piece.") and costs nothing.
+  Nora only refuses; running a weak story is something a player can force only with **Bold headline** on a fair one.
+- **Page one:** the next morning's Daily (D-1204's paper) opens with the story and the reporter's name ("By Juan"),
+  and a line from the Hall ("The Treasurer will explain the fiesta line at a hearing on Rainy 17.", D-1404).
+- **Pay** (PO numbers; Tunables): ₱600 for page one, ₱250 inside, paid by the Daily from ads; credibility up for a
+  story that holds, down for one that doesn't. Credibility raises the pay (up to +50%) and makes villagers talk more
+  readily. The Investigation bonus (the reporter perk in the skills table) finds evidence faster.
+- **Offline** the politics default is Drama with AI officials, so solo players get the reporter storyline: the AI
+  officials make shady moves (D-1404) for the reporter to find.
+- **Dev notes:** evidence is a set of flags on a lead (ledger gap, witness, photo); the shady act that creates the
+  lead also places its evidence (the ledger line without receipt, the witness's dialogue, the place to photograph),
+  all seeded, so the story is the same on every device.
+- **Placeholders:** Nora uses the cooperative manager's sprite; talk frames stand in the hardware store mock; the
+  newspaper keeps D-1204's farm photo; the receipt shot is the farm mock.
