@@ -11,7 +11,7 @@ Last updated: 2026-12-01 by the dev (CTL-701 in review; sprint 7 started).
 - **Sprint:** 7, fishing and mining (M2) → [plan/sprint-07.md](plan/sprint-07.md). Sprint 6 is done but for
   CTL-608, Nhick's device pass.
 - **Next ticket for the CLI:** **CTL-702** (The fisher brain, its seat in the worlds, back-solved catches).
-  CTL-701 is in review (fishing in the engine). CTL-612 is done (PR #176: crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
+  CTL-701 is done (PR #177: fishing in the engine). CTL-612 is done (PR #176: crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
   (PR #175). CTL-609 is done (PR #171). CTL-521 is done
   (PR #170). CTL-520 is done (PR #169). CTL-607 is done (PR #164); CTL-608 is Nhick's device
   pass (the loop skips it). CTL-610 is done (PR #163): Nhick builds atlas v2 from it (the default lists,
@@ -83,7 +83,7 @@ Last updated: 2026-12-01 by the dev (CTL-701 in review; sprint 7 started).
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-701 | Fishing in the engine (F1) | — | in review |
+| CTL-701 | Fishing in the engine (F1) | — | done (PR #177) |
 | CTL-702 | The fisher brain, its seat in the worlds, back-solved catches (F1) | 701 | todo |
 | CTL-703 | Mining in the engine (F2, M12, M13) | — | todo |
 | CTL-704 | The miner sub-role brain, back-solved drops (F2, M12) | 703 | todo |
