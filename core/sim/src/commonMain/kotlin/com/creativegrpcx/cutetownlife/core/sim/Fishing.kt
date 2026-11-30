@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlin.math.roundToLong
 import kotlinx.serialization.Serializable
 
 /** Where a line is cast (Design Review F1): each spot has its own level, hours and catch table ([FishingSpotRules]). */
@@ -277,11 +278,13 @@ private fun Tunables.perfectQuality(random: SeededRandom, level: Int): Quality =
 
 /**
  * [grams] of [itemId] at [quality] caught on [on]: a fish counted in pieces goes to the bag as one; kilos join the
- * [FishingGear.creel] and its whole kilos move to the bag, the rest waits for the next fish of the kind.
+ * [FishingGear.creel] and its whole kilos move to the bag, the rest waits for the next fish of the kind. The bag's
+ * kilos count in [Tally.fishKg] (a piece as its catalog weight).
  */
 internal fun Player.landed(itemId: String, quality: Quality, grams: Long, on: GameDate): Player {
-    if (Catalog.item(itemId).unit == ItemUnit.PIECE) {
-        return copy(inventory = inventory.add(itemId, 1, on, quality))
+    val item = Catalog.item(itemId)
+    if (item.unit == ItemUnit.PIECE) {
+        return copy(inventory = inventory.add(itemId, 1, on, quality)).fishCounted(item.weightKg.roundToLong())
     }
     val held = fishing.creel.firstOrNull { it.itemId == itemId && it.quality == quality }?.grams ?: 0L
     val total = held + grams
@@ -289,7 +292,7 @@ internal fun Player.landed(itemId: String, quality: Quality, grams: Long, on: Ga
     val others = fishing.creel.filterNot { it.itemId == itemId && it.quality == quality }
     val creel = if (total % GRAMS_PER_KG > 0) others + CreelEntry(itemId, quality, total % GRAMS_PER_KG) else others
     val bag = if (kg > 0) inventory.add(itemId, kg, on, quality) else inventory
-    return copy(inventory = bag, fishing = fishing.copy(creel = creel))
+    return copy(inventory = bag, fishing = fishing.copy(creel = creel)).fishCounted(kg)
 }
 
 /** The night: what is left in the creel goes to the bag as whole kilos, rounded half up (part kilos never keep). */
@@ -300,7 +303,12 @@ internal fun Player.creelEmptied(on: GameDate): Player {
         if (kg > 0) inv.add(entry.itemId, kg, on, entry.quality) else inv
     }
     return copy(inventory = bag, fishing = fishing.copy(creel = emptyList()))
+        .fishCounted(fishing.creel.sumOf { roundDiv(it.grams, GRAMS_PER_KG) })
 }
+
+/** [kg] of fish come into the bag: counted for the fisher's goal (CTL-708). */
+private fun Player.fishCounted(kg: Long): Player =
+    if (kg <= 0) this else copy(tally = tally.copy(fishKg = tally.fishKg + kg))
 
 /** True while the river takes a trap visit ([FishingTunables.trapCost]) starting at [player]'s clock. */
 private fun GameState.riverOpen(player: Player): Boolean {

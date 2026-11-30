@@ -115,7 +115,7 @@ fun goalsFor(running: RunningGame): GoalsUi? {
     val player = running.player
     if (player.role == null || player.goalGiftClaimed || !player.inFirstSeason(running.state.date)) return null
     val goals = running.state.tunables.goals
-    // A role without first-season goals (the fisher, until the doc gives it some) shows no chip.
+    // A role without first-season goals shows no chip.
     val progress = player.goalProgress(goals).takeIf { it.isNotEmpty() } ?: return null
     val rows = progress.map {
         GoalRowUi(
@@ -142,19 +142,26 @@ internal fun goalLabel(goal: Goal): String = when (goal.kind) {
     GoalKind.ANIMALS_BUTCHERED -> if (goal.target == 1L) "Butcher one animal" else "Butcher ${goal.target} animals"
     GoalKind.SHIFTS_WORKED -> "Work ${goal.target} shifts"
     GoalKind.LABOR_LEVEL -> "Reach Labor ${goal.target}"
+    GoalKind.FISH_KG -> "Catch ${goal.target} kg of fish"
+    GoalKind.FISHING_LEVEL -> "Reach Fishing ${goal.target}"
     GoalKind.SAVINGS -> "Save ${pesos(goal.target)}"
 }
 
 private fun progressLabel(goal: Goal, done: Long): String = when (goal.kind) {
-    GoalKind.HARVEST_KG -> "$done / ${goal.target} kg"
+    GoalKind.HARVEST_KG, GoalKind.FISH_KG -> "$done / ${goal.target} kg"
     GoalKind.STALL_SALE_DAYS -> "$done / ${goal.target} days"
     GoalKind.SAVINGS -> "${pesos(done)} / ${pesos(goal.target)}"
-    GoalKind.LABOR_LEVEL -> "Level $done / ${goal.target}"
+    GoalKind.LABOR_LEVEL, GoalKind.FISHING_LEVEL -> "Level $done / ${goal.target}"
     else -> "$done / ${goal.target}"
 }
 
 /** The gift as a sentence's end: "a tier 2 watering can", "₱1,000". */
 internal fun giftLabel(gift: GoalGift): String = when (gift) {
     is GoalGift.Pesos -> pesos(gift.amount)
-    is GoalGift.Tool -> if (gift.upgrade == Upgrade.WATERING_CAN_2) "a tier 2 watering can" else "a tier 2 hoe"
+
+    is GoalGift.Tool -> when (gift.upgrade) {
+        Upgrade.WATERING_CAN_2 -> "a tier 2 watering can"
+        Upgrade.ROD_2 -> "a tier 2 rod"
+        else -> "a tier 2 hoe"
+    }
 }

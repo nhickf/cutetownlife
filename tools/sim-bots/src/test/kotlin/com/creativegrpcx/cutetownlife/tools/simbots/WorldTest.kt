@@ -252,6 +252,8 @@ class WorldTest {
         // CTL-703: only the save's layout (version 11: the mining tunables, MINE XP, each player's mining gear and the
         // Village Fund); nobody mines, and the ledger CSVs are the CTL-702 ones plus three zero columns.
         // CTL-704: only mineKgPercent (2,350) in the save's mining tunables; nobody mines in solo.
-        const val SOLO_SEED_1_DAY_112 = "66c9836dfb46ad675bc00118ac7e5c096025225c755f36ac2e880cb0a30d468f"
+        // CTL-708: only the save's layout (version 12: the fisher's goals in the goal table, each player's fish tally);
+        // brains never claim the gift, and the solo world's CSVs are byte for byte the CTL-704 ones.
+        const val SOLO_SEED_1_DAY_112 = "4ac1f033dc4a93ece0c56efe8caf9c6a2bfd6f55afe036d3655b2479ba45035e"
     }
 }
