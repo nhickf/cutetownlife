@@ -16,8 +16,10 @@ Last updated: 2026-11-30 by the CLI (CTL-515 in review).
   M12, M13 decided 2026-11-30 with fishing and mining ([plan/fishing-mining.md](plan/fishing-mining.md)).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
-- **Waiting on the PO:** butcher week 1 ≥ ₱0 (CTL-509 reached −₱145; what's left is week 1 feed stock): feed as an
-  asset, daily feed in week 1, a starting feed stock, or the band. See DECISIONS.md (#125).
+- **Waiting on the PO:** butcher week 1 ≥ ₱0. CTL-515 (held inputs at cost) took it from −₱145 to −₱94 (solo and
+  server-4); what's left is feed eaten by chicks and a piglet that don't earn yet. Options: count a growing animal's
+  feed as part of the animal (the dev's pick, a small `HeldInputs` change), a starting feed stock, or the band. See
+  DECISIONS.md (#125, #138).
 - **Trade between players:** choice (a), supply contracts, is done (CTL-511: server-4 3.1%). Next lever decided
   2026-11-30: partial signing and plots for contract demand, CTL-513 (done: server-4 2.7%). Next: vendors offer
   in season and leave a slot for parts, CTL-516 (auto-PO on #134).
