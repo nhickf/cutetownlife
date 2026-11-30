@@ -124,8 +124,9 @@ class LedgerTest {
             // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
             // CTL-511: the neighbors' supply contracts move what the farmer sells where (none of its own yet).
             // CTL-515: a farmer holds no inputs (seeds go in the ground as they are bought): inputs_kept 0.
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,30791,0,0,0,32576,30076,28291,38.58,733.24,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,6406,0,0,0,34900,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,8119,0,0,0,-216," +
+            // CTL-516: the neighbor vendor offers in season and keeps a slot for parts: a little less on the board.
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,30774,0,0,0,32559,30059,28274,38.58,732.80,8," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,6406,0,0,0,34900,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,8102,0,0,0,-216," +
                 "-400,0,-192,0",
         )
         val TOWN = listOf(
@@ -141,8 +142,9 @@ class LedgerTest {
             // CTL-507: the butcher's 2 starting hens: 2 chicks fewer bought, eggs from day 2, so 7 more nights' rent.
             // CTL-509: the butcher's few eggs go wholesale without a stall, 24 nights' rent less.
             // CTL-511: supply contracts from week 2; the board's trades (contracts included) still net to 0.
-            "solo,1,1,DRY,147676,0,120,1.00,100,1000,247119,116943,0,165170,58535,23414,0,0,-71967,-3304," +
-                "-5300,-250,-4720,-7488,-20700,0,0,0,26751,0,0,0,-1096,-640,-26751,-1478,0",
+            // CTL-516: ₱18 less through the board in season 1, its fee ₱1 less.
+            "solo,1,1,DRY,147677,0,120,1.00,100,1000,247119,116942,0,165170,58535,23414,0,0,-71967,-3304," +
+                "-5300,-250,-4720,-7488,-20700,0,0,0,26733,0,0,0,-1096,-640,-26733,-1477,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

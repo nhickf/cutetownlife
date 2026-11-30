@@ -164,6 +164,10 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            rule would lease it for the contract (and lease it: signed contract plots are plot demand),
                            and decline what pays less in the next season than that season's best crop; each part renews
                            on its own; brainContractDays 0: no brain offers one
+                           CTL-516: a vendor offers a crop only when a farmer would grow it at least as well a plot-day
+                           as the season's best crop in each season the nights fall in (ContractFit.kt, the farmers'
+                           own test); else shortened to the season's last night (≥ contractMinDays) or not offered;
+                           it keeps a contract slot free while an open offer can be split (≥ 2 × contractMinPartKg)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,

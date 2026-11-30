@@ -198,4 +198,70 @@ class ContractBrainsTest {
         assertEquals(ending.lastDay + 1 - start.date.day, renewal.startsIn)
         assertEquals(5, renewal.kgPerDay)
     }
+
+    /** What the vendor would offer 10 kg of tomato a night for on [day], starting when a farmer can deliver. */
+    private fun tomatoNights(day: Int): Int? {
+        val start = world(farmer(), vendor()).copy(date = GameDate(day))
+        val grow = t.growDays(Catalog.item(ItemIds.TOMATO), start.date.season, Role.FARMER)
+        val price = start.wholesaleMidPrice("p2", ItemIds.TOMATO)
+        return VendorBrain(Table(start), "p2").offerNights(ItemIds.TOMATO, 10, price, grow + t.brainContractSlackDays)
+    }
+
+    @Test
+    fun aVendorDoesntOfferACropThatPaysAFarmerLessThanTheSeasonsBestCrop() {
+        // Day 1 (dry): tomato is in season, the whole 14 nights. Day 29 (rainy): off-season, less a plot-day than
+        // eggplant, so not offered at all.
+        assertEquals(t.brainContractDays, tomatoNights(day = 1))
+        assertNull(tomatoNights(day = GameDate.DAYS_PER_SEASON + 1))
+        // Without a farmer in the world no one would grow it.
+        val alone = world(vendor())
+        val price = alone.wholesaleMidPrice("p2", ItemIds.TOMATO)
+        assertNull(VendorBrain(Table(alone), "p2").offerNights(ItemIds.TOMATO, 10, price, tomatoGrow + 2))
+    }
+
+    @Test
+    fun aVendorShortensAnOfferThatWouldCrossIntoTheNextSeasonAndSkipsItUnderSevenNights() {
+        val lead = tomatoGrow + t.brainContractSlackDays
+        // First night on dry 20: nights 20..28 are dry, the rest would be rainy, where tomato doesn't pay.
+        assertEquals(9, tomatoNights(day = 20 - lead))
+        // First night on dry 23: 6 nights left, under the 7 a contract needs.
+        assertNull(tomatoNights(day = 23 - lead))
+        // First night on dry 22: exactly 7.
+        assertEquals(t.contractMinDays, tomatoNights(day = 22 - lead))
+    }
+
+    @Test
+    fun aVendorShortensARenewalThatWouldCrossIntoTheNextSeason() {
+        val price = world(farmer(), vendor()).wholesaleMidPrice("p2", ItemIds.TOMATO)
+        // On dry 15, a contract delivering well ends on dry 17: its renewal from dry 18 stops on dry 28, 11 nights.
+        val ending = Contract(1, "p2", OrderSide.BUY, ItemIds.TOMATO, 5, price, 7, 1, 1, signedBy = "p1", firstDay = 11)
+            .copy(delivered = 20)
+        val start = world(farmer(), vendor(), contracts = listOf(ending)).copy(date = GameDate(15), nextContractId = 2)
+        val brain = VendorBrain(Table(start), "p2").apply { playDay() }
+        val renewal = brain.state.contracts.single { it.id == 2 }
+        assertEquals(3, renewal.startsIn)
+        assertEquals(11, renewal.days)
+    }
+
+    @Test
+    fun aVendorWithAnOpenSplittableOfferKeepsAContractSlotFree() {
+        val price = world(farmer(), vendor()).wholesaleMidPrice("p2", ItemIds.TOMATO)
+        // A contract ending in 2 nights that delivered well (a renewal is due) and an open offer for cabbage.
+        val ending = Contract(1, "p2", OrderSide.BUY, ItemIds.TOMATO, 5, price, 7, 1, 1, signedBy = "p1", firstDay = -3)
+            .copy(delivered = 20)
+        fun open(kgPerDay: Long) = Contract(2, "p2", OrderSide.BUY, ItemIds.CABBAGE, kgPerDay, 30, 14, 9, 1)
+        fun play(open: Contract): VendorBrain {
+            val start = world(farmer(), vendor(), contracts = listOf(ending, open)).copy(nextContractId = 3)
+            return VendorBrain(Table(start), "p2").apply { playDay() }
+        }
+        val split = 2 * t.contractMinPartKg
+        // 4 kg a night can be split into two parts of 2: the third slot stays free for a part, so no renewal.
+        val keeping = play(open(split))
+        assertEquals(t.maxContractsPerPlayer - 1, keeping.offerSlots())
+        assertEquals(2, keeping.state.contracts.size, "${keeping.state.contracts}")
+        // 3 kg can't be split: the renewal takes the third slot.
+        val renewing = play(open(split - 1))
+        assertEquals(3, renewing.state.contracts.size, "${renewing.state.contracts}")
+        assertEquals(t.maxContractsPerPlayer, VendorBrain(Table(world(vendor())), "p2").offerSlots())
+    }
 }

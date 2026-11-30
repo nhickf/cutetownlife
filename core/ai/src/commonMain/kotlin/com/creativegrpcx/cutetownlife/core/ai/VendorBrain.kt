@@ -1,7 +1,9 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
+import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Batch
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
@@ -9,6 +11,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
+import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Stall
 import com.creativegrpcx.cutetownlife.core.sim.StallListing
 import com.creativegrpcx.cutetownlife.core.sim.StallSales
@@ -20,6 +23,7 @@ import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.dailyDemand
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.growDays
+import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
 
@@ -130,6 +134,8 @@ class VendorBrain(
      * ([renewContracts]); then, with a week of sales remembered and a farmer in the world, it offers on the board
      * for the crops it sold most last week, one contract a crop, [Tunables.brainContractSharePercent] of its average
      * day, starting when a farmer who plants it the day it signs can deliver, plus [Tunables.brainContractSlackDays].
+     * Only crops a farmer would grow for it in each season it runs in ([offerNights]), and with a slot left for a
+     * part while an open offer can be split ([offerSlots], CTL-516).
      */
     private fun offerContracts() {
         val t = state.tunables
@@ -149,6 +155,52 @@ class VendorBrain(
                 val kg = sold * t.brainContractSharePercent / 100 / WEEK
                 offerContract(itemId, kg, lead(itemId), keep = CASH_BUFFER)
             }
+    }
+
+    override fun contractSlots(): Int = offerSlots()
+
+    override fun contractNights(itemId: String, kgPerDay: Long, price: Long, startsIn: Int): Int? =
+        offerNights(itemId, kgPerDay, price, startsIn)
+
+    /**
+     * A slot for parts (CTL-516, choice g): one of [Tunables.maxContractsPerPlayer] stays free while one of its open
+     * offers is big enough to split (at least 2 × [Tunables.contractMinPartKg] a night), so a farmer can sign a part.
+     */
+    internal fun offerSlots(): Int {
+        val t = state.tunables
+        val splittable = state.contractsOf(playerId, OrderSide.BUY).any {
+            !it.signed && it.kgPerDay >= 2 * t.contractMinPartKg
+        }
+        return t.maxContractsPerPlayer - if (splittable) 1 else 0
+    }
+
+    /**
+     * In season (CTL-516, choice e): the nights to offer [kgPerDay] of [itemId] a night at [price] for, starting
+     * [startsIn] nights on. [Tunables.brainContractDays] when a farmer in the world would grow it at least as well a
+     * plot-day as the best crop sold wholesale in each season those nights fall in ([contractPaysBetter], the test
+     * farmers sign by); shortened to end on the first season's last night when only the next season fails, if that
+     * leaves at least [Tunables.contractMinDays]; else null, no offer (until the season changes).
+     */
+    internal fun offerNights(itemId: String, kgPerDay: Long, price: Long, startsIn: Int): Int? {
+        val t = state.tunables
+        val nights = t.brainContractDays
+        if (Catalog.item(itemId).crop == null) return nights
+        val first = GameDate(state.date.day + startsIn)
+        fun grown(season: Season) = state.players.any { farmer ->
+            farmer.id != playerId && farmer.role == Role.FARMER && state.contractPaysBetter(
+                itemId,
+                kgPerDay,
+                price,
+                state.contractSupply(itemId, kgPerDay, season, farmer.role),
+                season,
+                farmer.role,
+                farmer.level(Skill.FARMING),
+            )
+        }
+        if (!grown(first.season)) return null
+        val last = GameDate(first.day + nights - 1).season
+        if (last == first.season || grown(last)) return nights
+        return (GameDate.DAYS_PER_SEASON - first.dayOfSeason + 1).takeIf { it >= t.contractMinDays }
     }
 
     /** Today's plans within [budget]: the most profitable good, then the next, up to [GOODS_BY_SIX]. */
