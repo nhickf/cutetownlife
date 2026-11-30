@@ -42,6 +42,7 @@ fun TitleRoute(
     version: String,
     onPlay: (slot: Int) -> Unit,
     onSaves: () -> Unit,
+    onCreate: (slot: Int) -> Unit,
     viewModel: TitleViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -49,6 +50,7 @@ fun TitleRoute(
         when (val destination = state.destination) {
             is SetupDestination.World -> onPlay(destination.slot)
             SetupDestination.Saves -> onSaves()
+            is SetupDestination.Create -> onCreate(destination.slot)
             null -> return@LaunchedEffect
         }
         viewModel.onAction(TitleAction.Navigated)

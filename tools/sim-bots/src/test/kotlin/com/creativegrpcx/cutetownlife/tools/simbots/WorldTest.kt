@@ -177,6 +177,8 @@ class WorldTest {
         // CTL-604: stall haggling (the haggling tunables and the day's haggles in the save); STOCK_STALL XP 8.
         // CTL-606: only the eating tunables and each player's mealsToday in the save (without them the save is byte
         // for byte the CTL-604 one; brains don't eat).
-        const val SOLO_SEED_1_DAY_112 = "09f6b09c6f325658d2243f1add70fa49aceecc6a9d67c8670be0865eded71e82"
+        // CTL-607: only each player's tally and goalGiftClaimed in the save (without them the save is byte for byte
+        // the CTL-606 one; brains never claim the gift).
+        const val SOLO_SEED_1_DAY_112 = "5232f3ec5beb41bc87ed28a2c4e94cc9f759f27caef7cadbc7d3b2150691e788"
     }
 }

@@ -175,7 +175,7 @@ internal fun GameState.sellAnimal(actor: String, animalId: Int): Outcome {
     val price = livePrice(animal.kind)
     return spend(tunables.liveSaleCost, actor) {
         it.copy(animals = it.animals - animal, cash = it.cash + price).flow(MoneyFlow.ANIMAL_SALES, price)
-            .gainXp(tunables, XpAction.BUTCHER)
+            .gainXp(tunables, XpAction.BUTCHER).butchered()
     }
 }
 
@@ -187,9 +187,12 @@ internal fun GameState.butcher(actor: String, animalId: Int): Outcome {
     val (meat, units) = tunables.meatOf(animal.kind)
     return spend(tunables.butcherCost, actor) {
         it.copy(animals = it.animals - animal, inventory = it.inventory.add(meat, units, on = date))
-            .gainXp(tunables, XpAction.BUTCHER)
+            .gainXp(tunables, XpAction.BUTCHER).butchered()
     }
 }
+
+/** One more animal butchered or sold live, for the first-season goals ([Tally.animalsButchered]). */
+private fun Player.butchered(): Player = copy(tally = tally.copy(animalsButchered = tally.animalsButchered + 1))
 
 /**
  * The night for a player's animals on [night]: a fed animal grows a day and gets happier, and an adult chicken
@@ -211,5 +214,6 @@ internal fun Player.animalsOvernight(t: Tunables, night: GameDate, lay: Boolean 
         }
     }
     val inventory = if (eggs > 0) inventory.add(ItemIds.EGG, eggs, on = night) else inventory
-    return copy(animals = next, inventory = inventory).gainXp(t, XpAction.COLLECT, units = eggs.toInt())
+    return copy(animals = next, inventory = inventory, tally = tally.copy(eggsCollected = tally.eggsCollected + eggs))
+        .gainXp(t, XpAction.COLLECT, units = eggs.toInt())
 }

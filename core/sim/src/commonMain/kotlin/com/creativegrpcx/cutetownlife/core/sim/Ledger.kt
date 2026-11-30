@@ -88,6 +88,9 @@ enum class MoneyFlow {
 
     /** Meals bought at the eatery (CTL-606): comfort spending, into the eatery (a sink offline). */
     MEALS,
+
+    /** Grandma Pilar's gift for the first-season goals (CTL-607), when it is pesos: from the town (a faucet). */
+    GOAL_GIFT,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -96,7 +99,7 @@ enum class MoneyFlow {
     /** Where this kind's money comes from or goes: the town's money supply only moves through faucets and sinks. */
     val flowClass: FlowClass
         get() = when (this) {
-            TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES,
+            TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,

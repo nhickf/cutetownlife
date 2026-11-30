@@ -69,16 +69,15 @@ class TitleViewModelTest {
     }
 
     @Test
-    fun newGameStartsInTheFirstEmptySlotAsJuanInBagongNayon() = runTest {
+    fun newGameOpensCharacterCreationForTheFirstEmptySlot() = runTest {
         val saves = FakeSavesRepository(mapOf(1 to testCard()))
         val game = FakeGameRepository(saves)
         val viewModel = TitleViewModel(game, saves)
         viewModel.state.test {
             viewModel.onAction(TitleAction.NewGame)
-            assertEquals(SetupDestination.World(2), expectMostRecentItem().destination)
-            assertEquals(listOf(2), game.newGames)
-            assertEquals("Juan", game.game.value?.player?.name)
-            assertEquals("Bagong Nayon", game.game.value?.villageName)
+            assertEquals(SetupDestination.Create(2), expectMostRecentItem().destination)
+            // The game starts only once the character is made.
+            assertTrue(game.newGames.isEmpty())
         }
     }
 

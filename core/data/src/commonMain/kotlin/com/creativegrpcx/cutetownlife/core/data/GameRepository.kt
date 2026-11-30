@@ -5,14 +5,36 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Role
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** The game being played: its [state], the save [slot] it lives in and the village's name. */
-data class RunningGame(val slot: Int, val state: GameState, val playerId: String, val villageName: String) {
+/**
+ * The game being played: its [state], the save [slot] it lives in and the village's name; the player's [look] (Cozy
+ * People layer ids, empty for a game from before character creation) and Grandma Pilar's [tutorial] tips so far.
+ */
+data class RunningGame(
+    val slot: Int,
+    val state: GameState,
+    val playerId: String,
+    val villageName: String,
+    val look: List<String> = emptyList(),
+    val tutorial: TutorialProgress = TutorialProgress(),
+) {
     /** The human player of this device. */
     val player: Player get() = state.players.first { it.id == playerId }
 }
+
+/** A new game as character creation sets it up (CTL-607): who, where, which role, and the look's layer ids. */
+data class NewGame(
+    val name: String = GameRepository.DEFAULT_NAME,
+    val villageName: String = GameRepository.DEFAULT_VILLAGE,
+    val role: Role = Role.FARMER,
+    val look: List<String> = emptyList(),
+)
+
+/** Grandma Pilar's tips (CTL-607): the ids shown so far, or [skipped] all of them. Saved with the slot. */
+data class TutorialProgress(val seen: Set<String> = emptySet(), val skipped: Boolean = false)
 
 /** What opening a slot did. */
 sealed interface OpenResult {
@@ -39,17 +61,17 @@ interface GameRepository {
     /** Each night's summary, once (an event: a collector that starts later doesn't get old nights). */
     val nights: Flow<NightSummary>
 
-    /**
-     * Starts a new solo game in [slot] (replacing what was there) and saves it. Until character creation (sprint 6):
-     * a farmer named [name] in [villageName].
-     */
-    suspend fun newGame(slot: Int, name: String = DEFAULT_NAME, villageName: String = DEFAULT_VILLAGE): OpenResult
+    /** Starts a new solo game in [slot] (replacing what was there) as character creation set it up, and saves it. */
+    suspend fun newGame(slot: Int, setup: NewGame = NewGame()): OpenResult
 
     /** Opens the game saved in [slot]; a game already running in it stays as it is. */
     suspend fun open(slot: Int): OpenResult
 
     /** Applies [action] for the human player; null when no game is running. */
     suspend fun act(action: Action): Outcome?
+
+    /** Keeps [progress] as the running game's tutorial tips and saves it, so a tip shown isn't shown again. */
+    suspend fun updateTutorial(progress: TutorialProgress)
 
     /** Saves the running game into its slot; false when there is none or the write failed. */
     suspend fun save(): Boolean

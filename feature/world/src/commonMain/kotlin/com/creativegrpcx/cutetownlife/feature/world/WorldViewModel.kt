@@ -16,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
@@ -25,6 +26,8 @@ import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.goalProgress
+import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.worn
@@ -81,8 +84,10 @@ data class HudUi(
  * their talk box, then [market] or [store] the counter's sheet (CTL-603). [stall] is your stall's sheet and [haggle]
  * the haggler waiting there for an answer (CTL-604). After a night: the pass-out screen ([wake]), the night summary
  * ([night]), then the [morning] card; [lateSleep] asks before going to bed after midnight (CTL-605). Eating (CTL-606):
- * Mel's menu ([eatery]), the bag's food ([bag]), and [mealConfirm] before a meal past the day's full ones. Per-frame
- * values (the exact position, the camera) stay in Compose state.
+ * Mel's menu ([eatery]), the bag's food ([bag]), and [mealConfirm] before a meal past the day's full ones. CTL-607:
+ * the player's [look] (layer ids; empty: the atlas's default), Grandma Pilar's [tip] (none over a night card), the
+ * [skipConfirm] before skipping them all, the [goals] chip and its panel while [goalsOpen]. Per-frame values (the exact
+ * position, the camera) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -111,6 +116,11 @@ data class WorldUiState(
     val eatery: EaterySheet? = null,
     val bag: BagSheet? = null,
     val mealConfirm: MealConfirmUi? = null,
+    val look: List<String> = emptyList(),
+    val tip: TipUi? = null,
+    val skipConfirm: Boolean = false,
+    val goals: GoalsUi? = null,
+    val goalsOpen: Boolean = false,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -210,6 +220,20 @@ sealed interface WorldAction {
     /** Go to bed after midnight anyway, or not yet. */
     data class ConfirmLateSleep(val sleep: Boolean) : WorldAction
 
+    /** Next (or Got it) on Grandma Pilar's tip: it is shown, the next one follows. */
+    data object NextTip : WorldAction
+
+    /** Skip tutorial on a tip: the confirm dialog asks first. */
+    data object SkipTutorial : WorldAction
+
+    /** Skip every tip from now on, or keep them. */
+    data class ConfirmSkip(val skip: Boolean) : WorldAction
+
+    /** The goal chip: the goals panel opens. */
+    data object OpenGoals : WorldAction
+
+    data object CloseGoals : WorldAction
+
     data object ToastShown : WorldAction
 
     /** Save and go back to the title. */
@@ -242,6 +266,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
     /** The day the "bed by 02:00" toast was shown (D-206): once a day. */
     private var bedWarned = 0
+
+    /** True once the first-season gift was asked for (CTL-607): it is claimed once. */
+    private var gifting = false
 
     /** The (day, tool) pairs whose worn-tool toast was shown: once a day per tool (D-401). */
     private val wornToasted = mutableSetOf<Pair<Int, Tool>>()
@@ -281,6 +308,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
                 ?.let { world.eaterySheet(player, it.selected) },
             bag = bag?.let { world.bagSheet(player, it.selected) },
+            look = running.look,
+            // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
+            tip = if (ui.map == null || ui.night != null || ui.morning != null || player.mustChooseWake) {
+                null
+            } else {
+                tipFor(running)
+            },
+            goals = goalsFor(running),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -313,6 +348,24 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     it.copy(night = nightSheet(night, start, morning), morning = morningCard(night, morning))
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
+            }
+        }
+        viewModelScope.launch {
+            // Every first-season goal met: Grandma Pilar's gift, once (CTL-607).
+            game.game.collect { running ->
+                val player = running?.player ?: return@collect
+                val goals = player.goalProgress()
+                if (player.goalGiftClaimed || goals.isEmpty() || !goals.all { it.complete } || gifting) return@collect
+                if (!player.inFirstSeason(running.state.date)) return@collect
+                // Not while asleep or before the wake choice: the engine refuses then; the next state tries again.
+                if (player.bedtime != null || player.mustChooseWake) return@collect
+                gifting = true
+                val gift = giftLabel(FirstSeasonGoals.giftFor(player))
+                if (game.act(Action.ClaimGoalGift)?.accepted == true) {
+                    toast("Grandma Pilar: all three goals done! Here's $gift for you.", ToastType.Positive)
+                } else {
+                    gifting = false
+                }
             }
         }
         viewModelScope.launch {
@@ -411,6 +464,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 local.update { it.copy(lateSleep = null) }
                 if (action.sleep) viewModelScope.launch { game.act(Action.Sleep) }
             }
+
+            WorldAction.NextTip -> {
+                val running = game.game.value ?: return
+                val tip = state.value.tip ?: return
+                viewModelScope.launch {
+                    game.updateTutorial(running.tutorial.copy(seen = running.tutorial.seen + tip.step.id))
+                }
+            }
+
+            WorldAction.SkipTutorial -> local.update { it.copy(skipConfirm = true) }
+
+            is WorldAction.ConfirmSkip -> {
+                local.update { it.copy(skipConfirm = false) }
+                val running = game.game.value ?: return
+                if (action.skip) viewModelScope.launch { game.updateTutorial(running.tutorial.copy(skipped = true)) }
+            }
+
+            WorldAction.OpenGoals -> local.update { it.copy(goalsOpen = true) }
+
+            WorldAction.CloseGoals -> local.update { it.copy(goalsOpen = false) }
 
             WorldAction.ToastShown -> local.update { it.copy(toast = null) }
 

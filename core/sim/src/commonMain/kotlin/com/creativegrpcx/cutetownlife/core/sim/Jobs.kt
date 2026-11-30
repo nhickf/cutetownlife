@@ -52,7 +52,11 @@ internal fun GameState.workShift(actor: String, job: Job): Outcome {
     val level = player.level(Skill.LABOR)
     val pay = tunables.shiftPay(level, player.role, wageIndexPermille)
     return spend(tunables.shiftCost(level), actor) {
-        it.copy(shiftsToday = it.shiftsToday + 1, wagesDue = it.wagesDue + pay).gainXp(tunables, XpAction.SHIFT)
+        it.copy(
+            shiftsToday = it.shiftsToday + 1,
+            wagesDue = it.wagesDue + pay,
+            tally = it.tally.copy(shiftsWorked = it.tally.shiftsWorked + 1),
+        ).gainXp(tunables, XpAction.SHIFT)
     }
 }
 

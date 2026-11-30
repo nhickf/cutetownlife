@@ -119,7 +119,7 @@ class LedgerTest {
                 "flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades," +
                 "flow_loan_interest,flow_loan_repay," +
                 "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
-                "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals",
+                "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals,flow_goal_gift",
             // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
             // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
             // CTL-511: the neighbors' supply contracts move what the farmer sells where (none of its own yet).
@@ -127,9 +127,10 @@ class LedgerTest {
             // CTL-516: the neighbor vendor offers in season and keeps a slot for parts: a little less on the board.
             // CTL-518: the neighbor vendor offers 100% of its day and tops a crop up: the farmer signs one (₱2,800).
             // CTL-606: a meals column (brains don't eat: 0).
+            // CTL-607: a goal gift column (brains never claim it: 0).
             "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,32237,0,0,0,34241,31741,29737,36.92,805.52,8," +
                 "5,1,1,1,1,1,1,1,1,1,1,14,6218,2800,0,0,37419,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,6988,0,0,0,-216," +
-                "-400,0,-134,0,0",
+                "-400,0,-134,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -137,7 +138,7 @@ class LedgerTest {
                 "flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed," +
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee," +
-                "flow_contract_penalty,flow_meals",
+                "flow_contract_penalty,flow_meals,flow_goal_gift",
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
             // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
             // CTL-501: buy orders put far more through the board, at the middle price, and less through wholesale.
@@ -148,8 +149,9 @@ class LedgerTest {
             // CTL-518: more of the board's trades go through contracts, ₱866 less in all; ₱2,500 more on upgrades.
             // CTL-604: hagglers inside the tier band pay their offer, ₱167 less from town buyers, ₱1 less tax.
             // CTL-606: a meals column (brains don't eat: 0).
+            // CTL-607: a goal gift column (brains never claim it: 0).
             "solo,1,1,DRY,141376,0,120,1.00,100,1000,243493,119617,0,163897,56182,23414,0,0,-72270,-3281," +
-                "-5300,-250,-4720,-7338,-23200,0,0,0,25867,0,0,0,-1136,-640,-25867,-1482,0,0",
+                "-5300,-250,-4720,-7338,-23200,0,0,0,25867,0,0,0,-1136,-640,-25867,-1482,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

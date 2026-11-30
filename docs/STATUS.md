@@ -4,15 +4,15 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-610 done).
+Last updated: 2026-11-30 by the CLI (CTL-607 in review).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-607** (character creation and the tutorial week). CTL-610 is done (PR #163):
-  Nhick builds atlas v2 from it (the default lists, `--version 2`) and pins it. CTL-521 can start (CTL-519
-  done, PR #162).
+- **Next ticket for the CLI:** **CTL-520** (butcher week 1, closed). CTL-607 is in review; CTL-608 is Nhick's device
+  pass (the loop skips it). CTL-610 is done (PR #163): Nhick builds atlas v2 from it (the default lists,
+  `--version 2`) and pins it; the creator's looks show once it is. CTL-521 can start (CTL-519 done, PR #162).
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -59,7 +59,7 @@ Last updated: 2026-11-30 by the CLI (CTL-610 done).
 | CTL-604 | The stall and haggling (N2) | 603 | done (PR #156) |
 | CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | done (PR #157) |
 | CTL-606 | Eating (M4's meal cap) | 506 | done (PR #159) |
-| CTL-607 | Character creation and the tutorial week (M11) | 601, 504, 610 | todo |
+| CTL-607 | Character creation and the tutorial week (M11) | 601, 504, 610 | in review |
 | CTL-608 | Device pass: the sprint 6 screens on a phone (recordings, Figma check) | 602–607 | todo (Nhick, with a device; the loop skips it) |
 | CTL-519 | Meat and egg supply contracts between vendors and butchers (E4, trade between players) | 518 | done (PR #162) |
 | CTL-520 | Butcher week 1, closed: growing animals' feed counts with the animal, then a patient-role band | 515 | todo |

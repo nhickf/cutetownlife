@@ -13,7 +13,6 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
-import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.newSolo
 import kotlin.time.TimeMark
@@ -51,6 +50,7 @@ internal class DefaultGameRepository(
         val playedBefore: Long,
         val since: TimeMark,
         val portraitLayers: List<String>,
+        var tutorial: TutorialProgress,
     ) {
         val playerId: String = table.state.players.first { it.human }.id
     }
@@ -78,12 +78,12 @@ internal class DefaultGameRepository(
         done
     }
 
-    override suspend fun newGame(slot: Int, name: String, villageName: String): OpenResult = withContext(dispatcher) {
+    override suspend fun newGame(slot: Int, setup: NewGame): OpenResult = withContext(dispatcher) {
         val seed = seeds()
-        val start = GameState.newSolo(seed = seed, role = Role.FARMER)
+        val start = GameState.newSolo(seed = seed, role = setup.role)
         val human = start.players.first { it.human }.id
-        val state = start.copy(players = start.players.map { if (it.id == human) it.copy(name = name) else it })
-        start(slot, state, villageName, playedBefore = 0, portraitLayers = emptyList())
+        val state = start.copy(players = start.players.map { if (it.id == human) it.copy(name = setup.name) else it })
+        start(slot, state, setup.villageName, playedBefore = 0, setup.look, TutorialProgress())
         if (saveNow()) OpenResult.Opened() else OpenResult.Failed("couldn't write slot $slot")
     }
 
@@ -98,6 +98,10 @@ internal class DefaultGameRepository(
                     villageName = info?.villageName ?: GameRepository.DEFAULT_VILLAGE,
                     playedBefore = info?.playTimeSeconds ?: 0,
                     portraitLayers = info?.portraitLayers.orEmpty(),
+                    tutorial = TutorialProgress(
+                        seen = info?.tutorialSeen.orEmpty().toSet(),
+                        skipped = info?.tutorialSkipped ?: false,
+                    ),
                 )
                 OpenResult.Opened(recovered = loaded.recovered != null)
             }
@@ -121,6 +125,14 @@ internal class DefaultGameRepository(
         outcome.copy(state = current.table.state)
     }
 
+    override suspend fun updateTutorial(progress: TutorialProgress) = withContext(dispatcher) {
+        val current = session ?: return@withContext
+        current.tutorial = progress
+        publish(current)
+        saveNow()
+        Unit
+    }
+
     override suspend fun save(): Boolean = withContext(dispatcher) { saveNow() }
 
     override suspend fun close() = withContext(dispatcher) {
@@ -135,6 +147,7 @@ internal class DefaultGameRepository(
         villageName: String,
         playedBefore: Long,
         portraitLayers: List<String>,
+        tutorial: TutorialProgress,
     ) {
         // A game running in another slot is kept before this one takes over.
         if (session?.slot != slot) saveNow()
@@ -147,6 +160,7 @@ internal class DefaultGameRepository(
             playedBefore = playedBefore,
             since = time.markNow(),
             portraitLayers = portraitLayers,
+            tutorial = tutorial,
         )
         session = next
         morning(next)
@@ -159,7 +173,14 @@ internal class DefaultGameRepository(
     }
 
     private fun publish(session: Session) {
-        running.value = RunningGame(session.slot, session.table.state, session.playerId, session.villageName)
+        running.value = RunningGame(
+            session.slot,
+            session.table.state,
+            session.playerId,
+            session.villageName,
+            look = session.portraitLayers,
+            tutorial = session.tutorial,
+        )
     }
 
     private fun saveNow(): Boolean {
@@ -168,6 +189,8 @@ internal class DefaultGameRepository(
             villageName = current.villageName,
             playTimeSeconds = current.playedBefore + current.since.elapsedNow().inWholeSeconds,
             portraitLayers = current.portraitLayers,
+            tutorialSeen = current.tutorial.seen.sorted(),
+            tutorialSkipped = current.tutorial.skipped,
         )
         val done = store.save(current.slot, current.table.state, meta) == WriteResult.Done
         refreshSlots()

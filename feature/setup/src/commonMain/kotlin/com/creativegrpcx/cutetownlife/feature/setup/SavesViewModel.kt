@@ -90,7 +90,7 @@ class SavesViewModel(private val game: GameRepository, private val saves: SavesR
 
             SavesAction.CancelDelete -> local.update { it.copy(confirmDelete = null) }
 
-            is SavesAction.NewGame -> launchBusy { enter(action.slot, game.newGame(action.slot)) }
+            is SavesAction.NewGame -> local.update { it.copy(destination = SetupDestination.Create(action.slot)) }
 
             SavesAction.Navigated -> local.update { it.copy(destination = null) }
 
