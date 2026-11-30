@@ -52,6 +52,9 @@ enum class XpAction(val skill: Skill) {
 
     /** Per fish landed (CTL-701; CTL-702 back-solves it with the fisher brain). */
     CATCH(Skill.FISHING),
+
+    /** Per swing at a quarry node or a cave rock (CTL-703; CTL-704 back-solves it). */
+    MINE(Skill.MINING),
 }
 
 /** XP is kept in thousandths of a point, so half XP and the +25% core bonus add up exactly. */

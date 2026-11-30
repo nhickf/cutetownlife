@@ -33,7 +33,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 10
+    const val CURRENT_VERSION = 11
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -46,22 +46,29 @@ object SaveCodec {
         7 to ::healerOnNetWorth,
         8 to ::livestockNested,
         9 to ::fishing,
+        10 to ::mining,
     )
+
+    /**
+     * Version 10 → 11: mining (CTL-703). A world saved before has no quarry road, nobody holds a pass, and the Village
+     * Fund starts at [MiningTunables.villageFundStart]; its XP table gets [XpAction.MINE] at its default.
+     */
+    internal fun mining(state: JsonObject): JsonObject = withXpDefaults(state, listOf(XpAction.MINE))
+
+    /** [state] with [actions] added to its saved XP table at their defaults (a table that has them keeps its own). */
+    private fun withXpDefaults(state: JsonObject, actions: List<XpAction>): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val xp = tunables["xpPerAction"] as? JsonObject ?: return state
+        val added = actions.associate { it.name to JsonPrimitive(Balance.DEFAULT.xpPerAction.getValue(it)) }
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("xpPerAction" to JsonObject(added + xp)))))
+    }
 
     /**
      * Version 9 → 10: fishing (CTL-701). A world saved before keeps its markets as they were (no fish in its village
      * demand, its household budget as it was) and has no fisher; its XP table gets the fishing actions at their
      * defaults, so a player there who takes up a rod earns XP like anyone.
      */
-    internal fun fishing(state: JsonObject): JsonObject {
-        val tunables = state["tunables"] as? JsonObject ?: return state
-        val xp = tunables["xpPerAction"] as? JsonObject ?: return state
-        val added = listOf(XpAction.CAST, XpAction.CATCH).associate { action ->
-            action.name to JsonPrimitive(Balance.DEFAULT.xpPerAction.getValue(action))
-        }
-        val table = JsonObject(added + xp)
-        return JsonObject(state + ("tunables" to JsonObject(tunables + ("xpPerAction" to table))))
-    }
+    internal fun fishing(state: JsonObject): JsonObject = withXpDefaults(state, listOf(XpAction.CAST, XpAction.CATCH))
 
     /** The livestock tunables as version 8 saved them, at the top level (the names as they were then). */
     private val TOP_LEVEL_LIVESTOCK = setOf(

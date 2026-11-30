@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory.ANIMAL_PRODUCT
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.CROP
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.DISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.FISH
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.MINED
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.TOOL
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.KG
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.PIECE
@@ -42,6 +43,23 @@ class CatalogTest {
         Item("tuna", FISH, KG, 400, 1.0, 2),
         Item("giant_grouper", FISH, PIECE, 2_000, 10.0, 2),
         Item("bait", TOOL, PIECE, 5, 0.05, null),
+        // Sprint 7 (CTL-703, F2): stone, gravel, clay and coal by the kg; ore 2 kg a piece, bars 1 kg; the safety gear
+        // prices are the dev's (the doc names no price).
+        Item("stone", MINED, KG, 5, 1.0, null),
+        Item("gravel", MINED, KG, 4, 1.0, null),
+        Item("clay", MINED, KG, 6, 1.0, null),
+        Item("coal", MINED, KG, 15, 1.0, null),
+        Item("copper_ore", MINED, PIECE, 40, 2.0, null),
+        Item("copper_bar", MINED, PIECE, 180, 1.0, null),
+        Item("iron_ore", MINED, PIECE, 60, 2.0, null),
+        Item("iron_bar", MINED, PIECE, 280, 1.0, null),
+        Item("silver_ore", MINED, PIECE, 150, 2.0, null),
+        Item("silver_bar", MINED, PIECE, 650, 1.0, null),
+        Item("quartz", MINED, PIECE, 80, 0.2, null),
+        Item("amethyst", MINED, PIECE, 300, 0.2, null),
+        Item("support_beam", TOOL, PIECE, 150, 5.0, null),
+        Item("hard_hat", TOOL, PIECE, 600, 0.5, null),
+        Item("lamp", TOOL, PIECE, 800, 0.5, null),
         // Sprint 6 (CTL-606): Mel's menu (D-1301), the price and the stamina a dish restores.
         Item("fried_egg_rice", DISH, PIECE, 45, 0.4, 2, stamina = 15),
         Item("vegetable_stew", DISH, PIECE, 95, 0.5, 2, stamina = 25),

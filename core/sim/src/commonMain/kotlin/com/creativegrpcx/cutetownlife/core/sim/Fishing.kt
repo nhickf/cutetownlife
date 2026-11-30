@@ -28,6 +28,9 @@ enum class FishingSpot {
 enum class TownProject {
     /** Opens the coast and the pier for fishing ([FishingSpot.COAST]). */
     FISHING_PIER,
+
+    /** Opens the quarry and the cave (CTL-703, [Action.GoToQuarry]). */
+    QUARRY_ROAD,
 }
 
 /** How a cast was timed: by the mini-game's [Score], or [Auto] (normal quality only). */

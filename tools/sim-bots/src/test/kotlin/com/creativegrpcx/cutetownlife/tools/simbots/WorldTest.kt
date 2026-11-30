@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +37,16 @@ class WorldTest {
             assertEquals(world.order(day).last().playerId, trigger.playerId)
             assertEquals(Action.Sleep, trigger.action)
         }
+    }
+
+    @Test
+    fun theQuarryRoadOpensOnTheScenariosDay() {
+        val world = World(listOf(farmer), seed = 1, quarryOpensDay = 3)
+        world.play(1)
+        assertTrue(TownProject.QUARRY_ROAD !in world.state.projects)
+        world.play(2)
+        assertTrue(TownProject.QUARRY_ROAD in world.state.projects)
+        assertTrue(TownProject.QUARRY_ROAD !in World(listOf(farmer), seed = 1).apply { play(3) }.state.projects)
     }
 
     @Test
@@ -202,6 +213,8 @@ class WorldTest {
         // CTL-701: fish in the village demand and the household budget (₱600), the fishing tunables, each player's
         // fishing gear and the world's projects in the save (version 10); the neighbor vendor resells fish.
         // CTL-702: the solo world's fifth seat is a fisher neighbor (the stand-in farmer before); fishKgPercent 400.
-        const val SOLO_SEED_1_DAY_112 = "80ac16da510cfc76e07902e06e0f7541dc62f2c8dfcfbbeaf83e57f566e0c758"
+        // CTL-703: only the save's layout (version 11: the mining tunables, MINE XP, each player's mining gear and the
+        // Village Fund); nobody mines, and the ledger CSVs are the CTL-702 ones plus three zero columns.
+        const val SOLO_SEED_1_DAY_112 = "263806327754c7a732fa5f5c4724a7a0a5fe9e268b94d1472209ac4183c749a5"
     }
 }

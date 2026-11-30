@@ -84,7 +84,7 @@ data class EventSpec(
  * [seeds] seeds (1..seeds). [overrides] are tunable name → value on top of the design doc's numbers
  * ([com.creativegrpcx.cutetownlife.core.sim.Tunables]); [notes] are free text for the reader; [projects] finish on
  * their day; [events] are economy events on top of the ones the world rolls (set `economyEvents` to `OFF` for only
- * these).
+ * these). The quarry road opens on the morning of [quarryOpensDay] (CTL-703; null: never).
  */
 @Serializable
 data class Scenario(
@@ -96,6 +96,7 @@ data class Scenario(
     val notes: String = "",
     val projects: List<ProjectSpec> = emptyList(),
     val events: List<EventSpec> = emptyList(),
+    val quarryOpensDay: Int? = null,
 )
 
 /**
@@ -173,6 +174,7 @@ object Scenarios {
             fail("actors", "has a startDelayMinutes outside 0..${dayLength - 1}")
         }
         if (scenario.projects.any { it.day < 1 }) fail("projects", "has a day below 1")
+        if ((scenario.quarryOpensDay ?: 1) < 1) fail("quarryOpensDay", "must be 1 or more")
         val tunables = try {
             Balance.DEFAULT.withOverrides(scenario.overrides)
         } catch (e: IllegalArgumentException) {

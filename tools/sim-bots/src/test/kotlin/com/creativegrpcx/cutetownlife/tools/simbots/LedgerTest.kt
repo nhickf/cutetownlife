@@ -120,7 +120,7 @@ class LedgerTest {
                 "flow_loan_interest,flow_loan_repay," +
                 "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
                 "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals,flow_goal_gift," +
-                "flow_fares",
+                "flow_fares,flow_shop_sales,flow_fund_sales,flow_smelting",
             // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
             // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
             // CTL-511: the neighbors' supply contracts move what the farmer sells where (none of its own yet).
@@ -135,9 +135,10 @@ class LedgerTest {
             // vendor resells fish, so the farmer sells more on the board and less wholesale.
             // CTL-702: a fisher neighbor in the stand-in farmer's seat: the farmer alone supplies the vendor, so far
             // more goes through the board and a contract (P2,016), and it buys more (P25,000 more on upgrades).
+            // CTL-703: shop sales, fund sales and smelting columns (nobody mines yet: 0).
             "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,18506,0,0,0,39943,37443,16006,37.08,431.62,9," +
                 "5,1,1,1,1,1,1,1,1,1,1,15,6256,2016,0,0,33789,0,0,0,0,0,-1100,0,0,-2250,-35600,0,0,0,22060,0,0,0," +
-                "-466,-400,0,-27,0,0,0,0",
+                "-466,-400,0,-27,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -145,7 +146,8 @@ class LedgerTest {
                 "flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed," +
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee," +
-                "flow_contract_penalty,flow_meals,flow_goal_gift,flow_fares",
+                "flow_contract_penalty,flow_meals,flow_goal_gift,flow_fares,flow_shop_sales,flow_fund_sales," +
+                "flow_smelting",
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
             // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
             // CTL-501: buy orders put far more through the board, at the middle price, and less through wholesale.
@@ -163,8 +165,9 @@ class LedgerTest {
             // them, so more goes through the stalls, the wholesale market and the board.
             // CTL-702: a fisher neighbor sells fish on its stall to the town (P75,549 more from town buyers) and
             // takes the stand-in farmer's place; more through the board, more on upgrades.
+            // CTL-703: shop sales, fund sales and smelting columns (0).
             "solo,1,1,DRY,191009,0,120,1.00,100,1000,313738,140729,0,242193,48131,23414,0,0,-71290,-4846," +
-                "-7000,-250,-4720,-7228,-42000,0,0,0,25046,0,0,0,-1346,-800,-25046,-1249,0,0,0,0",
+                "-7000,-250,-4720,-7228,-42000,0,0,0,25046,0,0,0,-1346,-800,-25046,-1249,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

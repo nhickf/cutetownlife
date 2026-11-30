@@ -61,6 +61,11 @@ data class GameState(
     val nextContractId: Int = 1,
     /** The town projects finished so far (CTL-701: the fishing pier opens the coast). */
     val projects: Set<TownProject> = emptySet(),
+    /**
+     * The Village Fund's pesos (CTL-703): it pays for stone and gravel sold to it ([Action.SellToFund]) and takes in
+     * each night's rent, taxes, permits and board fees ([FUND_INCOME]). Counted apart from the money supply.
+     */
+    val villageFund: Long = tunables.mining.villageFundStart,
 ) {
     companion object {
         /**
@@ -260,6 +265,8 @@ data class Player(
     val goalGiftClaimed: Boolean = false,
     /** The player's fishing: license, bangka, traps, the creel and today's casts (CTL-701). */
     val fishing: FishingGear = FishingGear(),
+    /** The player's mining: the quarry pass, where they are at the quarry or in the cave, carry and storage (CTL-703). */
+    val mining: MiningGear = MiningGear(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -453,6 +460,63 @@ sealed interface Action {
 
     /** Take the motor bangka out to the deep sea (from Fishing 8): deep-sea casts for the trip's length. */
     data object DeepSeaTrip : Action
+
+    /** Buy the quarry pass at the village hall (CTL-703), needed to go to the quarry. */
+    data object BuyQuarryPass : Action
+
+    /** Go to the quarry: by jeep for the fare, or on foot ([walk]) for longer. */
+    data class GoToQuarry(val walk: Boolean = false) : Action
+
+    /** Come back from the quarry to the village, as [GoToQuarry] went (out of the cave first). */
+    data class LeaveQuarry(val walk: Boolean = false) : Action
+
+    /** Swing at one of today's open-quarry rock nodes. */
+    data object MineNode : Action
+
+    /** Go down into the cave at [floor]: 1, or an elevator floor reached before. */
+    data class EnterCave(val floor: Int = 1) : Action
+
+    /** Swing at the next rock of the cave floor the player is on. */
+    data object MineRock : Action
+
+    /** Take the ladder down, once a broken rock showed it. */
+    data object DescendLadder : Action
+
+    /** Climb out of the cave to the quarry. */
+    data object LeaveCave : Action
+
+    /** Answer a cave-in warning: step back out of the cave. */
+    data object StepBack : Action
+
+    /** Answer a cave-in warning: shore the floor up with a support beam. */
+    data object ShoreUp : Action
+
+    /** Answer a cave-in warning: keep swinging (only this can injure). */
+    data object KeepSwinging : Action
+
+    /** Take what fits in this trip's carry out of the quarry storage. */
+    data object CollectQuarryStorage : Action
+
+    /** Have the quarry storage delivered to the bag, for a fee per 50 kg. */
+    data object DeliverQuarryStorage : Action
+
+    /** Sell [quantity] of [itemId] (stone, gravel, bars) to the Hardware Store. */
+    data class SellToHardware(val itemId: String, val quantity: Long) : Action
+
+    /** Sell [quantity] pieces of ore [itemId] to the junkshop. */
+    data class SellToJunkshop(val itemId: String, val quantity: Long) : Action
+
+    /** Sell [kg] of stone or gravel to the Village Fund for its projects. */
+    data class SellToFund(val itemId: String, val kg: Long) : Action
+
+    /** Have [bars] bars smelted from ore [oreId] at the blacksmith; they are ready the next morning. */
+    data class Smelt(val oreId: String, val bars: Long) : Action
+
+    /** Buy [count] of the mining gear [itemId] (support beams; a hard hat, a lamp) at the Hardware Store. */
+    data class BuyMiningGear(val itemId: String, val count: Long = 1) : Action
+
+    /** See the healer about a mining injury, instead of a day of rest. */
+    data object TreatInjury : Action
 
     /** Take Grandma Pilar's gift for meeting every first-season goal (CTL-607, [claimGoalGift]); once a player. */
     data object ClaimGoalGift : Action
@@ -708,6 +772,75 @@ sealed interface Rejection {
 
     /** The crab traps hold nothing to collect. */
     data object NothingInTraps : Rejection
+
+    /** The quarry is closed until the quarry road is built. */
+    data object QuarryClosed : Rejection
+
+    /** Going to the quarry needs the quarry pass. */
+    data object NoQuarryPass : Rejection
+
+    /** The player holds the quarry pass already. */
+    data object AlreadyHasQuarryPass : Rejection
+
+    /** The player is at the quarry already. */
+    data object AlreadyAtQuarry : Rejection
+
+    /** That is done at the quarry. */
+    data object NotAtQuarry : Rejection
+
+    /** All [max] of today's open-quarry nodes are mined. */
+    data class NoNodesLeft(val max: Int) : Rejection
+
+    /** The player is down in the cave: that is done at the quarry. */
+    data object InCave : Rejection
+
+    /** That is done in the cave. */
+    data object NotInCave : Rejection
+
+    /** The cave is closed while a typhoon or super typhoon is over the village. */
+    data object CaveClosed : Rejection
+
+    /** No elevator stop at [floor] reached yet (floor 1, or every fifth floor once reached). */
+    data class NoElevator(val floor: Int) : Rejection
+
+    /** The ladder down hasn't shown up under a rock on this floor yet. */
+    data object NoLadder : Rejection
+
+    /** [max] is the deepest floor open. */
+    data class DeepestFloor(val max: Int) : Rejection
+
+    /** Every rock on this floor is broken. */
+    data object NoRocksLeft : Rejection
+
+    /** A cave-in warning waits: only Step back, Shore up or Keep swinging. */
+    data object CaveInWarning : Rejection
+
+    /** No cave-in warning to answer. */
+    data object NoCaveInWarning : Rejection
+
+    /** Injured in a cave-in: no mining until the next morning or the healer. */
+    data object Injured : Rejection
+
+    /** The player isn't injured. */
+    data object NotInjured : Rejection
+
+    /** The quarry storage is empty. */
+    data object StorageEmpty : Rejection
+
+    /** Nothing more fits in this trip's carry. */
+    data object CarryFull : Rejection
+
+    /** The junkshop is closed. */
+    data object JunkshopClosed : Rejection
+
+    /** The blacksmith is closed. */
+    data object BlacksmithClosed : Rejection
+
+    /** The Village Fund holds [available] pesos and the sale is [needed]. */
+    data class FundCantPay(val needed: Long, val available: Long) : Rejection
+
+    /** One [itemId] is enough: the player holds one already. */
+    data class AlreadyHeld(val itemId: String) : Rejection
 }
 
 /**
@@ -750,6 +883,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
     if (player.mustChooseWake && action !is Action.ChooseWake && action !is Action.Pay) {
         return state.reject(Rejection.WakeChoicePending)
     }
+    // A cave-in warning holds the clock until it is answered (Design Review M12).
+    if (player.mining.warning && !action.answersCaveIn()) return state.reject(Rejection.CaveInWarning)
     return when (action) {
         Action.Sleep -> Outcome(state.goToBed(actor, passedOut = false))
 
@@ -849,6 +984,44 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.CollectTraps -> state.collectTraps(actor)
 
         Action.DeepSeaTrip -> state.deepSeaTrip(actor)
+
+        Action.BuyQuarryPass -> state.buyQuarryPass(actor)
+
+        is Action.GoToQuarry -> state.goToQuarry(actor, action.walk)
+
+        is Action.LeaveQuarry -> state.leaveQuarry(actor, action.walk)
+
+        Action.MineNode -> state.mineNode(actor)
+
+        is Action.EnterCave -> state.enterCave(actor, action.floor)
+
+        Action.MineRock -> state.mineRock(actor)
+
+        Action.DescendLadder -> state.descendLadder(actor)
+
+        Action.LeaveCave -> state.leaveCave(actor)
+
+        Action.StepBack -> state.stepBack(actor)
+
+        Action.ShoreUp -> state.shoreUp(actor)
+
+        Action.KeepSwinging -> state.keepSwinging(actor)
+
+        Action.CollectQuarryStorage -> state.collectQuarryStorage(actor)
+
+        Action.DeliverQuarryStorage -> state.deliverQuarryStorage(actor)
+
+        is Action.SellToHardware -> state.sellMined(actor, MinedShop.HARDWARE, action.itemId, action.quantity)
+
+        is Action.SellToJunkshop -> state.sellMined(actor, MinedShop.JUNKSHOP, action.itemId, action.quantity)
+
+        is Action.SellToFund -> state.sellToFund(actor, action.itemId, action.kg)
+
+        is Action.Smelt -> state.smelt(actor, action.oreId, action.bars)
+
+        is Action.BuyMiningGear -> state.buyMiningGear(actor, action.itemId, action.count)
+
+        Action.TreatInjury -> state.treatInjury(actor)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

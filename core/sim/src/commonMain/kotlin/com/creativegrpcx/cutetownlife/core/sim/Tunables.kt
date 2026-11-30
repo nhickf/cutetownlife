@@ -16,9 +16,9 @@ import kotlinx.serialization.json.jsonObject
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
- * The constructor has 25 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
- * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing]), which take one
- * slot each.
+ * The constructor has 24 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining]), which take
+ * one slot each.
  */
 @Serializable
 data class Tunables(
@@ -475,6 +475,8 @@ data class Tunables(
         // 120 XP a day with the core bonus. CTL-702 back-solves it with the fisher brain.
         XpAction.CAST to 1,
         XpAction.CATCH to 13,
+        // Mining (CTL-703): per swing; 15 swings come to about 120 XP. CTL-704 back-solves it with the miner brain.
+        XpAction.MINE to 8,
     ),
     /** The same activity gives full XP this many times a day; after that, [repeatXpPercent] for the rest of the day. */
     val fullXpRepeatsADay: Int = 30,
@@ -504,6 +506,11 @@ data class Tunables(
     val goals: GoalTunables = GoalTunables(),
     /** Fishing's numbers (CTL-701, Design Review F1): casts, rods, bait, spots, traps, the deep sea. Nested, as above. */
     val fishing: FishingTunables = FishingTunables(),
+    /**
+     * Mining's numbers (CTL-703, Design Reviews F2, M12, M13): the quarry, the cave, cave-ins and the danger setting,
+     * carrying, selling and smelting. Nested, as above.
+     */
+    val mining: MiningTunables = MiningTunables(),
     /** The cooperative opens for savings and loans at this time. */
     val cooperativeOpens: Clock = Clock.at(8, 0),
     /** The cooperative closes at this time: a visit must end by then. */
@@ -661,7 +668,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 25
+        const val CONSTRUCTOR_SLOTS_LEFT = 24
 
         private val JSON = Json { encodeDefaults = true }
 
