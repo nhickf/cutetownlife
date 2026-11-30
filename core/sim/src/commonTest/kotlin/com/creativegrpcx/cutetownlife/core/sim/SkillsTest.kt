@@ -129,12 +129,17 @@ class SkillsTest {
             it.copy(clock = Clock.at(5, 45), stall = Stall(), inventory = Inventory.of(TOMATO to 30L))
         }
 
-        // The stocking, 1 per unit sold, and 5 more for a Premium listing that sold.
+        // The stocking, 1 per unit sold, 5 per haggle, and 5 more for a Premium listing that sold.
         fun business(tier: Tier): Pair<Long, Long> {
             val night = stall.act(Action.StockStall(TOMATO, 30, tier)).act(Action.Sleep)
-            val sold = night.lastNight!!.players.single().sales.sumOf { it.sold }
+            val sales = night.lastNight!!.players.single().sales
+            val sold = sales.sumOf { it.sold }
+            val haggles = sales.sumOf { it.haggles }
             return night.player.xp(Skill.BUSINESS) to
-                (xp.getValue(XpAction.STOCK_STALL) + sold * xp.getValue(XpAction.SELL)) / 1_000
+                (
+                    xp.getValue(XpAction.STOCK_STALL) + sold * xp.getValue(XpAction.SELL) +
+                        haggles * xp.getValue(XpAction.HAGGLE)
+                    ) / 1_000
         }
         val (premium, premiumBase) = business(Tier.PREMIUM)
         assertEquals(premiumBase + 5, premium)

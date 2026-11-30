@@ -126,6 +126,15 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            passing out (Design Review M4, CTL-507): REST wakes with 70, HEALER with 90 for 1% of net
                            worth (₱100..₱1,500; what cash can't cover becomes debt); a new butcher starts with 2 adult
                            laying hens (butcherStartingHens, M11),
+                           stall haggling (Design Review N2, CTL-604, Haggles.kt): each unit a stall sells is a haggler
+                           at chancePercent (10), offering 85–95% of the tier price, rolled per unit from the world
+                           seed, day, player and listing; TendStall(minutes) waits at the stall and the first haggler
+                           becomes Player.haggle (at most 3 prompts a day), AnswerHaggle: Accept (offer, +1 regular),
+                           Counter once at the midpoint (50% + 5% a Business level, ≤ 90%; else the shopper leaves),
+                           Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
+                           (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
+                           one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor is at the
+                           JVM's 255-slot limit, so new groups of numbers come nested,
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -173,6 +182,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            vendorContractSharePercent (100) of its average day, and tops a crop up with the rest once
                            its signed contracts still delivering when a new one would start cover less than
                            brainContractTopUpPercent (100) of that; none while an offer for the crop is open
+                           CTL-604: brains never tend the stall (no prompts; their haggles settle at night), and the
+                           vendor's forecasts run without haggles (a day's rolls aren't foreseen)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -239,6 +250,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            line; the talk box (Shop, Bye; D-701), then the sheet: wholesale Buy / Sell at the engine's
                            prices and totals (hours line, event chip and price arrows, D-403), the Hardware Store's
                            Tools / Stall / House with "N days of income" (D-402); refusals toast the engine's reason
+                           Your stall (CTL-604, Selling.kt, StallViews.kt): a map object `use: stall` (the village's on
+                           the plaza; placeholder art); the sheet shows the buyer wave, what is on display and sold so
+                           far, your board orders, the bag's goods (up to the day's display room), Cheap / Fair /
+                           Premium with the day's ≈ price, Stock, and Tend (30 min for a haggler); the haggle prompt
+                           (Accept, Counter, Decline) freezes walking until answered
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

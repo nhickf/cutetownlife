@@ -54,8 +54,10 @@ class XpTest {
         }.act(Action.StockStall(ItemIds.TOMATO, 10, Tier.FAIR))
         val stocked = stall.player.milli(Skill.BUSINESS)
         val night = stall.act(Action.Sleep)
-        assertEquals(10, night.lastNight!!.players.single().sales.single().sold)
-        assertEquals(10L * 1_000, night.player.milli(Skill.BUSINESS) - stocked) // 1 per unit sold, no core bonus
+        val sale = night.lastNight!!.players.single().sales.single()
+        assertEquals(10, sale.sold)
+        // 1 per unit sold and 5 per haggle (CTL-604), no core bonus.
+        assertEquals((10L + 5L * sale.haggles) * 1_000, night.player.milli(Skill.BUSINESS) - stocked)
         assertEquals(1, t.xpPerAction.getValue(XpAction.SELL))
         assertEquals(5, t.xpPerAction.getValue(XpAction.HAGGLE))
         assertEquals(60, t.xpPerAction.getValue(XpAction.BUTCHER))

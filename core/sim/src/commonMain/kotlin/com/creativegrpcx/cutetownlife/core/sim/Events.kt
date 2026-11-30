@@ -221,7 +221,7 @@ private const val EVENT_STREAM = 0x4E3E_5EED
 private const val DISEASE_STREAM = 0x0D15_EA5E
 
 /** [a] and [b] mixed into one seed (murmur3's finalizer), so nearby inputs give unrelated streams. */
-private fun mix(a: Int, b: Int): Int {
+internal fun mix(a: Int, b: Int): Int {
     var h = a xor (b * -0x61C8_8647)
     h = (h xor (h ushr 16)) * -0x7A14_3595
     h = (h xor (h ushr 13)) * -0x3D4D_51CB

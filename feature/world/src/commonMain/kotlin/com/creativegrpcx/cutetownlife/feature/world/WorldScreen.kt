@@ -103,6 +103,8 @@ fun WorldScreen(
     }
     var keyboard by remember { mutableStateOf(false) }
     val overlay = state.night != null || state.wake != null
+    // A haggler waits for an answer: walking waits too (CTL-604).
+    val haggling = state.haggle != null && !overlay
     // While the talk box is open the joystick, hotbar and context button hide; the HUD stays (D-701).
     val talking = state.talk != null && !overlay
     val feedback = remember { FeedbackState() }
@@ -128,14 +130,15 @@ fun WorldScreen(
                 map = map,
                 atlas = atlas,
                 arrival = arrival,
-                frozen = overlay || talking,
+                frozen = overlay || talking || haggling,
                 onAction = onAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.weather == WeatherIcon.Rain,
                 plots = state.plots,
                 inReach = state.inReach,
                 feedback = feedback,
-                sheetOpen = state.seedPicker != null || state.market != null || state.store != null || talking,
+                sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
+                    state.stall != null || talking || haggling,
                 clerk = state.clerk,
             )
         }
@@ -235,6 +238,12 @@ fun WorldScreen(
             }
             state.market?.let { MarketSheetView(it, onAction) }
             state.store?.let { StoreSheetView(it, onAction) }
+            state.stall?.let { StallSheetView(it, onAction) }
+            state.haggle?.let { haggle ->
+                Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                    HagglePrompt(haggle, { onAction(WorldAction.AnswerHaggle(it)) })
+                }
+            }
         }
     }
 }

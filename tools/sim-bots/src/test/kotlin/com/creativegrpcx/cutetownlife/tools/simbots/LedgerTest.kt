@@ -145,7 +145,8 @@ class LedgerTest {
             // CTL-511: supply contracts from week 2; the board's trades (contracts included) still net to 0.
             // CTL-516: ₱18 less through the board in season 1, its fee ₱1 less.
             // CTL-518: more of the board's trades go through contracts, ₱866 less in all; ₱2,500 more on upgrades.
-            "solo,1,1,DRY,141542,0,120,1.00,100,1000,243660,119618,0,164064,56182,23414,0,0,-72270,-3282," +
+            // CTL-604: hagglers inside the tier band pay their offer, ₱167 less from town buyers, ₱1 less tax.
+            "solo,1,1,DRY,141376,0,120,1.00,100,1000,243493,119617,0,163897,56182,23414,0,0,-72270,-3281," +
                 "-5300,-250,-4720,-7338,-23200,0,0,0,25867,0,0,0,-1136,-640,-25867,-1482,0",
         )
         val GOODS = listOf(

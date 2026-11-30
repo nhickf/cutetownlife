@@ -306,6 +306,9 @@ private class Night(private val evening: GameState) {
                     bedtime = null,
                     actionsToday = emptyMap(),
                     shiftsToday = 0,
+                    haggle = null,
+                    haggleDeals = emptyList(),
+                    hagglePromptsToday = 0,
                 )
                     .wokenUp(t, player.bedtime)
                     .ledgerOvernight(newSeason)

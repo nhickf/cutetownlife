@@ -3,7 +3,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 /**
  * Tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
  * spawn at (5, 3), the market's door at (2, 0) and the Hardware Store's at (4, 0) (their spawns on row 1), a wall at
- * column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3). The house (8 x 7): a bed at
+ * column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3), your stall at (7..8, 4). The house (8 x 7): a bed at
  * (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at (3, 5). The market and the Hardware
  * Store (6 x 6 each): the counter at (2..3, 2), the clerk at (2, 1), the door spawn at (2, 3) beside the counter, the
  * door at (2, 5).
@@ -25,7 +25,9 @@ object TestMaps : WorldResources {
                 door(5, "Hardware Store", 64, 0, "hardware-store", "door"),
             ),
             collision = listOf(rect(10, 160, 0, 16, 80)),
-            objects = (0..5).map { plot(20 + it, it, (12 + it) * 16, 32) },
+            objects = (0..5).map { plot(20 + it, it, (12 + it) * 16, 32) } +
+                """{"id":30,"name":"Your stall","x":112,"y":64,"width":32,"height":16,
+                   "properties":[{"name":"use","type":"string","value":"stall"}]}""",
         ),
         "house-1" to map(
             8,

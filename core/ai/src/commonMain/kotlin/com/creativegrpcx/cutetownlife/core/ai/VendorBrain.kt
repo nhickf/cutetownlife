@@ -333,8 +333,11 @@ class VendorBrain(
         return StallSales.resolve(trial(listings, display)).sales.sumOf { it.income - it.tax }
     }
 
-    private fun trial(listings: List<StallListing>, display: Boolean = player.stallDisplay): GameState =
-        state.copy(players = listOf(player.copy(stall = Stall(listings), stallDisplay = display)))
+    /** The day with only these [listings] on the stall, without haggles: their rolls are the day's, not foreseen. */
+    private fun trial(listings: List<StallListing>, display: Boolean = player.stallDisplay): GameState = state.copy(
+        players = listOf(player.copy(stall = Stall(listings), stallDisplay = display)),
+        tunables = state.tunables.copy(haggling = state.tunables.haggling.copy(chancePercent = 0)),
+    )
 
     private fun listing(itemId: String, units: Long, from: Clock): StallListing? =
         if (units > 0) StallListing(itemId, listOf(Batch(units, state.date)), Tier.FAIR, from) else null

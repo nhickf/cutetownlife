@@ -30,11 +30,18 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
+import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Haggle
 import com.creativegrpcx.cutetownlife.core.sim.HeldTool
+import com.creativegrpcx.cutetownlife.core.sim.Inventory
+import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.newSolo
+import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.feature.setup.ContinueGame
 import com.creativegrpcx.cutetownlife.feature.setup.SavesScreen
 import com.creativegrpcx.cutetownlife.feature.setup.SavesUiState
@@ -57,11 +64,13 @@ import com.creativegrpcx.cutetownlife.feature.world.WeatherIcon
 import com.creativegrpcx.cutetownlife.feature.world.WorldScreen
 import com.creativegrpcx.cutetownlife.feature.world.WorldUiState
 import com.creativegrpcx.cutetownlife.feature.world.findPath
+import com.creativegrpcx.cutetownlife.feature.world.haggleUi
 import com.creativegrpcx.cutetownlife.feature.world.hotbarOf
 import com.creativegrpcx.cutetownlife.feature.world.inReach
 import com.creativegrpcx.cutetownlife.feature.world.plotInReach
 import com.creativegrpcx.cutetownlife.feature.world.plotIndex
 import com.creativegrpcx.cutetownlife.feature.world.seedPicker
+import com.creativegrpcx.cutetownlife.feature.world.stallSheet
 import com.creativegrpcx.cutetownlife.feature.world.worldModule
 import com.creativegrpcx.cutetownlife.resources.Res
 import java.io.File
@@ -296,6 +305,41 @@ class AppShellTest {
         }
         render(out, "farm-atlas", 760, 360, frames = 20) { World(harvest, "village-v1", at = at) }
         assertTrue(File(out, "farm-seed-picker.png").length() > 0)
+    }
+
+    /** CTL-604: the real village's stall is in reach from the plaza; the stall sheet and a haggler, rendered. */
+    @Test
+    fun rendersTheStallAndAHaggler() = runTest {
+        val out = File("build/screens").apply { mkdirs() }
+        val village = TiledMap.parse("village-v1", Res.readBytes("files/maps/village-v1.tmj").decodeToString())
+        val stall = village.interactables.single { it.kind == "stall" }
+        val above = village.tileAt(PixelPoint(stall.rect.x, stall.rect.y - 8))
+        assertTrue(CollisionGrid.of(village).isWalkable(above))
+        assertEquals(Verb.Stall, inReach(village, above, Clock.at(7, 0))?.verb)
+
+        val start = GameState.newSolo(seed = 1, role = Role.VENDOR)
+        val vendor = start.players.first { it.human }.let {
+            it.copy(clock = Clock.at(5, 30), inventory = Inventory.of(ItemIds.TOMATO to 40L, ItemIds.RICE to 20L))
+        }
+        val state = reduce(
+            start.copy(players = start.players.map { if (it.id == vendor.id) vendor else it }),
+            PlayerAction(vendor.id, Action.StockStall(ItemIds.TOMATO, 20, Tier.FAIR)),
+        ).state
+        val player = state.players.first { it.id == vendor.id }.copy(clock = Clock.at(8, 40))
+        val hud = HudUi("08:40", false, "Dry 1", WeatherIcon.Clear, "₱2,980", 94, 100)
+        val at = PixelPoint(above.x * 16 + 8, above.y * 16 + 12)
+        val sheet = WorldUiState(
+            loading = false,
+            hud = hud,
+            hotbar = hotbarOf(state, player),
+            stall = state.stallSheet(player, ItemIds.RICE, null, Tier.CHEAP),
+        )
+        val haggler = sheet.copy(haggle = state.haggleUi(player, Haggle(0, 4, ItemIds.TOMATO, Tier.FAIR, 88)))
+        val placeholder = { _: String -> Atlas.Placeholder }
+        render(out, "stall-sheet", 360, 760, frames = 20) { World(sheet, "village-v1", placeholder, at) }
+        render(out, "stall-sheet-landscape", 760, 360, frames = 20) { World(sheet, "village-v1", placeholder, at) }
+        render(out, "stall-haggle", 360, 760, frames = 20) { World(haggler, "village-v1", placeholder, at) }
+        assertTrue(File(out, "stall-haggle.png").length() > 0)
     }
 
     /** The world screen on [mapId] at its start, or [at] (the maps are copied into the app's resources). */

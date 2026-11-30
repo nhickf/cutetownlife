@@ -155,6 +155,10 @@ doors=[{'id':nid(),'name':'Your house','type':'door','x':80,'y':224,'width':16,'
        {'id':nid(),'name':'Hardware Store','type':'door','x':680,'y':43*16-16,'width':16,'height':16,'properties':door_props('hardware-store','door')},
        {'id':nid(),'name':'Market','type':'door','x':505,'y':10*16-16,'width':16,'height':16,'properties':door_props('market','door')},
        {'id':nid(),'name':'Cooperative','type':'door','x':661,'y':10*16-16,'width':16,'height':16,'properties':door_props('cooperative','door')}]
+# your market stall (CTL-604) on the plaza, left of the market's path; no stall art yet: the atlas draws its placeholder
+objs.append({'id':nid(),'name':'Your stall','type':'sprite','x':26*16,'y':12*16,'width':32,'height':16,
+             'properties':[{'name':'sprite','type':'string','value':'prop/stall'},{'name':'use','type':'string','value':'stall'}]})
+coll.append({'id':nid(),'name':'Your stall','x':26*16,'y':12*16,'width':32,'height':16})
 tileset={'firstgid':1,'name':'farm-terrain','image':'packs/farm/tiles/tiles.png','imagewidth':864,'imageheight':800,'tilewidth':16,'tileheight':16,'columns':COLS,'tilecount':COLS*50,'margin':0,'spacing':0,
  'tiles':[{'id':g-1,'properties':[{'name':'blocked','type':'bool','value':True}]} for g in sorted(water_gids)]}
 tmj={'type':'map','version':'1.10','tiledversion':'1.10.2','orientation':'orthogonal','renderorder':'right-down','width':W,'height':H,'tilewidth':16,'tileheight':16,'infinite':False,

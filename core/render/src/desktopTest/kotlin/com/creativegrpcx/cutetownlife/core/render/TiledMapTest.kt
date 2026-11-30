@@ -33,12 +33,12 @@ class TiledMapTest {
         assertEquals(54, terrain.columns)
         assertEquals(setOf(714), terrain.blocked)
 
-        assertEquals(79, village.sprites.size)
+        assertEquals(80, village.sprites.size)
         val hall = village.sprites.first { it.name == "Village Hall" }
         assertEquals("building/village-hall", hall.sprite)
         assertEquals(PixelRect(311, 54, 130, 106), hall.rect)
         assertEquals(160, hall.footY)
-        assertEquals(72, village.collision.size)
+        assertEquals(73, village.collision.size)
         assertEquals(PixelRect(288, 160, 448, 192), village.places["Plaza"])
     }
 

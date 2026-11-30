@@ -485,7 +485,8 @@ data class Tunables(
         XpAction.COLLECT to 6,
         XpAction.BUTCHER to 60,
         // Re-solved in CTL-402: the stall cap of 35 shows fewer units, so the vendor's 11 fell to 106 XP a day.
-        XpAction.STOCK_STALL to 14,
+        // Re-solved in CTL-604: haggles now pay HAGGLE (149 XP a day at 14); 8 puts the vendor back at 121.
+        XpAction.STOCK_STALL to 8,
         XpAction.SELL to 1,
         XpAction.HAGGLE to 5,
         XpAction.WHOLESALE_TRADE to 1,
@@ -507,6 +508,11 @@ data class Tunables(
     val haggleBusinessLevel: Int = 2,
     /** Haggling: how much less a wholesale buy costs, in percent. */
     val haggleDiscountPercent: Int = 5,
+    /**
+     * Stall haggling's numbers (Design Review N2, CTL-604), one tunable: the constructor is at the JVM's limit of
+     * 255 argument slots, so new groups of numbers come nested. A what-if sets the fields it changes as a JSON object.
+     */
+    val haggling: HaggleTunables = HaggleTunables(),
     /** The cooperative opens for savings and loans at this time. */
     val cooperativeOpens: Clock = Clock.at(8, 0),
     /** The cooperative closes at this time: a visit must end by then. */
