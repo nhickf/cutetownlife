@@ -12,8 +12,8 @@ at character creation, and marriage between players on a server. Same loop: one 
 |---|---|---|
 | D-1301 | The wardrobe and eating: the wardrobe (outfits and cosmetics, where each came from, wearing them, what others see), eating from the bag and at the eatery (stamina, the meal cap) | done (#133) |
 | D-1302 | Dating: who can be dated, the hearts that open it, asking someone out, a date (an outing with a small scene), being a couple, the heart events on screen | done (#135) |
-| D-1303 | The proposal and the wedding: the engagement ring, proposing, the wedding day at the chapel (guests, the vows, the bands), the spouse moving in; marriage between players on a server | in review |
-| D-1304 | Family life: the pet (chosen at character creation, its bed and care), a child (arrival, growing up, helping), the family on the phone (People), and the next generation (the endgame's hand-over) | in review |
+| D-1303 | The proposal and the wedding: the engagement ring, proposing, the wedding day at the chapel (guests, the vows, the bands), the spouse moving in; marriage between players on a server | done (#137) |
+| D-1304 | Family life: the pet (chosen at character creation, its bed and care), a child (arrival, growing up, helping), the family on the phone (People), and the next generation (the endgame's hand-over) | done (#139) |
 
 **Order:** D-1301 first (CTL-606 needs it), then D-1302, D-1303, D-1304.
 
@@ -94,7 +94,7 @@ icon (`our-art-v15`). Rules are the design doc's Relationships and Jewelry, ring
 - **Placeholders:** Ivy uses Nita's sprite and Raf the hardware store owner's; frame 4 stands in the hardware store
   mock; the beach is the farm mock with a sunset tint.
 
-## D-1303 result (in review)
+## D-1303 result (done)
 
 Figma page **Proposal + wedding (D-1303)** (one section): nine phone frames (2x), no new art (the engagement ring and
 the wedding bands are D-1104's). Rules are the design doc's Jewelry, rings and marriage, Married life and Marriage
@@ -113,7 +113,7 @@ between players (decided).
   without them, "Make the bands at the anvil: 2 gold bars, Mining 7"). **Set · Rainy 12, chapel**. The Village Daily
   announces it the next morning, and it shows in the calendar (D-301).
 - **The wedding:** at 10:00 on the day, as a town event: guests stand in rows, Grandma Pilar (the chapel caretaker)
-  speaks, **Put on the band**. The clock stops during the scene. At the Village Hall the Village Chief speaks instead (Grandma Pilar when no one holds the office).
+  speaks, **Put on the band**. The clock stops during the scene. At the Village Hall the Village Chief speaks instead (Rosa, the AI Chief, until a player wins an election).
 - **Married:** toast "Married! You both wear the wedding bands now." The bands are a cosmetic on both, for the rest of
   the game, never sold in a shop (the wardrobe, D-1301, shows them as always worn). The hearts row reads **Married**.
 - **Moving in:** the spouse moves into your house the next morning ("Ivy moved in. Her things are in the house.");
@@ -133,7 +133,7 @@ between players (decided).
 - **Placeholders:** Ivy uses Nita's sprite; the beach and the chapel are the farm mock; guests are pack villagers;
   frame 7 stands in the hardware store mock.
 
-## D-1304 result (in review)
+## D-1304 result (done)
 
 Figma page **Family (D-1304)** (one section): nine phone frames (2x). New art: the cat, the dog, a pet bed, a pet
 treat and a crib with a baby (`our-art-v16`). Rules are the design doc's Pets, Children and Next generation
