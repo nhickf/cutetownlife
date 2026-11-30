@@ -219,8 +219,25 @@ def eatery():  # Mel's eatery (CTL-606, D-1301): the order counter with Mel behi
     r.put('interior/table-wood', 6, 6, label='table'); r.put('interior/chair-wood', 8, 6, dx=1, label='chair')
     link(r, 'village-v1', 'eatery-door'); return r
 
+def village_hall():  # D-1401/D-1402: the Chief's desk at the back, the council table, benches for the public
+    r = Room('village-hall', 14, 9, wall='teal', floor='parquet', door_x=6)
+    r.window(1); r.window(4); r.window(8); r.window(11)
+    r.put('interior/counter-shop', 5, 3, dx=8, use='chief-desk', label="Chief's desk")
+    r.spawn('chief', 6 * 16 + 16, 2 * 16 + 10)   # behind the desk, where the Chief (or you, in office) stands
+    for tx in (3, 5, 7):
+        r.put('interior/table-wood', tx, 4, dx=8, use='council' if tx == 5 else None, label='council table')
+    for tx in (3, 4, 5, 6, 7, 8):
+        r.put('interior/chair-wood', tx, 5, dx=10, label='councilor seat')
+    for ty in (6, 7):
+        for tx in (2, 3, 9, 10):
+            r.put('interior/chair-wood', tx, ty, dx=2, label='public seat')
+    r.put('interior/plant', 1, 3, dx=0, label='plant'); r.put('interior/plant', 12, 3, dx=0, label='plant')
+    r.put('interior/cabinet-wall', 10, 2, dx=4, label='records shelf')
+    link(r, 'village-v1', 'hall-door'); return r
+
 if __name__ == '__main__':
-    for room in (house_1(), house_2(), house_3(), hardware_store(), cooperative(), market(), eatery()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
+    for room in (house_1(), house_2(), house_3(), hardware_store(), cooperative(), market(), eatery(),
+                 village_hall()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
     os.makedirs(f'{OUT}/atlas', exist_ok=True)
     json.dump({'version': 1, 'grid': 16, 'sources': {'town': 'Packs (raw)/town full.zip → town full/'}, 'sprites': SPRITES},
               open(f'{OUT}/atlas/interior-v1.json', 'w'), indent=1)
