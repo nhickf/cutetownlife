@@ -52,20 +52,23 @@ class MiningTest {
         change: (MiningTunables) -> MiningTunables = {
             it
         },
-    ) = Balance.DEFAULT.copy(mining = change(Balance.DEFAULT.mining.copy(danger = danger)))
+    ) = asRolled.copy(mining = change(asRolled.mining.copy(danger = danger)))
+
+    /** The doc's finds as written: units found as rolled (the default finds [MiningTunables.mineKgPercent] of them). */
+    private val asRolled = Balance.DEFAULT.copy(mining = Balance.DEFAULT.mining.copy(mineKgPercent = 100))
 
     /** A worker with the pass and the road built, at 06:00 in the village, with stamina to spare. */
-    private fun villager(seed: Int = 1, tunables: Tunables = Balance.DEFAULT): GameState =
+    private fun villager(seed: Int = 1, tunables: Tunables = asRolled): GameState =
         GameState.newWorker(seed, tunables).build(TownProject.QUARRY_ROAD)
             .withPlayer { it.copy(clock = Clock.at(6, 0), stamina = 500, cash = 10_000) }
             .withMining { it.copy(pass = true) }
 
     /** [villager] at the quarry. */
-    private fun atQuarry(seed: Int = 1, tunables: Tunables = Balance.DEFAULT): GameState =
+    private fun atQuarry(seed: Int = 1, tunables: Tunables = asRolled): GameState =
         villager(seed, tunables).withMining { it.copy(atQuarry = true) }
 
     /** [atQuarry] on cave [floor]. */
-    private fun onFloor(floor: Int, seed: Int = 1, tunables: Tunables = Balance.DEFAULT): GameState =
+    private fun onFloor(floor: Int, seed: Int = 1, tunables: Tunables = asRolled): GameState =
         atQuarry(seed, tunables).withMining { it.copy(floor = floor) }
 
     @Test
@@ -177,6 +180,32 @@ class MiningTest {
         assertEquals(5, elevator.act(Action.EnterCave(5)).player.mining.floor)
         assertEquals(Rejection.NoElevator(10), elevator.refused(Action.EnterCave(10)))
         assertEquals(Rejection.DeepestFloor(20), onFloor(20).refused(Action.DescendLadder))
+    }
+
+    @Test
+    fun mineKgPercentScalesEveryFind() {
+        assertEquals(2_350, Balance.DEFAULT.mining.mineKgPercent)
+        val triple = asRolled.copy(mining = asRolled.mining.copy(mineKgPercent = 300))
+        // A whole multiple: every rock finds exactly that many times what was rolled, ladders where they were.
+        (1..40).forEach { seed ->
+            val rolled = villager(seed).caveFloor(SOLO_PLAYER_ID, 3)
+            val found = villager(seed, triple).caveFloor(SOLO_PLAYER_ID, 3)
+            assertEquals(rolled.map { it.copy(units = it.units * 3) }, found)
+        }
+        fun Player.nodeKg() = listOf(STONE, GRAVEL, CLAY).sumOf { inventory.count(it) + (mining.storage[it] ?: 0) }
+        assertEquals(
+            atQuarry(tunables = asRolled).act(Action.MineNode).player.nodeKg() * 3,
+            atQuarry(tunables = triple).act(Action.MineNode).player.nodeKg(),
+        )
+        // A part unit is one more at its share: 150% of a single copper ore is 1 or 2, 1.5 on average.
+        val half = asRolled.mining.copy(mineKgPercent = 150)
+        val units = (1..2_000).map { half.scaled(1, SeededRandom(it)) }
+        assertEquals(setOf(1L, 2L), units.toSet())
+        assertTrue(units.average() in 1.45..1.55, "average ${units.average()}")
+        // At 100% nothing is rolled: the stream moves on exactly as before.
+        val random = SeededRandom(9)
+        assertEquals(4, asRolled.mining.scaled(4, random))
+        assertEquals(SeededRandom(9).nextInt(0, 1_000), random.nextInt(0, 1_000))
     }
 
     @Test

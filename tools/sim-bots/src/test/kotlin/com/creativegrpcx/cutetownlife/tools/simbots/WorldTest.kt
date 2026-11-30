@@ -119,6 +119,42 @@ class WorldTest {
     }
 
     @Test
+    fun onlyAFarmerOrAWorkerMines() {
+        val error = assertFailsWith<ScenarioException> {
+            Scenarios.parse("bad.json", scenario(actor = """{ "kind": "HUMAN", "role": "VENDOR", "miner": true }"""))
+        }
+        assertTrue("miner" in error.message.orEmpty(), error.message)
+        val worker = Scenarios.parse(
+            "bad.json",
+            scenario(actor = """{ "kind": "HUMAN", "role": "WORKER", "miner": true }"""),
+        )
+        assertTrue(worker.actors.single().miner)
+    }
+
+    @Test
+    fun minersRecordTheirTripsHoursAndMoney() {
+        val run = runWorld(Scenarios.named("miner-worker"), seeds = 1, years = 1).single()
+        val rows = run.recorder.actors.records()
+        val miners = rows.filter { it["miner"] == "1" }
+        assertEquals(setOf("p1", "p2"), miners.map { it.getValue("actor") }.toSet())
+        // The road opens on day 29: nothing in the first season, trips and mining hours after it.
+        assertTrue(miners.filter { it["season"] == "DRY" }.all { it.num("mining_trips") == 0.0 })
+        val later = miners.filter { it["season"] != "DRY" }
+        assertTrue(later.sumOf { it.num("mining_trips") } > 100, "$later")
+        assertTrue(later.sumOf { it.num("mining_hours") } > 0 && later.sumOf { it.num("mining_income") } > 0)
+        assertTrue(rows.filter { it["miner"] == "0" }.all { it.num("mining_trips") == 0.0 })
+        run.world.seats.forEach { assertEquals(emptyList(), it.bot.rejections, it.playerId) }
+    }
+
+    @Test
+    fun anInjuryLosesItsDayAndTheDaysWithoutATripAfterIt() {
+        val lost = LostMiningDays()
+        // (trips, injuries) a day: mining, an injury, a day off, another off, mining again, a day off.
+        val days = listOf(1 to 0, 1 to 1, 0 to 0, 0 to 0, 1 to 0, 0 to 0)
+        assertEquals(listOf(0, 1, 1, 1, 0, 0), days.map { (trips, injuries) -> lost.day(trips, injuries) })
+    }
+
+    @Test
     fun anUnknownRoleFailsNamingTheFileAndTheField() {
         val error = assertFailsWith<ScenarioException> {
             Scenarios.parse("bad.json", scenario(actor = """{ "kind": "HUMAN", "role": "CHEF" }"""))
@@ -215,6 +251,7 @@ class WorldTest {
         // CTL-702: the solo world's fifth seat is a fisher neighbor (the stand-in farmer before); fishKgPercent 400.
         // CTL-703: only the save's layout (version 11: the mining tunables, MINE XP, each player's mining gear and the
         // Village Fund); nobody mines, and the ledger CSVs are the CTL-702 ones plus three zero columns.
-        const val SOLO_SEED_1_DAY_112 = "263806327754c7a732fa5f5c4724a7a0a5fe9e268b94d1472209ac4183c749a5"
+        // CTL-704: only mineKgPercent (2,350) in the save's mining tunables; nobody mines in solo.
+        const val SOLO_SEED_1_DAY_112 = "66c9836dfb46ad675bc00118ac7e5c096025225c755f36ac2e880cb0a30d468f"
     }
 }

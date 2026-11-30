@@ -114,7 +114,8 @@ class LedgerTest {
             "scenario,seed,year,season,actor,kind,role,style,difficulty,cash,savings,loans,debt,net_worth," +
                 "gained_net_worth,income,active_hours,income_per_hour,upgrades_bought,level_farming,level_livestock," +
                 "level_business,level_fishing,level_mining,level_labor,level_trades,level_tech,level_public_service," +
-                "level_health,level_cooking,milestones,core_xp,contract_sales,inputs_kept,flow_town_buyers," +
+                "level_health,level_cooking,milestones,core_xp,contract_sales,inputs_kept,miner,mining_hours," +
+                "mining_income,mining_trips,mining_injuries,mining_days_lost,quarry_pass,flow_town_buyers," +
                 "flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest,flow_wholesale_buy," +
                 "flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades," +
                 "flow_loan_interest,flow_loan_repay," +
@@ -136,8 +137,10 @@ class LedgerTest {
             // CTL-702: a fisher neighbor in the stand-in farmer's seat: the farmer alone supplies the vendor, so far
             // more goes through the board and a contract (P2,016), and it buys more (P25,000 more on upgrades).
             // CTL-703: shop sales, fund sales and smelting columns (nobody mines yet: 0).
+            // CTL-704: the miner columns and the quarry pass (no miner in solo: 0).
             "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,18506,0,0,0,39943,37443,16006,37.08,431.62,9," +
-                "5,1,1,1,1,1,1,1,1,1,1,15,6256,2016,0,0,33789,0,0,0,0,0,-1100,0,0,-2250,-35600,0,0,0,22060,0,0,0," +
+                "5,1,1,1,1,1,1,1,1,1,1,15,6256,2016,0,0,0.00,0,0,0,0,0," +
+                "0,33789,0,0,0,0,0,-1100,0,0,-2250,-35600,0,0,0,22060,0,0,0," +
                 "-466,-400,0,-27,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(

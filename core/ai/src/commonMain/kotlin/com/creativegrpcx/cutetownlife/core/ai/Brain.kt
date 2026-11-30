@@ -41,6 +41,7 @@ import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.shiftCost
+import com.creativegrpcx.cutetownlife.core.sim.shiftPay
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
@@ -223,9 +224,28 @@ abstract class Brain(
         return if (grams <= 0) 0 else state.feedPrice(player, (grams + 999) / 1_000)
     }
 
-    /** The day's plan, then purchases, repairs and wants, and (for a Normal or Hard neighbor) savings. */
+    /**
+     * The miner sub-role (CTL-704, [Miner]): after its role's plan, a farmer or a worker with it mines with the stamina
+     * left, once it holds the quarry pass, which the [PurchaseRule] buys when a trip would pay it back. [Style.GREEDY]
+     * keeps swinging through cave-in warnings; every other style steps back.
+     */
+    var miner: Boolean = false
+
+    private val minerPlan = Miner(playerId, keepsSwinging = style == Style.GREEDY, { state }, { dayEnds }, ::act)
+
+    /** The miner's day: what a trip would earn while it has no pass (for the pass's payback), else the trip. */
+    private fun minerDay() {
+        if (!player.mining.pass) {
+            noteGain(Purchase.QuarryPass, minerPlan.estimate())
+        } else if (player.bedtime == null) {
+            minerPlan.mine()
+        }
+    }
+
+    /** The day's plan (and the miner's), then purchases, repairs and wants, and (for a Normal or Hard neighbor) savings. */
     private fun dayPlan() {
         planDay()
+        if (miner) minerDay()
         if (player.bedtime == null && state.tunables.brainPurchaseRule) {
             buyWhatPaysBack()
             repairWornTools()
@@ -307,7 +327,8 @@ abstract class Brain(
 
     /** Every option the [PurchaseRule] allows today, quickest payback first, one of each. */
     private fun buyWhatPaysBack() {
-        val options = purchaseOptions().map { it to expectedGain(it) }.filter { it.second > 0 }
+        val pass = Purchase.QuarryPass.takeIf { miner && !player.mining.pass }
+        val options = (purchaseOptions() + listOfNotNull(pass)).map { it to expectedGain(it) }.filter { it.second > 0 }
         options.sortedBy { (purchase, gain) -> purchase.price(state) / gain }.forEach { (purchase, gain) ->
             if (player.bedtime != null) return
             if (!wouldBuy(purchase, gain)) return@forEach
@@ -442,11 +463,17 @@ abstract class Brain(
     /**
      * Side jobs (the [WorkerBrain]'s day, and a role's day when its market can't be reached, CTL-412): from its clock
      * the bot walks to the next start time of any job, works it, and repeats up to the daily limit while the stamina
-     * and the 02:00 limit allow.
+     * and the 02:00 limit allow. A [miner] with the pass stops when a shift would cost its trip more than it pays
+     * ([Miner.ratherMine]).
      */
     protected fun workShifts() {
         while (true) {
             val (job, at) = nextShift() ?: return
+            if (miner) {
+                val level = player.level(Skill.LABOR)
+                val pay = state.tunables.shiftPay(level, player.role, state.wageIndexPermille)
+                if (minerPlan.ratherMine(at, state.tunables.shiftCost(level), pay)) return
+            }
             if (at > player.clock) act(Action.Walk(at.minutes - player.clock.minutes))
             act(Action.WorkShift(job))
         }

@@ -121,6 +121,51 @@ class ChecksTest {
     }
 
     @Test
+    fun miningSafe() {
+        val header = "actor,role,style,miner,mining_trips,mining_injuries"
+        assertPassAndWarn(
+            "mining_safe",
+            // The greedy miner's injuries and a non-miner don't count.
+            SeedTables(224, actors = rows("$header\np1,WORKER,CAREFUL,1,200,1\np2,WORKER,GREEDY,1,200,9")),
+            SeedTables(224, actors = rows("$header\np1,WORKER,CAREFUL,1,200,3")),
+        )
+        val none = SeedTables(224, actors = rows("$header\np1,WORKER,CAREFUL,0,0,0"))
+        assertEquals(Verdict.NA, verdict("mining_safe", none))
+    }
+
+    @Test
+    fun miningInjuryCost() {
+        val header = "actor,role,style,miner,mining_injuries,mining_days_lost"
+        assertPassAndWarn(
+            "mining_injury_cost",
+            SeedTables(224, actors = rows("$header\np2,WORKER,GREEDY,1,4,7\np1,WORKER,CAREFUL,1,1,9")),
+            SeedTables(224, actors = rows("$header\np2,WORKER,GREEDY,1,4,9")),
+        )
+        // No injury, nothing to measure.
+        val none = SeedTables(224, actors = rows("$header\np2,WORKER,GREEDY,1,0,0"))
+        assertEquals(Verdict.NA, verdict("mining_injury_cost", none))
+    }
+
+    @Test
+    fun miningPay() {
+        val header = "actor,role,style,miner,year,season,income,active_hours,mining_income,mining_hours"
+        fun seed(miningIncome: Int) = SeedTables(
+            224,
+            actors = rows(
+                "$header\n" +
+                    // The median core role, without the miner's own row and season 1: ₱100 an hour.
+                    "p2,FARMER,CAREFUL,0,1,DRY,99999,1,0,0\np2,FARMER,CAREFUL,0,1,RAINY,800,10,0,0\n" +
+                    "p3,VENDOR,CAREFUL,0,1,RAINY,1000,10,0,0\np4,FISHER,CAREFUL,0,1,RAINY,1200,10,0,0\n" +
+                    "p1,WORKER,CAREFUL,1,1,RAINY,5000,20,$miningIncome,10",
+            ),
+        )
+        assertPassAndWarn("mining_pay", seed(miningIncome = 750), seed(miningIncome = 950))
+        val text = runChecks(listOf(seed(750)), CheckBook(listOf(book.checks.single { it.id == "mining_pay" })))
+            .single().measured
+        assertEquals("75%, mining P75/h, roles P100/h", text)
+    }
+
+    @Test
     fun rolesEven() {
         val header = "actor,role,style,year,season,income,active_hours"
         // Season 1 (year 1, Dry) is left out, whatever it earned.
@@ -164,6 +209,16 @@ class ChecksTest {
                 actors = rows("$header\np1,FARMER,CAREFUL,1,DRY,1000,10,0\np3,WORKER,CAREFUL,1,DRY,0,10,350"),
             )
         assertEquals(Verdict.NA, verdict("jobs_vs_business", dry))
+        // A miner's hours at the quarry (CTL-704) aren't side-job hours: 20 active, 10 of them mining, ₱35 a job hour
+        // (over all 20 it would read 17.5%, a warning).
+        val miner = SeedTables(
+            224,
+            actors = rows(
+                "$header,mining_hours\np1,FARMER,CAREFUL,1,RAINY,1000,10,0,0\np2,VENDOR,CAREFUL,1,RAINY,1200,12,0,0\n" +
+                    "p3,WORKER,CAREFUL,1,RAINY,-5000,20,350,10",
+            ),
+        )
+        assertEquals(Verdict.PASS, verdict("jobs_vs_business", miner))
     }
 
     @Test
@@ -263,6 +318,9 @@ class ChecksTest {
             actors = rows("$header\np1,FARMER,CAREFUL,100,0,0,0,10\n$house\np2,VENDOR,CAREFUL,150,0,0,0,10"),
         )
         assertEquals(200.0, rows("$header\n$house").single().operatingIncome())
+        // CTL-704 (the PO's answer on #181): the quarry pass is an asset too, out of operating income.
+        val pass = rows("income,flow_permits,quarry_pass\n${200 - 1_000},-1000,-1000").single()
+        assertEquals(200.0, pass.operatingIncome())
         assertEquals(Verdict.PASS, verdict("no_losing_role", seed))
         assertEquals(Verdict.PASS, verdict("steady_progress", seed))
         // The same season with only running costs that big is a loss and a drop.

@@ -237,16 +237,19 @@ private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
 /**
  * A row's operating income (CTL-501, the PO's decision on PR #80): `income` with the purchases of wants and assets
  * added back, the price ladder ([MoneyFlow.UPGRADES]: tools, upgrades, the house) and animals bought
- * ([MoneyFlow.ANIMALS]), as M3's milestones leave purchases out. Upkeep, rent, feed, seeds and taxes stay in, but
+ * ([MoneyFlow.ANIMALS]), and the quarry pass (`quarry_pass`, an asset: the PO's answer on #181), as M3's milestones
+ * leave purchases out. Upkeep, rent, feed, seeds and taxes stay in, but
  * held inputs count when they are used (CTL-515): `inputs_kept`, the change in what the feed and feed corn still held
  * were paid, is added. The role checks (No losing role, Roles even, Steady progress) use it, and Early targets on a
  * day's `net_flow` (CTL-509).
  */
 internal fun Map<String, String>.operatingIncome(column: String = "income"): Double =
-    beforeWants(column) - (this[ANIMALS_COLUMN]?.toDoubleOrNull() ?: 0.0) +
-        (this[INPUTS_KEPT_COLUMN]?.toDoubleOrNull() ?: 0.0)
+    beforeWants(column) - (this[ANIMALS_COLUMN]?.toDoubleOrNull() ?: 0.0) -
+        (this[QUARRY_PASS_COLUMN]?.toDoubleOrNull() ?: 0.0) + (this[INPUTS_KEPT_COLUMN]?.toDoubleOrNull() ?: 0.0)
 
 private const val INPUTS_KEPT_COLUMN = "inputs_kept"
+
+private const val QUARRY_PASS_COLUMN = "quarry_pass"
 
 private val ANIMALS_COLUMN = "flow_" + MoneyFlow.ANIMALS.name.lowercase()
 
@@ -305,6 +308,9 @@ object CheckRules {
         "wants_upkeep" to WantsUpkeep,
         "player_trade" to PlayerTrade,
         "inputs_from_players" to InputsFromPlayers,
+        "mining_safe" to MiningSafe,
+        "mining_injury_cost" to MiningInjuryCost,
+        "mining_pay" to MiningPay,
     )
 
     /** One seed's actors.csv rows from the band's `fromSeason`-th season on. */
@@ -806,26 +812,118 @@ object CheckRules {
         }
     }
 
+    /** Miners' (CTL-704) actors.csv rows: the [careful] ones, else those that ignore warnings (the greedy style). */
+    private fun miners(seed: SeedTables, careful: Boolean) = seed.actors.filter {
+        it["miner"] == "1" && if (careful) it.careful else it["style"] == Style.GREEDY.name
+    }
+
+    /** Design Review F2 / M12: miners who heed every warning (careful) are injured on under `maxPercent` of trips. */
+    object MiningSafe : MeasuredRule() {
+        override fun bandText(band: Band) = "careful miners injured on < ${fmt(band.num("maxPercent"), 0)}% of trips"
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val percent = seeds.medianOf { seed ->
+                val rows = miners(seed, careful = true)
+                val trips = rows.sumOf { it.num("mining_trips") }
+                if (trips <= 0) null else rows.sumOf { it.num("mining_injuries") } / trips * 100
+            }
+            return listOf(Measure("", percent, atMost(band.num("maxPercent"))) { fmt(it, 2) + "%" })
+        }
+    }
+
+    /**
+     * Design Review F2 / M12: miners who ignore the warnings (the greedy style keeps swinging) lose at most `maxDays`
+     * good mining days an injured trip (actors.csv `mining_days_lost`: the injury's day and the days after it without a
+     * trip).
+     */
+    object MiningInjuryCost : MeasuredRule() {
+        override fun bandText(band: Band) =
+            "ignoring warnings ≤ ${fmt(band.num("maxDays"), 0)} mining days lost an injury"
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val days = seeds.medianOf { seed ->
+                val rows = miners(seed, careful = false)
+                val injuries = rows.sumOf { it.num("mining_injuries") }
+                if (injuries <= 0) null else rows.sumOf { it.num("mining_days_lost") } / injuries
+            }
+            val injuries = seeds.medianOf { seed ->
+                miners(seed, careful = false).sumOf { it.num("mining_injuries") }.takeIf { it > 0 }
+            }
+            return listOf(
+                Measure("", days, atMost(band.num("maxDays"))) { fmt(it, 2) + " d" },
+                Measure("injuries", injuries, ANY, judged = false) { fmt(it, 0) },
+            )
+        }
+    }
+
+    /**
+     * Design Review F2: the careful miners' mining (the money and clock time of their mining actions, actors.csv
+     * `mining_income` and `mining_hours`) per active hour as a share of the median core role's operating income per
+     * active hour (Roles even's measure, careful actors without the sub-role), after season 1, in
+     * `minPercent`..`maxPercent`.
+     */
+    object MiningPay : MeasuredRule() {
+        override fun bandText(band: Band) =
+            "mining an hour ${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% of the median role's"
+
+        private fun rates(seed: SeedTables): Pair<Double?, Double?> {
+            val careful = RolesEven.careful(seed)
+            val mining = careful.filter { it["miner"] == "1" }.let { rows ->
+                val hours = rows.sumOf { it.num("mining_hours") }
+                if (hours <= 0) null else rows.sumOf { it.num("mining_income") } / hours
+            }
+            val roles = careful.filter {
+                it["miner"] != "1"
+            }.groupBy { it.getValue("role") }.values.mapNotNull { rows ->
+                val hours = rows.sumOf { it.num("active_hours") }
+                if (hours <= 0) null else rows.sumOf { it.operatingIncome() } / hours
+            }
+            return mining to median(roles)
+        }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val share = seeds.medianOf { seed ->
+                val (mining, roles) = rates(seed)
+                if (mining == null || roles == null || roles <= 0) null else mining / roles * 100
+            }
+            val hourly = { v: Double -> peso(v) + "/h" }
+            return listOf(
+                Measure("", share, band.num("minPercent")..band.num("maxPercent")) { fmt(it, 0) + "%" },
+                Measure("mining", seeds.medianOf { rates(it).first }, ANY, judged = false, show = hourly),
+                Measure("roles", seeds.medianOf { rates(it).second }, ANY, judged = false, show = hourly),
+            )
+        }
+    }
+
     /**
      * Design Review M2's measure: the careful worker's side-job pay ([MoneyFlow.SALARY]) per active hour as a share
      * of the median business role's net income (`income`) per active hour, after season 1. An active hour is clock
-     * time on actions and travel (`active_hours`: not waiting or sleeping). The band is the Village's (the Entry band,
-     * 35% ± 10%); every season is a Village's until promotion to Town exists (Town pace). Advisory.
+     * time on actions and travel (`active_hours`: not waiting or sleeping); a worker's mining hours (the miner
+     * sub-role, CTL-704: `mining_hours`) aren't side-job hours. The band is the Village's (the Entry band, 35% ± 10%);
+     * every season is a Village's until promotion to Town exists (Town pace). Advisory.
      */
     object JobsVsBusiness : MeasuredRule() {
         override fun bandText(band: Band) =
             "side-job pay an hour ${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% of " +
                 "business (advisory)"
 
-        private fun perHour(rows: List<Map<String, String>>, pay: (Map<String, String>) -> Double): Double? {
-            val hours = rows.sumOf { it.num("active_hours") }
-            return if (hours <= 0) null else rows.sumOf(pay) / hours
+        private fun perHour(
+            rows: List<Map<String, String>>,
+            hours: (Map<String, String>) -> Double = { it.num("active_hours") },
+            pay: (Map<String, String>) -> Double,
+        ): Double? {
+            val total = rows.sumOf(hours)
+            return if (total <= 0) null else rows.sumOf(pay) / total
         }
+
+        /** A row's active hours less its mining hours. */
+        private fun jobHours(row: Map<String, String>): Double =
+            row.num("active_hours") - (row["mining_hours"]?.toDoubleOrNull() ?: 0.0)
 
         /** The worker's pay an hour and the median business role's net income an hour in [seed]. */
         private fun rates(seed: SeedTables): Pair<Double?, Double?> {
             val byRole = RolesEven.careful(seed).groupBy { it.getValue("role") }
-            val jobs = byRole[Role.WORKER.name]?.let { rows -> perHour(rows) { it.num(SALARY_COLUMN) } }
+            val jobs = byRole[Role.WORKER.name]?.let { rows -> perHour(rows, ::jobHours) { it.num(SALARY_COLUMN) } }
             val business = median(
                 byRole.filterKeys {
                     it != Role.WORKER.name

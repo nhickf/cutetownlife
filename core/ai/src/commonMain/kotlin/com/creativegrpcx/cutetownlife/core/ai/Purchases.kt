@@ -11,7 +11,10 @@ import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 
-/** Something a brain may buy to grow (CTL-312): a plot lease, a Hardware Store upgrade, a crab trap, an animal. */
+/**
+ * Something a brain may buy to grow (CTL-312): a plot lease, a Hardware Store upgrade, a crab trap, the quarry pass,
+ * an animal.
+ */
 sealed interface Purchase {
     /** The action that buys it. */
     val action: Action
@@ -43,6 +46,13 @@ sealed interface Purchase {
         override val atHardwareStore: Boolean get() = true
 
         override fun price(state: GameState): Long = state.inflated(state.tunables.fishing.trapPrice)
+    }
+
+    /** The quarry pass at the village hall (CTL-704), for a miner ([Brain.miner]) once the quarry road is built. */
+    data object QuarryPass : Purchase {
+        override val action: Action = Action.BuyQuarryPass
+
+        override fun price(state: GameState): Long = state.inflated(state.tunables.mining.passPrice)
     }
 
     /** A chick or a piglet. */

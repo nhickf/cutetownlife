@@ -85,6 +85,9 @@ class CsvTable(val header: List<String>) {
  * [daily]), `milestones.csv` per milestone and `events.csv` per economy event that ended (CTL-406). [begin] sees the world on day 1, [afterNight] after every night; a season's rows are written on the
  * next season's first morning, from the players' `lastSeasonFlows`. `inputs_held` is what an actor's held inputs were
  * paid ([World.heldInputs], CTL-515) and `inputs_kept` its change over the day (days.csv) or season (actors.csv).
+ * actors.csv's mining columns (CTL-704): `miner` (the sub-role), the hours and money of its mining actions
+ * ([DayWatch]), its trips, injuries and good mining days lost to them. `quarry_pass` (actors.csv and days.csv) is what
+ * the quarry pass cost (money out), which operating income leaves out as an asset.
  */
 class Recorder(private val scenario: String, private val seed: Int, val daily: Boolean) {
     val actors = CsvTable(ACTORS_HEADER)
@@ -96,6 +99,20 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     val prices = CsvTable(PRICES_HEADER)
 
     private val activeMinutes = mutableMapOf<String, Int>()
+
+    /** Mining over the season per actor (CTL-704), from the [DayWatch]es; [lostDays] runs across seasons. */
+    private val mining = mutableMapOf<String, MiningSeason>()
+    private val lostDays = mutableMapOf<String, LostMiningDays>()
+
+    /** One actor's mining in a season: minutes and money of its mining actions, trips, injuries, days lost. */
+    private class MiningSeason {
+        var minutes = 0
+        var pesos = 0L
+        var trips = 0
+        var injuries = 0
+        var daysLost = 0
+        var pass = 0L
+    }
     private val contractSales = mutableMapOf<String, Long>()
     private val milestonesSeason = mutableMapOf<String, Int>()
     private val goodsSeason = mutableMapOf<String, GoodSeason>()
@@ -162,6 +179,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             val netWorth = state.netWorth(id)
             val evening = world.evening?.players?.firstOrNull { it.id == id }
             val watch = world.takeDayWatch(id)
+            noteMining(id, watch)
             // Rent paid for a stall with nothing on it (CTL-409): the stall as it stood when the night began.
             val idleStall = evening?.stall?.listings?.isEmpty() == true && state.tunables.stallRent > 0
             val held = world.heldInputs(id)
@@ -174,7 +192,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(day.flows.filterKeys { !it.isLoanPrincipal }.values.sum(), actions, landfall?.name ?: "") +
                     listOf(if (idleStall) 1 else 0, if ((evening?.feedGrams ?: 0) > 0) 1 else 0, watch.cornIn) +
                     listOf(watch.cornFed, watch.cornFeedings, day.spoiled[ItemIds.CORN] ?: 0, held, kept) +
-                    MoneyFlow.entries.map { day.flows[it] ?: 0 },
+                    listOf(watch.quarryPass) + MoneyFlow.entries.map { day.flows[it] ?: 0 },
             )
             val role = actor.spec.role.name
             watch.grown.forEach { (itemId, units) -> goodTotals(role, itemId).grown += units }
@@ -200,6 +218,17 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             )
         }
         if (state.date.dayOfSeason == 1) closeSeason(world, date)
+    }
+
+    /** Adds [id]'s day of mining (CTL-704) to its season. */
+    private fun noteMining(id: String, watch: DayWatch) {
+        val season = mining.getOrPut(id) { MiningSeason() }
+        season.minutes += watch.miningMinutes
+        season.pesos += watch.miningPesos
+        season.trips += watch.miningTrips
+        season.injuries += watch.miningInjuries
+        season.daysLost += lostDays.getOrPut(id) { LostMiningDays() }.day(watch.miningTrips, watch.miningInjuries)
+        season.pass += watch.quarryPass
     }
 
     /** Logs each skill level [player] reached since the last check, and what each level unlocks. */
@@ -247,6 +276,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             val netWorth = state.netWorth(actor.playerId)
             val coreXp = Balance.CORE_SKILL[actor.spec.role]?.let { player.xp(it) } ?: 0
             val held = inputsHeld[actor.playerId] ?: 0
+            val mined = mining[actor.playerId] ?: MiningSeason()
             actors.add(
                 season + actor.columns() +
                     listOf(player.cash, player.savings, player.loanLeft, player.debt, netWorth) +
@@ -255,6 +285,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(upgrades.getValue(actor.playerId).size) + Skill.entries.map { player.level(it) } +
                     listOf(milestonesSeason[actor.playerId] ?: 0, coreXp, contractSales[actor.playerId] ?: 0) +
                     listOf(held - (inputsSeasonStart[actor.playerId] ?: 0)) +
+                    listOf(if (actor.spec.miner) 1 else 0, decimal(mined.minutes / 60.0), mined.pesos) +
+                    listOf(mined.trips, mined.injuries, mined.daysLost, mined.pass) +
                     MoneyFlow.entries.map { flows[it] ?: 0 },
             )
             inputsSeasonStart[actor.playerId] = held
@@ -279,6 +311,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             )
         }
         activeMinutes.clear()
+        mining.clear()
         contractSales.clear()
         milestonesSeason.clear()
         goodsSeason.clear()
@@ -326,7 +359,10 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         val ACTORS_HEADER = listOf("scenario", "seed", "year", "season") + WHO +
             listOf("cash", "savings", "loans", "debt", "net_worth", "gained_net_worth", "income", "active_hours") +
             listOf("income_per_hour", "upgrades_bought") + Skill.entries.map { "level_" + it.name.lowercase() } +
-            listOf("milestones", "core_xp", "contract_sales", "inputs_kept") + FLOW_COLUMNS
+            listOf("milestones", "core_xp", "contract_sales", "inputs_kept") +
+            listOf("miner", "mining_hours", "mining_income", "mining_trips", "mining_injuries", "mining_days_lost") +
+            listOf("quarry_pass") +
+            FLOW_COLUMNS
 
         val TOWN_HEADER = listOf("scenario", "seed", "year", "season", "money_supply", "debt") +
             listOf("population", "size_factor", "prosperity", "wage_index") +
@@ -341,7 +377,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             listOf("cash", "savings", "loans", "debt", "net_flow", "active_minutes", "net_worth", "gained_net_worth") +
             listOf("income", "actions", "landfall") +
             listOf("idle_stall", "feed_held", "corn_in", "corn_fed", "corn_feedings", "corn_spoiled") +
-            listOf("inputs_held", "inputs_kept") + FLOW_COLUMNS
+            listOf("inputs_held", "inputs_kept", "quarry_pass") + FLOW_COLUMNS
 
         val MILESTONES_HEADER = listOf("scenario", "seed", "day", "actor", "kind", "what")
 
@@ -362,6 +398,22 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
 }
 
 private fun GameState.player(id: String): Player = players.first { it.id == id }
+
+/**
+ * Good mining days one actor lost to injuries (CTL-704, Design Review M12), day by day: the day of an injury, then each
+ * day after it without a trip to the quarry, until the next trip.
+ */
+internal class LostMiningDays {
+    private var off = false
+
+    /** A day with [trips] to the quarry and [injuries]: the mining days it lost (0 or 1). */
+    fun day(trips: Int, injuries: Int): Int = when {
+        injuries > 0 -> 1.also { off = true }
+        !off -> 0
+        trips > 0 -> 0.also { off = false }
+        else -> 1
+    }
+}
 
 /** The files written only with `--daily`. */
 private val DAILY_FILES = setOf("days.csv", "prices.csv")
