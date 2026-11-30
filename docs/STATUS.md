@@ -14,15 +14,16 @@ Last updated: 2026-11-30 by the auto-PO (CTL-521 done, CTL-611 added).
   (PR #170). CTL-520 is done (PR #169). CTL-607 is done (PR #164); CTL-608 is Nhick's device
   pass (the loop skips it). CTL-610 is done (PR #163): Nhick builds atlas v2 from it (the default lists,
   `--version 2`) and pins it; the creator's looks show once it is.
-- **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
-  files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
+- **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
+  `gradle/atlas.properties` (manifest SHA-256 `46cdb15a…d15f`); on Drive as `Assets/Atlas/v2/`. Fetch it with
+  `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`. Next build (v3) after D-1701's rest: children,
+  glasses and earring layers, hats.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
   M12, M13 decided 2026-11-30 with fishing and mining ([plan/fishing-mining.md](plan/fishing-mining.md)).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
 - **Waiting on Nhick:** CTL-608, the sprint 6 device pass: the on-device recordings and the Figma comparison the loop
-  can't do (PO decision for #152). Also atlas v2 for CTL-601: build it from the packs with the default lists
-  (`--version 2`), upload it as `Assets/Atlas/v2/` and pin it in `gradle/atlas.properties`.
+  can't do (PO decision for #152).
 - **Decided by the PO in claude.ai (2026-11-30):** butcher week 1 → CTL-520 (growing animals' feed counts with the
   animal, then week 1 ≥ −₱100 and days 8–14 ≥ ₱0); trade between players → CTL-521 (measured on inputs bought from
   players, aim ≥ 40%).
