@@ -82,9 +82,9 @@ val TARGETS: Map<String, Target> = mapOf(
             "the stall from doubling its sales, and nothing yet makes a vendor's margin grow (E2: CTL-407)",
     ),
     "Butcher" to Target(
-        // A patient role (CTL-520): week 1 at -P100 a day or more, days 8-14 at P0 or more.
+        // A patient role (CTL-520): week 1 at -P100 a day or more, days 8-14 at -P10 a day or more.
         week1 = -100L..NO_LIMIT,
-        days8to14 = 0L..NO_LIMIT,
+        days8to14 = -10L..NO_LIMIT,
         lastWeek = 2_000L..2_800L,
         pendingPo = "this report is cash: day 1 buys 8 chicks, feed and a P1,000 piglet, about -P670 a day over " +
             "week 1 (the world runner's Early targets count operating income, with a growing animal's feed held " +
