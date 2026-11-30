@@ -20,5 +20,6 @@ our-art sheet (`our-art-vN.json`, the PNG on Drive). Pack previews stay private 
 
 **Order:** D-1601 first (its stand-ins are in the most frames), then D-1602, D-1603, D-1604.
 
-**Waiting on Nhick for D-1601:** the Cozy People `Character v.2.zip` (12.5 MB) is over the Drive connector's 10 MB
-limit. Either split it into parts under 10 MB on Drive, or attach it in the session, as for CTL-601.
+**Source for D-1601:** the Cozy People pack is on Drive split in two (`Assets/Characters/char1.zip` + `char1.z01`,
+each under the connector's 10 MB limit), joined and unzipped into a scratch folder outside the repo: bases, eyes,
+hair, clothes and accessories as layer sheets on one frame grid, so a recipe is a list of layers.
