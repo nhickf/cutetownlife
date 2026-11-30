@@ -493,6 +493,8 @@ class ChecksTest {
             .single().measured
         assertEquals("15.0%; P150 traded", text)
         assertEquals(Verdict.NA, verdict("player_trade", SeedTables(56, actors = seed(150).actors.take(2))))
+        // CTL-521: kept to compare with Inputs from players, without a verdict of its own.
+        assertTrue(book.checks.single { it.id == "player_trade" }.reportOnly)
     }
 
     @Test
@@ -511,6 +513,36 @@ class ChecksTest {
         val text = runChecks(listOf(seed), CheckBook(listOf(book.checks.single { it.id == "player_trade" })))
             .single().measured
         assertEquals("20.0%; P200 traded, 75% through contracts (crops 50%, meat and eggs 25%)", text)
+    }
+
+    @Test
+    fun inputsFromPlayers() {
+        val header = "year,season,actor,role,flow_wholesale_buy,flow_feed_and_seed,flow_board_purchases,flow_animals"
+        fun seed(vararg season3: String) = SeedTables(
+            336,
+            actors = rows(
+                header + "\n" + (
+                    listOf(
+                        // Seasons 1 and 2 don't count: a season of nothing but wholesale would sink it.
+                        "1,DRY,p1,VENDOR,-50000,0,0,0",
+                        "1,RAINY,p2,BUTCHER,0,-50000,0,0",
+                    ) + season3
+                    ).joinToString("\n"),
+            ),
+        )
+        // A vendor buys 10 kg from a player and 30 kg wholesale at ₱20 a kg: 25%. A farmer's seeds and the
+        // butcher's chicks aren't inputs bought for resale or feed.
+        val vendor = seed("1,TYPHOON,p1,VENDOR,-600,0,-200,0", "1,TYPHOON,p3,FARMER,0,-900,0,0")
+        val text = runChecks(listOf(vendor), CheckBook(listOf(book.checks.single { it.id == "inputs_from_players" })))
+            .single().measured
+        assertEquals("25.0% ✗; P200 from players (vendor 25%)", text)
+        // The butcher's corn from a player and feed from the store count too: ₱200 + ₱600 of ₱800 + ₱1,200 is 40%.
+        val both = seed(
+            "1,TYPHOON,p1,VENDOR,-600,0,-200,0",
+            "1,TYPHOON,p2,BUTCHER,0,-600,-600,-5000",
+        )
+        assertPassAndWarn("inputs_from_players", both, vendor)
+        assertEquals(Verdict.NA, verdict("inputs_from_players", SeedTables(56, actors = vendor.actors.take(2))))
     }
 
     @Test

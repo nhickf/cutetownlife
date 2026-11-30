@@ -304,24 +304,73 @@ object CheckRules {
         "event_recovery" to EventRecovery,
         "wants_upkeep" to WantsUpkeep,
         "player_trade" to PlayerTrade,
+        "inputs_from_players" to InputsFromPlayers,
     )
+
+    /** One seed's actors.csv rows from the band's `fromSeason`-th season on. */
+    private fun fromSeason(seed: SeedTables, band: Band): List<Map<String, String>> = seed.actors.filter {
+        val season = (it.getValue("year").toInt() - 1) * Season.entries.size +
+            Season.valueOf(it.getValue("season")).ordinal + 1
+        season >= band.num("fromSeason").toInt()
+    }
+
+    /**
+     * Roles that need each other, measured on inputs (CTL-521, the PO's decision of 2026-11-30): from the run's
+     * `fromSeason`-th season, the share by value of what vendors and butchers buy for their work that comes from other
+     * players (board fills and contract deliveries, [MoneyFlow.BOARD_PURCHASES]) rather than the wholesale market
+     * ([MoneyFlow.WHOLESALE_BUY]) or the feed store ([MoneyFlow.FEED_AND_SEED]), at least `minPercent`, median of
+     * seeds. Animals bought are assets, not inputs. AI neighbors are players, so a solo world measures it too.
+     */
+    object InputsFromPlayers : MeasuredRule() {
+        override fun bandText(band: Band) = "inputs from players ≥ ${fmt(band.num("minPercent"), 0)}% of what " +
+            "vendors and butchers buy from season ${band.num("fromSeason").toInt()}"
+
+        /** One seed's pesos of inputs bought from players and in all, from `fromSeason` on, by the roles [roles]. */
+        private fun totals(seed: SeedTables, band: Band, roles: Set<Role> = BUYERS): Pair<Double, Double> {
+            val rows = fromSeason(seed, band).filter { row -> roles.any { it.name == row["role"] } }
+            val fromPlayers = rows.sumOf { -it.num(PLAYERS_COLUMN) }
+            return fromPlayers to fromPlayers + rows.sumOf { row -> NPC_COLUMNS.sumOf { -row.num(it) } }
+        }
+
+        private fun share(seed: SeedTables, band: Band, roles: Set<Role> = BUYERS): Double? {
+            val (fromPlayers, all) = totals(seed, band, roles)
+            return if (all <= 0) null else fromPlayers * 100 / all
+        }
+
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> = listOf(
+            Measure("", seeds.medianOf { share(it, band) }, atLeast(band.num("minPercent"))) { fmt(it, 1) + "%" },
+        )
+
+        /** The pesos bought from players, and each role's own share. */
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val bought = seeds.medianOf { totals(it, band).first } ?: return ""
+            val roles = BUYERS.mapNotNull { role ->
+                seeds.medianOf { share(it, band, setOf(role)) }?.let { "${role.name.lowercase()} ${fmt(it, 0)}%" }
+            }
+            return peso(bought) + " from players" + if (roles.isEmpty()) "" else " (${roles.joinToString()})"
+        }
+
+        /** The roles whose purchases are inputs to their work (cooks join them later). */
+        private val BUYERS = linkedSetOf(Role.VENDOR, Role.BUTCHER)
+
+        /** Bought from another player: money out, so negative. */
+        private val PLAYERS_COLUMN = "flow_" + MoneyFlow.BOARD_PURCHASES.name.lowercase()
+
+        /** Bought from the town's shops: money out, so negative. */
+        private val NPC_COLUMNS = listOf(MoneyFlow.WHOLESALE_BUY, MoneyFlow.FEED_AND_SEED)
+            .map { "flow_" + it.name.lowercase() }
+    }
 
     /**
      * Roles that need each other (Design Review E4, CTL-408): from the run's `fromSeason`-th season, what players sold
      * each other on the marketplace board ([MoneyFlow.PLAYER_TO_PLAYER]) is at least `minPercent` of every actor's
      * business income (goods sold: to the town's buyers, the wholesale market, the butcher shop, and each other),
-     * median of seeds. AI neighbors are players, so a solo world measures it too.
+     * median of seeds. AI neighbors are players, so a solo world measures it too. Report only since CTL-521: most
+     * goods go to the town's shoppers, so [InputsFromPlayers] is the judged measure and this one compares with it.
      */
     object PlayerTrade : MeasuredRule() {
         override fun bandText(band: Band) = "trade between players ≥ ${fmt(band.num("minPercent"), 0)}% of business " +
             "income from season ${band.num("fromSeason").toInt()}"
-
-        /** One seed's actors.csv rows from the band's `fromSeason`-th season on. */
-        private fun fromSeason(seed: SeedTables, band: Band): List<Map<String, String>> = seed.actors.filter {
-            val season = (it.getValue("year").toInt() - 1) * Season.entries.size +
-                Season.valueOf(it.getValue("season")).ordinal + 1
-            season >= band.num("fromSeason").toInt()
-        }
 
         /** One seed's pesos traded between players and its business income, from `fromSeason` on. */
         private fun totals(seed: SeedTables, band: Band): Pair<Double, Double> {
