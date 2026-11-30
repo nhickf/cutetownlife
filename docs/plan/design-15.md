@@ -125,7 +125,7 @@ boat trips after the pier in the Dry and Cool seasons, cancelled by the Daily's 
   "More players with city jobs means more fares."
 - **Hauling** (the service board's **Deliveries**): requests with from → to, kg and pay; **Fits my vehicle** / **All**.
   Pay (PO numbers; Tunables): ₱1.50 a kg inside the village (₱20 at least), ₱3 a kg to another area. Delivering on a
-  supply contract (D-511) counts as the farmer's delivery.
+  supply contract (CTL-511) counts as the farmer's delivery.
 - **Boat trips:** the pier's sheet with today's trips (deep-sea fishing ₱120 a seat, PO number), who's booked, the fuel
   (₱60 a trip), the island as a later update; **Start the 07:00 · ₱600**. A storm warning cancels the day's trips
   ("Booked fishers get their fare back.").
