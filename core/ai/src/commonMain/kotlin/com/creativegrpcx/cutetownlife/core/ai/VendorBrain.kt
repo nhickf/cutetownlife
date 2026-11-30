@@ -5,6 +5,8 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Animal
+import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Batch
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -19,13 +21,16 @@ import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.dailyDemand
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
+import com.creativegrpcx.cutetownlife.core.sim.fedDaysNeeded
 import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
 
 /**
  * A vendor. At 05:00 it picks, within its cash, the goods and amounts the stall forecast says pay best, buys them
@@ -38,7 +43,8 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
  * A vendor whose day starts after the wholesale market closes, with nothing to list, works side jobs ([workShifts]).
  * Once the stall is stocked it posts buy orders for the next days' crops ([postBuyOrders], CTL-501); what the farmers
  * fill is in its inventory the next morning, where the plan counts it as held. Before it buys, it offers supply
- * contracts for the crops it sold most last week and renews those that delivered well ([offerContracts], CTL-511).
+ * contracts for the crops it sold most last week and renews those that delivered well ([offerContracts], CTL-511),
+ * and for the meat and eggs it sold, as far as a butcher in the world would sign ([offerAnimalProducts], CTL-519).
  */
 class VendorBrain(
     table: GameTable,
@@ -143,12 +149,33 @@ class VendorBrain(
         if (state.tunables.brainContractDays <= 0) return
         renewContracts(keep = CASH_BUFFER, lead = ::lead)
         if (week.size < WEEK) return
-        offerCrops(week.flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { (_, sold) -> sold.sum() })
+        val weekSold = week.flatMap {
+            it.entries
+        }.groupBy({ it.key }, { it.value }).mapValues { (_, sold) -> sold.sum() }
+        offerCrops(weekSold)
+        offerAnimalProducts(weekSold)
     }
 
-    /** Days from signing to a contract's first night for [itemId]: a farmer plants it that day, plus some slack. */
-    private fun lead(itemId: String): Int = state.tunables.let {
-        it.growDays(Catalog.item(itemId), state.date.season, Role.FARMER) + it.brainContractSlackDays
+    /**
+     * Days from signing to a contract's first night for [itemId], plus [Tunables.brainContractSlackDays]: a crop's
+     * grow days (a farmer plants it that day); for eggs one night (laid tonight, delivered from tomorrow night); for
+     * meat the days until a butcher's animal of that kind is ready, else a whole growing (CTL-519).
+     */
+    private fun lead(itemId: String): Int {
+        val t = state.tunables
+        val cycle = when {
+            itemId == ItemIds.EGG -> 1
+
+            isAnimalProduct(itemId) -> {
+                val kind = if (itemId == ItemIds.PORK) AnimalKind.PIG else AnimalKind.CHICKEN
+                state.players.filter { it.id != playerId && it.role == Role.BUTCHER }
+                    .flatMap { it.animals }.filter { it.kind == kind }
+                    .minOfOrNull { t.fedDaysNeeded(it) } ?: t.fedDaysNeeded(Animal(0, kind))
+            }
+
+            else -> t.growDays(Catalog.item(itemId), state.date.season, Role.FARMER)
+        }
+        return cycle + t.brainContractSlackDays
     }
 
     /**
@@ -181,6 +208,35 @@ class VendorBrain(
         return if (covered * 100 < target * state.tunables.brainContractTopUpPercent) target - covered else 0
     }
 
+    /**
+     * Offers for the meat and eggs in [weekSold] (CTL-519), most sold first, sized as for crops ([toOffer]), while
+     * the world has a butcher: at most what a butcher in it would sign ([butcherCanSign]; none, no offer), so no open
+     * rest holds a contract slot for nights.
+     */
+    internal fun offerAnimalProducts(weekSold: Map<String, Long>) {
+        val t = state.tunables
+        val butchers = state.players.filter { it.id != playerId && it.role == Role.BUTCHER }
+        if (butchers.isEmpty()) return
+        weekSold.filterKeys { isAnimalProduct(it) && it in Wholesale.goods(t) }
+            .entries.sortedWith(compareBy({ -it.value }, { it.key }))
+            .forEach { (itemId, sold) ->
+                val lead = lead(itemId)
+                val target = toOffer(itemId, sold * t.vendorContractSharePercent / 100 / WEEK, lead)
+                if (target < 1) return@forEach
+                val price = state.wholesaleMidPrice(playerId, itemId)
+                val nights = animalNights(itemId)
+                val kg = butchers.maxOf { state.butcherCanSign(it.id, itemId, price, lead, nights, target) }
+                offerContract(itemId, kg, lead, keep = CASH_BUFFER)
+            }
+    }
+
+    /**
+     * The nights a meat or egg contract runs (CTL-519): [Tunables.brainContractDays] for eggs, laid every night;
+     * [Tunables.contractMinDays] for meat, which comes a batch at a time.
+     */
+    private fun animalNights(itemId: String): Int =
+        if (itemId == ItemIds.EGG) state.tunables.brainContractDays else state.tunables.contractMinDays
+
     override fun contractSlots(): Int = offerSlots()
 
     override fun contractNights(itemId: String, kgPerDay: Long, price: Long, startsIn: Int): Int? =
@@ -208,6 +264,16 @@ class VendorBrain(
     internal fun offerNights(itemId: String, kgPerDay: Long, price: Long, startsIn: Int): Int? {
         val t = state.tunables
         val nights = t.brainContractDays
+        if (isAnimalProduct(itemId)) {
+            // Meat and eggs (CTL-519): only what a butcher in the world would sign, renewals too.
+            val days = animalNights(itemId)
+            return days.takeIf {
+                state.players.any { butcher ->
+                    butcher.id != playerId && butcher.role == Role.BUTCHER &&
+                        state.butcherCanSign(butcher.id, itemId, price, startsIn, days, kgPerDay) >= kgPerDay
+                }
+            }
+        }
         if (Catalog.item(itemId).crop == null) return nights
         val first = GameDate(state.date.day + startsIn)
         fun grown(season: Season) = state.players.any { farmer ->

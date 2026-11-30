@@ -496,6 +496,24 @@ class ChecksTest {
     }
 
     @Test
+    fun playerTradeSplitsContractsIntoCropsAndMeatAndEggs() {
+        // From season 3: ₱200 traded, ₱100 of it a farmer's contract deliveries and ₱50 a butcher's (CTL-519).
+        val seed = SeedTables(
+            336,
+            actors = rows(
+                "year,season,actor,role,flow_town_buyers,flow_wholesale_sell,flow_animal_sales," +
+                    "flow_player_to_player,contract_sales\n" +
+                    "1,TYPHOON,p1,FARMER,0,400,0,120,100\n" +
+                    "1,TYPHOON,p2,BUTCHER,0,400,0,80,50\n" +
+                    "1,TYPHOON,p3,VENDOR,0,0,0,0,0",
+            ),
+        )
+        val text = runChecks(listOf(seed), CheckBook(listOf(book.checks.single { it.id == "player_trade" })))
+            .single().measured
+        assertEquals("20.0%; P200 traded, 75% through contracts (crops 50%, meat and eggs 25%)", text)
+    }
+
+    @Test
     fun aReportOnlyCheckIsMeasuredWithoutAVerdict() {
         val seed = SeedTables(112, goods = rows("good,avg_price_to_base\nrice,2.0"))
         val spec = book.checks.single { it.id == "price_stability" }
