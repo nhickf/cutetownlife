@@ -10,7 +10,7 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 /** From this time the house door offers Sleep instead of Enter (CTL-506). */
 val SLEEP_AT_DOOR_FROM: Clock = Clock.at(18, 0)
 
-/** What the context button does with the thing in reach. Open, Shop and Use don't act yet. */
+/** What the context button does with the thing in reach. Open and Use don't act yet. */
 enum class Verb(val label: String) {
     Sleep("Sleep"),
     Enter("Enter"),

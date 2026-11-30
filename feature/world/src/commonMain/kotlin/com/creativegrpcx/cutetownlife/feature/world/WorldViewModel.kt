@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
+import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.Door
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
@@ -21,11 +22,13 @@ import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +81,8 @@ data class WakeUi(val healerFee: String, val healerStamina: Int, val restStamina
  * each night); [tile] is the tile the player's feet are on, as last reported, and [facing] the way they last
  * stepped. [inReach] is what the context button offers there; [plots] are the player's plots on this map (planted
  * ones block walking). [seedPicker] is the plot sheet while it is open; [feedback] is the last action's floats and
- * effect, until the screen has shown it. Per-frame values (the exact position, the camera) stay in Compose state.
+ * effect, until the screen has shown it. [clerk] is the shopkeeper behind an open counter on this map; [talk] is
+ * their talk box, then [market] or [store] the counter's sheet (CTL-603). Per-frame values (the exact position, the camera) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -96,6 +100,10 @@ data class WorldUiState(
     val feedback: Feedback? = null,
     val night: NightCard? = null,
     val wake: WakeUi? = null,
+    val clerk: ClerkUi? = null,
+    val talk: TalkUi? = null,
+    val market: MarketSheet? = null,
+    val store: StoreSheet? = null,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -117,6 +125,27 @@ sealed interface WorldAction {
     data class PlantSeed(val cropId: String) : WorldAction
 
     data object CloseSheet : WorldAction
+
+    /** Shop in the talk box: the counter's sheet opens. */
+    data object Shop : WorldAction
+
+    /** The wholesale sheet's tab. */
+    data class ChooseMarketTab(val tab: MarketTab) : WorldAction
+
+    /** A good on the wholesale sheet. */
+    data class SelectGood(val itemId: String) : WorldAction
+
+    /** The wholesale sheet's quantity. */
+    data class SetQuantity(val quantity: Long) : WorldAction
+
+    /** Buy or sell the selected good and quantity, as the tab says. */
+    data object Trade : WorldAction
+
+    /** The Hardware Store's tab. */
+    data class ChooseStoreTab(val tab: StoreTab) : WorldAction
+
+    /** Buy or repair at the Hardware Store. */
+    data class BuyAtStore(val item: StoreItem) : WorldAction
 
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
@@ -151,6 +180,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private val local = MutableStateFlow(WorldUiState())
     private val maps = mutableMapOf<String, Pair<TiledMap, CollisionGrid>>()
     private val pickerPlot = MutableStateFlow<Int?>(null)
+    private val shop = MutableStateFlow<ShopVisit?>(null)
     private var tilesWalked = 0
     private var arrivals = 0
     private var feedbacks = 0
@@ -158,10 +188,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** The (day, tool) pairs whose worn-tool toast was shown: once a day per tool (D-401). */
     private val wornToasted = mutableSetOf<Pair<Int, Tool>>()
 
-    val state: StateFlow<WorldUiState> = combine(game.game, local, pickerPlot) { running, ui, picker ->
+    val state: StateFlow<WorldUiState> = combine(game.game, local, pickerPlot, shop) { running, ui, picker, visit ->
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
-        val hotbar = hotbarOf(running.state, player)
+        val world = running.state
+        val hotbar = hotbarOf(world, player)
         ui.copy(
             loading = ui.map == null && ui.error == null,
             hud = hudOf(running),
@@ -175,6 +206,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             seedPicker = picker?.takeIf { player.plots.getOrNull(it) == Plot.Empty }
                 ?.let { seedPicker(running.state, player, it) },
             wake = if (player.mustChooseWake) wakeOf(running) else null,
+            clerk = ui.map?.let { world.clerkOn(it, player.clock) },
+            talk = visit?.takeIf { it.talking }?.let { world.talk(it.counter, player.clock) },
+            market = visit?.takeIf { !it.talking && it.counter == Counter.WHOLESALE_MARKET }
+                ?.let { world.marketSheet(player, it.marketTab, it.selected, it.quantity) },
+            store = visit?.takeIf { !it.talking && it.counter == Counter.HARDWARE_STORE }
+                ?.let { world.storeSheet(player, it.storeTab) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -216,7 +253,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.PlantSeed -> plantSeed(action.cropId)
 
-            WorldAction.CloseSheet -> pickerPlot.value = null
+            WorldAction.CloseSheet -> {
+                pickerPlot.value = null
+                shop.value = null
+            }
+
+            WorldAction.Shop -> shop.update { it?.copy(talking = false) }
+
+            is WorldAction.ChooseMarketTab -> shop.update {
+                it?.copy(marketTab = action.tab, selected = null, quantity = null)
+            }
+
+            is WorldAction.SelectGood -> shop.update { it?.copy(selected = action.itemId, quantity = null) }
+
+            is WorldAction.SetQuantity -> shop.update { it?.copy(quantity = action.quantity.coerceAtLeast(1)) }
+
+            WorldAction.Trade -> trade()
+
+            is WorldAction.ChooseStoreTab -> shop.update { it?.copy(storeTab = action.tab) }
+
+            is WorldAction.BuyAtStore -> buyAtStore(action.item)
 
             WorldAction.FeedbackShown -> local.update { it.copy(feedback = null) }
 
@@ -253,7 +309,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
     private fun target(running: RunningGame, map: TiledMap, tile: Tile, facing: Facing, held: Tool?): InReach? {
         val player = running.player
-        return inReach(map, tile, player.clock) ?: plotInReach(map, tile, facing, player.plots.size)?.let { thing ->
+        inReach(map, tile, player.clock)?.let { near ->
+            // A counter is Closed outside its owner's hours (D-702).
+            val counter = near.interactable?.counter ?: return near
+            return near.copy(blocked = running.state.closed(counter, player.clock))
+        }
+        return plotInReach(map, tile, facing, player.plots.size)?.let { thing ->
             plotVerb(running.state, player, checkNotNull(thing.plotIndex), held).copy(interactable = thing)
         }
     }
@@ -267,6 +328,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         when (target.verb) {
             Verb.Sleep -> viewModelScope.launch { game.act(Action.Sleep) }
             Verb.Enter -> target.door?.let(::goThrough)
+            Verb.Shop -> target.interactable?.counter?.let { shop.value = ShopVisit(it) }
             Verb.Plant -> pickerPlot.value = plot
             Verb.Water -> if (plot != null) farm(target, Action.Water(plot))
             Verb.Harvest -> if (plot != null) farm(target, Action.Harvest(plot))
@@ -330,6 +392,53 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * Buys or sells the wholesale sheet's selected good and quantity through the engine (CTL-603); a refusal is a
+     * Warning toast with the engine's reason. A trade shows its money float and a toast, and the quantity resets.
+     */
+    private fun trade() {
+        val sheet = state.value.market ?: return
+        val itemId = sheet.selected ?: return
+        val buying = sheet.tab == MarketTab.Buy
+        val quantity = sheet.quantity
+        val action = if (buying) Action.BuyWholesale(itemId, quantity) else Action.SellWholesale(itemId, quantity)
+        shopAct(action) { before, after ->
+            val unit = if (Catalog.item(itemId).unit == ItemUnit.KG) " kg" else ""
+            val money = pesos(abs(after.player.cash - before.player.cash))
+            val what = "$quantity$unit ${itemName(itemId).lowercase()}"
+            shop.update { it?.copy(quantity = null) }
+            if (buying) "Bought $what for $money." else "Sold $what for $money."
+        }
+    }
+
+    /** Buys an upgrade or a repair at the Hardware Store through the engine; a refusal is a Warning toast. */
+    private fun buyAtStore(item: StoreItem) {
+        val action = when (item) {
+            is StoreItem.Buy -> Action.BuyUpgrade(item.upgrade)
+            is StoreItem.Repair -> Action.RepairTool(item.tool)
+        }
+        val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
+        shopAct(action) { before, after ->
+            val paid = pesos(before.player.cash - after.player.cash)
+            "$name: done for $paid."
+        }
+    }
+
+    /** Plays a counter's [action]: a refusal toasts the engine's reason; else the money float and [done]'s toast. */
+    private fun shopAct(action: Action, done: (RunningGame, RunningGame) -> String) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(action) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
+            toast(done(before, after), ToastType.Positive)
+        }
+    }
+
     private fun doorAt(tile: Tile): Door? = local.value.map?.let { maps[it.id]?.second?.doorAt(tile) }
 
     private fun goThrough(door: Door) {
@@ -355,6 +464,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val map = loaded.first
         val at = map.spawns[spawn] ?: PixelPoint(map.pixelWidth / 2, map.pixelHeight / 2)
         pickerPlot.value = null
+        shop.value = null
         local.update {
             it.copy(map = map, arrival = Arrival(mapId, at, ++arrivals), tile = map.tileAt(at), facing = Facing.Down)
         }
@@ -397,6 +507,19 @@ private val EMPTY_HOTBAR = listOf(
     HotbarSlot("Watering can", "Can", Tool.WATERING_CAN),
 ) + List(3) { HotbarSlot("Empty slot", "") }
 
+/**
+ * A visit to a counter (CTL-603): the talk box while [talking], then its sheet with the wholesale [marketTab],
+ * [selected] good and [quantity] (null: the sheet's default) and the Hardware Store's [storeTab].
+ */
+private data class ShopVisit(
+    val counter: Counter,
+    val talking: Boolean = true,
+    val marketTab: MarketTab = MarketTab.Buy,
+    val selected: String? = null,
+    val quantity: Long? = null,
+    val storeTab: StoreTab = StoreTab.Tools,
+)
+
 /** A refusal from the engine as the player reads it. */
 private fun Rejection.message(): String = when (this) {
     is Rejection.NotEnoughStamina -> "Too tired: that needs $needed stamina, you have $available."
@@ -405,6 +528,14 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.SkillTooLow -> "That needs ${skill.label()} $needed."
     is Rejection.AlreadyWatered -> "Already watered today."
     is Rejection.NotReady -> "Not ripe yet."
+    is Rejection.MarketClosed -> "The market is closed."
+    is Rejection.HardwareStoreClosed -> "The Hardware Store is closed."
+    is Rejection.NotEnoughStock -> "The market has only $available ${itemName(itemId).lowercase()} left."
+    is Rejection.NotEnoughGoods -> "You have only $available ${itemName(itemId).lowercase()}."
+    is Rejection.SalesBlocked -> "${itemName(itemId)} can't be sold while the disease lasts."
+    is Rejection.AlreadyOwned -> "You already have that."
+    is Rejection.NothingToRepair -> "That tool is like new."
+    is Rejection.NoStall -> "You need a stall first."
     else -> "You can't do that now."
 }
 
