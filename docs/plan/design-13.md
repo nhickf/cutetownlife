@@ -10,9 +10,42 @@ at character creation, and marriage between players on a server. Same loop: one 
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1301 | The wardrobe and eating: the wardrobe (outfits and cosmetics, where each came from, wearing them, what others see), eating from the bag and at the eatery (stamina, the meal cap) | todo |
+| D-1301 | The wardrobe and eating: the wardrobe (outfits and cosmetics, where each came from, wearing them, what others see), eating from the bag and at the eatery (stamina, the meal cap) | in review |
 | D-1302 | Dating: who can be dated, the hearts that open it, asking someone out, a date (an outing with a small scene), being a couple, the heart events on screen | todo |
 | D-1303 | The proposal and the wedding: the engagement ring, proposing, the wedding day at the chapel (guests, the vows, the bands), the spouse moving in; marriage between players on a server | todo |
 | D-1304 | Family life: the pet (chosen at character creation, its bed and care), a child (arrival, growing up, helping), the family on the phone (People), and the next generation (the endgame's hand-over) | todo |
 
 **Order:** D-1301 first (CTL-606 needs it), then D-1302, D-1303, D-1304.
+
+## D-1301 result (in review)
+
+Figma page **Wardrobe + eating (D-1301)** (one section): nine phone frames (2x). New art: five dishes (`our-art-v14`).
+Rules are the design doc's Cosmetics and M4's meals (decided).
+
+- **The wardrobe** is furniture (₱1,500, D-805) in your house; standing at it, the context button says **Change**.
+  - **The sheet** (AdaptiveSheet): tabs **Hats**, **Tops**, **Bottoms**, **Accessories**; your character large at the
+    top as a preview; a grid of slots. An owned item shows where it came from under its name ("Fishing hat · Museum
+    set: fish", "Straw hat · Spring festival"); a faded silhouette is one you don't own yet, with how to get it
+    ("Complete the miner set at the museum"). **Wear** / **Take off**; the preview changes before you leave.
+  - **Wearing it** closes the sheet with a toast ("Wearing the fishing hat"). Cosmetics are looks only (no stamina,
+    no luck) and belong to the account; everyone sees what everyone wears, on the map and in photos (D-1203).
+- **Eating from the bag:** the bag's **Food** tab lists dishes and raw food with their stamina
+  ("+25 stamina"); a line at the top counts **Meals today: 1 of 3 at full value**. Selected food: **Give**, **Sell**,
+  **Eat**.
+  - **The fourth meal** asks first: "Already had 3 meals today. This one gives +6 stamina, not +25." **Not now** /
+    **Eat anyway** (M4: meals after the third give 25%, rounded down).
+  - **Stamina full:** **Eat** is disabled with "Stamina is full" (food restores only up to the maximum, 100 + 10 per
+    house stage).
+- **Mel's eatery:** talking to Mel (Eatery owner, her hearts, D-703) has **Menu**, **Gift**, **Bye**.
+  - **The menu:** fried egg with rice ₱45 (+15), vegetable stew ₱95 (+25), fruit shake ₱70 (+20), grilled fish ₱180
+    (+30), chicken soup ₱260 (+35). **Eat here** (eaten now, counts as a meal) or **Take away** (into the bag, eaten
+    later). The button shows the price: **Order · ₱95**. The peso goes to Mel's eatery (a sink offline; on a server the
+    eatery's owner, if a player runs it).
+  - **After eating:** "+25 stamina" floats over your character and a toast says **Meals today: 2 of 3**.
+- **Art:** `our-art-v14.json` = v13 plus a row at y 312: `Dish/Fried egg with rice`, `Dish/Vegetable stew`,
+  `Dish/Grilled fish`, `Dish/Fruit shake`, `Dish/Chicken soup` (16 x 16 each), drawn by
+  `docs/design/tools/gen_food.py`; the PNG is on Drive in `Our art (icons, FX)`.
+- **Dev notes (CTL-606):** the meal count is per player per day, reset at the night; `EatFood(item)` in core:sim
+  checks the count and the maximum, so the bag and the eatery share one rule. A cosmetic is an account item, not an
+  inventory item; what a player wears is part of the player state sent to others.
+- **Placeholders:** Mel's talk frame stands on the hardware store's background (the eatery inside isn't drawn yet).
