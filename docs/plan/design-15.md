@@ -8,14 +8,14 @@ page per ticket, notes under "D-150x result", one PR per ticket into `develop`.
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1501 | The region map and trips: the map (the village and the places beyond it), planning a trip (time, fare, what's open), riding there and back, arriving | in review |
-| D-1502 | Vehicles: buying one (bicycle to jeepney), fuel and condition, repair parts, cargo space, parking, what a vehicle looks like in the world | in review |
-| D-1503 | Transport jobs: the tricycle franchise and passengers, a jeepney route, hauling deliveries, boat trips; the pay and the Labor skill | in review |
-| D-1504 | The growing town: town levels on screen (village to town), population and the town board, buildings that open, the late game (Tycoon, legacy projects, the next generation, the regional fair) | in review |
+| D-1501 | The region map and trips: the map (the village and the places beyond it), planning a trip (time, fare, what's open), riding there and back, arriving | done |
+| D-1502 | Vehicles: buying one (bicycle to jeepney), fuel and condition, repair parts, cargo space, parking, what a vehicle looks like in the world | done |
+| D-1503 | Transport jobs: the tricycle franchise and passengers, a jeepney route, hauling deliveries, boat trips; the pay and the Labor skill | done |
+| D-1504 | The growing town: town levels on screen (village to town), population and the town board, buildings that open, the late game (Tycoon, legacy projects, the next generation, the regional fair) | done |
 
 **Order:** D-1501, D-1502, D-1503, D-1504.
 
-## D-1501 result (in review)
+## D-1501 result (done)
 
 Figma page **Region map + trips (D-1501)** (one section): nine phone frames (2x), no new pixel art (the region map is
 drawn in flat shapes in Figma until its art exists). Rules are the design doc's Transportation (decided): the village is
@@ -54,7 +54,7 @@ instead of the fare; an area loads only when someone is there.
   island) add rows, not code.
 - **Placeholders:** the region map is flat shapes (art to come); arriving in the City uses the farm mock.
 
-## D-1502 result (in review)
+## D-1502 result (done)
 
 Figma page **Vehicles (D-1502)** (one section): nine phone frames (2x), no new art (vehicle sprites are still to
 come). Rules are the design doc's Vehicles: speed and cargo (decided): on foot 20 min across the village and 20 kg (30
@@ -96,7 +96,7 @@ roads; vehicles left outside in a typhoon can be damaged unless parked in a gara
   property value (like tools, E2).
 - **Placeholders:** no vehicle sprites yet (frame 5 shows the player on foot); sheet icons stand in for vehicle icons.
 
-## D-1503 result (in review)
+## D-1503 result (done)
 
 Figma page **Transport jobs (D-1503)** (one section): nine phone frames (2x), no new art. Rules are the design doc's
 transport jobs (decided): the tricycle franchise from the Village Hall (₱1,500, then ₱150 a season) and the terminal
@@ -136,7 +136,7 @@ boat trips after the pier in the Dry and Cool seasons, cancelled by the Daily's 
   brains) and players run the same rules.
 - **Placeholders:** no tricycle, jeepney or bangka sprites yet; the world frames use the farm mock.
 
-## D-1504 result (in review)
+## D-1504 result (done)
 
 Figma page **Growing town + late game (D-1504)** (one section): nine phone frames (2x), no new art. Rules are the
 design doc's Town growth (the levels: Village at the start; Town at 300 residents and 3 town projects (road, public

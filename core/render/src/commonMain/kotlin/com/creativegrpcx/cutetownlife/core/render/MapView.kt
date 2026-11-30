@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
 
 /**
  * Draws [map] with [atlas]: the flat tile layers (drawn once into a cached image, the terrain's wet sheet when
- * [wet]), then the map's sprites, [actors] (the player, people) and tall tiles back to front by foot y, animated by
+ * [wet]; just the [wetTiles] from the wet sheet otherwise: watered plots), then the map's sprites, [actors] (the player, people) and tall tiles back to front by foot y, animated by
  * each sprite's `frameMs`. The camera centres on [focus] (map px) and stops at the map's edges.
  *
  * [unitPx] is the screen pixels per art pixel: by default the design system's scale, rounded to a whole number so
@@ -39,6 +39,7 @@ fun MapView(
     wet: Boolean = false,
     actors: List<MapSprite> = emptyList(),
     unitPx: Int? = null,
+    wetTiles: Set<Tile> = emptySet(),
 ) {
     val scale = CuteTown.scale
     val ground = remember(map, atlas, wet) { groundImage(map, atlas, wet) }
@@ -58,6 +59,17 @@ fun MapView(
         val painter = MapPainter(this, unit, origin)
 
         painter.image(ground, 0, 0, map.pixelWidth, map.pixelHeight, 0, 0)
+        if (!wet) {
+            for (t in wetTiles) {
+                for (layer in map.layers) {
+                    val gid = layer.gid(t.x, t.y)
+                    if (layer.tall || gid == 0) continue
+                    val x = t.x * map.tileWidth
+                    val y = t.y * map.tileHeight
+                    painter.tile(map, atlas, PlacedTile(gid, x, y, map.tileWidth, map.tileHeight), wet = true)
+                }
+            }
+        }
         val items = depthOrder(still + actors.map(::Item))
         for (item in items) {
             when {
@@ -125,7 +137,8 @@ private class MapPainter(private val scope: DrawScope, private val unit: Int, pr
             return
         }
         // Drawn at the sprite's own size with its feet on the placed rectangle's bottom centre.
-        val frameX = sprite.x + sprite.frameAt(timeMs) * sprite.frameWidth
+        val frame = placed.frame?.coerceIn(0, sprite.frames - 1) ?: sprite.frameAt(timeMs)
+        val frameX = sprite.x + frame * sprite.frameWidth
         val x = r.x + (r.w - sprite.frameWidth) / 2
         val y = r.bottom - sprite.h
         image(image, frameX, sprite.y, sprite.frameWidth, sprite.h, x, y)

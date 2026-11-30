@@ -11,7 +11,8 @@ one `UiState` per screen; per-frame values in Compose state; engine changes are 
 through the atlas. The design notes for each page are in `docs/plan/design-0N.md` under "D-xxx result".
 Decisions behind the numbers: [design-review-1.md](design-review-1.md) and [economy-round-2.md](economy-round-2.md).
 
-Order: 601 (any time) · 602 → 603 → 604 · 605 · 606 · 601 → 607. All need sprint 5's CTL-506.
+Order: 601 (any time) · 602 → 603 → 604 · 605 · 606 · 601 → 607. All need sprint 5's CTL-506. 608 (Nhick, on a
+device) after 602–607.
 CTL-519 (sim, brain only) any time after 601; it doesn't block the screen tickets.
 
 ## CTL-601: Characters in the atlas: Cozy People layers (atlas v2)
@@ -51,7 +52,8 @@ Figma: "Farm + Market (D-104)" (farm part), "Targeting (D-603)", "Feedback (D-60
 **Acceptance criteria**
 - [ ] ViewModel tests: the context verb for an empty, a growing, a dry and a ready plot; a worn tool shows the
       higher stamina cost; harvesting adds the yield and its quality to the bag.
-- [ ] On device: plant, water, sleep, water again until ready, harvest (recording in the PR).
+- [ ] On desktop: plant, water, sleep, water again until ready, harvest (screenshots in the PR, or a ViewModel test
+      running the same steps on the real engine). The on-device recording is CTL-608 (PO decision for #152).
 
 ## CTL-603: Wholesale market and Hardware Store: the counters and their sheets
 
@@ -68,7 +70,9 @@ price arrows), "Talk (D-701)" (Shop and Bye only), "Shopkeepers (D-702)", D-404'
 **Acceptance criteria**
 - [ ] ViewModel tests: buying more than the stock or the cash allows is refused with the engine's reason; a closed
       counter shows the closed line; buying the house upgrade raises max stamina by 10.
-- [ ] On device: sell a harvest at the market, buy a tier 2 hoe, see its lower stamina cost on the next plant.
+- [ ] On desktop: sell a harvest at the market, buy a tier 2 hoe, see its lower stamina cost on the next plant
+      (screenshots in the PR, or a ViewModel test running the same steps on the real engine). The on-device recording is
+      CTL-608 (PO decision for #152).
 
 ## CTL-604: The stall and haggling (N2)
 
@@ -86,7 +90,9 @@ Figma: "Stall + Night (D-105)" (stall part), D-404's edits (stall cap 35, board 
 **Acceptance criteria**
 - [ ] Engine tests: the prompt cap holds; auto-settled haggles stay inside the tier band; same seed, same haggles;
       the simulator's checks for `solo` move by less than 3% (haggles happen for bots too).
-- [ ] On device: stock the stall, get a haggle prompt while standing at it, counter it.
+- [ ] On desktop: stock the stall, get a haggle prompt while standing at it, counter it (screenshots in the PR, or a
+      ViewModel test running the same steps on the real engine). The on-device recording is CTL-608 (PO decision for
+      #152).
 
 ## CTL-605: The night summary, the wake-up card, passing out
 
@@ -107,7 +113,8 @@ Figma: "Stall + Night (D-105)" (night summary), "Day edges (D-604)", "Weather + 
 - [ ] ViewModel tests: the summary's lines add up to the day's cash change; the healer price shown equals the
       engine's fee.
 - [ ] Model test: day 1 is Monday, day 7 Sunday, day 8 Monday, day 35 Sunday; the HUD shows the weekday.
-- [ ] On device: a day with sales and a spoiled item, then a pass-out night (recording in the PR).
+- [ ] On desktop: a day with sales and a spoiled item, then a pass-out night (screenshots in the PR, or a ViewModel test
+      running the same steps on the real engine). The on-device recording is CTL-608 (PO decision for #152).
 
 ## CTL-606: Eating (M4's meal cap)
 
@@ -120,7 +127,8 @@ Figma: "Stall + Night (D-105)" (night summary), "Day edges (D-604)", "Weather + 
 **Acceptance criteria**
 - [ ] Engine tests: the 4th meal gives 25%; eating at max stamina is refused with a reason; the count resets
       at night.
-- [ ] On device: buy and eat a meal at the eatery when tired.
+- [ ] On desktop: buy and eat a meal at the eatery when tired (screenshots in the PR, or a ViewModel test running the
+      same steps on the real engine). The on-device recording is CTL-608 (PO decision for #152).
 
 ## CTL-607: Character creation and the tutorial week (M11)
 
@@ -142,7 +150,26 @@ Figma: "Character + Tutorial (D-106)". Decisions: [design-review-1.md](design-re
 **Acceptance criteria**
 - [ ] ViewModel tests: creation validates the name (1–16 letters and spaces, a small word filter as a list in `core:common`);
       each tutorial step shows on its day and only once; a goal completes from engine state.
-- [ ] On device: a new farmer goes from creation through day 2's tips (recording in the PR).
+- [ ] On desktop: a new farmer goes from creation through day 2's tips (screenshots in the PR, or a ViewModel test
+      running the same steps on the real engine). The on-device recording is CTL-608 (PO decision for #152).
+
+## CTL-608: Device pass: the sprint 6 screens on a phone (recordings)
+
+From the PO decision on PR #152 (DECISIONS.md, 2026-11-30): the unattended loop has no device, so the screen
+tickets' on-device recordings come here. Nhick (or an interactive session with a device) runs them; the loop skips
+this ticket and ends with `LOOP: BLOCKED CTL-608: needs a device` if it is the next one.
+
+- Record on an Android phone (and the iOS simulator where it runs), one clip each, attached to this ticket's PR:
+  602 plant, water, sleep, water again until ready, harvest; 603 sell a harvest at the market, buy a tier 2 hoe,
+  see its lower stamina cost on the next plant; 604 stock the stall, get a haggle prompt, counter it; 605 a day
+  with sales and a spoiled item, then a pass-out night; 606 buy and eat a meal at the eatery when tired; 607 a new
+  farmer from creation through day 2's tips.
+- Compare each screen with its Figma frame (the tickets name the pages); look fixes become tickets.
+- Fix only what breaks on the device (touch, scale, safe areas); anything bigger becomes a ticket.
+
+**Acceptance criteria**
+- [ ] The six recordings in the PR; each step works on a phone.
+- [ ] The Figma comparison listed per screen, with a ticket for each difference to fix.
 
 ## CTL-519: Meat and egg supply contracts between vendors and butchers (E4, trade between players)
 

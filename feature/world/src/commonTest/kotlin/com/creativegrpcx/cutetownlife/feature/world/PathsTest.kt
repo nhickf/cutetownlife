@@ -36,6 +36,18 @@ class PathsTest {
     }
 
     @Test
+    fun plantedPlotsAreWalkedAround() = runTest {
+        val grid = CollisionGrid.of(load("village-v1"))
+        val planted = setOf(Tile(13, 2))
+        assertNull(findPath(grid, Tile(12, 2), Tile(13, 2), planted), "a planted plot is no goal")
+        val path = assertNotNull(findPath(grid, Tile(12, 2), Tile(14, 2), planted))
+        assertEquals(4, path.size, "round it through row 1 or 3")
+        assertNull(path.firstOrNull { it in planted })
+        // The plots aren't things the bed's reach rule picks.
+        assertNull(inReach(load("village-v1"), Tile(12, 3), Clock(0)))
+    }
+
+    @Test
     fun theBedIsInReachBesideIt() = runTest {
         val house = load("house-1")
         assertEquals(Verb.Sleep, inReach(house, Tile(5, 3), Clock(0))?.verb)

@@ -105,6 +105,11 @@ for tx in range(0,47,2): put('tree/pine' if (tx//2)%3 else 'tree/round',tx*16,3*
 for tx in range(1,47,2): put('tree/pine',tx*16,1*16+8)
 for tx in range(53,64,2): put('tree/pine',tx*16,3*16)
 for ty in (26,38): put('tree/round',28*16,ty*16); put('tree/round',35*16,ty*16)
+# your plots (CTL-602): 3 rows of 10 in the field, a walking row above and below each; plot N is the engine's
+# player.plots[N] (30 = the city cap), the first 4 (a new farmer's) nearest the house
+for n,(tx,ty) in enumerate((tx,ty) for ty in (22,24,26) for tx in range(4,14)):
+    objs.append({'id':nid(),'name':f'Plot {n+1}','type':'plot','x':tx*16,'y':ty*16,'width':16,'height':16,
+                 'properties':[{'name':'use','type':'string','value':'plot'},{'name':'plot','type':'int','value':n}]})
 # ---------- tile lookup from corner patterns ----------
 P=json.load(open(os.environ.get('CTL_PATTERNS','patterns.json')))
 COLS=864//16
@@ -168,7 +173,7 @@ T=Image.open(FT).convert('RGBA'); img=Image.new('RGBA',(W*16,H*16),(0,0,0,255))
 for i,g in enumerate(ground):
     c,r=(g-1)%COLS,(g-1)//COLS; img.alpha_composite(T.crop((c*16,r*16,c*16+16,r*16+16)),((i%W)*16,(i//W)*16))
 cache={}
-for o in sorted(objs,key=lambda o:o['y']+o['height']):
+for o in sorted((o for o in objs if o['type']=='sprite'),key=lambda o:o['y']+o['height']):
     s=sprites[o['properties'][0]['value']]; p=FB if s['file'].startswith('Buildings') else (TB if s['file'].startswith('buildings') else (FT if s['pack']=='farm' else TT))
     if p not in cache: cache[p]=Image.open(p).convert('RGBA')
     img.alpha_composite(cache[p].crop((s['x'],s['y'],s['x']+s['w'],s['y']+s['h'])),(o['x'],o['y']))

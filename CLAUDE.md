@@ -207,13 +207,15 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            `use`, spawns, places); CollisionGrid (a tile is blocked when a collision rect covers its
                            centre or a tile has `blocked`; doorAt / interactableAt); cameraOrigin (follows, clamps,
                            centres small maps); depthOrder (foot y); MapView (Canvas: flat layers cached in one image,
-                           wet terrain on rainy days, whole px per art px from the design system, no smoothing,
-                           frameMs animation in Compose state); FrameMeter (frame time read-out)
-core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, pesos, playTime)
+                           wet terrain on rainy days, or just the wetTiles given (watered plots), whole px per art px
+                           from the design system, no smoothing, frameMs animation in Compose state; a MapSprite's
+                           `frame` pins one frame, for effects that play once); FrameMeter (frame time read-out)
+core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, pesos, playTime,
+                           itemName)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
-                           night autosaves; FakeSavesRepository, testCard)
+                           night autosaves, update() sets a test's state up; FakeSavesRepository, testCard)
 feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey
 feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), WorldViewModel, WorldRoute; maps through
                            WorldResources (the app's Res). Walking: floating joystick (touch, left half), tap or click
@@ -223,6 +225,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            slots toast "coming soon"). Context button: inReach (nearest thing or door within a tile);
                            Sleep (bed, or the house door from 18:00) ends the day, the night card shows the totals,
                            you wake at home; passing out asks Healer or Rest. Esc saves and quits (no pause menu yet)
+                           The farm (CTL-602, Farming.kt): the village's 30 plot objects (`use: plot`, `plot: N` =
+                           player.plots[N]; gen_village.py), only leased ones show; the plot in reach is the tile in
+                           front (facing = the last step), else the 8 around; D-603's verbs (Harvest, Pick early with
+                           the hoe on a typhoon warning, Water with the can, Plant) or the reason (Too tired, Too
+                           late, Needs can, Watered, No seeds) on a Disabled button, a tap toasts the numbers; costs
+                           from the engine (worn tools +20%); Plant opens the seed picker (D-104); a tap on a plot
+                           beside you acts; planted tiles block walking; floats (D-601) and effect strips (D-602)
+                           from the player before and after; the hotbar shows each tool's condition (D-401)
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

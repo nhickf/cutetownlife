@@ -27,8 +27,14 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
+import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.HeldTool
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.newSolo
 import com.creativegrpcx.cutetownlife.feature.setup.ContinueGame
 import com.creativegrpcx.cutetownlife.feature.setup.SavesScreen
 import com.creativegrpcx.cutetownlife.feature.setup.SavesUiState
@@ -37,8 +43,13 @@ import com.creativegrpcx.cutetownlife.feature.setup.TitleScreen
 import com.creativegrpcx.cutetownlife.feature.setup.TitleUiState
 import com.creativegrpcx.cutetownlife.feature.setup.setupModule
 import com.creativegrpcx.cutetownlife.feature.world.Arrival
+import com.creativegrpcx.cutetownlife.feature.world.Blocked
+import com.creativegrpcx.cutetownlife.feature.world.Facing
 import com.creativegrpcx.cutetownlife.feature.world.HudUi
+import com.creativegrpcx.cutetownlife.feature.world.InReach
 import com.creativegrpcx.cutetownlife.feature.world.NightCard
+import com.creativegrpcx.cutetownlife.feature.world.PlotStage
+import com.creativegrpcx.cutetownlife.feature.world.PlotUi
 import com.creativegrpcx.cutetownlife.feature.world.Verb
 import com.creativegrpcx.cutetownlife.feature.world.WORLD_TAG
 import com.creativegrpcx.cutetownlife.feature.world.WakeUi
@@ -46,7 +57,11 @@ import com.creativegrpcx.cutetownlife.feature.world.WeatherIcon
 import com.creativegrpcx.cutetownlife.feature.world.WorldScreen
 import com.creativegrpcx.cutetownlife.feature.world.WorldUiState
 import com.creativegrpcx.cutetownlife.feature.world.findPath
+import com.creativegrpcx.cutetownlife.feature.world.hotbarOf
 import com.creativegrpcx.cutetownlife.feature.world.inReach
+import com.creativegrpcx.cutetownlife.feature.world.plotInReach
+import com.creativegrpcx.cutetownlife.feature.world.plotIndex
+import com.creativegrpcx.cutetownlife.feature.world.seedPicker
 import com.creativegrpcx.cutetownlife.feature.world.worldModule
 import com.creativegrpcx.cutetownlife.resources.Res
 import java.io.File
@@ -210,14 +225,92 @@ class AppShellTest {
         assertEquals(Verb.Sleep, inReach(house, wake, Clock.at(9, 0))?.verb)
     }
 
-    /** The world screen on [mapId] at its start (the maps are copied into the app's resources). */
+    /** CTL-602: the village's 30 plots lie in the field, walkable while empty, each with a free tile beside it. */
+    @Test
+    fun theRealVillageHasItsPlotsInTheField() = runTest {
+        val village = TiledMap.parse("village-v1", Res.readBytes("files/maps/village-v1.tmj").decodeToString())
+        val grid = CollisionGrid.of(village)
+        val plots = village.interactables.filter { it.plotIndex != null }.sortedBy { it.plotIndex }
+        assertEquals((0 until 30).toList(), plots.map { it.plotIndex })
+        val field = village.places.getValue("Your farm")
+        val start = village.tileAt(village.spawns.getValue("player-start"))
+        // All 30 planted: each still has a walkable tile above or below it, reached from the start.
+        val planted = plots.map { village.tileAt(PixelPoint(it.rect.x, it.rect.y)) }.toSet()
+        planted.forEachIndexed { i, tile ->
+            assertTrue(village.rectOf(tile).let { r -> r.x >= field.x && r.bottom <= field.bottom }, "plot $i")
+            assertTrue(grid.isWalkable(tile), "plot $i is walkable while empty")
+            val beside = listOf(Tile(tile.x, tile.y - 1), Tile(tile.x, tile.y + 1))
+            assertTrue(
+                beside.any { findPath(grid, start, it, planted) != null },
+                "plot $i can be reached with every plot planted",
+            )
+        }
+        // The first plots a farmer leases are nearest the house.
+        assertEquals(Tile(4, 22), planted.first())
+        val reach = plotInReach(village, Tile(4, 23), Facing.Up, leased = 4)
+        assertEquals(0, reach?.plotIndex)
+    }
+
+    /** CTL-602: the farm with plots in every stage, the target cursor, a disabled reason and the seed picker. */
+    @Test
+    fun rendersTheFarm() = runTest {
+        val out = File("build/screens").apply { mkdirs() }
+        val village = TiledMap.parse("village-v1", Res.readBytes("files/maps/village-v1.tmj").decodeToString())
+        val state = GameState.newSolo(seed = 1, role = Role.FARMER)
+        val player = state.players.first { it.human }
+        val hud = HudUi("07:20", false, "Dry 1", WeatherIcon.Clear, "₱1,410", 88, 100)
+        val plots = listOf(
+            PlotUi(0, Tile(4, 22), PlotStage.Ready, "tomato"),
+            PlotUi(1, Tile(5, 22), PlotStage.Watered, "corn"),
+            PlotUi(2, Tile(6, 22), PlotStage.Dry, "eggplant"),
+            PlotUi(3, Tile(7, 22), PlotStage.Empty),
+        )
+        val at = PixelPoint(6 * 16 + 8, 23 * 16 + 12)
+        val thing = { i: Int -> village.interactables.first { it.plotIndex == i } }
+        val water = InReach(
+            Verb.Water,
+            interactable = thing(2),
+            plot = 2,
+            blocked = Blocked("Needs can", "Hold the watering can to water this plot."),
+        )
+        // The hoe used a little, the can worn: its bar is amber (D-401).
+        val tools = mapOf(Tool.HOE to HeldTool(condition = 80), Tool.WATERING_CAN to HeldTool(condition = 40))
+        val farm = WorldUiState(
+            loading = false,
+            hud = hud,
+            plots = plots,
+            inReach = water,
+            facing = Facing.Up,
+            hotbar = hotbarOf(state, player.copy(tools = tools)),
+        )
+        val harvest = farm.copy(
+            inReach = InReach(Verb.Harvest, interactable = thing(0), plot = 0, cost = "5 min · 3 stamina"),
+        )
+        val picker = farm.copy(inReach = null, seedPicker = seedPicker(state, player, 3))
+        val placeholder = { _: String -> Atlas.Placeholder }
+        render(out, "farm-needs-can", 360, 760, frames = 20) { World(farm, "village-v1", placeholder, at) }
+        render(out, "farm-harvest", 760, 360, frames = 20) { World(harvest, "village-v1", placeholder, at) }
+        render(out, "farm-seed-picker", 360, 760, frames = 20) { World(picker, "village-v1", placeholder, at) }
+        render(out, "farm-seed-picker-landscape", 760, 360, frames = 20) {
+            World(picker, "village-v1", placeholder, at)
+        }
+        render(out, "farm-atlas", 760, 360, frames = 20) { World(harvest, "village-v1", at = at) }
+        assertTrue(File(out, "farm-seed-picker.png").length() > 0)
+    }
+
+    /** The world screen on [mapId] at its start, or [at] (the maps are copied into the app's resources). */
     @Composable
-    private fun World(state: WorldUiState, mapId: String, atlas: (String) -> Atlas? = { null }) {
+    private fun World(
+        state: WorldUiState,
+        mapId: String,
+        atlas: (String) -> Atlas? = { null },
+        at: PixelPoint? = null,
+    ) {
         val map by produceState<TiledMap?>(null) {
             value = TiledMap.parse(mapId, Res.readBytes("files/maps/$mapId.tmj").decodeToString())
         }
         map?.let { map ->
-            val spawn = map.spawns["player-start"] ?: map.spawns.getValue("wake")
+            val spawn = at ?: map.spawns["player-start"] ?: map.spawns.getValue("wake")
             WorldScreen(
                 state.copy(map = map, arrival = Arrival(mapId, spawn, 1), tile = map.tileAt(spawn)),
                 onAction = {},
