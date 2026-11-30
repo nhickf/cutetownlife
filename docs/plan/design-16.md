@@ -16,7 +16,7 @@ our-art sheet (`our-art-vN.json`, the PNG on Drive). Pack previews stay private 
 | D-1601 | The cast from Cozy People layers: the romance candidates (Marco, Lena, Dante, Ivy, Paolo, Celine, Raf, Mika), Rosa, Nora, Teddy, the NPC kids (Bea, Jun) and a player's child at each stage (baby in the crib, child, teen), each as a layer recipe (body, hair, clothes, accessory) plus a portrait; the frames that used a stand-in swapped | done (PR #155) |
 | D-1602 | Vehicles: kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka; the ridden ones in four directions with a two-frame bob, the player on them, the parked look, the HUD vehicle chip icon; D-1502 and D-1503 frames updated | done (PR #158) |
 | D-1603 | Places beyond the village: the region map drawn as pixel art (village, coast and pier, quarry, city, island), the waiting shed and terminal, the chapel and the Village Hall (outside and the room inside), the city street for arriving; D-1303, D-1401 and D-1501 frames updated | done (PR #160) |
-| D-1604 | The growing town and the wardrobe: the Town-level buildings (public school, health center, rural bank, restaurant, repair shop, barber shop), the regional fair trophy, the founder's statue and the legacy plaques; the D-1202 hats redrawn on the body's frame grid (four directions, walk frames) as D-1301 asked; D-1504 frames updated | in review |
+| D-1604 | The growing town and the wardrobe: the Town-level buildings (public school, health center, rural bank, restaurant, repair shop, barber shop), the regional fair trophy, the founder's statue and the legacy plaques; the D-1202 hats redrawn on the body's frame grid (four directions, walk frames) as D-1301 asked; D-1504 frames updated | done (PR #167) |
 
 **Order:** D-1601 first (its stand-ins are in the most frames), then D-1602, D-1603, D-1604.
 
@@ -123,7 +123,7 @@ main components at 1x (`Place/…`, `Map/Village Hall room (preview, pack art)`)
   Each page's placeholder note is updated.
 - **Drive:** `our-art-v18.png` (v1–v17 included) goes to `Assets/Atlas`.
 
-## D-1604 result (in review)
+## D-1604 result (done)
 
 Figma page **Town art + hats (D-1604)** (one section): the six Town-level buildings on a street, the trophy, the statue,
 a legacy plaque, the nine icons, and each hat as its layer sheet and worn by a cast body, all at 2–3x, with the main
