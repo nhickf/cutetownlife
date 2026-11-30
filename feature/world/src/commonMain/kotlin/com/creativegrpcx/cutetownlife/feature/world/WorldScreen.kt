@@ -65,6 +65,7 @@ import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.render.cameraOrigin
 import com.creativegrpcx.cutetownlife.core.render.characterSprites
+import com.creativegrpcx.cutetownlife.core.render.prepare
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -341,7 +342,8 @@ private fun Walker(
 
     val feet = PixelPoint(walk.pos.x.roundToInt(), walk.pos.y.roundToInt())
     // The player from their Cozy People layers (CTL-601): walk frames while moving, the walk's first frame standing.
-    val look = remember(atlas) { CharacterLook.named(atlas, PLAYER_LOOK) ?: DEFAULT_PLAYER_LOOK }
+    // Recoloured once a look (CTL-610), never per frame.
+    val look = remember(atlas) { atlas.prepare(CharacterLook.named(atlas, PLAYER_LOOK) ?: DEFAULT_PLAYER_LOOK) }
     val pose = if (walk.moving && !frozen) CharacterPose.Walk else CharacterPose.Idle
     val player = characterSprites(-1, "player", look, pose, walk.facing, feet)
     Box(
@@ -418,9 +420,18 @@ private fun Walker(
     ) {
         val effects = fxSprites(map, feedback.effects, feedback.now)
         // The shopkeeper behind an open counter (D-702), from their named look; a placeholder box without it.
+        val keeperLook = remember(atlas, clerk?.look) {
+            clerk?.look?.let { atlas.prepare(CharacterLook.named(atlas, it) ?: CharacterLook(listOf("look/$it"))) }
+        }
         val keeper = clerk?.let {
-            val keeperLook = CharacterLook.named(atlas, it.look) ?: CharacterLook(listOf("look/${it.look}"))
-            characterSprites(-2, it.name, keeperLook, CharacterPose.Idle, CharacterFacing.Down, it.at)
+            characterSprites(
+                -2,
+                it.name,
+                keeperLook ?: return@let null,
+                CharacterPose.Idle,
+                CharacterFacing.Down,
+                it.at,
+            )
         }.orEmpty()
         MapView(
             map,

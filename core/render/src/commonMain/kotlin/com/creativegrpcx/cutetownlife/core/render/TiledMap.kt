@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.render
 
+import androidx.compose.ui.graphics.ImageBitmap
 import kotlin.math.round
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -62,6 +63,9 @@ data class MapSprite(
     val rect: PixelRect,
     val properties: Map<String, String> = emptyMap(),
     val frame: Int? = null,
+    /** Drawn from this image instead of the atlas, at [source] (a prepared look's recoloured layer, CTL-610). */
+    val image: ImageBitmap? = null,
+    val source: AtlasSprite? = null,
 ) : Depth {
     /** Where it stands: the bottom edge, which orders it against everything else. */
     override val footY: Int get() = rect.bottom

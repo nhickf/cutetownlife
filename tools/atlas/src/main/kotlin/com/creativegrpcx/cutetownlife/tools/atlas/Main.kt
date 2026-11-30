@@ -45,6 +45,10 @@ private fun run(args: List<String>) {
                 out = out,
             )
             println("Atlas written to ${out.path}")
+            val image = readPng(File(out, AtlasBuilder.ATLAS_PNG))
+            val used = AtlasBuilder.usedPixels(File(out, AtlasBuilder.ATLAS_JSON).readText())
+            val total = image.width.toLong() * image.height
+            println("  ${image.width} x ${image.height}, ${used * 100 / total}% used, ${total - used} px free")
             for ((name, sha) in shas) println("  $name  $sha")
             println("Pin it in gradle/atlas.properties: atlas.manifestSha256=${shas.getValue(AtlasBuilder.MANIFEST)}")
         }

@@ -28,10 +28,26 @@ object Fixtures {
         val packs = File(root, "packs")
         // Pack images: one per (pack, file), sized to fit every rectangle on it.
         val needs = LinkedHashMap<String, Pair<Int, Int>>()
+        val styles = creatorStyles()
+        val indexSprites = styles.flatMap { s -> s.sprites.map { it.name } }.toSet()
         for (s in packSources()) {
+            if (s.name in indexSprites) continue
             val key = "${s.pack}/${s.file}"
             val (w, h) = needs[key] ?: (1 to 1)
             needs[key] = maxOf(w, s.x + s.w) to maxOf(h, s.y + s.h)
+        }
+        // The creator's sheets: every colour column, drawn in a few colours a column (see creatorPattern).
+        val creatorNeeds = LinkedHashMap<String, Pair<Int, Int>>()
+        for (style in styles) {
+            for ((file, x) in style.columns) {
+                val key = "${style.pack}/$file"
+                val (w, h) = creatorNeeds[key] ?: (1 to 1)
+                creatorNeeds[key] = maxOf(w, x + style.column) to maxOf(h, style.regions.maxOf { it.y + it.h })
+            }
+        }
+        for ((key, size) in creatorNeeds) {
+            needs.remove(key)
+            write(File(packs, key), creatorPattern(size.first, size.second, key.hashCode()))
         }
         needs.putIfAbsent("town/${AtlasBuilder.INTERIOR_FILE}", 64 to 64)
         val terrainKey = "farm/${AtlasBuilder.FARM_TERRAIN_FILE}"
@@ -73,6 +89,36 @@ object Fixtures {
     /** Every pack sprite the repo's lists name, the character list expanded as the builder does. */
     fun packSources(): List<SpriteSource> =
         packLists.flatMap { com.creativegrpcx.cutetownlife.tools.atlas.Inputs.packSprites(it).sprites }
+
+    /** The character list's creator styles (CTL-610), as the builder reads them. */
+    fun creatorStyles(): List<CreatorStyle> =
+        com.creativegrpcx.cutetownlife.tools.atlas.Inputs.packSprites(characterList).styles
+
+    /**
+     * A creator sheet: stripes of 5 colours and transparent gaps, each 256 px column in colours of its own; odd
+     * columns merge two shades (as the pack's black hair does), and every third column is a shape apart (a gap
+     * filled), so a table can't come from one column.
+     */
+    fun creatorPattern(w: Int, h: Int, seed: Int): Pixels {
+        val p = Pixels(w, h)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val column = x / 256
+                var k = ((x % 256) / 5 + y / 7 + seed.mod(6)) % 6
+                if (column % 2 == 1 && k == 4) k = 5
+                if (k == 0 && column % 3 == 2 && y % 7 == 0) k = 1
+                p[x, y] =
+                    if (k ==
+                        0
+                    ) {
+                        0
+                    } else {
+                        argb(255, (k * 40 + column * 13) and 0xFF, (column * 30 + k * 7) and 0xFF, k * k * 9)
+                    }
+            }
+        }
+        return p
+    }
 
     /** Every pixel different from its neighbours, so a misplaced copy shows. */
     fun pattern(w: Int, h: Int, seed: Int): Pixels {

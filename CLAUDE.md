@@ -240,6 +240,11 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            pack's lift per pose), CharacterFacing; characterSprites() gives one MapSprite a layer
                            (char/<layer>/<animation>-<direction>), placeholder boxes without them; CharacterPortrait;
                            Atlas.looks = atlas.json's named looks (player, pilar, teddy, carmen, rudy, mel)
+                           Palette swaps (CTL-610, Recolour.kt): Atlas.layers (creator layer id -> index sheet and
+                           palette) and Atlas.creator (option groups; CharacterLook.of(creator, LookOption(family,
+                           style, colour))); Atlas.prepare(look) recolours a look's creator layers once into an image
+                           of its own (remember it; never per frame) -> PreparedLook, which characterSprites and
+                           CharacterPortrait take; MapSprite.image/source draw from it; plain layers from the atlas
 core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, dayWeekLabel
                            "Dry 14 · Sun", pesos, playTime, itemName)
 core/notifications         local notifications (expect/actual)
@@ -317,7 +322,11 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in
                            docs/design/atlas/ (sprites.json, interior-v1.json, characters-v1.json, our-art-v5.json;
                            characters-v1.json lists layers x animations, expanded to one strip a direction, and its
-                           looks go into atlas.json; pack `people` = Cozy People's Character v.2): atlas.png/json
+                           looks go into atlas.json; pack `people` = Cozy People's Character v.2; its `families` are
+                           the D-106 creator (CTL-610, Palettes.kt): each style cut once as an index sheet (a pixel's
+                           index = its colours across all the style's columns; the pack's colours share no one base)
+                           and each colour a table index -> ARGB, atlas.json `layers` (id -> sheet, palette) and
+                           `creator` (option groups, layer ids); the build prints size and free space): atlas.png/json
                            (shelf-packed, 1 px gap, power of two, max 2048), farm-terrain(-wet).png (wet recipe ported
                            from wet_terrain.py), interior.png, manifest.json (SHA-256s). Deterministic bytes. Lives on
                            Drive (Atlas/vN), never in git; gradle/atlas.properties pins the version and manifest SHA.
