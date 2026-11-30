@@ -13,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
@@ -78,6 +79,9 @@ class World(
 
     /** The state the last night started from: every stall as it was listed, every inventory before spoilage. */
     val evening: GameState? get() = watched.evening
+
+    /** What [playerId]'s held inputs were paid (CTL-515): feed, and a butcher's corn; 0 before it first acts. */
+    fun heldInputs(playerId: String): Long = watched.inputs[playerId]?.value ?: 0
 
     /** What [playerId] did today that the night summary doesn't show; the next call starts a new day. */
     fun takeDayWatch(playerId: String): DayWatch = watched.watch.remove(playerId) ?: DayWatch()
@@ -193,7 +197,8 @@ class DayWatch {
 
 /**
  * The world's [GameTable] for the brains: every action goes to [table] as before; this only watches. Per player it
- * keeps a [DayWatch] for the day, and [evening], the state the last night started from.
+ * keeps a [DayWatch] for the day, [inputs], its [HeldInputs] (CTL-515), and [evening], the state the last night
+ * started from.
  */
 class WatchedTable(private val table: Table) : GameTable {
     override val state: GameState get() = table.state
@@ -203,16 +208,20 @@ class WatchedTable(private val table: Table) : GameTable {
 
     val watch = mutableMapOf<String, DayWatch>()
 
+    val inputs = mutableMapOf<String, HeldInputs>()
+
     override fun apply(action: PlayerAction): Outcome {
         val before = table.state
         val outcome = table.apply(action)
         if (outcome.state.date != before.date) {
             evening = before
+            night(before, outcome.state)
             return outcome
         }
         if (outcome.rejection != null) return outcome
         val was = before.players.firstOrNull { it.id == action.playerId } ?: return outcome
         val now = outcome.state.players.first { it.id == action.playerId }
+        inputs.getOrPut(action.playerId) { HeldInputs(was) }.byDay(was, now, fed = action.action == Action.FeedAnimals)
         val day = watch.getOrPut(action.playerId) { DayWatch() }
         val corn = now.inventory.count(ItemIds.CORN) - was.inventory.count(ItemIds.CORN)
         if (corn > 0) day.cornIn += corn
@@ -233,6 +242,19 @@ class WatchedTable(private val table: Table) : GameTable {
             else -> Unit
         }
         return outcome
+    }
+
+    /** The night from [evening] to [morning] for every player's held inputs: spoilage, then contract deliveries. */
+    private fun night(evening: GameState, morning: GameState) {
+        val summary = morning.lastNight ?: return
+        inputs.forEach { (id, held) ->
+            val was = evening.players.firstOrNull { it.id == id } ?: return@forEach
+            val now = morning.players.firstOrNull { it.id == id } ?: return@forEach
+            val day = summary.players.firstOrNull { it.playerId == id } ?: return@forEach
+            val purchases = (day.flows[MoneyFlow.BOARD_PURCHASES] ?: 0) -
+                (was.flowsToday[MoneyFlow.BOARD_PURCHASES] ?: 0)
+            held.byNight(was, now, spoiledCorn = day.spoiled[ItemIds.CORN] ?: 0, boardPurchases = purchases)
+        }
     }
 }
 

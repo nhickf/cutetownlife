@@ -237,11 +237,16 @@ private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
 /**
  * A row's operating income (CTL-501, the PO's decision on PR #80): `income` with the purchases of wants and assets
  * added back, the price ladder ([MoneyFlow.UPGRADES]: tools, upgrades, the house) and animals bought
- * ([MoneyFlow.ANIMALS]), as M3's milestones leave purchases out. Upkeep, rent, feed, seeds and taxes stay in. The
- * role checks (No losing role, Roles even, Steady progress) use it, and Early targets on a day's `net_flow` (CTL-509).
+ * ([MoneyFlow.ANIMALS]), as M3's milestones leave purchases out. Upkeep, rent, feed, seeds and taxes stay in, but
+ * held inputs count when they are used (CTL-515): `inputs_kept`, the change in what the feed and feed corn still held
+ * were paid, is added. The role checks (No losing role, Roles even, Steady progress) use it, and Early targets on a
+ * day's `net_flow` (CTL-509).
  */
 internal fun Map<String, String>.operatingIncome(column: String = "income"): Double =
-    beforeWants(column) - (this[ANIMALS_COLUMN]?.toDoubleOrNull() ?: 0.0)
+    beforeWants(column) - (this[ANIMALS_COLUMN]?.toDoubleOrNull() ?: 0.0) +
+        (this[INPUTS_KEPT_COLUMN]?.toDoubleOrNull() ?: 0.0)
+
+private const val INPUTS_KEPT_COLUMN = "inputs_kept"
 
 private val ANIMALS_COLUMN = "flow_" + MoneyFlow.ANIMALS.name.lowercase()
 

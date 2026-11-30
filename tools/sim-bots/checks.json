@@ -9,14 +9,14 @@
     { "id": "no_runaway", "group": "Not broken", "name": "No runaway player", "band": { "maxRatio": 3 } },
     {
       "id": "no_losing_role", "group": "Not broken", "name": "No losing role", "band": { "minIncome": 0 },
-      "note": "operating income (CTL-501): income less purchases of wants and assets (upgrades, tools, the house, animals bought); upkeep, rent, feed, seeds and taxes stay in"
+      "note": "operating income (CTL-501): income less purchases of wants and assets (upgrades, tools, the house, animals bought); upkeep, rent and taxes stay in; feed, feed corn and seeds count when used, those still held at cost (CTL-515)"
     },
     { "id": "no_exploit", "group": "Not broken", "name": "No exploit", "band": { "maxRatio": 2 } },
     { "id": "no_debt_spiral", "group": "Not broken", "name": "No debt spiral", "band": { "maxSeasonsGrowing": 1 } },
     { "id": "same_seat", "group": "Not broken", "name": "Same brain, any seat", "band": { "maxGapPercent": 10 } },
     {
       "id": "roles_even", "group": "Balanced", "name": "Roles even", "band": { "maxDeviationPercent": 20 },
-      "note": "operating income (CTL-501): income less purchases of wants and assets (upgrades, tools, the house, animals bought); upkeep, rent, feed, seeds and taxes stay in"
+      "note": "operating income (CTL-501): income less purchases of wants and assets (upgrades, tools, the house, animals bought); upkeep, rent and taxes stay in; feed, feed corn and seeds count when used, those still held at cost (CTL-515)"
     },
     {
       "id": "jobs_vs_business", "group": "Balanced", "name": "Jobs vs business", "band": { "minPercent": 25, "maxPercent": 45 },
@@ -41,7 +41,7 @@
     { "id": "ai_fair", "group": "Balanced", "name": "AI fair", "band": { "maxGapPercent": 15 } },
     {
       "id": "steady_progress", "group": "Satisfying", "name": "Steady progress", "band": { "maxDrops": 0 },
-      "note": "operating income (CTL-501): income less purchases of wants and assets (upgrades, tools, the house, animals bought); upkeep, rent, feed, seeds and taxes stay in"
+      "note": "operating income (CTL-501): income less purchases of wants and assets (upgrades, tools, the house, animals bought); upkeep, rent and taxes stay in; feed, feed corn and seeds count when used, those still held at cost (CTL-515)"
     },
     {
       "id": "look_forward", "group": "Satisfying", "name": "Something to look forward to",

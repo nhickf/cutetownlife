@@ -1,0 +1,122 @@
+package com.creativegrpcx.cutetownlife.tools.simbots
+
+import com.creativegrpcx.cutetownlife.core.ai.Table
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Inventory
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** CTL-515: operating income counts held inputs (feed, a butcher's feed corn) when they are used, not when bought. */
+class HeldInputsTest {
+    private val butcher: Player = GameState.newButcher(seed = 1).players.single()
+        .copy(feedGrams = 0, inventory = Inventory.of(), flowsToday = emptyMap())
+
+    private fun Player.paid(kind: MoneyFlow, pesos: Long) =
+        copy(cash = cash - pesos, flowsToday = flowsToday + (kind to (flowsToday[kind] ?: 0) - pesos))
+
+    private fun day(income: Long, kept: Long) = mapOf("income" to "$income", "inputs_kept" to "$kept")
+
+    @Test
+    fun feedBoughtAndPartlyUsedCountsOnlyWhatWasUsedThatDay() {
+        // 10 kg of feed for ₱1,000, 3 kg eaten the same day: ₱300 spent that day, ₱700 kept.
+        val held = HeldInputs(butcher)
+        val bought = butcher.paid(MoneyFlow.FEED_AND_SEED, 1_000).copy(feedGrams = 10_000)
+        held.byDay(butcher, bought, fed = false)
+        val fed = bought.copy(feedGrams = 7_000)
+        held.byDay(bought, fed, fed = true)
+        assertEquals(700, held.value)
+        assertEquals(-300.0, day(income = -1_000, kept = held.value).operatingIncome())
+
+        // The next day the other 7 kg are eaten: ₱700 spent then, with nothing bought.
+        val before = held.value
+        held.byDay(fed, fed.copy(feedGrams = 0), fed = true)
+        assertEquals(-700.0, day(income = 0, kept = held.value - before).operatingIncome())
+        assertEquals(0, held.value)
+    }
+
+    @Test
+    fun lotsAreUsedFirstInFirstOutAtWhatEachCost() {
+        val held = HeldInputs(butcher)
+        val first = butcher.paid(MoneyFlow.FEED_AND_SEED, 500).copy(feedGrams = 5_000)
+        held.byDay(butcher, first, fed = false)
+        val second = first.paid(MoneyFlow.FEED_AND_SEED, 600).copy(feedGrams = 10_000)
+        held.byDay(first, second, fed = false)
+        held.byDay(second, second.copy(feedGrams = 4_000), fed = true)
+        // 6 kg used: all of the ₱100/kg lot, 1 kg of the ₱120/kg one.
+        assertEquals(480, held.value)
+    }
+
+    @Test
+    fun aButchersCornIsHeldAtCostUntilItSpoilsOrIsFed() {
+        val held = HeldInputs(butcher)
+        val bought = butcher.paid(MoneyFlow.WHOLESALE_BUY, 120).copy(inventory = Inventory.of(ItemIds.CORN to 4L))
+        held.byDay(butcher, bought, fed = false)
+        assertEquals(120, held.value)
+
+        // 1 kg spoils in the night: ₱30 spent.
+        val morning = bought.copy(inventory = Inventory.of(ItemIds.CORN to 3L), flowsToday = emptyMap())
+        held.byNight(bought, morning, spoiledCorn = 1, boardPurchases = 0)
+        assertEquals(90, held.value)
+
+        // Fed: 2.5 kg needed and no feed, so all 3 kg go and 500 g stay in the stock at the corn's price.
+        val fed = morning.copy(inventory = Inventory.of(), feedGrams = 500)
+        held.byDay(morning, fed, fed = true)
+        assertEquals(15, held.value)
+    }
+
+    @Test
+    fun cornDeliveredInTheNightIsHeldAtTheContractPrice() {
+        val held = HeldInputs(butcher)
+        val morning = butcher.copy(inventory = Inventory.of(ItemIds.CORN to 5L))
+        held.byNight(butcher, morning, spoiledCorn = 0, boardPurchases = -150)
+        assertEquals(150, held.value)
+    }
+
+    @Test
+    fun anyoneElsesCornIsGoodsNotAnInput() {
+        val vendor = GameState.newVendor(seed = 1).players.single().copy(flowsToday = emptyMap())
+        val held = HeldInputs(vendor)
+        val bought = vendor.paid(MoneyFlow.WHOLESALE_BUY, 120).copy(inventory = Inventory.of(ItemIds.CORN to 4L))
+        held.byDay(vendor, bought, fed = false)
+        assertEquals(0, held.value)
+    }
+
+    @Test
+    fun theWatchedTableHoldsFeedBoughtOnTheRealEngine() {
+        val start = GameState.newButcher(seed = 1).let { state ->
+            state.copy(players = state.players.map { it.copy(feedGrams = 0, clock = Clock.at(7, 0)) })
+        }
+        val id = start.players.single().id
+        val watched = WatchedTable(Table(start))
+        assertNull(watched.apply(PlayerAction(id, Action.BuyFeed(10))).rejection)
+        val paid = -(watched.state.players.single().flowsToday[MoneyFlow.FEED_AND_SEED] ?: 0)
+        assertEquals(paid, watched.inputs.getValue(id).value)
+
+        assertNull(watched.apply(PlayerAction(id, Action.FeedAnimals)).rejection)
+        val left = watched.state.players.single().feedGrams
+        assertTrue(left in 1 until 10_000, "the hens ate some of it")
+        // What was eaten is spent (rounded down), the rest is kept.
+        assertEquals(paid - paid * (10_000 - left) / 10_000, watched.inputs.getValue(id).value)
+    }
+
+    @Test
+    fun aDaysRowCarriesWhatItsInputsKept() {
+        val world = World(listOf(ActorSpec(Kind.HUMAN, Role.BUTCHER)), seed = 1)
+        val recorder = Recorder("t", 1, daily = true)
+        recorder.begin(world)
+        world.play(10, recorder::afterNight)
+        val days = recorder.days.records()
+        assertEquals(world.heldInputs("p1").toDouble(), days.sumOf { it.num("inputs_kept") })
+        assertEquals(world.heldInputs("p1").toDouble(), days.last().num("inputs_held"))
+        assertTrue(days.any { it.num("inputs_kept") != 0.0 }, "a butcher buys and feeds feed in its first days")
+    }
+}
