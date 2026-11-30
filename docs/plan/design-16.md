@@ -14,8 +14,8 @@ our-art sheet (`our-art-vN.json`, the PNG on Drive). Pack previews stay private 
 | Id | Deliverable | Status |
 |---|---|---|
 | D-1601 | The cast from Cozy People layers: the romance candidates (Marco, Lena, Dante, Ivy, Paolo, Celine, Raf, Mika), Rosa, Nora, Teddy, the NPC kids (Bea, Jun) and a player's child at each stage (baby in the crib, child, teen), each as a layer recipe (body, hair, clothes, accessory) plus a portrait; the frames that used a stand-in swapped | done (PR #155) |
-| D-1602 | Vehicles: kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka; the ridden ones in four directions with a two-frame bob, the player on them, the parked look, the HUD vehicle chip icon; D-1502 and D-1503 frames updated | in review |
-| D-1603 | Places beyond the village: the region map drawn as pixel art (village, coast and pier, quarry, city, island), the waiting shed and terminal, the chapel and the Village Hall (outside and the room inside), the city street for arriving; D-1303, D-1401 and D-1501 frames updated | todo |
+| D-1602 | Vehicles: kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka; the ridden ones in four directions with a two-frame bob, the player on them, the parked look, the HUD vehicle chip icon; D-1502 and D-1503 frames updated | done (PR #158) |
+| D-1603 | Places beyond the village: the region map drawn as pixel art (village, coast and pier, quarry, city, island), the waiting shed and terminal, the chapel and the Village Hall (outside and the room inside), the city street for arriving; D-1303, D-1401 and D-1501 frames updated | in review |
 | D-1604 | The growing town and the wardrobe: the Town-level buildings (public school, health center, rural bank, restaurant, repair shop, barber shop), the regional fair trophy, the founder's statue and the legacy plaques; the D-1202 hats redrawn on the body's frame grid (four directions, walk frames) as D-1301 asked; D-1504 frames updated | todo |
 
 **Order:** D-1601 first (its stand-ins are in the most frames), then D-1602, D-1603, D-1604.
@@ -54,7 +54,7 @@ front frame (32×32 art px) of a sheet composed from the pack's layers, shown at
 - **For D-1604:** the pack hats (cowboy, lucky, pumpkin, witch) already sit on the body's grid in four directions; the
   D-1202 hats it lacks are drawn to the same grid.
 
-## D-1602 result (in review)
+## D-1602 result (done)
 
 Figma page **Vehicles art (D-1602)** (one section): every vehicle at 2x in right, down and up with its HUD chip, the
 riders composed from the D-1601 cast, and the main components at 1x (`Vehicle/<id>-<direction>`, `Vehicle/<id>-icon`,
@@ -83,4 +83,43 @@ riders composed from the D-1601 cast, and the main components at 1x (`Vehicle/<i
   the terminal and the pier (D-1603), and bakes in the player on foot in frame 5.
 - **Drive:** `our-art-v17.png` (it carries v1–v16 too) goes to `Assets/Atlas`; v16 was never uploaded, so v17 replaces
   it there.
+
+## D-1603 result (in review)
+
+Figma page **Places (D-1603)** (one section): the plaza (Village Hall, chapel, waiting shed on the road), the city
+street where the jeep arrives, the coast and pier, the Village Hall room inside and the region map, all at 2x, with the
+main components at 1x (`Place/…`, `Map/Village Hall room (preview, pack art)`).
+
+- **What the packs have, and what they stand for** (pack previews stay private Figma components):
+  - **Village Hall:** the Cozy Town community center.
+  - **Waiting shed:** the town tiles' bus stop.
+  - **Terminal:** the town tiles' Town Station platform.
+  - **City street:** the SUPAM store and the cinema on a grey street.
+  - **Pier:** the fishing pack's dock on sand and sea.
+  - **Village Hall room:** built from the Cozy Town interior sheet like the other rooms (below).
+- **What they lack, drawn as our art (v18):** the chapel and the region map. `docs/design/tools/gen_places.py
+  <our-art-v17.png> <out-dir>` draws them into a row under v17 (`docs/design/atlas/our-art-v18.json`), with the same
+  fill-then-outline method as the vehicles.
+  - **The chapel** (64×80): white walls, a red roof, a bell tower with a cross, an arched door, two windows.
+  - **The region map** (164×132, the size of the Map app's map area): laid out under D-1501's labels. The quarry in the
+    hills is top left, the city top middle, the coast and pier on the right, the village with its rice fields bottom
+    left, the island offshore bottom right. Roads run from the village to each. Labels stay UI text. A place that isn't
+    open is faded by a 55% overlay in the frame, not in the art.
+- **The Village Hall room** is a real map: `village_hall()` in `docs/design/tools/gen_interior.py` writes
+  `docs/design/maps/village-hall.tmj` (14×9, teal walls with four windows, parquet). It holds:
+  - the Chief's desk with `use: chief-desk` and a `chief` spawn behind it;
+  - the council table (the middle one `use: council`) with six councilor seats;
+  - public seats on both sides, a records shelf and two plants.
+
+  The door links to `village-v1` / `hall-door`; the village map gets that door when the hall is placed (the build
+  tickets). The other rooms regenerate byte for byte.
+- **Frames updated:**
+  - D-1303: frame 2, the proposal on the beach (sand, sea, the pier; the player beside Ivy), and frame 4, the wedding at
+    the chapel.
+  - D-1401: frames 6 and 7, the oath and in office in the Village Hall room.
+  - D-1501: frames 1, 2 and 8, the region map art; frames 5 and 6, arriving and the last jeep on the city street (the
+    player is Ivy's sprite standing in).
+
+  Each page's placeholder note is updated.
+- **Drive:** `our-art-v18.png` (v1–v17 included) goes to `Assets/Atlas`.
 

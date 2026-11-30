@@ -1,0 +1,1179 @@
+{
+ "version": 2,
+ "image": "our-art-v18.png",
+ "note": "Art we drew in the pack palette (AI-drawn, counts for the store AI-content question). Exported 1x from the Figma components of the same names. v2 adds the D-602 tool and farm effects (drawn by docs/design/tools/gen_fx.py) in a row under v1; v1 rects are unchanged. v3 adds the D-801 icons (door, moon, feed bag, request mark; drawn by docs/design/tools/gen_icons.py) in a row under v2; v1 and v2 rects are unchanged. v4 adds the D-901 festival art (bunting, parol, prize ribbons; drawn by docs/design/tools/gen_festival.py) in a row under v3; earlier rects are unchanged. v5 adds the D-904 festival buntings (planting, harvest, christmas) after the v4 pieces on the same row (gen_festival.py ... v5); earlier rects are unchanged. v6 adds the D-1004 chat art (emotes: wave, laugh, thumbs up, come here; the chat button icon; drawn by docs/design/tools/gen_emotes.py) in a row under v5 at y 152; earlier rects are unchanged. v7 adds the D11 icons (the collection book app, the camera; drawn by docs/design/tools/gen_d11_icons.py) in a row under v6 at y 168; earlier rects are unchanged. v8 adds the D-1101 fishing art the packs lack (the small bangka, the crab trap, the bait tin, the bite mark; drawn by docs/design/tools/gen_fishing.py) in a row under v7 at y 184; earlier rects are unchanged. v9 adds the D-1102 mining art (the mine cart, the quarry pass; drawn by docs/design/tools/gen_mining.py) in a row under v8 at y 200; earlier rects are unchanged. v10 adds the D-1103 cave art (cave floor and wall tiles, the ladder down, the elevator, the ore glint, falling dust, the hard hat, the lamp, the support beam; drawn by docs/design/tools/gen_cave.py) in a row under v9 at y 216; earlier rects are unchanged. v11 adds the D-1104 art (copper, iron, steel, silver and gold bars; the copper ring, the engagement ring, the wedding bands; the donor plaque; the anvil; drawn by docs/design/tools/gen_smelt.py) in a row under v10 at y 240; earlier rects are unchanged. v12 adds the D-1202 museum art (the display case 32 x 24, the Hall of Fame wall 48 x 32, the museum icon, and the set rewards: straw hat, fishing hat, miner helmet, leather apron; drawn by docs/design/tools/gen_museum.py) in a row under v11 at y 256; earlier rects are unchanged. v13 adds the D-1204 framed photos (small 16 x 16 and large 32 x 24, the look in the furniture box; in the game the frame goes around the player's own photo; drawn by docs/design/tools/gen_photo.py) in a row under v12 at y 288; earlier rects are unchanged. v14 adds the D-1301 dishes (fried egg with rice, vegetable stew, grilled fish, fruit shake, chicken soup; drawn by docs/design/tools/gen_food.py) in a row under v13 at y 312; earlier rects are unchanged. v15 adds the D-1302 friendship bracelet and heart icon (drawn by docs/design/tools/gen_date.py) in a row under v14 at y 328; earlier rects are unchanged. v16 adds the D-1304 family art (cat, dog, pet bed, pet treat, crib with a baby; drawn by docs/design/tools/gen_family.py) in a row under v15 at y 344; earlier rects are unchanged. v17 adds the D-1602 vehicles (kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka: right, down and up, two frames, back and front layers, and a 16 x 16 HUD chip each; drawn by docs/design/tools/gen_vehicles.py) in rows under v16 from y 368; the sheet widens to 512 px; earlier rects are unchanged. Rider and push offsets are under \"vehicles\". v18 adds the D-1603 places the packs don't have (the chapel, 64 x 80, and the region map, 164 x 132, the Map app's Region view; drawn by docs/design/tools/gen_places.py) in a row under v17 at y 516; earlier rects are unchanged.",
+ "sprites": {
+  "Icon/Newspaper": {
+   "x": 0,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Board": {
+   "x": 16,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Coin": {
+   "x": 32,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Map": {
+   "x": 48,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Envelope": {
+   "x": 64,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Book": {
+   "x": 80,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Calendar": {
+   "x": 96,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Birthday": {
+   "x": 0,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/Festival": {
+   "x": 8,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/Payday": {
+   "x": 16,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/Storm": {
+   "x": 24,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/School": {
+   "x": 32,
+   "y": 16,
+   "w": 7,
+   "h": 7
+  },
+  "Glyph/Peso": {
+   "x": 40,
+   "y": 16,
+   "w": 8,
+   "h": 8
+  },
+  "FX/Rain light": {
+   "x": 0,
+   "y": 24,
+   "w": 64,
+   "h": 64,
+   "tileable": true
+  },
+  "FX/Rain heavy": {
+   "x": 64,
+   "y": 24,
+   "w": 64,
+   "h": 64,
+   "tileable": true
+  },
+  "FX/Wind": {
+   "x": 128,
+   "y": 24,
+   "w": 64,
+   "h": 64,
+   "tileable": true
+  },
+  "FX/Splash": {
+   "x": 0,
+   "y": 88,
+   "w": 32,
+   "h": 8,
+   "frames": 4,
+   "frameMs": 80
+  },
+  "FX/Leaf": {
+   "x": 32,
+   "y": 88,
+   "w": 32,
+   "h": 8,
+   "frames": 4,
+   "frameMs": 120
+  },
+  "FX/Puddle": {
+   "x": 64,
+   "y": 88,
+   "w": 16,
+   "h": 16
+  },
+  "FX/Ripple": {
+   "x": 80,
+   "y": 88,
+   "w": 48,
+   "h": 16,
+   "frames": 3,
+   "frameMs": 120
+  },
+  "FX/Drip": {
+   "x": 128,
+   "y": 88,
+   "w": 16,
+   "h": 12,
+   "frames": 4,
+   "frameMs": 120
+  },
+  "FX/Dust": {
+   "x": 72,
+   "y": 216,
+   "w": 16,
+   "h": 16
+  },
+  "FX/Seed": {
+   "x": 64,
+   "y": 104,
+   "w": 24,
+   "h": 8,
+   "frames": 3,
+   "frameMs": 120,
+   "cue": "PICK UP frame 2 (the hand lowers)"
+  },
+  "FX/Pop": {
+   "x": 88,
+   "y": 104,
+   "w": 64,
+   "h": 16,
+   "frames": 4,
+   "frameMs": 90,
+   "cue": "PICK UP frame 3 (the crop comes up)"
+  },
+  "FX/Grain": {
+   "x": 152,
+   "y": 104,
+   "w": 48,
+   "h": 8,
+   "frames": 3,
+   "frameMs": 120,
+   "cue": "PICK UP frame 2"
+  },
+  "FX/Sparkle": {
+   "x": 200,
+   "y": 104,
+   "w": 32,
+   "h": 8,
+   "frames": 4,
+   "frameMs": 100,
+   "cue": "PICK UP frame 4 (item in hand)"
+  },
+  "FX/Chips wood": {
+   "x": 232,
+   "y": 104,
+   "w": 48,
+   "h": 16,
+   "frames": 3,
+   "frameMs": 80,
+   "cue": "AXE frame 4 (the 60 ms hit frame)"
+  },
+  "FX/Chips stone": {
+   "x": 280,
+   "y": 104,
+   "w": 48,
+   "h": 16,
+   "frames": 3,
+   "frameMs": 80,
+   "cue": "PICKAXE frame 4 (the 60 ms hit frame)"
+  },
+  "Icon/Door": {
+   "x": 0,
+   "y": 120,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Moon": {
+   "x": 16,
+   "y": 120,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Feed": {
+   "x": 32,
+   "y": 120,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Request": {
+   "x": 48,
+   "y": 120,
+   "w": 16,
+   "h": 16
+  },
+  "Deco/Bunting": {
+   "x": 0,
+   "y": 136,
+   "w": 48,
+   "h": 12
+  },
+  "Deco/Parol": {
+   "x": 48,
+   "y": 136,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon first": {
+   "x": 64,
+   "y": 136,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon second": {
+   "x": 80,
+   "y": 136,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon third": {
+   "x": 96,
+   "y": 136,
+   "w": 16,
+   "h": 16
+  },
+  "Deco/Bunting planting": {
+   "x": 112,
+   "y": 136,
+   "w": 48,
+   "h": 12
+  },
+  "Deco/Bunting harvest": {
+   "x": 160,
+   "y": 136,
+   "w": 48,
+   "h": 12
+  },
+  "Deco/Bunting christmas": {
+   "x": 208,
+   "y": 136,
+   "w": 48,
+   "h": 12
+  },
+  "Emote/Wave": {
+   "x": 0,
+   "y": 152,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Laugh": {
+   "x": 16,
+   "y": 152,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Thumbs up": {
+   "x": 32,
+   "y": 152,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Come here": {
+   "x": 48,
+   "y": 152,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Chat": {
+   "x": 64,
+   "y": 152,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Collection": {
+   "x": 0,
+   "y": 168,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Camera": {
+   "x": 16,
+   "y": 168,
+   "w": 16,
+   "h": 16
+  },
+  "Prop/Bangka": {
+   "x": 0,
+   "y": 184,
+   "w": 32,
+   "h": 16
+  },
+  "Icon/Crab trap": {
+   "x": 32,
+   "y": 184,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Bait": {
+   "x": 48,
+   "y": 184,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Bite": {
+   "x": 64,
+   "y": 184,
+   "w": 8,
+   "h": 12
+  },
+  "Prop/Mine cart": {
+   "x": 0,
+   "y": 200,
+   "w": 24,
+   "h": 16
+  },
+  "Icon/Quarry pass": {
+   "x": 24,
+   "y": 200,
+   "w": 16,
+   "h": 16
+  },
+  "Tile/Cave floor": {
+   "x": 0,
+   "y": 216,
+   "w": 16,
+   "h": 16
+  },
+  "Tile/Cave wall": {
+   "x": 16,
+   "y": 216,
+   "w": 16,
+   "h": 16
+  },
+  "Prop/Ladder down": {
+   "x": 32,
+   "y": 216,
+   "w": 16,
+   "h": 16
+  },
+  "Prop/Elevator": {
+   "x": 48,
+   "y": 216,
+   "w": 16,
+   "h": 24
+  },
+  "Mark/Ore glint": {
+   "x": 64,
+   "y": 216,
+   "w": 8,
+   "h": 8
+  },
+  "Icon/Hard hat": {
+   "x": 88,
+   "y": 216,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Lamp": {
+   "x": 104,
+   "y": 216,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Support beam": {
+   "x": 120,
+   "y": 216,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Copper bar": {
+   "x": 0,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Iron bar": {
+   "x": 16,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Steel bar": {
+   "x": 32,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Silver bar": {
+   "x": 48,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Gold bar": {
+   "x": 64,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Copper ring": {
+   "x": 80,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Engagement ring": {
+   "x": 96,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Wedding bands": {
+   "x": 112,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Prop/Plaque": {
+   "x": 128,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Anvil": {
+   "x": 144,
+   "y": 240,
+   "w": 16,
+   "h": 16
+  },
+  "Prop/Display case": {
+   "x": 0,
+   "y": 256,
+   "w": 32,
+   "h": 24
+  },
+  "Prop/Hall of Fame": {
+   "x": 32,
+   "y": 256,
+   "w": 48,
+   "h": 32
+  },
+  "Icon/Museum": {
+   "x": 80,
+   "y": 256,
+   "w": 16,
+   "h": 16
+  },
+  "Cosmetic/Straw hat": {
+   "x": 96,
+   "y": 256,
+   "w": 16,
+   "h": 16
+  },
+  "Cosmetic/Fishing hat": {
+   "x": 112,
+   "y": 256,
+   "w": 16,
+   "h": 16
+  },
+  "Cosmetic/Miner helmet": {
+   "x": 128,
+   "y": 256,
+   "w": 16,
+   "h": 16
+  },
+  "Cosmetic/Leather apron": {
+   "x": 144,
+   "y": 256,
+   "w": 16,
+   "h": 16
+  },
+  "Furniture/Photo frame (small)": {
+   "x": 0,
+   "y": 288,
+   "w": 16,
+   "h": 16
+  },
+  "Furniture/Photo frame (large)": {
+   "x": 16,
+   "y": 288,
+   "w": 32,
+   "h": 24
+  },
+  "Dish/Fried egg with rice": {
+   "x": 0,
+   "y": 312,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Vegetable stew": {
+   "x": 16,
+   "y": 312,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Grilled fish": {
+   "x": 32,
+   "y": 312,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Fruit shake": {
+   "x": 48,
+   "y": 312,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Chicken soup": {
+   "x": 64,
+   "y": 312,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Friendship bracelet": {
+   "x": 0,
+   "y": 328,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Heart": {
+   "x": 16,
+   "y": 328,
+   "w": 16,
+   "h": 16
+  },
+  "Pet/Cat": {
+   "x": 0,
+   "y": 344,
+   "w": 16,
+   "h": 16
+  },
+  "Pet/Dog": {
+   "x": 16,
+   "y": 344,
+   "w": 16,
+   "h": 16
+  },
+  "Furniture/Pet bed": {
+   "x": 32,
+   "y": 344,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Pet treat": {
+   "x": 48,
+   "y": 344,
+   "w": 16,
+   "h": 16
+  },
+  "Furniture/Crib (baby)": {
+   "x": 64,
+   "y": 344,
+   "w": 32,
+   "h": 24
+  },
+  "vehicle-kariton-right-0-back": {
+   "x": 0,
+   "y": 368,
+   "w": 24,
+   "h": 16
+  },
+  "vehicle-kariton-right-1-back": {
+   "x": 25,
+   "y": 368,
+   "w": 24,
+   "h": 16
+  },
+  "vehicle-kariton-down-0-back": {
+   "x": 50,
+   "y": 368,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-kariton-down-1-back": {
+   "x": 67,
+   "y": 368,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-kariton-up-0-back": {
+   "x": 84,
+   "y": 368,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-kariton-up-1-back": {
+   "x": 101,
+   "y": 368,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-kariton-icon": {
+   "x": 118,
+   "y": 368,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-bicycle-right-0-back": {
+   "x": 135,
+   "y": 368,
+   "w": 32,
+   "h": 24
+  },
+  "vehicle-bicycle-right-0-front": {
+   "x": 168,
+   "y": 368,
+   "w": 32,
+   "h": 24
+  },
+  "vehicle-bicycle-right-1-back": {
+   "x": 201,
+   "y": 368,
+   "w": 32,
+   "h": 24
+  },
+  "vehicle-bicycle-right-1-front": {
+   "x": 234,
+   "y": 368,
+   "w": 32,
+   "h": 24
+  },
+  "vehicle-bicycle-down-0-back": {
+   "x": 267,
+   "y": 368,
+   "w": 16,
+   "h": 24
+  },
+  "vehicle-bicycle-down-0-front": {
+   "x": 284,
+   "y": 368,
+   "w": 16,
+   "h": 24
+  },
+  "vehicle-bicycle-down-1-back": {
+   "x": 301,
+   "y": 368,
+   "w": 16,
+   "h": 24
+  },
+  "vehicle-bicycle-down-1-front": {
+   "x": 318,
+   "y": 368,
+   "w": 16,
+   "h": 24
+  },
+  "vehicle-bicycle-up-0-back": {
+   "x": 335,
+   "y": 368,
+   "w": 16,
+   "h": 24
+  },
+  "vehicle-bicycle-up-0-front": {
+   "x": 352,
+   "y": 368,
+   "w": 16,
+   "h": 24
+  },
+  "vehicle-bicycle-up-1-back": {
+   "x": 369,
+   "y": 368,
+   "w": 16,
+   "h": 24
+  },
+  "vehicle-bicycle-up-1-front": {
+   "x": 386,
+   "y": 368,
+   "w": 16,
+   "h": 24
+  },
+  "vehicle-bicycle-icon": {
+   "x": 403,
+   "y": 368,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-motorcycle-right-0-back": {
+   "x": 420,
+   "y": 368,
+   "w": 36,
+   "h": 24
+  },
+  "vehicle-motorcycle-right-0-front": {
+   "x": 457,
+   "y": 368,
+   "w": 36,
+   "h": 24
+  },
+  "vehicle-motorcycle-right-1-back": {
+   "x": 0,
+   "y": 393,
+   "w": 36,
+   "h": 24
+  },
+  "vehicle-motorcycle-right-1-front": {
+   "x": 37,
+   "y": 393,
+   "w": 36,
+   "h": 24
+  },
+  "vehicle-motorcycle-down-0-back": {
+   "x": 74,
+   "y": 393,
+   "w": 18,
+   "h": 24
+  },
+  "vehicle-motorcycle-down-0-front": {
+   "x": 93,
+   "y": 393,
+   "w": 18,
+   "h": 24
+  },
+  "vehicle-motorcycle-down-1-back": {
+   "x": 112,
+   "y": 393,
+   "w": 18,
+   "h": 24
+  },
+  "vehicle-motorcycle-down-1-front": {
+   "x": 131,
+   "y": 393,
+   "w": 18,
+   "h": 24
+  },
+  "vehicle-motorcycle-up-0-back": {
+   "x": 150,
+   "y": 393,
+   "w": 18,
+   "h": 24
+  },
+  "vehicle-motorcycle-up-0-front": {
+   "x": 169,
+   "y": 393,
+   "w": 18,
+   "h": 24
+  },
+  "vehicle-motorcycle-up-1-back": {
+   "x": 188,
+   "y": 393,
+   "w": 18,
+   "h": 24
+  },
+  "vehicle-motorcycle-up-1-front": {
+   "x": 207,
+   "y": 393,
+   "w": 18,
+   "h": 24
+  },
+  "vehicle-motorcycle-icon": {
+   "x": 226,
+   "y": 393,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-tricycle-right-0-back": {
+   "x": 243,
+   "y": 393,
+   "w": 44,
+   "h": 32
+  },
+  "vehicle-tricycle-right-0-front": {
+   "x": 288,
+   "y": 393,
+   "w": 44,
+   "h": 32
+  },
+  "vehicle-tricycle-right-1-back": {
+   "x": 333,
+   "y": 393,
+   "w": 44,
+   "h": 32
+  },
+  "vehicle-tricycle-right-1-front": {
+   "x": 378,
+   "y": 393,
+   "w": 44,
+   "h": 32
+  },
+  "vehicle-tricycle-down-0-back": {
+   "x": 423,
+   "y": 393,
+   "w": 36,
+   "h": 32
+  },
+  "vehicle-tricycle-down-0-front": {
+   "x": 460,
+   "y": 393,
+   "w": 36,
+   "h": 32
+  },
+  "vehicle-tricycle-down-1-back": {
+   "x": 0,
+   "y": 426,
+   "w": 36,
+   "h": 32
+  },
+  "vehicle-tricycle-down-1-front": {
+   "x": 37,
+   "y": 426,
+   "w": 36,
+   "h": 32
+  },
+  "vehicle-tricycle-up-0-back": {
+   "x": 74,
+   "y": 426,
+   "w": 36,
+   "h": 32
+  },
+  "vehicle-tricycle-up-0-front": {
+   "x": 111,
+   "y": 426,
+   "w": 36,
+   "h": 32
+  },
+  "vehicle-tricycle-up-1-back": {
+   "x": 148,
+   "y": 426,
+   "w": 36,
+   "h": 32
+  },
+  "vehicle-tricycle-up-1-front": {
+   "x": 185,
+   "y": 426,
+   "w": 36,
+   "h": 32
+  },
+  "vehicle-tricycle-icon": {
+   "x": 222,
+   "y": 426,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-multicab-right-0-back": {
+   "x": 239,
+   "y": 426,
+   "w": 48,
+   "h": 32
+  },
+  "vehicle-multicab-right-1-back": {
+   "x": 288,
+   "y": 426,
+   "w": 48,
+   "h": 32
+  },
+  "vehicle-multicab-down-0-back": {
+   "x": 337,
+   "y": 426,
+   "w": 28,
+   "h": 32
+  },
+  "vehicle-multicab-down-1-back": {
+   "x": 366,
+   "y": 426,
+   "w": 28,
+   "h": 32
+  },
+  "vehicle-multicab-up-0-back": {
+   "x": 395,
+   "y": 426,
+   "w": 28,
+   "h": 32
+  },
+  "vehicle-multicab-up-1-back": {
+   "x": 424,
+   "y": 426,
+   "w": 28,
+   "h": 32
+  },
+  "vehicle-multicab-icon": {
+   "x": 453,
+   "y": 426,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-jeepney-right-0-back": {
+   "x": 0,
+   "y": 459,
+   "w": 64,
+   "h": 36
+  },
+  "vehicle-jeepney-right-1-back": {
+   "x": 65,
+   "y": 459,
+   "w": 64,
+   "h": 36
+  },
+  "vehicle-jeepney-down-0-back": {
+   "x": 130,
+   "y": 459,
+   "w": 32,
+   "h": 36
+  },
+  "vehicle-jeepney-down-1-back": {
+   "x": 163,
+   "y": 459,
+   "w": 32,
+   "h": 36
+  },
+  "vehicle-jeepney-up-0-back": {
+   "x": 196,
+   "y": 459,
+   "w": 32,
+   "h": 36
+  },
+  "vehicle-jeepney-up-1-back": {
+   "x": 229,
+   "y": 459,
+   "w": 32,
+   "h": 36
+  },
+  "vehicle-jeepney-icon": {
+   "x": 262,
+   "y": 459,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-bangka-right-0-back": {
+   "x": 279,
+   "y": 459,
+   "w": 48,
+   "h": 16
+  },
+  "vehicle-bangka-right-0-front": {
+   "x": 328,
+   "y": 459,
+   "w": 48,
+   "h": 16
+  },
+  "vehicle-bangka-right-1-back": {
+   "x": 377,
+   "y": 459,
+   "w": 48,
+   "h": 16
+  },
+  "vehicle-bangka-right-1-front": {
+   "x": 426,
+   "y": 459,
+   "w": 48,
+   "h": 16
+  },
+  "vehicle-bangka-icon": {
+   "x": 475,
+   "y": 459,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-motor-bangka-right-0-back": {
+   "x": 0,
+   "y": 496,
+   "w": 56,
+   "h": 20
+  },
+  "vehicle-motor-bangka-right-0-front": {
+   "x": 57,
+   "y": 496,
+   "w": 56,
+   "h": 20
+  },
+  "vehicle-motor-bangka-right-1-back": {
+   "x": 114,
+   "y": 496,
+   "w": 56,
+   "h": 20
+  },
+  "vehicle-motor-bangka-right-1-front": {
+   "x": 171,
+   "y": 496,
+   "w": 56,
+   "h": 20
+  },
+  "vehicle-motor-bangka-icon": {
+   "x": 228,
+   "y": 496,
+   "w": 16,
+   "h": 16
+  },
+  "Place/Chapel": {
+   "x": 0,
+   "y": 516,
+   "w": 64,
+   "h": 80
+  },
+  "Place/Region map": {
+   "x": 65,
+   "y": 516,
+   "w": 164,
+   "h": 132
+  }
+ },
+ "vehicles": {
+  "kariton": {
+   "directions": [
+    "right",
+    "down",
+    "up",
+    "left (right mirrored)"
+   ],
+   "layers": [
+    "back"
+   ],
+   "push": {
+    "right": [
+     16,
+     14
+    ],
+    "down": [
+     8,
+     20
+    ],
+    "up": [
+     8,
+     -4
+    ]
+   }
+  },
+  "bicycle": {
+   "directions": [
+    "right",
+    "down",
+    "up",
+    "left (right mirrored)"
+   ],
+   "layers": [
+    "back",
+    "front"
+   ],
+   "rider": {
+    "right": [
+     -3,
+     -13
+    ],
+    "down": [
+     -8,
+     -11
+    ],
+    "up": [
+     -8,
+     -12
+    ]
+   }
+  },
+  "motorcycle": {
+   "directions": [
+    "right",
+    "down",
+    "up",
+    "left (right mirrored)"
+   ],
+   "layers": [
+    "back",
+    "front"
+   ],
+   "rider": {
+    "right": [
+     -3,
+     -15
+    ],
+    "down": [
+     -7,
+     -12
+    ],
+    "up": [
+     -7,
+     -12
+    ]
+   }
+  },
+  "tricycle": {
+   "directions": [
+    "right",
+    "down",
+    "up",
+    "left (right mirrored)"
+   ],
+   "layers": [
+    "back",
+    "front"
+   ],
+   "rider": {
+    "right": [
+     -1,
+     -7
+    ],
+    "down": [
+     10,
+     -4
+    ],
+    "up": [
+     -6,
+     -4
+    ]
+   }
+  },
+  "multicab": {
+   "directions": [
+    "right",
+    "down",
+    "up",
+    "left (right mirrored)"
+   ],
+   "layers": [
+    "back"
+   ]
+  },
+  "jeepney": {
+   "directions": [
+    "right",
+    "down",
+    "up",
+    "left (right mirrored)"
+   ],
+   "layers": [
+    "back"
+   ]
+  },
+  "bangka": {
+   "directions": [
+    "right",
+    "left (right mirrored)"
+   ],
+   "layers": [
+    "back",
+    "front"
+   ],
+   "rider": {
+    "right": [
+     12,
+     -18
+    ]
+   }
+  },
+  "motor-bangka": {
+   "directions": [
+    "right",
+    "left (right mirrored)"
+   ],
+   "layers": [
+    "back",
+    "front"
+   ],
+   "rider": {
+    "right": [
+     20,
+     -15
+    ]
+   }
+  }
+ }
+}
