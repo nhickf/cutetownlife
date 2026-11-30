@@ -1,0 +1,63 @@
+name: Simulation
+
+# The world simulator, run only when asked: Actions → Simulation → Run workflow (any branch). It plays the
+# scenarios on the real engine and uploads the reports and CSVs; it never fails on a check (advisory) and changes
+# nothing in the repo. CI keeps the fast simulator unit tests (:tools:sim-bots:test) on every PR; what-if sweeps
+# stay in what-if.yml (push a sim/<name> branch).
+on:
+  workflow_dispatch:
+    inputs:
+      args:
+        description: 'World runner arguments (see WorldCommand.USAGE), e.g. "world", "world solo server-4 --seeds 5", "world --findings"'
+        required: true
+        default: 'world'
+      balance:
+        description: 'Also print the 30-day bot balance report'
+        type: boolean
+        default: true
+
+jobs:
+  simulate:
+    name: Simulation
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Bot balance report
+        if: inputs.balance
+        run: |
+          set -o pipefail
+          ./gradlew -q :tools:sim-bots:run --stacktrace | tee sim-bots-report.txt
+      - name: World scenarios
+        env:
+          ARGS: ${{ inputs.args }}
+        run: |
+          set -o pipefail
+          ./gradlew -q :tools:sim-bots:run --args="$ARGS" --stacktrace | tee sim-world-report.txt
+      - name: Job summary
+        if: always()
+        env:
+          ARGS: ${{ inputs.args }}
+        run: |
+          {
+            echo "## Simulation: \`$ARGS\` on ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
+            [ -f sim-bots-report.txt ] && { echo; echo "### Bot balance report"; echo '```'; cat sim-bots-report.txt; echo '```'; }
+            echo; echo "### World scenarios"; echo '```'; tail -c 60000 sim-world-report.txt 2>/dev/null; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports and CSVs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulation-${{ github.run_number }}
+          path: |
+            sim-bots-report.txt
+            sim-world-report.txt
+            tools/sim-bots/build/sim/
+          retention-days: 30
