@@ -72,7 +72,7 @@ box at closing time.
 
 | Name (decided) | Role (doc) | Where | Hours (proposal) | When closed |
 |---|---|---|---|---|
-| Teddy | Hardware Store owner | behind the counter, `clerk` spawn (D-502) | 08:00–17:00, closed Sunday | "Closed for today. Back at eight!" |
+| Teddy | Hardware Store owner | behind the counter, `clerk` spawn (D-502) | 08:00–18:00, every day (the doc and the engine; PO decision for #154) | "Closed for today. Back at eight!" |
 | Carmen | Cooperative manager | the Bank window, `clerk-bank` (D-503); a clerk runs Animals and feed (`clerk-animals`) | 08:00–16:00, Monday to Friday | "The cooperative opens at eight." |
 | Rudy | Wholesale market manager | inside the market counter, `clerk` (D-503) | 05:00–10:00, every day (D-104, decided) | "Market's done for today. Come early!" |
 | Mel | Eatery owner | the eatery counter (the map already says "Eatery (Mel)") | 06:00–20:00, every day | "Kitchen's closed, sorry!" |
@@ -85,6 +85,9 @@ box at closing time.
   **Closed**, and tapping it shows the owner's closed line with the hours as a toast (D-603). The owner follows
   their routine elsewhere (home, the plaza, church on Sunday: the doc's NPC schedules, D-704).
 - **Needs the PO:** the three proposed hours (only the market's hours are decided). The names are approved.
+  **PO decision for #154 (2026-11-30):** the Hardware Store keeps the design doc's 08:00–18:00, every day (the
+  engine's `hardwareOpens` / `hardwareCloses`); its closing-soon line says six, not five. Where the doc names a
+  shop's hours (it gives the eatery 06:00–21:00), the doc's hours win over these proposals.
 
 ## D-704 result (done)
 
