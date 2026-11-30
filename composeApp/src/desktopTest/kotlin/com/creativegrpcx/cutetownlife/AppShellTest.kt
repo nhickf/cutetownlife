@@ -24,6 +24,7 @@ import androidx.compose.ui.use
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.dataModule
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTownTheme
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
@@ -98,10 +99,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import org.jetbrains.skia.EncodedImageFormat
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -129,6 +132,9 @@ class AppShellTest {
 
     @AfterTest
     fun stop() {
+        // A save still on the repository's serial dispatcher (the ON_STOP autosave as the test's composition goes,
+        // a tip kept as shown) finishes before this one, so no file is open when they're counted.
+        runBlocking { GlobalContext.get().get<GameRepository>().save() }
         stopKoin()
         fs.checkNoOpenFiles()
     }
