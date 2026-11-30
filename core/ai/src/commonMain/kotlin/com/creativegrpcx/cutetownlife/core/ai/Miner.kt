@@ -99,14 +99,14 @@ internal class Miner(
     private val limit: Int get() = minOf(dayEnds().minutes, Clock.DAY_END.minutes - 1)
 
     /**
-     * Today's best trip from now with the stamina left, or null when none earns anything: each swing at the better of
-     * the open quarry and the cave's entry floor, by jeep (fares both ways) or on foot, whichever earns more an hour,
-     * as long as it is back by [limit].
+     * Today's best trip from now (or [from], minutes of the day) with the stamina left (or [stamina]), or null when
+     * none earns anything: each swing at the better of the open quarry and the cave's entry floor, by jeep (fares both
+     * ways) or on foot, whichever earns more an hour, as long as it is back by [limit].
      */
-    fun bestTrip(): Trip? {
+    fun bestTrip(stamina: Int = player.stamina, from: Int = player.clock.minutes): Trip? {
         if (TownProject.QUARRY_ROAD !in state.projects || player.mining.injured) return null
         val swing = t.swingCost(0)
-        val swings = ((player.stamina - KEEP_STAMINA) / swing.stamina).coerceAtLeast(0)
+        val swings = ((stamina - KEEP_STAMINA) / swing.stamina).coerceAtLeast(0)
         if (swings == 0) return null
         val perSwing = maxOf(nodeValue(), if (caveOpen()) rockValue(entryFloor()) else 0.0)
         val work = swings * swing.minutes + CAVE_MOVES * m.caveMoveCost.minutes + ERRANDS * t.errandCost.minutes
@@ -115,12 +115,24 @@ internal class Miner(
             Trip(walk = true, swings, swings * perSwing, 2 * m.walkMinutes + work),
             Trip(walk = false, swings, swings * perSwing - 2 * fare, 2 * m.tripMinutes + work)
                 .takeIf { player.cash >= 2 * fare },
-        ).filterNotNull().filter { it.profit > 0 && player.clock.minutes + it.minutes <= limit }
+        ).filterNotNull().filter { it.profit > 0 && from + it.minutes <= limit }
         return trips.maxByOrNull { it.profit / it.minutes }
     }
 
     /** What a trip today would earn, for the quarry pass's payback (0 before the road is built). */
     fun estimate(): Double = bestTrip()?.profit ?: 0.0
+
+    /**
+     * Whether a side job's shift at [at] (its [cost], paid [pay] at night) costs today's trip more than it pays (the
+     * PO's review of #181: a worker with the pass mines with the stamina a shift would take): the trip from now with
+     * every point of stamina, against the trip after the shift with what it leaves.
+     */
+    fun ratherMine(at: Clock, cost: Cost, pay: Long): Boolean {
+        if (!player.mining.pass) return false
+        val now = bestTrip()?.profit ?: return false
+        val after = bestTrip(player.stamina - cost.stamina, at.minutes + cost.minutes)?.profit ?: 0.0
+        return now - after > pay
+    }
 
     /** Today's mining, when it holds the pass and a trip pays. */
     fun mine() {

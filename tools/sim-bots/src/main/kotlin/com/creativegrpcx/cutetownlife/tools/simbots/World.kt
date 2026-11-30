@@ -193,7 +193,8 @@ class World(
  * ([cornFed] kilos over [cornFeedings] feedings), what each harvest brought in ([grown], units per good) and what the
  * player bought off the board ([boardBought], units per good). Mining (CTL-704): the clock minutes of its mining
  * actions ([isMining]: the pass, the trips, the swings and cave moves, storage, selling mined goods, smelting, gear, the
- * injury's treatment), the money they moved ([miningPesos]), the trips to the quarry and the injuries.
+ * injury's treatment), the money they moved ([miningPesos]), the trips to the quarry and the injuries, and the quarry
+ * pass bought ([quarryPass]).
  */
 class DayWatch {
     var cornIn = 0L
@@ -205,6 +206,9 @@ class DayWatch {
     var miningPesos = 0L
     var miningTrips = 0
     var miningInjuries = 0
+
+    /** What the quarry pass cost today (money out, so ≤ 0): an asset, like upgrades (the PO's answer on #181). */
+    var quarryPass = 0L
 }
 
 /** A mining action (CTL-704): what the miner's time and money are measured on. */
@@ -257,6 +261,9 @@ class WatchedTable(private val table: Table) : GameTable {
             day.miningPesos += now.flowsToday.values.sum() - was.flowsToday.values.sum()
             if (action.action is Action.GoToQuarry) day.miningTrips++
             if (now.mining.injured && !was.mining.injured) day.miningInjuries++
+            if (action.action == Action.BuyQuarryPass) {
+                day.quarryPass += now.flowsToday.values.sum() - was.flowsToday.values.sum()
+            }
         }
         val corn = now.inventory.count(ItemIds.CORN) - was.inventory.count(ItemIds.CORN)
         if (corn > 0) day.cornIn += corn

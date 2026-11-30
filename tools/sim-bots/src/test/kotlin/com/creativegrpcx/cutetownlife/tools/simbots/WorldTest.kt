@@ -251,7 +251,7 @@ class WorldTest {
         // CTL-702: the solo world's fifth seat is a fisher neighbor (the stand-in farmer before); fishKgPercent 400.
         // CTL-703: only the save's layout (version 11: the mining tunables, MINE XP, each player's mining gear and the
         // Village Fund); nobody mines, and the ledger CSVs are the CTL-702 ones plus three zero columns.
-        // CTL-704: only mineKgPercent (3,400) in the save's mining tunables; nobody mines in solo.
-        const val SOLO_SEED_1_DAY_112 = "fbd9c1d50e6ba00470a40f96696310aadcf218d14bc83b6193563b26ac624b8b"
+        // CTL-704: only mineKgPercent (2,350) in the save's mining tunables; nobody mines in solo.
+        const val SOLO_SEED_1_DAY_112 = "66c9836dfb46ad675bc00118ac7e5c096025225c755f36ac2e880cb0a30d468f"
     }
 }

@@ -41,6 +41,7 @@ import com.creativegrpcx.cutetownlife.core.sim.reduce
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.shiftCost
+import com.creativegrpcx.cutetownlife.core.sim.shiftPay
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
@@ -462,11 +463,17 @@ abstract class Brain(
     /**
      * Side jobs (the [WorkerBrain]'s day, and a role's day when its market can't be reached, CTL-412): from its clock
      * the bot walks to the next start time of any job, works it, and repeats up to the daily limit while the stamina
-     * and the 02:00 limit allow.
+     * and the 02:00 limit allow. A [miner] with the pass stops when a shift would cost its trip more than it pays
+     * ([Miner.ratherMine]).
      */
     protected fun workShifts() {
         while (true) {
             val (job, at) = nextShift() ?: return
+            if (miner) {
+                val level = player.level(Skill.LABOR)
+                val pay = state.tunables.shiftPay(level, player.role, state.wageIndexPermille)
+                if (minerPlan.ratherMine(at, state.tunables.shiftCost(level), pay)) return
+            }
             if (at > player.clock) act(Action.Walk(at.minutes - player.clock.minutes))
             act(Action.WorkShift(job))
         }

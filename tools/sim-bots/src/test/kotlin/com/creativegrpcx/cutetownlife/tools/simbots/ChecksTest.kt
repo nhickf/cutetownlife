@@ -318,6 +318,9 @@ class ChecksTest {
             actors = rows("$header\np1,FARMER,CAREFUL,100,0,0,0,10\n$house\np2,VENDOR,CAREFUL,150,0,0,0,10"),
         )
         assertEquals(200.0, rows("$header\n$house").single().operatingIncome())
+        // CTL-704 (the PO's answer on #181): the quarry pass is an asset too, out of operating income.
+        val pass = rows("income,flow_permits,quarry_pass\n${200 - 1_000},-1000,-1000").single()
+        assertEquals(200.0, pass.operatingIncome())
         assertEquals(Verdict.PASS, verdict("no_losing_role", seed))
         assertEquals(Verdict.PASS, verdict("steady_progress", seed))
         // The same season with only running costs that big is a loss and a drop.

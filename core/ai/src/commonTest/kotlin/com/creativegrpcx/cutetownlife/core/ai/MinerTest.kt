@@ -42,9 +42,13 @@ class MinerTest {
     private fun Brain.actions(day: Int? = null): List<Action> =
         log.filter { day == null || it.date.day == day }.map { it.action }
 
+    /** Swings at the quarry's nodes and the cave's rocks. */
+    private fun List<Action>.swings(): Int = count { it == Action.MineRock || it == Action.MineNode }
+
     @Test
     fun theWorkerMinesAfterItsShiftsWithTheStaminaLeft() {
-        val brain = miner(pass = true)
+        // At the doc's drops (100%) a shift pays more than the swings its stamina would bring.
+        val brain = miner(pass = true, tunables = t.copy(mining = t.mining.copy(mineKgPercent = 100)))
         brain.play(14)
         assertEquals(emptyList(), brain.rejections)
         (1..14).forEach { day ->
@@ -52,10 +56,27 @@ class MinerTest {
             assertEquals(2, actions.count { it is Action.WorkShift }, "day $day: $actions")
             val trip = actions.indexOfFirst { it is Action.GoToQuarry }
             assertTrue(trip > actions.indexOfLast { it is Action.WorkShift }, "day $day: $actions")
-            assertTrue(actions.count { it == Action.MineRock || it == Action.MineNode } >= 5, "day $day: $actions")
+            assertTrue(actions.swings() >= 5, "day $day: $actions")
         }
         assertTrue(brain.log.none { it.action is Action.ChooseWake }, "it never passed out")
         assertTrue(brain.actions().any { it is Action.SellToFund || it is Action.SellToHardware })
+    }
+
+    @Test
+    fun theWorkerSkipsAShiftThatCostsItsTripMoreThanItPays() {
+        // At the solved drops a shift's stamina brings more at the quarry than the shift pays (PO review, #181).
+        val brain = miner(pass = true)
+        brain.play(14)
+        assertEquals(emptyList(), brain.rejections)
+        (1..14).forEach { day ->
+            val actions = brain.actions(day)
+            assertEquals(0, actions.count { it is Action.WorkShift }, "day $day: $actions")
+            assertTrue(actions.swings() >= 10, "day $day: $actions")
+        }
+        assertTrue(brain.log.none { it.action is Action.ChooseWake }, "it never passed out")
+        // Without the pass it works its shifts.
+        val noPass = miner().apply { play(1) }
+        assertEquals(2, noPass.actions(1).count { it is Action.WorkShift })
     }
 
     @Test

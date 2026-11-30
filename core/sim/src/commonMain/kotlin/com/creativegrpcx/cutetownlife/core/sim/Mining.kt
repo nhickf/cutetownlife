@@ -48,8 +48,8 @@ data class FloorBand(val fromFloor: Int, val finds: List<MiningFind>)
  * [smeltOre] ore + [smeltCoalKg] kg coal + [smeltPrice] → one of [bars] overnight.
  *
  * Every find, a node's or a rock's, is [mineKgPercent] of the units rolled (CTL-704: one drop multiplier, back-solved
- * so mining pays 60–90% of the median core role an active hour: 3,400 puts the miner-worker and miner-farmer
- * scenarios' mean at 75%); a part unit is one more at its share of a roll.
+ * so mining pays 60–90% of the median core role an active hour: 2,350 puts both the miner-worker and the
+ * miner-farmer scenarios in that band); a part unit is one more at its share of a roll.
  */
 @Serializable
 data class MiningTunables(
@@ -126,7 +126,7 @@ data class MiningTunables(
         ItemIds.IRON_ORE to ItemIds.IRON_BAR,
         ItemIds.SILVER_ORE to ItemIds.SILVER_BAR,
     ),
-    val mineKgPercent: Int = 3_400,
+    val mineKgPercent: Int = 2_350,
 )
 
 /** The safety gear the Hardware Store sells for the cave, at its catalog price; a hard hat and a lamp are kept. */

@@ -184,7 +184,7 @@ class MiningTest {
 
     @Test
     fun mineKgPercentScalesEveryFind() {
-        assertEquals(3_400, Balance.DEFAULT.mining.mineKgPercent)
+        assertEquals(2_350, Balance.DEFAULT.mining.mineKgPercent)
         val triple = asRolled.copy(mining = asRolled.mining.copy(mineKgPercent = 300))
         // A whole multiple: every rock finds exactly that many times what was rolled, ladders where they were.
         (1..40).forEach { seed ->

@@ -185,7 +185,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            MoneyFlow.FUND_SALES; the fund takes in each night's FUND_INCOME: rent, taxes, permits, board
                            fees), Smelt (4 ore + 1 kg coal + ₱30 → a bar the next morning, MoneyFlow.SMELTING),
                            BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only;
-                           every find (node or rock) is mineKgPercent (3,400, back-solved, CTL-704) of the units rolled,
+                           every find (node or rock) is mineKgPercent (2,350, back-solved, CTL-704) of the units rolled,
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
                            their markets; version 11: mining)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
@@ -262,7 +262,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            deepest elevator toward the floor worth most a point of stamina, nodes when the cave is closed
                            or the floor runs out; sells to the fund, the Hardware Store, the junkshop (smelts junkshop ore
                            when a bar pays more); full loads of storage delivered; careful steps back from a warning,
-                           GREEDY keeps swinging; no backpack or gear; unsold finds ₱0 (PO, #180)
+                           GREEDY keeps swinging; no backpack or gear; unsold finds ₱0 (PO, #180); a worker with the
+                           pass skips a shift that costs its trip more than it pays (Miner.ratherMine, PO on #181)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -420,7 +421,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            mining_hours, mining_income (the mining actions' clock time and money), mining_trips,
                            mining_injuries, mining_days_lost; checks Heeding warnings is safe (careful injured < 1% of
                            trips), Ignoring warnings costs little (greedy ≤ 2 days lost an injury), Mining pays (careful
-                           mining an hour 60–90% of the median non-miner role); Jobs vs business leaves mining hours out
+                           mining an hour 60–90% of the median non-miner role); Jobs vs business leaves mining hours out;
+                           quarry_pass (actors.csv, days.csv): the pass is an asset, out of operating income (PO, #181)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in

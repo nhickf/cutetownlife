@@ -86,7 +86,8 @@ class CsvTable(val header: List<String>) {
  * next season's first morning, from the players' `lastSeasonFlows`. `inputs_held` is what an actor's held inputs were
  * paid ([World.heldInputs], CTL-515) and `inputs_kept` its change over the day (days.csv) or season (actors.csv).
  * actors.csv's mining columns (CTL-704): `miner` (the sub-role), the hours and money of its mining actions
- * ([DayWatch]), its trips, injuries and good mining days lost to them.
+ * ([DayWatch]), its trips, injuries and good mining days lost to them. `quarry_pass` (actors.csv and days.csv) is what
+ * the quarry pass cost (money out), which operating income leaves out as an asset.
  */
 class Recorder(private val scenario: String, private val seed: Int, val daily: Boolean) {
     val actors = CsvTable(ACTORS_HEADER)
@@ -110,6 +111,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         var trips = 0
         var injuries = 0
         var daysLost = 0
+        var pass = 0L
     }
     private val contractSales = mutableMapOf<String, Long>()
     private val milestonesSeason = mutableMapOf<String, Int>()
@@ -190,7 +192,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(day.flows.filterKeys { !it.isLoanPrincipal }.values.sum(), actions, landfall?.name ?: "") +
                     listOf(if (idleStall) 1 else 0, if ((evening?.feedGrams ?: 0) > 0) 1 else 0, watch.cornIn) +
                     listOf(watch.cornFed, watch.cornFeedings, day.spoiled[ItemIds.CORN] ?: 0, held, kept) +
-                    MoneyFlow.entries.map { day.flows[it] ?: 0 },
+                    listOf(watch.quarryPass) + MoneyFlow.entries.map { day.flows[it] ?: 0 },
             )
             val role = actor.spec.role.name
             watch.grown.forEach { (itemId, units) -> goodTotals(role, itemId).grown += units }
@@ -226,6 +228,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         season.trips += watch.miningTrips
         season.injuries += watch.miningInjuries
         season.daysLost += lostDays.getOrPut(id) { LostMiningDays() }.day(watch.miningTrips, watch.miningInjuries)
+        season.pass += watch.quarryPass
     }
 
     /** Logs each skill level [player] reached since the last check, and what each level unlocks. */
@@ -283,7 +286,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(milestonesSeason[actor.playerId] ?: 0, coreXp, contractSales[actor.playerId] ?: 0) +
                     listOf(held - (inputsSeasonStart[actor.playerId] ?: 0)) +
                     listOf(if (actor.spec.miner) 1 else 0, decimal(mined.minutes / 60.0), mined.pesos) +
-                    listOf(mined.trips, mined.injuries, mined.daysLost) +
+                    listOf(mined.trips, mined.injuries, mined.daysLost, mined.pass) +
                     MoneyFlow.entries.map { flows[it] ?: 0 },
             )
             inputsSeasonStart[actor.playerId] = held
@@ -358,6 +361,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             listOf("income_per_hour", "upgrades_bought") + Skill.entries.map { "level_" + it.name.lowercase() } +
             listOf("milestones", "core_xp", "contract_sales", "inputs_kept") +
             listOf("miner", "mining_hours", "mining_income", "mining_trips", "mining_injuries", "mining_days_lost") +
+            listOf("quarry_pass") +
             FLOW_COLUMNS
 
         val TOWN_HEADER = listOf("scenario", "seed", "year", "season", "money_supply", "debt") +
@@ -373,7 +377,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             listOf("cash", "savings", "loans", "debt", "net_flow", "active_minutes", "net_worth", "gained_net_worth") +
             listOf("income", "actions", "landfall") +
             listOf("idle_stall", "feed_held", "corn_in", "corn_fed", "corn_feedings", "corn_spoiled") +
-            listOf("inputs_held", "inputs_kept") + FLOW_COLUMNS
+            listOf("inputs_held", "inputs_kept", "quarry_pass") + FLOW_COLUMNS
 
         val MILESTONES_HEADER = listOf("scenario", "seed", "day", "actor", "kind", "what")
 
