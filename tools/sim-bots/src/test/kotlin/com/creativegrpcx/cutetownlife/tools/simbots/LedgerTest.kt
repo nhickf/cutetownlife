@@ -114,16 +114,18 @@ class LedgerTest {
             "scenario,seed,year,season,actor,kind,role,style,difficulty,cash,savings,loans,debt,net_worth," +
                 "gained_net_worth,income,active_hours,income_per_hour,upgrades_bought,level_farming,level_livestock," +
                 "level_business,level_fishing,level_mining,level_labor,level_trades,level_tech,level_public_service," +
-                "level_health,level_cooking,milestones,core_xp,contract_sales,flow_town_buyers,flow_wholesale_sell," +
-                "flow_salary,flow_loan_out,flow_savings_interest,flow_wholesale_buy,flow_sales_tax,flow_rent," +
-                "flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades,flow_loan_interest,flow_loan_repay," +
+                "level_health,level_cooking,milestones,core_xp,contract_sales,inputs_kept,flow_town_buyers," +
+                "flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest,flow_wholesale_buy," +
+                "flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades," +
+                "flow_loan_interest,flow_loan_repay," +
                 "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
                 "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty",
             // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
             // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
             // CTL-511: the neighbors' supply contracts move what the farmer sells where (none of its own yet).
+            // CTL-515: a farmer holds no inputs (seeds go in the ground as they are bought): inputs_kept 0.
             "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,30791,0,0,0,32576,30076,28291,38.58,733.24,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,6406,0,0,34900,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,8119,0,0,0,-216," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,6406,0,0,0,34900,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,8119,0,0,0,-216," +
                 "-400,0,-192,0",
         )
         val TOWN = listOf(

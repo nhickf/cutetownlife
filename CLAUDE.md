@@ -229,7 +229,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns;
                            a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)
                            No losing role, Roles even, Steady progress (CTL-501) and Early targets (CTL-509) measure operating income: income
-                           less upgrades and animals bought; upkeep, rent, feed, seeds and taxes stay in
+                           less upgrades and animals bought; upkeep, rent and taxes stay in; held inputs (feed, a
+                           butcher's feed corn) count when used, first in first out at cost (HeldInputs, CTL-515;
+                           days.csv inputs_held / inputs_kept, actors.csv inputs_kept)
                            `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone, bought
                            on day 1 and measured over the first season (DisplayPayback.paysBack, the test's verdict
                            too); the year table under it is report only (CTL-510)
