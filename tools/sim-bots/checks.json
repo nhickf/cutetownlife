@@ -29,7 +29,8 @@
           "FARMER": { "week1": [300, 500], "lastWeek": [1800, 2500] },
           "VENDOR": { "week1": [400, 700], "lastWeek": [2000, 2800] },
           "BUTCHER": { "week1": [-100, 1000000000], "days8to14": [-10, 1000000000], "lastWeek": [2000, 2800] },
-          "WORKER": { "week1": [350, 500], "lastWeek": [700, 900] }
+          "WORKER": { "week1": [350, 500], "lastWeek": [700, 900] },
+          "FISHER": { "week1": [300, 500], "lastWeek": [1800, 2500] }
         }
       },
       "note": "operating income; a growing animal's feed counts with the animal until its first product (CTL-520); the butcher, a patient role, has week 1 at -P100 a day or more and days 8-14 at -P10 a day or more"

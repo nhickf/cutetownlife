@@ -121,7 +121,9 @@ class SolveTest {
         // Up to 10: from there a bigger stall's buy orders (CTL-501) hold more of week 1's cash on the board, so the
         // vendor's week 1 falls again (P951 at 10, P690 at 20) and 0..20 has no single crossing.
         val vendor = vendorWeek1.copy(range = 0L..10L)
-        val result = solve(solo, listOf(vendor, worker), seeds = 1, years = 1)
+        // On [starter] (CTL-702): in solo with the purchase rule the fisher neighbor took the stand-in farmer's seat,
+        // and the vendor's week 1 tops out at P521 over 0..10, short of the band's middle.
+        val result = solve(starter, listOf(vendor, worker), seeds = 1, years = 1)
         assertEquals(listOf("displayAllowance", "foremanRate"), result.answers.map { it.target.tunable })
         assertTrue(result.answers.none { it.stopped }, result.answers.joinToString { it.line })
         // The earlier target was solved a second time, with the worker's pay set.

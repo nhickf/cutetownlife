@@ -164,11 +164,12 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Crab traps (Fishing 5, BuyTrap ₱400, at most 4, SetTrap, CollectTraps the next morning;
                            rolled in OVERNIGHT_JOBS). Upgrade.ROD_2 (₱800); XpAction CAST (1) and CATCH (13). Fish are
                            in the village demand, and households buy them after the staples (budget ₱600 a resident);
-                           numbers in Tunables.fishing (FishingTunables). No fisher brain yet (CTL-702),
+                           numbers in Tunables.fishing (FishingTunables); every catch's grams (a trap's crab too) are
+                           fishKgPercent (400, back-solved for Roles even, CTL-702) of the rolled grams,
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
                            their markets)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
-core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
+core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
                            balance bots and the game's AI neighbors run the same brains (brainFor). Neighbors drives
                            every neighbor's day at the start of the day, before humans act. Deterministic (SeededRandom)
@@ -229,6 +230,12 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            own best day of the week, only while a farmer holds the crop or has it ready within
                            brainOrderDays. Feed corn never beats feed at the default numbers (corn's wholesale middle
                            ≥ ₱27.50, feed ₱21.25 for a butcher), so butchers' corn paths stay idle
+                           FisherBrain (CTL-702): the open spot whose bite is worth most (pond, river from Fishing 2,
+                           the coast once the pier is built), Auto casts, until 20 min before wholesale closes and again
+                           after selling, keeping stamina for the errands; sells to buy orders, then its stall when what
+                           it shows pays the rent (the butcher's rule; it takes one then), then yesterday's fish
+                           wholesale and today's on the board for a day; bait when a bite's gain pays for it; the tier 2
+                           rod and crab traps (Fishing 5, Purchase.Trap) through the purchase rule
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -344,6 +351,8 @@ server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/
                            (a scenario's "overrides" are tunable name -> value; reports and CSVs start with them)
+                           The solo scenarios' fifth seat and server-4's neighbor are a Fisher (CTL-702; a Farmer
+                           stood in before)
                            Actors may join late ("joinDay"); scenarios may schedule town "projects" ({day, size})
                            and economy "events" ({kind, day, days?, strength?, item?}; events-all.json: one of each)
                            Play styles per actor ("style"): CAREFUL, CASUAL, GREEDY, IDLE, WAIT_AT_DAWN, layered on each

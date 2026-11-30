@@ -69,7 +69,9 @@ data class FishingSpotRules(val level: Int, val opens: Clock, val closes: Clock,
  * [fisherStartingCash]; its perk adds [rarePerkPercent] to a rare row's weight. The tier 2 rod costs [rodTier2Price].
  * Crab traps: from Fishing [trapLevel], [trapPrice] each, at most [maxTraps]; setting or collecting is [trapCost];
  * each trap set holds a crab ([trapCrabMinGrams]..[trapCrabMaxGrams]) the next morning at [trapCrabPercent]. A deep-sea
- * trip costs [deepSeaTripPrice] and keeps the player at sea for [deepSeaTripMinutes].
+ * trip costs [deepSeaTripPrice] and keeps the player at sea for [deepSeaTripMinutes]. Every catch's grams, a trap's
+ * crab too, are [fishKgPercent] of the grams rolled in its row's range (CTL-702: back-solved so the careful fisher
+ * lands inside Roles even).
  */
 @Serializable
 data class FishingTunables(
@@ -91,6 +93,7 @@ data class FishingTunables(
     val trapCrabMaxGrams: Long = 600,
     val deepSeaTripPrice: Long = 300,
     val deepSeaTripMinutes: Int = 120,
+    val fishKgPercent: Int = 400,
     val spots: Map<FishingSpot, FishingSpotRules> = mapOf(
         FishingSpot.POND to FishingSpotRules(
             level = 1,
@@ -220,7 +223,7 @@ internal fun GameState.cast(actor: String, spot: FishingSpot, timing: CastTiming
     val bite = random.nextDouble() * 100 < tunables.biteChancePercent(player, bait)
     val result = if (bite) {
         val entry = pickCatch(player, spot, random)
-        val grams = entry.minGrams + random.nextInt(0, (entry.maxGrams - entry.minGrams).toInt() + 1)
+        val grams = f.scaled(entry.minGrams + random.nextInt(0, (entry.maxGrams - entry.minGrams).toInt() + 1))
         val quality = if (perfect) tunables.perfectQuality(random, player.level(Skill.FISHING)) else Quality.NORMAL
         CastResult(spot, entry.itemId, grams, quality)
     } else {
@@ -256,6 +259,9 @@ private fun GameState.pickCatch(player: Player, spot: FishingSpot, random: Seede
     }
     return open.last()
 }
+
+/** [grams] rolled in a catch row's range, as landed: [FishingTunables.fishKgPercent] of them, rounded half up. */
+internal fun FishingTunables.scaled(grams: Long): Long = roundDiv(grams * fishKgPercent, 100)
 
 /** A perfect catch's quality at Fishing [level]: gold at the crops' gold chance for that level, else silver. */
 private fun Tunables.perfectQuality(random: SeededRandom, level: Int): Quality =
@@ -360,7 +366,7 @@ internal fun GameState.trapsOvernight(player: Player): Player {
     val random = SeededRandom(mix(mix(mix(worldSeed, TRAP_STREAM), date.day), playerSalt(player.id)))
     val grams = (1..set).sumOf {
         if (random.nextDouble() * 100 < f.trapCrabPercent) {
-            f.trapCrabMinGrams + random.nextInt(0, (f.trapCrabMaxGrams - f.trapCrabMinGrams).toInt() + 1)
+            f.scaled(f.trapCrabMinGrams + random.nextInt(0, (f.trapCrabMaxGrams - f.trapCrabMinGrams).toInt() + 1))
         } else {
             0L
         }

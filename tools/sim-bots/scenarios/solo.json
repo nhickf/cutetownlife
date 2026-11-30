@@ -7,7 +7,7 @@
     { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "NORMAL" },
     { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "NORMAL" },
     { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "NORMAL" },
-    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+    { "kind": "NEIGHBOR", "role": "FISHER", "difficulty": "NORMAL" }
   ],
-  "notes": "One human farmer and the 4 neighbors of a solo world. Fisher and Student have no brain yet; a Farmer fills their seat."
+  "notes": "One human farmer and 4 neighbors: Vendor, Butcher, Worker and, in the seat Fisher and Student share, a Fisher (CTL-702)."
 }

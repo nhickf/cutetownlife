@@ -133,9 +133,11 @@ class LedgerTest {
             // first season goes differently and the farmer signs no contract (the median of 10 seeds is unchanged).
             // CTL-701: a fares column (0); fish in the village demand and the household budget at ₱600: the neighbor
             // vendor resells fish, so the farmer sells more on the board and less wholesale.
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,27937,0,0,0,29943,27443,25437,36.42,698.50,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,6106,0,0,0,35059,0,0,0,0,0,-1100,0,0,-2130,-10600,0,0,0,5050,0,0,0,-216," +
-                "-400,0,-226,0,0,0,0",
+            // CTL-702: a fisher neighbor in the stand-in farmer's seat: the farmer alone supplies the vendor, so far
+            // more goes through the board and a contract (P2,016), and it buys more (P25,000 more on upgrades).
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,18506,0,0,0,39943,37443,16006,37.08,431.62,9," +
+                "5,1,1,1,1,1,1,1,1,1,1,15,6256,2016,0,0,33789,0,0,0,0,0,-1100,0,0,-2250,-35600,0,0,0,22060,0,0,0," +
+                "-466,-400,0,-27,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -159,8 +161,10 @@ class LedgerTest {
             // ₱4,000 less goes on upgrades; seasons 3-4 of 10 seeds trade more (the PR's table).
             // CTL-701: a fares column (0); the village buys fish from the ₱600 budget and the neighbor vendor resells
             // them, so more goes through the stalls, the wholesale market and the board.
-            "solo,1,1,DRY,138435,0,120,1.00,100,1000,249613,128678,0,166644,59555,23414,0,0,-82607,-3337," +
-                "-5300,-250,-4720,-7428,-22200,0,0,0,22460,0,0,0,-1096,-640,-22460,-1100,0,0,0,0",
+            // CTL-702: a fisher neighbor sells fish on its stall to the town (P75,549 more from town buyers) and
+            // takes the stand-in farmer's place; more through the board, more on upgrades.
+            "solo,1,1,DRY,191009,0,120,1.00,100,1000,313738,140729,0,242193,48131,23414,0,0,-71290,-4846," +
+                "-7000,-250,-4720,-7228,-42000,0,0,0,25046,0,0,0,-1346,-800,-25046,-1249,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

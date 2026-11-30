@@ -7,7 +7,7 @@
     { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "HARD" },
     { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "HARD" },
     { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "HARD" },
-    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "HARD" }
+    { "kind": "NEIGHBOR", "role": "FISHER", "difficulty": "HARD" }
   ],
   "notes": "Solo with Hard neighbors (CTL-313): the human farmer and the same 4 neighbors, deciding at Hard."
 }

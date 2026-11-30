@@ -41,7 +41,7 @@ class NeighborsTest {
         assertTrue(neighbors.brain("p2") is VendorBrain)
         assertTrue(neighbors.brain("p3") is ButcherBrain)
         assertTrue(neighbors.brain("p4") is WorkerBrain)
-        assertTrue(neighbors.brain("p5") is FarmerBrain)
+        assertTrue(neighbors.brain("p5") is FisherBrain) // CTL-702: the seat a farmer stood in
         listOf("p2", "p3", "p4", "p5").forEach { assertEquals(Difficulty.HARD, neighbors.brain(it).difficulty) }
     }
 

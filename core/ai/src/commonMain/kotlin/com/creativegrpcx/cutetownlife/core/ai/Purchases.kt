@@ -4,12 +4,14 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
+import com.creativegrpcx.cutetownlife.core.sim.FishingTunables
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
+import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 
-/** Something a brain may buy to grow (CTL-312): a plot lease, a Hardware Store upgrade, an animal. */
+/** Something a brain may buy to grow (CTL-312): a plot lease, a Hardware Store upgrade, a crab trap, an animal. */
 sealed interface Purchase {
     /** The action that buys it. */
     val action: Action
@@ -33,6 +35,14 @@ sealed interface Purchase {
         override val atHardwareStore: Boolean get() = true
 
         override fun price(state: GameState): Long = state.upgradePrice(upgrade)
+    }
+
+    /** A crab trap (CTL-702), from Fishing 5, at most [FishingTunables.maxTraps]. */
+    data object Trap : Purchase {
+        override val action: Action = Action.BuyTrap
+        override val atHardwareStore: Boolean get() = true
+
+        override fun price(state: GameState): Long = state.inflated(state.tunables.fishing.trapPrice)
     }
 
     /** A chick or a piglet. */
