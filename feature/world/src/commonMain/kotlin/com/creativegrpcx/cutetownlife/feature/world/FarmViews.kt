@@ -89,8 +89,9 @@ internal class FeedbackState {
     }
 }
 
-/** Items and XP rise over the player; money and stamina costs by the HUD (D-601). */
-internal val FloatText.overHead: Boolean get() = kind == FloatKind.Item || kind == FloatKind.Xp
+/** Items, XP and stamina eaten rise over the player; money and stamina costs by the HUD (D-601, D-1301). */
+internal val FloatText.overHead: Boolean
+    get() = kind == FloatKind.Item || kind == FloatKind.Xp || kind == FloatKind.Stamina
 
 /**
  * A stack of floats (D-601): each rises 12 art px over 0.8 s and fades over the last 0.3 s; older ones sit a line
@@ -122,12 +123,16 @@ internal fun FloatStack(floats: List<LiveFloat>, now: Long, modifier: Modifier =
     }
 }
 
-/** D-601's colours: item cream, XP green, money gold, cost red (placeholders until a device test). */
+/**
+ * D-601's colours: item cream, XP green, money gold, cost red; stamina eaten light blue (placeholders until a device
+ * test).
+ */
 private fun FloatKind.color(): Color = when (this) {
     FloatKind.Item -> Primitives.Cream100
     FloatKind.Xp -> Primitives.Leaf300
     FloatKind.Money -> Primitives.Gold500
     FloatKind.Cost -> Primitives.Berry600
+    FloatKind.Stamina -> Primitives.Water200
 }
 
 /** The crops on [plots], in the depth sort. */

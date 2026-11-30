@@ -7,12 +7,16 @@ private const val USAGE = """Usage:
   build --packs <dir> --our-art <png> --out <dir> [--version N] [--our-art-json <json>] [--sprites <json>]...
         Builds atlas version N (default 1) into <dir> (outside the repo). Defaults, from the repo root:
         --sprites docs/design/atlas/sprites.json --sprites docs/design/atlas/interior-v1.json
-        --our-art-json docs/design/atlas/our-art-v5.json
+        --sprites docs/design/atlas/characters-v1.json --our-art-json docs/design/atlas/our-art-v5.json
   fetch --from <atlas root> --version N --into <dir> [--manifest-sha256 <hex>]
         Verifies <atlas root>/vN against its manifest (and the pinned manifest SHA-256), then copies it into <dir>."""
 
 private const val DEFAULT_OUR_ART_JSON = "docs/design/atlas/our-art-v5.json"
-private val DEFAULT_SPRITES = listOf("docs/design/atlas/sprites.json", "docs/design/atlas/interior-v1.json")
+private val DEFAULT_SPRITES = listOf(
+    "docs/design/atlas/sprites.json",
+    "docs/design/atlas/interior-v1.json",
+    "docs/design/atlas/characters-v1.json",
+)
 
 fun main(args: Array<String>) {
     try {
@@ -41,6 +45,10 @@ private fun run(args: List<String>) {
                 out = out,
             )
             println("Atlas written to ${out.path}")
+            val image = readPng(File(out, AtlasBuilder.ATLAS_PNG))
+            val used = AtlasBuilder.usedPixels(File(out, AtlasBuilder.ATLAS_JSON).readText())
+            val total = image.width.toLong() * image.height
+            println("  ${image.width} x ${image.height}, ${used * 100 / total}% used, ${total - used} px free")
             for ((name, sha) in shas) println("  $name  $sha")
             println("Pin it in gradle/atlas.properties: atlas.manifestSha256=${shas.getValue(AtlasBuilder.MANIFEST)}")
         }

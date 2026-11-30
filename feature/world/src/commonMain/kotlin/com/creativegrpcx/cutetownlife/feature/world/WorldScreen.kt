@@ -54,14 +54,18 @@ import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastHost
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastState
 import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.BOX_H
+import com.creativegrpcx.cutetownlife.core.render.CharacterFacing
+import com.creativegrpcx.cutetownlife.core.render.CharacterLook
+import com.creativegrpcx.cutetownlife.core.render.CharacterPose
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
-import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.MapView
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
-import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.render.cameraOrigin
+import com.creativegrpcx.cutetownlife.core.render.characterSprites
+import com.creativegrpcx.cutetownlife.core.render.prepare
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -139,7 +143,7 @@ fun WorldScreen(
                 inReach = state.inReach,
                 feedback = feedback,
                 sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
-                    state.stall != null || talking || haggling,
+                    state.stall != null || state.eatery != null || state.bag != null || talking || haggling,
                 clerk = state.clerk,
             )
         }
@@ -263,6 +267,19 @@ fun WorldScreen(
             state.market?.let { MarketSheetView(it, onAction) }
             state.store?.let { StoreSheetView(it, onAction) }
             state.stall?.let { StallSheetView(it, onAction) }
+            state.eatery?.let { EaterySheetView(it, onAction) }
+            state.bag?.let { BagSheetView(it, onAction) }
+            state.mealConfirm?.let {
+                ConfirmDialog(
+                    title = "Eat anyway?",
+                    message = it.message,
+                    confirmLabel = "Eat anyway",
+                    onConfirm = { onAction(WorldAction.ConfirmMeal(eat = true)) },
+                    onDismiss = { onAction(WorldAction.ConfirmMeal(eat = false)) },
+                    dismissLabel = "Not now",
+                    danger = false,
+                )
+            }
             state.haggle?.let { haggle ->
                 Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                     HagglePrompt(haggle, { onAction(WorldAction.AnswerHaggle(it)) })
@@ -324,12 +341,11 @@ private fun Walker(
     }
 
     val feet = PixelPoint(walk.pos.x.roundToInt(), walk.pos.y.roundToInt())
-    val player = MapSprite(
-        id = -1,
-        name = "player",
-        sprite = PLAYER_SPRITE,
-        rect = PixelRect(feet.x - PLAYER_W / 2, feet.y - PLAYER_H, PLAYER_W, PLAYER_H),
-    )
+    // The player from their Cozy People layers (CTL-601): walk frames while moving, the walk's first frame standing.
+    // Recoloured once a look (CTL-610), never per frame.
+    val look = remember(atlas) { atlas.prepare(CharacterLook.named(atlas, PLAYER_LOOK) ?: DEFAULT_PLAYER_LOOK) }
+    val pose = if (walk.moving && !frozen) CharacterPose.Walk else CharacterPose.Idle
+    val player = characterSprites(-1, "player", look, pose, walk.facing, feet)
     Box(
         Modifier
             .fillMaxSize()
@@ -403,17 +419,27 @@ private fun Walker(
             },
     ) {
         val effects = fxSprites(map, feedback.effects, feedback.now)
-        // The shopkeeper behind an open counter (D-702), a placeholder box until the characters are in the atlas.
-        val keeper = clerk?.let {
-            MapSprite(-2, it.name, it.sprite, PixelRect(it.at.x - PLAYER_W / 2, it.at.y - PLAYER_H, PLAYER_W, PLAYER_H))
+        // The shopkeeper behind an open counter (D-702), from their named look; a placeholder box without it.
+        val keeperLook = remember(atlas, clerk?.look) {
+            clerk?.look?.let { atlas.prepare(CharacterLook.named(atlas, it) ?: CharacterLook(listOf("look/$it"))) }
         }
+        val keeper = clerk?.let {
+            characterSprites(
+                -2,
+                it.name,
+                keeperLook ?: return@let null,
+                CharacterPose.Idle,
+                CharacterFacing.Down,
+                it.at,
+            )
+        }.orEmpty()
         MapView(
             map,
             atlas,
             focus = feet,
             modifier = Modifier.fillMaxSize(),
             wet = wet,
-            actors = listOfNotNull(player, keeper) + cropSprites(map, plots) + effects,
+            actors = player + keeper + cropSprites(map, plots) + effects,
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
         )
@@ -461,6 +487,9 @@ private class WalkState(private val map: TiledMap, start: Offset) {
     var path by mutableStateOf(emptyList<Tile>())
     val keys = mutableStateSetOf<Key>()
 
+    /** The way the character faces: the direction of the last move (the walk frames' row). */
+    var facing by mutableStateOf(CharacterFacing.Down)
+
     /** Tiles the map lets through but the farm doesn't: planted plots. */
     var blocked: Set<Tile> = emptySet()
     private var tile = map.tileAt(start.toPoint())
@@ -498,6 +527,7 @@ private class WalkState(private val map: TiledMap, start: Offset) {
             )
             val delta = target - pos
             if (delta.getDistance() <= reach && walkable(grid, next)) {
+                if (delta != Offset.Zero) facing = facingOf(delta)
                 pos = target
                 path = path.drop(1)
                 crossed(onAction)
@@ -506,6 +536,7 @@ private class WalkState(private val map: TiledMap, start: Offset) {
             dir = delta / delta.getDistance().coerceAtLeast(0.001f)
         }
         if (dir == Offset.Zero) return
+        facing = facingOf(dir)
         val length = dir.getDistance()
         val move = if (length > 1f) dir / length * reach else dir * reach
         tryMove(Offset(pos.x + move.x, pos.y), grid, onAction)
@@ -549,6 +580,12 @@ private class WalkState(private val map: TiledMap, start: Offset) {
 
 private fun Offset.toPoint() = PixelPoint(x.toInt(), y.toInt())
 
+/** The row a move in [dir] shows: its longer side, sideways on a tie (as [Facing.of] counts a diagonal step). */
+internal fun facingOf(dir: Offset): CharacterFacing = when {
+    abs(dir.x) >= abs(dir.y) -> if (dir.x > 0) CharacterFacing.Right else CharacterFacing.Left
+    else -> if (dir.y > 0) CharacterFacing.Down else CharacterFacing.Up
+}
+
 private fun origin(pos: Offset, view: IntSize, unit: Int, map: TiledMap): PixelPoint = cameraOrigin(
     PixelPoint(pos.x.roundToInt(), pos.y.roundToInt()),
     ceil(view.width / unit.toFloat()).toInt(),
@@ -573,10 +610,15 @@ private const val HUD_FLOAT_Y = 12
 /** Tilled soil in the atlas (not yet): until then empty plots show as outlines. */
 private const val TILLED_SOIL = "soil/tilled"
 
-/** The player until the characters are in the atlas (CTL-601): a placeholder box. */
-private const val PLAYER_SPRITE = "character/player"
-private const val PLAYER_W = 12
-private const val PLAYER_H = 18
+/**
+ * The player's look until character creation (CTL-607): the atlas's named look "player" (characters-v1.json), or
+ * these layers (the same) with an atlas from before v2, where they draw as a placeholder box.
+ */
+private const val PLAYER_LOOK = "player"
+private val DEFAULT_PLAYER_LOOK = CharacterLook(
+    listOf("body/5", "eyes/4", "clothes/pants-1", "clothes/basic-5", "clothes/shoes-3", "hair/wavy-0"),
+)
+private const val PLAYER_H = BOX_H
 
 private val MOVE_KEYS = setOf(
     Key.W,

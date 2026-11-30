@@ -267,6 +267,7 @@ private fun MoneyFlow.label(): String = when (this) {
     MoneyFlow.BOARD_PURCHASES -> "Bought on the board"
     MoneyFlow.BOARD_FEE -> "Board fee"
     MoneyFlow.CONTRACT_PENALTY -> "Contract penalty"
+    MoneyFlow.MEALS -> "Meals"
 }
 
 /** "5 kg tomato", "3 eggs" without the plural: "3 egg". */

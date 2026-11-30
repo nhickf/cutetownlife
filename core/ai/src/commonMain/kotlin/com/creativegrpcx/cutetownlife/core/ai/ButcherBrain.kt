@@ -17,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.contractFee
 import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.displayLimit
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
@@ -46,7 +47,9 @@ import kotlin.math.floor
  * conflict overseas) is announced it stocks up to [Tunables.fuelHikeFeedDays] of feed. An animal disease that
  * affects it only keeps it from offering that meat (the engine refuses the sale). Corn for feed comes from other
  * players' sell orders on the marketplace board first, while it costs less than feed (CTL-408), and it posts a buy
- * order for the next days' corn while that costs less than feed ([postCornBuyOrder], CTL-501). With
+ * order for the next days' corn while that costs less than feed ([postCornBuyOrder], CTL-501). It signs vendors'
+ * offers for its meat and eggs that its herd can deliver at a price that pays ([acceptContracts], CTL-519) and keeps
+ * their units back from the stall, the board and the market ([contractKeep]). With
  * [Tunables.butcherPostsSellOrders] (off by default, CTL-501) it posts its fresh meat and eggs on the board like a
  * farmer, up to what the vendors sold of each yesterday, before the stall (CTL-411); with [Tunables.brainOrderDays]
  * 0 it posts nothing. What the stall won't sell goes to vendors' buy orders for it first (CTL-508). Between batches
@@ -77,6 +80,7 @@ class ButcherBrain(
                 it.kind == AnimalKind.PIG && it.grown(state.tunables)
             }.forEach { act(Action.Butcher(it.id)) }
         }
+        acceptContracts()
         sell(open)
         buyAnimals()
         feed()
@@ -103,16 +107,18 @@ class ButcherBrain(
         val stall = state.butcherStallPays(playerId)
         PRODUCTS.forEach { itemId ->
             if (player.inventory.count(itemId) == 0L || state.salesBlocked(playerId, itemId)) return@forEach
+            // Its supply contracts' units stay home for their deliveries (CTL-519).
+            val kept = state.contractKeep(playerId, itemId)
             if (itemId in Wholesale.goods(t)) {
                 val surplus = state.butcherSurplus(playerId, itemId)
                 if (surplus > 0) sellToBuyOrders(itemId, surplus) { price -> price > wholesaleSellQuote(itemId) }
             }
             if (t.butcherPostsSellOrders && itemId in Wholesale.goods(t)) {
-                val most = player.inventory.count(itemId) - state.stallRoom(playerId, itemId)
+                val most = player.inventory.count(itemId) - kept - state.stallRoom(playerId, itemId)
                 postToBoard(itemId, since, keep = CASH_BUFFER, price = morningMid(itemId), most = most)
             }
-            val units = player.inventory.count(itemId)
-            if (!open || units == 0L) return@forEach
+            val units = player.inventory.count(itemId) - kept
+            if (!open || units <= 0L) return@forEach
             when {
                 stall && itemId in t.villageDemand && !player.stallSuspended(t) ->
                     act(Action.StockStall(itemId, units, Tier.FAIR))
@@ -120,6 +126,35 @@ class ButcherBrain(
                 itemId in Wholesale.goods(t) && Wholesale.isOpen(t, player.clock) ->
                     act(Action.SellWholesale(itemId, units))
             }
+        }
+    }
+
+    /**
+     * Signs the open offers to buy its meat and eggs (CTL-519), oldest first, up to [Tunables.maxContractsPerPlayer]:
+     * all of an offer, or the biggest part of it (at least [Tunables.contractMinPartKg] a night, CTL-513) that its herd
+     * can deliver at a price that pays at least its stall or the wholesale market ([butcherCanSign]) and whose fee the
+     * buyer can pay now.
+     */
+    private fun acceptContracts() {
+        val t = state.tunables
+        if (t.brainContractDays <= 0) return
+        state.contracts.filter {
+            !it.signed && it.side == OrderSide.BUY && it.itemId in PRODUCTS && it.offeredBy != playerId &&
+                (it.to == null || it.to == playerId)
+        }.forEach { offer ->
+            if (player.bedtime != null) return
+            if (state.contractsOf(playerId, OrderSide.SELL).size >= t.maxContractsPerPlayer) return
+            val buyer = state.players.first { it.id == offer.offeredBy }
+            // A part is a contract of the buyer's too, so only while the buyer has room for one more.
+            val parts = state.contractsOf(buyer.id, OrderSide.BUY).size < t.maxContractsPerPlayer
+            val most =
+                state.butcherCanSign(playerId, offer.itemId, offer.price, offer.startsIn, offer.days, offer.kgPerDay)
+            val sizes =
+                listOf(offer.kgPerDay) + if (parts) offer.kgPerDay - 1 downTo t.contractMinPartKg else emptyList()
+            // The buyer pays the fee at signing: a part it can't pay for now waits.
+            val kg = sizes.firstOrNull { it <= most && buyer.cash >= t.contractFee(it, offer.price, offer.days) }
+                ?: return@forEach
+            act(Action.AcceptContract(offer.id, kg.takeIf { it < offer.kgPerDay }))
         }
     }
 
@@ -340,13 +375,14 @@ class ButcherBrain(
  * it when the stall doesn't take it (it goes wholesale); otherwise what spoils tonight beyond today's [stallRoom], and
  * what is left beyond tomorrow's room too (as much as today's limit; the stall shows the oldest first). Tomorrow's new
  * eggs and meat are left out, so it errs on the stall's side. A vendor posts a meat or egg buy order only while a
- * butcher has some. All of it, too, on a day the stall doesn't pay its rent ([butcherStallPays], CTL-509).
+ * butcher has some. All of it, too, on a day the stall doesn't pay its rent ([butcherStallPays], CTL-509). What its
+ * supply contracts need ([contractKeep], CTL-519) is never surplus.
  */
 internal fun GameState.butcherSurplus(playerId: String, itemId: String): Long {
     val t = tunables
     val player = players.first { it.id == playerId }
-    val held = player.inventory.count(itemId)
-    if (held == 0L || salesBlocked(playerId, itemId)) return 0
+    val held = player.inventory.count(itemId) - contractKeep(playerId, itemId) // a contract's units stay (CTL-519)
+    if (held <= 0L || salesBlocked(playerId, itemId)) return 0
     if (itemId !in t.villageDemand || player.stallSuspended(t) || !butcherStallPays(playerId)) return held
     val today = stallRoom(playerId, itemId)
     val tomorrow = t.displayLimit(itemId, player.soldYesterday[itemId] ?: 0)
@@ -363,7 +399,7 @@ internal fun GameState.butcherSurplus(playerId: String, itemId: String): Long {
 internal fun GameState.butcherStallPays(playerId: String): Boolean {
     val player = players.first { it.id == playerId }
     val shown = BUTCHER_PRODUCTS.filter { !salesBlocked(playerId, it) }
-        .associateWith { minOf(player.inventory.count(it), stallRoom(playerId, it)) }
+        .associateWith { minOf(player.inventory.count(it) - contractKeep(playerId, it), stallRoom(playerId, it)) }
     return stallEarnings(shown) > tunables.stallRent
 }
 

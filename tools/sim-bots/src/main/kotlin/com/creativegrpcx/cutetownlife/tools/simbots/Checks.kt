@@ -338,21 +338,27 @@ object CheckRules {
             return listOf(Measure("", share, atLeast(band.num("minPercent"))) { fmt(it, 1) + "%" })
         }
 
-        /** The pesos traded and, when the rows have them, the share of it that came through supply contracts (CTL-511). */
+        /**
+         * The pesos traded and, when the rows have them, the share of it that came through supply contracts (CTL-511),
+         * split into crops and meat and eggs (CTL-519: what butchers delivered) when the rows say each actor's role.
+         */
         override fun detail(seeds: List<SeedTables>, band: Band): String {
             val traded = seeds.medianOf { totals(it, band).first } ?: return ""
-            val contracts = seeds.medianOf { seed ->
+            fun share(seed: SeedTables, counts: (Map<String, String>) -> Boolean): Double? {
                 val rows = fromSeason(seed, band)
                 val total = rows.sumOf { it.num(TRADE_COLUMN) }
-                if (total <= 0 ||
-                    rows.none { CONTRACT_COLUMN in it }
-                ) {
-                    null
-                } else {
-                    rows.sumOf { it.num(CONTRACT_COLUMN) } * 100 / total
-                }
+                if (total <= 0 || rows.none { CONTRACT_COLUMN in it }) return null
+                return rows.filter(counts).sumOf { it.num(CONTRACT_COLUMN) } * 100 / total
             }
-            return peso(traded) + " traded" + contracts?.let { ", ${fmt(it, 0)}% through contracts" }.orEmpty()
+            val contracts = seeds.medianOf { share(it) { true } } ?: return peso(traded) + " traded"
+            val split = if (seeds.any { seed -> seed.actors.any { "role" in it } }) {
+                val meat = seeds.medianOf { share(it) { row -> row["role"] == Role.BUTCHER.name } } ?: 0.0
+                val crops = seeds.medianOf { share(it) { row -> row["role"] != Role.BUTCHER.name } } ?: 0.0
+                " (crops ${fmt(crops, 0)}%, meat and eggs ${fmt(meat, 0)}%)"
+            } else {
+                ""
+            }
+            return peso(traded) + " traded, ${fmt(contracts, 0)}% through contracts" + split
         }
 
         private val TRADE_COLUMN = "flow_" + MoneyFlow.PLAYER_TO_PLAYER.name.lowercase()

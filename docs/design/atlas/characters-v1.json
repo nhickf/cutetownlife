@@ -1,0 +1,100 @@
+{
+ "version": 1,
+ "note": "CTL-601, CTL-610: the Cozy People layers (pack people, Character v.2) the game draws characters from. Every layer sheet is 256 px a colour column on one 32 x 32 grid; an animation is 4 rows (down, up, right, left) at its y. The builder cuts one sprite a sheet, animation and direction, its frames side by side. Idle is the walk's first frame (the pack has no idle). frameMs is the mean of info.txt's timings (pick up 150/150/100/100/150, water 300/600, hoe 200/150/200/200/200), so a play lasts as long as the pack's. families (CTL-610) are the D-106 creator's options: each style is cut once in colour 0 (char/<family>/<style>/<animation>-<direction>) and every colour becomes a colour table (colour 0's pixels -> that colour's, derived pixel by pixel from the pack; a colour that doesn't map one to one fails the build). A style's colours are the columns of its `file`, or one `files` entry each (column 0). Each colour is a layer id from the family's `layer` pattern ({style}, {colour}: `colourIds`, else the 0-based column): body/<1..8> (characters/charN, skin tones light to dark), eyes/<colour>, hair/<style>-<colour>, clothes/<style>-<colour>. `colourNames` are the pack's names (cast-v1.json's note; eyes have none). layers are plain sheets outside the creator, one column each: <kind>/<style>-<colour>. Looks are layer ids in drawing order (body, eyes, clothes bottom first, shoes, hair, accessories): the player's default until character creation (CTL-607), Grandma Pilar (D-106) and the D-702 shopkeepers (Teddy from cast-v1.json; Carmen, Rudy and Mel picked in CTL-601). Tops: the pack's everyday tops (the festival outfits clown, pumpkin, witch and spooky stay out; skull is in, making D-106's 11).",
+ "pack": "people",
+ "grid": 32,
+ "column": 256,
+ "directions": ["down", "up", "right", "left"],
+ "animations": {
+  "walk": {"y": 0, "frames": 8, "frameMs": 100},
+  "pickup": {"y": 256, "frames": 5, "frameMs": 130},
+  "water": {"y": 1184, "frames": 2, "frameMs": 450},
+  "hoe": {"y": 1312, "frames": 5, "frameMs": 190}
+ },
+ "families": {
+  "skin": {
+   "layer": "body/{colour}",
+   "colours": 8,
+   "colourIds": ["1", "2", "3", "4", "5", "6", "7", "8"],
+   "styles": {
+    "body": {"files": ["characters/char1.png", "characters/char2.png", "characters/char3.png", "characters/char4.png", "characters/char5.png", "characters/char6.png", "characters/char7.png", "characters/char8.png"]}
+   }
+  },
+  "eyes": {
+   "layer": "eyes/{colour}",
+   "colours": 14,
+   "styles": {
+    "eyes": {"file": "eyes/eyes.png"}
+   }
+  },
+  "hair": {
+   "layer": "hair/{style}-{colour}",
+   "colours": 14,
+   "colourNames": ["Black", "Blonde", "Brown", "Brown light", "Copper", "Emerald", "Green", "Grey", "Lilac", "Navy", "Pink", "Purple", "Red", "Turquoise"],
+   "styles": {
+    "bob": {"file": "hair/bob .png"},
+    "braids": {"file": "hair/braids.png"},
+    "buzzcut": {"file": "hair/buzzcut.png"},
+    "curly": {"file": "hair/curly.png"},
+    "emo": {"file": "hair/emo.png"},
+    "extra_long": {"file": "hair/extra_long.png"},
+    "extra_long_skirt": {"file": "hair/extra_long_skirt.png"},
+    "french_curl": {"file": "hair/french_curl.png"},
+    "gentleman": {"file": "hair/gentleman.png"},
+    "long_straight": {"file": "hair/long_straight .png"},
+    "long_straight_skirt": {"file": "hair/long_straight_skirt.png"},
+    "midiwave": {"file": "hair/midiwave.png"},
+    "ponytail": {"file": "hair/ponytail .png"},
+    "spacebuns": {"file": "hair/spacebuns.png"},
+    "wavy": {"file": "hair/wavy.png"}
+   }
+  },
+  "top": {
+   "layer": "clothes/{style}-{colour}",
+   "colours": 10,
+   "colourNames": ["Black", "Blue", "Blue light", "Brown", "Green", "Green light", "Pink", "Purple", "Red", "White"],
+   "styles": {
+    "basic": {"file": "clothes/basic.png"},
+    "dress": {"file": "clothes/dress .png"},
+    "floral": {"file": "clothes/floral.png"},
+    "overalls": {"file": "clothes/overalls.png"},
+    "sailor": {"file": "clothes/sailor.png"},
+    "sailor_bow": {"file": "clothes/sailor_bow.png"},
+    "skull": {"file": "clothes/skull.png"},
+    "spaghetti": {"file": "clothes/spaghetti.png"},
+    "sporty": {"file": "clothes/sporty.png"},
+    "stripe": {"file": "clothes/stripe.png"},
+    "suit": {"file": "clothes/suit.png"}
+   }
+  },
+  "bottom": {
+   "layer": "clothes/{style}-{colour}",
+   "colours": 10,
+   "colourNames": ["Black", "Blue", "Blue light", "Brown", "Green", "Green light", "Pink", "Purple", "Red", "White"],
+   "styles": {
+    "pants": {"file": "clothes/pants.png"},
+    "pants_suit": {"file": "clothes/pants_suit.png"},
+    "skirt": {"file": "clothes/skirt.png"}
+   }
+  },
+  "shoes": {
+   "layer": "clothes/{style}-{colour}",
+   "colours": 10,
+   "colourNames": ["Black", "Blue", "Blue light", "Brown", "Green", "Green light", "Pink", "Purple", "Red", "White"],
+   "styles": {
+    "shoes": {"file": "clothes/shoes.png"}
+   }
+  }
+ },
+ "layers": {
+  "acc/beard-7": {"file": "acc/beard.png", "column": 7}
+ },
+ "looks": {
+  "player": ["body/5", "eyes/4", "clothes/pants-1", "clothes/basic-5", "clothes/shoes-3", "hair/wavy-0"],
+  "pilar": ["body/5", "eyes/3", "clothes/dress-8", "clothes/shoes-3", "hair/french_curl-7"],
+  "teddy": ["body/6", "eyes/4", "clothes/basic-8", "clothes/overalls-1", "clothes/shoes-3", "hair/buzzcut-7", "acc/beard-7"],
+  "carmen": ["body/3", "eyes/4", "clothes/skirt-0", "clothes/suit-1", "clothes/shoes-0", "hair/bob-2"],
+  "rudy": ["body/7", "eyes/4", "clothes/pants-3", "clothes/stripe-8", "clothes/shoes-3", "hair/curly-0"],
+  "mel": ["body/4", "eyes/5", "clothes/skirt-9", "clothes/basic-6", "clothes/shoes-9", "hair/spacebuns-4"]
+ }
+}

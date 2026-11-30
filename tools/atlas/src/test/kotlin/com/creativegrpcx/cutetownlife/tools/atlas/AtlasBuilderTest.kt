@@ -11,6 +11,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -53,18 +54,16 @@ class AtlasBuilderTest {
         assertEquals(0, image.width and (image.width - 1), "width ${image.width} is a power of two")
         assertEquals(0, image.height and (image.height - 1), "height ${image.height} is a power of two")
 
-        val lists = Fixtures.packLists + Fixtures.ourArtJson + File(Fixtures.atlasDocs, "our-art-v3.json")
-        for (list in lists) {
-            for ((name, v) in Fixtures.sprites(list)) {
-                val src = v.jsonObject
-                val dst = placed[name]?.jsonObject ?: error("$name (${list.name}) is not in atlas.json")
-                assertEquals(src.getValue("w").jsonPrimitive.int, dst.getValue("w").jsonPrimitive.int, name)
-                assertEquals(src.getValue("h").jsonPrimitive.int, dst.getValue("h").jsonPrimitive.int, name)
-                for (key in listOf("frames", "frameMs")) {
-                    assertEquals(src[key]?.jsonPrimitive?.int, dst[key]?.jsonPrimitive?.int, "$name $key")
-                }
-                assertEquals(src["tileable"]?.jsonPrimitive?.boolean, dst["tileable"]?.jsonPrimitive?.boolean, name)
-            }
+        val ourLists = listOf(Fixtures.ourArtJson, File(Fixtures.atlasDocs, "our-art-v3.json"))
+        val sources = Fixtures.packSources() + ourLists.flatMap { Inputs.ourArtSprites(it).second }
+        for (src in sources) {
+            val name = src.name
+            val dst = placed[name]?.jsonObject ?: error("$name is not in atlas.json")
+            assertEquals(src.w, dst.getValue("w").jsonPrimitive.int, name)
+            assertEquals(src.h, dst.getValue("h").jsonPrimitive.int, name)
+            assertEquals(src.frames, dst["frames"]?.jsonPrimitive?.int, "$name frames")
+            assertEquals(src.frameMs, dst["frameMs"]?.jsonPrimitive?.int, "$name frameMs")
+            assertEquals(src.tileable, dst["tileable"]?.jsonPrimitive?.boolean, name)
         }
 
         val rects = placed.mapValues { (_, v) ->
@@ -102,6 +101,182 @@ class AtlasBuilderTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun a_layers_walk_is_cut_into_its_frames_in_four_directions() {
+        val out = tempDir("atlas-walk")
+        val inputs = Fixtures.inputs()
+        Fixtures.build(inputs, out)
+        val atlas = Json.parseToJsonElement(File(out, "atlas.json").readText()).jsonObject
+        val placed = atlas.getValue("sprites").jsonObject
+        val image = readPng(File(out, "atlas.png"))
+        // A plain layer, the beard in colour 7: column 7 of its sheet, the walk's rows at y 0 (down, up, right, left).
+        val sheet = readPng(File(inputs.packs, "people/acc/beard.png"))
+        listOf("down", "up", "right", "left").forEachIndexed { row, direction ->
+            val name = "char/acc/beard-7/walk-$direction"
+            val o = placed[name]?.jsonObject ?: error("$name is not in atlas.json")
+            assertEquals(8, o.getValue("frames").jsonPrimitive.int, name)
+            assertEquals(100, o.getValue("frameMs").jsonPrimitive.int, name)
+            assertEquals(8 * 32, o.getValue("w").jsonPrimitive.int, name)
+            assertEquals(32, o.getValue("h").jsonPrimitive.int, name)
+            val ax = o.getValue("x").jsonPrimitive.int
+            val ay = o.getValue("y").jsonPrimitive.int
+            for (frame in 0 until 8) {
+                for (y in 0 until 32) {
+                    for (x in 0 until 32) {
+                        assertEquals(
+                            sheet[7 * 256 + frame * 32 + x, row * 32 + y],
+                            image[ax + frame * 32 + x, ay + y],
+                            "$name frame $frame at $x,$y",
+                        )
+                    }
+                }
+            }
+        }
+        // The tool actions too, each in four directions with the pack's timing (means of info.txt's).
+        for ((animation, frames, ms) in listOf(
+            Triple("pickup", 5, 130),
+            Triple("water", 2, 450),
+            Triple("hoe", 5, 190),
+        )) {
+            for (direction in listOf("down", "up", "right", "left")) {
+                val o = placed.getValue("char/skin/body/$animation-$direction").jsonObject
+                assertEquals(frames, o.getValue("frames").jsonPrimitive.int, animation)
+                assertEquals(ms, o.getValue("frameMs").jsonPrimitive.int, animation)
+            }
+        }
+        // The looks come across in order.
+        val looks = atlas.getValue("looks").jsonObject
+        assertEquals(
+            listOf("body/5", "eyes/4", "clothes/pants-1", "clothes/basic-5", "clothes/shoes-3", "hair/wavy-0"),
+            looks.getValue("player").jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertTrue(listOf("pilar", "teddy", "carmen", "rudy", "mel").all { it in looks }, looks.keys.toString())
+    }
+
+    private fun hexColour(text: String): Int = text.toLong(16).toInt()
+
+    @Test
+    fun every_creator_colour_recoloured_from_its_style_equals_the_packs_column() {
+        val out = tempDir("atlas-creator")
+        val inputs = Fixtures.inputs()
+        Fixtures.build(inputs, out)
+        val atlas = Json.parseToJsonElement(File(out, "atlas.json").readText()).jsonObject
+        val placed = atlas.getValue("sprites").jsonObject
+        val layers = atlas.getValue("layers").jsonObject
+        val image = readPng(File(out, "atlas.png"))
+        val sheets = HashMap<String, Pixels>()
+        var checked = 0
+        for (style in Fixtures.creatorStyles()) {
+            style.layers.forEachIndexed { c, layer ->
+                val entry = layers[layer]?.jsonObject ?: error("$layer is not in atlas.json")
+                assertEquals(style.sheet, entry.getValue("sheet").jsonPrimitive.content, layer)
+                val palette = entry.getValue("palette").jsonArray.map { hexColour(it.jsonPrimitive.content) }
+                val (file, columnX) = style.columns[c]
+                val pack = sheets.getOrPut(file) { readPng(File(inputs.packs, "people/$file")) }
+                // Every animation and direction: the style's sprite through the table is the pack's, pixel for pixel.
+                for (s in style.sprites) {
+                    val o = placed[s.name]?.jsonObject ?: error("${s.name} is not in atlas.json")
+                    val ax = o.getValue("x").jsonPrimitive.int
+                    val ay = o.getValue("y").jsonPrimitive.int
+                    val cut = Pixels(s.w, s.h)
+                    cut.blit(image, ax, ay, s.w, s.h, 0, 0)
+                    val recoloured = Palettes.apply(cut, palette)
+                    for (y in 0 until s.h) {
+                        for (x in 0 until s.w) {
+                            assertEquals(
+                                Palettes.clear(pack[columnX + s.x + x, s.y + y]),
+                                recoloured[x, y],
+                                "$layer ${s.name} at $x,$y",
+                            )
+                        }
+                    }
+                }
+                checked++
+            }
+        }
+        assertEquals(8 + 14 + 15 * 14 + 11 * 10 + 3 * 10 + 10, checked)
+    }
+
+    @Test
+    fun a_colour_that_doesnt_map_one_to_one_or_a_missing_column_fails_with_the_layer_named() {
+        // One colour of the base becomes two in the target.
+        val base = Pixels(2, 1, intArrayOf(argb(255, 1, 2, 3), argb(255, 1, 2, 3)))
+        val target = Pixels(2, 1, intArrayOf(argb(255, 9, 9, 9), argb(255, 8, 8, 8)))
+        val e = assertFailsWith<AtlasException> {
+            Palettes.derive("hair/wavy-3", base, 0, target, 0, listOf(Rect(0, 0, 2, 1)))
+        }
+        assertTrue("hair/wavy-3" in e.message.orEmpty() && "one to one" in e.message.orEmpty(), e.message)
+
+        // A sheet with a colour column fewer than the list says: the build names the missing colour's layer.
+        val inputs = Fixtures.inputs()
+        val wavy = File(inputs.packs, "people/hair/wavy.png")
+        val full = readPng(wavy)
+        val short = Pixels(13 * 256, full.height)
+        short.blit(full, 0, 0, short.width, full.height, 0, 0)
+        wavy.writeBytes(encodePng(short))
+        val missing = assertFailsWith<AtlasException> { Fixtures.build(inputs, tempDir("atlas-short")) }
+        assertTrue("hair/wavy-13" in missing.message.orEmpty(), missing.message)
+    }
+
+    @Test
+    fun every_d106_option_resolves_to_sprites() {
+        val out = tempDir("atlas-options")
+        Fixtures.build(Fixtures.inputs(), out)
+        val atlas = Json.parseToJsonElement(File(out, "atlas.json").readText()).jsonObject
+        val placed = atlas.getValue("sprites").jsonObject
+        val layers = atlas.getValue("layers").jsonObject
+        val creator = atlas.getValue("creator").jsonObject
+        // D-106: 8 skins, 14 eyes, 15 hair styles x 14 colours, 11 tops x 10 colours, bottoms and shoes x 10.
+        val expected = mapOf(
+            "skin" to (1 to 8),
+            "eyes" to (1 to 14),
+            "hair" to (15 to 14),
+            "top" to (11 to 10),
+            "bottom" to (3 to 10),
+            "shoes" to (1 to 10),
+        )
+        assertEquals(expected.keys.toList(), creator.keys.toList())
+        val animations = listOf("walk", "pickup", "water", "hoe")
+        val directions = listOf("down", "up", "right", "left")
+        for ((family, size) in expected) {
+            val f = creator.getValue(family).jsonObject
+            assertEquals(size.first, f.getValue("styles").jsonArray.size, family)
+            assertEquals(size.second, f.getValue("colours").jsonPrimitive.int, family)
+            val rows = f.getValue("layers").jsonArray
+            assertEquals(size.first, rows.size, family)
+            for (row in rows) {
+                assertEquals(size.second, row.jsonArray.size, family)
+                for (layer in row.jsonArray.map { it.jsonPrimitive.content }) {
+                    val sheet = layers[layer]?.jsonObject?.getValue("sheet")?.jsonPrimitive?.content
+                        ?: error("$layer has no sheet")
+                    for (a in animations) {
+                        for (d in directions) assertTrue("char/$sheet/$a-$d" in placed, "$layer: char/$sheet/$a-$d")
+                    }
+                }
+            }
+        }
+        // The ids the saves and the named looks use.
+        assertEquals(
+            "body/5",
+            creator.getValue("skin").jsonObject.getValue("layers").jsonArray[0].jsonArray[4].jsonPrimitive.content,
+        )
+        assertTrue(listOf("hair/wavy-0", "clothes/dress-8", "eyes/13", "clothes/shoes-9").all { it in layers })
+        assertEquals(
+            "Black",
+            creator.getValue("hair").jsonObject.getValue("colourNames").jsonArray[0].jsonPrimitive.content,
+        )
+    }
+
+    @Test
+    fun a_look_with_a_layer_the_list_lacks_fails_clearly() {
+        val list = File(tempDir("atlas-looks"), "characters-bad.json")
+        list.writeText(
+            Fixtures.characterList.readText().replace("\"hair/wavy-0\"]", "\"hair/mohawk-0\"]"),
+        )
+        val e = assertFailsWith<AtlasException> { Inputs.packSprites(list) }
+        assertTrue("hair/mohawk-0" in e.message.orEmpty(), e.message)
     }
 
     @Test

@@ -161,7 +161,7 @@ object StallSales {
             ).earn(own.sumOf { (_, sale) -> sale.income - sale.tax })
                 .flow(MoneyFlow.TOWN_BUYERS, own.sumOf { (_, sale) -> sale.income })
                 .flow(MoneyFlow.SALES_TAX, -own.sumOf { (_, sale) -> sale.tax })
-                .gainBonusXp(t, Skill.BUSINESS, t.premiumSaleXp * premiumSales)
+                .gainBonusXp(t, Skill.BUSINESS, t.premiumSaleXp.toLong() * premiumSales)
                 .gainXp(t, XpAction.SELL, units = own.sumOf { (_, sale) -> sale.sold }.toInt())
                 .gainXp(t, XpAction.HAGGLE, units = own.sumOf { (_, sale) -> sale.haggles })
         }

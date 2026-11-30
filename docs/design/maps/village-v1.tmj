@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 213,
+ "nextobjectid": 215,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5717,6 +5717,15 @@
      "width": 0,
      "height": 0,
      "point": true
+    },
+    {
+     "id": 213,
+     "name": "eatery-door",
+     "x": 400,
+     "y": 472,
+     "width": 0,
+     "height": 0,
+     "point": true
     }
    ],
    "opacity": 1,
@@ -5983,6 +5992,27 @@
        "name": "target_map",
        "type": "string",
        "value": "cooperative"
+      },
+      {
+       "name": "target_spawn",
+       "type": "string",
+       "value": "door"
+      }
+     ]
+    },
+    {
+     "id": 214,
+     "name": "Eatery",
+     "type": "door",
+     "x": 392,
+     "y": 448,
+     "width": 16,
+     "height": 16,
+     "properties": [
+      {
+       "name": "target_map",
+       "type": "string",
+       "value": "eatery"
       },
       {
        "name": "target_spawn",

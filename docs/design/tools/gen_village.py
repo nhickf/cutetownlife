@@ -159,6 +159,9 @@ doors=[{'id':nid(),'name':'Your house','type':'door','x':80,'y':224,'width':16,'
 objs.append({'id':nid(),'name':'Your stall','type':'sprite','x':26*16,'y':12*16,'width':32,'height':16,
              'properties':[{'name':'sprite','type':'string','value':'prop/stall'},{'name':'use','type':'string','value':'stall'}]})
 coll.append({'id':nid(),'name':'Your stall','x':26*16,'y':12*16,'width':32,'height':16})
+# Mel's eatery (CTL-606): its door at the front centre of the lot (tiles 22..28, bottom row 29), as the store's
+spawns.append({'id':nid(),'name':'eatery-door','x':400,'y':29*16+8,'width':0,'height':0,'point':True})
+doors.append({'id':nid(),'name':'Eatery','type':'door','x':392,'y':29*16-16,'width':16,'height':16,'properties':door_props('eatery','door')})
 tileset={'firstgid':1,'name':'farm-terrain','image':'packs/farm/tiles/tiles.png','imagewidth':864,'imageheight':800,'tilewidth':16,'tileheight':16,'columns':COLS,'tilecount':COLS*50,'margin':0,'spacing':0,
  'tiles':[{'id':g-1,'properties':[{'name':'blocked','type':'bool','value':True}]} for g in sorted(water_gids)]}
 tmj={'type':'map','version':'1.10','tiledversion':'1.10.2','orientation':'orthogonal','renderorder':'right-down','width':W,'height':H,'tilewidth':16,'tileheight':16,'infinite':False,

@@ -2,9 +2,13 @@ package com.creativegrpcx.cutetownlife.tools.atlas
 
 import java.io.File
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Builds one atlas version folder (CTL-401): `atlas.png` + `atlas.json` (every sprite, shelf-packed),
@@ -31,8 +35,10 @@ object AtlasBuilder {
     private val json = Json { prettyPrint = true }
 
     /**
-     * [packs]: the unzipped packs (`<packs>/farm/...`, `<packs>/town/...`); [packSpriteLists]: `sprites.json`,
-     * `interior-v1.json`; [ourArtJson] and [ourArtPng]: our art sheet; [out]: the version folder to write.
+     * [packs]: the unzipped packs (`<packs>/farm/...`, `<packs>/town/...`, `<packs>/people/...`);
+     * [packSpriteLists]: `sprites.json`, `interior-v1.json`, `characters-v1.json` (its looks, the creator's colour
+     *   tables and option groups go into `atlas.json`);
+     * [ourArtJson] and [ourArtPng]: our art sheet; [out]: the version folder to write.
      */
     fun build(
         version: Int,
@@ -44,16 +50,18 @@ object AtlasBuilder {
     ): Map<String, String> {
         val inputs = mutableListOf<InputFile>()
         val sources = mutableListOf<SpriteSource>()
-        for (list in packSpriteLists) {
-            val (input, sprites) = Inputs.packSprites(list)
-            inputs += input
-            sources += sprites
-        }
-        val (ourInput, ourSprites) = Inputs.ourArtSprites(ourArtJson)
-        inputs += ourInput
-        sources += ourSprites
-        sources.groupBy { it.name }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
-            throw AtlasException("sprite name \"$it\" is in more than one input")
+        val looks = LinkedHashMap<String, List<String>>()
+        val styles = mutableListOf<CreatorStyle>()
+        val creator = mutableListOf<CreatorFamily>()
+        for (file in packSpriteLists) {
+            val list = Inputs.packSprites(file)
+            inputs += list.input
+            sources += list.sprites
+            styles += list.styles
+            creator += list.creator
+            for ((name, layers) in list.looks) {
+                if (looks.put(name, layers) != null) throw AtlasException("look \"$name\" is in more than one input")
+            }
         }
 
         // Every source image once, keyed by its pack path ("farm:Buildings/buildings.png") or "our-art".
@@ -64,9 +72,33 @@ object AtlasBuilder {
             imageSha[key] = sha256(file.readBytes())
             readPng(file)
         }
+
+        // The creator (CTL-610): each style cut once, and a colour table from that cut to each colour.
+        styles.flatMap { it.layers }.groupBy { it }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
+            throw AtlasException("layer \"$it\" is in more than one input")
+        }
+        val tables = LinkedHashMap<String, Pair<String, List<Int>>>()
+        val indexSheets = HashMap<String, Pixels>() // sprite name -> the index sheet it is cut from
+        for (style in styles) {
+            val columns = style.columns.map { (file, x) ->
+                load("${style.pack}:$file", Inputs.packFile(packs, style.pack, file)) to x
+            }
+            val indexed = Palettes.index(style.layers, columns, style.regions, style.column)
+            sources += style.sprites
+            for (s in style.sprites) indexSheets[s.name] = indexed.index
+            style.layers.forEachIndexed { c, layer -> tables[layer] = style.sheet to indexed.colours[c] }
+        }
+
+        val (ourInput, ourSprites) = Inputs.ourArtSprites(ourArtJson)
+        inputs += ourInput
+        sources += ourSprites
+        sources.groupBy { it.name }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
+            throw AtlasException("sprite name \"$it\" is in more than one input")
+        }
+
         val ourArt = load(OUR_ART, ourArtPng)
         val spriteImages = sources.associate { s ->
-            val image = when (s.pack) {
+            val image = indexSheets[s.name] ?: when (s.pack) {
                 null -> ourArt
                 else -> load("${s.pack}:${s.file}", Inputs.packFile(packs, s.pack, s.file!!))
             }
@@ -92,7 +124,8 @@ object AtlasBuilder {
 
         val files = sortedMapOf(
             ATLAS_PNG to encodePng(atlas),
-            ATLAS_JSON to atlasJson(version, sources.sortedBy { it.name }, packing).encodeToByteArray(),
+            ATLAS_JSON to
+                atlasJson(version, sources.sortedBy { it.name }, packing, looks, tables, creator).encodeToByteArray(),
             // The tile sheets ship as they are in the pack (same bytes), the wet one through the recipe.
             FARM_TERRAIN_PNG to farmFile.readBytes(),
             FARM_TERRAIN_WET_PNG to encodePng(WetTerrain.apply(farm)),
@@ -108,7 +141,21 @@ object AtlasBuilder {
 
     private const val OUR_ART = "our-art"
 
-    private fun atlasJson(version: Int, sprites: List<SpriteSource>, packing: Packing): String {
+    /** The pixels an `atlas.json`'s sprites cover (gaps left out): its used room, for the build's report. */
+    fun usedPixels(atlasJson: String): Long =
+        Json.parseToJsonElement(atlasJson).jsonObject.getValue("sprites").jsonObject.values.sumOf {
+            val o = it.jsonObject
+            o.getValue("w").jsonPrimitive.int.toLong() * o.getValue("h").jsonPrimitive.int
+        }
+
+    private fun atlasJson(
+        version: Int,
+        sprites: List<SpriteSource>,
+        packing: Packing,
+        looks: Map<String, List<String>>,
+        tables: Map<String, Pair<String, List<Int>>>,
+        creator: List<CreatorFamily>,
+    ): String {
         val entries = LinkedHashMap<String, JsonElement>()
         for (s in sprites) {
             val r = packing.places.getValue(s.name)
@@ -123,8 +170,45 @@ object AtlasBuilder {
             s.tileable?.let { o["tileable"] = JsonPrimitive(it) }
             entries[s.name] = JsonObject(o)
         }
-        val root = JsonObject(linkedMapOf("version" to JsonPrimitive(version), "sprites" to JsonObject(entries)))
-        return json.encodeToString(JsonElement.serializer(), root) + "\n"
+        val root = linkedMapOf<String, JsonElement>(
+            "version" to JsonPrimitive(version),
+            "sprites" to JsonObject(entries),
+        )
+        // The characters' named looks (CTL-601): layer ids in drawing order, for people the app draws by name.
+        if (looks.isNotEmpty()) {
+            root["looks"] = JsonObject(
+                looks.toSortedMap().mapValues { (_, layers) -> JsonArray(layers.map(::JsonPrimitive)) },
+            )
+        }
+        // The creator's layers (CTL-610): each layer id's index sheet and colour table (index i -> palette[i] as
+        // aarrggbb), and the option groups the creator shows (styles, colours, the layer id of each).
+        if (tables.isNotEmpty()) {
+            root["layers"] = JsonObject(
+                tables.toSortedMap().mapValues { (_, t) ->
+                    val (sheet, palette) = t
+                    JsonObject(
+                        linkedMapOf(
+                            "sheet" to JsonPrimitive(sheet),
+                            "palette" to JsonArray(palette.map { JsonPrimitive(Palettes.hex(it)) }),
+                        ),
+                    )
+                },
+            )
+        }
+        if (creator.isNotEmpty()) {
+            root["creator"] = JsonObject(
+                creator.associateTo(LinkedHashMap()) { f ->
+                    val o = linkedMapOf<String, JsonElement>(
+                        "styles" to JsonArray(f.styles.map(::JsonPrimitive)),
+                        "colours" to JsonPrimitive(f.colours),
+                    )
+                    if (f.colourNames.isNotEmpty()) o["colourNames"] = JsonArray(f.colourNames.map(::JsonPrimitive))
+                    o["layers"] = JsonArray(f.layers.map { row -> JsonArray(row.map(::JsonPrimitive)) })
+                    f.id to JsonObject(o)
+                },
+            )
+        }
+        return json.encodeToString(JsonElement.serializer(), JsonObject(root)) + "\n"
     }
 
     private fun manifestJson(

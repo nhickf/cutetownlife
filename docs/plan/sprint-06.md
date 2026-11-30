@@ -134,7 +134,8 @@ Figma: "Stall + Night (D-105)" (night summary), "Day edges (D-604)", "Weather + 
 
 Figma: "Character + Tutorial (D-106)". Decisions: [design-review-1.md](design-review-1.md), M11.
 
-- Character creation: name, look (Cozy People layers from CTL-601), role (the 4 roles the engine has: farmer,
+- Character creation: name, look (Cozy People layers from CTL-601, every D-106 option through CTL-610's palette
+  swaps), role (the 4 roles the engine has: farmer,
   vendor, butcher, worker; Fisher and Student shown as "coming soon"), village name; replaces sprint 5's default
   "Juan".
 - The tutorial: Grandma Pilar's tips as the D-106 overlay, in M11's order: day 1 moving, the context button and
@@ -164,7 +165,9 @@ this ticket and ends with `LOOP: BLOCKED CTL-608: needs a device` if it is the n
   see its lower stamina cost on the next plant; 604 stock the stall, get a haggle prompt, counter it; 605 a day
   with sales and a spoiled item, then a pass-out night; 606 buy and eat a meal at the eatery when tired; 607 a new
   farmer from creation through day 2's tips.
-- Compare each screen with its Figma frame (the tickets name the pages); look fixes become tickets.
+- Compare each screen with its Figma frame (the tickets name the pages); look fixes become tickets. This includes
+  the character looks CTL-601 picked (Carmen, Rudy, Mel against D-702; Pilar on D-106's recipe, not D-701's
+  placeholder; the player's default), which are recipes in `docs/design/atlas/characters-v1.json` (PO decision for #161).
 - Fix only what breaks on the device (touch, scale, safe areas); anything bigger becomes a ticket.
 
 **Acceptance criteria**
@@ -229,3 +232,51 @@ other is where a role's **inputs** come from.
 - [ ] The new check in `checks.json` and the report; a unit test on a hand-made day (a vendor buying 10 kg from a
       player and 30 kg wholesale reads 25%).
 - [ ] Both numbers reported for `server-4`, `server-8` and `solo` after CTL-519.
+
+## CTL-609: Tunables headroom: the livestock numbers become one nested group, with a save migration
+
+From the PO decision on PR #159 (DECISIONS.md, 2026-11-30). `Tunables`' constructor sits at the JVM's 255-slot limit
+(a `Long` takes two); CTL-606 only got in by turning two XP numbers into `Int`. The next new top-level number breaks
+class loading (`ClassFormatError: Too many arguments`). An engine housekeeping ticket, no change to play.
+
+- Move one existing family out of the top level into a nested `@Serializable` group, as `haggling` and `eating` are:
+  the livestock numbers (`butcherStartingCash` through `porkYield`: permit, chick and piglet prices, coop and pen
+  sizes, feed grams, yields), as `Tunables.livestock` (`LivestockTunables`). If another family frees more slots for
+  less churn, the dev may pick it and say why in the PR.
+- `SaveCodec`: a migration from version 8 that moves the old top-level keys into the nested object; `CURRENT_VERSION`
+  goes up by one.
+- What-ifs: `--set`, `--sweep`, `--solve` and scenario `overrides` keep working for the moved numbers (dotted names
+  such as `livestock.chickPrice`, or the old flat names mapped, whichever the runner already supports for nested
+  groups); scenario files and `tools/sim-bots/what-if/*.args` that use the old names are updated.
+- KDoc on `Tunables` says how many slots are left.
+
+**Acceptance criteria**
+- [ ] A save written at version 8 (a test fixture) loads with the same livestock numbers; a new save round-trips.
+- [ ] `solo`, `server-4` and `server-8` (seeds 1–10, 1 year) give the same CSVs before and after, byte for byte
+      (no number changed).
+- [ ] A what-if on a moved number (e.g. `chickPrice`) still changes the run.
+
+
+## CTL-610: The creator's options as palette swaps in the atlas (CTL-601 follow-up)
+
+From the PO decision on PR #161 (DECISIONS.md, 2026-11-30). D-106's creator (8 skins, 14 eyes, 15 hair × 14
+colours, 11 tops × 10 colours, bottoms, shoes) is about 400 layer sheets, about 33M px with the 4 animations, against
+4.2M px in one 2048 atlas. The design doc asks for "body, skin tone, hair, eyes and outfit from the Cozy People pack",
+so every option stays; the atlas keeps one sheet per style and recolours it.
+
+- `tools/atlas`: for each creator layer family, keep one sheet per style (colour 0) and derive a colour table per
+  colour by comparing the pack's colour columns pixel by pixel (source colour → target colour). A colour that doesn't
+  map one to one fails the build clearly. The tables go into `atlas.json` (built output on Drive, never in git). A
+  list in `docs/design/atlas/` names the creator's families, styles and colours (D-106's options).
+- `core:render`: `CharacterLook` takes a style and a colour per layer; the look's layers are recoloured once when the
+  look is set (cached), never per frame. The named looks (player, Pilar, the shopkeepers) keep working.
+- The atlas stays one 2048 sheet with room left (the builder fails over the limit, as now).
+- Nhick builds the next atlas after this merges with the default lists. If atlas v2 isn't built yet, he builds this
+  one instead, so the packs are cut once.
+
+**Acceptance criteria**
+- [ ] A fixture test: a style recoloured with its derived table equals the pack's sheet for that colour, pixel for
+      pixel, for every animation and direction; a colour that doesn't map one to one fails with the layer named.
+- [ ] Every D-106 option (skin, eyes, hair × colour, top × colour, bottom, shoes) resolves to sprites in a fixture
+      atlas; the real build's size and free space are in the PR.
+- [ ] `CharacterTest`: a recoloured look draws in the right colours, and recolouring happens once a look, not per frame.

@@ -135,7 +135,12 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor is at the
-                           JVM's 255-slot limit, so new groups of numbers come nested,
+                           JVM's 255-slot limit (a Long takes two), so new groups of numbers come nested,
+                           eating (Design Review M4, CTL-606, Eating.kt): food is a catalog item with `stamina` (DISH,
+                           Mel's five dishes); Eat(itemId) from the bag, OrderMeal(itemId, eatHere) at the eatery
+                           (06:00–21:00, catalog price after inflation, MoneyFlow.MEALS, a sink); stamina only up to
+                           max (StaminaFull refuses at max), the first 3 meals a day full value, later 25% rounded down
+                           (Player.mealsToday, reset at night); numbers nested in Tunables.eating (EatingTunables),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -183,6 +188,13 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            vendorContractSharePercent (100) of its average day, and tops a crop up with the rest once
                            its signed contracts still delivering when a new one would start cover less than
                            brainContractTopUpPercent (100) of that; none while an offer for the crop is open
+                           CTL-519 (AnimalContracts.kt): vendors offer for the meat and eggs they sold last week too
+                           (sized as for crops, eggs from 1 night + slack for brainContractDays, meat contractMinDays),
+                           only while the world has a butcher and at most what a butcher would sign; a butcher signs
+                           what its herd delivers night by night (eggs laid at night, pork the morning a pig is ready,
+                           shelf days counted) at a price at least its stall's after tax (wholesale while its eggs
+                           don't pay the stall), and keeps those units back (contractKeep); pork, 2 days' shelf in
+                           batches, can't fill 7 nights, so meat contracts don't happen yet
                            CTL-604: brains never tend the stall (no prompts; their haggles settle at night), and the
                            vendor's forecasts run without haggles (a day's rolls aren't foreseen)
 core/netplay               source: Ktor client to a game server, LAN discovery
@@ -222,6 +234,17 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            wet terrain on rainy days, or just the wetTiles given (watered plots), whole px per art px
                            from the design system, no smoothing, frameMs animation in Compose state; a MapSprite's
                            `frame` pins one frame, for effects that play once); FrameMeter (frame time read-out)
+                           Characters (CTL-601, Character.kt): CharacterLook (Cozy People layer ids such as body/5,
+                           clothes/pants-1, hair/wavy-0; drawn body → eyes → clothes → hair → acc; the saves' portrait
+                           layer ids), CharacterPose (Idle = the walk's first frame, Walk, PickUp, Water, Hoe; the
+                           pack's lift per pose), CharacterFacing; characterSprites() gives one MapSprite a layer
+                           (char/<layer>/<animation>-<direction>), placeholder boxes without them; CharacterPortrait;
+                           Atlas.looks = atlas.json's named looks (player, pilar, teddy, carmen, rudy, mel)
+                           Palette swaps (CTL-610, Recolour.kt): Atlas.layers (creator layer id -> index sheet and
+                           palette) and Atlas.creator (option groups; CharacterLook.of(creator, LookOption(family,
+                           style, colour))); Atlas.prepare(look) recolours a look's creator layers once into an image
+                           of its own (remember it; never per frame) -> PreparedLook, which characterSprites and
+                           CharacterPortrait take; MapSprite.image/source draw from it; plain layers from the atlas
 core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, dayWeekLabel
                            "Dry 14 · Sun", pesos, playTime, itemName)
 core/notifications         local notifications (expect/actual)
@@ -231,7 +254,8 @@ core/testing             ✓ fakes of core:data (FakeGameRepository on the real 
 feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey
 feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), WorldViewModel, WorldRoute; maps through
                            WorldResources (the app's Res). Walking: floating joystick (touch, left half), tap or click
-                           to walk (findPath: A* on the CollisionGrid), WASD / arrows; one Walk(1) per 6 tiles crossed
+                           to walk (findPath: A* on the CollisionGrid), WASD / arrows; the player and the shopkeepers
+                           drawn from their Cozy People looks (CTL-601: walk frames facing the last move, idle still); one Walk(1) per 6 tiles crossed
                            (WorldAction.Moved per tile, never per frame); doors change maps (your house: house-1, house-2
                            after upgrade 1). HUD: clock, date, weather, wallet, stamina, phone, hotbar (phone, bag and
                            slots toast "coming soon"). Context button: inReach (nearest thing or door within a tile);
@@ -263,6 +287,10 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            cash now, tomorrow, the wake line), then the morning card (D-604: date and weekday,
                            weather, at most 3 lines; a season's first day gets the season card); the first step or
                            a tap puts it away. Bed after midnight asks first; a toast at 01:30
+                           Eating (CTL-606, Eating.kt, EatingViews.kt): Mel's counter in the eatery room (`shop:
+                           EATERY`; the talk box says Menu), the menu sheet (dish, +stamina, price; Eat here · ₱N or
+                           Take away), the bag sheet's Food tab (the bag button; other tabs later); the 4th meal asks
+                           first (Not now / Eat anyway); "+N stamina" floats over the player, "Meals today: N of 3"
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
@@ -287,11 +315,18 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Jobs vs business (Design Review M2, CTL-507): the worker's side-job pay per active hour over
                            the median business role's net income per active hour, 25–45% in the Village (advisory)
                            Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory);
-                           its detail shows the share through supply contracts (actors.csv contract_sales, CTL-511)
+                           its detail shows the share through supply contracts (actors.csv contract_sales, CTL-511),
+                           split into crops and meat and eggs (the butchers' deliveries, CTL-519)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in
-                           docs/design/atlas/ (sprites.json, interior-v1.json, our-art-v5.json): atlas.png/json
+                           docs/design/atlas/ (sprites.json, interior-v1.json, characters-v1.json, our-art-v5.json;
+                           characters-v1.json lists layers x animations, expanded to one strip a direction, and its
+                           looks go into atlas.json; pack `people` = Cozy People's Character v.2; its `families` are
+                           the D-106 creator (CTL-610, Palettes.kt): each style cut once as an index sheet (a pixel's
+                           index = its colours across all the style's columns; the pack's colours share no one base)
+                           and each colour a table index -> ARGB, atlas.json `layers` (id -> sheet, palette) and
+                           `creator` (option groups, layer ids); the build prints size and free space): atlas.png/json
                            (shelf-packed, 1 px gap, power of two, max 2048), farm-terrain(-wet).png (wet recipe ported
                            from wet_terrain.py), interior.png, manifest.json (SHA-256s). Deterministic bytes. Lives on
                            Drive (Atlas/vN), never in git; gradle/atlas.properties pins the version and manifest SHA.
