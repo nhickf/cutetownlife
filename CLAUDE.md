@@ -338,9 +338,12 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            too); the year table under it is report only (CTL-510)
                            Jobs vs business (Design Review M2, CTL-507): the worker's side-job pay per active hour over
                            the median business role's net income per active hour, 25–45% in the Village (advisory)
-                           Trade between players (CTL-408): board sales ≥ 15% of goods sold from season 3 (advisory);
-                           its detail shows the share through supply contracts (actors.csv contract_sales, CTL-511),
-                           split into crops and meat and eggs (the butchers' deliveries, CTL-519)
+                           Trade between players (CTL-408): board sales over goods sold from season 3 (report only
+                           since CTL-521); its detail shows the share through supply contracts (actors.csv
+                           contract_sales, CTL-511), split into crops and meat and eggs (the butchers' deliveries, CTL-519)
+                           Inputs from players (CTL-521): what vendors and butchers buy from players (board purchases)
+                           over all they buy for their work (also wholesale and feed), by value, ≥ 40% from season 3
+                           (advisory; aim in server-4 and server-8); its detail splits it by role
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in

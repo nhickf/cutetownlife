@@ -75,7 +75,12 @@
     },
     {
       "id": "player_trade", "group": "Trade", "name": "Trade between players", "band": { "minPercent": 15, "fromSeason": 3 },
-      "note": "advisory (CTL-408): board sales over goods sold (town buyers, wholesale, live animals, the board); neighbors count as players"
+      "reportOnly": true,
+      "note": "report only (CTL-521, PO 2026-11-30): board sales over goods sold (town buyers, wholesale, live animals, the board); most goods go to town shoppers, so Inputs from players is the judged trade measure; neighbors count as players"
+    },
+    {
+      "id": "inputs_from_players", "group": "Trade", "name": "Inputs from players", "band": { "minPercent": 40, "fromSeason": 3 },
+      "note": "advisory (CTL-521, PO 2026-11-30): what vendors and butchers buy from other players (board fills, contracts) over all they buy for their work (also wholesale and the feed store), by value; aim in server-4 and server-8; neighbors count as players"
     }
   ]
 }

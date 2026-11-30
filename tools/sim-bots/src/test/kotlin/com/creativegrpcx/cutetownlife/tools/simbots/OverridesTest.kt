@@ -131,7 +131,7 @@ class OverridesTest {
         assertEquals(result.table.header, parsed.header)
         assertEquals(result.table.rows, parsed.rows)
         CheckBooks.load().checks.forEach { check ->
-            assertTrue(parsed.column("check_" + check.id).all { it in setOf("pass", "warn", "n/a") }, check.id)
+            assertTrue(parsed.column("check_" + check.id).all { it in Verdict.entries.map { v -> v.label } }, check.id)
         }
 
         // Each value's own CSVs, starting with the overrides that value ran with.
