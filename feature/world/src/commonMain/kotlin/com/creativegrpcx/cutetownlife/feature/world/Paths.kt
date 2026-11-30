@@ -10,11 +10,12 @@ const val TILES_PER_WALK_MINUTE = 6
 /**
  * The shortest walk from [from] to [to] on [grid] in 4 directions (A*, Manhattan distance), without [from] itself;
  * empty when already there, null when [to] can't be reached. A blocked [to] that holds a door is still a goal (the
- * walker bumps into it and goes through). The same input always gives the same path.
+ * walker bumps into it and goes through). [blocked] tiles (planted plots) are never walked. The same input always
+ * gives the same path.
  */
-fun findPath(grid: CollisionGrid, from: Tile, to: Tile): List<Tile>? {
+fun findPath(grid: CollisionGrid, from: Tile, to: Tile, blocked: Set<Tile> = emptySet()): List<Tile>? {
     if (from == to) return emptyList()
-    if (!grid.isWalkable(to) && grid.doorAt(to) == null) return null
+    if (to in blocked || (!grid.isWalkable(to) && grid.doorAt(to) == null)) return null
     val width = grid.width
     val size = width * grid.height
     val index = { t: Tile -> t.y * width + t.x }
@@ -38,7 +39,7 @@ fun findPath(grid: CollisionGrid, from: Tile, to: Tile): List<Tile>? {
         for ((dx, dy) in STEPS) {
             val next = Tile(cell % width + dx, cell / width + dy)
             if (next.x !in 0 until width || next.y !in 0 until grid.height) continue
-            if (next != to && !grid.isWalkable(next)) continue
+            if (next != to && (!grid.isWalkable(next) || next in blocked)) continue
             val n = index(next)
             if (g + 1 < cost[n]) {
                 cost[n] = g + 1

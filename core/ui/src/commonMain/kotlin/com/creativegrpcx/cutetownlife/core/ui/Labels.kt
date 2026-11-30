@@ -16,6 +16,9 @@ fun pesos(amount: Long): String {
     return if (amount < 0) "-₱$grouped" else "₱$grouped"
 }
 
+/** An item's name from its catalog id: "chicken_meat" -> "Chicken meat" (until the catalog carries names). */
+fun itemName(id: String): String = id.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
 /** Time played: "45m", "2h 05m". */
 fun playTime(seconds: Long): String {
     val minutes = seconds / 60

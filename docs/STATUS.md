@@ -4,15 +4,16 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the PO (CTL-520, CTL-521; CTL-601 waits on the loop's read access).
+Last updated: 2026-11-30 by the dev (CTL-602 in review; CTL-601 waits on the loop's read access).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-602** (the farm). CTL-601 (characters in the atlas) is blocked until Nhick
-  unzips the Cozy People pack (`Characters/char1.zip` with `char1.z01`) into `CTL_PACKS_DIR/people` and lets the
-  loop read that folder outside the repo; only CTL-607 waits on it, so the sprint goes on with 602–606 and 519.
+- **Next ticket for the CLI:** **CTL-603** (wholesale market and Hardware Store), once CTL-602 is merged. CTL-601
+  (characters in the atlas) is blocked until Nhick unzips the Cozy People pack (`Characters/char1.zip` with
+  `char1.z01`) into `CTL_PACKS_DIR/people` and lets the loop read that folder outside the repo; only CTL-607 waits on
+  it, so the sprint goes on with 603–606 and 519.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -53,7 +54,7 @@ Last updated: 2026-11-30 by the PO (CTL-520, CTL-521; CTL-601 waits on the loop'
 | Id | Title | Depends on | Status |
 |---|---|---|---|
 | CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | todo (the pack is unzipped; needs Nhick's `.claude/settings.local.json` letting the loop read `~/ctl-atlas/packs`) |
-| CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | todo |
+| CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | in review |
 | CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | todo |
 | CTL-604 | The stall and haggling (N2) | 603 | todo |
 | CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | todo |

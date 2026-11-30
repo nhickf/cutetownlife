@@ -16,12 +16,18 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Plot
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
+import com.creativegrpcx.cutetownlife.core.sim.tool
+import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -67,13 +73,12 @@ data class NightCard(val title: String, val lines: List<String>)
 /** The wake choice after passing out: the healer's fee and what each choice wakes with. */
 data class WakeUi(val healerFee: String, val healerStamina: Int, val restStamina: Int)
 
-/** A hotbar slot (D-103 addendum): [label] is read aloud; tools have no art yet. */
-data class HotbarSlot(val label: String, val short: String)
-
 /**
  * The world screen. [map] is where the player is ([arrival] says where they appear, a new one after each door and
- * each night); [tile] is the tile the player's feet are on, as last reported. [inReach] is what the context button
- * offers there. Per-frame values (the exact position, the camera) stay in the screen's Compose state.
+ * each night); [tile] is the tile the player's feet are on, as last reported, and [facing] the way they last
+ * stepped. [inReach] is what the context button offers there; [plots] are the player's plots on this map (planted
+ * ones block walking). [seedPicker] is the plot sheet while it is open; [feedback] is the last action's floats and
+ * effect, until the screen has shown it. Per-frame values (the exact position, the camera) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -82,9 +87,13 @@ data class WorldUiState(
     val map: TiledMap? = null,
     val arrival: Arrival? = null,
     val tile: Tile? = null,
+    val facing: Facing = Facing.Down,
     val inReach: InReach? = null,
-    val hotbar: List<HotbarSlot> = HOTBAR,
+    val plots: List<PlotUi> = emptyList(),
+    val hotbar: List<HotbarSlot> = EMPTY_HOTBAR,
     val held: Int = 0,
+    val seedPicker: SeedPicker? = null,
+    val feedback: Feedback? = null,
     val night: NightCard? = null,
     val wake: WakeUi? = null,
     val toast: ToastMessage? = null,
@@ -100,6 +109,17 @@ sealed interface WorldAction {
 
     /** The context button (E on desktop). */
     data object Use : WorldAction
+
+    /** A tap or click on [tile] next to the player (D-603): acts on the plot there, as the button would. */
+    data class UseAt(val tile: Tile) : WorldAction
+
+    /** Plants [cropId] on the plot the seed picker is open for. */
+    data class PlantSeed(val cropId: String) : WorldAction
+
+    data object CloseSheet : WorldAction
+
+    /** The screen started showing [WorldUiState.feedback]. */
+    data object FeedbackShown : WorldAction
 
     data class Hold(val slot: Int) : WorldAction
 
@@ -130,16 +150,30 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     ViewModel() {
     private val local = MutableStateFlow(WorldUiState())
     private val maps = mutableMapOf<String, Pair<TiledMap, CollisionGrid>>()
+    private val pickerPlot = MutableStateFlow<Int?>(null)
     private var tilesWalked = 0
     private var arrivals = 0
+    private var feedbacks = 0
 
-    val state: StateFlow<WorldUiState> = combine(game.game, local) { running, ui ->
+    /** The (day, tool) pairs whose worn-tool toast was shown: once a day per tool (D-401). */
+    private val wornToasted = mutableSetOf<Pair<Int, Tool>>()
+
+    val state: StateFlow<WorldUiState> = combine(game.game, local, pickerPlot) { running, ui, picker ->
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
+        val hotbar = hotbarOf(running.state, player)
         ui.copy(
             loading = ui.map == null && ui.error == null,
             hud = hudOf(running),
-            inReach = if (ui.map != null && ui.tile != null) inReach(ui.map, ui.tile, player.clock) else null,
+            hotbar = hotbar,
+            plots = ui.map?.let { plotsOn(it, player) }.orEmpty(),
+            inReach = if (ui.map != null && ui.tile != null) {
+                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool)
+            } else {
+                null
+            },
+            seedPicker = picker?.takeIf { player.plots.getOrNull(it) == Plot.Empty }
+                ?.let { seedPicker(running.state, player, it) },
             wake = if (player.mustChooseWake) wakeOf(running) else null,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
@@ -176,12 +210,17 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.Bumped -> doorAt(action.tile)?.let(::goThrough)
 
-            WorldAction.Use -> use()
+            WorldAction.Use -> state.value.inReach?.let(::use)
 
-            is WorldAction.Hold -> {
-                local.update { it.copy(held = action.slot) }
-                toast("${local.value.hotbar[action.slot].label}: coming soon")
-            }
+            is WorldAction.UseAt -> useAt(action.tile)
+
+            is WorldAction.PlantSeed -> plantSeed(action.cropId)
+
+            WorldAction.CloseSheet -> pickerPlot.value = null
+
+            WorldAction.FeedbackShown -> local.update { it.copy(feedback = null) }
+
+            is WorldAction.Hold -> local.update { it.copy(held = action.slot) }
 
             WorldAction.OpenBag -> toast("The bag is coming soon")
 
@@ -203,19 +242,91 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     private fun moved(tile: Tile) {
-        if (tile == local.value.tile) return
-        local.update { it.copy(tile = tile) }
+        val from = local.value.tile
+        if (tile == from) return
+        local.update { ui -> ui.copy(tile = tile, facing = from?.let { Facing.of(it, tile) } ?: ui.facing) }
         tilesWalked++
         if (tilesWalked % TILES_PER_WALK_MINUTE == 0) viewModelScope.launch { game.act(Action.Walk(1)) }
         doorAt(tile)?.let(::goThrough)
     }
 
-    private fun use() {
-        val target = state.value.inReach ?: return
+    /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
+    private fun target(running: RunningGame, map: TiledMap, tile: Tile, facing: Facing, held: Tool?): InReach? {
+        val player = running.player
+        return inReach(map, tile, player.clock) ?: plotInReach(map, tile, facing, player.plots.size)?.let { thing ->
+            plotVerb(running.state, player, checkNotNull(thing.plotIndex), held).copy(interactable = thing)
+        }
+    }
+
+    private fun use(target: InReach) {
+        target.blocked?.let {
+            toast(it.detail, ToastType.Warning)
+            return
+        }
+        val plot = target.plot
         when (target.verb) {
             Verb.Sleep -> viewModelScope.launch { game.act(Action.Sleep) }
             Verb.Enter -> target.door?.let(::goThrough)
+            Verb.Plant -> pickerPlot.value = plot
+            Verb.Water -> if (plot != null) farm(target, Action.Water(plot))
+            Verb.Harvest -> if (plot != null) farm(target, Action.Harvest(plot))
+            Verb.PickEarly -> if (plot != null) farm(target, Action.EarlyHarvest(plot))
             else -> toast("${target.verb.label}: coming soon")
+        }
+    }
+
+    /** A tap on a plot next to the player: they turn to it and act on it, as the button would (D-603). */
+    private fun useAt(tile: Tile) {
+        val ui = state.value
+        val map = ui.map ?: return
+        val here = ui.tile ?: return
+        val running = game.game.value ?: return
+        if (tile == here || abs(tile.x - here.x) > 1 || abs(tile.y - here.y) > 1) return
+        val thing = map.interactables.firstOrNull {
+            val index = it.plotIndex
+            index != null && index < running.player.plots.size && it.rect.intersects(map.rectOf(tile))
+        } ?: return
+        local.update { it.copy(facing = Facing.of(here, tile) ?: it.facing) }
+        val held = ui.hotbar.getOrNull(ui.held)?.tool
+        use(plotVerb(running.state, running.player, checkNotNull(thing.plotIndex), held).copy(interactable = thing))
+    }
+
+    private fun plantSeed(cropId: String) {
+        val plot = pickerPlot.value ?: return
+        pickerPlot.value = null
+        val thing = local.value.map?.interactables?.firstOrNull { it.plotIndex == plot }
+        farm(InReach(Verb.Plant, interactable = thing, plot = plot), Action.Plant(plot, cropId))
+    }
+
+    /**
+     * Plays [action] on a plot through the engine; a refusal is a Warning toast. Then the floats and the effect
+     * (D-601, D-602), a level-up toast, or the day's first worn-tool toast (D-401).
+     */
+    private fun farm(target: InReach, action: Action) {
+        val map = local.value.map
+        val tile = target.interactable?.let { thing -> map?.tileAt(PixelPoint(thing.rect.x, thing.rect.y)) }
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(action) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            // Passing out ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            val fx = target.verb.fx()?.let { sprite -> tile?.let { Fx(sprite, it) } }
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player), fx)) }
+            val ups = levelUps(before.player, after.player)
+            val tool = target.verb.tool()
+            val worn = tool != null && before.state.tunables.worn(before.player.tool(tool))
+            when {
+                ups.isNotEmpty() -> toast(ups.joinToString(" "), ToastType.Positive)
+
+                worn && wornToasted.add(before.state.date.day to tool) -> toast(
+                    "Worn ${tool.label()}: ${wornExtra(before.state)}. Repair at the Hardware Store.",
+                )
+            }
         }
     }
 
@@ -243,7 +354,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
         val map = loaded.first
         val at = map.spawns[spawn] ?: PixelPoint(map.pixelWidth / 2, map.pixelHeight / 2)
-        local.update { it.copy(map = map, arrival = Arrival(mapId, at, ++arrivals), tile = map.tileAt(at)) }
+        pickerPlot.value = null
+        local.update {
+            it.copy(map = map, arrival = Arrival(mapId, at, ++arrivals), tile = map.tileAt(at), facing = Facing.Down)
+        }
     }
 
     private fun toast(message: String, type: ToastType = ToastType.Info) {
@@ -277,14 +391,22 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 }
 
-/** The starting hotbar: the two tools every farmer has, three empty slots (the bag comes in sprint 6). */
-private val HOTBAR = listOf(
-    HotbarSlot("Hoe", "Hoe"),
-    HotbarSlot("Watering can", "Can"),
-    HotbarSlot("Empty slot", ""),
-    HotbarSlot("Empty slot", ""),
-    HotbarSlot("Empty slot", ""),
-)
+/** The hotbar before the game loads: the two tools, three empty slots ([hotbarOf] fills in their condition). */
+private val EMPTY_HOTBAR = listOf(
+    HotbarSlot("Hoe", "Hoe", Tool.HOE),
+    HotbarSlot("Watering can", "Can", Tool.WATERING_CAN),
+) + List(3) { HotbarSlot("Empty slot", "") }
+
+/** A refusal from the engine as the player reads it. */
+private fun Rejection.message(): String = when (this) {
+    is Rejection.NotEnoughStamina -> "Too tired: that needs $needed stamina, you have $available."
+    is Rejection.TooLate -> "It's too late for that. Go to bed."
+    is Rejection.NotEnoughCash -> "That costs ${pesos(needed)}; you have ${pesos(available)}."
+    is Rejection.SkillTooLow -> "That needs ${skill.label()} $needed."
+    is Rejection.AlreadyWatered -> "Already watered today."
+    is Rejection.NotReady -> "Not ripe yet."
+    else -> "You can't do that now."
+}
 
 private fun hudOf(running: RunningGame): HudUi {
     val player = running.player

@@ -107,6 +107,11 @@ class FakeGameRepository(private val slots: FakeSavesRepository? = null) : GameR
         return outcome.copy(state = running.value!!.state)
     }
 
+    /** Changes the running game's state outside the engine, to set up a test (a worn tool, a ripe crop). */
+    fun update(transform: (GameState) -> GameState) {
+        running.value = running.value?.let { it.copy(state = transform(it.state)) }
+    }
+
     override suspend fun save(): Boolean {
         saves++
         return running.value != null

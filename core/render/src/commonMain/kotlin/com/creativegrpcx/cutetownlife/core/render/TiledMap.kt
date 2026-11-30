@@ -51,13 +51,17 @@ class TileLayer(val name: String, val width: Int, val height: Int, val gids: Int
     fun gid(x: Int, y: Int): Int = if (x in 0 until width && y in 0 until height) gids[y * width + x] else 0
 }
 
-/** A sprite placed on the map (object layer `objects`): [sprite] from the atlas, drawn into [rect]. */
+/**
+ * A sprite placed on the map (object layer `objects`): [sprite] from the atlas, drawn into [rect]. [frame] shows that
+ * frame instead of the animation clock's (an effect that plays once, timed by its caller).
+ */
 data class MapSprite(
     val id: Int,
     val name: String,
     val sprite: String,
     val rect: PixelRect,
     val properties: Map<String, String> = emptyMap(),
+    val frame: Int? = null,
 ) : Depth {
     /** Where it stands: the bottom edge, which orders it against everything else. */
     override val footY: Int get() = rect.bottom
