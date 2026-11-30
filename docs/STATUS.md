@@ -51,7 +51,7 @@ Last updated: 2026-11-30 by the auto-PO (decisions for #149).
 | CTL-517 | Economy events seeded from the world seed and the season (balance comparisons) | — | done (PR #145) |
 | CTL-518 | More contract offers per vendor (E4, trade between players) | 516 | done (PR #149) |
 
-## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
+## Sprint 6 tickets → [plan/sprint-06.md](plan/sprint-06.md)
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
