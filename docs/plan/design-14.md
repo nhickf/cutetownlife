@@ -12,7 +12,7 @@ ticket into `develop`.
 | D-1401 | Offices and elections: the offices at the Village Hall and who holds them, running for office, the campaign, voting day and the ballot, the results and taking office | in review |
 | D-1402 | Being in office: the Chief's desk (projects, quotas, the budget), council votes, the honorarium, the public ledger as everyone sees it | in review |
 | D-1403 | The reporter and the Village Daily: the reporter job, investigating (talking, the ledger, photographing evidence), the story builder, the editor, publishing and the pay | in review |
-| D-1404 | Scandals and incidents: an official's shady option and the evidence it leaves, a scandal breaking (the paper, the hearing, the outcome), village incidents (at most one at a time), the server's Clean / Drama / AI only setting | todo |
+| D-1404 | Scandals and incidents: an official's shady option and the evidence it leaves, a scandal breaking (the paper, the hearing, the outcome), village incidents (at most one at a time), the server's Clean / Drama / AI only setting | in review |
 
 **Order:** D-1401, D-1402, D-1403, D-1404.
 
@@ -132,3 +132,51 @@ in the paper pay reporters; a story tip (loved by Nora and Mika) counts as a lov
   all seeded, so the story is the same on every device.
 - **Placeholders:** Nora uses the cooperative manager's sprite; talk frames stand in the hardware store mock; the
   newspaper keeps D-1204's farm photo; the receipt shot is the farm mock.
+
+## D-1404 result (in review)
+
+Figma page **Scandals + incidents (D-1404)** (one section): nine phone frames (2x), no new art. Rules are the design
+doc's Corruption and scandals and Village incidents (decided): officials can skim the Fund (up to 10% of a project),
+take kickbacks, accept bribes or report ghost projects; every shady act leaves evidence (a ledger gap, a witness, a
+paper trail), more for a bigger act; a published scandal drops the official's reputation and their sales for a while,
+opens a recall vote and, with strong evidence, claws the money back with a fine; a weak story hurts the reporter
+instead; the politics setting is Clean, Drama or AI only (offline: Drama with AI officials); incidents at most one a
+player a day, none in week 1, Normal / Low / Off; players never steal from each other; incidents appear in the Daily
+and help requests go to the service board as paid work.
+
+- **A shady option** (Drama only, offered where the act happens): on the Chief's desk when a project's money is
+  released, a card: "Skim 10%? ₱1,500 of the market roof goes to you; the roof gets built smaller. It leaves a gap in
+  the ledger and a paper trail at the Hall." **Keep it clean** (first, the default) / **Skim ₱1,500**. The card always
+  names the evidence it leaves (PO decision: no hidden traps). Kickbacks show when awarding a project; ghost projects
+  when marking one finished.
+- **A bribe offer** reaches an official as a message from a player or an AI villager: "An offer from Lena. ₱2,000 if
+  her stall rent goes down next season. Taking it leaves a witness." **Refuse** / **Take it**. Players can offer
+  bribes only to officials, only in Drama.
+- **The scandal breaks** when a reporter's strong story runs (D-1403): page one names the official and the evidence
+  ("Chief skimmed ₱1,500 from the roof fund: the ledger, a builder and a receipt show it. By Mika.") and the box says
+  "Hearing today. The council hears the Chief at the Hall at 10:00. A recall vote opens."
+- **The hearing** (PO decision, kept to one scene): the most senior other official (a Councilor) reads the outcome:
+  with strong evidence, "Return the ₱1,500 and a ₱750 fine to the Fund." **Pay back and the fine** (a 50% fine, PO
+  number; Tunables; what cash can't cover becomes debt, like the healer). With fair evidence, no claw-back: only the
+  reputation and the recall vote.
+- **The outcome:** toast "Returned ₱1,500 and a ₱750 fine to the Fund. Reputation −15." and "Villagers buy less at
+  your stall for 7 days." (−20% demand, PO numbers). A clean rest of the term wins it back.
+- **The recall vote** opens on its own (D-1402's card): "The Daily showed Chief Juan skimmed the roof fund. Vote by
+  Rainy 24..." Offline, NPC villagers vote by reputation.
+- **AI officials** (Drama and AI only) make shady moves on a seeded roll, scaled by their style, and leave the same
+  evidence, so solo players get the reporter storyline; an AI official caught twice doesn't run again (PO decision).
+- **Incidents** (the doc's table, at most one a player a day, none on days 1–7): the night card or a morning toast
+  says what happened and what prevents it. **Theft** ("Overnight: 4 kg of tomatoes went missing from your stall. The
+  Village Watch was off duty. A dog at the stall, or a Watch patrol, keeps thieves away."), **fire** (a fire
+  extinguisher upgrade; firefighters at Town), **lost item or pet** (a help request on the service board: "Mika lost
+  her camera by the river. ₱300 on the service board to whoever finds it." **Later** / **Take the job**). Witnessing
+  one gives a story tip for a reporter (a loved gift for Nora and Mika).
+- **The setting** (world settings, set by the creator or the host; changing it later needs the host): **Politics**:
+  **Clean** (no shady options), **Drama** (everything), **AI only** (only AI officials can be corrupt, players
+  investigate); **Incidents**: **Normal** / **Low** / **Off**. In Clean there are no scandal leads, but reporters
+  still write good-news stories.
+- **Dev notes:** every shady act is an action that writes its evidence into the state (ledger entry without receipt,
+  witness flag on an NPC, a photographable spot) on a seeded stream of its own; the setting gates which actions
+  exist, so a Clean server never shows the cards.
+- **Placeholders:** the hearing uses the oath scene (farm mock, market manager sprite); the paper keeps D-1204's farm
+  photo.
