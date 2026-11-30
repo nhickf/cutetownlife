@@ -62,6 +62,9 @@ town levels and the late game.
 [design-16.md](design-16.md): D16, the missing art: the cast from Cozy People layers, vehicles, the places beyond the
 village, the Town-level buildings and the hats on the frame grid.
 
+[design-17.md](design-17.md): D17, the D16 art in the game (atlas v2 lists, the cast as looks, the village map
+v2 with the Town-level lots), a check of the sprint 8 screens against the engine, and the sound and music cue list.
+
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
 The engine plays a full day: action clock and stamina, a farm, the wholesale market, a stall, and the night
