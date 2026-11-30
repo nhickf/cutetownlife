@@ -220,12 +220,34 @@ private const val EVENT_STREAM = 0x4E3E_5EED
 /** Salt for the stream that picks an animal disease's affected players. */
 private const val DISEASE_STREAM = 0x0D15_EA5E
 
+/** [a] and [b] mixed into one seed (murmur3's finalizer), so nearby inputs give unrelated streams. */
+private fun mix(a: Int, b: Int): Int {
+    var h = a xor (b * -0x61C8_8647)
+    h = (h xor (h ushr 16)) * -0x7A14_3595
+    h = (h xor (h ushr 13)) * -0x3D4D_51CB
+    return h xor (h ushr 16)
+}
+
 /**
- * The events rolled on the night of [tonight] for the season that starts tomorrow ([firstDay]), from a stream of
- * their own seeded by [seed] (the game's stream as it stands, which they never advance). Each of [ROLLED_KINDS]
- * rolls its [Tunables.eventChancePercent] (Low: × [Tunables.lowEventChancePercent], Off: none); a drought only for a
- * Dry season, a bumper harvest only for the season after a Rainy one. The kinds that hit are placed in a random
- * order, each at a random start that keeps it from running with another one, announced its
+ * The seed of the season that starts on [firstDay]'s events: from [GameState.worldSeed] and the season's index only
+ * (CTL-517), so whatever the players do, the same world rolls the same events in the same seasons.
+ */
+internal fun GameState.eventSeed(firstDay: GameDate): Int =
+    mix(mix(worldSeed, EVENT_STREAM), (firstDay.day - 1) / GameDate.DAYS_PER_SEASON)
+
+/**
+ * The seed of [event]'s own rolls on its first morning (an animal disease's affected players): from
+ * [GameState.worldSeed], the event's kind and its start day only (CTL-517).
+ */
+internal fun GameState.eventStartSeed(event: EconomyEvent): Int =
+    mix(mix(mix(worldSeed, DISEASE_STREAM), event.kind.ordinal), event.startDay)
+
+/**
+ * The events rolled on the night of [tonight] for the season that starts tomorrow ([firstDay]), seeded by [seed]
+ * (the season's [eventSeed]; the game's stream is never advanced). Each of [ROLLED_KINDS] rolls its
+ * [Tunables.eventChancePercent] (Low: × [Tunables.lowEventChancePercent], Off: none) on a stream of its own; a
+ * drought only for a Dry season, a bumper harvest only for the season after a Rainy one. The kinds that hit are
+ * placed in a random order, each at a random start that keeps it from running with another one, announced its
  * [Tunables.eventNoticeDays] ahead, over by the season's end and not in a player's first season ([Player.joinedDay]);
  * one that doesn't fit is dropped.
  */
@@ -236,11 +258,12 @@ internal fun GameState.rollEvents(seed: Int, tonight: GameDate, firstDay: GameDa
         EventFrequency.LOW -> t.lowEventChancePercent
         EventFrequency.OFF -> return emptyList()
     }
-    val random = SeededRandom(seed xor EVENT_STREAM)
+    val random = SeededRandom(seed)
     val previous = Season.entries[(firstDay.season.ordinal + Season.entries.size - 1) % Season.entries.size]
-    // Every kind rolls whether its season allows it or not, so one kind's rule never moves another's roll.
+    // Every kind rolls on its own stream whether its season allows it or not, so one kind never moves another's roll.
     val hits = ROLLED_KINDS.filter { kind ->
-        val roll = random.nextDouble() * 100 < (t.eventChancePercent[kind] ?: 0) * scale / 100.0
+        val chance = SeededRandom(mix(seed, kind.ordinal + 1)).nextDouble()
+        val roll = chance * 100 < (t.eventChancePercent[kind] ?: 0) * scale / 100.0
         roll && when (kind) {
             EconomyEventKind.DROUGHT -> firstDay.season == Season.DRY
             EconomyEventKind.BUMPER_HARVEST -> previous == Season.RAINY
@@ -282,7 +305,7 @@ private fun Tunables.roll(random: SeededRandom, kind: EconomyEventKind): Int {
 }
 
 /**
- * What [event] does on its first morning, with [seed] for its own rolls: a bumper harvest brings its stock in at
+ * What [event] does on its first morning, with [seed] for its own rolls ([eventStartSeed]): a bumper harvest brings its stock in at
  * once; inflation raises the price index (and the wage index follows); an animal disease picks its affected players,
  * each livestock-permit holder with [Tunables.diseaseAffectedPercent] chance (unless a scenario named them).
  */
@@ -306,9 +329,10 @@ internal fun GameState.eventStarts(event: EconomyEvent, seed: Int): GameState = 
     EconomyEventKind.ANIMAL_DISEASE -> if (event.affected != null) {
         this
     } else {
-        val random = SeededRandom(seed xor DISEASE_STREAM)
-        val affected = players.filter { it.livestockPermit }
-            .filter { random.nextDouble() * 100 < tunables.diseaseAffectedPercent }.map { it.id }
+        // Every player rolls, permit or not, so who holds one never moves another player's roll.
+        val random = SeededRandom(seed)
+        val affected = players.filter { random.nextDouble() * 100 < tunables.diseaseAffectedPercent }
+            .filter { it.livestockPermit }.map { it.id }
         copy(economyEvents = economyEvents.map { if (it == event) it.copy(affected = affected) else it })
     }
 

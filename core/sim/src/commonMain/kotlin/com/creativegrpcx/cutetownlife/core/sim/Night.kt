@@ -244,9 +244,10 @@ private class Night(private val evening: GameState) {
                     }
                     renewed.savingsOvernight(t, date).also { interest[player.id] = it.savings - before }
                 }
-                // The coming season's events, from a stream of their own (the weather's is left as it is).
+                // The coming season's events, from the world seed and the season (the weather's stream is left as
+                // it is, and what the players did never moves them).
                 if (newSeason) {
-                    val rolled = state.rollEvents(random.state, date, tomorrow)
+                    val rolled = state.rollEvents(state.eventSeed(tomorrow), date, tomorrow)
                     state = state.copy(economyEvents = state.economyEvents + rolled)
                 }
                 // The town: prosperity tonight; on a season's first night the ratchet, growth and the wage index.
@@ -288,7 +289,7 @@ private class Night(private val evening: GameState) {
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.
         val starting = stormed.economyEvents.filter { it.startDay == tomorrow.day } + t.calendarEvents(tomorrow)
-        val landed = starting.foldIndexed(stormed) { i, s, event -> s.eventStarts(event, random.state xor i) }
+        val landed = starting.fold(stormed) { s, event -> s.eventStarts(event, s.eventStartSeed(event)) }
         return landed.copy(
             date = tomorrow,
             rngState = random.state,

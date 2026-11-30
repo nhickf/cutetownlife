@@ -183,6 +183,22 @@ class SaveCodecTest {
     }
 
     @Test
+    fun aSaveFromBeforeTheWorldSeedRollsItsEventsFromItsStream() {
+        // A save written before CTL-517 has no world seed: the stream's state as saved stands in for it, for good.
+        val played = reduce(GameState.new(seed = 5), Action.Sleep).state
+        assertEquals(5, played.worldSeed)
+        val envelope = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
+        val old = JsonObject(envelope + ("state" to JsonObject(envelope.getValue("state").jsonObject - "worldSeed")))
+        val result = SaveCodec.decode(old.toString())
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(played.rngState, result.state.worldSeed)
+        assertEquals(played.copy(worldSeed = played.rngState), result.state)
+        val loaded = reduce(result.state, Action.Sleep).state
+        assertEquals(played.rngState, loaded.worldSeed)
+        assertTrue(loaded.rngState != loaded.worldSeed)
+    }
+
+    @Test
     fun theDateIsSavedAsItsDayNumber() {
         val text = SaveCodec.encode(GameState.new(seed = 1).copy(date = GameDate(31)))
         assertTrue("\"date\":31" in text, text)

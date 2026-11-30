@@ -12,6 +12,11 @@ data class GameState(
     val players: List<Player>,
     /** The [SeededRandom] state, saved so a loaded game rolls the same numbers. */
     val rngState: Int,
+    /**
+     * The seed the world was created with; it never changes. Economy events roll from it and the season alone
+     * ([eventSeed], CTL-517). Saves from before it load the stream's state as it stood, which is as fixed.
+     */
+    val worldSeed: Int = rngState,
     /** The world's numbers, fixed when it is created (what-if overrides included); old saves load the defaults. */
     val tunables: Tunables = Balance.DEFAULT,
     /**

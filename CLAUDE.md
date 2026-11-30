@@ -101,7 +101,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            fill empty core roles),
                            economy events (Design Review E3, Events.kt): fuel hike, conflict overseas, drought, bumper
                            harvest, animal disease, each rolled per season at its own chance (Low halves, Off none), at
-                           most one running, on a stream of their own (the weather never moves), none in a player's
+                           most one running, rolled from GameState.worldSeed and the season alone (CTL-517: the weather
+                           never moves, nor do they when brains change), none in a player's
                            first season; festival days (14, 28) and New Year inflation from the calendar; announced in
                            NightSummary.news,
                            things to spend on (Design Review E2, Upgrades.kt): watering can and hoe with condition
