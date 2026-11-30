@@ -18,16 +18,25 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
- * A bot's Balancing targets from the design doc: 7-day averages of daily net in pesos, for week 1 (days 1–7) and
- * days 24–30. [pendingPo] names the rule that keeps a target out of reach by tuning alone; the gate then reports
- * the bot without failing, instead of the range being loosened.
+ * A bot's Balancing targets from the design doc: 7-day averages of daily net in pesos, for week 1 (days 1–7),
+ * days 8–14 when the role has one ([days8to14], the butcher's, CTL-520) and days 24–30. [pendingPo] names the rule
+ * that keeps a target out of reach by tuning alone; the gate then reports the bot without failing, instead of the
+ * range being loosened.
  */
-data class Target(val week1: LongRange, val lastWeek: LongRange, val pendingPo: String? = null)
+data class Target(
+    val week1: LongRange,
+    val lastWeek: LongRange,
+    val pendingPo: String? = null,
+    val days8to14: LongRange? = null,
+)
 
 /** One bot on one seed, summed up for the report. */
 data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val rejections: Int) {
     /** The average net of days 1–7. */
     val week1Average: Long get() = average(0 until 7)
+
+    /** The average net of days 8–14. */
+    val days8to14Average: Long get() = average(7 until 14)
 
     /** The average net of days 24–30. */
     val lastWeekAverage: Long get() = average(23 until 30)
@@ -39,12 +48,19 @@ data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val
 }
 
 /** One bot's result over every seed: the median of the seeds' 7-day averages, and whether each is in its range. */
-data class GateResult(val bot: String, val target: Target, val week1: Long, val lastWeek: Long) {
+data class GateResult(
+    val bot: String,
+    val target: Target,
+    val week1: Long,
+    val lastWeek: Long,
+    val days8to14: Long = 0,
+) {
     val week1Ok: Boolean get() = week1 in target.week1
+    val days8to14Ok: Boolean get() = target.days8to14 == null || days8to14 in target.days8to14
     val lastWeekOk: Boolean get() = lastWeek in target.lastWeek
 
-    /** True when both medians are in range; a `pending PO` bot passes the gate whatever its numbers. */
-    val passes: Boolean get() = target.pendingPo != null || (week1Ok && lastWeekOk)
+    /** True when every median is in range; a `pending PO` bot passes the gate whatever its numbers. */
+    val passes: Boolean get() = target.pendingPo != null || (week1Ok && days8to14Ok && lastWeekOk)
 }
 
 /** An open upper end for targets like the butcher's "₱0 or more". */
@@ -66,11 +82,13 @@ val TARGETS: Map<String, Target> = mapOf(
             "the stall from doubling its sales, and nothing yet makes a vendor's margin grow (E2: CTL-407)",
     ),
     "Butcher" to Target(
-        week1 = 0L..NO_LIMIT,
+        // A patient role (CTL-520): week 1 at -P100 a day or more, days 8-14 at P0 or more.
+        week1 = -100L..NO_LIMIT,
+        days8to14 = 0L..NO_LIMIT,
         lastWeek = 2_000L..2_800L,
-        pendingPo = "week 1 is the barn being stocked: the permit now comes with the role (E1), so day 1 buys 8 " +
-            "chicks, feed and a P1,000 piglet, about -P670 a day over the week; days 24-30 earn about P1,610 while " +
-            "the pigs grow, short of P2,000",
+        pendingPo = "this report is cash: day 1 buys 8 chicks, feed and a P1,000 piglet, about -P670 a day over " +
+            "week 1 (the world runner's Early targets count operating income, with a growing animal's feed held " +
+            "with it, CTL-520); days 24-30 earn about P1,610 while the pigs grow, short of P2,000",
     ),
     "Worker" to Target(
         week1 = 350L..500L,
@@ -99,6 +117,7 @@ fun gate(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): List<GateR
             bot = bot,
             target = targets.getValue(bot),
             week1 = median(ofBot.map { it.week1Average.toDouble() })!!.toLong(),
+            days8to14 = median(ofBot.map { it.days8to14Average.toDouble() })!!.toLong(),
             lastWeek = median(ofBot.map { it.lastWeekAverage.toDouble() })!!.toLong(),
         )
     }
@@ -123,13 +142,22 @@ fun report(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): String =
     appendLine()
     val results = gate(runs, targets)
     table(
-        listOf("Gate", "Week 1", "Target", "", "Days 24-30", "Target", "", "Status"),
+        listOf("Gate", "Week 1", "Target", "", "Days 8-14", "Target", "", "Days 24-30", "Target", "", "Status"),
         results.map { result ->
             listOf(
                 result.bot,
                 peso(result.week1),
                 range(result.target.week1),
                 if (result.week1Ok) "ok" else "miss",
+                peso(result.days8to14),
+                result.target.days8to14?.let(::range) ?: "-",
+                if (result.target.days8to14 == null) {
+                    ""
+                } else if (result.days8to14Ok) {
+                    "ok"
+                } else {
+                    "miss"
+                },
                 peso(result.lastWeek),
                 range(result.target.lastWeek),
                 if (result.lastWeekOk) "ok" else "miss",

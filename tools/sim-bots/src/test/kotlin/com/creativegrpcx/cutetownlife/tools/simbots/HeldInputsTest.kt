@@ -3,6 +3,9 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Animal
+import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Inventory
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
@@ -118,5 +121,55 @@ class HeldInputsTest {
         assertEquals(world.heldInputs("p1").toDouble(), days.sumOf { it.num("inputs_kept") })
         assertEquals(world.heldInputs("p1").toDouble(), days.last().num("inputs_held"))
         assertTrue(days.any { it.num("inputs_kept") != 0.0 }, "a butcher buys and feeds feed in its first days")
+    }
+
+    @Test
+    fun aChicksFeedIsCountedWithTheChickUntilItsFirstEggThenAsCost() {
+        // CTL-520: one chick, no hens. 10 kg of feed at ₱100/kg; a chick eats 200 g (₱20) a day.
+        val t = Balance.DEFAULT
+        val chick = Animal(id = 1, kind = AnimalKind.CHICKEN)
+        val start = butcher.copy(animals = listOf(chick))
+        val held = HeldInputs(start, t)
+        val bought = start.paid(MoneyFlow.FEED_AND_SEED, 1_000).copy(feedGrams = 10_000)
+        held.byDay(start, bought, fed = false)
+
+        // While it grows, what it eats stays held with the chick: no cost.
+        val eat = t.chickenFeedGrams
+        val growingDay = bought.copy(feedGrams = bought.feedGrams - eat)
+        var before = held.value
+        held.byDay(bought, growingDay, fed = true)
+        assertEquals(0.0, day(income = 0, kept = held.value - before).operatingIncome())
+        assertEquals(eat * 100 / 1_000, held.growing.getValue(1))
+
+        // Grown, it lays from that day on: its feed is spent as it is eaten; what it ate growing stays with it.
+        val hen = chick.copy(fedDays = t.chickenAdultFedDays)
+        val laying = growingDay.copy(animals = listOf(hen))
+        before = held.value
+        held.byDay(laying, laying.copy(feedGrams = laying.feedGrams - eat), fed = true)
+        assertEquals(-(eat * 100 / 1_000).toDouble(), day(income = 0, kept = held.value - before).operatingIncome())
+        assertEquals(eat * 100 / 1_000, held.growing.getValue(1))
+
+        // Butchered: its counted feed leaves with it, spent that day.
+        val fed = laying.copy(feedGrams = laying.feedGrams - eat)
+        before = held.value
+        held.byDay(fed, fed.copy(animals = emptyList()), fed = false)
+        assertEquals(-(eat * 100 / 1_000).toDouble(), day(income = 0, kept = held.value - before).operatingIncome())
+        assertTrue(held.growing.isEmpty())
+    }
+
+    @Test
+    fun aGrowingAnimalsShareIsByWhatItEats() {
+        // A hen and a piglet fed together: the hen's 200 g spent, the piglet's 2 kg held with it.
+        val t = Balance.DEFAULT
+        val hen = Animal(id = 1, kind = AnimalKind.CHICKEN, fedDays = t.chickenAdultFedDays)
+        val piglet = Animal(id = 2, kind = AnimalKind.PIG)
+        val start = butcher.copy(animals = listOf(hen, piglet))
+        val held = HeldInputs(start, t)
+        val bought = start.paid(MoneyFlow.FEED_AND_SEED, 1_000).copy(feedGrams = 10_000)
+        held.byDay(start, bought, fed = false)
+        val eaten = t.chickenFeedGrams + t.pigFeedGrams
+        held.byDay(bought, bought.copy(feedGrams = 10_000 - eaten), fed = true)
+        assertEquals(mapOf(2 to t.pigFeedGrams * 100 / 1_000), held.growing)
+        assertEquals(1_000 - t.chickenFeedGrams * 100 / 1_000, held.value)
     }
 }
