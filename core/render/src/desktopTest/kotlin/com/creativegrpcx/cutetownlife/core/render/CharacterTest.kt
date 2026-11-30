@@ -100,6 +100,9 @@ class CharacterTest {
         return ImageComposeScene(size, size, density = Density(1f)) {
             CuteTownTheme { MapView(village, atlas, feet, Modifier.fillMaxSize(), actors = actors, unitPx = 1) }
         }.use { scene ->
+            // Two frames at 0: the first launches the map's clock, the second gives it its start, so the clock
+            // reads timeMs below however the effect's launch is scheduled.
+            scene.render(0)
             scene.render(0)
             val image = scene.render(timeMs * 1_000_000)
             Bitmap.makeFromImage(image).getColor(feet.x - origin.x, feet.y - 8 - origin.y)
