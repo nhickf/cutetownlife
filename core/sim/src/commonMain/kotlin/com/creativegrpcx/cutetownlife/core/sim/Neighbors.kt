@@ -65,4 +65,5 @@ private fun starter(role: Role, seed: Int, tunables: Tunables): Player = when (r
     Role.VENDOR -> GameState.newVendor(seed, tunables)
     Role.BUTCHER -> GameState.newButcher(seed, tunables)
     Role.WORKER -> GameState.newWorker(seed, tunables)
+    Role.FISHER -> GameState.newFisher(seed, tunables)
 }.players.single()

@@ -18,9 +18,15 @@ fun brainFor(
     sellLive: Boolean = false,
 ): Brain = when (role) {
     Role.FARMER -> FarmerBrain(table, playerId, style, styleSeed, difficulty)
+
     Role.VENDOR -> VendorBrain(table, playerId, style, styleSeed, difficulty)
+
     Role.BUTCHER -> ButcherBrain(table, playerId, style, styleSeed, sellLive, difficulty)
+
     Role.WORKER -> WorkerBrain(table, playerId, style, styleSeed, difficulty)
+
+    // No fisher brain until CTL-702: a fisher takes side jobs meanwhile (no world seats one yet).
+    Role.FISHER -> WorkerBrain(table, playerId, style, styleSeed, difficulty)
 }
 
 /**

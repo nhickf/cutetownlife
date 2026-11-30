@@ -119,7 +119,8 @@ class LedgerTest {
                 "flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades," +
                 "flow_loan_interest,flow_loan_repay," +
                 "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
-                "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals,flow_goal_gift",
+                "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals,flow_goal_gift," +
+                "flow_fares",
             // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
             // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
             // CTL-511: the neighbors' supply contracts move what the farmer sells where (none of its own yet).
@@ -130,9 +131,11 @@ class LedgerTest {
             // CTL-607: a goal gift column (brains never claim it: 0).
             // CTL-611: board orders sized by the vendors' best day of the week; on this seed the neighbor vendor's
             // first season goes differently and the farmer signs no contract (the median of 10 seeds is unchanged).
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,28677,0,0,0,30481,27981,26177,35.25,742.61,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,5956,0,0,0,38369,0,0,0,0,0,-1100,0,0,-2130,-10600,0,0,0,2455,0,0,0,-216," +
-                "-400,0,-201,0,0,0",
+            // CTL-701: a fares column (0); fish in the village demand and the household budget at ₱600: the neighbor
+            // vendor resells fish, so the farmer sells more on the board and less wholesale.
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,27937,0,0,0,29943,27443,25437,36.42,698.50,8," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,6106,0,0,0,35059,0,0,0,0,0,-1100,0,0,-2130,-10600,0,0,0,5050,0,0,0,-216," +
+                "-400,0,-226,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -140,7 +143,7 @@ class LedgerTest {
                 "flow_wholesale_buy,flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed," +
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee," +
-                "flow_contract_penalty,flow_meals,flow_goal_gift",
+                "flow_contract_penalty,flow_meals,flow_goal_gift,flow_fares",
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
             // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
             // CTL-501: buy orders put far more through the board, at the middle price, and less through wholesale.
@@ -154,13 +157,16 @@ class LedgerTest {
             // CTL-607: a goal gift column (brains never claim it: 0).
             // CTL-611: on this seed's first season no contract is signed (₱4,794 less through the board) and
             // ₱4,000 less goes on upgrades; seasons 3-4 of 10 seeds trade more (the PR's table).
-            "solo,1,1,DRY,140721,0,120,1.00,100,1000,240170,116949,0,159308,57448,23414,0,0,-74223,-3189," +
-                "-5300,-250,-4720,-7248,-19200,0,0,0,21073,0,0,0,-1096,-640,-21073,-1083,0,0,0",
+            // CTL-701: a fares column (0); the village buys fish from the ₱600 budget and the neighbor vendor resells
+            // them, so more goes through the stalls, the wholesale market and the board.
+            "solo,1,1,DRY,138435,0,120,1.00,100,1000,249613,128678,0,166644,59555,23414,0,0,-82607,-3337," +
+                "-5300,-250,-4720,-7428,-22200,0,0,0,22460,0,0,0,-1096,-640,-22460,-1100,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +
                 "avg_price_to_base,npc_share_sold",
-            "solo,1,1,DRY,cabbage,2520,15,15,2600,2595,0.999,0.994",
+            // CTL-701: the neighbor vendor lists fish instead of its one cabbage listing.
+            "solo,1,1,DRY,cabbage,2520,0,0,2610,2610,1.000,1.000",
         )
         val MILESTONES = listOf("scenario,seed,day,actor,kind,what", "solo,1,1,p1,SKILL_LEVEL,farming 2")
     }

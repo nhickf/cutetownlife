@@ -42,5 +42,6 @@ object Balance {
         Role.VENDOR to Skill.BUSINESS,
         Role.BUTCHER to Skill.LIVESTOCK,
         Role.WORKER to Skill.LABOR,
+        Role.FISHER to Skill.FISHING,
     )
 }

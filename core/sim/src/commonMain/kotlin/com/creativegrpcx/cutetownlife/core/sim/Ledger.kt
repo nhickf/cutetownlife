@@ -38,7 +38,7 @@ enum class MoneyFlow {
     /** Chicks and piglets bought. */
     ANIMALS,
 
-    /** Animal feed and seed packs. */
+    /** Animal feed, seed packs and bait. */
     FEED_AND_SEED,
 
     /** Upgrades bought with money: plot leases, the stall display, the ice box, tier 2 tools, the house upgrade. */
@@ -91,6 +91,9 @@ enum class MoneyFlow {
 
     /** Grandma Pilar's gift for the first-season goals (CTL-607), when it is pesos: from the town (a faucet). */
     GOAL_GIFT,
+
+    /** Boat fares: the motor bangka's deep-sea trips (CTL-701). */
+    FARES,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -103,7 +106,7 @@ enum class MoneyFlow {
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
-            OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS,
+            OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY -> FlowClass.TRANSFER

@@ -19,6 +19,9 @@ enum class Upgrade {
 
     /** House upgrade 1: +[Tunables.houseUpgrade1Stamina] max stamina, goods keep a day longer at home. */
     HOUSE_UPGRADE_1,
+
+    /** A tier 2 fishing rod (CTL-701): casts bite more often ([FishingTunables.biteChanceByTier]). */
+    ROD_2,
 }
 
 /** [upgrade]'s price. */
@@ -27,6 +30,7 @@ fun Tunables.price(upgrade: Upgrade): Long = when (upgrade) {
     Upgrade.ICE_BOX -> iceBoxPrice
     Upgrade.WATERING_CAN_2, Upgrade.HOE_2 -> toolTier2Price
     Upgrade.HOUSE_UPGRADE_1 -> houseUpgrade1Price
+    Upgrade.ROD_2 -> fishing.rodTier2Price
 }
 
 /** True while the Hardware Store takes an [Tunables.errandCost]-long visit starting at [clock] (08:00, ending by 18:00). */
@@ -40,6 +44,7 @@ fun Player.owns(upgrade: Upgrade): Boolean = when (upgrade) {
     Upgrade.WATERING_CAN_2 -> tool(Tool.WATERING_CAN).tier >= 2
     Upgrade.HOE_2 -> tool(Tool.HOE).tier >= 2
     Upgrade.HOUSE_UPGRADE_1 -> houseUpgrade1
+    Upgrade.ROD_2 -> tool(Tool.ROD).tier >= 2
 }
 
 /** The tool a tier 2 [upgrade] replaces, or null for an upgrade that isn't a tool. */
@@ -47,6 +52,7 @@ val Upgrade.tool: Tool?
     get() = when (this) {
         Upgrade.WATERING_CAN_2 -> Tool.WATERING_CAN
         Upgrade.HOE_2 -> Tool.HOE
+        Upgrade.ROD_2 -> Tool.ROD
         Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX, Upgrade.HOUSE_UPGRADE_1 -> null
     }
 
@@ -69,7 +75,7 @@ internal fun GameState.buyUpgrade(actor: String, upgrade: Upgrade): Outcome {
 
                 Upgrade.ICE_BOX -> it.copy(iceBox = true)
 
-                Upgrade.WATERING_CAN_2, Upgrade.HOE_2 -> it.copy(
+                Upgrade.WATERING_CAN_2, Upgrade.HOE_2, Upgrade.ROD_2 -> it.copy(
                     tools =
                         it.tools + (upgrade.tool!! to HeldTool(tier = 2)),
                 )
@@ -81,7 +87,10 @@ internal fun GameState.buyUpgrade(actor: String, upgrade: Upgrade): Outcome {
     }
 }
 
-/** A farming tool (CTL-407): each player holds one of each, tier 1 at the start ([Player.tool]). */
+/**
+ * A tool (CTL-407): each player holds a watering can and a hoe, tier 1 at the start ([Player.tool]); a rod only once
+ * it is in [Player.tools] ([holdsRod]).
+ */
 @Serializable
 enum class Tool {
     /** Used to water ([Action.Water]). */
@@ -89,6 +98,9 @@ enum class Tool {
 
     /** Used to plant and to harvest ([Action.Plant], [Action.Harvest], [Action.EarlyHarvest]). */
     HOE,
+
+    /** Used to fish ([Action.Cast], CTL-701); a fisher starts with a bamboo one. */
+    ROD,
 }
 
 /** A tool as a player holds it: its [tier] (1 or 2) and its [condition], 0..[MAX_CONDITION]. */
@@ -116,9 +128,17 @@ fun Tunables.withTool(cost: Cost, held: HeldTool): Cost {
 /** What [held]'s tier counts for: its price, a tier 1 tool at [Tunables.toolTier1Price]. */
 fun Tunables.toolPrice(held: HeldTool): Long = if (held.tier >= 2) toolTier2Price else toolTier1Price
 
+/** What [tool] at [held]'s tier counts for: a tier 2 rod at [FishingTunables.rodTier2Price], else [toolPrice]. */
+fun Tunables.toolPrice(tool: Tool, held: HeldTool): Long =
+    if (tool == Tool.ROD && held.tier >= 2) fishing.rodTier2Price else toolPrice(held)
+
 /** Repairing [held] today: [Tunables.toolRepairPercent] of its tier price (rounded half up), after inflation. */
 fun GameState.repairPrice(held: HeldTool): Long =
     inflated(roundDiv(tunables.toolPrice(held) * tunables.toolRepairPercent, 100))
+
+/** Repairing [tool] as [held] today: [repairPrice], a tier 2 rod at its own price. */
+fun GameState.repairPrice(tool: Tool, held: HeldTool): Long =
+    inflated(roundDiv(tunables.toolPrice(tool, held) * tunables.toolRepairPercent, 100))
 
 /** [cost] for [player]'s next use of [tool]. */
 internal fun GameState.toolCost(player: Player, cost: Cost, tool: Tool): Cost =
@@ -135,9 +155,11 @@ internal fun Player.used(tool: Tool, t: Tunables): Player {
 internal fun GameState.repairTool(actor: String, tool: Tool): Outcome {
     val player = player(actor)
     val held = player.tool(tool)
-    val price = repairPrice(held)
+    val price = repairPrice(tool, held)
     return when {
         !tunables.hardwareStoreOpen(player.clock) -> reject(Rejection.HardwareStoreClosed)
+
+        tool == Tool.ROD && !player.holdsRod -> reject(Rejection.NoRod)
 
         held.condition >= HeldTool.MAX_CONDITION -> reject(Rejection.NothingToRepair(tool))
 
@@ -155,14 +177,15 @@ fun Player.maxStamina(t: Tunables): Int = Balance.MAX_STAMINA + if (houseUpgrade
 
 /**
  * What [player]'s property is worth today, for the land tax: the house ([Tunables.starterHouseValue], plus house
- * upgrade 1's price), the stall display and the ice box at their price, and each tool at its tier's price, after
- * inflation. Plot leases and animals aren't property.
+ * upgrade 1's price), the stall display and the ice box at their price, and each tool held at its tier's price,
+ * after inflation. Plot leases and animals aren't property.
  */
 fun GameState.propertyValue(player: Player): Long {
     val t = tunables
     val house = t.starterHouseValue + if (player.houseUpgrade1) t.houseUpgrade1Price else 0
     val upgrades = listOf(Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX).filter { player.owns(it) }.sumOf { t.price(it) }
-    val tools = Tool.entries.sumOf { t.toolPrice(player.tool(it)) }
+    // A rod counts only when held: everyone has a watering can and a hoe, not everyone fishes.
+    val tools = Tool.entries.filter { it != Tool.ROD || player.holdsRod }.sumOf { t.toolPrice(it, player.tool(it)) }
     return inflated(house + upgrades + tools)
 }
 

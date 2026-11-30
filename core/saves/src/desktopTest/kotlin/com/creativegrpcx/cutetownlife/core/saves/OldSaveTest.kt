@@ -1,14 +1,19 @@
 package com.creativegrpcx.cutetownlife.core.saves
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
+import com.creativegrpcx.cutetownlife.core.sim.XpAction
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.holdsRod
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 
@@ -17,9 +22,16 @@ import okio.fakefilesystem.FakeFileSystem
  * 7 (the commit before CTL-507), `saves/world-v6.json` at version 6 (the commit before CTL-408): each a solo
  * farmer's world, seed 6, after 5 days with the neighbors playing. `saves/world-v8.json` was written at version 8
  * (the commit before CTL-609): a solo farmer's world, seed 6, on day 1 with the farmer in bed, created with chicks at
- * ₱150, 30 kg of pork a pig and coops for 10.
+ * ₱150, 30 kg of pork a pig and coops for 10. `saves/world-v9.json` was written at version 9 (the commit before
+ * CTL-701): a solo farmer's world, seed 6, the farmer's tomato planted on day 1, everyone asleep, now day 2.
  */
 class OldSaveTest {
+    /** The default numbers as a save from before CTL-701 has them: no fish in the demand, the ₱415 budget. */
+    private val beforeFishing = Balance.DEFAULT.copy(
+        villageDemand = Balance.DEFAULT.villageDemand.filterKeys { Catalog.item(it).category != ItemCategory.FISH },
+        householdSpendPerResident = 415,
+    )
+
     private fun load(fixture: String): LoadResult.Loaded {
         val text = checkNotNull(javaClass.getResource("/saves/$fixture")).readText()
         val fs = FakeFileSystem()
@@ -31,17 +43,30 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
-        val loaded = load("world-v8.json")
-        assertEquals(8, loaded.fromVersion)
+        val loaded = load("world-v9.json")
+        assertEquals(9, loaded.fromVersion)
         // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(9, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
-        // The v8 -> 9 migration (CTL-609): the livestock numbers it was created with, now nested; goals at defaults.
-        val livestock = Balance.DEFAULT.livestock.copy(chickPrice = 150, porkYield = 30, coopCapacity = 10)
-        assertEquals(Balance.DEFAULT.copy(livestock = livestock), loaded.state.tunables)
-        assertEquals(10, loaded.state.players.single { it.role == Role.BUTCHER }.coopCapacity)
+        assertEquals(10, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        assertEquals(5, loaded.state.players.size)
+        // The v9 -> 10 migration (CTL-701): its markets as they were (no fish, the ₱415 budget), no fisher, and the
+        // fishing actions in its XP table.
+        assertEquals(beforeFishing, loaded.state.tunables)
+        assertTrue(loaded.state.players.none { it.role == Role.FISHER || it.holdsRod })
+        assertEquals(1, loaded.state.tunables.xpPerAction[XpAction.CAST])
         // A new save of it round-trips.
         val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
         assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion8SaveLoads() {
+        val loaded = load("world-v8.json")
+        assertEquals(8, loaded.fromVersion)
+        // The v8 -> 9 migration (CTL-609): the livestock numbers it was created with, now nested; goals at defaults.
+        val livestock = Balance.DEFAULT.livestock.copy(chickPrice = 150, porkYield = 30, coopCapacity = 10)
+        assertEquals(beforeFishing.copy(livestock = livestock), loaded.state.tunables)
+        assertEquals(10, loaded.state.players.single { it.role == Role.BUTCHER }.coopCapacity)
     }
 
     @Test

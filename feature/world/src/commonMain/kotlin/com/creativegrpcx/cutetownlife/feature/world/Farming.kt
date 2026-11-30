@@ -271,4 +271,5 @@ internal fun Verb.tool(): Tool? = when (this) {
 internal fun Tool.label(): String = when (this) {
     Tool.HOE -> "hoe"
     Tool.WATERING_CAN -> "watering can"
+    Tool.ROD -> "rod"
 }

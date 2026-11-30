@@ -5,11 +5,17 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CABBAGE
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CARROT
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CHICKEN_MEAT
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CORN
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CRAB
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGG
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.EGGPLANT
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.MILKFISH
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.PORK
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.RICE
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.ROUND_SCAD
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.SQUID
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.TILAPIA
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.TOMATO
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.TUNA
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -48,6 +54,13 @@ class WholesaleTest {
                 EGG to 288L,
                 CHICKEN_MEAT to 30L,
                 PORK to 42L,
+                // Fish (CTL-701).
+                TILAPIA to 48L,
+                MILKFISH to 30L,
+                ROUND_SCAD to 30L,
+                SQUID to 12L,
+                CRAB to 7L,
+                TUNA to 12L,
             ),
             Wholesale.openingStock(Balance.DEFAULT, pop),
         )

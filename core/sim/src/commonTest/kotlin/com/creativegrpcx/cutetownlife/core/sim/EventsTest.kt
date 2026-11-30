@@ -242,7 +242,7 @@ class EventsTest {
         assertEquals(100, state.goodDemandPercent(ItemIds.TOMATO))
         assertEquals(110, state.fuelPercent())
         assertEquals(1.05 * sqrt(1.3), state.wholesaleBuyFactor(ItemIds.RICE), 1e-9)
-        assertEquals((120L * 415 * 90 + 50) / 100, state.householdBudget())
+        assertEquals((120L * 600 * 90 + 50) / 100, state.householdBudget())
         // The village buys more rice at the stalls.
         val rice = StallSales.resolve(state, withGoods = true).goods.first { it.itemId == ItemIds.RICE }
         val before = StallSales.resolve(GameState.new(seed = 1, off), withGoods = true).goods
@@ -333,7 +333,7 @@ class EventsTest {
     fun aFestivalBoomRaisesBuyersAndTheBudget() {
         val state = GameState.new(seed = 1, off).with(EconomyEvent(FESTIVAL_BOOM, 1, 3, strength = 50))
         assertEquals(150, state.demandMultiplierPercent())
-        assertEquals(120L * 415 * 150 / 100, state.householdBudget())
+        assertEquals(120L * 600 * 150 / 100, state.householdBudget())
     }
 
     @Test
@@ -344,7 +344,7 @@ class EventsTest {
         assertEquals(150, state.copy(date = GameDate(14)).festivalPercent())
         assertEquals(150, state.copy(date = GameDate(2 * GameDate.DAYS_PER_SEASON)).festivalPercent())
         assertEquals(null, state.copy(date = GameDate(13)).festivalPercent())
-        assertEquals((120L * 415 * 150 + 50) / 100, state.copy(date = GameDate(14)).householdBudget())
+        assertEquals((120L * 600 * 150 + 50) / 100, state.copy(date = GameDate(14)).householdBudget())
         // Announced and starting on the night before, over on its night.
         val eve = state.copy(date = GameDate(13)).nights(1)
         assertEquals(listOf(NewsKind.ANNOUNCED, NewsKind.STARTS), eve.lastNight!!.news.map { it.what })

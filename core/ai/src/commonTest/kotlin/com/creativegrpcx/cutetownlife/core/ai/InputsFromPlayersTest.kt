@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -8,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Plot
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +20,11 @@ import kotlin.test.assertTrue
  * best day of the last week; vendors' crop buy orders too, and only while a farmer can fill them.
  */
 class InputsFromPlayersTest {
-    private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
+    // A village without fish (CTL-701): a vendor's spare cash goes to the crops these tests are about, not tilapia.
+    private val t = Balance.DEFAULT.copy(
+        stormTenthsPerSeason = emptyMap(),
+        villageDemand = Balance.DEFAULT.villageDemand.filterKeys { Catalog.item(it).category != ItemCategory.FISH },
+    )
 
     private fun farmer(inventory: Inventory = Inventory(), plots: List<Plot>? = null): Player {
         val base = GameState.newFarmer(seed = 1, t).players.single()
