@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-506 in review).
+Last updated: 2026-11-30 by the CLI (CTL-506 done).
 
 ## Now
 
@@ -32,7 +32,7 @@ Last updated: 2026-11-30 by the CLI (CTL-506 in review).
 | CTL-503 | Design system: tokens, font and components (core:designsystem) | — | done (PR #122) |
 | CTL-504 | App shell: Koin, navigation, the game repository, title and saves | 502, 503 | done (PR #128) |
 | CTL-505 | Renderer: atlas, Tiled maps, camera, depth, collision (core:render) | 503 | done (PR #129) |
-| CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505, 512 | in review |
+| CTL-506 | Walk the village, the HUD, sleep to end the day (feature:world) | 504, 505, 512 | done (PR #131) |
 | CTL-507 | Design Review round 1 leftovers in the engine: healer, wake, hens, the jobs measure | — | done (PR #115) |
 | CTL-508 | Butchers fill vendors' meat and egg buy orders (E4 follow-up) | 501 | done (PR #119) |
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | done (PR #125) |
