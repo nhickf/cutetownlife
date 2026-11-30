@@ -50,6 +50,15 @@ smelting and selling (sprints 7 and 8 build from it).
 [design-12.md](design-12.md): D12, collections and photos: the collection book, the village museum and Hall of Fame,
 photo mode, and photos in the village (group photos, the photo contest, the Village Daily).
 
+[design-13.md](design-13.md): D13, the wardrobe and eating (M2 gaps), then family: dating, the proposal and the wedding,
+the pet and children.
+
+[design-14.md](design-14.md): D14, village politics and the news: offices and elections, being in office and the public
+ledger, the reporter and the Village Daily, scandals and village incidents.
+
+[design-15.md](design-15.md): D15, transport and the growing town: the region map and trips, vehicles, transport jobs,
+town levels and the late game.
+
 ## Sprint 1: the day loop (M1) → [sprint-01.md](sprint-01.md)
 
 The engine plays a full day: action clock and stamina, a farm, the wholesale market, a stall, and the night

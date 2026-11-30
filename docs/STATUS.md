@@ -125,6 +125,9 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D9 | Festivals and requests: the festival day, contest mini-games, the service board and requests, festival extras → [plan/design-09.md](plan/design-09.md) | done (PRs #97, #99, #100, #101) |
 | D10 | Multiplayer: hosting, joining, the shared day, talking and seeing each other → [plan/design-10.md](plan/design-10.md) | done (PRs #103, #104, #107, #110, #111) |
 | D12 | Collections and photos: the collection book, the village museum and Hall of Fame, photo mode, photos in the village → [plan/design-12.md](plan/design-12.md) | done (PRs #113, #121, #123, #124) |
+| D13 | The wardrobe and eating, then family: dating, the proposal and the wedding, the pet and children → [plan/design-13.md](plan/design-13.md) | in progress |
+| D14 | Village politics and the news: elections, office, the reporter, scandals and incidents → [plan/design-14.md](plan/design-14.md) | todo |
+| D15 | Transport and the growing town: the region map, vehicles, transport jobs, town levels and the late game → [plan/design-15.md](plan/design-15.md) | todo |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 
