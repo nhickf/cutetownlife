@@ -410,7 +410,7 @@ internal fun GameState.eggsPay(hens: Int): Boolean =
     stallEarnings(mapOf(ItemIds.EGG to hens.toLong() * tunables.livestock.eggsPerHenPerDay)) > tunables.stallRent
 
 /** What [shown] units of each good earn on a stall after sales tax, at the reference price for that many units. */
-private fun GameState.stallEarnings(shown: Map<String, Long>): Double {
+internal fun GameState.stallEarnings(shown: Map<String, Long>): Double {
     val t = tunables
     return shown.entries.filter { it.value > 0 }.sumOf { (itemId, units) ->
         units * StallSales.referencePrice(t, itemId, units)
@@ -429,7 +429,7 @@ private fun GameState.spoilsTonight(player: Player, itemId: String): Long {
 }
 
 /** What [playerId]'s stall can still show of [itemId] today ([displayRoom]); none while closed or suspended. */
-private fun GameState.stallRoom(playerId: String, itemId: String): Long {
+internal fun GameState.stallRoom(playerId: String, itemId: String): Long {
     val player = players.first { it.id == playerId }
     if (marketClosedByStorm || itemId !in tunables.villageDemand || player.stallSuspended(tunables)) return 0
     return displayRoom(playerId, itemId)

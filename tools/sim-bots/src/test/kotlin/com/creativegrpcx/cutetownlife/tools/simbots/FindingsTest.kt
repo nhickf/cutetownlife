@@ -75,7 +75,7 @@ class FindingsTest {
         val report = findings.report()
         listOf("Idle stall rent", "Corn", "Events:", "Events on and off", "Board posting on and off", "Trade:")
             .forEach { assertTrue(it in report, "$it in\n$report") }
-        assertEquals(listOf("BUTCHER", "FARMER", "VENDOR", "WORKER"), findings.idleStall().map { it.role })
+        assertEquals(listOf("BUTCHER", "FARMER", "FISHER", "VENDOR", "WORKER"), findings.idleStall().map { it.role })
         // Board posting off: no brain posts, so nothing is traded between players.
         assertTrue(findings.boardOff.flatMap { it.recorder.days.column("flow_player_to_player") }.all { it == "0" })
         // Events off: no event at all, the calendar's included.

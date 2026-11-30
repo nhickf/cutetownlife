@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.ai.Brain
 import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
 import com.creativegrpcx.cutetownlife.core.ai.DayReport
 import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
+import com.creativegrpcx.cutetownlife.core.ai.FisherBrain
 import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.GameDate
@@ -96,6 +97,14 @@ val TARGETS: Map<String, Target> = mapOf(
         pendingPo = "2 shifts a day at P280 (P400 as foreman from Labor 4) x 1.15 (Design Review M1) earn P644 in " +
             "week 1 and P920 by days 24-30: inside the doc's side-job targets (P450-650 / P700-950), above these",
     ),
+    // The farmer's targets (CTL-702, Design Review F1).
+    "Fisher" to Target(
+        week1 = 300L..500L,
+        lastWeek = 1_800L..2_500L,
+        pendingPo = "the catch sizes (fishing.fishKgPercent 400) are back-solved for Roles even, per active hour; a " +
+            "fisher casts about 4 hours a day (a cast is 20 minutes) against a farmer's 1-2 hours of plot work, " +
+            "so week 1 earns about P3,400 a day and days 24-30 about P4,400, far above the farmer's targets",
+    ),
 )
 
 val SEEDS: List<Int> = listOf(1, 2, 3, 4, 5)
@@ -103,7 +112,8 @@ val SEEDS: List<Int> = listOf(1, 2, 3, 4, 5)
 const val REPORT_DAYS = 30
 
 /** The bots in the report, one of each role, for [seed]. */
-fun bots(seed: Int): List<Brain> = listOf(FarmerBrain(seed), VendorBrain(seed), ButcherBrain(seed), WorkerBrain(seed))
+fun bots(seed: Int): List<Brain> =
+    listOf(FarmerBrain(seed), VendorBrain(seed), ButcherBrain(seed), WorkerBrain(seed), FisherBrain(seed))
 
 /** Plays every bot on every seed for [REPORT_DAYS] days. */
 fun runAll(play: (Int) -> List<Brain> = ::bots): List<BotRun> = SEEDS.flatMap { seed ->

@@ -261,7 +261,7 @@ abstract class Brain(
     }
 
     /** A week of costs, the bills coming and the animals' feed: what every purchase leaves in cash. */
-    private fun reserve(purchase: Purchase? = null): Long =
+    protected fun reserve(purchase: Purchase? = null): Long =
         costsPerDay * state.tunables.reserveCostDays + upcomingBills + feedReserve(purchase)
 
     /** Waits for the Hardware Store to open if it hasn't yet; true when a visit fits now. */

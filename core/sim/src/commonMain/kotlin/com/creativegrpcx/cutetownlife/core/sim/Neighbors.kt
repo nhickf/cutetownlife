@@ -13,10 +13,10 @@ val Player.isNeighbor: Boolean get() = !human
 val CORE_ROLES: List<Role> = listOf(Role.FARMER, Role.VENDOR, Role.BUTCHER, Role.WORKER)
 
 /**
- * The roles of a solo world's 4 AI neighbors (CTL-313): Vendor, Butcher, Worker, and a Farmer in the seat Fisher and
- * Student take once they have brains. The same 4 whatever the human plays.
+ * The roles of a solo world's 4 AI neighbors (CTL-313): Vendor, Butcher, Worker, and a Fisher (CTL-702; a Farmer stood
+ * in until the fisher had a brain) in the seat Fisher and Student share. The same 4 whatever the human plays.
  */
-val SOLO_NEIGHBOR_ROLES: List<Role> = listOf(Role.VENDOR, Role.BUTCHER, Role.WORKER, Role.FARMER)
+val SOLO_NEIGHBOR_ROLES: List<Role> = listOf(Role.VENDOR, Role.BUTCHER, Role.WORKER, Role.FISHER)
 
 /**
  * A new solo world: the human playing [role] (`p1`) and the 4 AI neighbors of [SOLO_NEIGHBOR_ROLES] (`p2`..`p5`) at

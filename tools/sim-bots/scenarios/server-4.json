@@ -7,7 +7,7 @@
     { "kind": "HUMAN", "role": "VENDOR" },
     { "kind": "HUMAN", "role": "BUTCHER" },
     { "kind": "HUMAN", "role": "WORKER" },
-    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+    { "kind": "NEIGHBOR", "role": "FISHER", "difficulty": "NORMAL" }
   ],
-  "notes": "A 4-player server, one human per core role, and a neighbor farmer."
+  "notes": "A 4-player server, one human per core role, and a neighbor fisher (CTL-702)."
 }

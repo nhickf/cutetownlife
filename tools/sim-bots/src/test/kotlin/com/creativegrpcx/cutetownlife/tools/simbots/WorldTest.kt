@@ -201,6 +201,7 @@ class WorldTest {
         // harvest; vendors' crop buy orders only while a farmer can fill them (brains only, no save change).
         // CTL-701: fish in the village demand and the household budget (₱600), the fishing tunables, each player's
         // fishing gear and the world's projects in the save (version 10); the neighbor vendor resells fish.
-        const val SOLO_SEED_1_DAY_112 = "c34f68e2eeb4e26ff205e3fac1831eafaf68fb8b8cd4d89fd4822a84856a3804"
+        // CTL-702: the solo world's fifth seat is a fisher neighbor (the stand-in farmer before); fishKgPercent 400.
+        const val SOLO_SEED_1_DAY_112 = "80ac16da510cfc76e07902e06e0f7541dc62f2c8dfcfbbeaf83e57f566e0c758"
     }
 }

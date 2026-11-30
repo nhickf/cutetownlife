@@ -38,9 +38,12 @@ class FishingTest {
     private fun Player.atFishing(level: Int): Player =
         copy(skillMilliXp = skillMilliXp + (Skill.FISHING to Balance.XP_FOR_LEVEL[level - 1] * 1_000))
 
-    /** A new fisher on [seed] at 06:00, Fishing [level]. */
-    private fun fisher(seed: Int = 1, level: Int = 1): GameState =
-        GameState.newFisher(seed).withPlayer { it.copy(clock = Clock.at(6, 0)).atFishing(level) }
+    /** The doc's catch tables as written: grams landed as rolled (the default lands [FishingTunables.fishKgPercent]). */
+    private val asRolled = Balance.DEFAULT.copy(fishing = Balance.DEFAULT.fishing.copy(fishKgPercent = 100))
+
+    /** A new fisher on [seed] at 06:00, Fishing [level], on the doc's tables ([asRolled]) unless [tunables] given. */
+    private fun fisher(seed: Int = 1, level: Int = 1, tunables: Tunables = asRolled): GameState =
+        GameState.newFisher(seed, tunables).withPlayer { it.copy(clock = Clock.at(6, 0)).atFishing(level) }
 
     /** One cast on each of [seeds] worlds: the casts' results. */
     private fun casts(
@@ -234,6 +237,26 @@ class FishingTest {
         }
         assertEquals(setOf(ROUND_SCAD), night(3))
         assertEquals(setOf(ROUND_SCAD, SQUID), night(4))
+    }
+
+    @Test
+    fun fishKgPercentScalesEveryCatchAndTheTrapsCrabs() {
+        // CTL-702: the back-solved default lands 4x the rolled grams; the same seed rolls the same fish.
+        assertEquals(400, Balance.DEFAULT.fishing.fishKgPercent)
+        (1..200).forEach { seed ->
+            val rolled = fisher(seed).act(Action.Cast(FishingSpot.POND)).player.fishing.lastCast!!
+            val landed = fisher(seed, tunables = Balance.DEFAULT).act(Action.Cast(FishingSpot.POND)).player
+                .fishing.lastCast!!
+            assertEquals(rolled.itemId, landed.itemId)
+            assertEquals(rolled.grams * 4, landed.grams)
+        }
+        val traps = { tunables: Tunables ->
+            val set = fisher(level = 5, tunables = tunables).withPlayer { it.copy(clock = Clock.at(9, 0)) }
+                .act(Action.BuyTrap).act(Action.SetTrap)
+            (1..20).map { seed -> set.copy(worldSeed = seed).act(Action.Sleep).player.fishing.trapGrams }
+        }
+        assertTrue(traps(asRolled).sum() > 0)
+        assertEquals(traps(asRolled).map { it * 4 }, traps(Balance.DEFAULT))
     }
 
     @Test

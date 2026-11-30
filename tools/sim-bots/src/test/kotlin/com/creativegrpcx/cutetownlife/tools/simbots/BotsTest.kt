@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
 import com.creativegrpcx.cutetownlife.core.ai.DayReport
 import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
+import com.creativegrpcx.cutetownlife.core.ai.FisherBrain
 import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.Clock
@@ -29,6 +30,7 @@ class BotsTest {
             assertEquals(VendorBrain(seed).play(30), VendorBrain(seed).play(30), "vendor seed $seed")
             assertEquals(ButcherBrain(seed).play(30), ButcherBrain(seed).play(30), "butcher seed $seed")
             assertEquals(WorkerBrain(seed).play(30), WorkerBrain(seed).play(30), "worker seed $seed")
+            assertEquals(FisherBrain(seed).play(30), FisherBrain(seed).play(30), "fisher seed $seed")
         }
     }
 
@@ -98,7 +100,7 @@ class BotsTest {
     fun theReportHasEveryBotAndSeedWithTheTargets() {
         val text = report(runAll())
         SEEDS.forEach { seed ->
-            listOf("Farmer", "Vendor", "Butcher", "Worker").forEach { bot ->
+            listOf("Farmer", "Vendor", "Butcher", "Worker", "Fisher").forEach { bot ->
                 assertTrue(Regex("""$bot\s+$seed\s""").containsMatchIn(text), text)
             }
         }

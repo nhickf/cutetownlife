@@ -20,7 +20,7 @@ class FocusedXpTest {
             assertTrue(player.level(core) >= 2, "${actor.playerId} ${actor.spec.role}: ${player.skillMilliXp}")
         }
         assertEquals(
-            setOf(Role.FARMER, Role.VENDOR, Role.BUTCHER, Role.WORKER),
+            setOf(Role.FARMER, Role.VENDOR, Role.BUTCHER, Role.WORKER, Role.FISHER),
             world.seats.map {
                 it.spec.role
             }.toSet(),
@@ -40,7 +40,7 @@ class FocusedXpTest {
         val runs = runWorld(Scenarios.named("solo"), seeds = 5, years = 1, overrides = starter)
         val spec = CheckBooks.load().checks.single { it.id == "focused_xp" }
         val measures = CheckRules.FocusedXp.measures(runs.map(SeedTables::of), Band(spec.band))
-        assertEquals(listOf("butcher", "farmer", "vendor", "worker"), measures.map { it.name })
+        assertEquals(listOf("butcher", "farmer", "fisher", "vendor", "worker"), measures.map { it.name })
         measures.forEach { assertEquals(true, it.inBand, "$it") }
     }
 }

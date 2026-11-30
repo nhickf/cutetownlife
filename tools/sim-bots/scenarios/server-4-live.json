@@ -7,7 +7,7 @@
     { "kind": "HUMAN", "role": "VENDOR" },
     { "kind": "HUMAN", "role": "BUTCHER", "sellLive": true },
     { "kind": "HUMAN", "role": "WORKER" },
-    { "kind": "NEIGHBOR", "role": "FARMER", "difficulty": "NORMAL" }
+    { "kind": "NEIGHBOR", "role": "FISHER", "difficulty": "NORMAL" }
   ],
   "notes": "server-4 with the butcher selling its ready pigs live instead of butchering them (CTL-315 findings)."
 }
