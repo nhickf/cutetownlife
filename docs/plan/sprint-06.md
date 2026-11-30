@@ -97,10 +97,15 @@ Figma: "Stall + Night (D-105)" (night summary), "Day edges (D-604)", "Weather + 
 - Passing out at 02:00: the pass-out screen with the healer (**1% of net worth, ₱100–1,500, wake at 90**, Design
   Review M4 and CTL-507) or rest (wake at 70). The late-sleep notice as on D-206.
 - The first day of a season gets its card (D-604).
+- The weekday (PO decision for #131; design doc, Season length: a season is four 7-day weeks, Monday to Sunday):
+  `GameDate.weekday` in core:model, derived, not saved: day 1 of every season is a Monday, `(day − 1) mod 7`, the
+  La Niña / El Niño extra week (days 29–35) too. The HUD date and the morning card read "Dry 14 · Sun" as D-103
+  shows (three-letter English names).
 
 **Acceptance criteria**
 - [ ] ViewModel tests: the summary's lines add up to the day's cash change; the healer price shown equals the
       engine's fee.
+- [ ] Model test: day 1 is Monday, day 7 Sunday, day 8 Monday, day 35 Sunday; the HUD shows the weekday.
 - [ ] On device: a day with sales and a spoiled item, then a pass-out night (recording in the PR).
 
 ## CTL-606: Eating (M4's meal cap)
