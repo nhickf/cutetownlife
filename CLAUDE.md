@@ -383,6 +383,10 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            Score(n)) or Auto sends AUTO (a miss sends 0); a bite shows the catch card (Cast again),
                            none a toast. Traps sheet (trapRefusal; Set trap, Collect); the rod on the hotbar; the
                            Hardware Store's Tools tab has the rod's rows and the crab trap (Fishing 5)
+                           The cooperative's counter (CTL-707, Cooperative.kt): `shop: COOP_ANIMALS`, Carmen at the
+                           `clerk-animals` spawn (Counter.clerkSpawn) in the engine's cooperative hours; its sheet sells
+                           bait only until sprint 8's animals (price after inflation, stepper, Buy -> BuyBait; the engine
+                           refuses what the cash can't cover); the timing panel says how much bait the bag holds
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

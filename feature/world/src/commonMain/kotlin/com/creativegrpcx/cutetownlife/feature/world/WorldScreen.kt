@@ -174,7 +174,8 @@ fun WorldScreen(
                 inReach = state.inReach,
                 feedback = feedback,
                 sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
-                    state.stall != null || state.eatery != null || state.bag != null || state.traps != null ||
+                    state.stall != null || state.eatery != null || state.coop != null || state.bag != null ||
+                    state.traps != null ||
                     talking || haggling || fishing,
                 clerk = state.clerk,
                 look = state.look,
@@ -337,6 +338,7 @@ fun WorldScreen(
             state.store?.let { StoreSheetView(it, onAction) }
             state.stall?.let { StallSheetView(it, onAction) }
             state.eatery?.let { EaterySheetView(it, onAction) }
+            state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bag?.let { BagSheetView(it, onAction) }
             state.traps?.let { TrapsSheetView(it, onAction) }
             state.catchCard?.let { card ->
