@@ -19,6 +19,9 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.skia.Bitmap
 
+/** Frames rendered at each time before a pixel is read (see `drawn`). */
+private const val SETTLE_FRAMES = 3
+
 @OptIn(ExperimentalResourceApi::class)
 class CharacterTest {
     private val village = File(System.getProperty("mapsDir"), "village-v1.tmj").let {
@@ -100,10 +103,11 @@ class CharacterTest {
         return ImageComposeScene(size, size, density = Density(1f)) {
             CuteTownTheme { MapView(village, atlas, feet, Modifier.fillMaxSize(), actors = actors, unitPx = 1) }
         }.use { scene ->
-            // Two frames at 0: the first launches the map's clock, the second gives it its start, so the clock
-            // reads timeMs below however the effect's launch is scheduled.
-            scene.render(0)
-            scene.render(0)
+            // Frames at 0 launch the map's clock and give it its start; frames at timeMs then move it there and draw
+            // it. A frame at the same time never moves the clock, so the repeats only let a late launch or a late
+            // redraw land, however the scene schedules them (CI drew the timed frame before the clock had moved).
+            repeat(SETTLE_FRAMES) { scene.render(0) }
+            repeat(SETTLE_FRAMES - 1) { scene.render(timeMs * 1_000_000) }
             val image = scene.render(timeMs * 1_000_000)
             Bitmap.makeFromImage(image).getColor(feet.x - origin.x, feet.y - 8 - origin.y)
         }
