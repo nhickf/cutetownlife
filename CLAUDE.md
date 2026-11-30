@@ -303,7 +303,8 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            `use`, spawns, places); CollisionGrid (a tile is blocked when a collision rect covers its
                            centre or a tile has `blocked`; doorAt / interactableAt); cameraOrigin (follows, clamps,
                            centres small maps); depthOrder (foot y); MapView (Canvas: flat layers cached in one image,
-                           wet terrain on rainy days, or just the wetTiles given (watered plots), whole px per art px
+                           wet terrain on rainy days, or just the wetTiles given (watered plots), ground decals (CTL-706:
+                           drawn with the ground, outside the depth sort, so under every actor), whole px per art px
                            from the design system, no smoothing, frameMs animation in Compose state; a MapSprite's
                            `frame` pins one frame, for effects that play once); FrameMeter (frame time read-out)
                            Characters (CTL-601, Character.kt): CharacterLook (Cozy People layer ids such as body/5,
@@ -347,7 +348,9 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            from the engine (worn tools +20%); Plant opens the seed picker (D-104); a tap on a plot
                            beside you acts; planted tiles block walking; a crop draws as `crop/<id>/<stage>` (CTL-612:
                            CROP_STAGES 6, the seeds then the pack's 5 frames, by grown %, the last only when ripe;
-                           `-wet` on a watered day; sprites.json lists them, CropStagesTest checks every catalog crop); floats (D-601) and effect strips (D-602)
+                           `-wet` on a watered day; sprites.json lists them, CropStagesTest checks every catalog crop); `soil/tilled` (CTL-706)
+                           under every leased plot as a ground decal, the plot outlines only while the atlas lacks it
+                           (tilled means leased: the engine has no tilling); floats (D-601) and effect strips (D-602)
                            from the player before and after; the hotbar shows each tool's condition (D-401)
                            The counters (CTL-603, Shops.kt): a map object `use: shop`, `shop: WHOLESALE_MARKET` or
                            `HARDWARE_STORE`; the shopkeeper (Rudy, Teddy; D-702) stands at the room's `clerk` spawn

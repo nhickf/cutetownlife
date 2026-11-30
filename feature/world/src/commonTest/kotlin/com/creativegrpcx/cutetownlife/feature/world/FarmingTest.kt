@@ -136,4 +136,19 @@ class FarmingTest {
         assertEquals("crop/tomato/2", box.sprite)
         assertTrue(box.rect.w < tile.w, "a small box while growing")
     }
+
+    @Test
+    fun leasedPlotsGetTilledSoilOnceTheAtlasHasItElseTheOutlinesStay() = runTest {
+        val map = village()
+        val plots = listOf(PlotUi(0, Tile(12, 2), PlotStage.Empty), PlotUi(1, Tile(13, 2), PlotStage.Dry, "tomato", 50))
+        assertTrue(showsPlotOutlines(Atlas.Placeholder))
+        assertEquals(emptyList(), soilDecals(map, plots, Atlas.Placeholder))
+
+        val atlas = Atlas(image = null, sprites = mapOf(TILLED_SOIL to AtlasSprite(0, 0, 16, 16)))
+        assertTrue(!showsPlotOutlines(atlas))
+        // Under every leased plot, empty or planted, filling its tile.
+        val decals = soilDecals(map, plots, atlas)
+        assertEquals(listOf(TILLED_SOIL, TILLED_SOIL), decals.map { it.sprite })
+        assertEquals(plots.map { map.rectOf(it.tile) }, decals.map { it.rect })
+    }
 }

@@ -169,6 +169,24 @@ internal fun cropSprite(plot: PlotUi): String? {
 internal const val CROP_STAGES = 6
 
 /**
+ * Tilled soil under every leased plot (CTL-706), empty or planted (a crop's cells carry their own mound on top): the
+ * map's ground decals, under every actor. None until the atlas has [TILLED_SOIL]; the outlines stand in until then.
+ * There is no tilling in the engine, so tilled means leased.
+ */
+internal fun soilDecals(map: TiledMap, plots: List<PlotUi>, atlas: Atlas): List<MapSprite> =
+    if (TILLED_SOIL !in atlas.sprites) {
+        emptyList()
+    } else {
+        plots.map { MapSprite(-400 - it.index, "soil", TILLED_SOIL, map.rectOf(it.tile)) }
+    }
+
+/** Whether plots show as outlines: the atlas has no tilled soil yet. */
+internal fun showsPlotOutlines(atlas: Atlas): Boolean = TILLED_SOIL !in atlas.sprites
+
+/** Tilled soil in the atlas (sprites.json, from Cozy Farm's tiles sheet; atlas v3 on). */
+internal const val TILLED_SOIL = "soil/tilled"
+
+/**
  * Where a plot lies, until the atlas has tilled soil (D-602's stand-in): a faint 1 art px outline round each of
  * [plots]. [origin] is the camera's top-left in map px, [unit] screen px per art px.
  */

@@ -24,8 +24,9 @@ import kotlin.math.roundToInt
 
 /**
  * Draws [map] with [atlas]: the flat tile layers (drawn once into a cached image, the terrain's wet sheet when
- * [wet]; just the [wetTiles] from the wet sheet otherwise: watered plots), then the map's sprites, [actors] (the player, people) and tall tiles back to front by foot y, animated by
- * each sprite's `frameMs`. The camera centres on [focus] (map px) and stops at the map's edges.
+ * [wet]; just the [wetTiles] from the wet sheet otherwise: watered plots), then the [decals] on the ground (tilled
+ * soil; outside the depth sort, so under every actor), then the map's sprites, [actors] (the player, people) and tall
+ * tiles back to front by foot y, animated by each sprite's `frameMs`. The camera centres on [focus] (map px) and stops at the map's edges.
  *
  * [unitPx] is the screen pixels per art pixel: by default the design system's scale, rounded to a whole number so
  * pixels stay square and sharp. The animation clock lives in Compose state here, never in a StateFlow.
@@ -40,6 +41,7 @@ fun MapView(
     actors: List<MapSprite> = emptyList(),
     unitPx: Int? = null,
     wetTiles: Set<Tile> = emptySet(),
+    decals: List<MapSprite> = emptyList(),
 ) {
     val scale = CuteTown.scale
     val ground = remember(map, atlas, wet) { groundImage(map, atlas, wet) }
@@ -70,6 +72,7 @@ fun MapView(
                 }
             }
         }
+        for (decal in decals) painter.sprite(atlas, decal, frame)
         val items = depthOrder(still + actors.map(::Item))
         for (item in items) {
             when {
