@@ -11,6 +11,8 @@ import com.creativegrpcx.cutetownlife.core.sim.Batch
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
@@ -104,7 +106,7 @@ class VendorBrain(
         val t = state.tunables
         val others = state.players.filter { it.id != playerId }
         fun filled(itemId: String): Boolean = when (Catalog.item(itemId).category) {
-            ItemCategory.CROP -> others.any { it.role == Role.FARMER }
+            ItemCategory.CROP -> others.any { it.role == Role.FARMER && it.canDeliver(itemId, t.brainOrderDays) }
 
             ItemCategory.ANIMAL_PRODUCT -> others.any {
                 it.role == Role.BUTCHER && state.butcherSurplus(it.id, itemId) > 0
@@ -112,15 +114,20 @@ class VendorBrain(
 
             else -> false
         }
-        player.soldYesterday.filter { (itemId, sold) ->
-            sold > 0 && itemId in Wholesale.goods(t) && filled(itemId)
-        }.forEach { (itemId, sold) ->
-            // What its supply contracts bring over those days is held already (CTL-511).
-            val coming = contractIncoming(itemId, t.brainOrderDays)
-            if (player.bedtime == null) {
-                postBuyOrder(itemId, need = sold * t.brainOrderDays, keep = CASH_BUFFER, held = coming)
+        // Crops by the best day of the last week (CTL-611): it lists two goods a day and turns them over, so yesterday
+        // alone often says none of a crop it sells most days. Meat and eggs as before.
+        val crops = week.flatMap { it.entries }.filter { Catalog.item(it.key).category == ItemCategory.CROP }
+            .groupBy({ it.key }, { it.value }).mapValues { (_, sold) -> sold.max() }
+        (player.soldYesterday + crops.mapValues { (itemId, best) -> maxOf(best, player.soldYesterday[itemId] ?: 0) })
+            .filter { (itemId, sold) ->
+                sold > 0 && itemId in Wholesale.goods(t) && filled(itemId)
+            }.forEach { (itemId, sold) ->
+                // What its supply contracts bring over those days is held already (CTL-511).
+                val coming = contractIncoming(itemId, t.brainOrderDays)
+                if (player.bedtime == null) {
+                    postBuyOrder(itemId, need = sold * t.brainOrderDays, keep = CASH_BUFFER, held = coming)
+                }
             }
-        }
     }
 
     /** What the stall sold of each good on each of the last [WEEK] days, oldest first ([noteSales]). */
@@ -407,6 +414,19 @@ class VendorBrain(
 
     private fun listing(itemId: String, units: Long, from: Clock): StallListing? =
         if (units > 0) StallListing(itemId, listOf(Batch(units, state.date)), Tier.FAIR, from) else null
+
+    /**
+     * Whether this farmer can fill a buy order for crop [itemId] within [days] (CTL-611): it holds some, or a plot of
+     * it is ready or ready within [days].
+     */
+    private fun Player.canDeliver(itemId: String, days: Int): Boolean = inventory.count(itemId) > 0 ||
+        plots.any { plot ->
+            when (plot) {
+                is Plot.Ready -> plot.cropId == itemId
+                is Plot.Growing -> plot.cropId == itemId && plot.daysNeeded - plot.daysGrown <= days
+                Plot.Empty -> false
+            }
+        }
 
     private companion object {
         val DISPLAY = Purchase.Store(Upgrade.STALL_DISPLAY)

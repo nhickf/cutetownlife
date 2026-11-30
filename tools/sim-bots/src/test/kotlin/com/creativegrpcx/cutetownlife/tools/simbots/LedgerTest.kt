@@ -128,9 +128,11 @@ class LedgerTest {
             // CTL-518: the neighbor vendor offers 100% of its day and tops a crop up: the farmer signs one (₱2,800).
             // CTL-606: a meals column (brains don't eat: 0).
             // CTL-607: a goal gift column (brains never claim it: 0).
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,32237,0,0,0,34241,31741,29737,36.92,805.52,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,6218,2800,0,0,37419,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,6988,0,0,0,-216," +
-                "-400,0,-134,0,0,0",
+            // CTL-611: board orders sized by the vendors' best day of the week; on this seed the neighbor vendor's
+            // first season goes differently and the farmer signs no contract (the median of 10 seeds is unchanged).
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,28677,0,0,0,30481,27981,26177,35.25,742.61,8," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,5956,0,0,0,38369,0,0,0,0,0,-1100,0,0,-2130,-10600,0,0,0,2455,0,0,0,-216," +
+                "-400,0,-201,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -150,8 +152,10 @@ class LedgerTest {
             // CTL-604: hagglers inside the tier band pay their offer, ₱167 less from town buyers, ₱1 less tax.
             // CTL-606: a meals column (brains don't eat: 0).
             // CTL-607: a goal gift column (brains never claim it: 0).
-            "solo,1,1,DRY,141376,0,120,1.00,100,1000,243493,119617,0,163897,56182,23414,0,0,-72270,-3281," +
-                "-5300,-250,-4720,-7338,-23200,0,0,0,25867,0,0,0,-1136,-640,-25867,-1482,0,0,0",
+            // CTL-611: on this seed's first season no contract is signed (₱4,794 less through the board) and
+            // ₱4,000 less goes on upgrades; seasons 3-4 of 10 seeds trade more (the PR's table).
+            "solo,1,1,DRY,140721,0,120,1.00,100,1000,240170,116949,0,159308,57448,23414,0,0,-74223,-3189," +
+                "-5300,-250,-4720,-7248,-19200,0,0,0,21073,0,0,0,-1096,-640,-21073,-1083,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

@@ -53,7 +53,8 @@ class BoardBrainsTest {
 
         val order = brain.state.board.single()
         assertEquals(OrderSide.SELL, order.side)
-        assertEquals(12, order.quantity, "what the vendor sold yesterday")
+        // CTL-611: a day's sales for each day the order covers (no cabbage growing: the next harvest is days away).
+        assertEquals(12L * t.brainOrderDays, order.quantity, "what the vendor sold yesterday, for the order's days")
         assertEquals(price, order.price, "the middle of the wholesale quotes")
         assertTrue(order.goods.all { it.quality == Quality.NORMAL }, "silver goes to the wholesale market")
         assertEquals(0, brain.state.players.first { it.id == "p1" }.inventory.count(ItemIds.CABBAGE))

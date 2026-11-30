@@ -25,7 +25,9 @@ class SolveTest {
         overrides = mapOf("brainPurchaseRule" to JsonPrimitive(false)),
     )
 
-    private val vendorWeek1 = SolveTarget("displayAllowance", "early_targets: vendor week 1", 0L..20L)
+    // 0..10 (CTL-611): with the board orders sized by the vendors' best day, the measure falls back a little from
+    // 10 to 20 on this seed, so a wider range isn't monotone; the answer lies well inside.
+    private val vendorWeek1 = SolveTarget("displayAllowance", "early_targets: vendor week 1", 0L..10L)
 
     /** The vendor's days 24–30 measure in [run]'s checks. */
     private fun measureVendor(overrides: Map<String, JsonElement>): Measure {
@@ -97,7 +99,7 @@ class SolveTest {
         val dir = Files.createTempDirectory("solve").toFile()
         val lines = writeSolve(result, emptyMap(), dir).readLines()
         assertEquals("# overrides: {}", lines[0])
-        assertEquals("# solve: displayAllowance for \"early_targets: vendor week 1\" in 0..20", lines[1])
+        assertEquals("# solve: displayAllowance for \"early_targets: vendor week 1\" in 0..10", lines[1])
         assertEquals("pass,tunable,value,check,measured,verdict", lines[2])
         assertEquals(result.tries.size, lines.size - 3)
         assertTrue(File(dir, "solve.csv").readText().contains("displayAllowance,$value,"))
@@ -134,7 +136,7 @@ class SolveTest {
         val command = WorldCommand.parse(
             listOf(
                 "world", "solo", "--solve", "displayAllowance", "--for", "early_targets: vendor week 1",
-                "--in", "0..20", "--solve", "villageDemand.tomato", "--for", "Price stability: highest",
+                "--in", "0..10", "--solve", "villageDemand.tomato", "--for", "Price stability: highest",
             ),
         )
         assertEquals(

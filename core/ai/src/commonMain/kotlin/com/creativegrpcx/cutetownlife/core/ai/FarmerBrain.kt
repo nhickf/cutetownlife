@@ -114,10 +114,25 @@ class FarmerBrain(
             val olderUnits = minOf(older.sumOf { it.quantity }, spare())
             if (open && olderUnits > 0) act(Action.SellWholesale(itemId, olderUnits))
             // Oldest first, then normal quality first: what goes up now is today's normal units.
-            postToBoard(itemId, keep = seeds, most = spare(), supplied = filled)
+            postToBoard(itemId, keep = seeds, most = spare(), supplied = filled, days = boardDays(itemId))
             val left = spare()
             if (open && left > 0) act(Action.SellWholesale(itemId, left))
         }
+    }
+
+    /**
+     * The days of the vendors' sales a sell order of today's [itemId] covers (CTL-611): until its next harvest of it
+     * (the soonest plot growing it, else a new planting), at most [Tunables.brainOrderDays] (the order's life) and the
+     * mornings the goods still keep (shelf life less today). What the board holds is what the vendors buy first each
+     * morning, and what one day's order leaves on the farm went wholesale the next morning, to the same vendors.
+     */
+    internal fun boardDays(itemId: String): Int {
+        val t = state.tunables
+        val crop = Catalog.item(itemId)
+        val keeps = (crop.shelfDays ?: t.brainOrderDays + 1) - 1
+        val next = player.plots.filterIsInstance<Plot.Growing>().filter { it.cropId == itemId }
+            .minOfOrNull { it.daysNeeded - it.daysGrown } ?: t.growDays(crop, state.date.season, player.role)
+        return minOf(t.brainOrderDays, keeps, next).coerceAtLeast(1)
     }
 
     /** The day it last planted each crop for its contracts: staggered groups go in [Supply.every] days apart. */
