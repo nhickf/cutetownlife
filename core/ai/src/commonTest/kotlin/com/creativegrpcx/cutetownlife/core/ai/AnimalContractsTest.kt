@@ -27,7 +27,9 @@ class AnimalContractsTest {
     private fun butcher(hens: Int = 8, inventory: Inventory = Inventory(), tunables: Tunables = t): Player =
         GameState.newButcher(seed = 1, tunables).players.single().copy(
             inventory = inventory,
-            animals = List(hens) { Animal(it + 1, AnimalKind.CHICKEN, fedDays = tunables.chickenAdultFedDays) },
+            animals = List(hens) {
+                Animal(it + 1, AnimalKind.CHICKEN, fedDays = tunables.livestock.chickenAdultFedDays)
+            },
             feedGrams = 100_000,
         )
 
@@ -111,7 +113,7 @@ class AnimalContractsTest {
     @Test
     fun aButcherDeclinesAnOfferPricedBelowItsStallOrTheMarket() {
         // A coop whose eggs pay the stall on their own: the vendor's middle price is less than the stall pays.
-        val big = t.copy(coopCapacity = 60)
+        val big = t.copy(livestock = t.livestock.copy(coopCapacity = 60))
         val stallButcher = butcher(hens = 60, tunables = big)
         val stall = eggOffer(world(stallButcher, vendor(), tunables = big), kgPerDay = 5)
         val mid = stall.wholesaleMidPrice("p2", ItemIds.EGG)

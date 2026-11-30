@@ -19,7 +19,7 @@ class CornFeedTest {
 
     /** A butcher with a full coop of grown hens, no feed, and the wholesale market holding [cornStock] corn. */
     private fun butcher(cornStock: Long): GameState = GameState.newButcher(seed = 1, t).let { state ->
-        val hens = List(t.coopCapacity) { Animal(id = it + 1, kind = AnimalKind.CHICKEN, fedDays = 30) }
+        val hens = List(t.livestock.coopCapacity) { Animal(id = it + 1, kind = AnimalKind.CHICKEN, fedDays = 30) }
         state.copy(
             players = state.players.map { it.copy(animals = hens, feedGrams = 0) },
             wholesaleStock = state.wholesaleStock + (ItemIds.CORN to cornStock),

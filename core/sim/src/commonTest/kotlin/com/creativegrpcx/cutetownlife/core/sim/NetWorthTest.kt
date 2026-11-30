@@ -64,7 +64,7 @@ class NetWorthTest {
                 inventory = it.inventory.add(ItemIds.EGG, 12, GameDate(1)).add(ItemIds.CARROT, 5, GameDate(1)),
             )
         }
-        val animals = (Balance.DEFAULT.chickPrice + Balance.DEFAULT.pigletPrice) * 80 / 100
+        val animals = (Balance.DEFAULT.livestock.chickPrice + Balance.DEFAULT.livestock.pigletPrice) * 80 / 100
         val t = Balance.DEFAULT
         val eggs =
             total(Wholesale.sellPrice(t, t.basePopulation, ItemIds.EGG, state.wholesaleStock.getValue(ItemIds.EGG)), 12)

@@ -15,6 +15,9 @@ import kotlinx.serialization.json.jsonObject
  * its own ([GameState.tunables], saved with it, so a server keeps the numbers it was created with) and the engine
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
+ *
+ * The constructor has 26 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals]), which take one slot each.
  */
 @Serializable
 data class Tunables(
@@ -397,42 +400,11 @@ data class Tunables(
     /** The vegetables a drought's harvest loss applies to (the staples rice and corn are spared). */
     val droughtCrops: List<String> =
         listOf(ItemIds.TOMATO, ItemIds.EGGPLANT, ItemIds.CABBAGE, ItemIds.CARROT, ItemIds.PUMPKIN),
-    /** A new butcher's cash; the butcher also starts with a coop and pen lease and a meat stall. */
-    val butcherStartingCash: Long = 9_000,
-    /** Adult laying hens a new butcher starts with, so it has eggs to sell from day 2 (Design Review M11). */
-    val butcherStartingHens: Int = 2,
-    /** Chickens a leased coop holds. */
-    val coopCapacity: Int = 8,
-    /** Pigs a leased pen holds (bigger pens come in sprint 3). */
-    val penCapacity: Int = 2,
-    /** The livestock permit, needed to buy animals; a new butcher starts holding it ([withRolePermit]). */
-    val livestockPermitPrice: Long = 2_500,
-    /** Renewing the livestock permit: charged on the last night of every season, for the next one. */
-    val livestockPermitRenewal: Long = 250,
-    /** A chick, on sale from day 1. */
-    val chickPrice: Long = 120,
-    /** A piglet, on sale from Livestock level [pigletLivestockLevel] (Design Review E1: ₱1,000). */
-    val pigletPrice: Long = 1_000,
-    /** The Livestock level a player needs to buy a piglet. */
-    val pigletLivestockLevel: Int = 2,
-    /** Animal feed at the cooperative, per kg. */
-    val feedPricePerKg: Int = 25,
-    /** The butcher's core perk: feed costs this many percent less. */
-    val butcherFeedDiscountPercent: Int = 15,
-    /** A chicken eats this much feed a day, in grams (0.2 kg). */
-    val chickenFeedGrams: Long = 200,
-    /** A pig eats this much feed a day, in grams (2 kg). */
-    val pigFeedGrams: Long = 2_000,
-    /** Fed days until a chick is an adult that lays (one egg a fed day) and can be butchered. */
-    val chickenAdultFedDays: Int = 7,
-    /** Fed days until a pig is ready to butcher. */
-    val pigReadyFedDays: Int = 21,
-    /** An adult hen lays this many eggs on a fed day (not on a typhoon day). */
-    val eggsPerHenPerDay: Int = 1,
-    /** Butchering an adult chicken yields this much chicken meat (kg). */
-    val chickenMeatYield: Long = 1,
-    /** Butchering a ready pig yields this much pork (kg), the prototype's tuned value. */
-    val porkYield: Long = 32,
+    /**
+     * The livestock numbers (CTL-609): the butcher's start, permit, animal prices, coop and pen, feed and yields.
+     * Nested, as [haggling] is; a what-if names one as `livestock.chickPrice`.
+     */
+    val livestock: LivestockTunables = LivestockTunables(),
     /**
      * A grown animal sold live pays this percent of its meat at today's wholesale sell price (CTL-315): half, so
      * butchering and selling the meat keeps about twice the profit.
@@ -509,13 +481,15 @@ data class Tunables(
     /** Haggling: how much less a wholesale buy costs, in percent. */
     val haggleDiscountPercent: Int = 5,
     /**
-     * Stall haggling's numbers (Design Review N2, CTL-604), one tunable: the constructor is at the JVM's limit of
-     * 255 argument slots (a Long takes two), so new groups of numbers come nested. A what-if sets the fields it
-     * changes as a JSON object.
+     * Stall haggling's numbers (Design Review N2, CTL-604), one tunable: the constructor has few of the JVM's 255
+     * argument slots left (a Long takes two), so new groups of numbers come nested. A what-if sets a field as
+     * `haggling.chancePercent`, or the whole group as a JSON object.
      */
     val haggling: HaggleTunables = HaggleTunables(),
     /** Eating's numbers (Design Review M4, CTL-606): the meal cap, the eatery's hours and menu. Nested, as above. */
     val eating: EatingTunables = EatingTunables(),
+    /** The first-season goals and their gift (CTL-607, CTL-609). Nested, as above. */
+    val goals: GoalTunables = GoalTunables(),
     /** The cooperative opens for savings and loans at this time. */
     val cooperativeOpens: Clock = Clock.at(8, 0),
     /** The cooperative closes at this time: a visit must end by then. */
@@ -629,13 +603,15 @@ data class Tunables(
 ) {
     /**
      * These numbers with [overrides] (tunable name → JSON value) applied; a map or list replaces the whole value.
-     * An unknown name or a value of the wrong type throws an [IllegalArgumentException] that names the valid ones.
+     * A dotted name sets one field of a nested group or one entry of a map (`livestock.chickPrice`, `cropYieldKg.rice`)
+     * and keeps the rest. An unknown name or a value of the wrong type throws an [IllegalArgumentException] that names
+     * the valid ones.
      */
     fun withOverrides(overrides: Map<String, JsonElement>): Tunables {
-        val unknown = overrides.keys - NAMES.toSet()
+        val unknown = overrides.keys.filter { it.substringBefore('.') !in NAMES }
         require(unknown.isEmpty()) { "Unknown tunable ${unknown.joinToString()}. Valid names: ${NAMES.joinToString()}" }
         val base = JSON.encodeToJsonElement(serializer(), this).jsonObject
-        overrides.forEach { (name, value) ->
+        expand(base, overrides).forEach { (name, value) ->
             try {
                 JSON.decodeFromJsonElement(serializer(), JsonObject(base + (name to value)))
             } catch (e: IllegalArgumentException) {
@@ -643,7 +619,19 @@ data class Tunables(
                 throw IllegalArgumentException("Tunable $name can't be $value: it is ${typeOf(name)}", e)
             }
         }
-        return JSON.decodeFromJsonElement(serializer(), JsonObject(base + overrides))
+        return JSON.decodeFromJsonElement(serializer(), JsonObject(base + expand(base, overrides)))
+    }
+
+    /** [overrides] with each dotted name folded into its group's whole value (from [overrides], else [base]). */
+    private fun expand(base: JsonObject, overrides: Map<String, JsonElement>): Map<String, JsonElement> {
+        val (dotted, plain) = overrides.entries.partition { '.' in it.key }
+        val whole = plain.associate { it.key to it.value }
+        val groups = dotted.groupBy { it.key.substringBefore('.') }.mapValues { (name, entries) ->
+            val group = (whole[name] ?: base[name]) as? JsonObject
+            require(group != null) { "Tunable $name has no fields or entries, so ${entries.first().key} can't be set" }
+            JsonObject(group + entries.associate { it.key.substringAfter('.') to it.value })
+        }
+        return whole + groups
     }
 
     /** The values that differ from [Balance.DEFAULT], by name: what to print so a run can be reproduced. */
@@ -655,6 +643,12 @@ data class Tunables(
     }
 
     companion object {
+        /**
+         * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
+         * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
+         */
+        const val CONSTRUCTOR_SLOTS_LEFT = 26
+
         private val JSON = Json { encodeDefaults = true }
 
         /** Every tunable's stable name, in declaration order. */

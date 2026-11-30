@@ -5,6 +5,47 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.math.floor
 import kotlinx.serialization.Serializable
 
+/** The livestock numbers ([Tunables.livestock], CTL-609): what a butcher starts with, animals, feed and yields. */
+@Serializable
+data class LivestockTunables(
+    /** A new butcher's cash; the butcher also starts with a coop and pen lease and a meat stall. */
+    val butcherStartingCash: Long = 9_000,
+    /** Adult laying hens a new butcher starts with, so it has eggs to sell from day 2 (Design Review M11). */
+    val butcherStartingHens: Int = 2,
+    /** Chickens a leased coop holds. */
+    val coopCapacity: Int = 8,
+    /** Pigs a leased pen holds (bigger pens come in sprint 3). */
+    val penCapacity: Int = 2,
+    /** The livestock permit, needed to buy animals; a new butcher starts holding it ([withRolePermit]). */
+    val livestockPermitPrice: Long = 2_500,
+    /** Renewing the livestock permit: charged on the last night of every season, for the next one. */
+    val livestockPermitRenewal: Long = 250,
+    /** A chick, on sale from day 1. */
+    val chickPrice: Long = 120,
+    /** A piglet, on sale from Livestock level [pigletLivestockLevel] (Design Review E1: ₱1,000). */
+    val pigletPrice: Long = 1_000,
+    /** The Livestock level a player needs to buy a piglet. */
+    val pigletLivestockLevel: Int = 2,
+    /** Animal feed at the cooperative, per kg. */
+    val feedPricePerKg: Int = 25,
+    /** The butcher's core perk: feed costs this many percent less. */
+    val butcherFeedDiscountPercent: Int = 15,
+    /** A chicken eats this much feed a day, in grams (0.2 kg). */
+    val chickenFeedGrams: Long = 200,
+    /** A pig eats this much feed a day, in grams (2 kg). */
+    val pigFeedGrams: Long = 2_000,
+    /** Fed days until a chick is an adult that lays (one egg a fed day) and can be butchered. */
+    val chickenAdultFedDays: Int = 7,
+    /** Fed days until a pig is ready to butcher. */
+    val pigReadyFedDays: Int = 21,
+    /** An adult hen lays this many eggs on a fed day (not on a typhoon day). */
+    val eggsPerHenPerDay: Int = 1,
+    /** Butchering an adult chicken yields this much chicken meat (kg). */
+    val chickenMeatYield: Long = 1,
+    /** Butchering a ready pig yields this much pork (kg), the prototype's tuned value. */
+    val porkYield: Long = 32,
+)
+
 /** The kinds of livestock. Chickens live in a coop, pigs in a pen. */
 @Serializable
 enum class AnimalKind {
@@ -29,14 +70,14 @@ data class Animal(
 ) {
     /** A chicken that lays, or a pig ready to butcher. */
     fun grown(tunables: Tunables): Boolean = fedDays >= when (kind) {
-        AnimalKind.CHICKEN -> tunables.chickenAdultFedDays
-        AnimalKind.PIG -> tunables.pigReadyFedDays
+        AnimalKind.CHICKEN -> tunables.livestock.chickenAdultFedDays
+        AnimalKind.PIG -> tunables.livestock.pigReadyFedDays
     }
 
     /** What it eats a day, in grams. */
     fun feedGrams(tunables: Tunables): Long = when (kind) {
-        AnimalKind.CHICKEN -> tunables.chickenFeedGrams
-        AnimalKind.PIG -> tunables.pigFeedGrams
+        AnimalKind.CHICKEN -> tunables.livestock.chickenFeedGrams
+        AnimalKind.PIG -> tunables.livestock.pigFeedGrams
     }
 }
 
@@ -54,8 +95,8 @@ fun Tunables.permitPrice(player: Player, price: Long): Long = if (player.role ==
 
 /** What [kg] of feed costs [player] at the cooperative: ₱25 a kg, 15% less for the butcher, rounded half up once. */
 fun Tunables.feedPrice(player: Player, kg: Long): Long {
-    val percent = if (player.role == Role.BUTCHER) 100 - butcherFeedDiscountPercent else 100
-    return (kg * feedPricePerKg * percent + 50) / 100
+    val percent = if (player.role == Role.BUTCHER) 100 - livestock.butcherFeedDiscountPercent else 100
+    return (kg * livestock.feedPricePerKg * percent + 50) / 100
 }
 
 /**
@@ -81,8 +122,8 @@ internal fun GameState.buyPermit(actor: String): Outcome {
 internal fun GameState.buyAnimal(actor: String, kind: AnimalKind): Outcome {
     val player = player(actor)
     if (!player.livestockPermit) return reject(Rejection.NoLivestockPermit)
-    if (kind == AnimalKind.PIG && player.level(Skill.LIVESTOCK) < tunables.pigletLivestockLevel) {
-        return reject(Rejection.SkillTooLow(Skill.LIVESTOCK, needed = tunables.pigletLivestockLevel))
+    if (kind == AnimalKind.PIG && player.level(Skill.LIVESTOCK) < tunables.livestock.pigletLivestockLevel) {
+        return reject(Rejection.SkillTooLow(Skill.LIVESTOCK, needed = tunables.livestock.pigletLivestockLevel))
     }
     val room = when (kind) {
         AnimalKind.CHICKEN -> player.coopCapacity
@@ -90,8 +131,8 @@ internal fun GameState.buyAnimal(actor: String, kind: AnimalKind): Outcome {
     }
     if (player.animals.count { it.kind == kind } >= room) return reject(Rejection.NoRoom(kind, capacity = room))
     val price = when (kind) {
-        AnimalKind.CHICKEN -> tunables.chickPrice
-        AnimalKind.PIG -> tunables.pigletPrice
+        AnimalKind.CHICKEN -> tunables.livestock.chickPrice
+        AnimalKind.PIG -> tunables.livestock.pigletPrice
     }
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
     val id = (player.animals.maxOfOrNull { it.id } ?: 0) + 1
@@ -138,15 +179,15 @@ internal fun GameState.feedAnimals(actor: String): Outcome {
 
 /** The meat [kind] butchers into, and how many units. */
 private fun Tunables.meatOf(kind: AnimalKind): Pair<String, Long> = when (kind) {
-    AnimalKind.CHICKEN -> ItemIds.CHICKEN_MEAT to chickenMeatYield
-    AnimalKind.PIG -> ItemIds.PORK to porkYield
+    AnimalKind.CHICKEN -> ItemIds.CHICKEN_MEAT to livestock.chickenMeatYield
+    AnimalKind.PIG -> ItemIds.PORK to livestock.porkYield
 }
 
 /** Fed days [animal] still needs to be grown (0 when it is). */
 fun Tunables.fedDaysNeeded(animal: Animal): Int = (
     when (animal.kind) {
-        AnimalKind.CHICKEN -> chickenAdultFedDays
-        AnimalKind.PIG -> pigReadyFedDays
+        AnimalKind.CHICKEN -> livestock.chickenAdultFedDays
+        AnimalKind.PIG -> livestock.pigReadyFedDays
     } - animal.fedDays
     ).coerceAtLeast(0)
 
@@ -201,7 +242,7 @@ private fun Player.butchered(): Player = copy(tally = tally.copy(animalsButchere
  */
 internal fun Player.animalsOvernight(t: Tunables, night: GameDate, lay: Boolean = true): Player {
     val hens = animals.count { it.fedToday && it.kind == AnimalKind.CHICKEN && it.grown(t) }
-    val eggs = if (!lay) 0L else hens.toLong() * t.eggsPerHenPerDay
+    val eggs = if (!lay) 0L else hens.toLong() * t.livestock.eggsPerHenPerDay
     val next = animals.map { animal ->
         if (animal.fedToday) {
             animal.copy(

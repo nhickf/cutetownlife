@@ -18,19 +18,20 @@ import kotlin.test.assertTrue
 class FeedReserveTest {
     /** No storms, and no land tax in the reserve (CTL-407), so the reserve is the feed and the week of costs alone. */
     private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap(), landTaxPermille = 0)
+    private val l = t.livestock
 
     /**
      * A butcher at Livestock 2 with a full coop of grown hens and their feed for today and [Tunables.reserveCostDays]
      * more, so the only purchase left is a piglet, holding [cash].
      */
     private fun butcher(cash: Long): GameState = GameState.newButcher(seed = 1, t).let { state ->
-        val hens = List(t.coopCapacity) { Animal(id = it + 1, kind = AnimalKind.CHICKEN, fedDays = 30) }
+        val hens = List(l.coopCapacity) { Animal(id = it + 1, kind = AnimalKind.CHICKEN, fedDays = 30) }
         state.copy(
             players = state.players.map {
                 it.copy(
                     cash = cash,
                     animals = hens,
-                    feedGrams = t.coopCapacity * t.chickenFeedGrams * (t.reserveCostDays + 1),
+                    feedGrams = l.coopCapacity * l.chickenFeedGrams * (t.reserveCostDays + 1),
                     skillMilliXp = it.skillMilliXp + (Skill.LIVESTOCK to Balance.XP_FOR_LEVEL[1] * 1_000),
                 )
             },
@@ -48,15 +49,15 @@ class FeedReserveTest {
     @Test
     fun aButcherWithCashForOnePigletButNotItsFeedDoesNotBuyIt() {
         val start = butcher(0).players.single()
-        assertEquals(t.pigletLivestockLevel, start.level(Skill.LIVESTOCK))
+        assertEquals(l.pigletLivestockLevel, start.level(Skill.LIVESTOCK))
         // The hens' week is in stock; the piglet's 2 kg a day until it is ready (21 fed days, longer than the
         // week) is not, nor the hens' feed past their week.
-        val henGramsAfterToday = t.coopCapacity * t.chickenFeedGrams * t.reserveCostDays
-        val grams = (t.coopCapacity * t.chickenFeedGrams + t.pigFeedGrams) * t.pigReadyFedDays - henGramsAfterToday
+        val henGramsAfterToday = l.coopCapacity * l.chickenFeedGrams * t.reserveCostDays
+        val grams = (l.coopCapacity * l.chickenFeedGrams + l.pigFeedGrams) * l.pigReadyFedDays - henGramsAfterToday
         val feed = t.feedPrice(start, (grams + 999) / 1_000)
 
-        assertFalse(buysPiglet(t.pigletPrice), "cash for exactly one piglet")
-        assertFalse(buysPiglet(t.pigletPrice + feed - 1), "one peso short of its feed")
-        assertTrue(buysPiglet(t.pigletPrice + feed), "the piglet and its feed")
+        assertFalse(buysPiglet(l.pigletPrice), "cash for exactly one piglet")
+        assertFalse(buysPiglet(l.pigletPrice + feed - 1), "one peso short of its feed")
+        assertTrue(buysPiglet(l.pigletPrice + feed), "the piglet and its feed")
     }
 }

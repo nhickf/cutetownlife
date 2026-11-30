@@ -65,7 +65,10 @@ class AnimalsTest {
         assertEquals(3, dayTwo.act(Action.BuyAnimal(AnimalKind.CHICKEN)).player.animals.last().id)
         assertEquals(
             0,
-            GameState.newButcher(seed = 1, Balance.DEFAULT.copy(butcherStartingHens = 0)).player.animals.size,
+            GameState.newButcher(
+                seed = 1,
+                Balance.DEFAULT.copy(livestock = LivestockTunables(butcherStartingHens = 0)),
+            ).player.animals.size,
         )
     }
 

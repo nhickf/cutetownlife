@@ -67,7 +67,7 @@ class ButcherStallTest {
     @Test
     fun aFullCoopsEggsAloneDontPayTheRent() {
         val state = GameState.newButcher(seed = 1, t)
-        assertFalse(state.eggsPay(t.coopCapacity))
+        assertFalse(state.eggsPay(t.livestock.coopCapacity))
         assertTrue(state.eggsPay(1_000))
     }
 }

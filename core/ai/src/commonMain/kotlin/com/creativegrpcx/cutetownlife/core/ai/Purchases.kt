@@ -40,20 +40,20 @@ sealed interface Purchase {
         override val action: Action = Action.BuyAnimal(kind)
 
         override fun price(state: GameState): Long = when (kind) {
-            AnimalKind.CHICKEN -> state.tunables.chickPrice
-            AnimalKind.PIG -> state.tunables.pigletPrice
+            AnimalKind.CHICKEN -> state.tunables.livestock.chickPrice
+            AnimalKind.PIG -> state.tunables.livestock.pigletPrice
         }
 
         /** What it eats a day, in grams. */
         fun feedGrams(tunables: Tunables): Long = when (kind) {
-            AnimalKind.CHICKEN -> tunables.chickenFeedGrams
-            AnimalKind.PIG -> tunables.pigFeedGrams
+            AnimalKind.CHICKEN -> tunables.livestock.chickenFeedGrams
+            AnimalKind.PIG -> tunables.livestock.pigFeedGrams
         }
 
         /** Fed days before it earns anything: a chick lays from adulthood, a pig is ready to butcher. */
         fun fedDaysToEarn(tunables: Tunables): Int = when (kind) {
-            AnimalKind.CHICKEN -> tunables.chickenAdultFedDays
-            AnimalKind.PIG -> tunables.pigReadyFedDays
+            AnimalKind.CHICKEN -> tunables.livestock.chickenAdultFedDays
+            AnimalKind.PIG -> tunables.livestock.pigReadyFedDays
         }
     }
 }

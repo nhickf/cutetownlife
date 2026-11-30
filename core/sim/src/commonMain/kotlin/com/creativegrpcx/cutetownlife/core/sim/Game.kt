@@ -98,23 +98,23 @@ data class GameState(
 
         /**
          * A new game whose player is a butcher: the butcher's cash, a coop and pen lease, a meat stall, the
-         * livestock permit and [Tunables.butcherStartingHens] adult laying hens (Design Review M11).
+         * livestock permit and [LivestockTunables.butcherStartingHens] adult laying hens (Design Review M11).
          */
         fun newButcher(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(
                 Player(
                     id = SOLO_PLAYER_ID,
                     name = "Player",
-                    cash = tunables.butcherStartingCash,
+                    cash = tunables.livestock.butcherStartingCash,
                     role = Role.BUTCHER,
                     stall = Stall(),
-                    coopCapacity = tunables.coopCapacity,
-                    penCapacity = tunables.penCapacity,
-                    animals = List(tunables.butcherStartingHens) { i ->
+                    coopCapacity = tunables.livestock.coopCapacity,
+                    penCapacity = tunables.livestock.penCapacity,
+                    animals = List(tunables.livestock.butcherStartingHens) { i ->
                         Animal(
                             id = i + 1,
                             kind = AnimalKind.CHICKEN,
-                            fedDays = tunables.chickenAdultFedDays,
+                            fedDays = tunables.livestock.chickenAdultFedDays,
                             happiness = tunables.startingHappiness,
                         )
                     },

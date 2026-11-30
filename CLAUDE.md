@@ -127,7 +127,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            transfer), the buyer's shortfall becomes debt; at most maxContractsPerPlayer (3) a side,
                            passing out (Design Review M4, CTL-507): REST wakes with 70, HEALER with 90 for 1% of net
                            worth (₱100..₱1,500; what cash can't cover becomes debt); a new butcher starts with 2 adult
-                           laying hens (butcherStartingHens, M11),
+                           laying hens (livestock.butcherStartingHens, M11),
                            stall haggling (Design Review N2, CTL-604, Haggles.kt): each unit a stall sells is a haggler
                            at chancePercent (10), offering 85–95% of the tier price, rolled per unit from the world
                            seed, day, player and listing; TendStall(minutes) waits at the stall and the first haggler
@@ -135,8 +135,11 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Counter once at the midpoint (50% + 5% a Business level, ≤ 90%; else the shopper leaves),
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
-                           one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor is at the
-                           JVM's 255-slot limit (a Long takes two), so new groups of numbers come nested,
+                           one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (26, CTL-609) of the JVM's 255 slots left (a Long takes two;
+                           TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
+                           are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
+                           name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
                            eating (Design Review M4, CTL-606, Eating.kt): food is a catalog item with `stamina` (DISH,
                            Mel's five dishes); Eat(itemId) from the bag, OrderMeal(itemId, eatHere) at the eatery
                            (06:00–21:00, catalog price after inflation, MoneyFlow.MEALS, a sink); stamina only up to
@@ -147,8 +150,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            live, shifts; read by nothing else), FirstSeasonGoals.of(role) gives 3 goals a role,
                            goalProgress() measures them from the state; ClaimGoalGift (once, all met, first season):
                            a farmer a tier 2 tool it lacks, anyone else ₱1,000 (MoneyFlow.GOAL_GIFT, a faucet). Only
-                           humans claim it (the world screen, automatically); its numbers wait for Tunables room
-                           (CTL-609),
+                           humans claim it (the world screen, automatically); its numbers are Tunables.goals
+                           (GoalTunables: byRole, giftPesos; CTL-609),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
