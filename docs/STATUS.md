@@ -4,14 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-01 by the dev (CTL-707 in review).
+Last updated: 2026-12-01 by the dev (CTL-707 done).
 
 ## Now
 
 - **Sprint:** 7, fishing and mining (M2) → [plan/sprint-07.md](plan/sprint-07.md). Sprint 6 is done but for
   CTL-608, Nhick's device pass.
-- **Next ticket for the CLI:** **CTL-708** (The fisher's first-season goals), once CTL-707 merges.
-  CTL-707 is in review (bait at the cooperative's counter). CTL-704 is done (PR #181: the miner sub-role brain, mineKgPercent 2,350). CTL-703 is done (PR #180: mining in the
+- **Next ticket for the CLI:** **CTL-708** (The fisher's first-season goals).
+  CTL-707 is done (PR #182: bait at the cooperative's counter). CTL-704 is done (PR #181: the miner sub-role brain, mineKgPercent 2,350). CTL-703 is done (PR #180: mining in the
   engine). CTL-705 is done (PR #179: fishing on screen; its on-device recording waits for Nhick's device pass, as CTL-608). CTL-702 is done (PR #178: the fisher brain, fishKgPercent 400). CTL-701 is done (PR #177: fishing in the engine). CTL-612 is done (PR #176: crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
   (PR #175). CTL-609 is done (PR #171). CTL-521 is done
   (PR #170). CTL-520 is done (PR #169). CTL-607 is done (PR #164); CTL-608 is Nhick's device
@@ -97,7 +97,7 @@ Last updated: 2026-12-01 by the dev (CTL-707 in review).
 | CTL-704 | The miner sub-role brain, back-solved drops (F2, M12) | 703 | done (PR #181) |
 | CTL-705 | Fishing on screen | 702, D-1101 | done (PR #179) |
 | CTL-706 | Tilled soil under empty plots: a ground-decal layer (CTL-612 follow-up) | 612 | todo |
-| CTL-707 | Bait at the cooperative's counter (CTL-705 follow-up) | 705 | in review |
+| CTL-707 | Bait at the cooperative's counter (CTL-705 follow-up) | 705 | done (PR #182) |
 | CTL-708 | The fisher's first-season goals (M11, CTL-705 follow-up) | 705 | todo |
 
 ## Sprint 3 tickets
