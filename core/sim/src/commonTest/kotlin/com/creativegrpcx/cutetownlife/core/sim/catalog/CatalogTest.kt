@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.CropInfo
 import com.creativegrpcx.cutetownlife.core.model.Item
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.ANIMAL_PRODUCT
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.CROP
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.DISH
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.KG
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.PIECE
 import com.creativegrpcx.cutetownlife.core.model.Season.COOL
@@ -30,6 +31,12 @@ class CatalogTest {
         Item("egg", ANIMAL_PRODUCT, PIECE, 8, 0.06, 14),
         Item("chicken_meat", ANIMAL_PRODUCT, KG, 200, 1.0, 2),
         Item("pork", ANIMAL_PRODUCT, KG, 340, 1.0, 2),
+        // Sprint 6 (CTL-606): Mel's menu (D-1301), the price and the stamina a dish restores.
+        Item("fried_egg_rice", DISH, PIECE, 45, 0.4, 2, stamina = 15),
+        Item("vegetable_stew", DISH, PIECE, 95, 0.5, 2, stamina = 25),
+        Item("fruit_shake", DISH, PIECE, 70, 0.4, 2, stamina = 20),
+        Item("grilled_fish", DISH, PIECE, 180, 0.4, 2, stamina = 30),
+        Item("chicken_soup", DISH, PIECE, 260, 0.6, 2, stamina = 35),
     )
 
     @Test

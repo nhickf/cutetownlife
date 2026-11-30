@@ -231,6 +231,8 @@ data class Player(
     val haggleDeals: List<HaggleDeal> = emptyList(),
     /** Haggle prompts made today, at most [Tunables.hagglePromptsPerDay]. */
     val hagglePromptsToday: Int = 0,
+    /** Meals eaten today (CTL-606): after [EatingTunables.fullMealsPerDay] they restore less ([mealValue]). */
+    val mealsToday: Int = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -320,6 +322,12 @@ sealed interface Action {
 
     /** Answer the haggler waiting at the stall ([Player.haggle]); the sale settles with the night's. */
     data class AnswerHaggle(val answer: HaggleAnswer) : Action
+
+    /** Eat one [itemId] from the bag (CTL-606): food restores its stamina, up to the maximum ([staminaFromMeal]). */
+    data class Eat(val itemId: String) : Action
+
+    /** Order one [itemId] off the eatery's menu: eaten there when [eatHere], else taken away into the bag. */
+    data class OrderMeal(val itemId: String, val eatHere: Boolean) : Action
 
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
@@ -600,6 +608,18 @@ sealed interface Rejection {
 
     /** Contract [contractId] has reached its first delivery day: it can't be cancelled any more. */
     data class ContractStarted(val contractId: Int) : Rejection
+
+    /** [itemId] can't be eaten. */
+    data class NotFood(val itemId: String) : Rejection
+
+    /** Stamina is already at the player's maximum [max]: food restores only up to it. */
+    data class StaminaFull(val max: Int) : Rejection
+
+    /** The eatery doesn't serve [itemId]. */
+    data class NotOnMenu(val itemId: String) : Rejection
+
+    /** The eatery is closed (it takes orders from 06:00 that end by 21:00). */
+    data object EateryClosed : Rejection
 }
 
 /**
@@ -688,6 +708,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.TendStall -> state.tendStall(actor, action.minutes)
 
         is Action.AnswerHaggle -> state.answerHaggle(actor, action.answer)
+
+        is Action.Eat -> state.eat(actor, action.itemId)
+
+        is Action.OrderMeal -> state.orderMeal(actor, action.itemId, action.eatHere)
 
         is Action.ChooseWake -> state.chooseWake(actor, action.choice)
 

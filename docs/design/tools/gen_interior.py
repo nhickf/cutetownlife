@@ -210,8 +210,17 @@ def market():  # D-104 wholesale market: produce shelves on the back wall, the t
     r.put('interior/barrel', 1, 6, dx=0, label='crate'); r.put('interior/barrel', 8, 6, dx=0, label='crate')
     link(r, 'village-v1', 'market-door'); return r
 
+def eatery():  # Mel's eatery (CTL-606, D-1301): the order counter with Mel behind it, the stove, two tables
+    r = Room('eatery', 10, 8, wall='green', floor='wood', door_x=4)
+    r.window(1); r.window(7)
+    r.put('interior/kitchen-stove', 1, 2, dx=4, label='stove'); r.put('interior/cabinet-wall', 7, 2, dx=3, label='shelf')
+    counter(r, 'interior/counter-shop', 3, 4, 'EATERY', 'counter', dx=8, clerk=('clerk', 5 * 16, 2 * 16 + 12))
+    r.put('interior/table-wood', 2, 6, label='table'); r.put('interior/chair-wood', 1, 6, dx=2, label='chair')
+    r.put('interior/table-wood', 6, 6, label='table'); r.put('interior/chair-wood', 8, 6, dx=1, label='chair')
+    link(r, 'village-v1', 'eatery-door'); return r
+
 if __name__ == '__main__':
-    for room in (house_1(), house_2(), house_3(), hardware_store(), cooperative(), market()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
+    for room in (house_1(), house_2(), house_3(), hardware_store(), cooperative(), market(), eatery()): write(room, {'name': room.name, 'atlas': 'Assets/Atlas/v1'})
     os.makedirs(f'{OUT}/atlas', exist_ok=True)
     json.dump({'version': 1, 'grid': 16, 'sources': {'town': 'Packs (raw)/town full.zip → town full/'}, 'sprites': SPRITES},
               open(f'{OUT}/atlas/interior-v1.json', 'w'), indent=1)

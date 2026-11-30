@@ -17,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.eateryOpen
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.landTax
@@ -37,7 +38,7 @@ import com.creativegrpcx.cutetownlife.core.ui.pesos
 internal const val SHOP = "shop"
 
 /** The counters the player can shop at (the maps' `shop` property). */
-enum class Counter { WHOLESALE_MARKET, HARDWARE_STORE }
+enum class Counter { WHOLESALE_MARKET, HARDWARE_STORE, EATERY }
 
 /** The counter this map object is, or null when it isn't one the game knows. */
 val Interactable.counter: Counter?
@@ -72,12 +73,21 @@ fun shopkeeper(counter: Counter): Shopkeeper = when (counter) {
         greeting = "Tools, stalls, houses. What can I fix up for you?",
         closedLine = "Closed for today. Back at eight!",
     )
+
+    Counter.EATERY -> Shopkeeper(
+        name = "Mel",
+        role = "Eatery owner",
+        sprite = "character/mel",
+        greeting = "Hungry? Sit down, the pot's still warm.",
+        closedLine = "Kitchen's closed, sorry!",
+    )
 }
 
 /** [counter]'s opening hours from the engine's numbers: "05:00–10:00". */
 fun GameState.hours(counter: Counter): String = when (counter) {
     Counter.WHOLESALE_MARKET -> "${Clock.DAY_START}–${tunables.wholesaleCloses}"
     Counter.HARDWARE_STORE -> "${tunables.hardwareOpens}–${tunables.hardwareCloses}"
+    Counter.EATERY -> "${tunables.eating.eateryOpens}–${tunables.eating.eateryCloses}"
 }
 
 /**
@@ -87,12 +97,14 @@ fun GameState.hours(counter: Counter): String = when (counter) {
 fun GameState.isOpen(counter: Counter, clock: Clock): Boolean = when (counter) {
     Counter.WHOLESALE_MARKET -> !marketClosedByStorm && Wholesale.isOpen(tunables, clock)
     Counter.HARDWARE_STORE -> tunables.hardwareStoreOpen(clock)
+    Counter.EATERY -> tunables.eateryOpen(clock)
 }
 
-/** When the counter's last trade has to start: the market's closing time, the store's less an errand. */
+/** When the counter closes: the market's closing time, the store's and the eatery's (a visit ends by then). */
 private fun GameState.lastCall(counter: Counter): Clock = when (counter) {
     Counter.WHOLESALE_MARKET -> tunables.wholesaleCloses
     Counter.HARDWARE_STORE -> tunables.hardwareCloses
+    Counter.EATERY -> tunables.eating.eateryCloses
 }
 
 /** Why the counter can't be used at [clock] (D-702): Closed, and the owner's closed line with the hours. */
@@ -107,8 +119,17 @@ fun GameState.closed(counter: Counter, clock: Clock): Blocked? {
     return Blocked("Closed", why)
 }
 
-/** The talk box (D-701) for a shopkeeper at their counter: Shop and Bye (gifts come in sprint 7). */
-data class TalkUi(val counter: Counter, val name: String, val role: String, val line: String)
+/**
+ * The talk box (D-701) for a shopkeeper at their counter: [shop] ("Shop", or Mel's "Menu", D-1301) and Bye (gifts
+ * come in sprint 7).
+ */
+data class TalkUi(
+    val counter: Counter,
+    val name: String,
+    val role: String,
+    val line: String,
+    val shop: String = if (counter == Counter.EATERY) "Menu" else "Shop",
+)
 
 /** The talk box for [counter] at [clock]; in the last [CLOSING_SOON_MINUTES] the line says it closes soon. */
 fun GameState.talk(counter: Counter, clock: Clock): TalkUi {

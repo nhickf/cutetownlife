@@ -45,6 +45,7 @@ val generateCatalog = tasks.register("generateCatalog") {
             |        weightKg = ${(row.req("weightKg") as Number).toDouble()},
             |        shelfDays = ${row["shelfDays"]?.let { (it as Number).toInt() } ?: "null"},
             |        crop = $crop,
+            |        stamina = ${row["stamina"]?.let { (it as Number).toInt() } ?: "null"},
             |    ),
             |
             """.trimMargin()

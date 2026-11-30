@@ -1,0 +1,137 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
+import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+
+/**
+ * Mel's menu (D-1301): the hours line, the meals count, one row per dish (its stamina and price; tap to select), then
+ * **Eat here · ₱N** (or why not) and **Take away**.
+ */
+@Composable
+internal fun EaterySheetView(sheet: EaterySheet, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    AdaptiveSheet(
+        title = "Mel's eatery",
+        onDismiss = { onAction(WorldAction.CloseSheet) },
+        modifier = Modifier.testTag(EATERY_SHEET_TAG),
+    ) {
+        PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
+        PixelText(sheet.meals, style = CuteTown.type.label, color = colors.textSecondary)
+        sheet.rows.forEach { row ->
+            ChoiceRow(
+                selected = row.itemId == sheet.selected,
+                description = "${row.name}, ${row.stamina}, ${row.price}",
+                onClick = { onAction(WorldAction.SelectMeal(row.itemId)) },
+            ) {
+                Column(Modifier.weight(1f)) {
+                    PixelText(row.name)
+                    PixelText(row.stamina, style = CuteTown.type.label, color = colors.textSecondary)
+                }
+                PixelText(row.price)
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            sheet.eatHereWhy?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+            Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                PixelButton(
+                    sheet.eatHere,
+                    { onAction(WorldAction.OrderMeal(eatHere = true)) },
+                    Modifier.weight(1f),
+                    enabled = sheet.canEatHere,
+                )
+                PixelButton(
+                    sheet.takeAway,
+                    { onAction(WorldAction.OrderMeal(eatHere = false)) },
+                    Modifier.weight(1f),
+                    enabled = sheet.canTakeAway,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The bag (D-1301): the Food tab only for now (the other tabs come with their tickets): the meals count, the food
+ * held with its stamina, then **Eat** (disabled with "Stamina is full").
+ */
+@Composable
+internal fun BagSheetView(sheet: BagSheet, onAction: (WorldAction) -> Unit) {
+    val colors = CuteTown.colors
+    AdaptiveSheet(
+        title = "Bag",
+        onDismiss = { onAction(WorldAction.CloseSheet) },
+        modifier = Modifier.testTag(BAG_SHEET_TAG),
+        tabs = { PixelTabs(listOf("Food"), 0, {}) },
+    ) {
+        PixelText(sheet.meals, style = CuteTown.type.label, color = colors.textSecondary)
+        sheet.empty?.let { PixelText(it, color = colors.textSecondary) }
+        sheet.rows.forEach { row ->
+            ChoiceRow(
+                selected = row.itemId == sheet.selected,
+                description = "${row.name}, ${row.count}, ${row.stamina}",
+                onClick = { onAction(WorldAction.SelectFood(row.itemId)) },
+            ) {
+                Column(Modifier.weight(1f)) {
+                    PixelText(row.name)
+                    PixelText(row.stamina, style = CuteTown.type.label, color = colors.textSecondary)
+                }
+                PixelText(row.count)
+            }
+        }
+        if (sheet.rows.isNotEmpty()) {
+            PixelButton(sheet.eat, { onAction(WorldAction.EatFood) }, Modifier.fillMaxWidth(), enabled = sheet.canEat)
+        }
+    }
+}
+
+/** A selectable row as on the market sheet (D-104): inset, or highlighted while [selected]. */
+@Composable
+private fun ChoiceRow(
+    selected: Boolean,
+    description: String,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (selected) colors.selectedFill else colors.insetFill)
+            .border(scale.dp(1), if (selected) colors.selectedBorder else colors.insetBorder)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                this.selected = selected
+            }
+            .padding(scale.dp(Spacing.Space1)),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** The eatery's and the bag's sheet nodes (UI tests). */
+const val EATERY_SHEET_TAG = "eatery-sheet"
+const val BAG_SHEET_TAG = "bag-sheet"

@@ -139,7 +139,7 @@ fun WorldScreen(
                 inReach = state.inReach,
                 feedback = feedback,
                 sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
-                    state.stall != null || talking || haggling,
+                    state.stall != null || state.eatery != null || state.bag != null || talking || haggling,
                 clerk = state.clerk,
             )
         }
@@ -263,6 +263,19 @@ fun WorldScreen(
             state.market?.let { MarketSheetView(it, onAction) }
             state.store?.let { StoreSheetView(it, onAction) }
             state.stall?.let { StallSheetView(it, onAction) }
+            state.eatery?.let { EaterySheetView(it, onAction) }
+            state.bag?.let { BagSheetView(it, onAction) }
+            state.mealConfirm?.let {
+                ConfirmDialog(
+                    title = "Eat anyway?",
+                    message = it.message,
+                    confirmLabel = "Eat anyway",
+                    onConfirm = { onAction(WorldAction.ConfirmMeal(eat = true)) },
+                    onDismiss = { onAction(WorldAction.ConfirmMeal(eat = false)) },
+                    dismissLabel = "Not now",
+                    danger = false,
+                )
+            }
             state.haggle?.let { haggle ->
                 Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                     HagglePrompt(haggle, { onAction(WorldAction.AnswerHaggle(it)) })

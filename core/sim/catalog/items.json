@@ -15,5 +15,15 @@
     "seedPrice": 45, "growDays": 8, "bestSeason": "TYPHOON", "yieldKgPerPlot": 67, "farmingLevel": 2 },
   { "id": "egg", "category": "ANIMAL_PRODUCT", "unit": "PIECE", "basePrice": 8, "weightKg": 0.06, "shelfDays": 14 },
   { "id": "chicken_meat", "category": "ANIMAL_PRODUCT", "basePrice": 200, "weightKg": 1.0, "shelfDays": 2 },
-  { "id": "pork", "category": "ANIMAL_PRODUCT", "basePrice": 340, "weightKg": 1.0, "shelfDays": 2 }
+  { "id": "pork", "category": "ANIMAL_PRODUCT", "basePrice": 340, "weightKg": 1.0, "shelfDays": 2 },
+  { "id": "fried_egg_rice", "category": "DISH", "unit": "PIECE", "basePrice": 45, "weightKg": 0.4, "shelfDays": 2,
+    "stamina": 15 },
+  { "id": "vegetable_stew", "category": "DISH", "unit": "PIECE", "basePrice": 95, "weightKg": 0.5, "shelfDays": 2,
+    "stamina": 25 },
+  { "id": "fruit_shake", "category": "DISH", "unit": "PIECE", "basePrice": 70, "weightKg": 0.4, "shelfDays": 2,
+    "stamina": 20 },
+  { "id": "grilled_fish", "category": "DISH", "unit": "PIECE", "basePrice": 180, "weightKg": 0.4, "shelfDays": 2,
+    "stamina": 30 },
+  { "id": "chicken_soup", "category": "DISH", "unit": "PIECE", "basePrice": 260, "weightKg": 0.6, "shelfDays": 2,
+    "stamina": 35 }
 ]

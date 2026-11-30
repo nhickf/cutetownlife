@@ -175,6 +175,8 @@ class WorldTest {
         // CTL-517: worldSeed in the save; economy events roll from it and the season.
         // CTL-518: vendorContractSharePercent and brainContractTopUpPercent in the save; vendors offer more.
         // CTL-604: stall haggling (the haggling tunables and the day's haggles in the save); STOCK_STALL XP 8.
-        const val SOLO_SEED_1_DAY_112 = "2f7f235668882f46c724463b1ba2593c7396580ce91fa11fff0802839aca2c01"
+        // CTL-606: only the eating tunables and each player's mealsToday in the save (without them the save is byte
+        // for byte the CTL-604 one; brains don't eat).
+        const val SOLO_SEED_1_DAY_112 = "09f6b09c6f325658d2243f1add70fa49aceecc6a9d67c8670be0865eded71e82"
     }
 }
