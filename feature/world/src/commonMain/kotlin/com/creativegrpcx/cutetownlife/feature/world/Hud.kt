@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.ItemSlot
 import com.creativegrpcx.cutetownlife.core.designsystem.PesoGlyph
@@ -106,7 +108,8 @@ internal fun PhoneButton(keyHint: Boolean, onClick: () -> Unit, modifier: Modifi
 
 /**
  * The context button (D-103): round, 34 px across, the verb inside; Disabled with the held tool's name ([held]) when
- * nothing is in reach (D-603). The E keycap shows when the keyboard was used last.
+ * nothing is in reach, and Disabled with the reason ("Too tired") when the thing in reach can't be done (D-603): a
+ * tap then shows the reason's numbers. The E keycap shows when the keyboard was used last.
  */
 @Composable
 internal fun ContextButton(
@@ -119,17 +122,29 @@ internal fun ContextButton(
 ) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
-    val enabled = inReach != null
+    val enabled = inReach != null && inReach.blocked == null
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
-    val label = inReach?.verb?.label ?: held
+    val label = inReach?.blocked?.label ?: inReach?.verb?.label ?: held
     Box(
         modifier
             .size(scale.dp(CONTEXT_BUTTON))
             .hoverable(interaction, enabled)
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = inReach?.verb?.label ?: "Nothing in reach" },
+            .clickable(
+                interaction,
+                indication = null,
+                enabled = inReach != null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = when {
+                    inReach == null -> "Nothing in reach"
+                    inReach.blocked != null -> "${inReach.verb.label}: ${inReach.blocked.label}"
+                    else -> inReach.verb.label
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         val fill = when {
@@ -150,19 +165,26 @@ internal fun ContextButton(
                 else -> null
             }
             if (icon != null && icon in atlas.sprites) Sprite(atlas, icon, Modifier.size(scale.dp(16)))
-            PixelText(
-                label,
-                style = CuteTown.type.label,
-                color = if (enabled) colors.textOnButton else colors.textDisabled,
-                outline = if (enabled) colors.textOnButtonOutline else null,
-                maxLines = 1,
-            )
+            // Inside the circle: no letter spacing and a word a line, so "Harvest" and "Too tired" fit.
+            val style = CuteTown.type.label.copy(letterSpacing = 0.sp)
+            label.uppercase().split(' ').forEach { word ->
+                PixelText(
+                    word,
+                    style = style,
+                    color = if (enabled) colors.textOnButton else colors.textDisabled,
+                    outline = if (enabled) colors.textOnButtonOutline else null,
+                    maxLines = 1,
+                )
+            }
         }
         if (keyHint && enabled) Keycap("E", Modifier.align(Alignment.TopStart))
     }
 }
 
-/** The hotbar (D-103 addendum): 5 tool slots, a 4 px gap and the bag; 1-5 and B on desktop. */
+/**
+ * The hotbar (D-103 addendum): 5 tool slots, a 4 px gap and the bag; 1-5 and B on desktop. A tool's condition is a
+ * 1 px bar under its icon, amber when worn (D-401).
+ */
 @Composable
 internal fun Hotbar(
     slots: List<HotbarSlot>,
@@ -186,6 +208,7 @@ internal fun Hotbar(
                     },
                     onClick = { onHold(i) },
                 )
+                slot.condition?.let { ConditionBar(it, slot.worn, Modifier.align(Alignment.BottomCenter)) }
                 if (keyHints) Keycap("${i + 1}", Modifier.align(Alignment.TopStart))
             }
             if (i < slots.lastIndex) Spacer(Modifier.width(scale.dp(2)))
@@ -199,6 +222,18 @@ internal fun Hotbar(
             )
             if (keyHints) Keycap("B", Modifier.align(Alignment.TopStart))
         }
+    }
+}
+
+/** A tool's condition (D-401): 16 x 1 art px, 3 px above the slot's bottom; green, amber when [worn]. */
+@Composable
+private fun ConditionBar(condition: Int, worn: Boolean, modifier: Modifier = Modifier) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Canvas(modifier.padding(bottom = scale.dp(3)).size(scale.dp(16), scale.dp(1))) {
+        drawRect(colors.gaugeTrack)
+        val fill = if (worn) Primitives.GaugeAmber else colors.gaugeHigh
+        drawRect(fill, size = Size(size.width * condition.coerceIn(0, 100) / 100f, size.height))
     }
 }
 

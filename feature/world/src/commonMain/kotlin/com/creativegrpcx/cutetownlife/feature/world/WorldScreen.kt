@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
@@ -60,6 +62,7 @@ import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.render.cameraOrigin
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
@@ -80,8 +83,8 @@ fun WorldRoute(key: WorldKey, onLeave: () -> Unit) {
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
  * area. Touch: a floating joystick where the thumb lands in the left half, a tap on the ground walks there. Desktop:
- * WASD or the arrows, a click walks there, E acts, 1-5 and B pick a slot, Esc saves and quits (the pause menu comes
- * later).
+ * WASD or the arrows, a click walks there, E acts, 1-5 and B pick a slot, Esc closes the seed picker or saves and
+ * quits (the pause menu comes later). A tap or click on a plot next to the player acts on it (D-603).
  */
 @Composable
 fun WorldScreen(
@@ -100,6 +103,20 @@ fun WorldScreen(
     }
     var keyboard by remember { mutableStateOf(false) }
     val overlay = state.night != null || state.wake != null
+    val feedback = remember { FeedbackState() }
+    LaunchedEffect(state.feedback) {
+        state.feedback?.let { shown ->
+            withFrameMillis { feedback.show(shown, atlas, it) }
+            onAction(WorldAction.FeedbackShown)
+        }
+    }
+    LaunchedEffect(feedback) {
+        // Frames only while a float or an effect is on screen.
+        while (true) {
+            snapshotFlow { feedback.busy }.first { it }
+            while (feedback.busy) withFrameMillis { feedback.tick(it) }
+        }
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Primitives.Leaf500)) {
         val map = state.map
@@ -113,6 +130,10 @@ fun WorldScreen(
                 onAction = onAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.weather == WeatherIcon.Rain,
+                plots = state.plots,
+                inReach = state.inReach,
+                feedback = feedback,
+                sheetOpen = state.seedPicker != null,
             )
         }
         val portrait = maxHeight > maxWidth
@@ -137,6 +158,12 @@ fun WorldScreen(
                     HudClock(hud, Modifier.align(Alignment.TopStart))
                     Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
                         HudStatus(hud, { onAction(WorldAction.ShowStamina) })
+                        // Money and stamina costs rise from under the wallet and the bar (D-601).
+                        FloatStack(
+                            feedback.floats.filterNot { it.float.overHead },
+                            feedback.now,
+                            Modifier.padding(end = scale.dp(HUD_FLOAT_X)).offset(y = scale.dp(HUD_FLOAT_Y)),
+                        )
                         PhoneButton(
                             keyHint = keyboard,
                             onClick = { onAction(WorldAction.OpenPhone) },
@@ -163,6 +190,16 @@ fun WorldScreen(
                         onClick = { onAction(WorldAction.Use) },
                         modifier = Modifier.align(Alignment.BottomEnd),
                     )
+                    state.inReach?.takeIf { it.blocked == null }?.cost?.let { cost ->
+                        PixelText(
+                            cost,
+                            Modifier.align(Alignment.BottomEnd)
+                                .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space1)),
+                            style = CuteTown.type.label,
+                            outline = CuteTown.colors.textOnButtonOutline,
+                            color = CuteTown.colors.textOnButton,
+                        )
+                    }
                 }
             }
             state.night?.let {
@@ -172,6 +209,16 @@ fun WorldScreen(
                 state.wake?.let {
                     WakePanel(it, { c -> onAction(WorldAction.ChooseWake(c)) }, Modifier.align(Alignment.Center))
                 }
+            }
+        }
+        // The sheet places itself on the whole screen and pads for the system bars (D-104).
+        if (!overlay) {
+            state.seedPicker?.let { picker ->
+                SeedPickerSheet(
+                    picker,
+                    onPlant = { onAction(WorldAction.PlantSeed(it)) },
+                    onDismiss = { onAction(WorldAction.CloseSheet) },
+                )
             }
         }
     }
@@ -190,6 +237,10 @@ private fun Walker(
     onAction: (WorldAction) -> Unit,
     onInput: (keyboard: Boolean) -> Unit,
     wet: Boolean,
+    plots: List<PlotUi>,
+    inReach: InReach?,
+    feedback: FeedbackState,
+    sheetOpen: Boolean,
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
     val density = LocalDensity.current
@@ -200,6 +251,10 @@ private fun Walker(
     val focus = remember { FocusRequester() }
     val actions by rememberUpdatedState(onAction)
     val isFrozen by rememberUpdatedState(frozen)
+    val isSheetOpen by rememberUpdatedState(sheetOpen)
+    val plotTiles by rememberUpdatedState(plots.map { it.tile }.toSet())
+    // Planted tiles block walking (D-1003's note).
+    walk.blocked = plots.filter { it.planted }.map { it.tile }.toSet()
 
     // The keys come back to the map when a card or dialog closes (its button took the focus).
     LaunchedEffect(frozen) { if (!frozen) focus.requestFocus() }
@@ -243,7 +298,7 @@ private fun Walker(
                             Key.E, Key.Enter, Key.Spacebar -> actions(WorldAction.Use)
                             Key.B -> actions(WorldAction.OpenBag)
                             Key.Tab -> actions(WorldAction.OpenPhone)
-                            Key.Escape -> actions(WorldAction.Quit)
+                            Key.Escape -> actions(if (isSheetOpen) WorldAction.CloseSheet else WorldAction.Quit)
                             in SLOT_KEYS -> actions(WorldAction.Hold(SLOT_KEYS.indexOf(key)))
                             else -> return@onKeyEvent false
                         }
@@ -284,12 +339,46 @@ private fun Walker(
                                 origin.y + (down.position.y / unit).toInt(),
                             ),
                         )
-                        walk.walkTo(grid, target)
+                        // A plot next to the player acts, as the button would (D-603); anywhere else walks there.
+                        val here = map.tileAt(walk.pos.toPoint())
+                        val beside = abs(target.x - here.x) <= 1 && abs(target.y - here.y) <= 1 && target != here
+                        if (beside &&
+                            target in plotTiles
+                        ) {
+                            actions(WorldAction.UseAt(target))
+                        } else {
+                            walk.walkTo(grid, target)
+                        }
                     }
                 }
             },
     ) {
-        MapView(map, atlas, focus = feet, modifier = Modifier.fillMaxSize(), wet = wet, actors = listOf(player))
+        val effects = fxSprites(map, feedback.effects, feedback.now)
+        MapView(
+            map,
+            atlas,
+            focus = feet,
+            modifier = Modifier.fillMaxSize(),
+            wet = wet,
+            actors = listOf(player) + cropSprites(map, plots) + effects,
+            // A watered plot's soil turns wet (D-602, the wet terrain sheet).
+            wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
+        )
+        val camera = origin(walk.pos, view, unit, map)
+        val target = inReach?.interactable?.rect ?: inReach?.door?.rect
+        val ready = inReach?.blocked == null
+        Canvas(Modifier.fillMaxSize()) {
+            if (TILLED_SOIL !in atlas.sprites) plotOutlines(map, plots, camera, unit.toFloat())
+            if (target != null) cursor(target, ready, camera, unit.toFloat())
+        }
+        // Items and XP rise from just above the player's head (D-601).
+        FloatStack(
+            feedback.floats.filter { it.float.overHead },
+            feedback.now,
+            Modifier.offset {
+                IntOffset((feet.x - camera.x) * unit, (feet.y - PLAYER_H - camera.y) * unit)
+            },
+        )
         walk.stick?.let { stick ->
             Canvas(Modifier.fillMaxSize()) {
                 joystick(stick.centre, stick.knob, unit.toFloat(), colors.panelFill, colors.buttonFill)
@@ -318,6 +407,9 @@ private class WalkState(private val map: TiledMap, start: Offset) {
     var stick by mutableStateOf<Stick?>(null)
     var path by mutableStateOf(emptyList<Tile>())
     val keys = mutableStateSetOf<Key>()
+
+    /** Tiles the map lets through but the farm doesn't: planted plots. */
+    var blocked: Set<Tile> = emptySet()
     private var tile = map.tileAt(start.toPoint())
     private var bumped: Tile? = null
 
@@ -325,8 +417,10 @@ private class WalkState(private val map: TiledMap, start: Offset) {
     val moving: Boolean get() = keys.isNotEmpty() || stick != null || path.isNotEmpty()
 
     fun walkTo(grid: CollisionGrid, target: Tile) {
-        path = findPath(grid, tile, target).orEmpty()
+        path = findPath(grid, tile, target, blocked).orEmpty()
     }
+
+    private fun walkable(grid: CollisionGrid, t: Tile) = grid.isWalkable(t) && t !in blocked
 
     fun step(dt: Float, grid: CollisionGrid, onAction: (WorldAction) -> Unit) {
         val before = pos
@@ -350,7 +444,7 @@ private class WalkState(private val map: TiledMap, start: Offset) {
                 (next.y * map.tileHeight + map.tileHeight / 2).toFloat(),
             )
             val delta = target - pos
-            if (delta.getDistance() <= reach && grid.isWalkable(next)) {
+            if (delta.getDistance() <= reach && walkable(grid, next)) {
                 pos = target
                 path = path.drop(1)
                 crossed(onAction)
@@ -368,7 +462,7 @@ private class WalkState(private val map: TiledMap, start: Offset) {
 
     private fun tryMove(to: Offset, grid: CollisionGrid, onAction: (WorldAction) -> Unit) {
         val next = map.tileAt(to.toPoint())
-        if (next == tile || grid.isWalkable(next)) {
+        if (next == tile || walkable(grid, next)) {
             pos = to
             return
         }
@@ -453,6 +547,13 @@ private const val MAX_FRAME_MS = 100L
 private const val DEAD_ZONE = 0.2f
 private const val TOAST_TOP = 40
 private const val CARD_WIDTH = 200
+
+/** Where the money and stamina floats start, art px: under the wallet's and the bar's middle (D-601). */
+private const val HUD_FLOAT_X = 24
+private const val HUD_FLOAT_Y = 12
+
+/** Tilled soil in the atlas (not yet): until then empty plots show as outlines. */
+private const val TILLED_SOIL = "soil/tilled"
 
 /** The player until the characters are in the atlas (CTL-601): a placeholder box. */
 private const val PLAYER_SPRITE = "character/player"

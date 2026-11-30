@@ -10,21 +10,41 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 /** From this time the house door offers Sleep instead of Enter (CTL-506). */
 val SLEEP_AT_DOOR_FROM: Clock = Clock.at(18, 0)
 
-/** What the context button does with the thing in reach. Only [Sleep] and [Enter] act so far. */
+/** What the context button does with the thing in reach. Open, Shop and Use don't act yet. */
 enum class Verb(val label: String) {
     Sleep("Sleep"),
     Enter("Enter"),
     Open("Open"),
     Shop("Shop"),
     Use("Use"),
+    Plant("Plant"),
+    Water("Water"),
+    Harvest("Harvest"),
+
+    /** An early harvest while a typhoon is announced (Design Review B8). */
+    PickEarly("Pick early"),
 }
 
-/** The thing in reach of the player and what the context button does with it: an [interactable] or a [door]. */
-data class InReach(val verb: Verb, val interactable: Interactable? = null, val door: Door? = null)
+/** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
+data class Blocked(val label: String, val detail: String)
 
 /**
- * The interactable or door nearest the player's [tile] (its centre to the thing's nearest edge) among those touching
- * it or the 8 tiles around it, and its
+ * The thing in reach of the player and what the context button does with it: an [interactable] (a plot when [plot]
+ * is set, the index into the player's plots) or a [door]. [blocked] says why it can't happen now (the button is
+ * Disabled and the cursor red); [cost] is the action's time and stamina ("5 min · 3 stamina").
+ */
+data class InReach(
+    val verb: Verb,
+    val interactable: Interactable? = null,
+    val door: Door? = null,
+    val plot: Int? = null,
+    val blocked: Blocked? = null,
+    val cost: String? = null,
+)
+
+/**
+ * The interactable (not a plot) or door nearest the player's [tile] (its centre to the thing's nearest edge) among
+ * those touching it or the 8 tiles around it, and its
  * verb at [clock]: a bed is Sleep, your house's door is Sleep from [SLEEP_AT_DOOR_FROM] and Enter before, other
  * doors Enter. Null when nothing is in reach.
  */
@@ -43,7 +63,8 @@ fun inReach(map: TiledMap, tile: Tile, clock: Clock): InReach? {
         val dy = maxOf(r.y - cy, 0, cy - (r.bottom - 1))
         dx * dx + dy * dy
     }
-    val things = map.interactables.filter { it.rect.intersects(reach) }.map { thing ->
+    // Plots have their own reach and verbs (plotInReach).
+    val things = map.interactables.filter { it.kind != PLOT && it.rect.intersects(reach) }.map { thing ->
         distance(thing.rect) to InReach(verbOf(thing.kind), interactable = thing)
     }
     val doors = map.doors.filter { it.rect.intersects(reach) }.map { door ->

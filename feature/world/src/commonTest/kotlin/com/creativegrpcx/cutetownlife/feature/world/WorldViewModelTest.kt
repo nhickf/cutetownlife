@@ -1,9 +1,14 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.HeldTool
+import com.creativegrpcx.cutetownlife.core.sim.Plot
+import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -11,6 +16,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -145,13 +151,156 @@ class WorldViewModelTest {
     }
 
     @Test
-    fun otherVerbsAndTheHotbarSayComingSoon() = runTest {
+    fun thePhoneSaysComingSoonAndAHotbarSlotIsHeld() = runTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
         assertEquals("The phone is coming soon", world.ui.toast?.message)
         world.onAction(WorldAction.ToastShown)
         world.onAction(WorldAction.Hold(1))
         assertEquals(1, world.ui.held)
-        assertEquals("Watering can: coming soon", world.ui.toast?.message)
+        assertEquals(Tool.WATERING_CAN, world.ui.hotbar[1].tool)
+        assertNull(world.ui.toast)
+    }
+
+    /** Back in the village (after a night at home) and below plot 0 at (12, 2), facing it. */
+    private fun WorldViewModel.toPlot0() {
+        if (ui.map?.id != "village-v1") onAction(WorldAction.Bumped(Tile(3, 6)))
+        onAction(WorldAction.Moved(Tile(12, 4)))
+        onAction(WorldAction.Moved(Tile(12, 3)))
+    }
+
+    private val plot0 get() = game.game.value!!.player.plots[0]
+
+    @Test
+    fun theContextVerbForAnEmptyAGrowingADryAndAReadyPlot() = runTest {
+        val world = world()
+        world.toPlot0()
+        assertEquals(Facing.Up, world.ui.facing)
+        val empty = assertNotNull(world.ui.inReach)
+        assertEquals(Verb.Plant, empty.verb)
+        assertEquals(0, empty.plot)
+        assertNull(empty.blocked)
+        assertEquals("5 min · 3 stamina", empty.cost)
+
+        world.onAction(WorldAction.Use)
+        val picker = assertNotNull(world.ui.seedPicker, "Plant opens the seed picker")
+        assertEquals("Plot 1 · Empty", picker.title)
+        world.onAction(WorldAction.PlantSeed("tomato"))
+        assertNull(world.ui.seedPicker)
+        assertTrue(plot0 is Plot.Growing)
+
+        // Dry, holding the hoe: the can is needed. Holding the can: Water.
+        assertEquals(Verb.Water, world.ui.inReach?.verb)
+        assertEquals("Needs can", world.ui.inReach?.blocked?.label)
+        world.onAction(WorldAction.Hold(1))
+        val dry = assertNotNull(world.ui.inReach)
+        assertEquals(Verb.Water, dry.verb)
+        assertNull(dry.blocked)
+
+        world.onAction(WorldAction.Use)
+        val growing = assertNotNull(world.ui.inReach)
+        assertEquals("Watered", growing.blocked?.label, "a watered crop waits for the night")
+        world.onAction(WorldAction.Use)
+        assertEquals(ToastType.Warning, world.ui.toast?.type, "a tap on the disabled button says why")
+
+        while (plot0 !is Plot.Ready) {
+            if ((plot0 as Plot.Growing).wateredToday.not()) game.act(Action.Water(0))
+            game.act(Action.Sleep)
+        }
+        world.toPlot0()
+        assertEquals(Verb.Harvest, world.ui.inReach?.verb)
+        assertNull(world.ui.inReach?.blocked)
+    }
+
+    @Test
+    fun aWornToolShowsTheHigherStaminaCost() = runTest {
+        val world = world()
+        world.toPlot0()
+        world.onAction(WorldAction.Use)
+        world.onAction(WorldAction.PlantSeed("tomato"))
+        world.onAction(WorldAction.Hold(1))
+        assertEquals("5 min · 3 stamina", world.ui.inReach?.cost)
+        assertFalse(world.ui.hotbar[1].worn)
+
+        game.update { state ->
+            state.copy(
+                players = state.players.map {
+                    if (it.id ==
+                        "p1"
+                    ) {
+                        it.copy(tools = it.tools + (Tool.WATERING_CAN to HeldTool(condition = 40)))
+                    } else {
+                        it
+                    }
+                },
+            )
+        }
+        // 3 x 120% = 3.6, rounded half up.
+        assertEquals("5 min · 4 stamina", world.ui.inReach?.cost)
+        assertTrue(world.ui.hotbar[1].worn)
+        assertEquals(40, world.ui.hotbar[1].condition)
+
+        val stamina = game.game.value!!.player.stamina
+        world.onAction(WorldAction.Use)
+        assertEquals(stamina - 4, game.game.value!!.player.stamina)
+        assertEquals("Worn watering can: +20% stamina. Repair at the Hardware Store.", world.ui.toast?.message)
+        assertEquals(FloatText(FloatKind.Cost, -4), world.ui.feedback?.floats?.last())
+    }
+
+    @Test
+    fun harvestingAddsTheYieldAndItsQualityToTheBag() = runTest {
+        val world = world()
+        world.toPlot0()
+        world.onAction(WorldAction.Use)
+        world.onAction(WorldAction.PlantSeed("tomato"))
+        while (plot0 !is Plot.Ready) {
+            if ((plot0 as Plot.Growing).wateredToday.not()) game.act(Action.Water(0))
+            game.act(Action.Sleep)
+        }
+        val ready = plot0 as Plot.Ready
+        world.onAction(WorldAction.DismissNight)
+        world.toPlot0()
+        assertEquals(0L, game.game.value!!.player.inventory.count("tomato"))
+
+        world.onAction(WorldAction.Use)
+        val bag = game.game.value!!.player.inventory
+        assertEquals(ready.yieldUnits, bag.count("tomato"))
+        val batch = bag.batches.getValue("tomato").single()
+        assertEquals(game.game.value!!.state.date, batch.acquiredOn)
+        val feedback = assertNotNull(world.ui.feedback)
+        val name = if (batch.quality == Quality.NORMAL) "Tomato" else "Tomato (${batch.quality.name.lowercase()})"
+        assertEquals(FloatText(FloatKind.Item, ready.yieldUnits, name), feedback.floats.first())
+        assertTrue(feedback.floats.any { it.kind == FloatKind.Xp && it.label == "Farming XP" })
+        assertEquals(Fx("FX/Pop", Tile(12, 2)), feedback.fx)
+        assertEquals(Plot.Empty, plot0, "tomatoes don't regrow")
+
+        world.onAction(WorldAction.FeedbackShown)
+        assertNull(world.ui.feedback)
+    }
+
+    @Test
+    fun plantedPlotsBlockWalkingAndOnlyLeasedPlotsShow() = runTest {
+        val world = world()
+        world.toPlot0()
+        assertEquals(4, world.ui.plots.size, "a new farmer leases 4 plots")
+        assertTrue(world.ui.plots.none { it.planted })
+        world.onAction(WorldAction.Use)
+        world.onAction(WorldAction.PlantSeed("tomato"))
+        val planted = world.ui.plots.single { it.planted }
+        assertEquals(PlotUi(0, Tile(12, 2), PlotStage.Dry, "tomato"), planted)
+        assertEquals(-3, world.ui.feedback?.floats?.single { it.kind == FloatKind.Cost }?.amount)
+        assertTrue(world.ui.feedback!!.floats.any { it.kind == FloatKind.Money && it.amount < 0 }, "the seed pack")
+    }
+
+    @Test
+    fun tappingAPlotNextToThePlayerActsOnIt() = runTest {
+        val world = world()
+        world.toPlot0()
+        world.onAction(WorldAction.UseAt(Tile(13, 2)))
+        assertEquals(1, world.ui.seedPicker?.plot, "the corner tile's plot")
+        world.onAction(WorldAction.CloseSheet)
+        assertNull(world.ui.seedPicker)
+        world.onAction(WorldAction.UseAt(Tile(15, 2)))
+        assertNull(world.ui.seedPicker, "out of reach")
     }
 }

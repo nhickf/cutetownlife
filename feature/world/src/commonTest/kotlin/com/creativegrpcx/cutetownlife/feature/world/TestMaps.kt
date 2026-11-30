@@ -2,8 +2,8 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 /**
  * Two tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
- * spawn at (5, 3), a wall at column 10 rows 0..4. The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2),
- * the door at (3, 6) with its spawn at (3, 5).
+ * spawn at (5, 3), a wall at column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3). The house
+ * (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at (3, 5).
  */
 object TestMaps : WorldResources {
     private val maps = mapOf(
@@ -13,6 +13,7 @@ object TestMaps : WorldResources {
             spawns = listOf(spawn("player-start", 24, 40), spawn("house-door", 88, 56)),
             doors = listOf(door(1, "Your house", 96, 32, "house-1", "door")),
             collision = listOf(rect(10, 160, 0, 16, 80)),
+            objects = (0..5).map { plot(20 + it, it, (12 + it) * 16, 32) },
         ),
         "house-1" to map(
             8,
@@ -54,6 +55,10 @@ object TestMaps : WorldResources {
 
     private fun rect(id: Int, x: Int, y: Int, w: Int, h: Int) =
         """{"id":$id,"name":"","x":$x,"y":$y,"width":$w,"height":$h}"""
+
+    private fun plot(id: Int, index: Int, x: Int, y: Int) =
+        """{"id":$id,"name":"Plot ${index + 1}","x":$x,"y":$y,"width":16,"height":16,"properties":[
+            {"name":"use","type":"string","value":"plot"},{"name":"plot","type":"int","value":$index}]}"""
 
     private fun door(id: Int, name: String, x: Int, y: Int, target: String, spawn: String) =
         """{"id":$id,"name":"$name","x":$x,"y":$y,"width":16,"height":16,"properties":[
