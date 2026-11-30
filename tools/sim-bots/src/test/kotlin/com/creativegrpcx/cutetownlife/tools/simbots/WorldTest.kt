@@ -199,6 +199,8 @@ class WorldTest {
         // the world runs' CSVs are byte for byte the CTL-607 ones.
         // CTL-611: board orders sized by the vendors' best day of the week, a farmer's covering until its next
         // harvest; vendors' crop buy orders only while a farmer can fill them (brains only, no save change).
-        const val SOLO_SEED_1_DAY_112 = "bf099a6a3624efef5c9926539629bbcfee80fa8eae925ec8940fc3bd7250d33f"
+        // CTL-701: fish in the village demand and the household budget (₱600), the fishing tunables, each player's
+        // fishing gear and the world's projects in the save (version 10); the neighbor vendor resells fish.
+        const val SOLO_SEED_1_DAY_112 = "c34f68e2eeb4e26ff205e3fac1831eafaf68fb8b8cd4d89fd4822a84856a3804"
     }
 }

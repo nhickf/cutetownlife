@@ -46,6 +46,12 @@ enum class XpAction(val skill: Skill) {
     HAGGLE(Skill.BUSINESS),
     WHOLESALE_TRADE(Skill.BUSINESS),
     SHIFT(Skill.LABOR),
+
+    /** Per cast that nothing bit (Design Review F1: 1 XP). */
+    CAST(Skill.FISHING),
+
+    /** Per fish landed (CTL-701; CTL-702 back-solves it with the fisher brain). */
+    CATCH(Skill.FISHING),
 }
 
 /** XP is kept in thousandths of a point, so half XP and the +25% core bonus add up exactly. */

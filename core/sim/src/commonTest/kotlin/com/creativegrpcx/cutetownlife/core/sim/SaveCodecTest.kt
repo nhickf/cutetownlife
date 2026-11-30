@@ -143,7 +143,7 @@ class SaveCodecTest {
         assertEquals(3, result.fromVersion)
         val old = Balance.DEFAULT.copy(householdSpendPerResident = SaveCodec.UNLIMITED_HOUSEHOLD_SPEND)
         assertEquals(old, result.state.tunables)
-        assertEquals(415, roundTrip(GameState.new(seed = 5)).tunables.householdSpendPerResident) // new worlds
+        assertEquals(600, roundTrip(GameState.new(seed = 5)).tunables.householdSpendPerResident) // new worlds
     }
 
     @Test

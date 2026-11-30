@@ -453,7 +453,8 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
 
     val tier2 = "${100 - t.toolTier2StaminaPercent}% less stamina on every plot"
     val rows = when (tab) {
-        StoreTab.Tools -> Tool.entries.reversed().flatMap { tool ->
+        // The farm tools; the rod's rows come with fishing on screen (CTL-705).
+        StoreTab.Tools -> listOf(Tool.HOE, Tool.WATERING_CAN).flatMap { tool ->
             val held = player.tool(tool)
             val upgrade = if (tool == Tool.HOE) Upgrade.HOE_2 else Upgrade.WATERING_CAN_2
             val name = if (tool == Tool.HOE) "hoe" else "watering can"

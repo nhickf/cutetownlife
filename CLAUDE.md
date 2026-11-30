@@ -136,7 +136,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (26, CTL-609) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (25, CTL-701) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -152,7 +152,21 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            a farmer a tier 2 tool it lacks, anyone else ₱1,000 (MoneyFlow.GOAL_GIFT, a faucet). Only
                            humans claim it (the world screen, automatically); its numbers are Tunables.goals
                            (GoalTunables: byRole, giftPesos; CTL-609),
-                           SaveCodec (GameState <-> versioned JSON, migrations)
+                           fishing (Design Review F1, CTL-701, Fishing.kt): Role.FISHER (GameState.newFisher: ₱3,000,
+                           a bamboo rod = Tool.ROD in Player.tools, the license and the small bangka in Player.fishing,
+                           FishingGear); Cast(spot, timing, bait): POND / RIVER (Fishing 2, the bangka) / COAST (the
+                           FISHING_PIER town project, GameState.projects) / DEEP_SEA (Fishing 8, while DeepSeaTrip's 2
+                           hours last, ₱300, MoneyFlow.FARES), each with hours and a catch table; bites at the rod
+                           tier's chance (60/70/80) + 15 with bait (BuyBait at the cooperative); CastTiming.Score ≥ 90
+                           lands silver or gold by Fishing level, Auto normal; the fisher's perk +5 on rare rows; every
+                           roll from the cast's own stream (world seed, day, player, castsToday), never the game's.
+                           Fish kg are whole in the bag; part kilos wait in the creel and round half up at night.
+                           Crab traps (Fishing 5, BuyTrap ₱400, at most 4, SetTrap, CollectTraps the next morning;
+                           rolled in OVERNIGHT_JOBS). Upgrade.ROD_2 (₱800); XpAction CAST (1) and CATCH (13). Fish are
+                           in the village demand, and households buy them after the staples (budget ₱600 a resident);
+                           numbers in Tunables.fishing (FishingTunables). No fisher brain yet (CTL-702),
+                           SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
+                           their markets)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

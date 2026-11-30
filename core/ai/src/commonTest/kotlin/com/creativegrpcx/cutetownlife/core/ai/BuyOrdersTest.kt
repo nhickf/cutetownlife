@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Animal
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
@@ -11,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.displayRoom
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
@@ -27,7 +29,11 @@ import kotlin.test.assertTrue
  * CTL-508: vendors post them for meat and eggs too while a butcher is in the world, and butchers fill them.
  */
 class BuyOrdersTest {
-    private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
+    // A village without fish (CTL-701): a vendor's spare cash goes to the crops these tests are about, not tilapia.
+    private val t = Balance.DEFAULT.copy(
+        stormTenthsPerSeason = emptyMap(),
+        villageDemand = Balance.DEFAULT.villageDemand.filterKeys { Catalog.item(it).category != ItemCategory.FISH },
+    )
 
     private fun farmer(inventory: Inventory = Inventory()): Player =
         GameState.newFarmer(seed = 1, t).players.single().copy(inventory = inventory)

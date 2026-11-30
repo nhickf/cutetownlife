@@ -59,6 +59,8 @@ data class GameState(
     val contracts: List<Contract> = emptyList(),
     /** The id the next contract offered gets. */
     val nextContractId: Int = 1,
+    /** The town projects finished so far (CTL-701: the fishing pier opens the coast). */
+    val projects: Set<TownProject> = emptySet(),
 ) {
     companion object {
         /**
@@ -128,6 +130,25 @@ data class GameState(
         fun newWorker(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
             players = listOf(
                 Player(id = SOLO_PLAYER_ID, name = "Player", cash = tunables.workerStartingCash, role = Role.WORKER),
+            ),
+            rngState = seed,
+            tunables = tunables,
+        ).withTutorialBonuses()
+
+        /**
+         * A new game whose player is a fisher (Design Review F1): the fisher's cash, a bamboo rod, the fishing license
+         * and the small bangka for the river.
+         */
+        fun newFisher(seed: Int, tunables: Tunables = Balance.DEFAULT): GameState = GameState(
+            players = listOf(
+                Player(
+                    id = SOLO_PLAYER_ID,
+                    name = "Player",
+                    cash = tunables.fishing.fisherStartingCash,
+                    role = Role.FISHER,
+                    tools = mapOf(Tool.ROD to HeldTool()),
+                    fishing = FishingGear(smallBangka = true),
+                ),
             ),
             rngState = seed,
             tunables = tunables,
@@ -237,6 +258,8 @@ data class Player(
     val tally: Tally = Tally(),
     /** True once the first-season goals' gift is taken ([Action.ClaimGoalGift]). */
     val goalGiftClaimed: Boolean = false,
+    /** The player's fishing: license, bangka, traps, the creel and today's casts (CTL-701). */
+    val fishing: FishingGear = FishingGear(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -408,6 +431,28 @@ sealed interface Action {
 
     /** Take down an open offer of one's own, or end a signed contract before its first delivery day. */
     data class CancelContract(val contractId: Int) : Action
+
+    /**
+     * Cast a line at [spot] (CTL-701, Design Review F1), timed by the mini-game or [CastTiming.Auto]; with [bait], one
+     * piece of bait from the bag for a better bite.
+     */
+    data class Cast(val spot: FishingSpot, val timing: CastTiming = CastTiming.Auto, val bait: Boolean = false) :
+        Action
+
+    /** Buy [count] pieces of bait at the cooperative. */
+    data class BuyBait(val count: Long) : Action
+
+    /** Buy one crab trap at the Hardware Store (from Fishing 5). */
+    data object BuyTrap : Action
+
+    /** Set one crab trap in the river; it is collected the next morning. */
+    data object SetTrap : Action
+
+    /** Collect what the crab traps caught overnight. */
+    data object CollectTraps : Action
+
+    /** Take the motor bangka out to the deep sea (from Fishing 8): deep-sea casts for the trip's length. */
+    data object DeepSeaTrip : Action
 
     /** Take Grandma Pilar's gift for meeting every first-season goal (CTL-607, [claimGoalGift]); once a player. */
     data object ClaimGoalGift : Action
@@ -633,6 +678,36 @@ sealed interface Rejection {
 
     /** The first-season goals' gift was already taken. */
     data object GiftClaimed : Rejection
+
+    /** Fishing needs a rod. */
+    data object NoRod : Rejection
+
+    /** Fishing needs a fishing license. */
+    data object NoFishingLicense : Rejection
+
+    /** The river (and its traps) needs the small bangka. */
+    data object NoBangka : Rejection
+
+    /** [spot] is closed: outside its hours, or (the coast) until the fishing pier is built. */
+    data class SpotClosed(val spot: FishingSpot) : Rejection
+
+    /** Deep-sea casts need a trip out ([Action.DeepSeaTrip]) with time left for the cast. */
+    data object NotAtSea : Rejection
+
+    /** The player is out on a deep-sea trip already. */
+    data object AlreadyAtSea : Rejection
+
+    /** A timing score must lie in 0..100. */
+    data class InvalidTiming(val score: Int) : Rejection
+
+    /** The player already owns [max] crab traps, the most allowed. */
+    data class TrapLimit(val max: Int) : Rejection
+
+    /** All [owned] crab traps are set already today. */
+    data class NoTrapToSet(val owned: Int) : Rejection
+
+    /** The crab traps hold nothing to collect. */
+    data object NothingInTraps : Rejection
 }
 
 /**
@@ -762,6 +837,18 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.CancelContract -> state.cancelContract(actor, action.contractId)
 
         Action.ClaimGoalGift -> state.claimGoalGift(actor)
+
+        is Action.Cast -> state.cast(actor, action.spot, action.timing, action.bait)
+
+        is Action.BuyBait -> state.buyBait(actor, action.count)
+
+        Action.BuyTrap -> state.buyTrap(actor)
+
+        Action.SetTrap -> state.setTrap(actor)
+
+        Action.CollectTraps -> state.collectTraps(actor)
+
+        Action.DeepSeaTrip -> state.deepSeaTrip(actor)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

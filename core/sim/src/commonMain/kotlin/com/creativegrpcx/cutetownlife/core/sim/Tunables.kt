@@ -16,8 +16,9 @@ import kotlinx.serialization.json.jsonObject
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
- * The constructor has 26 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
- * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals]), which take one slot each.
+ * The constructor has 25 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing]), which take one
+ * slot each.
  */
 @Serializable
 data class Tunables(
@@ -119,6 +120,13 @@ data class Tunables(
         ItemIds.EGG to 240,
         ItemIds.CHICKEN_MEAT to 25,
         ItemIds.PORK to 35,
+        // Fish (CTL-701, Design Review F1): sold at the stall, the board and the wholesale market like produce.
+        ItemIds.TILAPIA to 40,
+        ItemIds.MILKFISH to 25,
+        ItemIds.ROUND_SCAD to 25,
+        ItemIds.SQUID to 10,
+        ItemIds.CRAB to 6,
+        ItemIds.TUNA to 10,
     ),
     /** The residents the village demand table is for, and a 1-human village's starting population. */
     val basePopulation: Int = 120,
@@ -206,11 +214,11 @@ data class Tunables(
     ),
     /**
      * The NPC household budget (Design Review E5): what one resident spends at the stalls a day, before the wage
-     * index and the day's multipliers ([householdBudget]). Just above the village's basket at base prices (₱412.58
-     * a resident), so it binds only when prices rise. The CTL-405 back-solve found no value (₱25–1,000) that puts the money
-     * supply in its band: the PO sets it.
+     * index and the day's multipliers ([householdBudget]). Just above the village's basket at base prices, so it binds
+     * only when prices rise: ₱412.58 a resident, ₱415, until fish joined the demand (CTL-701: +₱185.00, so ₱597.58 and
+     * ₱600). The CTL-405 back-solve found no value (₱25–1,000) that puts the money supply in its band: the PO sets it.
      */
-    val householdSpendPerResident: Long = 415,
+    val householdSpendPerResident: Long = 600,
     /** Every stall price in percent of the reference price's formula (100: as it is), for what-ifs and events. */
     val stallPricePercent: Int = 100,
     /** The goods households buy first from each wave's budget (needs); the rest share what is left. */
@@ -463,6 +471,10 @@ data class Tunables(
         XpAction.HAGGLE to 5,
         XpAction.WHOLESALE_TRADE to 1,
         XpAction.SHIFT to 47,
+        // Fishing (CTL-701): a cast that nothing bit pays 1 (F1); a fish 13, so 12 casts at 60% bites come to about
+        // 120 XP a day with the core bonus. CTL-702 back-solves it with the fisher brain.
+        XpAction.CAST to 1,
+        XpAction.CATCH to 13,
     ),
     /** The same activity gives full XP this many times a day; after that, [repeatXpPercent] for the rest of the day. */
     val fullXpRepeatsADay: Int = 30,
@@ -490,6 +502,8 @@ data class Tunables(
     val eating: EatingTunables = EatingTunables(),
     /** The first-season goals and their gift (CTL-607, CTL-609). Nested, as above. */
     val goals: GoalTunables = GoalTunables(),
+    /** Fishing's numbers (CTL-701, Design Review F1): casts, rods, bait, spots, traps, the deep sea. Nested, as above. */
+    val fishing: FishingTunables = FishingTunables(),
     /** The cooperative opens for savings and loans at this time. */
     val cooperativeOpens: Clock = Clock.at(8, 0),
     /** The cooperative closes at this time: a visit must end by then. */
@@ -647,7 +661,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 26
+        const val CONSTRUCTOR_SLOTS_LEFT = 25
 
         private val JSON = Json { encodeDefaults = true }
 

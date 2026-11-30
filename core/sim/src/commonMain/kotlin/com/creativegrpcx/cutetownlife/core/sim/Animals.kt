@@ -105,6 +105,7 @@ fun Tunables.feedPrice(player: Player, kg: Long): Long {
  */
 fun Player.withRolePermit(): Player = when (role) {
     Role.BUTCHER -> copy(livestockPermit = true)
+    Role.FISHER -> copy(fishing = fishing.copy(license = true))
     else -> this
 }
 

@@ -4,14 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-01 by the auto-PO (decisions for #176: CTL-612 done, CTL-706 added).
+Last updated: 2026-12-01 by the dev (CTL-701 in review; sprint 7 started).
 
 ## Now
 
-- **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
-  (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-701** (Fishing in the engine): sprint 7 starts now (CTL-608 is Nhick's).
-  CTL-612 is done (PR #176: crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
+- **Sprint:** 7, fishing and mining (M2) → [plan/sprint-07.md](plan/sprint-07.md). Sprint 6 is done but for
+  CTL-608, Nhick's device pass.
+- **Next ticket for the CLI:** **CTL-702** (The fisher brain, its seat in the worlds, back-solved catches).
+  CTL-701 is in review (fishing in the engine). CTL-612 is done (PR #176: crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
   (PR #175). CTL-609 is done (PR #171). CTL-521 is done
   (PR #170). CTL-520 is done (PR #169). CTL-607 is done (PR #164); CTL-608 is Nhick's device
   pass (the loop skips it). CTL-610 is done (PR #163): Nhick builds atlas v2 from it (the default lists,
@@ -79,11 +79,11 @@ Last updated: 2026-12-01 by the auto-PO (decisions for #176: CTL-612 done, CTL-7
 | CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | done (PR #163) |
 | CTL-612 | Plants on the farm: the crops' growth stages in the atlas | 602 | done (PR #176) |
 
-## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
+## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-701 | Fishing in the engine (F1) | — | todo |
+| CTL-701 | Fishing in the engine (F1) | — | in review |
 | CTL-702 | The fisher brain, its seat in the worlds, back-solved catches (F1) | 701 | todo |
 | CTL-703 | Mining in the engine (F2, M12, M13) | — | todo |
 | CTL-704 | The miner sub-role brain, back-solved drops (F2, M12) | 703 | todo |

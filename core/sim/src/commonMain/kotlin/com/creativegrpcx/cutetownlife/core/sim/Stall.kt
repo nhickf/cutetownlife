@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import kotlin.math.floor
 import kotlinx.serialization.Serializable
@@ -223,7 +224,7 @@ object StallSales {
      * The whole stall market's day until [until], every good the village buys in [Tunables.villageDemand] order
      * (Design Review E5). Each good's reference price is the day's as without a budget ([sellItem]); then the
      * buyers shop wave by wave on the [householdBudget], each wave its share of it. In every time segment of a wave
-     * they buy the staples ([Tunables.householdStaples]) first, then the rest, and a good whose buyers would spend
+     * they buy the staples ([Tunables.householdStaples]) first, then fish, then the rest, and a good whose buyers would spend
      * more than the money left buys fewer units, cheapest offers first. Money a segment leaves goes to the next
      * one in the same wave; the day's money left is not kept.
      */
@@ -238,8 +239,10 @@ object StallSales {
             val price = sellItem(t, state.population, itemId, listings, Clock.DAY_END, percent).price
             Good(itemId, listings, t.dailyDemand(itemId, state.population) * percent / 100.0, price, t)
         }
-        val shopping =
-            goods.filter { it.itemId in t.householdStaples } + goods.filter { it.itemId !in t.householdStaples }
+        // Needs first: the staples, then fish (CTL-701), then the rest.
+        val (needs, rest) = goods.partition { it.itemId in t.householdStaples }
+        val (fish, others) = rest.partition { Catalog.item(it.itemId).category == ItemCategory.FISH }
+        val shopping = needs + fish + others
         val budget = state.householdBudget().toDouble()
         val morningEnd = t.buyerWaves.first().end
         t.buyerWaves.forEach { wave ->

@@ -20,6 +20,9 @@ enum class Role {
 
     /** Earns from side-job shifts, which pay more. */
     WORKER,
+
+    /** Fishes from a bamboo rod with a license and the small bangka; rare fish bite more (CTL-701). */
+    FISHER,
 }
 
 /**

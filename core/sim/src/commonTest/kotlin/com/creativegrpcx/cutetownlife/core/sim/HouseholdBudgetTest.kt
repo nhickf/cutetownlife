@@ -25,16 +25,16 @@ class HouseholdBudgetTest {
     @Test
     fun theBudgetIsResidentsTimesSpendTimesWageIndex() {
         val state = GameState.new(seed = 1)
-        assertEquals(120L * 415, state.householdBudget())
+        assertEquals(120L * 600, state.householdBudget())
         assertEquals(
-            69_596L, // 150 x 415 x 1.118 = 69,595.5, rounded half up
+            100_620L, // 150 x 600 x 1.118 (CTL-701: ₱600 with fish in the basket)
             state.copy(population = 150, wageIndexPermille = 1_118).householdBudget(),
         )
         // A storm keeps a fifth of the buyers home, and their money with them.
         val storm = state.copy(
             stormToday = Storm(StormStrength.STORM, GameDate.FIRST, GameDate.FIRST, cropLossPercent = 10),
         )
-        assertEquals(120L * 415 * 80 / 100, storm.householdBudget())
+        assertEquals(120L * 600 * 80 / 100, storm.householdBudget())
     }
 
     @Test

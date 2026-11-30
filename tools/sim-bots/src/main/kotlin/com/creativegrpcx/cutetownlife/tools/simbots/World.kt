@@ -171,6 +171,7 @@ class World(
             Role.VENDOR -> GameState.newVendor(seed, tunables)
             Role.BUTCHER -> GameState.newButcher(seed, tunables)
             Role.WORKER -> GameState.newWorker(seed, tunables)
+            Role.FISHER -> GameState.newFisher(seed, tunables)
         }
 
         /** The seed of the [index]-th actor's own style stream in a world on [seed]: one stream per actor and seed. */

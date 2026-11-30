@@ -87,7 +87,7 @@ enum class NightStep {
      */
     AGEING,
 
-    /** Work that runs overnight (hook: no overnight jobs yet). */
+    /** Work that runs overnight: crab traps set today catch (CTL-701). */
     OVERNIGHT_JOBS,
 
     /** Incidents such as theft or sickness (hook: none yet). */
@@ -186,7 +186,9 @@ private class Night(private val evening: GameState) {
             }
 
             NightStep.AGEING -> {
-                players { player ->
+                players { evening ->
+                    // Part kilos in the creel join the bag first, so they age with the day's catch (CTL-701).
+                    val player = evening.creelEmptied(date)
                     val extra = (if (player.iceBox) t.iceBoxExtraDays else 0) +
                         if (player.houseUpgrade1) t.houseUpgrade1ExtraDays else 0
                     val (kept, gone) = player.inventory.spoil(date, extra)
@@ -203,7 +205,10 @@ private class Night(private val evening: GameState) {
                 }
             }
 
-            NightStep.OVERNIGHT_JOBS, NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
+            // Crab traps set today catch overnight (CTL-701).
+            NightStep.OVERNIGHT_JOBS -> players { state.trapsOvernight(it) }
+
+            NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
 
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
                 wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
@@ -310,6 +315,7 @@ private class Night(private val evening: GameState) {
                     haggleDeals = emptyList(),
                     hagglePromptsToday = 0,
                     mealsToday = 0,
+                    fishing = player.fishing.copy(castsToday = 0, atSeaUntil = null),
                 )
                     .wokenUp(t, player.bedtime)
                     .ledgerOvernight(newSeason)
