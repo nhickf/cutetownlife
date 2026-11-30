@@ -19,8 +19,8 @@ import com.creativegrpcx.cutetownlife.feature.setup.SavesKey
 import com.creativegrpcx.cutetownlife.feature.setup.SavesRoute
 import com.creativegrpcx.cutetownlife.feature.setup.TitleKey
 import com.creativegrpcx.cutetownlife.feature.setup.TitleRoute
-import com.creativegrpcx.cutetownlife.world.WorldKey
-import com.creativegrpcx.cutetownlife.world.WorldPlaceholderRoute
+import com.creativegrpcx.cutetownlife.feature.world.WorldKey
+import com.creativegrpcx.cutetownlife.feature.world.WorldRoute
 import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -72,7 +72,7 @@ fun App(scale: PixelScale = PixelScale.Phone) {
                     SavesRoute(onPlay = { backStack.enterWorld(it) }, onBack = { backStack.removeLastOrNull() })
                 }
                 entry<WorldKey> { key ->
-                    WorldPlaceholderRoute(key, onLeave = { backStack.backToTitle() })
+                    WorldRoute(key, onLeave = { backStack.backToTitle() })
                 }
             },
         )

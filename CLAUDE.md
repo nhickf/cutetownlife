@@ -75,8 +75,8 @@ composeApp               ✓ Android app (CuteTownApplication starts Koin), desk
                            once per process with a platform module (the SaveLocation); App(): CuteTownTheme + the
                            Navigation 3 back stack (TitleKey, SavesKey, WorldKey(slot); every key in the saved-state
                            configuration; entering a world leaves only the title under it); autosave on ON_STOP and on
-                           closing the desktop window. WorldKey shows a placeholder over the village until feature:world
-                           (CTL-506). Resources: files/atlas/ (fetchAtlas, git-ignored) and files/maps/*.tmj, which
+                           closing the desktop window. appModule provides feature:world's WorldResources (Res.readBytes).
+                           Resources: files/atlas/ (fetchAtlas, git-ignored) and files/maps/*.tmj, which
                            syncAppResources copies from docs/design/maps at build time (never edit the copies)
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar and action clock, items, ids. No project deps   <- the center
@@ -199,9 +199,18 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
 core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, pesos, playTime)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
-core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine, FakeSavesRepository, testCard)
+core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
+                           night autosaves; FakeSavesRepository, testCard)
 feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey
-feature/<name>             world, phone, host, photo, collections, shop, settings
+feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), WorldViewModel, WorldRoute; maps through
+                           WorldResources (the app's Res). Walking: floating joystick (touch, left half), tap or click
+                           to walk (findPath: A* on the CollisionGrid), WASD / arrows; one Walk(1) per 6 tiles crossed
+                           (WorldAction.Moved per tile, never per frame); doors change maps (your house: house-1, house-2
+                           after upgrade 1). HUD: clock, date, weather, wallet, stamina, phone, hotbar (phone, bag and
+                           slots toast "coming soon"). Context button: inReach (nearest thing or door within a tile);
+                           Sleep (bed, or the house door from 18:00) ends the day, the night card shows the totals,
+                           you wake at home; passing out asks Healer or Rest. Esc saves and quits (no pause menu yet)
+feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/

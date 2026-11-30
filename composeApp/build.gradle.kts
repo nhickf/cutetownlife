@@ -81,6 +81,7 @@ kotlin {
             implementation(projects.core.render)
             implementation(projects.core.ui)
             implementation(projects.feature.setup)
+            implementation(projects.feature.world)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
