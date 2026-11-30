@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-515 in review).
+Last updated: 2026-11-30 by the CLI (CTL-515 done).
 
 ## Now
 
@@ -42,7 +42,7 @@ Last updated: 2026-11-30 by the CLI (CTL-515 in review).
 | CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | done (PR #130) |
 | CTL-513 | Contracts follow-up: partial signing, plots for contract demand, season-crossing contracts (E4) | 511 | done (PR #134) |
 | CTL-514 | Build follow-ups: the atlas test on Android, okio with kotlinx-datetime 0.7 (CTL-504 follow-up) | 504 | done (PR #136) |
-| CTL-515 | Operating income counts held inputs: feed, seeds and feed corn at cost (butcher week 1) | 509 | in review |
+| CTL-515 | Operating income counts held inputs: feed, seeds and feed corn at cost (butcher week 1) | 509 | done (PR #138) |
 | CTL-516 | Vendors offer contracts farmers can grow: in season, a slot left for parts (E4) | 513 | todo |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
