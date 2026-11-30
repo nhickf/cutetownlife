@@ -10,7 +10,7 @@ page per ticket, notes under "D-150x result", one PR per ticket into `develop`.
 |---|---|---|
 | D-1501 | The region map and trips: the map (the village and the places beyond it), planning a trip (time, fare, what's open), riding there and back, arriving | in review |
 | D-1502 | Vehicles: buying one (bicycle to jeepney), fuel and condition, repair parts, cargo space, parking, what a vehicle looks like in the world | in review |
-| D-1503 | Transport jobs: the tricycle franchise and passengers, a jeepney route, hauling deliveries, boat trips; the pay and the Labor skill | todo |
+| D-1503 | Transport jobs: the tricycle franchise and passengers, a jeepney route, hauling deliveries, boat trips; the pay and the Labor skill | in review |
 | D-1504 | The growing town: town levels on screen (village to town), population and the town board, buildings that open, the late game (Tycoon, legacy projects, the next generation, the regional fair) | todo |
 
 **Order:** D-1501, D-1502, D-1503, D-1504.
@@ -95,3 +95,43 @@ roads; vehicles left outside in a typhoon can be damaged unless parked in a gara
   from the vehicle table (data), its fuel is a sink at night, and its value counts in net worth and the land tax's
   property value (like tools, E2).
 - **Placeholders:** no vehicle sprites yet (frame 5 shows the player on foot); sheet icons stand in for vehicle icons.
+
+## D-1503 result (in review)
+
+Figma page **Transport jobs (D-1503)** (one section): nine phone frames (2x), no new art. Rules are the design doc's
+transport jobs (decided): the tricycle franchise from the Village Hall (₱1,500, then ₱150 a season) and the terminal
+line; NPC passengers at the terminal and stops, more at the buyer waves, school times, paydays and on rainy days; a
+ride is a short drive (tap to auto-drive) paying ₱15 inside the village or the area fare outside; leasing is the
+boundary system (₱300 a day to the owner, a player owner keeps it, so a fleet is a tycoon path); owning should pay back
+in about 15 days of full driving against leasing; players can ride another player's tricycle (the fare goes to that
+driver) and an AI tricycle is always there; the jeepney route franchise (₱5,000, Village–City, Town and City) runs on a
+schedule with up to 16 riders, driven by the owner or a hired driver; hauling and delivery from the service board and
+supply contracts, paid by weight and distance (a delivery rider on a bicycle or motorcycle, a hauler on a multicab);
+boat trips after the pier in the Dry and Cool seasons, cancelled by the Daily's storm warning.
+
+- **The franchise:** a card at the Hall: "₱1,500 at the Village Hall, then ₱150 a season. It lets you carry passengers
+  and join the terminal line." **Get it · ₱1,500**.
+- **The terminal line:** park at the terminal and you join the line; a toast says where you are ("you're 2nd in line,
+  behind Raf. Rainy days bring more riders."). Riders go to the first in line; Raf (the NPC driver) and the AI
+  tricycle fill in when no player drives.
+- **A passenger:** "Celine, to the market. ₱15 inside the village; she pays when you arrive." **Pass** / **Take her**.
+  Passing costs nothing but the rider goes to the next in line.
+- **The drive:** "To the market · Tap to auto-drive · 3 min." with a progress bar; **Drive** (auto-drive along the
+  road; the clock moves by the drive's time, like D-1501's ride).
+- **A day of driving** (the night card's transport lines, also on the phone): rides in the village, fares to other
+  areas, a boundary from a player who leases your second tricycle ("+₱300: the fleet path"), fuel at night, the net.
+- **A jeepney route** (Town): the route franchise, the trips (06 · 09 · 12 · 15 · 18, the same hours as D-1501's jeeps),
+  the fare, riders a trip, **Drive** or **Hire a driver** (a helper with a daily wage, ₱250 here as a PO number).
+  "More players with city jobs means more fares."
+- **Hauling** (the service board's **Deliveries**): requests with from → to, kg and pay; **Fits my vehicle** / **All**.
+  Pay (PO numbers; Tunables): ₱1.50 a kg inside the village (₱20 at least), ₱3 a kg to another area. Delivering on a
+  supply contract (D-511) counts as the farmer's delivery.
+- **Boat trips:** the pier's sheet with today's trips (deep-sea fishing ₱120 a seat, PO number), who's booked, the fuel
+  (₱60 a trip), the island as a later update; **Start the 07:00 · ₱600**. A storm warning cancels the day's trips
+  ("Booked fishers get their fare back.").
+- **Labor skill:** driving, hauling and boat trips give Labor XP per ride or delivery (the per-unit rule of B5; the
+  numbers come from the sim). Mechanics (Trades) get repair requests from breakdowns (D-1502).
+- **Dev notes:** passengers are seeded arrivals per stop and hour (the wave, school and payday curves), assigned to the
+  first driver in line; a ride, a delivery and a boat trip are actions with their minutes and pay, so AI drivers (the
+  brains) and players run the same rules.
+- **Placeholders:** no tricycle, jeepney or bangka sprites yet; the world frames use the farm mock.
