@@ -1,8 +1,11 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.AtlasSprite
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
@@ -92,5 +95,45 @@ class FarmingTest {
         assertEquals("−3", FloatText(FloatKind.Cost, -3).text)
         assertEquals("-₱30", FloatText(FloatKind.Money, -30).text)
         assertEquals("+18 Tomato", FloatText(FloatKind.Item, 18, "Tomato").text)
+    }
+
+    @Test
+    fun aCropShowsItsStageByGrowthAndTheRipeFrameOnlyWhenReady() {
+        fun sprite(stage: PlotStage, grown: Int) = cropSprite(PlotUi(0, Tile(0, 0), stage, "tomato", grown))
+        // Tomato over 3 days: the seeds, then floor(grown% x 5).
+        assertEquals("crop/tomato/0", sprite(PlotStage.Dry, 0))
+        assertEquals("crop/tomato/1", sprite(PlotStage.Dry, 33))
+        assertEquals("crop/tomato/3", sprite(PlotStage.Dry, 66))
+        // Fully grown but not yet ripe (before the night turns it): never the ripe frame.
+        assertEquals("crop/tomato/4", sprite(PlotStage.Dry, 100))
+        assertEquals("crop/tomato/${CROP_STAGES - 1}", sprite(PlotStage.Ready, 100))
+        // Watered today: the same stage on wet soil.
+        assertEquals("crop/tomato/1-wet", sprite(PlotStage.Watered, 33))
+        assertNull(cropSprite(PlotUi(0, Tile(0, 0), PlotStage.Empty)))
+    }
+
+    @Test
+    fun aPlantedPlotCarriesHowFarItHasGrown() = runTest {
+        val map = village()
+        val state = GameState.newSolo(seed = 1, role = Role.FARMER)
+        val player = state.players.first { it.human }
+        val growing = Plot.Growing("tomato", 2, wateredToday = true, daysNeeded = 4, yieldUnits = 25, regrowsLeft = 0)
+        val plots = plotsOn(map, player.copy(plots = listOf(growing, Plot.Ready("corn", 20, 183, 0), Plot.Empty)))
+            .associateBy { it.index }
+        assertEquals(PlotUi(0, Tile(12, 2), PlotStage.Watered, "tomato", 50), plots[0])
+        assertEquals(100, plots[1]?.grownPercent)
+        assertEquals(0, plots[2]?.grownPercent)
+    }
+
+    @Test
+    fun aCropFillsItsTileFromTheAtlasElseAPlaceholderBox() = runTest {
+        val map = village()
+        val plot = PlotUi(0, Tile(12, 2), PlotStage.Dry, "tomato", 50)
+        val tile = map.rectOf(plot.tile)
+        val atlas = Atlas(image = null, sprites = mapOf("crop/tomato/2" to AtlasSprite(0, 0, 16, 16)))
+        assertEquals(tile, cropSprites(map, listOf(plot), atlas).single().rect)
+        val box = cropSprites(map, listOf(plot), Atlas.Placeholder).single()
+        assertEquals("crop/tomato/2", box.sprite)
+        assertTrue(box.rect.w < tile.w, "a small box while growing")
     }
 }

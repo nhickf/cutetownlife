@@ -135,16 +135,38 @@ private fun FloatKind.color(): Color = when (this) {
     FloatKind.Stamina -> Primitives.Water200
 }
 
-/** The crops on [plots], in the depth sort. */
-internal fun cropSprites(map: TiledMap, plots: List<PlotUi>): List<MapSprite> = plots.mapNotNull { plot ->
-    val crop = plot.cropId ?: return@mapNotNull null
+/**
+ * The crops on [plots], in the depth sort: each its growth stage's sprite ([cropSprite]) filling the plot's tile.
+ * Without it in the atlas, a placeholder box: small while growing, full when ripe.
+ */
+internal fun cropSprites(map: TiledMap, plots: List<PlotUi>, atlas: Atlas): List<MapSprite> = plots.mapNotNull { plot ->
+    val sprite = cropSprite(plot) ?: return@mapNotNull null
     val r = map.rectOf(plot.tile)
-    // Until the crops are in the atlas (placeholder boxes): small while growing, full when ripe.
-    val ripe = plot.stage == PlotStage.Ready
-    val size = if (ripe) RIPE_PX else GROWING_PX
-    val rect = PixelRect(r.x + (r.w - size) / 2, r.bottom - 2 - size, size, size)
-    MapSprite(-200 - plot.index, crop, if (ripe) "crop/$crop/ripe" else "crop/$crop/growing", rect)
+    val rect = if (sprite in atlas.sprites) {
+        r
+    } else {
+        val size = if (plot.stage == PlotStage.Ready) RIPE_PX else GROWING_PX
+        PixelRect(r.x + (r.w - size) / 2, r.bottom - 2 - size, size, size)
+    }
+    MapSprite(-200 - plot.index, checkNotNull(plot.cropId), sprite, rect)
 }
+
+/**
+ * A planted plot's sprite (CTL-612): `crop/<id>/<stage>`, stage floor(grown% x (CROP_STAGES - 1)) and the last
+ * stage only when ripe, `-wet` on a watered day (the pack's crops on wet soil). Null for an empty plot.
+ */
+internal fun cropSprite(plot: PlotUi): String? {
+    val crop = plot.cropId ?: return null
+    val stage = if (plot.stage == PlotStage.Ready) {
+        CROP_STAGES - 1
+    } else {
+        (plot.grownPercent * (CROP_STAGES - 1) / 100).coerceIn(0, CROP_STAGES - 2)
+    }
+    return "crop/$crop/$stage" + if (plot.stage == PlotStage.Watered) "-wet" else ""
+}
+
+/** A crop's stages in the atlas: the seeds, then the Cozy Farm crops sheet's 5 growth frames (the last ripe). */
+internal const val CROP_STAGES = 6
 
 /**
  * Where a plot lies, until the atlas has tilled soil (D-602's stand-in): a faint 1 art px outline round each of

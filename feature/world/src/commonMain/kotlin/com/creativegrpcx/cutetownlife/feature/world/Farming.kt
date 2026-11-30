@@ -54,8 +54,14 @@ enum class Facing(val dx: Int, val dy: Int) {
 /** The player plot this map object stands for, or null when it isn't one. */
 val Interactable.plotIndex: Int? get() = if (kind == PLOT) properties["plot"]?.toIntOrNull() else null
 
-/** A plot as the map draws it: its [tile], what grows there ([cropId]) and how far. */
-data class PlotUi(val index: Int, val tile: Tile, val stage: PlotStage, val cropId: String? = null) {
+/** A plot as the map draws it: its [tile], what grows there ([cropId]) and how far ([grownPercent] of its days). */
+data class PlotUi(
+    val index: Int,
+    val tile: Tile,
+    val stage: PlotStage,
+    val cropId: String? = null,
+    val grownPercent: Int = 0,
+) {
     /** Planted tiles block walking (D-1003's note). */
     val planted: Boolean get() = stage != PlotStage.Empty
 }
@@ -70,8 +76,16 @@ fun plotsOn(map: TiledMap, player: Player): List<PlotUi> = map.interactables.map
     val tile = map.tileAt(PixelPoint(thing.rect.x, thing.rect.y))
     when (plot) {
         Plot.Empty -> PlotUi(index, tile, PlotStage.Empty)
-        is Plot.Growing -> PlotUi(index, tile, if (plot.wateredToday) PlotStage.Watered else PlotStage.Dry, plot.cropId)
-        is Plot.Ready -> PlotUi(index, tile, PlotStage.Ready, plot.cropId)
+
+        is Plot.Growing -> PlotUi(
+            index,
+            tile,
+            if (plot.wateredToday) PlotStage.Watered else PlotStage.Dry,
+            plot.cropId,
+            plot.daysGrown * 100 / plot.daysNeeded.coerceAtLeast(1),
+        )
+
+        is Plot.Ready -> PlotUi(index, tile, PlotStage.Ready, plot.cropId, 100)
     }
 }
 

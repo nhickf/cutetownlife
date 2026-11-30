@@ -4,13 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-01 by the CLI (CTL-611 done).
+Last updated: 2026-12-01 by the CLI (CTL-612 in review).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-612** (crops drawn as boxes: their sprites were never listed). CTL-611 is done
+- **Next ticket for the CLI:** **CTL-701** (Fishing in the engine): sprint 7 starts once CTL-612 is merged (CTL-608
+  is Nhick's). CTL-612 is in review (crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
   (PR #175). CTL-609 is done (PR #171). CTL-521 is done
   (PR #170). CTL-520 is done (PR #169). CTL-607 is done (PR #164); CTL-608 is Nhick's device
   pass (the loop skips it). CTL-610 is done (PR #163): Nhick builds atlas v2 from it (the default lists,
@@ -73,7 +74,7 @@ Last updated: 2026-12-01 by the CLI (CTL-611 done).
 | CTL-609 | Tunables headroom: the livestock numbers nested, with a save migration (CTL-606 follow-up) | 606 | done (PR #171) |
 | CTL-611 | Inputs from players toward 40%: vendors' contract volume, butchers' feed corn from farmers (E4) | 521, 609 | done (PR #175) |
 | CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | done (PR #163) |
-| CTL-612 | Plants on the farm: the crops' growth stages in the atlas | 602 | todo (next) |
+| CTL-612 | Plants on the farm: the crops' growth stages in the atlas | 602 | in review |
 
 ## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
 
