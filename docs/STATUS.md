@@ -4,13 +4,13 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-520 in review).
+Last updated: 2026-11-30 by the CLI (CTL-520 done).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-521** (trade between players, measured on inputs). CTL-520 is in review. CTL-607 is done (PR #164); CTL-608 is Nhick's device
+- **Next ticket for the CLI:** **CTL-521** (trade between players, measured on inputs). CTL-520 is done (PR #169). CTL-607 is done (PR #164); CTL-608 is Nhick's device
   pass (the loop skips it). CTL-610 is done (PR #163): Nhick builds atlas v2 from it (the default lists,
   `--version 2`) and pins it; the creator's looks show once it is. CTL-521 can start (CTL-519 done, PR #162).
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
@@ -62,7 +62,7 @@ Last updated: 2026-11-30 by the CLI (CTL-520 in review).
 | CTL-607 | Character creation and the tutorial week (M11) | 601, 504, 610 | done (PR #164) |
 | CTL-608 | Device pass: the sprint 6 screens on a phone (recordings, Figma check) | 602–607 | todo (Nhick, with a device; the loop skips it) |
 | CTL-519 | Meat and egg supply contracts between vendors and butchers (E4, trade between players) | 518 | done (PR #162) |
-| CTL-520 | Butcher week 1, closed: growing animals' feed counts with the animal, then a patient-role band | 515 | in review |
+| CTL-520 | Butcher week 1, closed: growing animals' feed counts with the animal, then a patient-role band | 515 | done (PR #169) |
 | CTL-521 | Trade between players, measured on what roles buy (E4 measure) | 519 | todo |
 | CTL-609 | Tunables headroom: the livestock numbers nested, with a save migration (CTL-606 follow-up) | 606 | todo |
 | CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | done (PR #163) |
