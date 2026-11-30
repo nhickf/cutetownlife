@@ -2,11 +2,11 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 /**
  * Tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
- * spawn at (5, 3), the market's door at (2, 0) and the Hardware Store's at (4, 0) (their spawns on row 1), a wall at
- * column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3), your stall at (7..8, 4). The house (8 x 7): a bed at
- * (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at (3, 5). The market and the Hardware
- * Store (6 x 6 each): the counter at (2..3, 2), the clerk at (2, 1), the door spawn at (2, 3) beside the counter, the
- * door at (2, 5).
+ * spawn at (5, 3), the market's door at (2, 0), the Hardware Store's at (4, 0) and the eatery's at (8, 0) (their
+ * spawns on row 1), a wall at column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3), your stall at
+ * (7..8, 4). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
+ * (3, 5). The market, the Hardware Store and the eatery (6 x 6 each): the counter at (2..3, 2), the clerk at (2, 1),
+ * the door spawn at (2, 3) beside the counter, the door at (2, 5).
  */
 object TestMaps : WorldResources {
     private val maps = mapOf(
@@ -18,11 +18,13 @@ object TestMaps : WorldResources {
                 spawn("house-door", 88, 56),
                 spawn("market-door", 40, 24),
                 spawn("hardware-door", 72, 24),
+                spawn("eatery-door", 136, 24),
             ),
             doors = listOf(
                 door(1, "Your house", 96, 32, "house-1", "door"),
                 door(4, "Market", 32, 0, "market", "door"),
                 door(5, "Hardware Store", 64, 0, "hardware-store", "door"),
+                door(8, "Eatery", 128, 0, "eatery", "door"),
             ),
             collision = listOf(rect(10, 160, 0, 16, 80)),
             objects = (0..5).map { plot(20 + it, it, (12 + it) * 16, 32) } +
@@ -41,6 +43,7 @@ object TestMaps : WorldResources {
         ),
         "market" to room("WHOLESALE_MARKET", "market-door"),
         "hardware-store" to room("HARDWARE_STORE", "hardware-door"),
+        "eatery" to room("EATERY", "eatery-door"),
     )
 
     private fun room(shop: String, back: String) = map(

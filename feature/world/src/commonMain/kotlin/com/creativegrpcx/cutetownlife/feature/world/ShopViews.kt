@@ -45,7 +45,7 @@ internal fun TalkBox(talk: TalkUi, onShop: () -> Unit, onBye: () -> Unit, modifi
             PixelText(talk.role, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
             PixelText(talk.line)
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
-                PixelButton("Shop", onShop, Modifier.weight(1f))
+                PixelButton(talk.shop, onShop, Modifier.weight(1f))
                 PixelButton("Bye", onBye, Modifier.weight(1f))
             }
         }
@@ -54,7 +54,7 @@ internal fun TalkBox(talk: TalkUi, onShop: () -> Unit, onBye: () -> Unit, modifi
 
 /** A status line's colour (D-104): info, warning, danger. */
 @Composable
-private fun Tone.color(): Color = when (this) {
+internal fun Tone.color(): Color = when (this) {
     Tone.Info -> CuteTown.colors.statusInfo
     Tone.Warning -> CuteTown.colors.statusWarning
     Tone.Danger -> CuteTown.colors.statusDanger

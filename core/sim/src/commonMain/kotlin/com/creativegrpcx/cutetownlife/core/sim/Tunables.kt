@@ -499,20 +499,23 @@ data class Tunables(
     /** Automated work (helpers, machines) pays this percent of the XP of the actions it replaces. */
     val automatedXpPercent: Int = 50,
     /** XP in the core skill a new player starts with on day 1 (Design Review B5): enough with the day's for level 2. */
-    val tutorialBonusXp: Long = 50,
+    val tutorialBonusXp: Int = 50,
     /** A role's core skill earns this many percent more XP (XP rounds down only when shown or compared). */
     val coreSkillXpBonusPercent: Int = 25,
     /** A good result: a stall listing that sold at the Premium tier gives this much Business XP that night. */
-    val premiumSaleXp: Long = 5,
+    val premiumSaleXp: Int = 5,
     /** From this Business level the wholesale market sells to the player for [haggleDiscountPercent] less. */
     val haggleBusinessLevel: Int = 2,
     /** Haggling: how much less a wholesale buy costs, in percent. */
     val haggleDiscountPercent: Int = 5,
     /**
      * Stall haggling's numbers (Design Review N2, CTL-604), one tunable: the constructor is at the JVM's limit of
-     * 255 argument slots, so new groups of numbers come nested. A what-if sets the fields it changes as a JSON object.
+     * 255 argument slots (a Long takes two), so new groups of numbers come nested. A what-if sets the fields it
+     * changes as a JSON object.
      */
     val haggling: HaggleTunables = HaggleTunables(),
+    /** Eating's numbers (Design Review M4, CTL-606): the meal cap, the eatery's hours and menu. Nested, as above. */
+    val eating: EatingTunables = EatingTunables(),
     /** The cooperative opens for savings and loans at this time. */
     val cooperativeOpens: Clock = Clock.at(8, 0),
     /** The cooperative closes at this time: a visit must end by then. */

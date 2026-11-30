@@ -135,7 +135,12 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor is at the
-                           JVM's 255-slot limit, so new groups of numbers come nested,
+                           JVM's 255-slot limit (a Long takes two), so new groups of numbers come nested,
+                           eating (Design Review M4, CTL-606, Eating.kt): food is a catalog item with `stamina` (DISH,
+                           Mel's five dishes); Eat(itemId) from the bag, OrderMeal(itemId, eatHere) at the eatery
+                           (06:00–21:00, catalog price after inflation, MoneyFlow.MEALS, a sink); stamina only up to
+                           max (StaminaFull refuses at max), the first 3 meals a day full value, later 25% rounded down
+                           (Player.mealsToday, reset at night); numbers nested in Tunables.eating (EatingTunables),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -263,6 +268,10 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            cash now, tomorrow, the wake line), then the morning card (D-604: date and weekday,
                            weather, at most 3 lines; a season's first day gets the season card); the first step or
                            a tap puts it away. Bed after midnight asks first; a toast at 01:30
+                           Eating (CTL-606, Eating.kt, EatingViews.kt): Mel's counter in the eatery room (`shop:
+                           EATERY`; the talk box says Menu), the menu sheet (dish, +stamina, price; Eat here · ₱N or
+                           Take away), the bag sheet's Food tab (the bag button; other tabs later); the 4th meal asks
+                           first (Not now / Eat anyway); "+N stamina" floats over the player, "Meals today: N of 3"
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

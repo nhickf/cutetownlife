@@ -24,6 +24,7 @@ enum class ItemUnit {
  * One entry of the item catalog (`items.json`). [basePrice] is the normal retail price in pesos per [unit];
  * wholesale and stall prices are derived from it by the economy formulas in core:sim. [weightKg] is the weight
  * of one unit. [shelfDays] is null for goods that never spoil. [crop] is set for items that grow from a seed pack.
+ * [stamina] is set for food: what eating one unit restores (Design Review M4).
  */
 data class Item(
     val id: String,
@@ -33,6 +34,7 @@ data class Item(
     val weightKg: Double,
     val shelfDays: Int?,
     val crop: CropInfo? = null,
+    val stamina: Int? = null,
 )
 
 /**

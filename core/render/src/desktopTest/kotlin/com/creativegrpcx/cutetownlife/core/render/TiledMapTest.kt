@@ -44,7 +44,13 @@ class TiledMapTest {
 
     @Test
     fun reads_the_village_doors_and_spawns() {
-        assertEquals(listOf("Your house", "Hardware Store", "Market", "Cooperative"), village.doors.map { it.name })
+        assertEquals(
+            listOf("Your house", "Hardware Store", "Market", "Cooperative", "Eatery"),
+            village.doors.map { it.name },
+        )
+        val eatery = village.doors.last()
+        assertEquals("eatery" to "door", eatery.targetMap to eatery.targetSpawn)
+        assertEquals(PixelPoint(400, 472), village.spawns["eatery-door"])
         val house = village.doors.first()
         assertEquals("house-1", house.targetMap)
         assertEquals("door", house.targetSpawn)
@@ -52,7 +58,7 @@ class TiledMapTest {
         assertEquals("house-2", house.properties["upgraded_map"])
 
         assertEquals(
-            setOf("player-start", "market-door", "house-door", "hardware-door", "coop-door"),
+            setOf("player-start", "market-door", "house-door", "hardware-door", "coop-door", "eatery-door"),
             village.spawns.keys,
         )
         assertEquals(PixelPoint(88, 264), village.spawns["player-start"])

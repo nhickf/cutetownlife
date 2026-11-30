@@ -85,6 +85,9 @@ enum class MoneyFlow {
      * (positive), so it nets to zero across the players.
      */
     CONTRACT_PENALTY,
+
+    /** Meals bought at the eatery (CTL-606): comfort spending, into the eatery (a sink offline). */
+    MEALS,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -97,7 +100,7 @@ enum class MoneyFlow {
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
-            OTHER, LAND_TAX, REPAIRS, BOARD_FEE,
+            OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY -> FlowClass.TRANSFER

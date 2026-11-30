@@ -80,8 +80,9 @@ data class HudUi(
  * effect, until the screen has shown it. [clerk] is the shopkeeper behind an open counter on this map; [talk] is
  * their talk box, then [market] or [store] the counter's sheet (CTL-603). [stall] is your stall's sheet and [haggle]
  * the haggler waiting there for an answer (CTL-604). After a night: the pass-out screen ([wake]), the night summary
- * ([night]), then the [morning] card; [lateSleep] asks before going to bed after midnight (CTL-605). Per-frame values (the exact position, the camera) stay in
- * Compose state.
+ * ([night]), then the [morning] card; [lateSleep] asks before going to bed after midnight (CTL-605). Eating (CTL-606):
+ * Mel's menu ([eatery]), the bag's food ([bag]), and [mealConfirm] before a meal past the day's full ones. Per-frame
+ * values (the exact position, the camera) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -107,6 +108,9 @@ data class WorldUiState(
     val store: StoreSheet? = null,
     val stall: StallSheet? = null,
     val haggle: HaggleUi? = null,
+    val eatery: EaterySheet? = null,
+    val bag: BagSheet? = null,
+    val mealConfirm: MealConfirmUi? = null,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -168,6 +172,21 @@ sealed interface WorldAction {
     /** Answer the haggler at the stall. */
     data class AnswerHaggle(val answer: HaggleAnswer) : WorldAction
 
+    /** A dish on Mel's menu. */
+    data class SelectMeal(val itemId: String) : WorldAction
+
+    /** Order the selected dish: eaten at the eatery when [eatHere], else into the bag. */
+    data class OrderMeal(val eatHere: Boolean) : WorldAction
+
+    /** A food in the bag. */
+    data class SelectFood(val itemId: String) : WorldAction
+
+    /** Eat the selected food from the bag. */
+    data object EatFood : WorldAction
+
+    /** Eat anyway (past the day's full meals), or not now. */
+    data class ConfirmMeal(val eat: Boolean) : WorldAction
+
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
 
@@ -210,6 +229,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private val pickerPlot = MutableStateFlow<Int?>(null)
     private val shop = MutableStateFlow<ShopVisit?>(null)
     private val stallVisit = MutableStateFlow<StallVisit?>(null)
+    private val bagVisit = MutableStateFlow<BagVisit?>(null)
+
+    /** The meal waiting for [WorldUiState.mealConfirm]'s answer. */
+    private var pendingMeal: Action? = null
     private var tilesWalked = 0
     private var arrivals = 0
     private var feedbacks = 0
@@ -228,8 +251,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         local,
         pickerPlot,
         shop,
-        stallVisit,
-    ) { running, ui, picker, visit, atStall ->
+        combine(stallVisit, bagVisit, ::Pair),
+    ) { running, ui, picker, visit, (atStall, bag) ->
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
         val world = running.state
@@ -255,6 +278,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.storeSheet(player, it.storeTab) },
             stall = atStall?.let { world.stallSheet(player, it.selected, it.quantity, it.tier) },
             haggle = player.haggle?.let { world.haggleUi(player, it) },
+            eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
+                ?.let { world.eaterySheet(player, it.selected) },
+            bag = bag?.let { world.bagSheet(player, it.selected) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -317,6 +343,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 pickerPlot.value = null
                 shop.value = null
                 stallVisit.value = null
+                bagVisit.value = null
             }
 
             WorldAction.Shop -> shop.update { it?.copy(talking = false) }
@@ -349,11 +376,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.AnswerHaggle -> answerHaggle(action.answer)
 
+            is WorldAction.SelectMeal -> shop.update { it?.copy(selected = action.itemId) }
+
+            is WorldAction.OrderMeal -> orderMeal(action.eatHere)
+
+            is WorldAction.SelectFood -> bagVisit.update { it?.copy(selected = action.itemId) }
+
+            WorldAction.EatFood -> state.value.bag?.selected?.let { askThenEat(Action.Eat(it), it) }
+
+            is WorldAction.ConfirmMeal -> {
+                val meal = pendingMeal
+                pendingMeal = null
+                local.update { it.copy(mealConfirm = null) }
+                if (action.eat && meal != null) eat(meal)
+            }
+
             WorldAction.FeedbackShown -> local.update { it.copy(feedback = null) }
 
             is WorldAction.Hold -> local.update { it.copy(held = action.slot) }
 
-            WorldAction.OpenBag -> toast("The bag is coming soon")
+            WorldAction.OpenBag -> bagVisit.value = BagVisit()
 
             WorldAction.OpenPhone -> toast("The phone is coming soon")
 
@@ -556,6 +598,33 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** Orders Mel's selected dish (CTL-606): eaten there (asking first past the day's full meals) or taken away. */
+    private fun orderMeal(eatHere: Boolean) {
+        val itemId = state.value.eatery?.selected ?: return
+        if (eatHere) {
+            askThenEat(Action.OrderMeal(itemId, eatHere = true), itemId)
+        } else {
+            shopAct(Action.OrderMeal(itemId, eatHere = false)) { _, _ -> "${itemName(itemId)} is in your bag." }
+        }
+    }
+
+    /** Eats [itemId] by [meal], asking first when it is past the day's full meals (D-1301). */
+    private fun askThenEat(meal: Action, itemId: String) {
+        val running = game.game.value ?: return
+        val ask = running.state.mealConfirm(running.player, itemId)
+        if (ask == null) {
+            eat(meal)
+        } else {
+            pendingMeal = meal
+            local.update { it.copy(mealConfirm = ask) }
+        }
+    }
+
+    /** Plays a meal through the engine: the stamina (and money) floats and "Meals today: N of 3" (D-1301). */
+    private fun eat(meal: Action) {
+        shopAct(meal) { _, after -> after.state.mealsToast(after.player) }
+    }
+
     /** Plays a counter's [action]: a refusal toasts the engine's reason; else the money float and [done]'s toast. */
     private fun shopAct(action: Action, done: (RunningGame, RunningGame) -> String) {
         viewModelScope.launch {
@@ -608,6 +677,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         pickerPlot.value = null
         shop.value = null
         stallVisit.value = null
+        bagVisit.value = null
         local.update {
             it.copy(map = map, arrival = Arrival(mapId, at, ++arrivals), tile = map.tileAt(at), facing = Facing.Down)
         }
@@ -652,6 +722,9 @@ private data class ShopVisit(
 /** At your stall (CTL-604): the sheet's [selected] good and [quantity] (null: its defaults) at [tier]. */
 private data class StallVisit(val selected: String? = null, val quantity: Long? = null, val tier: Tier = Tier.FAIR)
 
+/** The bag open on its Food tab (CTL-606), with the [selected] food (null: the first). */
+private data class BagVisit(val selected: String? = null)
+
 /** A refusal from the engine as the player reads it. */
 private fun Rejection.message(): String = when (this) {
     is Rejection.NotEnoughStamina -> "Too tired: that needs $needed stamina, you have $available."
@@ -673,6 +746,10 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.DisplayFull -> "The stall shows $limit ${itemName(itemId).lowercase()} at most today."
     is Rejection.StallSuspended -> "Unpaid rent: pay ${pesos(debt)} to open the stall again."
     is Rejection.NotTraded -> "Nobody in the village buys ${itemName(itemId).lowercase()}."
+    is Rejection.StaminaFull -> "Stamina is full."
+    is Rejection.EateryClosed -> "The eatery is closed."
+    is Rejection.NotFood -> "You can't eat that."
+    is Rejection.NotOnMenu -> "Mel doesn't cook that."
     else -> "You can't do that now."
 }
 

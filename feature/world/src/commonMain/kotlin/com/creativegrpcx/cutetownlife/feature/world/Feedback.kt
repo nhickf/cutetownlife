@@ -9,13 +9,16 @@ import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
-/** The four kinds of floating text (D-601): each has its colour, and its sign and label say what it is. */
-enum class FloatKind { Item, Xp, Money, Cost }
+/**
+ * The kinds of floating text (D-601): each has its colour, and its sign and label say what it is. [Stamina] is
+ * stamina gained by eating (D-1301: "+25 stamina" over the player).
+ */
+enum class FloatKind { Item, Xp, Money, Cost, Stamina }
 
 /**
- * One floating text (D-601): [amount] of [label] ("Tomato", "Farming XP"). Items and XP rise over the player, money
- * under the wallet, a stamina cost under the stamina bar. The same kind and label within 0.5 s merge (the screen adds
- * the amounts).
+ * One floating text (D-601): [amount] of [label] ("Tomato", "Farming XP"). Items, XP and stamina gained rise over the
+ * player, money under the wallet, a stamina cost under the stamina bar. The same kind and label within 0.5 s merge
+ * (the screen adds the amounts).
  */
 data class FloatText(val kind: FloatKind, val amount: Long, val label: String = "") {
     val text: String
@@ -24,6 +27,7 @@ data class FloatText(val kind: FloatKind, val amount: Long, val label: String = 
             FloatKind.Xp -> "+$amount $label"
             FloatKind.Money -> if (amount >= 0) "+${pesos(amount)}" else pesos(amount)
             FloatKind.Cost -> "−${-amount}"
+            FloatKind.Stamina -> "+$amount stamina"
         }
 
     /** True when [other] adds to this one instead of showing as its own line. */
@@ -46,7 +50,7 @@ internal fun Verb.fx(): String? = when (this) {
 
 /**
  * The floats for what changed between [before] and [after] one action: goods gained (by quality: "Tomato (silver)"),
- * XP per skill in whole points, money, and the stamina spent.
+ * XP per skill in whole points, money, and the stamina spent or (eating) gained.
  */
 fun floatsOf(before: Player, after: Player): List<FloatText> {
     val items = after.inventory.batches.flatMap { (id, batches) ->
@@ -62,8 +66,13 @@ fun floatsOf(before: Player, after: Player): List<FloatText> {
         if (gained > 0) FloatText(FloatKind.Xp, gained, "${skill.label()} XP") else null
     }
     val money = (after.cash - before.cash).takeIf { it != 0L }?.let { FloatText(FloatKind.Money, it) }
-    val cost = (after.stamina - before.stamina).takeIf { it < 0 }?.let { FloatText(FloatKind.Cost, it.toLong()) }
-    return items + xp + listOfNotNull(money, cost)
+    val change = (after.stamina - before.stamina).toLong()
+    val stamina = when {
+        change < 0 -> FloatText(FloatKind.Cost, change)
+        change > 0 -> FloatText(FloatKind.Stamina, change)
+        else -> null
+    }
+    return items + xp + listOfNotNull(money, stamina)
 }
 
 /** The skills [after] reached a new level in since [before]: "Farming 2!". */
