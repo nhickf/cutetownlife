@@ -59,7 +59,7 @@ class WorldViewModelTest {
         assertEquals(Tile(1, 2), world.ui.tile)
         val hud = assertNotNull(world.ui.hud)
         assertEquals("05:00", hud.time)
-        assertEquals("Dry 1", hud.date)
+        assertEquals("Dry 1 · Mon", hud.date, "the HUD names the weekday (CTL-605)")
         assertEquals(pesos(game.game.value!!.player.cash), hud.cash)
         assertEquals(WeatherIcon.Clear, hud.weather)
     }
@@ -117,13 +117,14 @@ class WorldViewModelTest {
         assertEquals(GameDate(2), game.game.value!!.state.date)
         assertEquals(1, game.saves, "the night autosaves once")
         val card = assertNotNull(world.ui.night)
-        assertEquals("Night of Dry 1", card.title)
+        assertEquals("Dry 1 is done", card.title)
         assertEquals("house-1", world.ui.map?.id)
         assertEquals(Tile(2, 2), world.ui.tile, "woken at the house's wake spawn")
         assertEquals("05:00", world.ui.hud?.time)
 
         world.onAction(WorldAction.DismissNight)
         assertNull(world.ui.night)
+        assertEquals("Dry 2 · Tue", world.ui.morning?.title, "then the morning card")
         assertEquals(1, game.saves)
         assertEquals(GameDate(2), game.game.value!!.state.date, "one night, not two")
     }

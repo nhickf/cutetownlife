@@ -79,7 +79,8 @@ composeApp               ✓ Android app (CuteTownApplication starts Koin), desk
                            Resources: files/atlas/ (fetchAtlas, git-ignored) and files/maps/*.tmj, which
                            syncAppResources copies from docs/design/maps at build time (never edit the copies)
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
-core/model               ✓ pure data: calendar and action clock, items, ids. No project deps   <- the center
+core/model               ✓ pure data: calendar (GameDate.weekday, derived: every season starts on a Monday) and
+                           action clock, items, ids. No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities
 core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Outcome, SeededRandom (mulberry32), Pricing,
                            Tunables (every tunable number, carried and saved by GameState; Balance.DEFAULT = the doc's),
@@ -221,8 +222,8 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            wet terrain on rainy days, or just the wetTiles given (watered plots), whole px per art px
                            from the design system, no smoothing, frameMs animation in Compose state; a MapSprite's
                            `frame` pins one frame, for effects that play once); FrameMeter (frame time read-out)
-core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, pesos, playTime,
-                           itemName)
+core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, dayWeekLabel
+                           "Dry 14 · Sun", pesos, playTime, itemName)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
@@ -255,6 +256,13 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            far, your board orders, the bag's goods (up to the day's display room), Cheap / Fair /
                            Premium with the day's ≈ price, Stock, and Tend (30 min for a haggler); the haggle prompt
                            (Accept, Counter, Decline) freezes walking until answered
+                           The night (CTL-605, Nights.kt, NightViews.kt): a pass-out screen first (D-206: the
+                           engine's healer fee, Tunables.healerFee, or Rest), then the night summary (D-105: stall
+                           sales, tax and rent, the day's other flows and their total = the day's change in money,
+                           goods back or spoiled, XP, level-ups and regulars since the day started, storm warnings,
+                           cash now, tomorrow, the wake line), then the morning card (D-604: date and weekday,
+                           weather, at most 3 lines; a season's first day gets the season card); the first step or
+                           a tap puts it away. Bed after midnight asks first; a toast at 01:30
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

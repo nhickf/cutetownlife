@@ -33,6 +33,19 @@ class GameDateTest {
     }
 
     @Test
+    fun everySeasonStartsOnAMonday() {
+        assertEquals(Weekday.MONDAY, GameDate(1).weekday)
+        assertEquals(Weekday.SUNDAY, GameDate(7).weekday)
+        assertEquals(Weekday.MONDAY, GameDate(8).weekday)
+        assertEquals(Weekday.SUNDAY, GameDate(28).weekday)
+        assertEquals(Weekday.MONDAY, GameDate(29).weekday, "Rainy 1")
+        assertEquals(Weekday.MONDAY, GameDate(113).weekday, "Year 2, Dry 1")
+        // The La Niña / El Niño extra week: days 29–35 of a season.
+        assertEquals(Weekday.MONDAY, Weekday.ofDayOfSeason(29))
+        assertEquals(Weekday.SUNDAY, Weekday.ofDayOfSeason(35))
+    }
+
+    @Test
     fun dayZeroIsRejected() {
         assertFailsWith<IllegalArgumentException> { GameDate(0) }
     }

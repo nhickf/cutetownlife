@@ -13,6 +13,13 @@ class LabelsTest {
     }
 
     @Test
+    fun theHudDateNamesTheWeekday() {
+        assertEquals("Dry 1 · Mon", GameDate(1).dayWeekLabel)
+        assertEquals("Dry 14 · Sun", GameDate(14).dayWeekLabel)
+        assertEquals("Rainy 1 · Mon", GameDate(29).dayWeekLabel)
+    }
+
+    @Test
     fun pesosGroupThousands() {
         assertEquals("₱0", pesos(0))
         assertEquals("₱950", pesos(950))

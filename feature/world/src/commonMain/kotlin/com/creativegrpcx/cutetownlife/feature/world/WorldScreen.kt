@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.creativegrpcx.cutetownlife.core.designsystem.ConfirmDialog
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
@@ -61,7 +62,6 @@ import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.render.cameraOrigin
-import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -102,7 +102,8 @@ fun WorldScreen(
         }
     }
     var keyboard by remember { mutableStateOf(false) }
-    val overlay = state.night != null || state.wake != null
+    // The pass-out screen, the night summary and the late-sleep notice stop the world; the morning card doesn't.
+    val overlay = state.night != null || state.wake != null || state.lateSleep != null
     // A haggler waits for an answer: walking waits too (CTL-604).
     val haggling = state.haggle != null && !overlay
     // While the talk box is open the joystick, hotbar and context button hide; the HUD stays (D-701).
@@ -218,14 +219,37 @@ fun WorldScreen(
                     }
                 }
             }
-            state.night?.let {
-                NightCardPanel(it, { onAction(WorldAction.DismissNight) }, Modifier.align(Alignment.Center))
+            // After a night (D-604): a pass-out first (D-206), then the summary (D-105), then the morning card.
+            val wake = state.wake
+            val night = state.night
+            val morning = state.morning
+            when {
+                wake != null -> Unit
+
+                night != null -> NightSummaryPanel(
+                    night,
+                    { onAction(WorldAction.DismissNight) },
+                    Modifier.align(Alignment.Center),
+                )
+
+                morning != null && hud != null -> MorningCardPanel(
+                    morning,
+                    { onAction(WorldAction.DismissMorning) },
+                    Modifier.align(Alignment.TopCenter),
+                )
             }
-            if (state.night == null) {
-                state.wake?.let {
-                    WakePanel(it, { c -> onAction(WorldAction.ChooseWake(c)) }, Modifier.align(Alignment.Center))
-                }
-            }
+        }
+        state.wake?.let { PassOutScreen(it) { choice -> onAction(WorldAction.ChooseWake(choice)) } }
+        state.lateSleep?.let {
+            ConfirmDialog(
+                title = "Go to bed?",
+                message = it.message,
+                confirmLabel = "Sleep",
+                onConfirm = { onAction(WorldAction.ConfirmLateSleep(sleep = true)) },
+                onDismiss = { onAction(WorldAction.ConfirmLateSleep(sleep = false)) },
+                dismissLabel = "Not yet",
+                danger = false,
+            )
         }
         // The sheet places itself on the whole screen and pads for the system bars (D-104).
         if (!overlay) {
@@ -533,40 +557,6 @@ private fun origin(pos: Offset, view: IntSize, unit: Int, map: TiledMap): PixelP
     map.pixelHeight,
 )
 
-/** The placeholder night card: the night's totals, then on to the morning. */
-@Composable
-private fun NightCardPanel(card: NightCard, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    val scale = CuteTown.scale
-    PixelPanel(modifier.widthIn(max = scale.dp(CARD_WIDTH)), padding = Spacing.Space3) {
-        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-            PixelText(card.title, style = CuteTown.type.title)
-            card.lines.forEach { PixelText(it) }
-            PixelButton("Good morning", onDismiss, Modifier.padding(top = scale.dp(Spacing.Space1)))
-        }
-    }
-}
-
-/** The wake choice after passing out (a simple dialog until sprint 7): the healer or rest. */
-@Composable
-private fun WakePanel(wake: WakeUi, onChoose: (WakeChoice) -> Unit, modifier: Modifier = Modifier) {
-    val scale = CuteTown.scale
-    PixelPanel(modifier.widthIn(max = scale.dp(CARD_WIDTH)), padding = Spacing.Space3) {
-        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
-            PixelText("You passed out", style = CuteTown.type.title)
-            PixelText("Someone carried you home. How do you want to wake up?", color = CuteTown.colors.textSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
-                PixelButton("Healer ${wake.healerFee}", { onChoose(WakeChoice.HEALER) }, Modifier.weight(1f))
-                PixelButton("Rest", { onChoose(WakeChoice.REST) }, Modifier.weight(1f))
-            }
-            PixelText(
-                "Healer: wake with ${wake.healerStamina} stamina. Rest: free, wake with ${wake.restStamina}.",
-                style = CuteTown.type.label,
-                color = CuteTown.colors.textSecondary,
-            )
-        }
-    }
-}
-
 /** The map's node, which holds the keyboard focus (UI tests send keys to it). */
 const val WORLD_TAG = "world-map"
 
@@ -575,7 +565,6 @@ private const val SPEED = 64f
 private const val MAX_FRAME_MS = 100L
 private const val DEAD_ZONE = 0.2f
 private const val TOAST_TOP = 40
-private const val CARD_WIDTH = 200
 
 /** Where the money and stamina floats start, art px: under the wallet's and the bar's middle (D-601). */
 private const val HUD_FLOAT_X = 24
