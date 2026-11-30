@@ -445,6 +445,9 @@ lanes and workflow are the next release-kit step now that `iosApp` exists. Store
   - Changes to only Markdown, `docs/` or `.claude/` don't run CI, except the design files the build reads
     (`docs/design/maps/`, `docs/design/atlas/`, `docs/design/fonts/`, `docs/design/tokens.json`).
   - The iOS job is manual (Run workflow, or the `ios` label on a PR).
+- `Simulation` workflow (`simulation.yml`): manual only (Actions → Simulation → Run workflow, any branch, with the world
+  runner's arguments, default `world`); reports and CSVs as an artifact. No scheduled or per-push simulation runs; CI
+  keeps only the fast `:tools:sim-bots:test` and, on PRs into `main`, the 30-day bot balance report.
 - `What-if sweeps` workflow: push a `sim/<name>` branch with experiments in `tools/sim-bots/what-if/*.args`; each runs
   as its own job and the results are committed back to that branch under `sim-results/<name>/` (see that README).
 - Cloud sessions may not reach Maven Central / Google Maven / the Gradle plugin portal. When Gradle can't resolve
