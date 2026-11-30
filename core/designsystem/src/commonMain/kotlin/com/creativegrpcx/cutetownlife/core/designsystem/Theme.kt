@@ -14,7 +14,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.creativegrpcx.cutetownlife.core.designsystem.resources.Res
+import com.creativegrpcx.cutetownlife.core.designsystem.resources.jersey10_regular
+import com.creativegrpcx.cutetownlife.core.designsystem.resources.micro5_regular
 import kotlin.math.floor
+import org.jetbrains.compose.resources.Font
 
 /** The two colour modes: Light by day, Dusk from 18:00. */
 enum class ThemeMode { Light, Dusk }
@@ -53,10 +57,15 @@ data class PixelScale(val dpPerArtPx: Int) {
 data class PixelFonts(val display: FontFamily, val body: FontFamily) {
     companion object {
         /**
-         * Until the Jersey 10 and Micro 5 .ttf files are bundled (CTL-503 follow-up), the platform's default family
-         * stands in at the type scale's sizes.
+         * The bundled fonts (docs/design/fonts, SIL Open Font License 1.1; the licences ship as
+         * files/licenses/jersey10-OFL.txt and micro5-OFL.txt).
          */
-        val Fallback = PixelFonts(display = FontFamily.Default, body = FontFamily.Default)
+        @Composable
+        fun bundled(): PixelFonts {
+            val display = FontFamily(Font(Res.font.jersey10_regular))
+            val body = FontFamily(Font(Res.font.micro5_regular))
+            return remember(display, body) { PixelFonts(display = display, body = body) }
+        }
     }
 }
 
@@ -103,7 +112,7 @@ private val LocalThemeMode = staticCompositionLocalOf { ThemeMode.Light }
 fun CuteTownTheme(
     mode: ThemeMode = ThemeMode.Light,
     scale: PixelScale = PixelScale.Phone,
-    fonts: PixelFonts = PixelFonts.Fallback,
+    fonts: PixelFonts = PixelFonts.bundled(),
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current

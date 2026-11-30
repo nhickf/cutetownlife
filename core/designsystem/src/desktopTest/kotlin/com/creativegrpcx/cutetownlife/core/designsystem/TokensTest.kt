@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -37,14 +38,20 @@ class TokensTest {
     }
 
     @Test
-    fun duskColoursMatchTheJsonAndFallBackToLight() {
-        val semantic = json.getValue("semantic").jsonObject
-        val light = semantic.getValue("light").jsonObject.tokens()
-        val dusk = semantic.getValue("dusk").jsonObject.tokens()
-        semanticTokenNames.forEach { name ->
-            val expected = parse(dusk[name] ?: light.getValue(name))
-            assertEquals(expected, DuskColors.byToken(name), "dusk $name")
-        }
+    fun duskColoursMatchTheJson() {
+        val dusk = json.getValue("semantic").jsonObject.getValue("dusk").jsonObject.tokens()
+        // Every token has its own Dusk value: no Light fallback.
+        assertEquals(semanticTokenNames.toSet(), dusk.keys)
+        dusk.forEach { (name, hex) -> assertEquals(parse(hex), DuskColors.byToken(name), "dusk $name") }
+    }
+
+    @Test
+    fun duskHoverAndFocusAreTheirOwn() {
+        val dusk = json.getValue("semantic").jsonObject.getValue("dusk").jsonObject.tokens()
+        assertEquals(parse(dusk.getValue("button/fill-hover")), DuskColors.buttonFillHover)
+        assertEquals(parse(dusk.getValue("focus/ring")), DuskColors.focusRing)
+        assertNotEquals(LightColors.buttonFillHover, DuskColors.buttonFillHover)
+        assertNotEquals(LightColors.focusRing, DuskColors.focusRing)
     }
 
     @Test

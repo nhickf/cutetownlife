@@ -86,14 +86,19 @@ internal fun TabVisual(label: String, look: Look, modifier: Modifier = Modifier)
             .padding(horizontal = scale.dp(Spacing.Space2), vertical = scale.dp(Spacing.Space1)),
         contentAlignment = Alignment.Center,
     ) {
+        // A hovered tab sits on the button's hover fill, so its label is a button's: cream with the dark outline
+        // (text/secondary on Dusk's hover fill doesn't read).
+        val hover = state == ControlState.Hover
         PixelText(
             label,
             style = CuteTown.type.label,
             color = when (state) {
                 ControlState.Disabled -> colors.textDisabled
                 ControlState.Selected -> colors.textPrimary
+                ControlState.Hover -> colors.textOnButton
                 else -> colors.textSecondary
             },
+            outline = if (hover) colors.textOnButtonOutline else null,
             maxLines = 1,
         )
     }

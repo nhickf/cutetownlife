@@ -4,18 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the CLI (CTL-505 done).
+Last updated: 2026-11-30 by the CLI (CTL-512 in review).
 
 ## Now
 
 - **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-512** (CTL-506 needs 512);
+- **Next ticket for the CLI:** **CTL-506** (once CTL-512 is merged);
   CTL-513 (contracts follow-up) any time; CTL-514 (build follow-ups) before the next develop → main PR (its atlas
-  test part was done by CTL-505: `AtlasTest` moved to core:render `desktopTest`). CTL-512 is blocked on the fonts:
-  the session couldn't download them (no network permission), so Nhick puts `Jersey10-Regular.ttf`,
-  `Micro5-Regular.ttf` and their `OFL.txt` in `docs/design/fonts/`. The Dusk values were read from Figma on
-  2026-11-30 (D-102 "States Dusk", Hover node 12:5870, Focused node 12:5881): `button/fill-hover` `#a08050`,
-  `focus/ring` `#cffffb`. CTL-512 puts them in `tokens.json`.
+  test part was done by CTL-505: `AtlasTest` moved to core:render `desktopTest`); CTL-515 (held inputs) any time.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -42,7 +38,7 @@ Last updated: 2026-11-30 by the CLI (CTL-505 done).
 | CTL-509 | Butcher week 1: Early targets on operating income, no stall for a few eggs (M11 follow-up) | 507 | done (PR #125) |
 | CTL-510 | The display's payback slipped to 43 days: find what moved it (E2 follow-up) | 501 | done (PR #126) |
 | CTL-511 | Supply contracts: farmers grow for vendors (E4, choice a) | 508 | done (PR #127) |
-| CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | todo (fonts in docs/design/fonts/, Dusk values in tokens.json) |
+| CTL-512 | Design system follow-ups: the pixel fonts and Dusk hover and focus (CTL-503 follow-up) | 503 | in review |
 | CTL-513 | Contracts follow-up: partial signing, plots for contract demand, season-crossing contracts (E4) | 511 | todo |
 | CTL-514 | Build follow-ups: the atlas test on Android, okio with kotlinx-datetime 0.7 (CTL-504 follow-up) | 504 | todo |
 | CTL-515 | Operating income counts held inputs: feed, seeds and feed corn at cost (butcher week 1) | 509 | todo |
