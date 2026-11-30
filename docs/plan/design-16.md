@@ -13,8 +13,8 @@ our-art sheet (`our-art-vN.json`, the PNG on Drive). Pack previews stay private 
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1601 | The cast from Cozy People layers: the romance candidates (Marco, Lena, Dante, Ivy, Paolo, Celine, Raf, Mika), Rosa, Nora, Teddy, the NPC kids (Bea, Jun) and a player's child at each stage (baby in the crib, child, teen), each as a layer recipe (body, hair, clothes, accessory) plus a portrait; the frames that used a stand-in swapped | in review |
-| D-1602 | Vehicles: kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka; the ridden ones in four directions with a two-frame bob, the player on them, the parked look, the HUD vehicle chip icon; D-1502 and D-1503 frames updated | todo |
+| D-1601 | The cast from Cozy People layers: the romance candidates (Marco, Lena, Dante, Ivy, Paolo, Celine, Raf, Mika), Rosa, Nora, Teddy, the NPC kids (Bea, Jun) and a player's child at each stage (baby in the crib, child, teen), each as a layer recipe (body, hair, clothes, accessory) plus a portrait; the frames that used a stand-in swapped | done (PR #155) |
+| D-1602 | Vehicles: kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka; the ridden ones in four directions with a two-frame bob, the player on them, the parked look, the HUD vehicle chip icon; D-1502 and D-1503 frames updated | in review |
 | D-1603 | Places beyond the village: the region map drawn as pixel art (village, coast and pier, quarry, city, island), the waiting shed and terminal, the chapel and the Village Hall (outside and the room inside), the city street for arriving; D-1303, D-1401 and D-1501 frames updated | todo |
 | D-1604 | The growing town and the wardrobe: the Town-level buildings (public school, health center, rural bank, restaurant, repair shop, barber shop), the regional fair trophy, the founder's statue and the legacy plaques; the D-1202 hats redrawn on the body's frame grid (four directions, walk frames) as D-1301 asked; D-1504 frames updated | todo |
 
@@ -24,7 +24,7 @@ our-art sheet (`our-art-vN.json`, the PNG on Drive). Pack previews stay private 
 each under the connector's 10 MB limit), joined and unzipped into a scratch folder outside the repo: bases, eyes,
 hair, clothes and accessories as layer sheets on one frame grid, so a recipe is a list of layers.
 
-## D-1601 result (in review)
+## D-1601 result (done)
 
 Figma page **Cast (D-1601)** (one section): fifteen components `Char/<Name> (pack art, Cozy People layers)`, each the
 front frame (32×32 art px) of a sheet composed from the pack's layers, shown at 2x with name and role and once more at
@@ -53,3 +53,34 @@ front frame (32×32 art px) of a sheet composed from the pack's layers, shown at
   is the AI neighbour herself and stays.
 - **For D-1604:** the pack hats (cowboy, lucky, pumpkin, witch) already sit on the body's grid in four directions; the
   D-1202 hats it lacks are drawn to the same grid.
+
+## D-1602 result (in review)
+
+Figma page **Vehicles art (D-1602)** (one section): every vehicle at 2x in right, down and up with its HUD chip, the
+riders composed from the D-1601 cast, and the main components at 1x (`Vehicle/<id>-<direction>`, `Vehicle/<id>-icon`,
+`Vehicle/ride-…`).
+
+- **What the packs have:** nothing that fits. The summer pack's sailboat and food carts (popcorn, ice cream) and the
+  town pack's train carts are the only vehicles; none is a kariton, a bike or a bangka. So all eight are our art.
+- **Our art, v17:** `docs/design/tools/gen_vehicles.py <our-art-v16.png> <out-dir>` draws them into rows under v16
+  (the sheet widens to 512 px; earlier rects unchanged), `docs/design/atlas/our-art-v17.json` lists the 70 new rects
+  plus a `vehicles` table. The script fills flat shapes in the pack palette (a darker shade under each) and traces the
+  pack's dark outline round each layer.
+- **Directions and frames:** right, down and up; left is right mirrored at load time. Two frames each: the bob (the
+  body 1 px up, the wheel spokes turned). Boats go right and left only.
+- **Layers and the rider:** a ridden vehicle has a `back` layer (under the rider) and a `front` layer (over the rider:
+  handlebars, the near wheel, the fairing, the hull). The rider is the cast sheet's walk frame 0 of the same direction
+  at the `rider` offset in the JSON. The tricycle's sidecar sits on the far side of the bike so the driver shows. The
+  multicab and the jeepney hide the driver. The kariton is pushed: the player walks and the cart sits at the `push`
+  offset in front.
+- **Sizes (art px, right view):** kariton 24×16, bicycle 32×24, motorcycle 36×24, tricycle 44×32, multicab 48×32,
+  jeepney 64×36, small bangka 48×16, motor bangka 56×20; down and up views are narrower (16–36 px).
+- **Parked** is frame 0 with no rider. **The HUD chip** is a 16×16 side view of each vehicle, shown under the clock
+  while riding.
+- **Frames updated:** D-1502 frame 1 (Teddy's list shows the vehicle icons), frame 5 (Ivy, standing in for the player,
+  on the bicycle, plus the HUD chip), frame 8 (the tricycle parked before the typhoon); D-1503 frame 2 (Raf's tricycle
+  first in line, yours behind), frame 9 (the motor bangka kept ashore). The farm mock still stands in for the road,
+  the terminal and the pier (D-1603), and bakes in the player on foot in frame 5.
+- **Drive:** `our-art-v17.png` (it carries v1–v16 too) goes to `Assets/Atlas`; v16 was never uploaded, so v17 replaces
+  it there.
+
