@@ -162,6 +162,13 @@ coll.append({'id':nid(),'name':'Your stall','x':26*16,'y':12*16,'width':32,'heig
 # Mel's eatery (CTL-606): its door at the front centre of the lot (tiles 22..28, bottom row 29), as the store's
 spawns.append({'id':nid(),'name':'eatery-door','x':400,'y':29*16+8,'width':0,'height':0,'point':True})
 doors.append({'id':nid(),'name':'Eatery','type':'door','x':392,'y':29*16-16,'width':16,'height':16,'properties':door_props('eatery','door')})
+# fishing (CTL-705): the crab traps on the river's west bank (before the river: a tie in reach goes to them), then the
+# pond's and the river's whole-water tiles as fishing spots (`spot` = the engine's FishingSpot)
+use=lambda u,extra=[]: [{'name':'use','type':'string','value':u}]+extra
+spot=lambda s: [{'name':'spot','type':'string','value':s}]
+objs.append({'id':nid(),'name':'Crab traps','type':'traps','x':47*16,'y':38*16,'width':16,'height':16,'properties':use('traps')})
+objs.append({'id':nid(),'name':'Pond','type':'fish','x':55*16,'y':37*16,'width':8*16,'height':9*16,'properties':use('fish',spot('POND'))})
+objs.append({'id':nid(),'name':'River','type':'fish','x':48*16,'y':0,'width':4*16,'height':48*16,'properties':use('fish',spot('RIVER'))})
 tileset={'firstgid':1,'name':'farm-terrain','image':'packs/farm/tiles/tiles.png','imagewidth':864,'imageheight':800,'tilewidth':16,'tileheight':16,'columns':COLS,'tilecount':COLS*50,'margin':0,'spacing':0,
  'tiles':[{'id':g-1,'properties':[{'name':'blocked','type':'bool','value':True}]} for g in sorted(water_gids)]}
 tmj={'type':'map','version':'1.10','tiledversion':'1.10.2','orientation':'orthogonal','renderorder':'right-down','width':W,'height':H,'tilewidth':16,'tileheight':16,'infinite':False,

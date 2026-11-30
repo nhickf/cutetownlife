@@ -202,6 +202,13 @@ fun GameState.spotRefusal(player: Player, spot: FishingSpot): Rejection? {
     }
 }
 
+/** Why [player] can't cast at [spot] now: no rod, no license, or [spotRefusal]. Null when they can (stamina aside). */
+fun GameState.castRefusal(player: Player, spot: FishingSpot): Rejection? = when {
+    !player.holdsRod -> Rejection.NoRod
+    !player.fishing.license -> Rejection.NoFishingLicense
+    else -> spotRefusal(player, spot)
+}
+
 /**
  * [Action.Cast] at [spot]: [castCost], the rod wears. It bites at [biteChancePercent]; a bite lands a fish from the
  * spot's table, its grams rolled in the row's range, at normal quality, or silver or gold (by Fishing level, as crops)
@@ -214,9 +221,7 @@ internal fun GameState.cast(actor: String, spot: FishingSpot, timing: CastTiming
     val f = tunables.fishing
     val score = (timing as? CastTiming.Score)?.value
     if (score != null && score !in 0..100) return reject(Rejection.InvalidTiming(score))
-    if (!player.holdsRod) return reject(Rejection.NoRod)
-    if (!player.fishing.license) return reject(Rejection.NoFishingLicense)
-    spotRefusal(player, spot)?.let { return reject(it) }
+    castRefusal(player, spot)?.let { return reject(it) }
     if (bait && player.inventory.count(ItemIds.BAIT) < 1) return reject(Rejection.NotEnoughGoods(ItemIds.BAIT, 0))
     val perfect = score != null && score >= f.perfectScore
     val random = SeededRandom(castSeed(actor, player.fishing.castsToday))
@@ -301,8 +306,11 @@ private fun GameState.riverOpen(player: Player): Boolean {
         player.clock.minutes + tunables.fishing.trapCost.minutes <= rules.closes.minutes
 }
 
-/** Traps need Fishing [FishingTunables.trapLevel], the license, the small bangka and the river's hours. */
-private fun GameState.trapRefusal(player: Player): Rejection? {
+/**
+ * Why [player] can't set or collect traps now: Fishing [FishingTunables.trapLevel], the license, the small bangka and
+ * the river's hours.
+ */
+fun GameState.trapRefusal(player: Player): Rejection? {
     val f = tunables.fishing
     return when {
         player.level(Skill.FISHING) < f.trapLevel -> Rejection.SkillTooLow(Skill.FISHING, f.trapLevel)

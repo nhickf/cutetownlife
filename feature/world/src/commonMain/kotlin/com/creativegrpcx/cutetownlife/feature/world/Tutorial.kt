@@ -115,7 +115,8 @@ fun goalsFor(running: RunningGame): GoalsUi? {
     val player = running.player
     if (player.role == null || player.goalGiftClaimed || !player.inFirstSeason(running.state.date)) return null
     val goals = running.state.tunables.goals
-    val progress = player.goalProgress(goals)
+    // A role without first-season goals (the fisher, until the doc gives it some) shows no chip.
+    val progress = player.goalProgress(goals).takeIf { it.isNotEmpty() } ?: return null
     val rows = progress.map {
         GoalRowUi(
             label = goalLabel(it.goal),

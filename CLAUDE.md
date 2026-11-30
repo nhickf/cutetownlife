@@ -297,8 +297,8 @@ core/testing             ✓ fakes of core:data (FakeGameRepository on the real 
 feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey;
                            character creation (CTL-607, D-106): CreateKey(slot), CreateViewModel: name and village
                            (core:common's Names), the look from the atlas's creator (style and colour per option
-                           group, starting at the "player" look; none without a creator), the role (4, Fisher and
-                           Student coming soon); New game on the title or the saves opens it. SetupResources (the
+                           group, starting at the "player" look; none without a creator), the role (5, Fisher from
+                           CTL-705; Student coming soon); New game on the title or the saves opens it. SetupResources (the
                            app's Res) reads atlas.json
 feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), WorldViewModel, WorldRoute; maps through
                            WorldResources (the app's Res). Walking: floating joystick (touch, left half), tap or click
@@ -346,6 +346,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            context button, eating, the goals; 2 spoilage, the stall; 3 the market; 4 storm warnings;
                            5 the town project), above the hotbar, never over a night card, Skip tutorial asks first;
                            the HUD's goal chip under the clock opens the goals panel; all three met claims the gift"
+                           Fishing (CTL-705, D-1101, Fishing.kt, FishingViews.kt): map objects `use: fish` with `spot:
+                           POND | RIVER` (the village's pond and river, gen_village.py) and `use: traps` (the river's
+                           west bank); the D-603 target is the water tile in front; Fish or the engine's refusal
+                           (castRefusal: no rod or license, the level, the bangka, the hours; then Too late, Too tired);
+                           a cast plays the wait, the bite and the timing bar in Compose state (timingScore: 100 in the
+                           middle) and sends nothing until Reel in (the context button or E) sends Cast(spot,
+                           Score(n)) or Auto sends AUTO (a miss sends 0); a bite shows the catch card (Cast again),
+                           none a toast. Traps sheet (trapRefusal; Set trap, Collect); the rod on the hotbar; the
+                           Hardware Store's Tools tab has the rod's rows and the crab trap (Fishing 5)
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

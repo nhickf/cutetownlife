@@ -69,6 +69,7 @@ import com.creativegrpcx.cutetownlife.core.render.prepare
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -112,6 +113,36 @@ fun WorldScreen(
     val haggling = state.haggle != null && !overlay
     // While the talk box is open the joystick, hotbar and context button hide; the HUD stays (D-701).
     val talking = state.talk != null && !overlay
+    // A cast under way or its catch card: walking waits (D-1101). The bar's marker lives here, in Compose state.
+    val casting = state.casting?.takeIf { !overlay }
+    val fishing = casting != null || (state.catchCard != null && !overlay)
+    val bar = remember(casting?.serial) { TimingBarState() }
+    val actions by rememberUpdatedState(onAction)
+    LaunchedEffect(casting?.serial) {
+        if (casting == null) return@LaunchedEffect
+        delay(BITE_WAIT_MS)
+        bar.bite = true
+        val start = withFrameMillis { it }
+        while (!bar.done && bar.position < 1f) {
+            withFrameMillis { now -> bar.position = ((now - start) / BAR_PASS_MS.toFloat()).coerceAtMost(1f) }
+        }
+        // The marker ran out: a miss still lands the fish, at normal quality.
+        if (!bar.done) {
+            bar.done = true
+            actions(WorldAction.ReelIn(0))
+        }
+    }
+    val reel: () -> Unit = { bar.reelIn()?.let { actions(WorldAction.ReelIn(it)) } }
+    val auto: () -> Unit = {
+        if (!bar.done) {
+            bar.done = true
+            actions(WorldAction.AutoCast)
+        }
+    }
+    // While casting, the context button (and E) reels in.
+    val worldAction: (WorldAction) -> Unit = { action ->
+        if (action == WorldAction.Use && casting != null) reel() else onAction(action)
+    }
     val feedback = remember { FeedbackState() }
     LaunchedEffect(state.feedback) {
         state.feedback?.let { shown ->
@@ -135,15 +166,16 @@ fun WorldScreen(
                 map = map,
                 atlas = atlas,
                 arrival = arrival,
-                frozen = overlay || talking || haggling,
-                onAction = onAction,
+                frozen = overlay || talking || haggling || fishing,
+                onAction = worldAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.weather == WeatherIcon.Rain,
                 plots = state.plots,
                 inReach = state.inReach,
                 feedback = feedback,
                 sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
-                    state.stall != null || state.eatery != null || state.bag != null || talking || haggling,
+                    state.stall != null || state.eatery != null || state.bag != null || state.traps != null ||
+                    talking || haggling || fishing,
                 clerk = state.clerk,
                 look = state.look,
                 refocus = state.tip?.step,
@@ -174,6 +206,8 @@ fun WorldScreen(
                     ) {
                         HudClock(hud)
                         state.goals?.let { GoalChip(it, { onAction(WorldAction.OpenGoals) }) }
+                        // The timing panel slides in under the clock (D-1101).
+                        casting?.let { CastPanel(it, bar, onReel = reel, onAuto = auto) }
                     }
                     Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
                         HudStatus(hud, { onAction(WorldAction.ShowStamina) })
@@ -221,14 +255,19 @@ fun WorldScreen(
                             ),
                         )
                         ContextButton(
-                            inReach = state.inReach,
+                            // While casting it says Reel in (D-1101), waiting until the bite.
+                            inReach = if (casting != null) {
+                                InReach(Verb.ReelIn, blocked = Blocked("Wait", "Wait for a bite.").takeIf { !bar.bite })
+                            } else {
+                                state.inReach
+                            },
                             held = state.hotbar[state.held].short,
                             atlas = atlas,
                             keyHint = keyboard,
-                            onClick = { onAction(WorldAction.Use) },
+                            onClick = { worldAction(WorldAction.Use) },
                             modifier = Modifier.align(Alignment.BottomEnd),
                         )
-                        state.inReach?.takeIf { it.blocked == null }?.cost?.let { cost ->
+                        state.inReach?.takeIf { it.blocked == null && casting == null }?.cost?.let { cost ->
                             PixelText(
                                 cost,
                                 Modifier.align(Alignment.BottomEnd)
@@ -299,6 +338,14 @@ fun WorldScreen(
             state.stall?.let { StallSheetView(it, onAction) }
             state.eatery?.let { EaterySheetView(it, onAction) }
             state.bag?.let { BagSheetView(it, onAction) }
+            state.traps?.let { TrapsSheetView(it, onAction) }
+            state.catchCard?.let { card ->
+                CatchCardView(
+                    card,
+                    onCastAgain = { onAction(WorldAction.CastAgain) },
+                    onClose = { onAction(WorldAction.CloseCatch) },
+                )
+            }
             state.mealConfirm?.let {
                 ConfirmDialog(
                     title = "Eat anyway?",

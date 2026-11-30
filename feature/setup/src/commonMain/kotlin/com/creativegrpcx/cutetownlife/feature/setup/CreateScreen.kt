@@ -64,7 +64,7 @@ fun CreateRoute(key: CreateKey, onPlay: (slot: Int) -> Unit, onBack: () -> Unit)
 
 /**
  * Character creation (D-106): the portrait and name, the look's option groups (style and colour, each stepped with
- * the arrows), the role (Fisher and Student shown as coming soon), the village's name, then Create.
+ * the arrows), the role (Student shown as coming soon), the village's name, then Create.
  */
 @Composable
 fun CreateScreen(
@@ -131,7 +131,7 @@ fun CreateScreen(
                         )
                     }
                     state.roles.getOrNull(selected)?.let { PixelText(it.blurb) }
-                    PixelText("Fisher and Student: coming soon.", color = colors.textSecondary)
+                    PixelText("Student: coming soon.", color = colors.textSecondary)
                 }
             }
             PixelPanel(width, padding = Spacing.Space2) {

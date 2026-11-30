@@ -117,14 +117,17 @@ class CreateViewModelTest {
     }
 
     @Test
-    fun fisherAndStudentAreComingSoon() = runTest {
+    fun fisherCanBeChosenAndStudentIsComingSoon() = runTest {
         val creator = creator()
         assertEquals(
             listOf("Farmer", "Vendor", "Butcher", "Worker", "Fisher", "Student"),
             creator.ui.roles.map { it.label },
         )
-        assertEquals(listOf("Fisher", "Student"), creator.ui.roles.filter { it.comingSoon }.map { it.label })
+        assertEquals(listOf("Student"), creator.ui.roles.filter { it.comingSoon }.map { it.label })
         assertEquals(Role.FARMER, creator.ui.role)
+        // Fishing is on screen (CTL-705): a new game can start as a fisher.
+        creator.onAction(CreateAction.ChooseRole(Role.FISHER))
+        assertEquals(Role.FISHER, creator.ui.role)
     }
 
     @Test

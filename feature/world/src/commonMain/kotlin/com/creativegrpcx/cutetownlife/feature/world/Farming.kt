@@ -15,6 +15,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.growDays
+import com.creativegrpcx.cutetownlife.core.sim.holdsRod
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.seedPrice
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
@@ -243,7 +244,10 @@ data class HotbarSlot(
     val worn: Boolean = false,
 )
 
-/** The hotbar for [player]: the hoe and the watering can with their condition, then three empty slots. */
+/**
+ * The hotbar for [player]: the hoe and the watering can with their condition, the rod when they hold one (CTL-705),
+ * then empty slots up to five.
+ */
 fun hotbarOf(state: GameState, player: Player): List<HotbarSlot> {
     fun slot(tool: Tool, name: String, short: String): HotbarSlot {
         val held = player.tool(tool)
@@ -251,11 +255,16 @@ fun hotbarOf(state: GameState, player: Player): List<HotbarSlot> {
         val label = if (worn) "$name, worn: ${wornExtra(state)}" else "$name, condition ${held.condition}"
         return HotbarSlot(label, short, tool, held.condition, worn)
     }
-    return listOf(
+    val tools = listOfNotNull(
         slot(Tool.HOE, "Hoe", "Hoe"),
         slot(Tool.WATERING_CAN, "Watering can", "Can"),
-    ) + List(3) { HotbarSlot("Empty slot", "") }
+        if (player.holdsRod) slot(Tool.ROD, "Rod", "Rod") else null,
+    )
+    return tools + List(HOTBAR_SLOTS - tools.size) { HotbarSlot("Empty slot", "") }
 }
+
+/** The hotbar's tool slots (D-103 addendum). */
+private const val HOTBAR_SLOTS = 5
 
 /** What a worn tool adds (D-401): "+20% stamina". */
 internal fun wornExtra(state: GameState): String = "+${state.tunables.wornToolStaminaPercent - 100}% stamina"

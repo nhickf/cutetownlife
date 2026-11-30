@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.HeldTool
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
@@ -20,7 +21,10 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.eateryOpen
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
+import com.creativegrpcx.cutetownlife.core.sim.holdsRod
+import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.landTax
+import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.owns
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
@@ -385,11 +389,13 @@ enum class StoreTab(val label: String) {
     House("House"),
 }
 
-/** What a Hardware Store row sells: an [Upgrade], or a repair of a [Tool]. */
+/** What a Hardware Store row sells: an [Upgrade], a repair of a [Tool], or a crab [Trap] (CTL-705). */
 sealed interface StoreItem {
     data class Buy(val upgrade: Upgrade) : StoreItem
 
     data class Repair(val tool: Tool) : StoreItem
+
+    data object Trap : StoreItem
 }
 
 /**
@@ -452,34 +458,59 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
     }
 
     val tier2 = "${100 - t.toolTier2StaminaPercent}% less stamina on every plot"
+    val bites = t.fishing.biteChanceByTier
     val rows = when (tab) {
-        // The farm tools; the rod's rows come with fishing on screen (CTL-705).
-        StoreTab.Tools -> listOf(Tool.HOE, Tool.WATERING_CAN).flatMap { tool ->
-            val held = player.tool(tool)
-            val upgrade = if (tool == Tool.HOE) Upgrade.HOE_2 else Upgrade.WATERING_CAN_2
-            val name = if (tool == Tool.HOE) "hoe" else "watering can"
-            val worn = if (t.worn(held)) " · worn: ${wornExtra(this)}" else ""
-            listOf(
+        // The farm tools, then the rod and the crab traps for a player who fishes (CTL-705).
+        StoreTab.Tools -> (listOf(Tool.HOE, Tool.WATERING_CAN) + listOfNotNull(Tool.ROD.takeIf { player.holdsRod }))
+            .flatMap { tool ->
+                val held = player.tool(tool)
+                val upgrade = when (tool) {
+                    Tool.HOE -> Upgrade.HOE_2
+                    Tool.WATERING_CAN -> Upgrade.WATERING_CAN_2
+                    Tool.ROD -> Upgrade.ROD_2
+                }
+                val name = tool.label()
+                val worn = if (t.worn(held)) " · worn: ${wornExtra(this)}" else ""
+                listOf(
+                    row(
+                        StoreItem.Buy(upgrade),
+                        "Tier 2 $name",
+                        if (tool ==
+                            Tool.ROD
+                        ) {
+                            "Bites ${bites.getOrElse(1) { 0 }}% of casts, not ${bites[0]}%"
+                        } else {
+                            tier2
+                        },
+                        upgradePrice(upgrade),
+                        "Upgrade",
+                        owned = player.owns(upgrade),
+                    ),
+                    row(
+                        StoreItem.Repair(tool),
+                        "Repair ${if (held.tier >= 2) "tier 2 " else ""}$name",
+                        "Condition ${held.condition}$worn",
+                        repairPrice(held),
+                        "Repair",
+                        owned = false,
+                        needs = "Like new".takeIf { held.condition >= HeldTool.MAX_CONDITION },
+                        held = held,
+                    ),
+                )
+            } + listOfNotNull(
+            trapRow(player)?.let { (price, needs) ->
+                val f = t.fishing
                 row(
-                    StoreItem.Buy(upgrade),
-                    "Tier 2 $name",
-                    tier2,
-                    upgradePrice(upgrade),
-                    "Upgrade",
-                    owned = player.owns(upgrade),
-                ),
-                row(
-                    StoreItem.Repair(tool),
-                    "Repair ${if (held.tier >= 2) "tier 2 " else ""}$name",
-                    "Condition ${held.condition}$worn",
-                    repairPrice(held),
-                    "Repair",
+                    StoreItem.Trap,
+                    "Crab trap",
+                    "Have ${player.fishing.traps} of ${f.maxTraps} · a crab by morning ${f.trapCrabPercent}% of nights",
+                    price,
+                    "Buy",
                     owned = false,
-                    needs = "Like new".takeIf { held.condition >= HeldTool.MAX_CONDITION },
-                    held = held,
-                ),
-            )
-        }
+                    needs = needs,
+                )
+            },
+        )
 
         StoreTab.Stall -> listOf(
             row(
@@ -522,6 +553,21 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
         "${shopkeeper(Counter.HARDWARE_STORE).closedLine} Open ${hours(Counter.HARDWARE_STORE)}."
     }
     return StoreSheet(tab, rows, hours, if (open) Tone.Info else Tone.Danger)
+}
+
+/**
+ * The crab trap's row for a player with a fishing license (CTL-705): its price after inflation, and what keeps it
+ * from sale ("Fishing 5" below the traps' level, "4 of 4" at the most a player may own); null without a license.
+ */
+private fun GameState.trapRow(player: Player): Pair<Long, String?>? {
+    if (!player.fishing.license) return null
+    val f = tunables.fishing
+    val needs = when {
+        player.level(Skill.FISHING) < f.trapLevel -> "Fishing ${f.trapLevel}"
+        player.fishing.traps >= f.maxTraps -> "${f.maxTraps} of ${f.maxTraps}"
+        else -> null
+    }
+    return inflated(f.trapPrice) to needs
 }
 
 /**

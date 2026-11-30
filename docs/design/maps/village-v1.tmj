@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 217,
+ "nextobjectid": 220,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5064,6 +5064,64 @@
        "name": "use",
        "type": "string",
        "value": "stall"
+      }
+     ]
+    },
+    {
+     "id": 217,
+     "name": "Crab traps",
+     "type": "traps",
+     "x": 752,
+     "y": 608,
+     "width": 16,
+     "height": 16,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "traps"
+      }
+     ]
+    },
+    {
+     "id": 218,
+     "name": "Pond",
+     "type": "fish",
+     "x": 880,
+     "y": 592,
+     "width": 128,
+     "height": 144,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "fish"
+      },
+      {
+       "name": "spot",
+       "type": "string",
+       "value": "POND"
+      }
+     ]
+    },
+    {
+     "id": 219,
+     "name": "River",
+     "type": "fish",
+     "x": 768,
+     "y": 0,
+     "width": 64,
+     "height": 768,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "fish"
+      },
+      {
+       "name": "spot",
+       "type": "string",
+       "value": "RIVER"
       }
      ]
     }

@@ -16,7 +16,9 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.CastTiming
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
+import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
@@ -26,6 +28,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
@@ -86,8 +89,9 @@ data class HudUi(
  * ([night]), then the [morning] card; [lateSleep] asks before going to bed after midnight (CTL-605). Eating (CTL-606):
  * Mel's menu ([eatery]), the bag's food ([bag]), and [mealConfirm] before a meal past the day's full ones. CTL-607:
  * the player's [look] (layer ids; empty: the atlas's default), Grandma Pilar's [tip] (none over a night card), the
- * [skipConfirm] before skipping them all, the [goals] chip and its panel while [goalsOpen]. Per-frame values (the exact
- * position, the camera) stay in Compose state.
+ * [skipConfirm] before skipping them all, the [goals] chip and its panel while [goalsOpen]. Fishing (CTL-705): the
+ * cast under way ([casting]: the screen plays its bar), the [catchCard] after a bite, and the crab [traps] sheet while
+ * [trapsOpen]. Per-frame values (the exact position, the camera, the timing bar's marker) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -121,6 +125,10 @@ data class WorldUiState(
     val skipConfirm: Boolean = false,
     val goals: GoalsUi? = null,
     val goalsOpen: Boolean = false,
+    val casting: CastingUi? = null,
+    val catchCard: CatchCard? = null,
+    val traps: TrapsSheet? = null,
+    val trapsOpen: Boolean = false,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -197,6 +205,24 @@ sealed interface WorldAction {
     /** Eat anyway (past the day's full meals), or not now. */
     data class ConfirmMeal(val eat: Boolean) : WorldAction
 
+    /** Reel in on the timing bar (D-1101): the marker stopped at [score] (0..100; a miss is 0). */
+    data class ReelIn(val score: Int) : WorldAction
+
+    /** Auto on the timing bar: the cast lands at normal quality only. */
+    data object AutoCast : WorldAction
+
+    /** Cast again from the catch card, at the same spot. */
+    data object CastAgain : WorldAction
+
+    /** A tap on the catch card closes it. */
+    data object CloseCatch : WorldAction
+
+    /** Set one more crab trap in the river. */
+    data object SetTrap : WorldAction
+
+    /** Collect what the traps caught overnight. */
+    data object CollectTraps : WorldAction
+
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
 
@@ -260,6 +286,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private var tilesWalked = 0
     private var arrivals = 0
     private var feedbacks = 0
+    private var casts = 0
+
+    /** Where the last catch was landed: Cast again casts there. */
+    private var lastSpot: FishingSpot? = null
 
     /** The player as this day started (opened, or the morning after a night): the summary's XP and regulars. */
     private var dayStart: Player? = null
@@ -316,6 +346,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 tipFor(running)
             },
             goals = goalsFor(running),
+            traps = if (ui.trapsOpen) world.trapsSheet(player) else null,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -397,6 +428,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 shop.value = null
                 stallVisit.value = null
                 bagVisit.value = null
+                // A cast not yet reeled in is called off: nothing was sent, the clock never moved.
+                local.update { it.copy(casting = null, catchCard = null, trapsOpen = false) }
+            }
+
+            is WorldAction.ReelIn -> reelIn(action.score)
+
+            WorldAction.AutoCast -> castNow(CastTiming.Auto)
+
+            WorldAction.CastAgain -> castAgain()
+
+            WorldAction.CloseCatch -> local.update { it.copy(catchCard = null) }
+
+            WorldAction.SetTrap -> shopAct(Action.SetTrap) { _, after ->
+                val f = after.player.fishing
+                "Trap set: ${f.trapsSet} of ${f.traps} in the river. Check them tomorrow morning."
+            }
+
+            WorldAction.CollectTraps -> shopAct(Action.CollectTraps) { before, after ->
+                val crab = after.player.inventory.count(ItemIds.CRAB) - before.player.inventory.count(ItemIds.CRAB)
+                if (crab > 0) "The traps held $crab kg of crab." else "The traps held a little crab: it's in the creel."
             }
 
             WorldAction.Shop -> shop.update { it?.copy(talking = false) }
@@ -513,6 +564,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
             }
+            // A fishing spot: the water tile in front is the target, the engine says whether a cast may start.
+            val thing = near.interactable
+            thing?.fishingSpot?.let { spot ->
+                return running.state.fishVerb(player, spot).copy(interactable = map.waterTile(thing, tile, facing))
+            }
+            if (near.verb == Verb.Traps) return running.state.trapsVerb(player).copy(interactable = thing)
             // A counter is Closed outside its owner's hours (D-702).
             val counter = near.interactable?.counter ?: return near
             return near.copy(blocked = running.state.closed(counter, player.clock))
@@ -537,8 +594,71 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Water -> if (plot != null) farm(target, Action.Water(plot))
             Verb.Harvest -> if (plot != null) farm(target, Action.Harvest(plot))
             Verb.PickEarly -> if (plot != null) farm(target, Action.EarlyHarvest(plot))
+            Verb.Fish -> target.interactable?.fishingSpot?.let(::startCast)
+            Verb.Traps -> local.update { it.copy(trapsOpen = true) }
             else -> toast("${target.verb.label}: coming soon")
         }
+    }
+
+    /**
+     * Starts a cast at [spot] (D-1101): the screen plays the wait, the bite and the timing bar; nothing reaches the
+     * engine (nor moves the clock) until Reel in or Auto. A cast uses bait while the bag holds some.
+     */
+    private fun startCast(spot: FishingSpot) {
+        val running = game.game.value ?: return
+        val casting = CastingUi(
+            spot = spot,
+            place = spot.label(),
+            bait = running.player.holdsBait,
+            perfectScore = running.state.tunables.fishing.perfectScore,
+            serial = ++casts,
+        )
+        local.update { it.copy(casting = casting, catchCard = null) }
+    }
+
+    /** Reel in: the bar's [score] goes to the engine as the cast's timing (a perfect one at the engine's threshold). */
+    private fun reelIn(score: Int) = castNow(CastTiming.Score(score.coerceIn(0, 100)))
+
+    /**
+     * Sends the cast under way with [timing]; a refusal toasts the engine's reason. A bite shows the catch card
+     * (D-1101), no bite a toast with its XP; the floats and any level-up follow as for farming.
+     */
+    private fun castNow(timing: CastTiming) {
+        val casting = local.value.casting ?: return
+        local.update { it.copy(casting = null) }
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.Cast(casting.spot, timing, casting.bait)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            // Passing out ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
+            val perfect = timing is CastTiming.Score && timing.value >= casting.perfectScore
+            val card = after.state.catchCard(before.player, after.player, perfect)
+            if (card == null) {
+                toast(nothingBit(before.player, after.player))
+            } else {
+                lastSpot = casting.spot
+                local.update { it.copy(catchCard = card) }
+            }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
+            }
+        }
+    }
+
+    /** Cast again from the catch card: at the same spot, while the engine still lets a cast start there. */
+    private fun castAgain() {
+        val spot = lastSpot ?: return
+        local.update { it.copy(catchCard = null) }
+        val running = game.game.value ?: return
+        val verb = running.state.fishVerb(running.player, spot)
+        val blocked = verb.blocked
+        if (blocked != null) toast(blocked.detail, ToastType.Warning) else startCast(spot)
     }
 
     /** A tap on a plot next to the player: they turn to it and act on it, as the button would (D-603). */
@@ -620,6 +740,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val action = when (item) {
             is StoreItem.Buy -> Action.BuyUpgrade(item.upgrade)
             is StoreItem.Repair -> Action.RepairTool(item.tool)
+            StoreItem.Trap -> Action.BuyTrap
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
         shopAct(action) { before, after ->
@@ -752,7 +873,15 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         stallVisit.value = null
         bagVisit.value = null
         local.update {
-            it.copy(map = map, arrival = Arrival(mapId, at, ++arrivals), tile = map.tileAt(at), facing = Facing.Down)
+            it.copy(
+                map = map,
+                arrival = Arrival(mapId, at, ++arrivals),
+                tile = map.tileAt(at),
+                facing = Facing.Down,
+                casting = null,
+                catchCard = null,
+                trapsOpen = false,
+            )
         }
     }
 
@@ -823,6 +952,17 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.EateryClosed -> "The eatery is closed."
     is Rejection.NotFood -> "You can't eat that."
     is Rejection.NotOnMenu -> "Mel doesn't cook that."
+    is Rejection.NoRod -> "You need a fishing rod."
+    is Rejection.NoFishingLicense -> "You need a fishing license."
+    is Rejection.NoBangka -> "The river is fished from a small bangka."
+    is Rejection.SpotClosed -> "${spot.label()} is closed now."
+    is Rejection.NotAtSea -> "That's out at sea: take a deep-sea trip first."
+    is Rejection.AlreadyAtSea -> "You're already out at sea."
+    is Rejection.InvalidTiming -> "That cast's timing didn't count."
+    is Rejection.TrapLimit -> "You have the most traps you can use ($max)."
+    is Rejection.NoTrapToSet -> if (owned == 0) "You have no crab traps." else "All $owned traps are set today."
+    is Rejection.NothingInTraps -> "Nothing in the traps."
+    is Rejection.CooperativeClosed -> "The cooperative is closed."
     else -> "You can't do that now."
 }
 
