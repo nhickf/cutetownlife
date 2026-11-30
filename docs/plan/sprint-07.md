@@ -75,6 +75,9 @@ Order: 701 → 702 → 705 → 707 → 708 · 703 → 704 · 706 last. 705 needs
 - Checks: heeding warnings, injured on < 1% of trips; ignoring them, ≤ 2 good mining days lost a trip; mining per
   active hour 60–90% of the median core role. Back-solve one drop multiplier (`mineKgPercent`) for the last one and
   propose it in the PR.
+- PO decision for #180: clay, silver ore, quartz and amethyst have no buyer yet and count ₱0 (the solve runs
+  without them; re-solve once the doc names a buyer). Coal counts only through smelting (the doc's one use). The
+  backpack isn't on sale in sprint 7: the brain never buys it and carries 20 kg.
 
 **Acceptance criteria**
 - [ ] The three checks reported for both scenarios with the solved value; no other check gets worse by more than 5%.

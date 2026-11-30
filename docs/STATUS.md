@@ -36,6 +36,9 @@ Last updated: 2026-12-01 by the dev (CTL-703 in review).
   4 h of casting. No runaway goes to 7.8× / 9.2×, and its week 1 is ₱3,008 against the farmer's band of ₱300–500.
   The doc asks for both, so it needs one of these doc changes: a per-day measure, longer casts with smaller catches,
   or a cap on casts. Until then the Fisher's Early targets stay `pendingPo`.
+  Mined goods (PR #180): the doc prices clay (₱6/kg) but names no buyer for it, nor for silver ore, quartz and
+  amethyst until the jeweler; they sell nowhere until a doc edit names one. The backpack's price (doc band
+  ₱300–2,000) is set by the ticket that puts it on sale with the mining screens (sprint 8).
 - **Decided by the PO in claude.ai (2026-11-30):** butcher week 1 → CTL-520 (growing animals' feed counts with the
   animal, then week 1 ≥ −₱100 and days 8–14 ≥ ₱0); trade between players → CTL-521 (measured on inputs bought from
   players, aim ≥ 40%).
