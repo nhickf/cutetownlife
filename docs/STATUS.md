@@ -54,7 +54,7 @@ Last updated: 2026-11-30 by the auto-PO (PR #152: on-device recordings move to C
 | Id | Title | Depends on | Status |
 |---|---|---|---|
 | CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | todo (the pack is unzipped; needs Nhick's `.claude/settings.local.json` letting the loop read `~/ctl-atlas/packs`) |
-| CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | in review (PR #152) |
+| CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | done (PR #152) |
 | CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | todo |
 | CTL-604 | The stall and haggling (N2) | 603 | todo |
 | CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | todo |
