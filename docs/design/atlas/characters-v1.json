@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "CTL-601, CTL-610: the Cozy People layers (pack people, Character v.2) the game draws characters from. Every layer sheet is 256 px a colour column on one 32 x 32 grid; an animation is 4 rows (down, up, right, left) at its y. The builder cuts one sprite a sheet, animation and direction, its frames side by side. Idle is the walk's first frame (the pack has no idle). frameMs is the mean of info.txt's timings (pick up 150/150/100/100/150, water 300/600, hoe 200/150/200/200/200), so a play lasts as long as the pack's. families (CTL-610) are the D-106 creator's options: each style is cut once in colour 0 (char/<family>/<style>/<animation>-<direction>) and every colour becomes a colour table (colour 0's pixels -> that colour's, derived pixel by pixel from the pack; a colour that doesn't map one to one fails the build). A style's colours are the columns of its `file`, or one `files` entry each (column 0). Each colour is a layer id from the family's `layer` pattern ({style}, {colour}: `colourIds`, else the 0-based column): body/<1..8> (characters/charN, skin tones light to dark), eyes/<colour>, hair/<style>-<colour>, clothes/<style>-<colour>. `colourNames` are the pack's names (cast-v1.json's note; eyes have none). layers are plain sheets outside the creator, one column each: <kind>/<style>-<colour>. Looks are layer ids in drawing order (body, eyes, clothes bottom first, shoes, hair, accessories): the player's default until character creation (CTL-607), Grandma Pilar (D-106) and the D-702 shopkeepers (Teddy from cast-v1.json; Carmen, Rudy and Mel picked in CTL-601). Tops: the pack's everyday tops (the festival outfits clown, pumpkin, witch and spooky stay out; skull is in, making D-106's 11).",
+ "note": "CTL-601, CTL-610: the Cozy People layers (pack people, Character v.2) the game draws characters from. Every layer sheet is 256 px a colour column on one 32 x 32 grid; an animation is 4 rows (down, up, right, left) at its y. The builder cuts one sprite a sheet, animation and direction, its frames side by side. Idle is the walk's first frame (the pack has no idle). frameMs is the mean of info.txt's timings (pick up 150/150/100/100/150, water 300/600, hoe 200/150/200/200/200), so a play lasts as long as the pack's. families (CTL-610) are the D-106 creator's options: each style is cut once in colour 0 (char/<family>/<style>/<animation>-<direction>) and every colour becomes a colour table (colour 0's pixels -> that colour's, derived pixel by pixel from the pack; a colour that doesn't map one to one fails the build). A style's colours are the columns of its `file`, or one `files` entry each (column 0). Each colour is a layer id from the family's `layer` pattern ({style}, {colour}: `colourIds`, else the 0-based column): body/<1..8> (characters/charN, skin tones light to dark), eyes/<colour>, hair/<style>-<colour>, clothes/<style>-<colour>. `colourNames` are the pack's names (cast-v1.json's note; eyes have none). layers are plain sheets outside the creator, one column each: <kind>/<style>-<colour>. Looks are layer ids in drawing order (body, eyes, clothes bottom first, shoes, hair, accessories): the player's default until character creation (CTL-607), Grandma Pilar (D-106) and the D-702 shopkeepers (Teddy from cast-v1.json; Carmen, Rudy and Mel picked in CTL-601). Tops: the pack's everyday tops (the festival outfits clown, pumpkin, witch and spooky stay out; skull is in, making D-106's 11). D-1701: the cast's accessories (glasses for Paolo and Nora, the red earring for Mika) are plain layers; the D-1604 hats are our art, named char/acc/hat-<kind>/walk-<direction> in our-art-v20.json (walk only). `child` holds the kids' looks (Bea, Jun, your child at the child stage): the same layers drawn shorter, `cut` rows taken out of every 32 x 32 cell at row `at` and the top moved down (gen_cast.py's shorten). The builder doesn't read `child` yet (a CTL ticket), so the kids aren't looks until it does.",
  "pack": "people",
  "grid": 32,
  "column": 256,
@@ -88,7 +88,10 @@
  },
  "layers": {
   "acc/beard-7": {"file": "acc/beard.png", "column": 7},
-  "acc/beard-0": {"file": "acc/beard.png", "column": 0}
+  "acc/beard-0": {"file": "acc/beard.png", "column": 0},
+  "acc/glasses-0": {"file": "acc/glasses.png", "column": 0},
+  "acc/glasses-3": {"file": "acc/glasses.png", "column": 3},
+  "acc/earring_red-0": {"file": "acc/earring_red.png", "column": 0}
  },
  "looks": {
   "player": ["body/5", "eyes/4", "clothes/pants-1", "clothes/basic-5", "clothes/shoes-3", "hair/wavy-0"],
@@ -101,12 +104,21 @@
   "lena": ["body/5", "eyes/5", "clothes/basic-9", "clothes/overalls-4", "clothes/shoes-3", "hair/ponytail-2"],
   "dante": ["body/6", "eyes/4", "clothes/pants-3", "clothes/basic-4", "clothes/shoes-3", "hair/gentleman-0", "acc/beard-0"],
   "ivy": ["body/4", "eyes/4", "clothes/pants-9", "clothes/basic-9", "clothes/shoes-9", "hair/bob-0"],
-  "paolo": ["body/5", "eyes/4", "clothes/pants-1", "clothes/sporty-0", "clothes/shoes-0", "hair/curly-0"],
+  "paolo": ["body/5", "eyes/4", "clothes/pants-1", "clothes/sporty-0", "clothes/shoes-0", "hair/curly-0", "acc/glasses-0"],
   "celine": ["body/3", "eyes/5", "clothes/skirt-3", "clothes/floral-6", "clothes/shoes-3", "hair/spacebuns-2"],
   "raf": ["body/7", "eyes/4", "clothes/pants-0", "clothes/sporty-8", "clothes/shoes-0", "hair/emo-0"],
-  "mika": ["body/4", "eyes/4", "clothes/skirt-1", "clothes/stripe-9", "clothes/shoes-3", "hair/braids-0"],
+  "mika": ["body/4", "eyes/4", "clothes/skirt-1", "clothes/stripe-9", "clothes/shoes-3", "hair/braids-0", "acc/earring_red-0"],
   "rosa": ["body/5", "eyes/4", "clothes/pants_suit-7", "clothes/suit-7", "clothes/shoes-0", "hair/midiwave-7"],
-  "nora": ["body/4", "eyes/4", "clothes/pants-0", "clothes/suit-3", "clothes/shoes-0", "hair/long_straight-0"],
+  "nora": ["body/4", "eyes/4", "clothes/pants-0", "clothes/suit-3", "clothes/shoes-0", "hair/long_straight-0", "acc/glasses-3"],
   "teen-girl": ["body/4", "eyes/4", "clothes/skirt-1", "clothes/sporty-2", "clothes/shoes-9", "hair/ponytail-0"]
+ },
+ "child": {
+  "cut": 4,
+  "at": 20,
+  "looks": {
+   "bea": ["body/5", "eyes/4", "clothes/sailor_bow-6", "clothes/shoes-9", "hair/spacebuns-0"],
+   "jun": ["body/6", "eyes/4", "clothes/pants-1", "clothes/sailor-2", "clothes/shoes-9", "hair/buzzcut-0"],
+   "child-girl": ["body/4", "eyes/4", "clothes/dress-5", "clothes/shoes-9", "hair/bob-0"]
+  }
  }
 }

@@ -144,7 +144,7 @@ Suggested order: 305 → 317 → 316 → 309 → 306 → 307 → 318 → 308 / 3
 | D14 | Village politics and the news: elections, office, the reporter, scandals and incidents → [plan/design-14.md](plan/design-14.md) | done (PRs #141, #142, #143, #144) |
 | D15 | Transport and the growing town: the region map, vehicles, transport jobs, town levels and the late game → [plan/design-15.md](plan/design-15.md) | done (PRs #146, #147, #148, #150) |
 | D16 | The missing art: the cast from Cozy People layers, vehicles, places beyond the village, town buildings and hats → [plan/design-16.md](plan/design-16.md) | done (D-1601 #155, D-1602 #158, D-1603 #160, D-1604 #167) |
-| D17 | Art in the game, sound, and the sprint 8 screens: atlas v2 lists and cast looks, village map v2, the sprint 8 screens check, the sound and music cue list → [plan/design-17.md](plan/design-17.md) | todo (next: D-1701) |
+| D17 | Art in the game, sound, and the sprint 8 screens: atlas v2 lists and cast looks, village map v2, the sprint 8 screens check, the sound and music cue list → [plan/design-17.md](plan/design-17.md) | in progress (D-1701 in review) |
 
 ## Design Review round 1 (2026-11-28): decisions so far
 
