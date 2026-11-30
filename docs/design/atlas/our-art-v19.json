@@ -1,7 +1,7 @@
 {
  "version": 2,
  "image": "our-art-v19.png",
- "note": "Art we drew in the pack palette (AI-drawn, counts for the store AI-content question). Exported 1x from the Figma components of the same names. v2 adds the D-602 tool and farm effects (drawn by docs/design/tools/gen_fx.py) in a row under v1; v1 rects are unchanged. v3 adds the D-801 icons (door, moon, feed bag, request mark; drawn by docs/design/tools/gen_icons.py) in a row under v2; v1 and v2 rects are unchanged. v4 adds the D-901 festival art (bunting, parol, prize ribbons; drawn by docs/design/tools/gen_festival.py) in a row under v3; earlier rects are unchanged. v5 adds the D-904 festival buntings (planting, harvest, christmas) after the v4 pieces on the same row (gen_festival.py ... v5); earlier rects are unchanged. v6 adds the D-1004 chat art (emotes: wave, laugh, thumbs up, come here; the chat button icon; drawn by docs/design/tools/gen_emotes.py) in a row under v5 at y 152; earlier rects are unchanged. v7 adds the D11 icons (the collection book app, the camera; drawn by docs/design/tools/gen_d11_icons.py) in a row under v6 at y 168; earlier rects are unchanged. v8 adds the D-1101 fishing art the packs lack (the small bangka, the crab trap, the bait tin, the bite mark; drawn by docs/design/tools/gen_fishing.py) in a row under v7 at y 184; earlier rects are unchanged. v9 adds the D-1102 mining art (the mine cart, the quarry pass; drawn by docs/design/tools/gen_mining.py) in a row under v8 at y 200; earlier rects are unchanged. v10 adds the D-1103 cave art (cave floor and wall tiles, the ladder down, the elevator, the ore glint, falling dust, the hard hat, the lamp, the support beam; drawn by docs/design/tools/gen_cave.py) in a row under v9 at y 216; earlier rects are unchanged. v11 adds the D-1104 art (copper, iron, steel, silver and gold bars; the copper ring, the engagement ring, the wedding bands; the donor plaque; the anvil; drawn by docs/design/tools/gen_smelt.py) in a row under v10 at y 240; earlier rects are unchanged. v12 adds the D-1202 museum art (the display case 32 x 24, the Hall of Fame wall 48 x 32, the museum icon, and the set rewards: straw hat, fishing hat, miner helmet, leather apron; drawn by docs/design/tools/gen_museum.py) in a row under v11 at y 256; earlier rects are unchanged. v13 adds the D-1204 framed photos (small 16 x 16 and large 32 x 24, the look in the furniture box; in the game the frame goes around the player's own photo; drawn by docs/design/tools/gen_photo.py) in a row under v12 at y 288; earlier rects are unchanged. v14 adds the D-1301 dishes (fried egg with rice, vegetable stew, grilled fish, fruit shake, chicken soup; drawn by docs/design/tools/gen_food.py) in a row under v13 at y 312; earlier rects are unchanged. v15 adds the D-1302 friendship bracelet and heart icon (drawn by docs/design/tools/gen_date.py) in a row under v14 at y 328; earlier rects are unchanged. v16 adds the D-1304 family art (cat, dog, pet bed, pet treat, crib with a baby; drawn by docs/design/tools/gen_family.py) in a row under v15 at y 344; earlier rects are unchanged. v17 adds the D-1602 vehicles (kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka: right, down and up, two frames, back and front layers, and a 16 x 16 HUD chip each; drawn by docs/design/tools/gen_vehicles.py) in rows under v16 from y 368; the sheet widens to 512 px; earlier rects are unchanged. Rider and push offsets are under \"vehicles\". v18 adds the D-1603 places the packs don't have (the chapel, 64 x 80, and the region map, 164 x 132, the Map app's Region view; drawn by docs/design/tools/gen_places.py) in a row under v17 at y 516; earlier rects are unchanged. v19 adds D-1604 (drawn by docs/design/tools/gen_town.py) in rows under v18 from y 648: the health center and the barber shop, the regional fair trophy, the founder's statue, a legacy plaque, nine 16 x 16 icons (the six Town buildings, statue, trophy, plaque) and the three D-1202 hats as 256 x 128 layer sheets on the Cozy People walk grid (8 frames x down, up, right, left; 'Hat layer/<name>'). Earlier rects are unchanged.",
+ "note": "Art we drew in the pack palette (AI-drawn, counts for the store AI-content question). Exported 1x from the Figma components of the same names. v2 adds the D-602 tool and farm effects (drawn by docs/design/tools/gen_fx.py) in a row under v1; v1 rects are unchanged. v3 adds the D-801 icons (door, moon, feed bag, request mark; drawn by docs/design/tools/gen_icons.py) in a row under v2; v1 and v2 rects are unchanged. v4 adds the D-901 festival art (bunting, parol, prize ribbons; drawn by docs/design/tools/gen_festival.py) in a row under v3; earlier rects are unchanged. v5 adds the D-904 festival buntings (planting, harvest, christmas) after the v4 pieces on the same row (gen_festival.py ... v5); earlier rects are unchanged. v6 adds the D-1004 chat art (emotes: wave, laugh, thumbs up, come here; the chat button icon; drawn by docs/design/tools/gen_emotes.py) in a row under v5 at y 152; earlier rects are unchanged. v7 adds the D11 icons (the collection book app, the camera; drawn by docs/design/tools/gen_d11_icons.py) in a row under v6 at y 168; earlier rects are unchanged. v8 adds the D-1101 fishing art the packs lack (the small bangka, the crab trap, the bait tin, the bite mark; drawn by docs/design/tools/gen_fishing.py) in a row under v7 at y 184; earlier rects are unchanged. v9 adds the D-1102 mining art (the mine cart, the quarry pass; drawn by docs/design/tools/gen_mining.py) in a row under v8 at y 200; earlier rects are unchanged. v10 adds the D-1103 cave art (cave floor and wall tiles, the ladder down, the elevator, the ore glint, falling dust, the hard hat, the lamp, the support beam; drawn by docs/design/tools/gen_cave.py) in a row under v9 at y 216; earlier rects are unchanged. v11 adds the D-1104 art (copper, iron, steel, silver and gold bars; the copper ring, the engagement ring, the wedding bands; the donor plaque; the anvil; drawn by docs/design/tools/gen_smelt.py) in a row under v10 at y 240; earlier rects are unchanged. v12 adds the D-1202 museum art (the display case 32 x 24, the Hall of Fame wall 48 x 32, the museum icon, and the set rewards: straw hat, fishing hat, miner helmet, leather apron; drawn by docs/design/tools/gen_museum.py) in a row under v11 at y 256; earlier rects are unchanged. v13 adds the D-1204 framed photos (small 16 x 16 and large 32 x 24, the look in the furniture box; in the game the frame goes around the player's own photo; drawn by docs/design/tools/gen_photo.py) in a row under v12 at y 288; earlier rects are unchanged. v14 adds the D-1301 dishes (fried egg with rice, vegetable stew, grilled fish, fruit shake, chicken soup; drawn by docs/design/tools/gen_food.py) in a row under v13 at y 312; earlier rects are unchanged. v15 adds the D-1302 friendship bracelet and heart icon (drawn by docs/design/tools/gen_date.py) in a row under v14 at y 328; earlier rects are unchanged. v16 adds the D-1304 family art (cat, dog, pet bed, pet treat, crib with a baby; drawn by docs/design/tools/gen_family.py) in a row under v15 at y 344; earlier rects are unchanged. v17 adds the D-1602 vehicles (kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka: right, down and up, two frames, back and front layers, and a 16 x 16 HUD chip each; drawn by docs/design/tools/gen_vehicles.py) in rows under v16 from y 368; the sheet widens to 512 px; earlier rects are unchanged. Rider and push offsets are under \"vehicles\". v18 adds the D-1603 places the packs don't have (the chapel, 64 x 80, and the region map, 164 x 132, the Map app's Region view; drawn by docs/design/tools/gen_places.py) in a row under v17 at y 516; earlier rects are unchanged. v19 adds D-1604 (drawn by docs/design/tools/gen_town.py) in rows under v18 from y 648: two sign boards (the health center over the pack bakery, the barber shop over the pack arcade; where each goes is under \"signs\"), the regional fair trophy, the founder's statue, a legacy plaque, nine 16 x 16 icons (the six Town buildings, statue, trophy, plaque) and the three D-1202 hats as 256 x 128 layer sheets on the Cozy People walk grid (8 frames x down, up, right, left; 'Hat layer/<name>'). Earlier rects are unchanged.",
  "sprites": {
   "Icon/Newspaper": {
    "x": 0,
@@ -1016,105 +1016,105 @@
    "w": 164,
    "h": 132
   },
-  "Building/Health center": {
+  "Sign/Health center": {
    "x": 0,
    "y": 648,
-   "w": 64,
-   "h": 64
+   "w": 34,
+   "h": 15
   },
-  "Building/Barber shop": {
-   "x": 65,
+  "Sign/Barber shop": {
+   "x": 35,
    "y": 648,
-   "w": 48,
-   "h": 56
+   "w": 54,
+   "h": 19
   },
   "Prop/Trophy": {
-   "x": 114,
+   "x": 90,
    "y": 648,
    "w": 16,
    "h": 24
   },
   "Prop/Founder statue": {
-   "x": 131,
+   "x": 107,
    "y": 648,
    "w": 32,
    "h": 56
   },
   "Prop/Legacy plaque": {
-   "x": 164,
+   "x": 140,
    "y": 648,
    "w": 24,
    "h": 24
   },
   "Icon/School": {
-   "x": 189,
+   "x": 165,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Icon/Health": {
-   "x": 206,
+   "x": 182,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Icon/Bank": {
-   "x": 223,
+   "x": 199,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Icon/Restaurant": {
-   "x": 240,
+   "x": 216,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Icon/Repair": {
-   "x": 257,
+   "x": 233,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Icon/Barber": {
-   "x": 274,
+   "x": 250,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Icon/Statue": {
-   "x": 291,
+   "x": 267,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Icon/Trophy": {
-   "x": 308,
+   "x": 284,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Icon/Plaque": {
-   "x": 325,
+   "x": 301,
    "y": 648,
    "w": 16,
    "h": 16
   },
   "Hat layer/Straw hat": {
    "x": 0,
-   "y": 713,
+   "y": 705,
    "w": 256,
    "h": 128
   },
   "Hat layer/Fishing hat": {
    "x": 0,
-   "y": 842,
+   "y": 834,
    "w": 256,
    "h": 128
   },
   "Hat layer/Miner helmet": {
    "x": 0,
-   "y": 971,
+   "y": 963,
    "w": 256,
    "h": 128
   }
@@ -1276,6 +1276,22 @@
      -15
     ]
    }
+  }
+ },
+ "signs": {
+  "Sign/Health center": {
+   "building": "town buildings_gifs/bakery_door.gif",
+   "at": [
+    29,
+    41
+   ]
+  },
+  "Sign/Barber shop": {
+   "building": "town buildings_gifs/arcade_door.gif",
+   "at": [
+    19,
+    52
+   ]
   }
  }
 }

@@ -1,6 +1,8 @@
 # Draws the D-1604 art the packs don't have and appends it to the our-art sheet under v18 as v19:
-#   - the Town-level buildings the packs lack: the health center (64 x 64) and the barber shop (48 x 56). The others are
-#     pack art: public school = Cozy Town school, rural bank = library, restaurant = pub, repair shop = blacksmith.
+#   - the Town-level buildings are all pack art (public school = Cozy Town school, rural bank = library, restaurant =
+#     pub, repair shop = blacksmith, health center = bakery, barber shop = arcade); for the last two only a sign is ours:
+#     a plain board with the name in Micro 5 (the UI's pixel font), drawn over the building's own sign. SIGNS gives each
+#     board's building (the door GIF, frame 0) and where its top-left goes in that frame.
 #   - the regional fair trophy (16 x 24), the founder's statue (32 x 56), a legacy plaque on its stand (24 x 24)
 #   - 16 x 16 icons for the town board and its sheets: the six buildings, the statue, the trophy, the plaque
 #   - the D-1202 hats (straw hat, fishing hat, miner helmet) as layer sheets on the Cozy People body's frame grid: the
@@ -12,8 +14,8 @@
 # Usage: python3 -I gen_town.py <our-art-v18.png> <out-dir>
 #   writes <out-dir>/our-art-v19.png, town-v19.json (the new rects) and town-preview.png (3x)
 # Generated in code, so it counts as AI-made for the store AI-content question (like the v1-v18 art).
-import json, sys
-from PIL import Image
+import json, os, sys
+from PIL import Image, ImageDraw, ImageFont
 
 C = {'o': (59, 42, 38), 'w': (255, 248, 235), 'W': (220, 210, 190), 'r': (200, 72, 60), 'R': (150, 48, 44),
      'b': (176, 120, 72), 'B': (122, 80, 46), 'y': (242, 193, 78), 'Y': (196, 140, 50), 'q': (160, 210, 230),
@@ -73,38 +75,41 @@ class Layer:
         return im
 
 
-# --- buildings ---
-def health_center():
-    L = Layer(64, 64)
-    L.rect(4, 26, 56, 34, 'w'); L.rect(4, 56, 56, 4, 'W'); L.rect(2, 60, 60, 3, 'K')
-    L.rect(1, 16, 62, 11, 'v'); L.rect(1, 25, 62, 2, 'V')
-    for x in range(4, 62, 5):
-        L.rect(x, 17, 1, 8, 'V')
-    L.rect(22, 6, 20, 12, 'w'); L.rect(22, 16, 20, 2, 'W')                 # the sign above the roof
-    L.rect(30, 8, 4, 8, 'r'); L.rect(28, 10, 8, 4, 'r')                     # the red cross
-    L.rect(25, 40, 14, 20, 'Q'); L.rect(26, 41, 5, 18, 'q'); L.rect(33, 41, 5, 18, 'q'); L.rect(31, 40, 2, 20, 'M')
-    for x in (8, 44):
-        L.rect(x, 32, 12, 10, 'Q'); L.rect(x + 1, 33, 10, 8, 'q'); L.rect(x + 5, 32, 1, 10, 'M')
-    L.rect(8, 46, 12, 6, 'Q'); L.rect(9, 47, 10, 4, 'q'); L.rect(44, 46, 12, 6, 'Q'); L.rect(45, 47, 10, 4, 'q')
-    L.rect(4, 30, 56, 1, 'r')                                               # a red stripe under the eaves
+# --- signs over pack buildings ---
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fonts', 'micro5', 'Micro5-Regular.ttf')
+
+
+def text(L, x, y, s, c):
+    """Micro 5 at 10 px (5 px capitals), hard-edged: no anti-aliasing in pixel art."""
+    font = ImageFont.truetype(FONT, 10)
+    im = Image.new('L', (L.w, L.h), 0)
+    ImageDraw.Draw(im).text((x, y - 3), s, font=font, fill=255)
+    for yy in range(L.h):
+        for xx in range(L.w):
+            if im.getpixel((xx, yy)) > 128:
+                L.set(xx, yy, c)
+
+
+def sign_health_center():  # over the bakery's bread medallion, in the gable
+    L = Layer(34, 15)
+    L.rect(0, 0, 34, 15, 'w'); L.rect(0, 13, 34, 2, 'W')
+    L.rect(4, 4, 2, 6, 'r'); L.rect(2, 6, 6, 2, 'r')
+    text(L, 11, 2, 'HEALTH', 'r'); text(L, 11, 8, 'CENTER', 'r')
     return L.outlined()
 
 
-def barber_shop():
-    L = Layer(48, 56)
-    L.rect(4, 22, 40, 30, 'l'); L.rect(4, 48, 40, 4, 'b'); L.rect(2, 52, 44, 3, 'K')
-    for y in range(24, 48, 4):
-        L.rect(4, y, 40, 1, 'b')
-    L.tri(24, 4, 23, 18, 'R'); L.rect(1, 20, 46, 3, 'R'); L.rect(1, 22, 46, 1, 'B')
-    L.rect(10, 12, 28, 8, 'w'); L.rect(12, 14, 24, 1, 'K'); L.rect(14, 17, 20, 1, 'K')   # the sign
-    L.rect(26, 30, 14, 12, 'Q'); L.rect(27, 31, 12, 10, 'q'); L.rect(32, 30, 1, 12, 'M')    # the window
-    L.rect(14, 32, 9, 20, 'B'); L.rect(15, 33, 7, 18, 'b'); L.rect(20, 42, 1, 2, 'y')       # the door
-    # the barber's pole: red, white and blue stripes round a white post, a ball on top
-    L.rect(6, 28, 5, 20, 'w')
-    for i in range(0, 20, 3):
-        L.line(6, 28 + i, 10, 26 + i, 'r' if (i // 3) % 2 == 0 else 'v')
-    L.rect(6, 47, 5, 1, 'w'); L.disc(8, 26, 2, 2, 'm'); L.rect(6, 48, 5, 2, 'M')
+def sign_barber_shop():  # over the arcade's panel
+    L = Layer(54, 19)
+    L.rect(0, 0, 54, 19, 'w'); L.rect(0, 17, 54, 2, 'W')
+    text(L, 8, 4, 'BARBER SHOP', 'n')
+    for x in range(4, 50):
+        L.set(x, 12, ('r', 'w', 'v')[(x // 2) % 3]); L.set(x, 13, ('r', 'w', 'v')[((x + 1) // 2) % 3])
     return L.outlined()
+
+
+# the board's top-left in the building's door GIF frame 0 (the outline adds 1 px round the board)
+SIGNS = {'Sign/Health center': {'building': 'town buildings_gifs/bakery_door.gif', 'at': [29, 41]},
+         'Sign/Barber shop': {'building': 'town buildings_gifs/arcade_door.gif', 'at': [19, 52]}}
 
 
 def trophy():
@@ -216,7 +221,7 @@ def hat_sheet(kind):
 
 def main(src, out):
     prev = Image.open(src).convert('RGBA'); y0 = prev.height
-    items = [('Building/Health center', health_center().image()), ('Building/Barber shop', barber_shop().image()),
+    items = [('Sign/Health center', sign_health_center().image()), ('Sign/Barber shop', sign_barber_shop().image()),
              ('Prop/Trophy', trophy().image()), ('Prop/Founder statue', statue().image()),
              ('Prop/Legacy plaque', legacy_plaque().image())]
     items += [(f'Icon/{n.title()}', icon(n).image())
@@ -232,7 +237,7 @@ def main(src, out):
     sheet = Image.new('RGBA', (width, y + row_h), (0, 0, 0, 0)); sheet.alpha_composite(prev, (0, 0))
     for im, px, py in placed:
         sheet.alpha_composite(im, (px, py))
-    sheet.save(f'{out}/our-art-v19.png'); json.dump(rects, open(f'{out}/town-v19.json', 'w'), indent=1)
+    sheet.save(f'{out}/our-art-v19.png'); json.dump({'sprites': rects, 'signs': SIGNS}, open(f'{out}/town-v19.json', 'w'), indent=1)
     pv = sheet.crop((0, y0, width, y + row_h)); bg = Image.new('RGBA', pv.size, (201, 180, 138, 255)); bg.alpha_composite(pv)
     bg.resize((pv.width * 3, pv.height * 3), Image.NEAREST).save(f'{out}/town-preview.png')
 

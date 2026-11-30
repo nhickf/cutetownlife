@@ -129,12 +129,18 @@ Figma page **Town art + hats (D-1604)** (one section): the six Town-level buildi
 a legacy plaque, the nine icons, and each hat as its layer sheet and worn by a cast body, all at 2–3x, with the main
 components at 1x.
 
-- **Packs first:** the public school is the Cozy Town school, the rural bank the library, the restaurant the pub, the
-  repair shop the blacksmith (each building's door GIF, frame 0; the GIFs give the door animation too).
+- **All six buildings are pack art** (each building's door GIF, frame 0; the GIFs give the door animation too):
+  - the public school is the Cozy Town school, the rural bank the library, the restaurant the pub, the repair shop the
+    blacksmith;
+  - the health center is the bakery and the barber shop the arcade (PO: reuse the packs so the town looks of a piece,
+    not drawn buildings that stand out). For these two only a sign board is ours: a plain board with the name in
+    Micro 5 (the UI's pixel font, 5 px capitals, hard-edged) drawn over the building's own sign. The health center's
+    board ("HEALTH CENTER" in red with a red cross) covers the bakery's bread medallion in the gable; the barber's
+    ("BARBER SHOP" with a red, white and blue stripe) covers the arcade's panel. `our-art-v19.json` `signs` gives each
+    board's building and where its top-left goes in that building's frame.
 - **Our art (v19):** `docs/design/tools/gen_town.py <our-art-v18.png> <out-dir>` draws into rows under v18
   (`docs/design/atlas/our-art-v19.json`):
-  - the health center (64×64: white walls, a blue roof, the red cross sign) and the barber shop (48×56: wood walls, a
-    red roof, the striped pole);
+  - the two sign boards (34×15 and 54×19);
   - the regional fair trophy (16×24), the founder's statue (32×56, grey stone on a plinth with a bronze plaque), a
     legacy plaque on its stand (24×24);
   - 16×16 icons for the town board and its sheets: school, health center, bank, restaurant, repair, barber, statue,
