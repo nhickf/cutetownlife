@@ -11,7 +11,7 @@ at character creation, and marriage between players on a server. Same loop: one 
 | Id | Deliverable | Status |
 |---|---|---|
 | D-1301 | The wardrobe and eating: the wardrobe (outfits and cosmetics, where each came from, wearing them, what others see), eating from the bag and at the eatery (stamina, the meal cap) | in review |
-| D-1302 | Dating: who can be dated, the hearts that open it, asking someone out, a date (an outing with a small scene), being a couple, the heart events on screen | todo |
+| D-1302 | Dating: who can be dated, the hearts that open it, asking someone out, a date (an outing with a small scene), being a couple, the heart events on screen | in review |
 | D-1303 | The proposal and the wedding: the engagement ring, proposing, the wedding day at the chapel (guests, the vows, the bands), the spouse moving in; marriage between players on a server | todo |
 | D-1304 | Family life: the pet (chosen at character creation, its bed and care), a child (arrival, growing up, helping), the family on the phone (People), and the next generation (the endgame's hand-over) | todo |
 
@@ -55,3 +55,41 @@ Rules are the design doc's Cosmetics and M4's meals (decided).
     single 16 x 16 icon (the furniture-box look), the renderer needs a head-anchor table per body frame instead; the
     frame grid is the preferred route. The brim sits about 6 px below the top of the head (on the forehead).
 - **Placeholders:** Mel's talk frame stands on the hardware store's background (the eatery inside isn't drawn yet).
+
+## D-1302 result (in review)
+
+Figma page **Dating (D-1302)** (one section): nine phone frames (2x). New art: the friendship bracelet and a heart
+icon (`our-art-v15`). Rules are the design doc's Relationships and Jewelry, rings and marriage (decided).
+
+- **Who:** the eight romance candidates (Marco, Lena, Dante, Ivy, Paolo, Celine, Raf, Mika); any player can date any of
+  them. NPC kids are never candidates.
+- **Asking out (8 hearts):** give a friendship bracelet or any jewelry from the bag. At 8 hearts the bag asks first:
+  "Ask Ivy out? Jewelry given at 8 hearts asks Ivy to date you. She dates one person at a time." **Not now** / **Ask her
+  out**. Below 8 hearts jewelry is just a gift (no card).
+  - **Yes:** the talk box line ("A bracelet? For me? ...Yes."), "Dating" beside the hearts, toast "You and Ivy are
+    dating".
+  - **Already dating someone** (another player): a kind no ("I'm seeing someone. Still friends?"); the bracelet stays
+    with you (PO decision: the gift is handed back, no hearts lost).
+- **While dating:** the talk box gets **Date** in place of the shop or job button; the role line reads "Nurse · dating
+  you". Jewelry counts as a courting gift (1.5x hearts), still one gift a day.
+- **Planning a date** (PO decisions): **Date** opens a sheet: three places (**Beach at sunset** free, **Dinner at the eatery** ₱190, you pay for both, **Stroll at the plaza** free), **Today
+  18:00** or **Tomorrow**, and **Ask · Beach at sunset**. The partner is free after their work (their day in the
+  profile); one date a day; a date takes two hours of the clock.
+- **The date:** a small scene at the place: the HUD hides, a dark band at the top, the sunset tint, and two talk beats
+  where you pick a reply. The replies don't fail: each beat's better answer (from the person's likes) adds a little
+  more.
+- **After:** toast "Date with Ivy: hearts up" and the hearts move: a date is worth a loved gift, a good reply a bit
+  more (PO decision; Tunables).
+- **Heart events** stay the design doc's (2, 4, 6, 8, 10 hearts), played as the same small scene; the profile (D-704)
+  lists them: "2, 4, 6, 8 hearts: seen · 10 hearts: next. Then you can propose." The profile also shows "dating you",
+  their day and the last date.
+- **On a server:** another player gives you jewelry at 8 hearts and you get a card: "Kai asks you out. Date Kai?
+  Saying no gives the bracelet back." **Not now** / **Yes, date Kai**. Both have to agree, as for marriage.
+- **Art:** `our-art-v15.json` = v14 plus a row at y 328: `Item/Friendship bracelet` and `Icon/Heart` (16 x 16), drawn
+  by `docs/design/tools/gen_date.py`; the PNG is on Drive in `Our art (icons, FX)`. The bracelet is a new catalog item
+  (made at the jeweler or sold at the general store; price for the catalog ticket).
+- **Dev notes:** dating is a relationship state (none, dating, engaged, married) on the pair; an NPC holds at most one
+  partner, so an ask checks it. A date is an action that spends two clock hours and runs a scripted scene with seeded
+  reply scoring, so it stays in core:sim.
+- **Placeholders:** Ivy uses Nita's sprite and Raf the hardware store owner's; frame 4 stands in the hardware store
+  mock; the beach is the farm mock with a sunset tint.
