@@ -187,6 +187,8 @@ abstract class Brain(
         val night = state.lastNight ?: return
         if (night.night == remembered) return
         remembered = night.night
+        vendorSales.addLast(vendorsSoldYesterday())
+        while (vendorSales.size > VENDOR_WEEK) vendorSales.removeFirst()
         val mine = night.players.firstOrNull { it.playerId == playerId } ?: return
         val t = state.tunables
         val costs = -mine.flows.filter { (kind, pesos) -> pesos < 0 && kind !in ONE_OFF }.values.sum()
@@ -510,7 +512,7 @@ abstract class Brain(
      * [price] (the middle of the wholesale quotes, [wholesaleMidPrice]) for [Tunables.brainOrderDays] days, while the
      * cash left after the fee stays at [keep] or more, at most [most] units. With [Tunables.brainOrderDays] 0 it
      * posts nothing (CTL-409). [supplied] units the vendors already got today (the buy orders filled, CTL-501) come
-     * off what they want.
+     * off what they want; [days] is how many days of the vendors' sales it covers (CTL-611, [boardShare]).
      */
     protected fun postToBoard(
         itemId: String,
@@ -519,24 +521,39 @@ abstract class Brain(
         price: Long = state.wholesaleMidPrice(playerId, itemId),
         most: Long = Long.MAX_VALUE,
         supplied: Long = 0,
+        days: Int = 1,
     ) {
         val t = state.tunables
-        val units = minOf(boardShare(itemId, since) - supplied, player.inventory.count(itemId), most)
+        val units = minOf(boardShare(itemId, since, days) - supplied, player.inventory.count(itemId), most)
         if (t.brainOrderDays > 0 && units > 0 && player.cash - t.boardFee(units, price) >= keep) {
             act(Action.PostOrder(itemId, units, price, t.brainOrderDays))
         }
     }
 
     /**
-     * How much of [itemId] goes on the board: its normal-quality units that came in on [since] or later (silver and
-     * gold pay more at the wholesale market, the board pays one price a unit), at most what the other players who
-     * are vendors sold of it yesterday, less what is already up for sale on the board.
+     * What the other players who are vendors sold of each good on each of the last [VENDOR_WEEK] days, oldest first
+     * (CTL-611), noted each morning ([remember]). A vendor lists two goods a day and turns them over, so yesterday alone
+     * often says none of a good it sells most days.
      */
-    private fun boardShare(itemId: String, since: GameDate): Long {
+    private val vendorSales = ArrayDeque<Map<String, Long>>()
+
+    /** What the other players who are vendors sold yesterday, per good. */
+    private fun vendorsSoldYesterday(): Map<String, Long> =
+        state.players.filter { it.id != playerId && it.role == Role.VENDOR }
+            .flatMap { it.soldYesterday.entries }
+            .groupBy({ it.key }, { it.value }).mapValues { (_, sold) -> sold.sum() }
+
+    /**
+     * How much of [itemId] goes on the board: its normal-quality units that came in on [since] or later (silver and
+     * gold pay more at the wholesale market, the board pays one price a unit), at most [days] of what the other
+     * players who are vendors sold of it on their best day of the last week ([vendorSales], CTL-611; yesterday's when
+     * it remembers none), less what is already up for sale on the board.
+     */
+    private fun boardShare(itemId: String, since: GameDate, days: Int): Long {
         val fresh = player.inventory.batches[itemId].orEmpty()
             .filter { it.acquiredOn >= since && it.quality == Quality.NORMAL }.sumOf { it.quantity }
-        val wanted = state.players.filter { it.id != playerId && it.role == Role.VENDOR }
-            .sumOf { it.soldYesterday[itemId] ?: 0L }
+        val yesterday = vendorsSoldYesterday()[itemId] ?: 0L
+        val wanted = days * maxOf(yesterday, vendorSales.maxOfOrNull { it[itemId] ?: 0L } ?: 0L)
         val up = state.boardOrders(itemId, OrderSide.SELL).sumOf { it.quantity }
         return minOf(fresh, wanted - up).coerceAtLeast(0)
     }
@@ -700,5 +717,8 @@ abstract class Brain(
     private companion object {
         /** One-off purchases and the season's land tax (an [upcomingBills] item), left out of the running costs. */
         val ONE_OFF = setOf(MoneyFlow.UPGRADES, MoneyFlow.ANIMALS, MoneyFlow.LAND_TAX)
+
+        /** Days of the vendors' sales a seller's board orders look back on ([vendorSales]). */
+        const val VENDOR_WEEK = 7
     }
 }

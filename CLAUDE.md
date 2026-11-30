@@ -208,6 +208,13 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            batches, can't fill 7 nights, so meat contracts don't happen yet
                            CTL-604: brains never tend the stall (no prompts; their haggles settle at night), and the
                            vendor's forecasts run without haggles (a day's rolls aren't foreseen)
+                           CTL-611: a seller's board orders are sized by the vendors' best day of the last week (each
+                           brain remembers 7 days; vendors turn two goods a day over, so yesterday alone often said
+                           none), times the days a farmer's order covers (boardDays: until its next harvest of the
+                           crop, ≤ brainOrderDays, ≤ the mornings it still keeps); a vendor's crop buy orders by its
+                           own best day of the week, only while a farmer holds the crop or has it ready within
+                           brainOrderDays. Feed corn never beats feed at the default numbers (corn's wholesale middle
+                           ≥ ₱27.50, feed ₱21.25 for a butcher), so butchers' corn paths stay idle
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,

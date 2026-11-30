@@ -197,6 +197,8 @@ class WorldTest {
         // the CTL-606 one; brains never claim the gift).
         // CTL-609: only the save's layout (version 9, the livestock numbers nested, the goals' numbers in the tunables);
         // the world runs' CSVs are byte for byte the CTL-607 ones.
-        const val SOLO_SEED_1_DAY_112 = "16aa45aea86643d631f2de73513602d66989b9a738ae1a5e2dbe5c96046a9ad1"
+        // CTL-611: board orders sized by the vendors' best day of the week, a farmer's covering until its next
+        // harvest; vendors' crop buy orders only while a farmer can fill them (brains only, no save change).
+        const val SOLO_SEED_1_DAY_112 = "bf099a6a3624efef5c9926539629bbcfee80fa8eae925ec8940fc3bd7250d33f"
     }
 }

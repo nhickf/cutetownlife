@@ -79,7 +79,11 @@ class BuyOrdersTest {
 
     @Test
     fun aVendorPostsBuyOrdersForTheNextDaysCropsAtTheMiddlePrice() {
-        val start = world(farmer(), vendor(soldYesterday = mapOf(ItemIds.CABBAGE to 12L, ItemIds.PORK to 5L)))
+        // A farmer holding cabbage can fill it (CTL-611).
+        val start = world(
+            farmer(Inventory.of(ItemIds.CABBAGE to 30L)),
+            vendor(soldYesterday = mapOf(ItemIds.CABBAGE to 12L, ItemIds.PORK to 5L)),
+        )
         val brain = VendorBrain(Table(start), "p2")
         brain.playDay()
 
