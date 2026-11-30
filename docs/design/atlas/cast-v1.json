@@ -1,0 +1,20 @@
+{
+ "note": "D-1601: the cast as layer recipes over the Cozy People pack (Character v.2). base = char1..8 (skin tone, light to dark); eyes, hair and clothes colours are 0-based columns of each sheet (hair: 0 black, 1 blonde, 2 brown, 3 brown light, 4 copper, 5 emerald, 6 green, 7 grey, 8 lilac, 9 navy, 10 pink, 11 purple, 12 red, 13 turquoise; clothes: 0 black, 1 blue, 2 blue light, 3 brown, 4 green, 5 green light, 6 pink, 7 purple, 8 red, 9 white/grey); clothes are stacked bottom first; stage child = the shorter body. Composed by docs/design/tools/gen_cast.py; the sheets stay outside the repo.",
+ "cast": [
+  {"id": "marco", "name": "Marco", "role": "Fisher (AI)", "base": 6, "eyes": 4, "clothes": [["pants", 1], ["stripe", 2]], "shoes": 3, "hair": ["buzzcut", 0]},
+  {"id": "lena", "name": "Lena", "role": "Farmer (AI)", "base": 5, "eyes": 5, "clothes": [["basic", 9], ["overalls", 4]], "shoes": 3, "hair": ["ponytail", 2]},
+  {"id": "dante", "name": "Dante", "role": "Carpenter", "base": 6, "eyes": 4, "clothes": [["pants", 3], ["basic", 4]], "shoes": 3, "hair": ["gentleman", 0], "acc": [["beard", 0]]},
+  {"id": "ivy", "name": "Ivy", "role": "Nurse", "base": 4, "eyes": 4, "clothes": [["pants", 9], ["basic", 9]], "shoes": 9, "hair": ["bob", 0]},
+  {"id": "paolo", "name": "Paolo", "role": "Freelance developer", "base": 5, "eyes": 4, "clothes": [["pants", 1], ["sporty", 0]], "shoes": 0, "hair": ["curly", 0], "acc": [["glasses", 0]]},
+  {"id": "celine", "name": "Celine", "role": "Baker", "base": 3, "eyes": 5, "clothes": [["skirt", 3], ["floral", 6]], "shoes": 3, "hair": ["spacebuns", 2]},
+  {"id": "raf", "name": "Raf", "role": "Tricycle driver", "base": 7, "eyes": 4, "clothes": [["pants", 0], ["sporty", 8]], "shoes": 0, "hair": ["emo", 0]},
+  {"id": "mika", "name": "Mika", "role": "Junior reporter", "base": 4, "eyes": 4, "clothes": [["skirt", 1], ["stripe", 9]], "shoes": 3, "hair": ["braids", 0], "acc": [["earring_red", 0]]},
+  {"id": "rosa", "name": "Rosa", "role": "Village Chief", "base": 5, "eyes": 4, "clothes": [["pants_suit", 7], ["suit", 7]], "shoes": 0, "hair": ["midiwave", 7]},
+  {"id": "nora", "name": "Nora", "role": "Village Daily editor", "base": 4, "eyes": 4, "clothes": [["pants", 0], ["suit", 3]], "shoes": 0, "hair": ["long_straight", 0], "acc": [["glasses", 3]]},
+  {"id": "teddy", "name": "Teddy", "role": "Hardware Store", "base": 6, "eyes": 4, "clothes": [["basic", 8], ["overalls", 1]], "shoes": 3, "hair": ["buzzcut", 7], "acc": [["beard", 7]]},
+  {"id": "bea", "name": "Bea", "role": "NPC kid", "stage": "child", "base": 5, "eyes": 4, "clothes": [["sailor_bow", 6]], "shoes": 9, "hair": ["spacebuns", 0]},
+  {"id": "jun", "name": "Jun", "role": "NPC kid", "stage": "child", "base": 6, "eyes": 4, "clothes": [["pants", 1], ["sailor", 2]], "shoes": 9, "hair": ["buzzcut", 0]},
+  {"id": "child-girl", "name": "Your child (girl)", "role": "child stage", "stage": "child", "base": 4, "eyes": 4, "clothes": [["dress", 5]], "shoes": 9, "hair": ["bob", 0]},
+  {"id": "teen-girl", "name": "Your child (girl)", "role": "teen stage", "base": 4, "eyes": 4, "clothes": [["skirt", 1], ["sporty", 2]], "shoes": 9, "hair": ["ponytail", 0]}
+ ]
+}
