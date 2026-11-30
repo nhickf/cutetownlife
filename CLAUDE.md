@@ -294,7 +294,9 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            the hoe on a typhoon warning, Water with the can, Plant) or the reason (Too tired, Too
                            late, Needs can, Watered, No seeds) on a Disabled button, a tap toasts the numbers; costs
                            from the engine (worn tools +20%); Plant opens the seed picker (D-104); a tap on a plot
-                           beside you acts; planted tiles block walking; floats (D-601) and effect strips (D-602)
+                           beside you acts; planted tiles block walking; a crop draws as `crop/<id>/<stage>` (CTL-612:
+                           CROP_STAGES 6, the seeds then the pack's 5 frames, by grown %, the last only when ripe;
+                           `-wet` on a watered day; sprites.json lists them, CropStagesTest checks every catalog crop); floats (D-601) and effect strips (D-602)
                            from the player before and after; the hotbar shows each tool's condition (D-401)
                            The counters (CTL-603, Shops.kt): a map object `use: shop`, `shop: WHOLESALE_MARKET` or
                            `HARDWARE_STORE`; the shopkeeper (Rudy, Teddy; D-702) stands at the room's `clerk` spawn

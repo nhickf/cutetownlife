@@ -189,6 +189,678 @@
    "y": 384,
    "w": 30,
    "h": 71
+  },
+  "crop/rice/0": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 0,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/1": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 16,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/2": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 32,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/3": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 48,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/4": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 64,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/5": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 80,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/0-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 0,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/1-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 16,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/2-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 32,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/3-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 48,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/4-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 64,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/rice/5-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 80,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/0": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 0,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/1": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 16,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/2": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 32,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/3": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 48,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/4": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 64,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/5": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 80,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/0-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 0,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/1-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 16,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/2-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 32,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/3-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 48,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/4-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 64,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/tomato/5-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 80,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/0": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 0,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/1": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 16,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/2": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 32,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/3": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 48,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/4": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 64,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/5": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 80,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/0-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 0,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/1-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 16,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/2-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 32,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/3-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 48,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/4-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 64,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/eggplant/5-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 80,
+   "y": 160,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/0": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 0,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/1": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 16,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/2": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 32,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/3": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 48,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/4": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 64,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/5": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 80,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/0-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 0,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/1-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 16,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/2-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 32,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/3-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 48,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/4-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 64,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/cabbage/5-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 80,
+   "y": 128,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/0": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 0,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/1": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 16,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/2": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 32,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/3": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 48,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/4": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 64,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/5": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 80,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/0-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 0,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/1-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 16,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/2-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 32,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/3-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 48,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/4-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 64,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/corn/5-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 80,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/0": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 0,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/1": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 16,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/2": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 32,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/3": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 48,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/4": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 64,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/5": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 80,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/0-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 0,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/1-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 16,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/2-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 32,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/3-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 48,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/4-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 64,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/carrot/5-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 80,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/0": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 0,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/1": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 16,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/2": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 32,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/3": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 48,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/4": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 64,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/5": {
+   "pack": "farm",
+   "file": "farming/crops.png",
+   "x": 80,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/0-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 0,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/1-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 16,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/2-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 32,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/3-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 48,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/4-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 64,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "crop/pumpkin/5-wet": {
+   "pack": "farm",
+   "file": "farming/crops_wet.png",
+   "x": 80,
+   "y": 48,
+   "w": 16,
+   "h": 16
   }
  }
 }

@@ -476,7 +476,7 @@ private fun Walker(
             focus = feet,
             modifier = Modifier.fillMaxSize(),
             wet = wet,
-            actors = player + keeper + cropSprites(map, plots) + effects,
+            actors = player + keeper + cropSprites(map, plots, atlas) + effects,
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
         )
