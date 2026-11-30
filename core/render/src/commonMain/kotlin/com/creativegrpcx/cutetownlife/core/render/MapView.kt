@@ -129,8 +129,9 @@ private class MapPainter(private val scope: DrawScope, private val unit: Int, pr
     }
 
     fun sprite(atlas: Atlas, placed: MapSprite, timeMs: Long) {
-        val image = atlas.image
-        val sprite = atlas.sprites[placed.sprite]
+        val own = placed.image != null && placed.source != null
+        val image = if (own) placed.image else atlas.image
+        val sprite = if (own) placed.source else atlas.sprites[placed.sprite]
         val r = placed.rect
         if (image == null || sprite == null) {
             box(placeholderColor(placed.sprite), r.x, r.y, r.w, r.h)

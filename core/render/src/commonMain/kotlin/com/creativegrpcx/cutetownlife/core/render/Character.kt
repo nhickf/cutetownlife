@@ -40,8 +40,9 @@ enum class CharacterPose(val animation: String, val liftDown: Int = 0, val liftS
 
 /**
  * A character's look (CTL-601): Cozy People layer ids (`body/5`, `eyes/4`, `clothes/pants-1`, `hair/wavy-0`,
- * `acc/beard-7`), the same ids a save keeps as its portrait layers (CTL-502). [drawOrder] puts them body → eyes →
- * clothes → hair → accessories, keeping the given order within a kind (clothes bottom first, then shoes).
+ * `acc/beard-7`), the same ids a save keeps as its portrait layers (CTL-502); [of] makes one from the creator's
+ * style and colour choices (CTL-610). [drawOrder] puts them body → eyes → clothes → hair → accessories, keeping the
+ * given order within a kind (clothes bottom first, then shoes). Draw it through [Atlas.prepare].
  */
 data class CharacterLook(val layers: List<String>) {
     val drawOrder: List<String>
@@ -70,19 +71,36 @@ data class CharacterLook(val layers: List<String>) {
 
         /** The named look from the atlas (`atlas.json` "looks": the shopkeepers, Pilar, the default player), if any. */
         fun named(atlas: Atlas, name: String): CharacterLook? = atlas.looks[name]?.let(::CharacterLook)
+
+        /**
+         * A look from the creator's choices (CTL-610): a style and a colour per option group ([LookOption], indices
+         * into [creator], the atlas's [Atlas.creator]), plus any [extra] layer ids (accessories). A choice out of
+         * range is left out.
+         */
+        fun of(creator: List<CreatorFamily>, choices: List<LookOption>, extra: List<String> = emptyList()) =
+            CharacterLook(
+                choices.mapNotNull { choice ->
+                    creator.firstOrNull { it.id == choice.family }?.layers?.getOrNull(choice.style)
+                        ?.getOrNull(choice.colour)
+                } + extra,
+            )
     }
 }
 
+/** One creator choice (CTL-610): in the option group [family] (`skin`, `hair`, ...), [style] in [colour]. */
+data class LookOption(val family: String, val style: Int, val colour: Int)
+
 /**
  * A character standing with its feet at [feet] (map px) as map sprites, one a layer, back layer first, ready for
- * [MapView]'s actors (they share one foot point, so the depth sort keeps them together and in order). [frame] pins
- * a frame (Compose state: [CharacterPose.Idle] pins 0); null plays the animation on the map's clock. Without the
- * layers in the atlas each draws as a placeholder box of [boxW] x [boxH], so the top layer's box shows.
+ * [MapView]'s actors (they share one foot point, so the depth sort keeps them together and in order). [look] is
+ * prepared once ([Atlas.prepare]): recoloured creator layers draw from its image, plain ones from the atlas. [frame]
+ * pins a frame (Compose state: [CharacterPose.Idle] pins 0); null plays the animation on the map's clock. Without
+ * the layers in the atlas each draws as a placeholder box of [boxW] x [boxH], so the top layer's box shows.
  */
 fun characterSprites(
     id: Int,
     name: String,
-    look: CharacterLook,
+    look: PreparedLook,
     pose: CharacterPose,
     facing: CharacterFacing,
     feet: PixelPoint,
@@ -94,23 +112,29 @@ fun characterSprites(
     // lift for this pose, go below the feet.
     val below = CELL_FOOT_PAD + pose.lift(facing)
     val rect = PixelRect(feet.x - boxW / 2, feet.y + below - boxH, boxW, boxH)
-    return look.sprites(pose, facing).map { MapSprite(id, name, it, rect, frame = frame) }
+    return look.look.sprites(pose, facing).map { sprite ->
+        val own = look.recoloured(sprite)
+        MapSprite(id, name, sprite, rect, frame = frame, image = own?.let { look.image }, source = own)
+    }
 }
 
 /**
  * A character's portrait (D-701, D-1601): the front idle frame cropped to head and shoulders, layer on layer, or a
- * placeholder box when the atlas lacks the layers. The saves' portrait layer ids (CTL-502) draw through this.
+ * placeholder box when the atlas lacks the layers. The saves' portrait layer ids (CTL-502) draw through this, once
+ * prepared ([Atlas.prepare]).
  */
 @Composable
-fun CharacterPortrait(atlas: Atlas, look: CharacterLook, modifier: Modifier = Modifier) {
-    val image = atlas.image
-    val sprites = look.sprites(CharacterPose.Idle, CharacterFacing.Down).mapNotNull { atlas.sprites[it] }
-    if (image == null || sprites.isEmpty()) {
-        Box(modifier.background(placeholderColor(look.layers.lastOrNull().orEmpty())))
+fun CharacterPortrait(atlas: Atlas, look: PreparedLook, modifier: Modifier = Modifier) {
+    val layers = look.look.sprites(CharacterPose.Idle, CharacterFacing.Down).mapNotNull { name ->
+        val own = look.recoloured(name)
+        if (own != null) look.image!! to own else atlas.image?.let { image -> atlas.sprites[name]?.let { image to it } }
+    }
+    if (layers.isEmpty()) {
+        Box(modifier.background(placeholderColor(look.look.layers.lastOrNull().orEmpty())))
         return
     }
     Canvas(modifier) {
-        for (s in sprites) {
+        for ((image, s) in layers) {
             drawImage(
                 image = image,
                 srcOffset = IntOffset(s.x + PORTRAIT_X, s.y + PORTRAIT_Y),

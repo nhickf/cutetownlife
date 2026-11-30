@@ -38,6 +38,8 @@ tasks.named<JavaExec>("run") {
 // Their temp folders stay under build/ (git-ignored), never next to the system's.
 tasks.test {
     systemProperty("repoRoot", rootDir.path)
+    // A fixture build holds every creator sheet in all its colours (CTL-610): about 600 MB of pixels.
+    maxHeapSize = "2g"
     val tmp = layout.buildDirectory.dir("tmp/test-files").get().asFile
     doFirst { tmp.mkdirs() }
     systemProperty("java.io.tmpdir", tmp.path)
