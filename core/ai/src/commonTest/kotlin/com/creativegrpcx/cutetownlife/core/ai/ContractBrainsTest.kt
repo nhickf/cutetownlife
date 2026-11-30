@@ -264,4 +264,65 @@ class ContractBrainsTest {
         assertEquals(3, renewing.state.contracts.size, "${renewing.state.contracts}")
         assertEquals(t.maxContractsPerPlayer, VendorBrain(Table(world(vendor())), "p2").offerSlots())
     }
+
+    /** The first day of the cool season: tomato and cabbage pay a farmer as well as the season's best crop, eggplant doesn't. */
+    private val cool = GameDate(2 * GameDate.DAYS_PER_SEASON + 1)
+
+    /** A vendor on the cool season's first day that sold [weekSold] last week, offering for it. */
+    private fun offering(weekSold: Map<String, Long>, vararg contracts: Contract, tunables: Tunables = t): VendorBrain {
+        val start = world(farmer(), vendor(), tunables = tunables, contracts = contracts.toList())
+            .copy(date = cool, nextContractId = 10)
+        return VendorBrain(Table(start), "p2").apply { offerCrops(weekSold) }
+    }
+
+    private fun VendorBrain.offers(): List<Pair<String, Long>> =
+        log.mapNotNull { it.action as? Action.OfferContract }.map { it.itemId to it.kgPerDay }
+
+    /** Kg a night the vendor offers for [sold] units over a week: [Tunables.vendorContractSharePercent] of a day. */
+    private fun kg(sold: Long) = sold * t.vendorContractSharePercent / 100 / 7
+
+    private fun signed(id: Int, itemId: String, kgPerDay: Long) = Contract(
+        id, "p2", OrderSide.BUY, itemId, kgPerDay, 30, 14, 1, cool.day - 1, signedBy = "p1", firstDay = cool.day,
+    )
+
+    @Test
+    fun aVendorOffersForEachInSeasonCropItSoldLastWeekMostSoldFirst() {
+        // Eggplant sold most, but a farmer wouldn't grow it in the cool season: skipped, the other two offered.
+        val vendor = offering(mapOf(ItemIds.CABBAGE to 70L, ItemIds.TOMATO to 140L, ItemIds.EGGPLANT to 210L))
+        assertEquals(listOf(ItemIds.TOMATO to kg(140), ItemIds.CABBAGE to kg(70)), vendor.offers())
+        assertTrue(vendor.rejections.isEmpty(), "${vendor.rejections}")
+    }
+
+    @Test
+    fun aVendorStillKeepsASlotFreeForASplittableOpenOfferWhenItOffersForSeveralCrops() {
+        val rice = signed(1, ItemIds.RICE, 5)
+        // Tomato's open offer can be split (≥ 4 kg): with rice signed, cabbage would take the last slot, so it waits.
+        assertEquals(
+            listOf(ItemIds.TOMATO to kg(140)),
+            offering(mapOf(ItemIds.TOMATO to 140L, ItemIds.CABBAGE to 70L), rice).offers(),
+        )
+        // An open 3 kg tomato offer can't be split: cabbage gets the third slot (tomato waits for its offer).
+        val tomato = Contract(2, "p2", OrderSide.BUY, ItemIds.TOMATO, 3, 30, 14, 9, cool.day - 1)
+        assertEquals(
+            listOf(ItemIds.CABBAGE to kg(70)),
+            offering(mapOf(ItemIds.TOMATO to 140L, ItemIds.CABBAGE to 70L), rice, tomato).offers(),
+        )
+    }
+
+    @Test
+    fun aVendorTopsUpACropWhoseSignedContractsCoverTooLittle() {
+        val sold = mapOf(ItemIds.TOMATO to 140L)
+        // A 4 kg contract signed while tomato sales were rising: the rest of today's 20 kg is offered.
+        assertEquals(listOf(ItemIds.TOMATO to kg(140) - 4), offering(sold, signed(1, ItemIds.TOMATO, 4)).offers())
+        // Covered already, or an offer for it still open: nothing more.
+        assertEquals(emptyList(), offering(sold, signed(1, ItemIds.TOMATO, kg(140))).offers())
+        val open = Contract(1, "p2", OrderSide.BUY, ItemIds.TOMATO, 4, 30, 14, 9, cool.day - 1)
+        assertEquals(emptyList(), offering(sold, open).offers())
+        // A contract that ends before a new one would start covers nothing of it.
+        val ending = signed(1, ItemIds.TOMATO, kg(140)).copy(firstDay = cool.day - 10)
+        assertEquals(listOf(ItemIds.TOMATO to kg(140)), offering(sold, ending).offers())
+        // brainContractTopUpPercent 0: one contract a crop at a time, as before CTL-518.
+        val once = t.copy(brainContractTopUpPercent = 0)
+        assertEquals(emptyList(), offering(sold, signed(1, ItemIds.TOMATO, 4), tunables = once).offers())
+    }
 }

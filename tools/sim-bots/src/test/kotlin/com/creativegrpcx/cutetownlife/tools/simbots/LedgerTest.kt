@@ -125,9 +125,10 @@ class LedgerTest {
             // CTL-511: the neighbors' supply contracts move what the farmer sells where (none of its own yet).
             // CTL-515: a farmer holds no inputs (seeds go in the ground as they are bought): inputs_kept 0.
             // CTL-516: the neighbor vendor offers in season and keeps a slot for parts: a little less on the board.
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,30774,0,0,0,32559,30059,28274,38.58,732.80,8," +
-                "5,1,1,1,1,1,1,1,1,1,1,14,6406,0,0,0,34900,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,8102,0,0,0,-216," +
-                "-400,0,-192,0",
+            // CTL-518: the neighbor vendor offers 100% of its day and tops a crop up: the farmer signs one (₱2,800).
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,32237,0,0,0,34241,31741,29737,36.92,805.52,8," +
+                "5,1,1,1,1,1,1,1,1,1,1,14,6218,2800,0,0,37419,0,0,0,0,0,-1100,0,0,-2220,-10600,0,0,0,6988,0,0,0,-216," +
+                "-400,0,-134,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -143,8 +144,9 @@ class LedgerTest {
             // CTL-509: the butcher's few eggs go wholesale without a stall, 24 nights' rent less.
             // CTL-511: supply contracts from week 2; the board's trades (contracts included) still net to 0.
             // CTL-516: ₱18 less through the board in season 1, its fee ₱1 less.
-            "solo,1,1,DRY,147677,0,120,1.00,100,1000,247119,116942,0,165170,58535,23414,0,0,-71967,-3304," +
-                "-5300,-250,-4720,-7488,-20700,0,0,0,26733,0,0,0,-1096,-640,-26733,-1477,0",
+            // CTL-518: more of the board's trades go through contracts, ₱866 less in all; ₱2,500 more on upgrades.
+            "solo,1,1,DRY,141542,0,120,1.00,100,1000,243660,119618,0,164064,56182,23414,0,0,-72270,-3282," +
+                "-5300,-250,-4720,-7338,-23200,0,0,0,25867,0,0,0,-1136,-640,-25867,-1482,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +
