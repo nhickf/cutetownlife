@@ -15,8 +15,8 @@ our-art sheet (`our-art-vN.json`, the PNG on Drive). Pack previews stay private 
 |---|---|---|
 | D-1601 | The cast from Cozy People layers: the romance candidates (Marco, Lena, Dante, Ivy, Paolo, Celine, Raf, Mika), Rosa, Nora, Teddy, the NPC kids (Bea, Jun) and a player's child at each stage (baby in the crib, child, teen), each as a layer recipe (body, hair, clothes, accessory) plus a portrait; the frames that used a stand-in swapped | done (PR #155) |
 | D-1602 | Vehicles: kariton, bicycle, motorcycle, tricycle, multicab, jeepney, small and motor bangka; the ridden ones in four directions with a two-frame bob, the player on them, the parked look, the HUD vehicle chip icon; D-1502 and D-1503 frames updated | done (PR #158) |
-| D-1603 | Places beyond the village: the region map drawn as pixel art (village, coast and pier, quarry, city, island), the waiting shed and terminal, the chapel and the Village Hall (outside and the room inside), the city street for arriving; D-1303, D-1401 and D-1501 frames updated | in review |
-| D-1604 | The growing town and the wardrobe: the Town-level buildings (public school, health center, rural bank, restaurant, repair shop, barber shop), the regional fair trophy, the founder's statue and the legacy plaques; the D-1202 hats redrawn on the body's frame grid (four directions, walk frames) as D-1301 asked; D-1504 frames updated | todo |
+| D-1603 | Places beyond the village: the region map drawn as pixel art (village, coast and pier, quarry, city, island), the waiting shed and terminal, the chapel and the Village Hall (outside and the room inside), the city street for arriving; D-1303, D-1401 and D-1501 frames updated | done (PR #160) |
+| D-1604 | The growing town and the wardrobe: the Town-level buildings (public school, health center, rural bank, restaurant, repair shop, barber shop), the regional fair trophy, the founder's statue and the legacy plaques; the D-1202 hats redrawn on the body's frame grid (four directions, walk frames) as D-1301 asked; D-1504 frames updated | in review |
 
 **Order:** D-1601 first (its stand-ins are in the most frames), then D-1602, D-1603, D-1604.
 
@@ -84,7 +84,7 @@ riders composed from the D-1601 cast, and the main components at 1x (`Vehicle/<i
 - **Drive:** `our-art-v17.png` (it carries v1–v16 too) goes to `Assets/Atlas`; v16 was never uploaded, so v17 replaces
   it there.
 
-## D-1603 result (in review)
+## D-1603 result (done)
 
 Figma page **Places (D-1603)** (one section): the plaza (Village Hall, chapel, waiting shed on the road), the city
 street where the jeep arrives, the coast and pier, the Village Hall room inside and the region map, all at 2x, with the
@@ -122,4 +122,47 @@ main components at 1x (`Place/…`, `Map/Village Hall room (preview, pack art)`)
 
   Each page's placeholder note is updated.
 - **Drive:** `our-art-v18.png` (v1–v17 included) goes to `Assets/Atlas`.
+
+## D-1604 result (in review)
+
+Figma page **Town art + hats (D-1604)** (one section): the six Town-level buildings on a street, the trophy, the statue,
+a legacy plaque, the nine icons, and each hat as its layer sheet and worn by a cast body, all at 2–3x, with the main
+components at 1x.
+
+- **All six buildings are pack art** (each building's door GIF, frame 0; the GIFs give the door animation too):
+  - the public school is the Cozy Town school, the rural bank the library, the restaurant the pub, the repair shop the
+    blacksmith;
+  - the health center is the bakery and the barber shop the arcade (PO: reuse the packs so the town looks of a piece,
+    not drawn buildings that stand out). For these two only a sign board is ours: a plain board with the name in
+    Micro 5 (the UI's pixel font, 5 px capitals, hard-edged) drawn over the building's own sign. The health center's
+    board ("HEALTH CENTER" in red with a red cross) covers the bakery's bread medallion in the gable; the barber's
+    ("BARBER SHOP" with a red, white and blue stripe) covers the arcade's panel. `our-art-v19.json` `signs` gives each
+    board's building and where its top-left goes in that building's frame.
+- **Our art (v19):** `docs/design/tools/gen_town.py <our-art-v18.png> <out-dir>` draws into rows under v18
+  (`docs/design/atlas/our-art-v19.json`):
+  - the two sign boards (34×15 and 54×19);
+  - the regional fair trophy (16×24), the founder's statue (32×56, grey stone on a plinth with a bronze plaque), a
+    legacy plaque on its stand (24×24);
+  - 16×16 icons for the town board and its sheets: school, health center, bank, restaurant, repair, barber, statue,
+    trophy, plaque.
+- **The D-1202 hats on the frame grid** (straw hat, fishing hat, miner helmet), as D-1301 asked:
+  - **Format:** each hat is a layer sheet (256×128) on the Cozy People walk grid, 8 frames × down, up, right, left,
+    the same cells as the pack's own hat layers (`Hat layer/<name>`). A hat is stacked on a character cell by cell
+    like hair, so it follows the head.
+  - **Placement:** the head bobs 0, −1, −2, 0 px over each 4 walk frames in every direction (measured on the pack's
+    `hat_cowboy`), and each hat sits on that bob with its brim about 5 px into the head.
+  - **Views:** front, back and side; left is the side view mirrored. The miner helmet's lamp shows at the front and
+    on the side.
+  - **Pack hats:** the cowboy, lucky, pumpkin and witch hats already work this way.
+
+  The leather apron is a top, not a hat, and stays as drawn.
+- **D-1504 frames updated:**
+  - The town board (frame 1) and "What opened" (frame 3) show the building icons; legacy projects (frame 6) shows the
+    statue icon.
+  - "We won the fair" (frame 8) shows the trophy.
+  - "A building closes" (frame 4) shows the health center and the barber shop on a street.
+  - "Village Tycoon" (frame 5) shows the legacy plaques.
+  - "Growing pains" (frame 9) shows the bank and the restaurant.
+  - The player in the world frames is Ivy's sprite standing in; the page's placeholder note is updated.
+- **Drive:** `our-art-v19.png` (v1–v18 included) goes to `Assets/Atlas`.
 
