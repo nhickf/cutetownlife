@@ -233,6 +233,10 @@ data class Player(
     val hagglePromptsToday: Int = 0,
     /** Meals eaten today (CTL-606): after [EatingTunables.fullMealsPerDay] they restore less ([mealValue]). */
     val mealsToday: Int = 0,
+    /** What the player has done since joining (CTL-607): the first-season goals read it ([goalProgress]). */
+    val tally: Tally = Tally(),
+    /** True once the first-season goals' gift is taken ([Action.ClaimGoalGift]). */
+    val goalGiftClaimed: Boolean = false,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -404,6 +408,9 @@ sealed interface Action {
 
     /** Take down an open offer of one's own, or end a signed contract before its first delivery day. */
     data class CancelContract(val contractId: Int) : Action
+
+    /** Take Grandma Pilar's gift for meeting every first-season goal (CTL-607, [claimGoalGift]); once a player. */
+    data object ClaimGoalGift : Action
 
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
@@ -620,6 +627,12 @@ sealed interface Rejection {
 
     /** The eatery is closed (it takes orders from 06:00 that end by 21:00). */
     data object EateryClosed : Rejection
+
+    /** The first-season goals aren't all met, or the first season is over. */
+    data object GoalsNotMet : Rejection
+
+    /** The first-season goals' gift was already taken. */
+    data object GiftClaimed : Rejection
 }
 
 /**
@@ -747,6 +760,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.AcceptContract -> state.acceptContract(actor, action.contractId, action.kgPerDay)
 
         is Action.CancelContract -> state.cancelContract(actor, action.contractId)
+
+        Action.ClaimGoalGift -> state.claimGoalGift(actor)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

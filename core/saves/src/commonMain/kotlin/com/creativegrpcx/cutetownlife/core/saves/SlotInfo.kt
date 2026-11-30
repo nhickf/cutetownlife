@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * A slot's card (`slot.json`, the D-201 save slot): who plays, where and when, read without decoding the world.
- * [portraitLayers] are the character's atlas layer ids, empty until character creation (sprint 6).
+ * [portraitLayers] are the character's atlas layer ids (its look, from character creation; empty before CTL-607).
+ * [tutorialSeen] and [tutorialSkipped] are Grandma Pilar's tips shown so far (CTL-607).
  */
 @Serializable
 data class SlotInfo(
@@ -19,6 +20,8 @@ data class SlotInfo(
     val cash: Long,
     val playTimeSeconds: Long,
     val portraitLayers: List<String> = emptyList(),
+    val tutorialSeen: List<String> = emptyList(),
+    val tutorialSkipped: Boolean = false,
 ) {
     companion object {
         /** The card for [state]: its first human player (or its first player), with what the world doesn't hold. */
@@ -33,14 +36,18 @@ data class SlotInfo(
                 cash = player.cash,
                 playTimeSeconds = meta.playTimeSeconds,
                 portraitLayers = meta.portraitLayers,
+                tutorialSeen = meta.tutorialSeen,
+                tutorialSkipped = meta.tutorialSkipped,
             )
         }
     }
 }
 
-/** What a save keeps beside the [GameState]: the village's name, the time played, the portrait. */
+/** What a save keeps beside the [GameState]: the village's name, the time played, the look, the tutorial's tips. */
 data class SaveMeta(
     val villageName: String = "",
     val playTimeSeconds: Long = 0,
     val portraitLayers: List<String> = emptyList(),
+    val tutorialSeen: List<String> = emptyList(),
+    val tutorialSkipped: Boolean = false,
 )

@@ -1,12 +1,14 @@
 package com.creativegrpcx.cutetownlife.core.testing
 
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
+import com.creativegrpcx.cutetownlife.core.data.NewGame
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.data.SaveSlot
 import com.creativegrpcx.cutetownlife.core.data.SaveSlots
 import com.creativegrpcx.cutetownlife.core.data.SavesRepository
 import com.creativegrpcx.cutetownlife.core.data.SlotCard
+import com.creativegrpcx.cutetownlife.core.data.TutorialProgress
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -65,32 +67,46 @@ class FakeSavesRepository(filled: Map<Int, SlotCard> = emptyMap(), last: Int? = 
 }
 
 /**
- * A game repository on the real engine without files: [newGame] and [open] start a solo farmer world whose neighbors
- * are already in bed, [act] reduces it, and a night autosaves. The calls are recorded in [opened], [newGames] and
- * [saves]; new games are filed into [slots] when given.
+ * A game repository on the real engine without files: [newGame] starts a solo world as set up (a fresh tutorial) and
+ * [open] a farmer's with [openTutorial] (skipped by default, so a test's day 1 has no tips over it); the neighbors are
+ * already in bed, [act] reduces it, and a night autosaves. The calls are recorded in [opened], [newGames] (and their
+ * [setups]) and [saves]; new games are filed into [slots] when given.
  */
-class FakeGameRepository(private val slots: FakeSavesRepository? = null) : GameRepository {
+class FakeGameRepository(
+    private val slots: FakeSavesRepository? = null,
+    private val openTutorial: TutorialProgress = TutorialProgress(skipped = true),
+) : GameRepository {
     private val running = MutableStateFlow<RunningGame?>(null)
     private val nightEvents = Channel<NightSummary>(Channel.UNLIMITED)
     val opened = mutableListOf<Int>()
     val newGames = mutableListOf<Int>()
+    val setups = mutableListOf<NewGame>()
     var saves = 0
         private set
 
     override val game: StateFlow<RunningGame?> = running.asStateFlow()
     override val nights: Flow<NightSummary> = nightEvents.receiveAsFlow()
 
-    override suspend fun newGame(slot: Int, name: String, villageName: String): OpenResult {
+    override suspend fun newGame(slot: Int, setup: NewGame): OpenResult {
         newGames += slot
-        start(slot, name, villageName)
-        slots?.fill(slot, testCard(name = name, village = villageName, date = GameDate.FIRST))
+        setups += setup
+        start(slot, setup, TutorialProgress())
+        slots?.fill(
+            slot,
+            testCard(name = setup.name, village = setup.villageName, date = GameDate.FIRST).copy(role = setup.role),
+        )
         return OpenResult.Opened()
     }
 
     override suspend fun open(slot: Int): OpenResult {
         opened += slot
-        if (running.value?.slot != slot) start(slot, GameRepository.DEFAULT_NAME, GameRepository.DEFAULT_VILLAGE)
+        if (running.value?.slot != slot) start(slot, NewGame(), openTutorial)
         return OpenResult.Opened()
+    }
+
+    override suspend fun updateTutorial(progress: TutorialProgress) {
+        running.value = running.value?.copy(tutorial = progress)
+        saves++
     }
 
     override suspend fun act(action: Action): Outcome? {
@@ -121,10 +137,11 @@ class FakeGameRepository(private val slots: FakeSavesRepository? = null) : GameR
         running.value = null
     }
 
-    private fun start(slot: Int, name: String, villageName: String) {
-        val state = GameState.newSolo(seed = 1, role = Role.FARMER)
-        val named = state.copy(players = state.players.map { if (it.human) it.copy(name = name) else it })
-        running.value = RunningGame(slot, neighborsToBed(named), "p1", villageName)
+    private fun start(slot: Int, setup: NewGame, tutorial: TutorialProgress) {
+        val state = GameState.newSolo(seed = 1, role = setup.role)
+        val named = state.copy(players = state.players.map { if (it.human) it.copy(name = setup.name) else it })
+        running.value =
+            RunningGame(slot, neighborsToBed(named), "p1", setup.villageName, look = setup.look, tutorial = tutorial)
     }
 
     /** Stands in for the neighbors' day (core:ai): they go straight to bed, so the human's sleep ends the day. */

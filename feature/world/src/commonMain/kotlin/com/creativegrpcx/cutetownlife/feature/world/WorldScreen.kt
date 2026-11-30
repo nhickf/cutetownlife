@@ -145,6 +145,8 @@ fun WorldScreen(
                 sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
                     state.stall != null || state.eatery != null || state.bag != null || talking || haggling,
                 clerk = state.clerk,
+                look = state.look,
+                refocus = state.tip?.step,
             )
         }
         val portrait = maxHeight > maxWidth
@@ -166,7 +168,13 @@ fun WorldScreen(
                 }
 
                 else -> {
-                    HudClock(hud, Modifier.align(Alignment.TopStart))
+                    Column(
+                        Modifier.align(Alignment.TopStart),
+                        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+                    ) {
+                        HudClock(hud)
+                        state.goals?.let { GoalChip(it, { onAction(WorldAction.OpenGoals) }) }
+                    }
                     Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
                         HudStatus(hud, { onAction(WorldAction.ShowStamina) })
                         // Money and stamina costs rise from under the wallet and the bar (D-601).
@@ -179,6 +187,16 @@ fun WorldScreen(
                             keyHint = keyboard,
                             onClick = { onAction(WorldAction.OpenPhone) },
                             modifier = Modifier.padding(top = scale.dp(Spacing.Space1)),
+                        )
+                    }
+                    // Above the hotbar (and, on portrait phones, the row under it), clear of the HUD's goal chip.
+                    state.tip?.takeIf { !talking }?.let { tip ->
+                        val above = TIP_ABOVE_HOTBAR + if (portrait) CONTEXT_BUTTON + Spacing.Space2 else 0
+                        TipPanel(
+                            tip,
+                            atlas,
+                            onAction,
+                            Modifier.align(Alignment.BottomCenter).padding(bottom = scale.dp(above)),
                         )
                     }
                     ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
@@ -255,8 +273,20 @@ fun WorldScreen(
                 danger = false,
             )
         }
+        if (state.skipConfirm) {
+            ConfirmDialog(
+                title = "Skip the tutorial?",
+                message = "Grandma Pilar won't show any more tips. Her goals for the season stay on the HUD.",
+                confirmLabel = "Skip",
+                onConfirm = { onAction(WorldAction.ConfirmSkip(skip = true)) },
+                onDismiss = { onAction(WorldAction.ConfirmSkip(skip = false)) },
+                dismissLabel = "Keep tips",
+                danger = false,
+            )
+        }
         // The sheet places itself on the whole screen and pads for the system bars (D-104).
         if (!overlay) {
+            state.goals?.takeIf { state.goalsOpen }?.let { GoalsSheet(it) { onAction(WorldAction.CloseGoals) } }
             state.seedPicker?.let { picker ->
                 SeedPickerSheet(
                     picker,
@@ -307,6 +337,8 @@ private fun Walker(
     feedback: FeedbackState,
     sheetOpen: Boolean,
     clerk: ClerkUi?,
+    look: List<String>,
+    refocus: Any?,
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
     val density = LocalDensity.current
@@ -323,7 +355,7 @@ private fun Walker(
     walk.blocked = plots.filter { it.planted }.map { it.tile }.toSet()
 
     // The keys come back to the map when a card or dialog closes (its button took the focus).
-    LaunchedEffect(frozen) { if (!frozen) focus.requestFocus() }
+    LaunchedEffect(frozen, refocus) { if (!frozen) focus.requestFocus() }
     LaunchedEffect(walk) {
         focus.requestFocus()
         // Frames only while something moves the player: standing still asks for none (and UI tests go idle).
@@ -342,10 +374,15 @@ private fun Walker(
 
     val feet = PixelPoint(walk.pos.x.roundToInt(), walk.pos.y.roundToInt())
     // The player from their Cozy People layers (CTL-601): walk frames while moving, the walk's first frame standing.
-    // Recoloured once a look (CTL-610), never per frame.
-    val look = remember(atlas) { atlas.prepare(CharacterLook.named(atlas, PLAYER_LOOK) ?: DEFAULT_PLAYER_LOOK) }
+    // Recoloured once a look (CTL-610), never per frame. The look made at character creation (CTL-607), else the default.
+    val prepared = remember(atlas, look) {
+        atlas.prepare(
+            look.takeIf { it.isNotEmpty() }?.let(::CharacterLook) ?: CharacterLook.named(atlas, PLAYER_LOOK)
+                ?: DEFAULT_PLAYER_LOOK,
+        )
+    }
     val pose = if (walk.moving && !frozen) CharacterPose.Walk else CharacterPose.Idle
-    val player = characterSprites(-1, "player", look, pose, walk.facing, feet)
+    val player = characterSprites(-1, "player", prepared, pose, walk.facing, feet)
     Box(
         Modifier
             .fillMaxSize()
@@ -602,6 +639,9 @@ private const val SPEED = 64f
 private const val MAX_FRAME_MS = 100L
 private const val DEAD_ZONE = 0.2f
 private const val TOAST_TOP = 40
+
+/** Grandma Pilar's tip, art px above the bottom edge: the hotbar's height and a gap. */
+private const val TIP_ABOVE_HOTBAR = 30
 
 /** Where the money and stamina floats start, art px: under the wallet's and the bar's middle (D-601). */
 private const val HUD_FLOAT_X = 24

@@ -15,6 +15,8 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTownTheme
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
+import com.creativegrpcx.cutetownlife.feature.setup.CreateKey
+import com.creativegrpcx.cutetownlife.feature.setup.CreateRoute
 import com.creativegrpcx.cutetownlife.feature.setup.SavesKey
 import com.creativegrpcx.cutetownlife.feature.setup.SavesRoute
 import com.creativegrpcx.cutetownlife.feature.setup.TitleKey
@@ -32,14 +34,15 @@ private val navKeys = SavedStateConfiguration {
         polymorphic(NavKey::class) {
             subclass(TitleKey::class, TitleKey.serializer())
             subclass(SavesKey::class, SavesKey.serializer())
+            subclass(CreateKey::class, CreateKey.serializer())
             subclass(WorldKey::class, WorldKey.serializer())
         }
     }
 }
 
 /**
- * The app shell: the theme at [scale] and the back stack (title, saves, the world). Entering a world leaves only the
- * title under it, so Back from the world goes to the title. Going to the background autosaves the running game.
+ * The app shell: the theme at [scale] and the back stack (title, saves, character creation, the world). Entering a
+ * world leaves only the title under it, so Back from the world goes to the title. Going to the background autosaves the running game.
  */
 @Composable
 fun App(scale: PixelScale = PixelScale.Phone) {
@@ -66,10 +69,18 @@ fun App(scale: PixelScale = PixelScale.Phone) {
                         version = AppVersion.NAME,
                         onPlay = { backStack.enterWorld(it) },
                         onSaves = { backStack.add(SavesKey) },
+                        onCreate = { backStack.add(CreateKey(it)) },
                     )
                 }
                 entry<SavesKey> {
-                    SavesRoute(onPlay = { backStack.enterWorld(it) }, onBack = { backStack.removeLastOrNull() })
+                    SavesRoute(
+                        onPlay = { backStack.enterWorld(it) },
+                        onCreate = { backStack.add(CreateKey(it)) },
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<CreateKey> { key ->
+                    CreateRoute(key, onPlay = { backStack.enterWorld(it) }, onBack = { backStack.removeLastOrNull() })
                 }
                 entry<WorldKey> { key ->
                     WorldRoute(key, onLeave = { backStack.backToTitle() })

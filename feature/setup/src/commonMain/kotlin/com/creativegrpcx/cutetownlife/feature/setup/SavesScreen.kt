@@ -52,11 +52,17 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** The saves screen with its ViewModel; navigation goes out through the callbacks. */
 @Composable
-fun SavesRoute(onPlay: (slot: Int) -> Unit, onBack: () -> Unit, viewModel: SavesViewModel = koinViewModel()) {
+fun SavesRoute(
+    onPlay: (slot: Int) -> Unit,
+    onCreate: (slot: Int) -> Unit,
+    onBack: () -> Unit,
+    viewModel: SavesViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.destination) {
         when (val destination = state.destination) {
             is SetupDestination.World -> onPlay(destination.slot)
+            is SetupDestination.Create -> onCreate(destination.slot)
             SetupDestination.Saves, null -> return@LaunchedEffect
         }
         viewModel.onAction(SavesAction.Navigated)

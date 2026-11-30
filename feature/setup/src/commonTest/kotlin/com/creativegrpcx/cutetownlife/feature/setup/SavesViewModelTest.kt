@@ -93,7 +93,7 @@ class SavesViewModelTest {
     }
 
     @Test
-    fun playOpensTheSelectedSlotAndNewGameFillsAnEmptyOne() = runTest {
+    fun playOpensTheSelectedSlotAndNewGameOpensCharacterCreation() = runTest {
         val saves = FakeSavesRepository(mapOf(1 to testCard()))
         val game = FakeGameRepository(saves)
         val viewModel = SavesViewModel(game, saves)
@@ -105,10 +105,8 @@ class SavesViewModelTest {
             viewModel.onAction(SavesAction.Navigated)
 
             viewModel.onAction(SavesAction.NewGame(3))
-            val started = expectMostRecentItem()
-            assertEquals(SetupDestination.World(3), started.destination)
-            assertEquals(listOf(3), game.newGames)
-            assertTrue(started.slots[2].filled)
+            assertEquals(SetupDestination.Create(3), expectMostRecentItem().destination)
+            assertTrue(game.newGames.isEmpty())
         }
     }
 }

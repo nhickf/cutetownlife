@@ -22,6 +22,9 @@ sealed interface SetupDestination {
     data class World(val slot: Int) : SetupDestination
 
     data object Saves : SetupDestination
+
+    /** Character creation for a new game in [slot] (CTL-607). */
+    data class Create(val slot: Int) : SetupDestination
 }
 
 /** The last save, under Continue: "name · village · date". */
@@ -43,7 +46,7 @@ data class TitleUiState(
 sealed interface TitleAction {
     data object Continue : TitleAction
 
-    /** A new game in the first empty slot; with every slot filled, the saves screen to choose one. */
+    /** Character creation for the first empty slot; with every slot filled, the saves screen to choose one. */
     data object NewGame : TitleAction
 
     data object OpenSaves : TitleAction
@@ -69,11 +72,7 @@ class TitleViewModel(private val game: GameRepository, private val saves: SavesR
 
             TitleAction.NewGame -> launchBusy {
                 val slot = saves.saves.first().firstEmpty
-                if (slot == null) {
-                    local.update { it.copy(destination = SetupDestination.Saves) }
-                } else {
-                    enter(slot, game.newGame(slot))
-                }
+                local.update { it.copy(destination = slot?.let(SetupDestination::Create) ?: SetupDestination.Saves) }
             }
 
             TitleAction.OpenSaves -> local.update { it.copy(destination = SetupDestination.Saves) }

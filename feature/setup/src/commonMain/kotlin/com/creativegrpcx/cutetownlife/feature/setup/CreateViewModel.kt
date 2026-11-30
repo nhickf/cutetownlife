@@ -1,0 +1,257 @@
+package com.creativegrpcx.cutetownlife.feature.setup
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.creativegrpcx.cutetownlife.core.common.NameProblem
+import com.creativegrpcx.cutetownlife.core.common.Names
+import com.creativegrpcx.cutetownlife.core.data.GameRepository
+import com.creativegrpcx.cutetownlife.core.data.NewGame
+import com.creativegrpcx.cutetownlife.core.data.OpenResult
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.CharacterLook
+import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
+import com.creativegrpcx.cutetownlife.core.render.LookOption
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Reads a file from the app's resources ("files/atlas/atlas.json"); composeApp provides it. */
+fun interface SetupResources {
+    suspend fun read(path: String): ByteArray
+}
+
+/** A role on the creator (D-106): the engine's four, then Fisher and Student as "coming soon" ([role] null). */
+data class RoleOption(val label: String, val blurb: String, val role: Role?) {
+    val comingSoon: Boolean get() = role == null
+}
+
+/** One look option group on the creator (D-106): its name, the style and colour picked, and how many there are. */
+data class LookRow(
+    val family: String,
+    val label: String,
+    val style: String,
+    val styleIndex: Int,
+    val styles: Int,
+    val colour: String,
+    val colourIndex: Int,
+    val colours: Int,
+)
+
+/**
+ * Character creation (CTL-607, D-106): [name], the [look] (Cozy People layer ids from the atlas's creator, one
+ * [LookRow] an option group; none when the atlas has no creator, and the default look stands), the [role] and the
+ * [villageName]. [nameError] and [villageError] say what is wrong once typed (or on Create); [canCreate] when both
+ * names pass the rules in core:common ([Names]).
+ */
+data class CreateUiState(
+    val slot: Int = 0,
+    val name: String = "",
+    val nameError: String? = null,
+    val villageName: String = GameRepository.DEFAULT_VILLAGE,
+    val villageError: String? = null,
+    val roles: List<RoleOption> = ROLE_OPTIONS,
+    val role: Role = Role.FARMER,
+    val lookRows: List<LookRow> = emptyList(),
+    val look: List<String> = emptyList(),
+    val busy: Boolean = false,
+    val destination: SetupDestination? = null,
+    val message: String? = null,
+) {
+    val canCreate: Boolean get() = Names.problem(name) == null && Names.problem(villageName) == null && !busy
+}
+
+sealed interface CreateAction {
+    data class SetName(val name: String) : CreateAction
+
+    data class SetVillage(val name: String) : CreateAction
+
+    /** A role on the list; a "coming soon" one is ignored. */
+    data class ChooseRole(val role: Role) : CreateAction
+
+    /** The next ([step] 1) or previous (-1) style in [family], wrapping round. */
+    data class StepStyle(val family: String, val step: Int) : CreateAction
+
+    /** The next or previous colour in [family], wrapping round. */
+    data class StepColour(val family: String, val step: Int) : CreateAction
+
+    /** Start the game: the names are checked first. */
+    data object Create : CreateAction
+
+    data object Navigated : CreateAction
+
+    data object DismissMessage : CreateAction
+}
+
+/**
+ * The creator for a new game in [slot]: the look's options come from the fetched atlas's creator (read through
+ * [resources]); Create starts the game through [game] as set up and goes into the world.
+ */
+class CreateViewModel(private val slot: Int, private val game: GameRepository, private val resources: SetupResources) :
+    ViewModel() {
+    private val local = MutableStateFlow(Local())
+
+    val state: StateFlow<CreateUiState> = local.map { it.toUi() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Local(slot = slot).toUi())
+
+    init {
+        local.update { it.copy(slot = slot) }
+        viewModelScope.launch {
+            val text = runCatching { resources.read(Atlas.JSON).decodeToString() }.getOrNull() ?: return@launch
+            val creator = runCatching { Atlas.parseCreator(text) }.getOrDefault(emptyList())
+            val player = runCatching { Atlas.parseLooks(text)[PLAYER_LOOK] }.getOrNull().orEmpty()
+            local.update { it.copy(creator = creator, choices = choicesFor(creator, player), fallbackLook = player) }
+        }
+    }
+
+    fun onAction(action: CreateAction) {
+        when (action) {
+            is CreateAction.SetName -> local.update { it.copy(name = action.name, nameTouched = true) }
+
+            is CreateAction.SetVillage -> local.update { it.copy(village = action.name, villageTouched = true) }
+
+            is CreateAction.ChooseRole -> local.update { it.copy(role = action.role) }
+
+            is CreateAction.StepStyle -> step(action.family) { choice, family ->
+                choice.copy(style = (choice.style + action.step).mod(family.styles.size))
+            }
+
+            is CreateAction.StepColour -> step(action.family) { choice, family ->
+                choice.copy(colour = (choice.colour + action.step).mod(family.colours))
+            }
+
+            CreateAction.Create -> create()
+
+            CreateAction.Navigated -> local.update { it.copy(destination = null) }
+
+            CreateAction.DismissMessage -> local.update { it.copy(message = null) }
+        }
+    }
+
+    private fun step(familyId: String, change: (LookOption, CreatorFamily) -> LookOption) {
+        local.update { ui ->
+            val family = ui.creator.firstOrNull { it.id == familyId } ?: return@update ui
+            if (family.styles.isEmpty() || family.colours < 1) return@update ui
+            ui.copy(choices = ui.choices.map { if (it.family == familyId) change(it, family) else it })
+        }
+    }
+
+    private fun create() {
+        val ui = local.value
+        if (ui.busy) return
+        local.update { it.copy(nameTouched = true, villageTouched = true) }
+        if (Names.problem(ui.name) != null || Names.problem(ui.village) != null) return
+        local.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val setup = NewGame(Names.clean(ui.name), Names.clean(ui.village), ui.role, ui.look())
+            val result = game.newGame(slot, setup)
+            local.update {
+                when (result) {
+                    is OpenResult.Opened -> it.copy(busy = false, destination = SetupDestination.World(slot))
+
+                    OpenResult.Empty -> it.copy(busy = false, message = "Slot $slot couldn't be started.")
+
+                    is OpenResult.Failed -> it.copy(
+                        busy = false,
+                        message = "The game couldn't be saved: ${result.reason}",
+                    )
+                }
+            }
+        }
+    }
+
+    /** What the creator holds; [toUi] makes the screen's state from it. */
+    private data class Local(
+        val slot: Int = 0,
+        val name: String = "",
+        val nameTouched: Boolean = false,
+        val village: String = GameRepository.DEFAULT_VILLAGE,
+        val villageTouched: Boolean = false,
+        val role: Role = Role.FARMER,
+        val creator: List<CreatorFamily> = emptyList(),
+        val choices: List<LookOption> = emptyList(),
+        val fallbackLook: List<String> = emptyList(),
+        val busy: Boolean = false,
+        val destination: SetupDestination? = null,
+        val message: String? = null,
+    ) {
+        /** The look's layer ids: the creator's choices, or the atlas's default player look without a creator. */
+        fun look(): List<String> = if (creator.isEmpty()) fallbackLook else CharacterLook.of(creator, choices).layers
+
+        fun toUi() = CreateUiState(
+            slot = slot,
+            name = name,
+            nameError = if (nameTouched) Names.problem(name)?.message("name") else null,
+            villageName = village,
+            villageError = if (villageTouched) Names.problem(village)?.message("village name") else null,
+            role = role,
+            lookRows = choices.mapNotNull { choice ->
+                val family = creator.firstOrNull { it.id == choice.family } ?: return@mapNotNull null
+                LookRow(
+                    family = family.id,
+                    label = FAMILY_LABELS[family.id] ?: family.id.replaceFirstChar { it.uppercase() },
+                    style = family.styles.getOrNull(choice.style)?.let(::styleLabel) ?: "",
+                    styleIndex = choice.style,
+                    styles = family.styles.size,
+                    colour = family.colourNames.getOrNull(choice.colour)?.let(::styleLabel)
+                        ?: "Colour ${choice.colour + 1}",
+                    colourIndex = choice.colour,
+                    colours = family.colours,
+                )
+            },
+            look = look(),
+            busy = busy,
+            destination = destination,
+            message = message,
+        )
+    }
+
+    companion object {
+        /** The atlas's named look a new character starts from. */
+        const val PLAYER_LOOK = "player"
+    }
+}
+
+/** The creator's starting choices: each option group at the style and colour of [look]'s layer in it, else the first. */
+internal fun choicesFor(creator: List<CreatorFamily>, look: List<String>): List<LookOption> = creator.map { family ->
+    family.layers.forEachIndexed { style, colours ->
+        val colour = colours.indexOfFirst { it in look }
+        if (colour >= 0) return@map LookOption(family.id, style, colour)
+    }
+    LookOption(family.id, 0, 0)
+}
+
+/** What a name's [NameProblem] says on the creator. */
+private fun NameProblem.message(what: String): String = when (this) {
+    NameProblem.EMPTY -> "Type a $what."
+    NameProblem.TOO_LONG -> "${Names.MAX_LENGTH} letters at most."
+    NameProblem.NOT_LETTERS -> "Letters and spaces only."
+    NameProblem.BLOCKED -> "Please choose another $what."
+}
+
+/** A pack name as the creator shows it: "french_curl" -> "French curl". */
+private fun styleLabel(name: String): String =
+    name.replace('_', ' ').replace('-', ' ').replaceFirstChar { it.uppercase() }
+
+private val FAMILY_LABELS = mapOf(
+    "skin" to "Skin",
+    "eyes" to "Eyes",
+    "hair" to "Hair",
+    "top" to "Top",
+    "bottom" to "Bottom",
+    "shoes" to "Shoes",
+)
+
+/** D-106's roles: the engine's four, then the two that come later. */
+internal val ROLE_OPTIONS = listOf(
+    RoleOption("Farmer", "Grow crops on your plots and sell the harvest.", Role.FARMER),
+    RoleOption("Vendor", "Run a stall on the plaza and keep your regulars.", Role.VENDOR),
+    RoleOption("Butcher", "Raise chickens and pigs; you start with 2 laying hens.", Role.BUTCHER),
+    RoleOption("Worker", "Take side-job shifts around the village; they pay more.", Role.WORKER),
+    RoleOption("Fisher", "Coming soon.", null),
+    RoleOption("Student", "Coming soon.", null),
+)

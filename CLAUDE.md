@@ -73,15 +73,16 @@ build-logic/convention   ✓ cutetown.kmp.library | .kmp.compose | .kmp.feature
 build-logic/release-kit  ✓ mobile-release-kit convention (one app-version, signing; secrets prefix CTL)
 composeApp               ✓ Android app (CuteTownApplication starts Koin), desktop main(), iOS MainViewController; initKoin
                            once per process with a platform module (the SaveLocation); App(): CuteTownTheme + the
-                           Navigation 3 back stack (TitleKey, SavesKey, WorldKey(slot); every key in the saved-state
+                           Navigation 3 back stack (TitleKey, SavesKey, CreateKey(slot), WorldKey(slot); every key in the saved-state
                            configuration; entering a world leaves only the title under it); autosave on ON_STOP and on
-                           closing the desktop window. appModule provides feature:world's WorldResources (Res.readBytes).
+                           closing the desktop window. appModule provides feature:world's WorldResources and feature:setup's SetupResources (Res.readBytes).
                            Resources: files/atlas/ (fetchAtlas, git-ignored) and files/maps/*.tmj, which
                            syncAppResources copies from docs/design/maps at build time (never edit the copies)
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar (GameDate.weekday, derived: every season starts on a Monday) and
                            action clock, items, ids. No project deps   <- the center
-core/common              ✓ AppFeatures flags and small utilities
+core/common              ✓ AppFeatures flags and small utilities; Names (CTL-607): a character's and a village's
+                           name, 1–16 letters and spaces, no word from a small blocked list
 core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Outcome, SeededRandom (mulberry32), Pricing,
                            Tunables (every tunable number, carried and saved by GameState; Balance.DEFAULT = the doc's),
                            MoneyFlow ledger (every peso tagged, each kind a faucet, sink or transfer; day totals in
@@ -141,6 +142,13 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            (06:00–21:00, catalog price after inflation, MoneyFlow.MEALS, a sink); stamina only up to
                            max (StaminaFull refuses at max), the first 3 meals a day full value, later 25% rounded down
                            (Player.mealsToday, reset at night); numbers nested in Tunables.eating (EatingTunables),
+                           first-season goals (CTL-607, Design Review M11, Goals.kt): Player.tally counts what a player
+                           has done (kg harvested, stall sale days, units sold, eggs laid, animals butchered or sold
+                           live, shifts; read by nothing else), FirstSeasonGoals.of(role) gives 3 goals a role,
+                           goalProgress() measures them from the state; ClaimGoalGift (once, all met, first season):
+                           a farmer a tier 2 tool it lacks, anyone else ₱1,000 (MoneyFlow.GOAL_GIFT, a faucet). Only
+                           humans claim it (the world screen, automatically); its numbers wait for Tunables room
+                           (CTL-609),
                            SaveCodec (GameState <-> versioned JSON, migrations)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker) and the play styles: they
@@ -211,7 +219,10 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            running game as a StateFlow, actions through reduce on one serial dispatcher, the neighbors'
                            day each morning (when any is still awake), the night's NightSummary once on `nights`, autosave
                            after each night; newGame (until sprint 6: farmer "Juan" in "Bagong Nayon"), open, save,
-                           close. SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete
+                           close. SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete.
+                           CTL-607: newGame(slot, NewGame(name, village, role, look)); RunningGame.look (layer ids) and
+                           .tutorial (TutorialProgress: tips seen, skipped), kept in slot.json with the portrait layers;
+                           updateTutorial saves it
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light and Dusk; Primitives; Spacing; never edit them by
@@ -250,8 +261,14 @@ core/ui                  ✓ shared composables and labels that take core:model 
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
-                           night autosaves, update() sets a test's state up; FakeSavesRepository, testCard)
-feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey
+                           night autosaves, update() sets a test's state up; open() starts with the tutorial skipped
+                           unless openTutorial says otherwise, newGame with a fresh one; FakeSavesRepository, testCard)
+feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey;
+                           character creation (CTL-607, D-106): CreateKey(slot), CreateViewModel: name and village
+                           (core:common's Names), the look from the atlas's creator (style and colour per option
+                           group, starting at the "player" look; none without a creator), the role (4, Fisher and
+                           Student coming soon); New game on the title or the saves opens it. SetupResources (the
+                           app's Res) reads atlas.json
 feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), WorldViewModel, WorldRoute; maps through
                            WorldResources (the app's Res). Walking: floating joystick (touch, left half), tap or click
                            to walk (findPath: A* on the CollisionGrid), WASD / arrows; the player and the shopkeepers
@@ -291,6 +308,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            EATERY`; the talk box says Menu), the menu sheet (dish, +stamina, price; Eat here · ₱N or
                            Take away), the bag sheet's Food tab (the bag button; other tabs later); the 4th meal asks
                            first (Not now / Eat anyway); "+N stamina" floats over the player, "Meals today: N of 3"
+                           The tutorial (CTL-607, Tutorial.kt, TutorialViews.kt): the player drawn in the look made at
+                           creation; Grandma Pilar's tips (TutorialStep, each on its play day, once: day 1 moving, the
+                           context button, eating, the goals; 2 spoilage, the stall; 3 the market; 4 storm warnings;
+                           5 the town project), above the hotbar, never over a night card, Skip tutorial asks first;
+                           the HUD's goal chip under the clock opens the goals panel; all three met claims the gift"
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

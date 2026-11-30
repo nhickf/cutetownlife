@@ -154,15 +154,21 @@ object StallSales {
             }
             val premiumSales = own.count { (_, sale) -> sale.tier == Tier.PREMIUM && sale.sold > 0 }
             val regulars = nextRegulars(t, player.regulars, own.map { it.second }) + Haggling.regularsChange(t, player)
+            val sold = own.sumOf { (_, sale) -> sale.sold }
+            val tally = player.tally.copy(
+                stallSaleDays = player.tally.stallSaleDays + if (sold > 0) 1 else 0,
+                unitsSold = player.tally.unitsSold + sold,
+            )
             player.copy(
                 inventory = inventory,
                 stall = Stall(),
                 regulars = regulars.coerceIn(0, t.maxRegulars),
+                tally = tally,
             ).earn(own.sumOf { (_, sale) -> sale.income - sale.tax })
                 .flow(MoneyFlow.TOWN_BUYERS, own.sumOf { (_, sale) -> sale.income })
                 .flow(MoneyFlow.SALES_TAX, -own.sumOf { (_, sale) -> sale.tax })
                 .gainBonusXp(t, Skill.BUSINESS, t.premiumSaleXp.toLong() * premiumSales)
-                .gainXp(t, XpAction.SELL, units = own.sumOf { (_, sale) -> sale.sold }.toInt())
+                .gainXp(t, XpAction.SELL, units = sold.toInt())
                 .gainXp(t, XpAction.HAGGLE, units = own.sumOf { (_, sale) -> sale.haggles })
         }
         val day = StallDay(state.copy(players = players), results.map { it.second })

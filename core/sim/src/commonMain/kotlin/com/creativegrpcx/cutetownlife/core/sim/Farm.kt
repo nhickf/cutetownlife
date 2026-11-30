@@ -131,15 +131,11 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
     val random = SeededRandom(rngState)
     val quality = tunables.rollQuality(random, player(actor).level(Skill.FARMING))
     val outcome = spend(toolCost(player(actor), tunables.harvestCost, Tool.HOE), actor) { player ->
-        player.copy(
-            // A drought takes its share of a vegetable harvest (Design Review E3).
-            inventory = player.inventory.add(
-                current.cropId,
-                droughtHarvest(current.cropId, current.yieldUnits),
-                on = date,
-                quality = quality,
-            ),
-        ).withPlot(plot, after).gainXp(tunables, XpAction.HARVEST).used(Tool.HOE, tunables)
+        // A drought takes its share of a vegetable harvest (Design Review E3).
+        val units = droughtHarvest(current.cropId, current.yieldUnits)
+        player.copy(inventory = player.inventory.add(current.cropId, units, on = date, quality = quality))
+            .withPlot(plot, after).gainXp(tunables, XpAction.HARVEST).used(Tool.HOE, tunables)
+            .harvested(current.cropId, units)
     }
     return if (outcome.accepted) outcome.copy(state = outcome.state.copy(rngState = random.state)) else outcome
 }
@@ -180,6 +176,7 @@ internal fun GameState.earlyHarvest(actor: String, plot: Int): Outcome {
     return spend(toolCost(player(actor), tunables.harvestCost, Tool.HOE), actor) { player ->
         player.copy(inventory = player.inventory.add(current.cropId, units, on = date))
             .withPlot(plot, Plot.Empty).gainXp(tunables, XpAction.HARVEST).used(Tool.HOE, tunables)
+            .harvested(current.cropId, units)
     }
 }
 
