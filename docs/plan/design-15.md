@@ -11,7 +11,7 @@ page per ticket, notes under "D-150x result", one PR per ticket into `develop`.
 | D-1501 | The region map and trips: the map (the village and the places beyond it), planning a trip (time, fare, what's open), riding there and back, arriving | in review |
 | D-1502 | Vehicles: buying one (bicycle to jeepney), fuel and condition, repair parts, cargo space, parking, what a vehicle looks like in the world | in review |
 | D-1503 | Transport jobs: the tricycle franchise and passengers, a jeepney route, hauling deliveries, boat trips; the pay and the Labor skill | in review |
-| D-1504 | The growing town: town levels on screen (village to town), population and the town board, buildings that open, the late game (Tycoon, legacy projects, the next generation, the regional fair) | todo |
+| D-1504 | The growing town: town levels on screen (village to town), population and the town board, buildings that open, the late game (Tycoon, legacy projects, the next generation, the regional fair) | in review |
 
 **Order:** D-1501, D-1502, D-1503, D-1504.
 
@@ -135,3 +135,46 @@ boat trips after the pier in the Dry and Cool seasons, cancelled by the Daily's 
   first driver in line; a ride, a delivery and a boat trip are actions with their minutes and pay, so AI drivers (the
   brains) and players run the same rules.
 - **Placeholders:** no tricycle, jeepney or bangka sprites yet; the world frames use the farm mock.
+
+## D-1504 result (in review)
+
+Figma page **Growing town + late game (D-1504)** (one section): nine phone frames (2x), no new art. Rules are the
+design doc's Town growth (the levels: Village at the start; Town at 300 residents and 3 town projects (road, public
+school, health center) with a Mayor, Vice Mayor, Town Council, police and fire station, the public school, health
+center, rural bank, restaurant, repair shop and barber shop and their jobs; City at 1,000 residents and 3 big projects;
+growth pace Slow / Normal / Fast, on Normal a Town in about two years and a City in five to six; a job opens only when
+its building exists; never back down a level, but buildings close while the town's money is short) and the Endgame
+(ranks by net worth up to Village Tycoon at ₱1,000,000; the late game of Design Review M8: Town-level legacy projects
+from year 2; legacy projects ₱200,000–₱1,000,000 paid from the Fund and donations (central park, founder's statue,
+beach resort, a sports venue with the league finals, your own festival); the regional fair from Town level, Cool 20 in
+the City, against 3 AI villages; growing pains at City level, reported in the Daily; the next generation is D-1304).
+
+- **The town board** (at the Hall, a sheet): the village's name and level ("Bagong Nayon · Village"), the residents
+  against the next level ("214 of 300"), each required project as built or with its Fund progress, the growth pace;
+  "A Town opens a mayor, police, a school, a rural bank and new jobs." **Next level** / **Projects**; **Give to the
+  Fund** (a donation, a transfer to the Fund; donors are listed on the project's plaque).
+- **Village to Town:** the morning after the last condition is met, a card: "We're a Town! 300 residents and three
+  projects. New: a Mayor and council, police, a fire station, a public school, a health center, a rural bank, a
+  restaurant, a repair shop and a barber." **See what opened**. The next election fills the new offices (the Village
+  Chief becomes the Mayor until then, PO decision).
+- **What opened:** each new place with its job; **Open the Jobs Board** (D-204). New buildings appear on the village
+  map the same morning.
+- **A building closes** (a warning toast) while the Fund can't pay a building's upkeep: "the health center closes
+  until it's paid back. Its jobs pause." It reopens the night the Fund covers it.
+- **Village Tycoon:** a rank-up toast at the night ("Net worth ₱1,000,000. A plaque goes up in the Hall of Fame."); the
+  earlier ranks (Known at the Market ₱50k, Entrepreneur ₱250k) use the same toast.
+- **Legacy projects** (the sheet from the town board once they open): each project with its cost (PO numbers inside
+  the doc's ₱200,000–₱1,000,000: central park ₱200,000, founder's statue ₱300,000, the sports fest court ₱400,000, your
+  own festival ₱250,000, the beach resort ₱1,000,000); **Donate** / **Vote** (the council picks the next one as for any
+  project); **Donate · ₱10,000**. The statue ends the founder's story; donors' names go on each plaque.
+- **The regional fair** (Cool 20, a trip to the City): pick who enters for the village in best crop, best dish, prize
+  animal, best stall and the basketball finals (players and NPC villagers, the best of each by default); **Send our
+  entries**. Judged like the festival contests (D-901), against 3 AI villages.
+- **The fair is won:** "Best crop and best stall went to Bagong Nayon. A trophy for the Village Hall, and more tourists
+  all next year." **Hang the trophy** (the trophy is furniture at the Hall; the win is a Hall of Fame plaque).
+- **Growing pains (City):** the Daily and a warning toast name the problem and its fix ("Traffic: trips are 25% slower
+  until the council builds a terminal or caps franchises."); pollution and the others follow the same pattern.
+- **Dev notes:** the town level is part of the town state (Town.kt's population and projects); promotion runs in the
+  night's town step; each level's buildings, offices and jobs are data, so the Province capital (a later update) adds
+  rows; ranks read netWorth at the night.
+- **Placeholders:** no town-level art yet (new buildings, the trophy, the statue); world frames use the farm mock.
