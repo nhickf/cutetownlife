@@ -229,3 +229,27 @@ other is where a role's **inputs** come from.
 - [ ] The new check in `checks.json` and the report; a unit test on a hand-made day (a vendor buying 10 kg from a
       player and 30 kg wholesale reads 25%).
 - [ ] Both numbers reported for `server-4`, `server-8` and `solo` after CTL-519.
+
+## CTL-609: Tunables headroom: the livestock numbers become one nested group, with a save migration
+
+From the PO decision on PR #159 (DECISIONS.md, 2026-11-30). `Tunables`' constructor sits at the JVM's 255-slot limit
+(a `Long` takes two); CTL-606 only got in by turning two XP numbers into `Int`. The next new top-level number breaks
+class loading (`ClassFormatError: Too many arguments`). An engine housekeeping ticket, no change to play.
+
+- Move one existing family out of the top level into a nested `@Serializable` group, as `haggling` and `eating` are:
+  the livestock numbers (`butcherStartingCash` through `porkYield`: permit, chick and piglet prices, coop and pen
+  sizes, feed grams, yields), as `Tunables.livestock` (`LivestockTunables`). If another family frees more slots for
+  less churn, the dev may pick it and say why in the PR.
+- `SaveCodec`: a migration from version 8 that moves the old top-level keys into the nested object; `CURRENT_VERSION`
+  goes up by one.
+- What-ifs: `--set`, `--sweep`, `--solve` and scenario `overrides` keep working for the moved numbers (dotted names
+  such as `livestock.chickPrice`, or the old flat names mapped, whichever the runner already supports for nested
+  groups); scenario files and `tools/sim-bots/what-if/*.args` that use the old names are updated.
+- KDoc on `Tunables` says how many slots are left.
+
+**Acceptance criteria**
+- [ ] A save written at version 8 (a test fixture) loads with the same livestock numbers; a new save round-trips.
+- [ ] `solo`, `server-4` and `server-8` (seeds 1–10, 1 year) give the same CSVs before and after, byte for byte
+      (no number changed).
+- [ ] A what-if on a moved number (e.g. `chickPrice`) still changes the run.
+

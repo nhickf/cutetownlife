@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the dev (CTL-606 in review).
+Last updated: 2026-11-30 by the auto-PO (CTL-609 added, PO decision for #159).
 
 ## Now
 
@@ -64,6 +64,7 @@ Last updated: 2026-11-30 by the dev (CTL-606 in review).
 | CTL-519 | Meat and egg supply contracts between vendors and butchers (E4, trade between players) | 518 | todo |
 | CTL-520 | Butcher week 1, closed: growing animals' feed counts with the animal, then a patient-role band | 515 | todo |
 | CTL-521 | Trade between players, measured on what roles buy (E4 measure) | 519 | todo |
+| CTL-609 | Tunables headroom: the livestock numbers nested, with a save migration (CTL-606 follow-up) | 606 | todo |
 
 ## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
 
