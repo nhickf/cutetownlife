@@ -367,8 +367,12 @@ sealed interface Action {
         val startsIn: Int = 1,
     ) : Action
 
-    /** Sign the open contract offer [contractId]: the buyer pays the board fee now ([contractFee]). */
-    data class AcceptContract(val contractId: Int) : Action
+    /**
+     * Sign the open contract offer [contractId], all of it or (CTL-513) a part of [kgPerDay] a night, at least
+     * [Tunables.contractMinPartKg]: the rest stays open. The buyer pays the board fee on what is signed now
+     * ([contractFee]).
+     */
+    data class AcceptContract(val contractId: Int, val kgPerDay: Long? = null) : Action
 
     /** Take down an open offer of one's own, or end a signed contract before its first delivery day. */
     data class CancelContract(val contractId: Int) : Action
@@ -550,6 +554,9 @@ sealed interface Rejection {
     /** The player already has [max] contracts, offered or signed, on this side. */
     data class TooManyContracts(val max: Int) : Rejection
 
+    /** A part signed of an offer must be [min]..[max] a night (CTL-513): at least the smallest part, less than all. */
+    data class InvalidContractPart(val kgPerDay: Long, val min: Long, val max: Long) : Rejection
+
     /** No open offer (or, to cancel, no contract) has this id. */
     data class NoSuchContract(val contractId: Int) : Rejection
 
@@ -680,7 +687,7 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.OfferContract -> state.offerContract(actor, action)
 
-        is Action.AcceptContract -> state.acceptContract(actor, action.contractId)
+        is Action.AcceptContract -> state.acceptContract(actor, action.contractId, action.kgPerDay)
 
         is Action.CancelContract -> state.cancelContract(actor, action.contractId)
 

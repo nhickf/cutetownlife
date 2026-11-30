@@ -306,18 +306,31 @@ abstract class Brain(
 
     /** Every option the [PurchaseRule] allows today, quickest payback first, one of each. */
     private fun buyWhatPaysBack() {
-        val t = state.tunables
-        val limit = PurchaseRule.paybackLimitDays(t, difficulty, state.date)
         val options = purchaseOptions().map { it to expectedGain(it) }.filter { it.second > 0 }
         options.sortedBy { (purchase, gain) -> purchase.price(state) / gain }.forEach { (purchase, gain) ->
-            // A week of costs, the bills coming, a new plot's own rent and a week of feed stay in cash.
-            val ownRent = if (purchase == Purchase.Plot) t.plotRentPerSeason else 0L
-            val reserve = reserve(purchase) + ownRent
             if (player.bedtime != null) return
-            if (!PurchaseRule.shouldBuy(purchase.price(state), gain, player.cash, reserve, limit)) return@forEach
+            if (!wouldBuy(purchase, gain)) return@forEach
             if (purchase.atHardwareStore && !atHardwareStore()) return@forEach
             act(purchase.action)
         }
+    }
+
+    /**
+     * Whether the [PurchaseRule] buys [purchase] now at [gainPerDay]: within the payback limit, with a week of costs,
+     * the bills coming, a new plot's own rent and a week of feed left in cash.
+     */
+    protected fun wouldBuy(purchase: Purchase, gainPerDay: Double): Boolean {
+        val t = state.tunables
+        if (!t.brainPurchaseRule) return false
+        val ownRent = if (purchase == Purchase.Plot) t.plotRentPerSeason else 0L
+        val limit = PurchaseRule.paybackLimitDays(t, difficulty, state.date)
+        return PurchaseRule.shouldBuy(
+            purchase.price(state),
+            gainPerDay,
+            player.cash,
+            reserve(purchase) + ownRent,
+            limit,
+        )
     }
 
     /**
@@ -653,8 +666,9 @@ abstract class Brain(
     /**
      * Renews each contract this brain buys on that has delivered at least [Tunables.brainContractRenewPercent] of its
      * units so far (CTL-511), once it is within [lead] days of its end (what a new offer for the good would give the
-     * farmer to plant): the same amount to the same seller, starting the night after it ends, unless another contract
-     * already brings that good.
+     * farmer to plant): the same amount to the same seller, starting the night after it ends, unless that seller
+     * already brings that good after it (a renewal signed) or an offer for it waits for that seller (a renewal or an
+     * open offer). Each part of an offer signed in parts (CTL-513) renews on its own.
      */
     protected fun renewContracts(keep: Long, lead: (String) -> Int) {
         val t = state.tunables
@@ -663,7 +677,14 @@ abstract class Brain(
         mine.filter { it.signed && it.lastDay - today < lead(it.itemId) }.forEach { ending ->
             val due = ending.delivered + ending.missed
             if (due == 0L || ending.delivered * 100 < due * t.brainContractRenewPercent) return@forEach
-            if (mine.any { it.id != ending.id && it.itemId == ending.itemId }) return@forEach
+            val follows = mine.any {
+                it.id != ending.id && it.itemId == ending.itemId && if (it.signed) {
+                    it.seller == ending.seller && it.lastDay > ending.lastDay
+                } else {
+                    it.to == null || it.to == ending.seller
+                }
+            }
+            if (follows) return@forEach
             offerContract(ending.itemId, ending.kgPerDay, ending.lastDay + 1 - today, keep = keep, to = ending.seller)
         }
     }

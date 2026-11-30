@@ -71,6 +71,42 @@ class ContractsTest {
     }
 
     @Test
+    fun aPartSigningLeavesTheRestOpenAndTheFeeIsPaidOnThePart() {
+        val third = world.p("p1").copy(id = "p3", name = "Farmer 2")
+        val three = world.copy(players = world.players + third)
+        val offered = three.act("p2", Action.OfferContract(TOMATO, kgPerDay = 10, price = price, days = 7))
+        val part = offered.act("p1", Action.AcceptContract(1, kgPerDay = 4))
+
+        val fee = Balance.DEFAULT.boardFee(4L * 7, price)
+        assertEquals(offered.p("p2").cash - fee, part.p("p2").cash, "the fee on the 4 kg signed")
+        assertEquals(
+            listOf(
+                Contract(1, "p2", OrderSide.BUY, TOMATO, 6, price, 7, startsIn = 1, offeredOn = 1),
+                Contract(2, "p2", OrderSide.BUY, TOMATO, 4, price, 7, 1, 1, signedBy = "p1", firstDay = 2),
+            ),
+            part.contracts,
+        )
+        assertEquals(3, part.nextContractId)
+
+        // Another farmer signs the rest: the offer is gone and each part delivers on its own.
+        val all = part.act("p3", Action.AcceptContract(1))
+        assertEquals(listOf("p3" to 6L, "p1" to 4L), all.contracts.map { it.signedBy to it.kgPerDay })
+        val day3 = all.sleepAll().sleepAll()
+        assertEquals(10, day3.p("p2").inventory.count(TOMATO))
+        assertEquals(4 * price, day3.night("p1").contractSales)
+        assertEquals(6 * price, day3.night("p3").contractSales)
+
+        // A part is at least 2 kg and less than all; it counts toward the cap on both sides.
+        assertEquals(Rejection.InvalidContractPart(1, 2, 9), offered.refused("p1", Action.AcceptContract(1, 1)))
+        assertEquals(Rejection.InvalidContractPart(11, 2, 9), offered.refused("p1", Action.AcceptContract(1, 11)))
+        val full = (1..2).fold(offered) { s, _ ->
+            s.act("p2", Action.OfferContract(RICE, 2, s.wholesaleMidPrice("p2", RICE), 7))
+        }
+        assertEquals(Rejection.TooManyContracts(3), full.refused("p1", Action.AcceptContract(1, 4)))
+        assertEquals(1, full.act("p1", Action.AcceptContract(1)).contracts.count { it.signed }, "all of it still fits")
+    }
+
+    @Test
     fun aShortDeliveryPaysTheBuyerThePenalty() {
         val day3 = signed(kgPerDay = 15).sleepAll().sleepAll()
         assertEquals(15, day3.p("p2").inventory.count(TOMATO))

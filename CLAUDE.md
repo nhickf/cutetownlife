@@ -117,7 +117,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            GiveUpStall / TakeStall (CTL-412): an errand at the village hall; no stall rent from the
                            night it is given up, listed goods back to the inventory; taken again for the nightly rent; a vendor that starts after the market closes works side jobs,
                            supply contracts (CTL-511, Contracts.kt): OfferContract (to a player or open; kg a night,
-                           price, 7..28 nights, startsIn), AcceptContract (the buyer pays the 3% board fee), CancelContract
+                           price, 7..28 nights, startsIn), AcceptContract (the buyer pays the 3% board fee; or a part of
+                           ≥ contractMinPartKg (2) kg a night, its own contract, the rest left open, CTL-513), CancelContract
                            (before the first delivery day); deliveries in the night's CASH_FLOWS step as board trades, a
                            short one pays contractPenaltyPercent (20) of the missing value (MoneyFlow.CONTRACT_PENALTY, a
                            transfer), the buyer's shortfall becomes debt; at most maxContractsPerPlayer (3) a side,
@@ -159,7 +160,10 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            a butcher for feed corn while corn beats feed; both renew one that delivered ≥ 90%; farmers
                            sign what they can grow (plots free, staggered when the crop keeps less than it grows, pays
                            more a plot-day than their best crop), plant for it first, keep its kg back;
-                           brainContractDays 0: no brain offers one
+                           CTL-513: farmers sign the biggest part they can fill, count one plot more when the purchase
+                           rule would lease it for the contract (and lease it: signed contract plots are plot demand),
+                           and decline what pays less in the next season than that season's best crop; each part renews
+                           on its own; brainContractDays 0: no brain offers one
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,

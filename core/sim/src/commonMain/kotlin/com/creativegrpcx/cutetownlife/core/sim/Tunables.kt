@@ -294,6 +294,8 @@ data class Tunables(
     val contractPenaltyPercent: Int = 20,
     /** A player has at most this many contracts, offered or signed, as the seller, and as many as the buyer. */
     val maxContractsPerPlayer: Int = 3,
+    /** The smallest part of an offer a player may sign (CTL-513), in kg a night; the rest stays open. */
+    val contractMinPartKg: Long = 2,
     /** The chance of rain tomorrow, in percent, by the season of the day the weather is rolled for. */
     val rainChancePercent: Map<Season, Int> = mapOf(
         Season.DRY to 10,
