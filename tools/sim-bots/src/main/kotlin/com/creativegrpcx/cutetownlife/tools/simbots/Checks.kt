@@ -803,10 +803,18 @@ object CheckRules {
 
     /**
      * Careful actors' week 1 and days 24–30 daily net as operating income ([operatingIncome] on `net_flow`, CTL-509:
-     * tools, upgrades, the house and animals bought left out), per role, in the doc's ranges (`roles`).
+     * tools, upgrades, the house and animals bought left out), per role, in the doc's ranges (`roles`). A role may add
+     * days 8–14 (`days8to14`; the butcher, CTL-520).
      */
     object EarlyTargets : MeasuredRule() {
-        override fun bandText(band: Band) = "per role, week 1 and days 24–30 (checks.json)"
+        override fun bandText(band: Band) = "per role, week 1, days 8–14 and days 24–30 (checks.json)"
+
+        /** A role's windows: the band's key, the measure's label and the days averaged, in report order. */
+        private val WINDOWS = listOf(
+            Triple("week1", "week 1", 1..7),
+            Triple("days8to14", "days 8–14", 8..14),
+            Triple("lastWeek", "days 24–30", 24..30),
+        )
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val roles = band.obj("roles")
@@ -826,24 +834,14 @@ object CheckRules {
                 fun open(range: ClosedFloatingPointRange<Double>) =
                     if (range.endInclusive >= NO_TOP) atLeast(range.start) else range
                 val name = role.lowercase()
-                listOf(
+                WINDOWS.filter { (key) -> key in target }.map { (key, label, days) ->
                     Measure(
-                        "$name week 1",
-                        seeds.medianOf {
-                            average(it, 1..7)
-                        },
-                        open(band.ranges(target, "week1")),
+                        "$name $label",
+                        seeds.medianOf { average(it, days) },
+                        open(band.ranges(target, key)),
                         show = ::peso,
-                    ),
-                    Measure(
-                        "$name days 24–30",
-                        seeds.medianOf {
-                            average(it, 24..30)
-                        },
-                        open(band.ranges(target, "lastWeek")),
-                        show = ::peso,
-                    ),
-                )
+                    )
+                }
             }.filter { it.value != null }
         }
     }

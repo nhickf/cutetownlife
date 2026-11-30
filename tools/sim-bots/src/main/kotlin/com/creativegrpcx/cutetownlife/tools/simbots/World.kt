@@ -221,7 +221,12 @@ class WatchedTable(private val table: Table) : GameTable {
         if (outcome.rejection != null) return outcome
         val was = before.players.firstOrNull { it.id == action.playerId } ?: return outcome
         val now = outcome.state.players.first { it.id == action.playerId }
-        inputs.getOrPut(action.playerId) { HeldInputs(was) }.byDay(was, now, fed = action.action == Action.FeedAnimals)
+        inputs.getOrPut(action.playerId) { HeldInputs(was, before.tunables) }.byDay(
+            was,
+            now,
+            fed =
+                action.action == Action.FeedAnimals,
+        )
         val day = watch.getOrPut(action.playerId) { DayWatch() }
         val corn = now.inventory.count(ItemIds.CORN) - was.inventory.count(ItemIds.CORN)
         if (corn > 0) day.cornIn += corn

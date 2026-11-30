@@ -102,7 +102,7 @@ class BotsTest {
                 assertTrue(Regex("""$bot\s+$seed\s""").containsMatchIn(text), text)
             }
         }
-        listOf("P300–P500", "P1,800–P2,500", "P400–P700", "P2,000–P2,800", "P0 or more", "P350–P500", "P700–P900")
+        listOf("P300–P500", "P1,800–P2,500", "P400–P700", "P2,000–P2,800", "-P10 or more", "P350–P500", "P700–P900")
             .forEach { assertTrue(it in text, "$it\n$text") }
     }
 
