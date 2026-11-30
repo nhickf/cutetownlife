@@ -10,14 +10,14 @@ at character creation, and marriage between players on a server. Same loop: one 
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1301 | The wardrobe and eating: the wardrobe (outfits and cosmetics, where each came from, wearing them, what others see), eating from the bag and at the eatery (stamina, the meal cap) | in review |
-| D-1302 | Dating: who can be dated, the hearts that open it, asking someone out, a date (an outing with a small scene), being a couple, the heart events on screen | in review |
-| D-1303 | The proposal and the wedding: the engagement ring, proposing, the wedding day at the chapel (guests, the vows, the bands), the spouse moving in; marriage between players on a server | todo |
+| D-1301 | The wardrobe and eating: the wardrobe (outfits and cosmetics, where each came from, wearing them, what others see), eating from the bag and at the eatery (stamina, the meal cap) | done (#133) |
+| D-1302 | Dating: who can be dated, the hearts that open it, asking someone out, a date (an outing with a small scene), being a couple, the heart events on screen | done (#135) |
+| D-1303 | The proposal and the wedding: the engagement ring, proposing, the wedding day at the chapel (guests, the vows, the bands), the spouse moving in; marriage between players on a server | in review |
 | D-1304 | Family life: the pet (chosen at character creation, its bed and care), a child (arrival, growing up, helping), the family on the phone (People), and the next generation (the endgame's hand-over) | todo |
 
 **Order:** D-1301 first (CTL-606 needs it), then D-1302, D-1303, D-1304.
 
-## D-1301 result (in review)
+## D-1301 result (done)
 
 Figma page **Wardrobe + eating (D-1301)** (one section): nine phone frames (2x). New art: five dishes (`our-art-v14`).
 Rules are the design doc's Cosmetics and M4's meals (decided).
@@ -56,7 +56,7 @@ Rules are the design doc's Cosmetics and M4's meals (decided).
     frame grid is the preferred route. The brim sits about 6 px below the top of the head (on the forehead).
 - **Placeholders:** Mel's talk frame stands on the hardware store's background (the eatery inside isn't drawn yet).
 
-## D-1302 result (in review)
+## D-1302 result (done)
 
 Figma page **Dating (D-1302)** (one section): nine phone frames (2x). New art: the friendship bracelet and a heart
 icon (`our-art-v15`). Rules are the design doc's Relationships and Jewelry, rings and marriage (decided).
@@ -86,10 +86,49 @@ icon (`our-art-v15`). Rules are the design doc's Relationships and Jewelry, ring
 - **On a server:** another player gives you jewelry at 8 hearts and you get a card: "Kai asks you out. Date Kai?
   Saying no gives the bracelet back." **Not now** / **Yes, date Kai**. Both have to agree, as for marriage.
 - **Art:** `our-art-v15.json` = v14 plus a row at y 328: `Item/Friendship bracelet` and `Icon/Heart` (16 x 16), drawn
-  by `docs/design/tools/gen_date.py`; the PNG is on Drive in `Our art (icons, FX)`. The bracelet is a new catalog item
-  (made at the jeweler or sold at the general store; price for the catalog ticket).
+  by `docs/design/tools/gen_date.py`; the PNG is on Drive in `Our art (icons, FX)`. The bracelet is a catalog item from the
+  design doc's jewelry table: thread and 1 quartz, ₱250, crafted from Mining 2.
 - **Dev notes:** dating is a relationship state (none, dating, engaged, married) on the pair; an NPC holds at most one
   partner, so an ask checks it. A date is an action that spends two clock hours and runs a scripted scene with seeded
   reply scoring, so it stays in core:sim.
 - **Placeholders:** Ivy uses Nita's sprite and Raf the hardware store owner's; frame 4 stands in the hardware store
   mock; the beach is the farm mock with a sunset tint.
+
+## D-1303 result (in review)
+
+Figma page **Proposal + wedding (D-1303)** (one section): nine phone frames (2x), no new art (the engagement ring and
+the wedding bands are D-1104's). Rules are the design doc's Jewelry, rings and marriage, Married life and Marriage
+between players (decided).
+
+- **Proposing (10 hearts):** give an engagement ring from the bag. The bag asks first: "Propose to Ivy? At 10 hearts
+  Ivy says yes. A finer ring makes a bigger wedding: more guests, more reputation." **Not now** / **Propose**.
+  - **The proposal** plays as D-1302's small scene (where you stand, the HUD hidden, the love emote): she always says
+    yes ("Is that... a ring? Yes. Of course yes!"). The two replies are both warm; the first opens the wedding sheet.
+  - **The ring sets the size** (the doc's rings): simple (silver and an amethyst, ₱3,000) about 12 guests and
+    reputation +10; fine (gold and a ruby, ₱6,000) about 24 guests and reputation +20, and the wedding day lifts
+    market demand like a small festival (PO numbers; Tunables).
+- **Setting the day:** a sheet with the place (**The chapel** or **The Village Hall**, both free), the day (the
+  first is 7 days out so the village can come; any later free day, never a festival day or a birthday of either
+  spouse), and a check that the **Wedding bands (pair)** are in the bag ("In bag"; the button stays disabled
+  without them, "Make the bands at the anvil: 2 gold bars, Mining 7"). **Set · Rainy 12, chapel**. The Village Daily
+  announces it the next morning, and it shows in the calendar (D-301).
+- **The wedding:** at 10:00 on the day, as a town event: guests stand in rows, Grandma Pilar (the chapel caretaker)
+  speaks, **Put on the band**. The clock stops during the scene. At the Village Hall the Village Chief speaks instead (Grandma Pilar when no one holds the office).
+- **Married:** toast "Married! You both wear the wedding bands now." The bands are a cosmetic on both, for the rest of
+  the game, never sold in a shop (the wardrobe, D-1301, shows them as always worn). The hearts row reads **Married**.
+- **Moving in:** the spouse moves into your house the next morning ("Ivy moved in. Her things are in the house.");
+  their bed space and one furniture piece of theirs appear (Decorate, D-805, can move them).
+- **A daily chore** (an NPC spouse): talking to them gives **Chore**: **Water the crops**, **Feed the animals** or
+  **Mind the stall** (done by 09:00; the stall until 17:00, sales go to you). **Every day** or **Just today**; one
+  chore a day.
+- **Between players:** the proposer gives the ring and the other gets a card: "Kai proposes. Marry Kai? You share a
+  house; a joint account is your choice later." **Not now** / **Yes, marry Kai**. Both agree to the day; the wedding
+  is a town event on the server. The house and the optional joint account follow the doc (the server owns the
+  household; either spouse can run it while the other is offline).
+- **Separation** (no frame): from the spouse's profile, a confirm card that says what happens (the doc's split: the
+  joint account 50/50, the house to whoever owned it, children stay in the house, no money or reputation cost).
+- **Dev notes:** the wedding is a calendar event like a festival (it blocks that day for other weddings on a server)
+  and its guest count comes from the ring tier; the chore is a scheduled action the spouse runs in the morning with
+  the player's tools and stock, through `reduce`, so it stays deterministic.
+- **Placeholders:** Ivy uses Nita's sprite; the beach and the chapel are the farm mock; guests are pack villagers;
+  frame 7 stands in the hardware store mock.
