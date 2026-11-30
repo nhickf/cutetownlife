@@ -227,6 +227,12 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            wet terrain on rainy days, or just the wetTiles given (watered plots), whole px per art px
                            from the design system, no smoothing, frameMs animation in Compose state; a MapSprite's
                            `frame` pins one frame, for effects that play once); FrameMeter (frame time read-out)
+                           Characters (CTL-601, Character.kt): CharacterLook (Cozy People layer ids such as body/5,
+                           clothes/pants-1, hair/wavy-0; drawn body → eyes → clothes → hair → acc; the saves' portrait
+                           layer ids), CharacterPose (Idle = the walk's first frame, Walk, PickUp, Water, Hoe; the
+                           pack's lift per pose), CharacterFacing; characterSprites() gives one MapSprite a layer
+                           (char/<layer>/<animation>-<direction>), placeholder boxes without them; CharacterPortrait;
+                           Atlas.looks = atlas.json's named looks (player, pilar, teddy, carmen, rudy, mel)
 core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, dayWeekLabel
                            "Dry 14 · Sun", pesos, playTime, itemName)
 core/notifications         local notifications (expect/actual)
@@ -236,7 +242,8 @@ core/testing             ✓ fakes of core:data (FakeGameRepository on the real 
 feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey
 feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), WorldViewModel, WorldRoute; maps through
                            WorldResources (the app's Res). Walking: floating joystick (touch, left half), tap or click
-                           to walk (findPath: A* on the CollisionGrid), WASD / arrows; one Walk(1) per 6 tiles crossed
+                           to walk (findPath: A* on the CollisionGrid), WASD / arrows; the player and the shopkeepers
+                           drawn from their Cozy People looks (CTL-601: walk frames facing the last move, idle still); one Walk(1) per 6 tiles crossed
                            (WorldAction.Moved per tile, never per frame); doors change maps (your house: house-1, house-2
                            after upgrade 1). HUD: clock, date, weather, wallet, stamina, phone, hotbar (phone, bag and
                            slots toast "coming soon"). Context button: inReach (nearest thing or door within a tile);
@@ -300,7 +307,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in
-                           docs/design/atlas/ (sprites.json, interior-v1.json, our-art-v5.json): atlas.png/json
+                           docs/design/atlas/ (sprites.json, interior-v1.json, characters-v1.json, our-art-v5.json;
+                           characters-v1.json lists layers x animations, expanded to one strip a direction, and its
+                           looks go into atlas.json; pack `people` = Cozy People's Character v.2): atlas.png/json
                            (shelf-packed, 1 px gap, power of two, max 2048), farm-terrain(-wet).png (wet recipe ported
                            from wet_terrain.py), interior.png, manifest.json (SHA-256s). Deterministic bytes. Lives on
                            Drive (Atlas/vN), never in git; gradle/atlas.properties pins the version and manifest SHA.

@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.tools.atlas
 
 import java.io.File
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,8 +32,9 @@ object AtlasBuilder {
     private val json = Json { prettyPrint = true }
 
     /**
-     * [packs]: the unzipped packs (`<packs>/farm/...`, `<packs>/town/...`); [packSpriteLists]: `sprites.json`,
-     * `interior-v1.json`; [ourArtJson] and [ourArtPng]: our art sheet; [out]: the version folder to write.
+     * [packs]: the unzipped packs (`<packs>/farm/...`, `<packs>/town/...`, `<packs>/people/...`);
+     * [packSpriteLists]: `sprites.json`, `interior-v1.json`, `characters-v1.json` (its looks go into `atlas.json`);
+     * [ourArtJson] and [ourArtPng]: our art sheet; [out]: the version folder to write.
      */
     fun build(
         version: Int,
@@ -44,10 +46,14 @@ object AtlasBuilder {
     ): Map<String, String> {
         val inputs = mutableListOf<InputFile>()
         val sources = mutableListOf<SpriteSource>()
-        for (list in packSpriteLists) {
-            val (input, sprites) = Inputs.packSprites(list)
-            inputs += input
-            sources += sprites
+        val looks = LinkedHashMap<String, List<String>>()
+        for (file in packSpriteLists) {
+            val list = Inputs.packSprites(file)
+            inputs += list.input
+            sources += list.sprites
+            for ((name, layers) in list.looks) {
+                if (looks.put(name, layers) != null) throw AtlasException("look \"$name\" is in more than one input")
+            }
         }
         val (ourInput, ourSprites) = Inputs.ourArtSprites(ourArtJson)
         inputs += ourInput
@@ -92,7 +98,7 @@ object AtlasBuilder {
 
         val files = sortedMapOf(
             ATLAS_PNG to encodePng(atlas),
-            ATLAS_JSON to atlasJson(version, sources.sortedBy { it.name }, packing).encodeToByteArray(),
+            ATLAS_JSON to atlasJson(version, sources.sortedBy { it.name }, packing, looks).encodeToByteArray(),
             // The tile sheets ship as they are in the pack (same bytes), the wet one through the recipe.
             FARM_TERRAIN_PNG to farmFile.readBytes(),
             FARM_TERRAIN_WET_PNG to encodePng(WetTerrain.apply(farm)),
@@ -108,7 +114,12 @@ object AtlasBuilder {
 
     private const val OUR_ART = "our-art"
 
-    private fun atlasJson(version: Int, sprites: List<SpriteSource>, packing: Packing): String {
+    private fun atlasJson(
+        version: Int,
+        sprites: List<SpriteSource>,
+        packing: Packing,
+        looks: Map<String, List<String>>,
+    ): String {
         val entries = LinkedHashMap<String, JsonElement>()
         for (s in sprites) {
             val r = packing.places.getValue(s.name)
@@ -123,8 +134,17 @@ object AtlasBuilder {
             s.tileable?.let { o["tileable"] = JsonPrimitive(it) }
             entries[s.name] = JsonObject(o)
         }
-        val root = JsonObject(linkedMapOf("version" to JsonPrimitive(version), "sprites" to JsonObject(entries)))
-        return json.encodeToString(JsonElement.serializer(), root) + "\n"
+        val root = linkedMapOf<String, JsonElement>(
+            "version" to JsonPrimitive(version),
+            "sprites" to JsonObject(entries),
+        )
+        // The characters' named looks (CTL-601): layer ids in drawing order, for people the app draws by name.
+        if (looks.isNotEmpty()) {
+            root["looks"] = JsonObject(
+                looks.toSortedMap().mapValues { (_, layers) -> JsonArray(layers.map(::JsonPrimitive)) },
+            )
+        }
+        return json.encodeToString(JsonElement.serializer(), JsonObject(root)) + "\n"
     }
 
     private fun manifestJson(

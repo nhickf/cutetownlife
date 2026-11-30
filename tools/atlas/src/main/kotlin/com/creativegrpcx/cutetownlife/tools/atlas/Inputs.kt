@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -32,24 +33,98 @@ data class SpriteSource(
 /** A JSON input as read: its file name, its own `version` and its bytes' SHA-256 (for the manifest). */
 data class InputFile(val name: String, val version: Int?, val sha256: String)
 
-/** Reads the sprite lists: `sprites.json` and `interior-v1.json` (pack art) and `our-art-vN.json` (our sheet). */
+/** A pack-art list as read: its [sprites] and, for a character list, its named [looks] (layer ids in order). */
+data class SpriteList(
+    val input: InputFile,
+    val sprites: List<SpriteSource>,
+    val looks: Map<String, List<String>> = emptyMap(),
+)
+
+/**
+ * Reads the sprite lists: `sprites.json` and `interior-v1.json` (pack art), `characters-v1.json` (the Cozy People
+ * layers, CTL-601) and `our-art-vN.json` (our sheet).
+ */
 object Inputs {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Sprites of a pack-art list: each names its pack and file. */
-    fun packSprites(file: File): Pair<InputFile, List<SpriteSource>> = read(file, ourArt = false)
+    /** Every character sprite's name starts with this: `char/<layer>/<animation>-<direction>`. */
+    const val CHARACTER_PREFIX = "char/"
+
+    /**
+     * Sprites of a pack-art list: each names its pack and file. A character list (one with `layers`) is expanded:
+     * one sprite a layer, animation and direction.
+     */
+    fun packSprites(file: File): SpriteList {
+        val (input, root) = parse(file)
+        if ("layers" in root) return characterSprites(input, root)
+        return SpriteList(input, sprites(file.name, root, ourArt = false))
+    }
 
     /** Sprites of our own art sheet: rectangles on one image. */
-    fun ourArtSprites(file: File): Pair<InputFile, List<SpriteSource>> = read(file, ourArt = true)
+    fun ourArtSprites(file: File): Pair<InputFile, List<SpriteSource>> {
+        val (input, root) = parse(file)
+        return input to sprites(file.name, root, ourArt = true)
+    }
 
-    private fun read(file: File, ourArt: Boolean): Pair<InputFile, List<SpriteSource>> {
+    private fun parse(file: File): Pair<InputFile, JsonObject> {
         if (!file.isFile) throw AtlasException("${file.path}: not found")
         val bytes = file.readBytes()
         val root = json.parseToJsonElement(bytes.decodeToString()).jsonObject
-        val sprites = root["sprites"]?.jsonObject ?: throw AtlasException("${file.name}: no \"sprites\"")
-        val list = sprites.map { (name, value) -> sprite(file.name, name, value.jsonObject, ourArt) }
         val version = (root["version"] as? JsonPrimitive)?.int
-        return InputFile(file.name, version, sha256(bytes)) to list
+        return InputFile(file.name, version, sha256(bytes)) to root
+    }
+
+    private fun sprites(source: String, root: JsonObject, ourArt: Boolean): List<SpriteSource> {
+        val sprites = root["sprites"]?.jsonObject ?: throw AtlasException("$source: no \"sprites\"")
+        return sprites.map { (name, value) -> sprite(source, name, value.jsonObject, ourArt) }
+    }
+
+    /**
+     * A character list: every layer sheet is `column` px a colour on one `grid` px frame grid, and an animation is
+     * one row a direction from its `y`. Each layer gets every animation in every direction.
+     */
+    private fun characterSprites(input: InputFile, root: JsonObject): SpriteList {
+        val source = input.name
+        fun JsonObject.number(key: String, what: String) =
+            this[key]?.jsonPrimitive?.int ?: throw AtlasException("$source: $what has no \"$key\"")
+        fun JsonObject.text(key: String, what: String) =
+            this[key]?.jsonPrimitive?.content ?: throw AtlasException("$source: $what has no \"$key\"")
+        val pack = root.text("pack", "the list")
+        val grid = root.number("grid", "the list")
+        val column = root.number("column", "the list")
+        val directions = root["directions"]?.jsonArray?.map { it.jsonPrimitive.content }
+            ?: throw AtlasException("$source: the list has no \"directions\"")
+        val animations = root["animations"]?.jsonObject
+            ?: throw AtlasException("$source: the list has no \"animations\"")
+        val layers = root.getValue("layers").jsonObject
+        val sprites = layers.flatMap { (id, value) ->
+            val layer = value.jsonObject
+            val file = layer.text("file", id)
+            val x = layer.number("column", id) * column
+            animations.flatMap { (animation, a) ->
+                val o = a.jsonObject
+                val frames = o.number("frames", animation)
+                directions.mapIndexed { row, direction ->
+                    SpriteSource(
+                        name = "$CHARACTER_PREFIX$id/$animation-$direction",
+                        pack = pack,
+                        file = file,
+                        x = x,
+                        y = o.number("y", animation) + row * grid,
+                        w = frames * grid,
+                        h = grid,
+                        frames = frames,
+                        frameMs = o.number("frameMs", animation),
+                    )
+                }
+            }
+        }
+        val looks = root["looks"]?.jsonObject.orEmpty().mapValues { (name, value) ->
+            value.jsonArray.map { it.jsonPrimitive.content }.onEach {
+                if (it !in layers) throw AtlasException("$source: look \"$name\" uses \"$it\", which isn't a layer")
+            }
+        }
+        return SpriteList(input, sprites, looks)
     }
 
     private fun sprite(source: String, name: String, o: JsonObject, ourArt: Boolean): SpriteSource {

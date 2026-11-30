@@ -45,13 +45,14 @@ val Interactable.counter: Counter?
     get() = if (kind == SHOP) Counter.entries.firstOrNull { it.name == properties["shop"] } else null
 
 /**
- * The person behind a counter (D-702): their [name] and [role], the [sprite] drawn at the map's `clerk` spawn while
- * the counter is open, the [greeting] in the talk box and the [closedLine] when it's shut.
+ * The person behind a counter (D-702): their [name] and [role], their [look] (a named look in the atlas, CTL-601)
+ * drawn at the map's `clerk` spawn while the counter is open, the [greeting] in the talk box and the [closedLine]
+ * when it's shut.
  */
 data class Shopkeeper(
     val name: String,
     val role: String,
-    val sprite: String,
+    val look: String,
     val greeting: String,
     val closedLine: String,
 )
@@ -61,7 +62,7 @@ fun shopkeeper(counter: Counter): Shopkeeper = when (counter) {
     Counter.WHOLESALE_MARKET -> Shopkeeper(
         name = "Rudy",
         role = "Wholesale market manager",
-        sprite = "character/rudy",
+        look = "rudy",
         greeting = "Fresh stock this morning. Buying or selling?",
         closedLine = "Market's done for today. Come early!",
     )
@@ -69,7 +70,7 @@ fun shopkeeper(counter: Counter): Shopkeeper = when (counter) {
     Counter.HARDWARE_STORE -> Shopkeeper(
         name = "Teddy",
         role = "Hardware Store owner",
-        sprite = "character/teddy",
+        look = "teddy",
         greeting = "Tools, stalls, houses. What can I fix up for you?",
         closedLine = "Closed for today. Back at eight!",
     )
@@ -77,7 +78,7 @@ fun shopkeeper(counter: Counter): Shopkeeper = when (counter) {
     Counter.EATERY -> Shopkeeper(
         name = "Mel",
         role = "Eatery owner",
-        sprite = "character/mel",
+        look = "mel",
         greeting = "Hungry? Sit down, the pot's still warm.",
         closedLine = "Kitchen's closed, sorry!",
     )
@@ -143,8 +144,8 @@ fun GameState.talk(counter: Counter, clock: Clock): TalkUi {
     return TalkUi(counter, keeper.name, keeper.role, line)
 }
 
-/** The shopkeeper standing at the counter of [map] while it's open: their sprite at the `clerk` spawn. */
-data class ClerkUi(val name: String, val sprite: String, val at: PixelPoint)
+/** The shopkeeper standing at the counter of [map] while it's open: their look at the `clerk` spawn. */
+data class ClerkUi(val name: String, val look: String, val at: PixelPoint)
 
 /** [map]'s clerk at [clock], or null when the map has no counter or it is closed (D-702: the counter stands empty). */
 fun GameState.clerkOn(map: TiledMap, clock: Clock): ClerkUi? {
@@ -152,7 +153,7 @@ fun GameState.clerkOn(map: TiledMap, clock: Clock): ClerkUi? {
     val at = map.spawns[CLERK_SPAWN] ?: return null
     if (!isOpen(counter, clock)) return null
     val keeper = shopkeeper(counter)
-    return ClerkUi(keeper.name, keeper.sprite, at)
+    return ClerkUi(keeper.name, keeper.look, at)
 }
 
 /** How a status line reads (D-104): info, warning, or danger (closed). */
