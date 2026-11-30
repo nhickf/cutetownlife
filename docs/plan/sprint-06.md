@@ -312,3 +312,26 @@ so every option stays; the atlas keeps one sheet per style and recolours it.
 - [ ] Every D-106 option (skin, eyes, hair × colour, top × colour, bottom, shoes) resolves to sprites in a fixture
       atlas; the real build's size and free space are in the PR.
 - [ ] `CharacterTest`: a recoloured look draws in the right colours, and recolouring happens once a look, not per frame.
+
+## CTL-612: Plants on the farm: the crops' growth stages in the atlas
+
+Found by the PO (2026-12-01): every crop draws as a placeholder box. `FarmViews.kt` asks for `crop/<id>/growing` and
+`crop/<id>/ripe`, but no crop sprite was ever listed for the atlas (`sprites.json` has buildings, trees and props
+only).
+
+- Read the Cozy Farm pack in `CTL_PACKS_DIR/farm` (the loop may read it: Nhick's `.claude/settings.local.json`) and
+  list in `docs/design/atlas/sprites.json` every growth stage of the game's seven crops (rice, tomato, eggplant,
+  cabbage, corn, carrot, pumpkin), as `crop/<id>/<stage>` with stage 0 (seed or sprout) up to the pack's last stage
+  (ripe), from the pack's crops sheet (its rows per crop; the assets notes say 5 frames each, rows tomato 1, cabbage
+  8, rice 9, eggplant 10; confirm against the sheet). Also the tilled and watered soil if the pack has them.
+- `FarmViews.kt`: draw the stage by growth: stage = floor(grown% × (stages − 1)), the last stage only when ripe;
+  a withered or off-season look only if the pack has one (else nothing new). Quality doesn't change the sprite.
+- A test that every crop in the catalog has its stages listed (so a new crop can't ship as a box).
+- The PR says how big the atlas gets (the builder's size line) and asks Nhick to build atlas v3 with the default lists
+  plus `--our-art-json docs/design/atlas/our-art-v19.json --our-art our-art-v19.png`, upload `Assets/Atlas/v3/`,
+  and pin it.
+
+**Acceptance criteria**
+- [ ] Every catalog crop has stages in `sprites.json`; the test checks it.
+- [ ] On desktop with the atlas built from the new lists, a planted tomato shows its stages as it grows and its
+      ripe frame when ready (screenshots in the PR; boxes without v3 are expected).
