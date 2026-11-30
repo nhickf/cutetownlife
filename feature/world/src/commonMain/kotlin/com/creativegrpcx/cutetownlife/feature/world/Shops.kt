@@ -1,0 +1,537 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.ItemUnit
+import com.creativegrpcx.cutetownlife.core.render.Interactable
+import com.creativegrpcx.cutetownlife.core.render.PixelPoint
+import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEvent
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.HeldTool
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.Upgrade
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.eventsToday
+import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
+import com.creativegrpcx.cutetownlife.core.sim.landTax
+import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.owns
+import com.creativegrpcx.cutetownlife.core.sim.repairPrice
+import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
+import com.creativegrpcx.cutetownlife.core.sim.tool
+import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
+import com.creativegrpcx.cutetownlife.core.sim.worn
+import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.pesos
+
+/** An interactable's `use` for a shop counter; its `shop` property names the [Counter]. */
+internal const val SHOP = "shop"
+
+/** The counters the player can shop at (the maps' `shop` property). */
+enum class Counter { WHOLESALE_MARKET, HARDWARE_STORE }
+
+/** The counter this map object is, or null when it isn't one the game knows. */
+val Interactable.counter: Counter?
+    get() = if (kind == SHOP) Counter.entries.firstOrNull { it.name == properties["shop"] } else null
+
+/**
+ * The person behind a counter (D-702): their [name] and [role], the [sprite] drawn at the map's `clerk` spawn while
+ * the counter is open, the [greeting] in the talk box and the [closedLine] when it's shut.
+ */
+data class Shopkeeper(
+    val name: String,
+    val role: String,
+    val sprite: String,
+    val greeting: String,
+    val closedLine: String,
+)
+
+/** Who runs [counter] (D-702's cast; their lines are placeholders until NPCs have data of their own). */
+fun shopkeeper(counter: Counter): Shopkeeper = when (counter) {
+    Counter.WHOLESALE_MARKET -> Shopkeeper(
+        name = "Rudy",
+        role = "Wholesale market manager",
+        sprite = "character/rudy",
+        greeting = "Fresh stock this morning. Buying or selling?",
+        closedLine = "Market's done for today. Come early!",
+    )
+
+    Counter.HARDWARE_STORE -> Shopkeeper(
+        name = "Teddy",
+        role = "Hardware Store owner",
+        sprite = "character/teddy",
+        greeting = "Tools, stalls, houses. What can I fix up for you?",
+        closedLine = "Closed for today. Back at eight!",
+    )
+}
+
+/** [counter]'s opening hours from the engine's numbers: "05:00–10:00". */
+fun GameState.hours(counter: Counter): String = when (counter) {
+    Counter.WHOLESALE_MARKET -> "${Clock.DAY_START}–${tunables.wholesaleCloses}"
+    Counter.HARDWARE_STORE -> "${tunables.hardwareOpens}–${tunables.hardwareCloses}"
+}
+
+/**
+ * Whether [counter] takes a trade at [clock], as the engine decides it: the market until it closes (and not on a
+ * super typhoon's day), the Hardware Store while a whole errand fits its hours.
+ */
+fun GameState.isOpen(counter: Counter, clock: Clock): Boolean = when (counter) {
+    Counter.WHOLESALE_MARKET -> !marketClosedByStorm && Wholesale.isOpen(tunables, clock)
+    Counter.HARDWARE_STORE -> tunables.hardwareStoreOpen(clock)
+}
+
+/** When the counter's last trade has to start: the market's closing time, the store's less an errand. */
+private fun GameState.lastCall(counter: Counter): Clock = when (counter) {
+    Counter.WHOLESALE_MARKET -> tunables.wholesaleCloses
+    Counter.HARDWARE_STORE -> tunables.hardwareCloses
+}
+
+/** Why the counter can't be used at [clock] (D-702): Closed, and the owner's closed line with the hours. */
+fun GameState.closed(counter: Counter, clock: Clock): Blocked? {
+    if (isOpen(counter, clock)) return null
+    val keeper = shopkeeper(counter)
+    val why = if (counter == Counter.WHOLESALE_MARKET && marketClosedByStorm) {
+        "${keeper.name}: The market stays shut through the super typhoon."
+    } else {
+        "${keeper.name}: ${keeper.closedLine} Open ${hours(counter)}."
+    }
+    return Blocked("Closed", why)
+}
+
+/** The talk box (D-701) for a shopkeeper at their counter: Shop and Bye (gifts come in sprint 7). */
+data class TalkUi(val counter: Counter, val name: String, val role: String, val line: String)
+
+/** The talk box for [counter] at [clock]; in the last [CLOSING_SOON_MINUTES] the line says it closes soon. */
+fun GameState.talk(counter: Counter, clock: Clock): TalkUi {
+    val keeper = shopkeeper(counter)
+    val closesIn = lastCall(counter).minutes - clock.minutes
+    val line = if (closesIn in 1..CLOSING_SOON_MINUTES) {
+        "We close at ${lastCall(counter)}. Quick, what do you need?"
+    } else {
+        keeper.greeting
+    }
+    return TalkUi(counter, keeper.name, keeper.role, line)
+}
+
+/** The shopkeeper standing at the counter of [map] while it's open: their sprite at the `clerk` spawn. */
+data class ClerkUi(val name: String, val sprite: String, val at: PixelPoint)
+
+/** [map]'s clerk at [clock], or null when the map has no counter or it is closed (D-702: the counter stands empty). */
+fun GameState.clerkOn(map: TiledMap, clock: Clock): ClerkUi? {
+    val counter = map.interactables.firstNotNullOfOrNull { it.counter } ?: return null
+    val at = map.spawns[CLERK_SPAWN] ?: return null
+    if (!isOpen(counter, clock)) return null
+    val keeper = shopkeeper(counter)
+    return ClerkUi(keeper.name, keeper.sprite, at)
+}
+
+/** How a status line reads (D-104): info, warning, or danger (closed). */
+enum class Tone { Info, Warning, Danger }
+
+/** A price arrow (D-403): which way an economy event moves the good's price today. */
+enum class Trend { Up, Down }
+
+/** The wholesale sheet's tabs. */
+enum class MarketTab(val label: String) {
+    Buy("Buy"),
+    Sell("Sell"),
+}
+
+/**
+ * One good on the wholesale sheet (D-104): its [status] (stock on the Buy tab, "Market wants" on Sell; [low] in
+ * warning), today's [price] per unit with the event's [trend], what you [have], and [enabled] (sold out, none held,
+ * or a sale blocked by an animal disease: [why]).
+ */
+data class MarketRow(
+    val itemId: String,
+    val name: String,
+    val status: String,
+    val low: Boolean,
+    val price: String,
+    val trend: Trend?,
+    val have: String,
+    val enabled: Boolean,
+    val why: String? = null,
+)
+
+/**
+ * The wholesale market sheet (D-104, D-403, D-404): the [hours] line in its [tone], the [event] chip, the rows of
+ * the chosen [tab], the [selected] good with its [quantity] (the stepper stops at [maxQuantity]: the stock and the
+ * cash, or what you hold), the engine's [total] for it, the [cost] line, and whether [canTrade].
+ */
+data class MarketSheet(
+    val tab: MarketTab,
+    val hours: String,
+    val tone: Tone,
+    val event: String?,
+    val rows: List<MarketRow>,
+    val selected: String?,
+    val quantity: Long,
+    val maxQuantity: Long,
+    val total: String?,
+    val cost: String,
+    val canTrade: Boolean,
+) {
+    /** "Total" when buying, "You get" when selling. */
+    val totalLabel: String get() = if (tab == MarketTab.Buy) "Total" else "You get"
+}
+
+/** The goods the market trades, in the catalog's order. */
+private fun GameState.goods(): List<String> = Wholesale.goods(tunables).let { traded ->
+    Catalog.all.map { it.id }.filter { it in traded }
+}
+
+/** "kg" or "pc". */
+private fun unitOf(itemId: String): String = if (Catalog.item(itemId).unit == ItemUnit.KG) "kg" else "pc"
+
+/**
+ * The wholesale sheet for [player] on [tab], with [selected] and [quantity] as the player set them (null: the first
+ * good they can trade, 1 to buy or all they hold to sell). Prices are the engine's: the buy quote with the hour's
+ * surcharge, haggling and the day's events; the sell quote with the events; the total is what the trade will move.
+ */
+fun GameState.marketSheet(player: Player, tab: MarketTab, selected: String?, quantity: Long?): MarketSheet {
+    val t = tunables
+    val clock = player.clock
+    val open = isOpen(Counter.WHOLESALE_MARKET, clock)
+    val rows = goods().map { itemId ->
+        val stock = wholesaleStock[itemId] ?: 0
+        val normal = Wholesale.normalStock(t, population, itemId)
+        val held = player.inventory.count(itemId)
+        val unit = unitOf(itemId)
+        when (tab) {
+            MarketTab.Buy -> MarketRow(
+                itemId = itemId,
+                name = itemName(itemId),
+                status = "Stock: " + when {
+                    stock <= 0 -> "sold out"
+                    stock * LOW_STOCK_DIVISOR < normal -> "low"
+                    else -> "plenty"
+                },
+                low = stock > 0 && stock * LOW_STOCK_DIVISOR < normal,
+                price = "${pesos(wholesaleBuyTotal(player.id, itemId, 1))}/$unit",
+                trend = trendOf(itemId),
+                have = "Have $held",
+                enabled = open && stock > 0,
+            )
+
+            MarketTab.Sell -> {
+                val blocked = salesBlocked(player.id, itemId)
+                val quote = Wholesale.sellTotal(t, population, itemId, stock, 1, wholesaleSellFactor(itemId))
+                MarketRow(
+                    itemId = itemId,
+                    name = itemName(itemId),
+                    status = "Market wants: " + if (stock < normal) "a lot" else "some",
+                    low = false,
+                    price = "${pesos(quote)}/$unit",
+                    trend = trendOf(itemId),
+                    have = "Have $held",
+                    enabled = open && held > 0 && !blocked,
+                    why = if (blocked) "${itemName(itemId)} can't be sold while the disease lasts." else null,
+                )
+            }
+        }
+    }
+    val chosen = rows.firstOrNull { it.itemId == selected && it.enabled } ?: rows.firstOrNull { it.enabled }
+    val itemId = chosen?.itemId
+    val max = when {
+        itemId == null -> 0
+        tab == MarketTab.Buy -> maxAffordable(player, itemId)
+        else -> player.inventory.count(itemId)
+    }
+    val amount = (quantity ?: if (tab == MarketTab.Buy) 1 else max).coerceAtLeast(1)
+    val total = itemId?.let { tradeTotal(player, it, tab, amount) }
+    val (hours, tone) = hoursLine(clock)
+    return MarketSheet(
+        tab = tab,
+        hours = hours,
+        tone = tone,
+        event = eventChip(),
+        rows = rows,
+        selected = itemId,
+        quantity = amount,
+        maxQuantity = max,
+        total = total?.let(::pesos),
+        cost = "${costLabel(t.wholesaleTradeCost)} · cash ${pesos(player.cash)}",
+        canTrade = open && itemId != null,
+    )
+}
+
+/** The most of [itemId] [player] can buy now: the market's stock, or what their cash covers at the midpoint price. */
+internal fun GameState.maxAffordable(player: Player, itemId: String): Long {
+    var low = 0L
+    var high = wholesaleStock[itemId] ?: 0
+    while (low < high) {
+        val mid = (low + high + 1) / 2
+        if (wholesaleBuyTotal(player.id, itemId, mid) <= player.cash) low = mid else high = mid - 1
+    }
+    return low
+}
+
+/** What [quantity] of [itemId] costs or pays as the engine prices it; null when the stock or the bag can't cover it. */
+private fun GameState.tradeTotal(player: Player, itemId: String, tab: MarketTab, quantity: Long): Long? {
+    val stock = wholesaleStock[itemId] ?: return null
+    return when (tab) {
+        MarketTab.Buy -> if (quantity > stock) null else wholesaleBuyTotal(player.id, itemId, quantity)
+
+        MarketTab.Sell -> if (quantity > player.inventory.count(itemId)) {
+            null
+        } else {
+            val batches = player.inventory.take(itemId, quantity).second
+            Wholesale.sellTotal(tunables, population, itemId, stock, batches, wholesaleSellFactor(itemId))
+        }
+    }
+}
+
+/**
+ * The hours line (D-104, Design Review B4): open with the coming surcharges, the early or late surcharge while it
+ * applies (warning), or closed (danger).
+ */
+private fun GameState.hoursLine(clock: Clock): Pair<String, Tone> {
+    val t = tunables
+    return when {
+        marketClosedByStorm -> "Closed for the super typhoon." to Tone.Danger
+
+        !Wholesale.isOpen(t, clock) -> "Closed for today. Last trade is before ${t.wholesaleCloses}." to Tone.Danger
+
+        clock >= t.wholesaleLateFrom ->
+            "Late hours: buy prices +${t.lateBuySurchargePercent}% until ${t.wholesaleCloses}." to Tone.Warning
+
+        clock >= t.wholesaleEarlyFrom ->
+            "Buy prices +${t.earlyBuySurchargePercent}% until ${t.wholesaleLateFrom}, " +
+                "then +${t.lateBuySurchargePercent}%. Open until ${t.wholesaleCloses}." to Tone.Warning
+
+        else ->
+            "Open until ${t.wholesaleCloses}. Buying costs ${t.earlyBuySurchargePercent}% more from " +
+                "${t.wholesaleEarlyFrom}, ${t.lateBuySurchargePercent}% from ${t.wholesaleLateFrom}." to Tone.Info
+    }
+}
+
+/**
+ * The price arrow on [itemId] while an economy event moves it (D-403): up when fuel or demand raise what the market
+ * charges, down when demand falls or a bumper harvest floods it. None without an event.
+ */
+private fun GameState.trendOf(itemId: String): Trend? {
+    val bumper = eventsToday.any { it.kind == EconomyEventKind.BUMPER_HARVEST && it.itemId == itemId }
+    val factor = wholesaleBuyFactor(itemId)
+    return when {
+        bumper -> Trend.Down
+        factor > 1.0 + EPSILON -> Trend.Up
+        factor < 1.0 - EPSILON -> Trend.Down
+        else -> null
+    }
+}
+
+/** The event chip under the hours (D-403): "<event>, day N: <what it changes>", for the first event running today. */
+internal fun GameState.eventChip(): String? = eventsToday.firstOrNull()?.let { event ->
+    val day = date.day - event.startDay + 1
+    "${event.title()}, day $day: ${event.change()}"
+}
+
+private fun EconomyEvent.title(): String = when (kind) {
+    EconomyEventKind.FUEL_HIKE -> "Fuel hike"
+    EconomyEventKind.CONFLICT_OVERSEAS -> "Oil up abroad"
+    EconomyEventKind.DROUGHT -> "Drought"
+    EconomyEventKind.BUMPER_HARVEST -> "Bumper harvest"
+    EconomyEventKind.ANIMAL_DISEASE -> if (itemId == ItemIds.PORK) "Swine fever" else "Bird flu"
+    EconomyEventKind.FESTIVAL_BOOM -> "Festival"
+    EconomyEventKind.INFLATION -> "New Year"
+}
+
+private fun EconomyEvent.change(): String = when (kind) {
+    EconomyEventKind.FUEL_HIKE -> "goods from outside cost more"
+    EconomyEventKind.CONFLICT_OVERSEAS -> "fuel up, rice in demand"
+    EconomyEventKind.DROUGHT -> "smaller vegetable harvests"
+    EconomyEventKind.BUMPER_HARVEST -> "plenty of ${itemId?.let(::itemName)?.lowercase() ?: "one crop"}, cheaper"
+    EconomyEventKind.ANIMAL_DISEASE -> "less demand for ${itemId?.let(::itemName)?.lowercase() ?: "meat"}"
+    EconomyEventKind.FESTIVAL_BOOM -> "more shoppers in the village"
+    EconomyEventKind.INFLATION -> "prices up $strength%"
+}
+
+/** The Hardware Store's tabs (D-401). */
+enum class StoreTab(val label: String) {
+    Tools("Tools"),
+    Stall("Stall"),
+    House("House"),
+}
+
+/** What a Hardware Store row sells: an [Upgrade], or a repair of a [Tool]. */
+sealed interface StoreItem {
+    data class Buy(val upgrade: Upgrade) : StoreItem
+
+    data class Repair(val tool: Tool) : StoreItem
+}
+
+/**
+ * One Hardware Store row (D-401): the [name], what it does in one [line], its [price], the button's [action]
+ * ("Upgrade", "Repair", "Buy", "Owned", "Need ₱N more") and whether it is [enabled]; [income] is the price in days
+ * of the player's income (D-402), [condition] a tool's bar (amber when [worn]) and [note] the land tax it brings.
+ */
+data class StoreRow(
+    val item: StoreItem,
+    val name: String,
+    val line: String,
+    val price: String,
+    val action: String,
+    val enabled: Boolean,
+    val income: String? = null,
+    val condition: Int? = null,
+    val worn: Boolean = false,
+    val note: String? = null,
+)
+
+/** The Hardware Store sheet (D-401): the chosen [tab]'s rows, and the [hours] line in its [tone]. */
+data class StoreSheet(val tab: StoreTab, val rows: List<StoreRow>, val hours: String, val tone: Tone)
+
+/** The Hardware Store for [player] on [tab]: prices after inflation, as the engine charges them. */
+fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
+    val t = tunables
+    val open = isOpen(Counter.HARDWARE_STORE, player.clock)
+    val daily = dailyIncome(player)
+
+    fun row(
+        item: StoreItem,
+        name: String,
+        line: String,
+        price: Long,
+        verb: String,
+        owned: Boolean,
+        needs: String? = null,
+        held: HeldTool? = null,
+        note: String? = null,
+    ): StoreRow {
+        val short = price - player.cash
+        val action = when {
+            owned -> "Owned"
+            needs != null -> needs
+            short > 0 -> "Need ${pesos(short)} more"
+            else -> verb
+        }
+        return StoreRow(
+            item = item,
+            name = name,
+            line = line,
+            price = pesos(price),
+            action = action,
+            enabled = open && action == verb,
+            income = if (owned) null else daysOfIncome(price, daily),
+            condition = held?.condition,
+            worn = held != null && t.worn(held),
+            note = note,
+        )
+    }
+
+    val tier2 = "${100 - t.toolTier2StaminaPercent}% less stamina on every plot"
+    val rows = when (tab) {
+        StoreTab.Tools -> Tool.entries.reversed().flatMap { tool ->
+            val held = player.tool(tool)
+            val upgrade = if (tool == Tool.HOE) Upgrade.HOE_2 else Upgrade.WATERING_CAN_2
+            val name = if (tool == Tool.HOE) "hoe" else "watering can"
+            val worn = if (t.worn(held)) " · worn: ${wornExtra(this)}" else ""
+            listOf(
+                row(
+                    StoreItem.Buy(upgrade),
+                    "Tier 2 $name",
+                    tier2,
+                    upgradePrice(upgrade),
+                    "Upgrade",
+                    owned = player.owns(upgrade),
+                ),
+                row(
+                    StoreItem.Repair(tool),
+                    "Repair ${if (held.tier >= 2) "tier 2 " else ""}$name",
+                    "Condition ${held.condition}$worn",
+                    repairPrice(held),
+                    "Repair",
+                    owned = false,
+                    needs = "Like new".takeIf { held.condition >= HeldTool.MAX_CONDITION },
+                    held = held,
+                ),
+            )
+        }
+
+        StoreTab.Stall -> listOf(
+            row(
+                StoreItem.Buy(Upgrade.STALL_DISPLAY),
+                "Stall display",
+                "+${t.stallDisplayWeightPercent - 100}% buyers at your stall",
+                upgradePrice(Upgrade.STALL_DISPLAY),
+                "Buy",
+                owned = player.owns(Upgrade.STALL_DISPLAY),
+                needs = "Needs a stall".takeIf { player.stall == null },
+            ),
+            row(
+                StoreItem.Buy(Upgrade.ICE_BOX),
+                "Ice box",
+                "Goods keep ${t.iceBoxExtraDays} days longer",
+                upgradePrice(Upgrade.ICE_BOX),
+                "Buy",
+                owned = player.owns(Upgrade.ICE_BOX),
+            ),
+        )
+
+        StoreTab.House -> {
+            val tax = landTax(player.copy(houseUpgrade1 = true)) - landTax(player)
+            listOf(
+                row(
+                    StoreItem.Buy(Upgrade.HOUSE_UPGRADE_1),
+                    "House upgrade 1",
+                    "+${t.houseUpgrade1Stamina} max stamina, goods keep a day longer at home",
+                    upgradePrice(Upgrade.HOUSE_UPGRADE_1),
+                    "Buy",
+                    owned = player.owns(Upgrade.HOUSE_UPGRADE_1),
+                    note = "Land tax +${pesos(tax)} a season. Builders finish overnight.",
+                ),
+            )
+        }
+    }
+    val hours = if (open) {
+        "Open ${hours(Counter.HARDWARE_STORE)}. Buying takes ${t.errandCost.minutes} min."
+    } else {
+        "${shopkeeper(Counter.HARDWARE_STORE).closedLine} Open ${hours(Counter.HARDWARE_STORE)}."
+    }
+    return StoreSheet(tab, rows, hours, if (open) Tone.Info else Tone.Danger)
+}
+
+/**
+ * [player]'s income a day (D-402's "days of income"): this season's money in less what they spent running the
+ * business (every flow but loan principal, upgrades, animals bought and a join grant), over the days so far; last
+ * season's over its 28 days when this one hasn't earned yet. Null when neither earned anything.
+ */
+internal fun GameState.dailyIncome(player: Player): Long? {
+    fun perDay(flows: Map<MoneyFlow, Long>, days: Int): Long? {
+        val net = flows.filterKeys { it.isOperating }.values.sum()
+        return (net / days).takeIf { it > 0 }
+    }
+    return perDay(player.flowsSeason, date.dayOfSeason) ?: perDay(player.lastSeasonFlows, GameDate.DAYS_PER_SEASON)
+}
+
+/** A flow from running the business: not loan principal, nor something bought to keep (upgrades, animals), nor a grant. */
+private val MoneyFlow.isOperating: Boolean
+    get() = !isLoanPrincipal && this != MoneyFlow.UPGRADES && this != MoneyFlow.ANIMALS && this != MoneyFlow.JOIN_GRANT
+
+/** "≈ 12 days of income", rounded up; null without an income to measure. */
+internal fun daysOfIncome(price: Long, daily: Long?): String? {
+    if (daily == null || daily <= 0) return null
+    val days = (price + daily - 1) / daily
+    return if (days == 1L) "≈ 1 day of income" else "≈ $days days of income"
+}
+
+/** The map spawn the shopkeeper stands on (D-502, D-503). */
+internal const val CLERK_SPAWN = "clerk"
+
+/** The talk box warns of closing this many minutes before the last trade (D-702). */
+internal const val CLOSING_SOON_MINUTES = 20
+
+/** Stock under 1/this of normal reads "low" (a placeholder, D-104 gives no threshold). */
+private const val LOW_STOCK_DIVISOR = 2
+
+private const val EPSILON = 1e-9

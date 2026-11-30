@@ -1,17 +1,29 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
 /**
- * Two tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
- * spawn at (5, 3), a wall at column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3). The house
- * (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at (3, 5).
+ * Tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
+ * spawn at (5, 3), the market's door at (2, 0) and the Hardware Store's at (4, 0) (their spawns on row 1), a wall at
+ * column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3). The house (8 x 7): a bed at
+ * (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at (3, 5). The market and the Hardware
+ * Store (6 x 6 each): the counter at (2..3, 2), the clerk at (2, 1), the door spawn at (2, 3) beside the counter, the
+ * door at (2, 5).
  */
 object TestMaps : WorldResources {
     private val maps = mapOf(
         "village-v1" to map(
             20,
             6,
-            spawns = listOf(spawn("player-start", 24, 40), spawn("house-door", 88, 56)),
-            doors = listOf(door(1, "Your house", 96, 32, "house-1", "door")),
+            spawns = listOf(
+                spawn("player-start", 24, 40),
+                spawn("house-door", 88, 56),
+                spawn("market-door", 40, 24),
+                spawn("hardware-door", 72, 24),
+            ),
+            doors = listOf(
+                door(1, "Your house", 96, 32, "house-1", "door"),
+                door(4, "Market", 32, 0, "market", "door"),
+                door(5, "Hardware Store", 64, 0, "hardware-store", "door"),
+            ),
             collision = listOf(rect(10, 160, 0, 16, 80)),
             objects = (0..5).map { plot(20 + it, it, (12 + it) * 16, 32) },
         ),
@@ -24,6 +36,19 @@ object TestMaps : WorldResources {
                 """{"id":3,"name":"bed","x":96,"y":32,"width":27,"height":32,
                    "properties":[{"name":"use","type":"string","value":"sleep"}]}""",
             ),
+        ),
+        "market" to room("WHOLESALE_MARKET", "market-door"),
+        "hardware-store" to room("HARDWARE_STORE", "hardware-door"),
+    )
+
+    private fun room(shop: String, back: String) = map(
+        6,
+        6,
+        spawns = listOf(spawn("door", 40, 56), spawn("clerk", 40, 24)),
+        doors = listOf(door(6, "door", 32, 80, "village-v1", back)),
+        objects = listOf(
+            """{"id":7,"name":"counter","x":32,"y":32,"width":32,"height":16,"properties":[
+               {"name":"use","type":"string","value":"shop"},{"name":"shop","type":"string","value":"$shop"}]}""",
         ),
     )
 

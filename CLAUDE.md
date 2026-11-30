@@ -233,6 +233,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            from the engine (worn tools +20%); Plant opens the seed picker (D-104); a tap on a plot
                            beside you acts; planted tiles block walking; floats (D-601) and effect strips (D-602)
                            from the player before and after; the hotbar shows each tool's condition (D-401)
+                           The counters (CTL-603, Shops.kt): a map object `use: shop`, `shop: WHOLESALE_MARKET` or
+                           `HARDWARE_STORE`; the shopkeeper (Rudy, Teddy; D-702) stands at the room's `clerk` spawn
+                           while the engine's hours are open, else the button says Closed and a tap toasts the closed
+                           line; the talk box (Shop, Bye; D-701), then the sheet: wholesale Buy / Sell at the engine's
+                           prices and totals (hours line, event chip and price arrows, D-403), the Hardware Store's
+                           Tools / Stall / House with "N days of income" (D-402); refusals toast the engine's reason
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

@@ -103,6 +103,8 @@ fun WorldScreen(
     }
     var keyboard by remember { mutableStateOf(false) }
     val overlay = state.night != null || state.wake != null
+    // While the talk box is open the joystick, hotbar and context button hide; the HUD stays (D-701).
+    val talking = state.talk != null && !overlay
     val feedback = remember { FeedbackState() }
     LaunchedEffect(state.feedback) {
         state.feedback?.let { shown ->
@@ -126,14 +128,15 @@ fun WorldScreen(
                 map = map,
                 atlas = atlas,
                 arrival = arrival,
-                frozen = overlay,
+                frozen = overlay || talking,
                 onAction = onAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.weather == WeatherIcon.Rain,
                 plots = state.plots,
                 inReach = state.inReach,
                 feedback = feedback,
-                sheetOpen = state.seedPicker != null,
+                sheetOpen = state.seedPicker != null || state.market != null || state.store != null || talking,
+                clerk = state.clerk,
             )
         }
         val portrait = maxHeight > maxWidth
@@ -171,34 +174,44 @@ fun WorldScreen(
                         )
                     }
                     ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
-                    // Portrait phones: the hotbar sits in a row above the joystick and the context button.
-                    Hotbar(
-                        slots = state.hotbar,
-                        held = state.held,
-                        keyHints = keyboard,
-                        onHold = { onAction(WorldAction.Hold(it)) },
-                        onBag = { onAction(WorldAction.OpenBag) },
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(
-                            bottom = if (portrait) scale.dp(CONTEXT_BUTTON + Spacing.Space2) else scale.dp(0),
-                        ),
-                    )
-                    ContextButton(
-                        inReach = state.inReach,
-                        held = state.hotbar[state.held].short,
-                        atlas = atlas,
-                        keyHint = keyboard,
-                        onClick = { onAction(WorldAction.Use) },
-                        modifier = Modifier.align(Alignment.BottomEnd),
-                    )
-                    state.inReach?.takeIf { it.blocked == null }?.cost?.let { cost ->
-                        PixelText(
-                            cost,
-                            Modifier.align(Alignment.BottomEnd)
-                                .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space1)),
-                            style = CuteTown.type.label,
-                            outline = CuteTown.colors.textOnButtonOutline,
-                            color = CuteTown.colors.textOnButton,
+                    val talk = state.talk
+                    if (talking && talk != null) {
+                        TalkBox(
+                            talk,
+                            onShop = { onAction(WorldAction.Shop) },
+                            onBye = { onAction(WorldAction.CloseSheet) },
+                            modifier = Modifier.align(Alignment.BottomCenter),
                         )
+                    } else {
+                        // Portrait phones: the hotbar sits in a row above the joystick and the context button.
+                        Hotbar(
+                            slots = state.hotbar,
+                            held = state.held,
+                            keyHints = keyboard,
+                            onHold = { onAction(WorldAction.Hold(it)) },
+                            onBag = { onAction(WorldAction.OpenBag) },
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(
+                                bottom = if (portrait) scale.dp(CONTEXT_BUTTON + Spacing.Space2) else scale.dp(0),
+                            ),
+                        )
+                        ContextButton(
+                            inReach = state.inReach,
+                            held = state.hotbar[state.held].short,
+                            atlas = atlas,
+                            keyHint = keyboard,
+                            onClick = { onAction(WorldAction.Use) },
+                            modifier = Modifier.align(Alignment.BottomEnd),
+                        )
+                        state.inReach?.takeIf { it.blocked == null }?.cost?.let { cost ->
+                            PixelText(
+                                cost,
+                                Modifier.align(Alignment.BottomEnd)
+                                    .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space1)),
+                                style = CuteTown.type.label,
+                                outline = CuteTown.colors.textOnButtonOutline,
+                                color = CuteTown.colors.textOnButton,
+                            )
+                        }
                     }
                 }
             }
@@ -220,6 +233,8 @@ fun WorldScreen(
                     onDismiss = { onAction(WorldAction.CloseSheet) },
                 )
             }
+            state.market?.let { MarketSheetView(it, onAction) }
+            state.store?.let { StoreSheetView(it, onAction) }
         }
     }
 }
@@ -241,6 +256,7 @@ private fun Walker(
     inReach: InReach?,
     feedback: FeedbackState,
     sheetOpen: Boolean,
+    clerk: ClerkUi?,
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
     val density = LocalDensity.current
@@ -354,13 +370,17 @@ private fun Walker(
             },
     ) {
         val effects = fxSprites(map, feedback.effects, feedback.now)
+        // The shopkeeper behind an open counter (D-702), a placeholder box until the characters are in the atlas.
+        val keeper = clerk?.let {
+            MapSprite(-2, it.name, it.sprite, PixelRect(it.at.x - PLAYER_W / 2, it.at.y - PLAYER_H, PLAYER_W, PLAYER_H))
+        }
         MapView(
             map,
             atlas,
             focus = feet,
             modifier = Modifier.fillMaxSize(),
             wet = wet,
-            actors = listOf(player) + cropSprites(map, plots) + effects,
+            actors = listOfNotNull(player, keeper) + cropSprites(map, plots) + effects,
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
         )
