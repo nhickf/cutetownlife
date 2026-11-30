@@ -32,7 +32,7 @@ class IdleStallTest {
     fun withMoreIdleDaysTheButcherKeepsAShortGap() {
         // The chicks' first days are a gap shorter than stallIdleDays: the stall stays. A rent of ₱1 lets the eggs
         // alone pay for it (CTL-509: at ₱100 a few eggs go wholesale and the stall is given up).
-        val t = Balance.DEFAULT.copy(stallIdleDays = 2 * Balance.DEFAULT.chickenAdultFedDays, stallRent = 1)
+        val t = Balance.DEFAULT.copy(stallIdleDays = 2 * Balance.DEFAULT.livestock.chickenAdultFedDays, stallRent = 1)
         val brain = ButcherBrain(seed = 1, start = GameState.newButcher(1, t))
         brain.play(28)
         assertEquals(emptyList(), brain.log.filter { it.action == Action.GiveUpStall })

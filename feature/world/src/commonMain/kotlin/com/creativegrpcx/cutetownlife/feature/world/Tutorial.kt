@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.Goal
 import com.creativegrpcx.cutetownlife.core.sim.GoalGift
 import com.creativegrpcx.cutetownlife.core.sim.GoalKind
+import com.creativegrpcx.cutetownlife.core.sim.GoalTunables
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
@@ -54,55 +55,57 @@ fun tipFor(running: RunningGame): TipUi? {
     val player = running.player
     val today = TutorialStep.entries.filter { it.day == player.playDay(running.state.date) }
     val step = today.firstOrNull { it.id !in tutorial.seen } ?: return null
-    return TipUi(step, tipLines(step, player, running.villageName), today.indexOf(step) + 1, today.size)
+    val lines = tipLines(step, player, running.villageName, running.state.tunables.goals)
+    return TipUi(step, lines, today.indexOf(step) + 1, today.size)
 }
 
 /** What Grandma Pilar says for [step]. */
-private fun tipLines(step: TutorialStep, player: Player, village: String): List<String> = when (step) {
-    TutorialStep.MOVE -> listOf(
-        "Welcome to $village, ${player.name}! I'm Grandma Pilar.",
-        "Drag on the left half of the screen to walk, or tap where you want to go. On a computer: WASD or the arrows.",
-    )
+private fun tipLines(step: TutorialStep, player: Player, village: String, goals: GoalTunables): List<String> =
+    when (step) {
+        TutorialStep.MOVE -> listOf(
+            "Welcome to $village, ${player.name}! I'm Grandma Pilar.",
+            "Drag on the left half of the screen to walk, or tap where you want to go. On a computer: WASD or the arrows.",
+        )
 
-    TutorialStep.CONTEXT -> listOf(
-        "The big button on the right does what's in front of you: plant, water, open a door, talk to a shopkeeper.",
-        "It names the action first, and tells you why when you can't do it yet.",
-    )
+        TutorialStep.CONTEXT -> listOf(
+            "The big button on the right does what's in front of you: plant, water, open a door, talk to a shopkeeper.",
+            "It names the action first, and tells you why when you can't do it yet.",
+        )
 
-    TutorialStep.EATING -> listOf(
-        "Work takes stamina. When you're tired, eat: Mel's eatery cooks from 06:00, and food in your bag works anywhere.",
-        "The first 3 meals a day count in full; after that they do much less.",
-    )
+        TutorialStep.EATING -> listOf(
+            "Work takes stamina. When you're tired, eat: Mel's eatery cooks from 06:00, and food in your bag works anywhere.",
+            "The first 3 meals a day count in full; after that they do much less.",
+        )
 
-    TutorialStep.GOALS -> listOf("Here's what to aim for this season:") +
-        player.goalProgress().map { "· ${goalLabel(it.goal)}" } +
-        "Finish all three and I'll have a gift for you: ${giftLabel(FirstSeasonGoals.giftFor(player))}."
+        TutorialStep.GOALS -> listOf("Here's what to aim for this season:") +
+            player.goalProgress(goals).map { "· ${goalLabel(it.goal)}" } +
+            "Finish all three and I'll have a gift for you: ${giftLabel(FirstSeasonGoals.giftFor(player, goals))}."
 
-    TutorialStep.SPOILAGE -> listOf(
-        "Fresh goods don't keep forever. Sell what you have before it spoils.",
-        "The night summary tells you what went back to your bag and what went bad.",
-    )
+        TutorialStep.SPOILAGE -> listOf(
+            "Fresh goods don't keep forever. Sell what you have before it spoils.",
+            "The night summary tells you what went back to your bag and what went bad.",
+        )
 
-    TutorialStep.STALL -> listOf(
-        "A stall on the plaza sells to the village every evening. Show your goods at Cheap, Fair or Premium.",
-        "Regulars come back to a stall they like. Stand at it to haggle with shoppers.",
-    )
+        TutorialStep.STALL -> listOf(
+            "A stall on the plaza sells to the village every evening. Show your goods at Cheap, Fair or Premium.",
+            "Regulars come back to a stall they like. Stand at it to haggle with shoppers.",
+        )
 
-    TutorialStep.MARKET -> listOf(
-        "The wholesale market buys and sells in bulk from 05:00. Prices follow its stock: the arrows show which way.",
-        "Sell there what your stall can't, and buy there what you need.",
-    )
+        TutorialStep.MARKET -> listOf(
+            "The wholesale market buys and sells in bulk from 05:00. Prices follow its stock: the arrows show which way.",
+            "Sell there what your stall can't, and buy there what you need.",
+        )
 
-    TutorialStep.STORMS -> listOf(
-        "Read the Village Daily on your phone: storm warnings come days ahead.",
-        "Before a typhoon you can pick a growing crop early with the hoe, for part of its harvest.",
-    )
+        TutorialStep.STORMS -> listOf(
+            "Read the Village Daily on your phone: storm warnings come days ahead.",
+            "Before a typhoon you can pick a growing crop early with the hoe, for part of its harvest.",
+        )
 
-    TutorialStep.PROJECT -> listOf(
-        "The village grows together. Everyone's work fills the town project bar.",
-        "When a project is done, more people move in, and more people means more shoppers. That's all from me!",
-    )
-}
+        TutorialStep.PROJECT -> listOf(
+            "The village grows together. Everyone's work fills the town project bar.",
+            "When a project is done, more people move in, and more people means more shoppers. That's all from me!",
+        )
+    }
 
 /**
  * The goal chip for [running]'s player while their first season lasts and the gift is still to come; null for a
@@ -111,7 +114,8 @@ private fun tipLines(step: TutorialStep, player: Player, village: String): List<
 fun goalsFor(running: RunningGame): GoalsUi? {
     val player = running.player
     if (player.role == null || player.goalGiftClaimed || !player.inFirstSeason(running.state.date)) return null
-    val progress = player.goalProgress()
+    val goals = running.state.tunables.goals
+    val progress = player.goalProgress(goals)
     val rows = progress.map {
         GoalRowUi(
             label = goalLabel(it.goal),
@@ -123,7 +127,7 @@ fun goalsFor(running: RunningGame): GoalsUi? {
     return GoalsUi(
         chip = "Goals ${progress.count { it.complete }}/${progress.size}",
         rows = rows,
-        gift = "Finish all three for ${giftLabel(FirstSeasonGoals.giftFor(player))}.",
+        gift = "Finish all three for ${giftLabel(FirstSeasonGoals.giftFor(player, goals))}.",
     )
 }
 

@@ -25,7 +25,7 @@ class EventReactionsTest {
             assertEquals(emptyList(), brain.rejections)
             return brain.state.players.single().feedGrams
         }
-        val daily = t.coopCapacity * t.chickenFeedGrams
+        val daily = t.livestock.coopCapacity * t.livestock.chickenFeedGrams
         val stocked = feedAfterDay1(listOf(hike))
         // After the first day's feeding, enough is left for every day from tomorrow (day 2) to the hike's end.
         assertTrue(stocked >= daily * (hike.endDay - 2 + 1), "$stocked g")

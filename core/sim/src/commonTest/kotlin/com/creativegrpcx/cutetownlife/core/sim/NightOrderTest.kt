@@ -86,7 +86,7 @@ class NightOrderTest {
         // renewal charged last, from what the sales left after rent (or as debt that isn't rent).
         assertEquals(20, night.interest)
         assertEquals(1_020, after.player.savings)
-        assertEquals(-Balance.DEFAULT.livestockPermitRenewal, night.flows[MoneyFlow.PERMITS])
+        assertEquals(-Balance.DEFAULT.livestock.livestockPermitRenewal, night.flows[MoneyFlow.PERMITS])
     }
 
     @Test

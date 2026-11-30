@@ -147,7 +147,9 @@ fun GameState.netWorth(playerId: String): Long {
         val batches = player.inventory.batches[itemId].orEmpty() + onBoard[itemId].orEmpty()
         t.valueOf(batches, Wholesale.sellPrice(t, population, itemId, stock)) // silver and gold count for more
     }
-    val paid = player.animals.sumOf { if (it.kind == AnimalKind.CHICKEN) t.chickPrice else t.pigletPrice } +
+    val paid = player.animals.sumOf {
+        if (it.kind == AnimalKind.CHICKEN) t.livestock.chickPrice else t.livestock.pigletPrice
+    } +
         Upgrade.entries.filter { player.owns(it) }.sumOf { t.price(it) }
     return player.cash + player.savings + player.boardCash + goods + paid * t.assetResalePercent / 100 -
         player.loanLeft - player.debt

@@ -55,16 +55,16 @@ private fun GameState.herdLots(playerId: String, itemId: String, held: Long, unt
         ItemIds.EGG -> {
             val chickens = player.animals.filter { it.kind == AnimalKind.CHICKEN }
             (today until until).forEach { night ->
-                val hens = chickens.count { it.fedDays + (night - today) >= t.chickenAdultFedDays }
-                val eggs = hens.toLong() * t.eggsPerHenPerDay
+                val hens = chickens.count { it.fedDays + (night - today) >= t.livestock.chickenAdultFedDays }
+                val eggs = hens.toLong() * t.livestock.eggsPerHenPerDay
                 if (eggs > 0) lots += Lot(night, night + 1, lastNight(player, itemId, night), eggs, held = false)
             }
         }
 
         ItemIds.PORK -> player.animals.filter { it.kind == AnimalKind.PIG }.forEach { pig ->
-            val waits = (t.pigReadyFedDays - pig.fedDays).coerceAtLeast(0)
+            val waits = (t.livestock.pigReadyFedDays - pig.fedDays).coerceAtLeast(0)
             val day = today + if (waits == 0 && marketClosedByStorm) 1 else waits
-            if (day <= until) lots += Lot(day, day, lastNight(player, itemId, day), t.porkYield, held = false)
+            if (day <= until) lots += Lot(day, day, lastNight(player, itemId, day), t.livestock.porkYield, held = false)
         }
     }
     return lots.sortedBy { it.acquired }

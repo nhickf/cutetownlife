@@ -2,7 +2,7 @@
   "name": "butcher-low-cash",
   "years": 5,
   "seeds": 5,
-  "overrides": { "butcherStartingCash": 6500, "pigletPrice": 1000 },
+  "overrides": { "livestock.butcherStartingCash": 6500, "livestock.pigletPrice": 1000 },
   "actors": [
     { "kind": "HUMAN", "role": "FARMER" },
     { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "NORMAL" },

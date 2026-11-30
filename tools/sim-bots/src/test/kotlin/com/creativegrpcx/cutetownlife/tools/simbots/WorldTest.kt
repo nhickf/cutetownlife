@@ -11,6 +11,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 class WorldTest {
     private val farmer = ActorSpec(Kind.HUMAN, Role.FARMER)
@@ -153,6 +155,20 @@ class WorldTest {
         (1..5).forEach { assertTrue(Regex("""p$it\s+(HUMAN|NEIGHBOR)\s""").containsMatchIn(text), text) }
     }
 
+    @Test
+    fun aWhatIfOnANestedNumberChangesTheRun() {
+        // CTL-609: the livestock numbers are nested; `--set livestock.chickPrice=...` still reaches the butcher.
+        val command = WorldCommand.parse(listOf("world", "solo", "--set", "livestock.chickPrice=600"))
+        assertEquals(mapOf("livestock.chickPrice" to JsonPrimitive(600)), command.overrides)
+        val butcherCash = { overrides: Map<String, JsonElement> ->
+            val run = runWorld(Scenarios.named("solo"), seeds = 1, years = 1, overrides = overrides).single()
+            run.world.state.players.single { it.role == Role.BUTCHER }.let { it.cash + it.savings }
+        }
+        val dear = butcherCash(command.overrides)
+        assertTrue(dear != butcherCash(emptyMap()), "chicks at P600 changed nothing")
+        assertEquals(600, Balance.DEFAULT.withOverrides(command.overrides).livestock.chickPrice)
+    }
+
     private fun scenario(actor: String = """{ "kind": "HUMAN", "role": "FARMER" }""", extra: String = "") =
         """{ "name": "bad", "years": 1, "seeds": 1, $extra "actors": [ $actor ] }"""
 
@@ -179,6 +195,8 @@ class WorldTest {
         // for byte the CTL-604 one; brains don't eat).
         // CTL-607: only each player's tally and goalGiftClaimed in the save (without them the save is byte for byte
         // the CTL-606 one; brains never claim the gift).
-        const val SOLO_SEED_1_DAY_112 = "5232f3ec5beb41bc87ed28a2c4e94cc9f759f27caef7cadbc7d3b2150691e788"
+        // CTL-609: only the save's layout (version 9, the livestock numbers nested, the goals' numbers in the tunables);
+        // the world runs' CSVs are byte for byte the CTL-607 ones.
+        const val SOLO_SEED_1_DAY_112 = "16aa45aea86643d631f2de73513602d66989b9a738ae1a5e2dbe5c96046a9ad1"
     }
 }

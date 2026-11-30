@@ -33,7 +33,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 8
+    const val CURRENT_VERSION = 9
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -44,7 +44,29 @@ object SaveCodec {
         5 to ::upkeep,
         6 to ::marketplaceBoard,
         7 to ::healerOnNetWorth,
+        8 to ::livestockNested,
     )
+
+    /** The livestock tunables as version 8 saved them, at the top level (the names as they were then). */
+    private val TOP_LEVEL_LIVESTOCK = setOf(
+        "butcherStartingCash", "butcherStartingHens", "coopCapacity", "penCapacity", "livestockPermitPrice",
+        "livestockPermitRenewal", "chickPrice", "pigletPrice", "pigletLivestockLevel", "feedPricePerKg",
+        "butcherFeedDiscountPercent", "chickenFeedGrams", "pigFeedGrams", "chickenAdultFedDays", "pigReadyFedDays",
+        "eggsPerHenPerDay", "chickenMeatYield", "porkYield",
+    )
+
+    /**
+     * Version 8 → 9: the livestock numbers moved into [Tunables.livestock] (CTL-609), so a world keeps the ones it
+     * was saved with. The first-season goals ([Tunables.goals]) were never saved before, so they load at their
+     * defaults, the numbers the game used then.
+     */
+    internal fun livestockNested(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val moved = tunables.filterKeys { it in TOP_LEVEL_LIVESTOCK }
+        if (moved.isEmpty()) return state
+        val livestock = JsonObject((tunables["livestock"] as? JsonObject).orEmpty() + moved)
+        return JsonObject(state + ("tunables" to JsonObject(tunables - moved.keys + ("livestock" to livestock))))
+    }
 
     /**
      * Version 7 → 8: the healer charges a share of net worth (CTL-507, Design Review M4), not of cash. The old

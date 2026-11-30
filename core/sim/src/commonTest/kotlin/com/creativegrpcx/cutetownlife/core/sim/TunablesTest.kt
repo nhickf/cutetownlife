@@ -46,6 +46,26 @@ class TunablesTest {
     }
 
     @Test
+    fun aDottedNameSetsOneFieldOfANestedGroup() {
+        // CTL-609: the livestock numbers are nested; a what-if still reaches each one and keeps the rest.
+        val tunables = set("livestock.chickPrice" to 150, "livestock.porkYield" to 30, "cropYieldKg.rice" to 200)
+        val livestock = Balance.DEFAULT.livestock.copy(chickPrice = 150, porkYield = 30)
+        val crops = Balance.DEFAULT.cropYieldKg + (ItemIds.RICE to 200L)
+        assertEquals(Balance.DEFAULT.copy(livestock = livestock, cropYieldKg = crops), tunables)
+        // A dotted name on top of its whole group changes only that field.
+        val both = set("livestock" to """{"coopCapacity":10}""", "livestock.chickPrice" to 150)
+        assertEquals(LivestockTunables(coopCapacity = 10, chickPrice = 150), both.livestock)
+        // The engine charges it.
+        val butcher = GameState.newButcher(seed = 1, tunables)
+        val cash = butcher.players.single().cash
+        assertEquals(cash - 150, butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN)).players.single().cash)
+
+        assertFailsWith<IllegalArgumentException> { set("livestock.chickPric" to 150) }
+        assertFailsWith<IllegalArgumentException> { set("stallRent.rice" to 1) }
+        assertFailsWith<IllegalArgumentException> { set("livestok.chickPrice" to 1) }
+    }
+
+    @Test
     fun anUnknownNameOrAWrongTypeNamesTheValidOnes() {
         val unknown = assertFailsWith<IllegalArgumentException> { set("npcFillPercent" to 85) }.message.orEmpty()
         assertTrue("npcFillPercent" in unknown, unknown)

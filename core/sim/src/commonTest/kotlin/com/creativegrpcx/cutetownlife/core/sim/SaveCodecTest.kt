@@ -91,7 +91,11 @@ class SaveCodecTest {
     @Test
     fun aSaveFromBeforeTheFreeRolePermitKeepsItsPermitsAndNumbers() {
         // A world saved before CTL-402: a butcher who never bought the permit, one who did, the old defaults.
-        val oldNumbers = Balance.DEFAULT.copy(pigletPrice = 2_500, stallCap = 60, vendorStartingCash = 6_000)
+        val oldNumbers = Balance.DEFAULT.copy(
+            livestock = LivestockTunables(pigletPrice = 2_500),
+            stallCap = 60,
+            vendorStartingCash = 6_000,
+        )
         val old = GameState.newServer(seed = 3, humans = listOf(Role.BUTCHER, Role.BUTCHER), tunables = oldNumbers)
         val saved = old.copy(
             players = old.players.mapIndexed { i, p -> if (i == 0) p.copy(livestockPermit = false) else p },
@@ -196,6 +200,24 @@ class SaveCodecTest {
         val loaded = reduce(result.state, Action.Sleep).state
         assertEquals(played.rngState, loaded.worldSeed)
         assertTrue(loaded.rngState != loaded.worldSeed)
+    }
+
+    @Test
+    fun aVersion8SaveKeepsItsLivestockNumbersNested() {
+        // Version 8 kept the livestock numbers at the top level of the tunables (CTL-609 nests them).
+        val numbers = Balance.DEFAULT.copy(livestock = LivestockTunables(chickPrice = 150, porkYield = 30))
+        val envelope = Json.parseToJsonElement(SaveCodec.encode(GameState.new(seed = 5, numbers))).jsonObject
+        val state = envelope.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val flat = JsonObject(tunables - setOf("livestock", "goals") + tunables.getValue("livestock").jsonObject)
+        val v8 = JsonObject(
+            mapOf("version" to JsonPrimitive(8), "state" to JsonObject(state + ("tunables" to flat))),
+        ).toString()
+        val result = SaveCodec.decode(v8)
+        assertIs<DecodeResult.Ok>(result)
+        assertEquals(8, result.fromVersion)
+        assertEquals(numbers, result.state.tunables)
+        assertEquals(GoalTunables(), result.state.tunables.goals)
     }
 
     @Test

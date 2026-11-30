@@ -354,13 +354,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // Every first-season goal met: Grandma Pilar's gift, once (CTL-607).
             game.game.collect { running ->
                 val player = running?.player ?: return@collect
-                val goals = player.goalProgress()
+                val goals = player.goalProgress(running.state.tunables.goals)
                 if (player.goalGiftClaimed || goals.isEmpty() || !goals.all { it.complete } || gifting) return@collect
                 if (!player.inFirstSeason(running.state.date)) return@collect
                 // Not while asleep or before the wake choice: the engine refuses then; the next state tries again.
                 if (player.bedtime != null || player.mustChooseWake) return@collect
                 gifting = true
-                val gift = giftLabel(FirstSeasonGoals.giftFor(player))
+                val gift = giftLabel(FirstSeasonGoals.giftFor(player, running.state.tunables.goals))
                 if (game.act(Action.ClaimGoalGift)?.accepted == true) {
                     toast("Grandma Pilar: all three goals done! Here's $gift for you.", ToastType.Positive)
                 } else {

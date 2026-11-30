@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.LivestockTunables
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Role
@@ -182,12 +183,12 @@ class ButcherBrain(
 
     /**
      * Between batches (CTL-412): the days after today before the first egg or meat worth a stall, while what it holds
-     * isn't ([butcherStallPays], CTL-509). A hen lays from [Tunables.chickenAdultFedDays] fed days, a pig is ready at
-     * [Tunables.pigReadyFedDays], each counting today's feeding; tonight's eggs are on the stall tomorrow. Hens count
-     * only when the whole flock's eggs of a day would earn more than the rent ([eggsPay]).
+     * isn't ([butcherStallPays], CTL-509). A hen lays from [LivestockTunables.chickenAdultFedDays] fed days, a pig is
+     * ready at [LivestockTunables.pigReadyFedDays], each counting today's feeding; tonight's eggs are on the stall
+     * tomorrow. Hens count only when the whole flock's eggs of a day would earn more than the rent ([eggsPay]).
      */
     override fun idleDaysAhead(): Int {
-        val t = state.tunables
+        val t = state.tunables.livestock
         if (state.butcherStallPays(playerId)) return 0
         val hens = player.animals.count { it.kind == AnimalKind.CHICKEN }
         return player.animals.filter { it.kind != AnimalKind.CHICKEN || state.eggsPay(hens) }.minOfOrNull { animal ->
@@ -209,15 +210,15 @@ class ButcherBrain(
         // the purchase rule would never stock it, and without hens there is no Livestock XP to reach piglets. A week
         // of feed for the flock with the new chick stays in cash (CTL-403).
         while (player.animals.count { it.kind == AnimalKind.CHICKEN } < player.coopCapacity &&
-            player.cash >= t.chickPrice + CASH_BUFFER + feedReserve(Purchase.Animal(AnimalKind.CHICKEN))
+            player.cash >= t.livestock.chickPrice + CASH_BUFFER + feedReserve(Purchase.Animal(AnimalKind.CHICKEN))
         ) {
             act(Action.BuyAnimal(AnimalKind.CHICKEN))
         }
         // Piglets go through the shared purchase rule ([purchaseOptions], [expectedGain]); without it, as before.
         if (t.brainPurchaseRule) return
-        while (player.level(Skill.LIVESTOCK) >= t.pigletLivestockLevel &&
+        while (player.level(Skill.LIVESTOCK) >= t.livestock.pigletLivestockLevel &&
             player.animals.count { it.kind == AnimalKind.PIG } < player.penCapacity &&
-            player.cash >= t.pigletPrice + CASH_BUFFER
+            player.cash >= t.livestock.pigletPrice + CASH_BUFFER
         ) {
             act(Action.BuyAnimal(AnimalKind.PIG))
         }
@@ -225,7 +226,7 @@ class ButcherBrain(
 
     /** A piglet from Livestock 2 while the pen has room (one a day), plus the ice box. */
     override fun purchaseOptions(): List<Purchase> {
-        val t = state.tunables
+        val t = state.tunables.livestock
         val piglet = player.livestockPermit && player.level(Skill.LIVESTOCK) >= t.pigletLivestockLevel &&
             player.animals.count { it.kind == AnimalKind.PIG } < player.penCapacity
         return super.purchaseOptions() + listOfNotNull(Purchase.Animal(AnimalKind.PIG).takeIf { piglet })
@@ -233,23 +234,24 @@ class ButcherBrain(
 
     /**
      * An animal's extra profit a day before the brain owns one to learn from: what this brain does with it, at the
-     * stall's reference price after tax, less its feed. A hen lays [Tunables.eggsPerHenPerDay] eggs a day; a pig is
-     * butchered into [Tunables.porkYield] kg of pork after [Tunables.pigReadyFedDays] fed days.
+     * stall's reference price after tax, less its feed. A hen lays [LivestockTunables.eggsPerHenPerDay] eggs a day; a
+     * pig is butchered into [LivestockTunables.porkYield] kg of pork after [LivestockTunables.pigReadyFedDays] fed days.
      */
     override fun expectedGain(purchase: Purchase): Double {
         if (purchase !is Purchase.Animal) return super.expectedGain(purchase)
         val t = state.tunables
+        val l = t.livestock
         val afterTax = (100 - t.salesTaxPercent) / 100.0
         return when (purchase.kind) {
             AnimalKind.CHICKEN -> {
-                val eggs = t.eggsPerHenPerDay.toLong()
+                val eggs = l.eggsPerHenPerDay.toLong()
                 eggs * StallSales.referencePrice(t, ItemIds.EGG, eggs * player.coopCapacity) * afterTax -
-                    state.feedPrice(player, 1) * t.chickenFeedGrams / 1_000.0
+                    state.feedPrice(player, 1) * l.chickenFeedGrams / 1_000.0
             }
 
             AnimalKind.PIG -> {
-                val pork = t.porkYield * StallSales.referencePrice(t, ItemIds.PORK, t.porkYield) * afterTax
-                pork / t.pigReadyFedDays - state.feedPrice(player, 1) * t.pigFeedGrams / 1_000.0
+                val pork = l.porkYield * StallSales.referencePrice(t, ItemIds.PORK, l.porkYield) * afterTax
+                pork / l.pigReadyFedDays - state.feedPrice(player, 1) * l.pigFeedGrams / 1_000.0
             }
         }
     }
@@ -405,7 +407,7 @@ internal fun GameState.butcherStallPays(playerId: String): Boolean {
 
 /** Whether [hens] laying hens' eggs of one day would pay the stall's rent on their own ([butcherStallPays]). */
 internal fun GameState.eggsPay(hens: Int): Boolean =
-    stallEarnings(mapOf(ItemIds.EGG to hens.toLong() * tunables.eggsPerHenPerDay)) > tunables.stallRent
+    stallEarnings(mapOf(ItemIds.EGG to hens.toLong() * tunables.livestock.eggsPerHenPerDay)) > tunables.stallRent
 
 /** What [shown] units of each good earn on a stall after sales tax, at the reference price for that many units. */
 private fun GameState.stallEarnings(shown: Map<String, Long>): Double {

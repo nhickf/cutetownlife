@@ -74,8 +74,8 @@ class AnimalProductsTest {
         val barn = GameState.new(seed = 1).withPlayer {
             it.copy(
                 animals = listOf(
-                    Animal(1, AnimalKind.CHICKEN, fedDays = t.chickenAdultFedDays),
-                    Animal(2, AnimalKind.PIG, fedDays = t.pigReadyFedDays),
+                    Animal(1, AnimalKind.CHICKEN, fedDays = t.livestock.chickenAdultFedDays),
+                    Animal(2, AnimalKind.PIG, fedDays = t.livestock.pigReadyFedDays),
                 ),
             )
         }
@@ -84,12 +84,13 @@ class AnimalProductsTest {
         val two = one.act(Action.Butcher(2))
         assertEquals(120_000L, two.player.skillMilliXp[Skill.LIVESTOCK])
         assertEquals(60, t.xpPerAction.getValue(XpAction.BUTCHER))
-        assertEquals(t.porkYield, two.player.inventory.count(ItemIds.PORK))
+        assertEquals(t.livestock.porkYield, two.player.inventory.count(ItemIds.PORK))
     }
 
     @Test
     fun aHenLaysTheTunableEggsAFedDay() {
-        val hens = GameState.new(seed = 1, t.copy(eggsPerHenPerDay = 3, stormTenthsPerSeason = emptyMap())).withPlayer {
+        val laying = t.copy(livestock = t.livestock.copy(eggsPerHenPerDay = 3), stormTenthsPerSeason = emptyMap())
+        val hens = GameState.new(seed = 1, laying).withPlayer {
             it.copy(animals = List(2) { i -> Animal(i + 1, AnimalKind.CHICKEN, fedDays = 7, fedToday = true) })
         }
         assertEquals(6, hens.act(Action.Sleep).player.inventory.count(ItemIds.EGG))

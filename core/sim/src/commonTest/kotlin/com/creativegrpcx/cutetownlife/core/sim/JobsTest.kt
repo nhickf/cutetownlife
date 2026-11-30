@@ -80,7 +80,7 @@ class JobsTest {
 
     @Test
     fun aWorkersFirstPermitCostsHalf() {
-        val price = Balance.DEFAULT.livestockPermitPrice
+        val price = Balance.DEFAULT.livestock.livestockPermitPrice
         val worker = GameState.newWorker(seed = 1).withPlayer { it.copy(cash = 10_000) }
         val first = worker.act(Action.BuyPermit)
         assertEquals(10_000 - price / 2, first.player.cash)

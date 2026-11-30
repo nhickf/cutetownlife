@@ -41,7 +41,39 @@ enum class GoalKind {
 }
 
 /** One of Grandma Pilar's goals: reach [target] of [kind]. */
+@Serializable
 data class Goal(val kind: GoalKind, val target: Long)
+
+/**
+ * The first-season goals' numbers ([Tunables.goals], CTL-609; the ticket's in CTL-607): each role's 3 [byRole] and
+ * the gift in pesos ([giftPesos]) for a role whose tool gift doesn't apply.
+ */
+@Serializable
+data class GoalTunables(
+    val giftPesos: Long = 1_000,
+    val byRole: Map<Role, List<Goal>> = mapOf(
+        Role.FARMER to listOf(
+            Goal(GoalKind.HARVEST_KG, 50),
+            Goal(GoalKind.STALL_SALE_DAYS, 5),
+            Goal(GoalKind.SAVINGS, 5_000),
+        ),
+        Role.VENDOR to listOf(
+            Goal(GoalKind.UNITS_SOLD, 200),
+            Goal(GoalKind.REGULARS, 15),
+            Goal(GoalKind.SAVINGS, 8_000),
+        ),
+        Role.BUTCHER to listOf(
+            Goal(GoalKind.EGGS_COLLECTED, 30),
+            Goal(GoalKind.ANIMALS_BUTCHERED, 1),
+            Goal(GoalKind.SAVINGS, 6_000),
+        ),
+        Role.WORKER to listOf(
+            Goal(GoalKind.SHIFTS_WORKED, 20),
+            Goal(GoalKind.LABOR_LEVEL, 3),
+            Goal(GoalKind.SAVINGS, 6_000),
+        ),
+    ),
+)
 
 /** A goal with how far [player] is: [done] of its target, capped at the target. */
 data class GoalProgress(val goal: Goal, val done: Long) {
@@ -56,50 +88,23 @@ sealed interface GoalGift {
 }
 
 /**
- * Grandma Pilar's first-season goals (CTL-607, Design Review M11), 3 a role, and the gift. The numbers are the
- * ticket's; they live here until Tunables has room (CTL-609), and only a human's [Action.ClaimGoalGift] reads them.
+ * Grandma Pilar's first-season goals (CTL-607, Design Review M11), 3 a role, and the gift, from a world's
+ * [Tunables.goals] (the defaults when none is given). Only a human's [Action.ClaimGoalGift] reads them.
  */
 object FirstSeasonGoals {
-    /** The gift in pesos, for a role whose tool gift doesn't apply. */
-    const val GIFT_PESOS = 1_000L
-
     /** The goals for [role]. */
-    fun of(role: Role): List<Goal> = when (role) {
-        Role.FARMER -> listOf(
-            Goal(GoalKind.HARVEST_KG, 50),
-            Goal(GoalKind.STALL_SALE_DAYS, 5),
-            Goal(GoalKind.SAVINGS, 5_000),
-        )
-
-        Role.VENDOR -> listOf(
-            Goal(GoalKind.UNITS_SOLD, 200),
-            Goal(GoalKind.REGULARS, 15),
-            Goal(GoalKind.SAVINGS, 8_000),
-        )
-
-        Role.BUTCHER -> listOf(
-            Goal(GoalKind.EGGS_COLLECTED, 30),
-            Goal(GoalKind.ANIMALS_BUTCHERED, 1),
-            Goal(GoalKind.SAVINGS, 6_000),
-        )
-
-        Role.WORKER -> listOf(
-            Goal(GoalKind.SHIFTS_WORKED, 20),
-            Goal(GoalKind.LABOR_LEVEL, 3),
-            Goal(GoalKind.SAVINGS, 6_000),
-        )
-    }
+    fun of(role: Role, goals: GoalTunables = Balance.DEFAULT.goals): List<Goal> = goals.byRole[role].orEmpty()
 
     /**
      * The gift [player] gets: a farmer a tier 2 tool they don't hold yet (the watering can, then the hoe), anyone
-     * else (or a farmer holding both) [GIFT_PESOS].
+     * else (or a farmer holding both) [GoalTunables.giftPesos].
      */
-    fun giftFor(player: Player): GoalGift {
+    fun giftFor(player: Player, goals: GoalTunables = Balance.DEFAULT.goals): GoalGift {
         if (player.role == Role.FARMER) {
             listOf(Upgrade.WATERING_CAN_2, Upgrade.HOE_2).firstOrNull { !player.owns(it) }
                 ?.let { return GoalGift.Tool(it) }
         }
-        return GoalGift.Pesos(GIFT_PESOS)
+        return GoalGift.Pesos(goals.giftPesos)
     }
 }
 
@@ -109,21 +114,22 @@ fun Player.playDay(date: GameDate): Int = date.day - joinedDay + 1
 /** True while [player] is in their first season: play days 1..[GameDate.DAYS_PER_SEASON]. */
 fun Player.inFirstSeason(date: GameDate): Boolean = playDay(date) in 1..GameDate.DAYS_PER_SEASON
 
-/** [player]'s first-season goals with their progress; none without a role. */
-fun Player.goalProgress(): List<GoalProgress> = role?.let(FirstSeasonGoals::of).orEmpty().map { goal ->
-    val done = when (goal.kind) {
-        GoalKind.HARVEST_KG -> tally.harvestedKg
-        GoalKind.STALL_SALE_DAYS -> tally.stallSaleDays.toLong()
-        GoalKind.UNITS_SOLD -> tally.unitsSold
-        GoalKind.REGULARS -> regulars.toLong()
-        GoalKind.EGGS_COLLECTED -> tally.eggsCollected
-        GoalKind.ANIMALS_BUTCHERED -> tally.animalsButchered.toLong()
-        GoalKind.SHIFTS_WORKED -> tally.shiftsWorked.toLong()
-        GoalKind.LABOR_LEVEL -> level(Skill.LABOR).toLong()
-        GoalKind.SAVINGS -> cash + savings
+/** [player]'s first-season goals ([goals]) with their progress; none without a role. */
+fun Player.goalProgress(goals: GoalTunables = Balance.DEFAULT.goals): List<GoalProgress> =
+    role?.let { FirstSeasonGoals.of(it, goals) }.orEmpty().map { goal ->
+        val done = when (goal.kind) {
+            GoalKind.HARVEST_KG -> tally.harvestedKg
+            GoalKind.STALL_SALE_DAYS -> tally.stallSaleDays.toLong()
+            GoalKind.UNITS_SOLD -> tally.unitsSold
+            GoalKind.REGULARS -> regulars.toLong()
+            GoalKind.EGGS_COLLECTED -> tally.eggsCollected
+            GoalKind.ANIMALS_BUTCHERED -> tally.animalsButchered.toLong()
+            GoalKind.SHIFTS_WORKED -> tally.shiftsWorked.toLong()
+            GoalKind.LABOR_LEVEL -> level(Skill.LABOR).toLong()
+            GoalKind.SAVINGS -> cash + savings
+        }
+        GoalProgress(goal, done.coerceIn(0, goal.target))
     }
-    GoalProgress(goal, done.coerceIn(0, goal.target))
-}
 
 /**
  * [Action.ClaimGoalGift]: once every first-season goal is met, in the first season, the gift ([FirstSeasonGoals.giftFor])
@@ -131,7 +137,7 @@ fun Player.goalProgress(): List<GoalProgress> = role?.let(FirstSeasonGoals::of).
  */
 internal fun GameState.claimGoalGift(actor: String): Outcome {
     val player = player(actor)
-    val goals = player.goalProgress()
+    val goals = player.goalProgress(tunables.goals)
     return when {
         player.goalGiftClaimed -> reject(Rejection.GiftClaimed)
 
@@ -139,7 +145,7 @@ internal fun GameState.claimGoalGift(actor: String): Outcome {
 
         else -> Outcome(
             updatePlayer(actor) {
-                when (val gift = FirstSeasonGoals.giftFor(it)) {
+                when (val gift = FirstSeasonGoals.giftFor(it, tunables.goals)) {
                     is GoalGift.Tool -> it.copy(tools = it.tools + (gift.upgrade.tool!! to HeldTool(tier = 2)))
                     is GoalGift.Pesos -> it.earn(gift.amount).flow(MoneyFlow.GOAL_GIFT, gift.amount)
                 }.copy(goalGiftClaimed = true)

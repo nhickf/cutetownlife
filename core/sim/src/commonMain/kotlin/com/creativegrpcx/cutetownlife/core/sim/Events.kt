@@ -209,10 +209,10 @@ fun GameState.upgradePrice(upgrade: Upgrade): Long = inflated(tunables.price(upg
 
 /** What the livestock permit costs [player] today ([Tunables.permitPrice] after inflation). */
 fun GameState.livestockPermitPrice(player: Player): Long =
-    inflated(tunables.permitPrice(player, tunables.livestockPermitPrice))
+    inflated(tunables.permitPrice(player, tunables.livestock.livestockPermitPrice))
 
 /** The livestock permit's season renewal today. */
-fun GameState.livestockPermitRenewal(): Long = inflated(tunables.livestockPermitRenewal)
+fun GameState.livestockPermitRenewal(): Long = inflated(tunables.livestock.livestockPermitRenewal)
 
 /** Salt for the events' own random stream, so rolling them never moves the weather's. */
 private const val EVENT_STREAM = 0x4E3E_5EED

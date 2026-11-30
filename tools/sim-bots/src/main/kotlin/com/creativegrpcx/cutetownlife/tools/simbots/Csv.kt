@@ -214,7 +214,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     Catalog.crops.filter { it.crop!!.farmingLevel == level }
                         .forEach { milestone(actor, date, KIND_UNLOCK, "crop ${it.id}") }
                 }
-                if (skill == Skill.LIVESTOCK && level == t.pigletLivestockLevel) {
+                if (skill == Skill.LIVESTOCK && level == t.livestock.pigletLivestockLevel) {
                     milestone(actor, date, KIND_UNLOCK, "animal piglet")
                 }
             }

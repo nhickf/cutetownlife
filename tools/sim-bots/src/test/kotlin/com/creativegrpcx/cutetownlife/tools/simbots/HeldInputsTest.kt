@@ -134,7 +134,7 @@ class HeldInputsTest {
         held.byDay(start, bought, fed = false)
 
         // While it grows, what it eats stays held with the chick: no cost.
-        val eat = t.chickenFeedGrams
+        val eat = t.livestock.chickenFeedGrams
         val growingDay = bought.copy(feedGrams = bought.feedGrams - eat)
         var before = held.value
         held.byDay(bought, growingDay, fed = true)
@@ -142,7 +142,7 @@ class HeldInputsTest {
         assertEquals(eat * 100 / 1_000, held.growing.getValue(1))
 
         // Grown, it lays from that day on: its feed is spent as it is eaten; what it ate growing stays with it.
-        val hen = chick.copy(fedDays = t.chickenAdultFedDays)
+        val hen = chick.copy(fedDays = t.livestock.chickenAdultFedDays)
         val laying = growingDay.copy(animals = listOf(hen))
         before = held.value
         held.byDay(laying, laying.copy(feedGrams = laying.feedGrams - eat), fed = true)
@@ -161,15 +161,15 @@ class HeldInputsTest {
     fun aGrowingAnimalsShareIsByWhatItEats() {
         // A hen and a piglet fed together: the hen's 200 g spent, the piglet's 2 kg held with it.
         val t = Balance.DEFAULT
-        val hen = Animal(id = 1, kind = AnimalKind.CHICKEN, fedDays = t.chickenAdultFedDays)
+        val hen = Animal(id = 1, kind = AnimalKind.CHICKEN, fedDays = t.livestock.chickenAdultFedDays)
         val piglet = Animal(id = 2, kind = AnimalKind.PIG)
         val start = butcher.copy(animals = listOf(hen, piglet))
         val held = HeldInputs(start, t)
         val bought = start.paid(MoneyFlow.FEED_AND_SEED, 1_000).copy(feedGrams = 10_000)
         held.byDay(start, bought, fed = false)
-        val eaten = t.chickenFeedGrams + t.pigFeedGrams
+        val eaten = t.livestock.chickenFeedGrams + t.livestock.pigFeedGrams
         held.byDay(bought, bought.copy(feedGrams = 10_000 - eaten), fed = true)
-        assertEquals(mapOf(2 to t.pigFeedGrams * 100 / 1_000), held.growing)
-        assertEquals(1_000 - t.chickenFeedGrams * 100 / 1_000, held.value)
+        assertEquals(mapOf(2 to t.livestock.pigFeedGrams * 100 / 1_000), held.growing)
+        assertEquals(1_000 - t.livestock.chickenFeedGrams * 100 / 1_000, held.value)
     }
 }
