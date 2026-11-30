@@ -25,7 +25,7 @@ fun interface SetupResources {
     suspend fun read(path: String): ByteArray
 }
 
-/** A role on the creator (D-106): the engine's four, then Fisher and Student as "coming soon" ([role] null). */
+/** A role on the creator (D-106): the engine's five, then Student as "coming soon" ([role] null). */
 data class RoleOption(val label: String, val blurb: String, val role: Role?) {
     val comingSoon: Boolean get() = role == null
 }
@@ -246,12 +246,12 @@ private val FAMILY_LABELS = mapOf(
     "shoes" to "Shoes",
 )
 
-/** D-106's roles: the engine's four, then the two that come later. */
+/** D-106's roles: the engine's five (Fisher from CTL-705, fishing on screen), then Student, which comes later. */
 internal val ROLE_OPTIONS = listOf(
     RoleOption("Farmer", "Grow crops on your plots and sell the harvest.", Role.FARMER),
     RoleOption("Vendor", "Run a stall on the plaza and keep your regulars.", Role.VENDOR),
     RoleOption("Butcher", "Raise chickens and pigs; you start with 2 laying hens.", Role.BUTCHER),
     RoleOption("Worker", "Take side-job shifts around the village; they pay more.", Role.WORKER),
-    RoleOption("Fisher", "Coming soon.", null),
+    RoleOption("Fisher", "Fish the pond, and the river from your bangka; you start with a bamboo rod.", Role.FISHER),
     RoleOption("Student", "Coming soon.", null),
 )

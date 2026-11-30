@@ -26,6 +26,15 @@ enum class Verb(val label: String) {
 
     /** An early harvest while a typhoon is announced (Design Review B8). */
     PickEarly("Pick early"),
+
+    /** Cast at a fishing spot (D-1101): the timing bar follows. */
+    Fish("Fish"),
+
+    /** The crab traps on the river bank (D-1101). */
+    Traps("Traps"),
+
+    /** While a cast's bar runs: stop the marker (D-1101). */
+    ReelIn("Reel in"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -86,5 +95,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     "storage" -> Verb.Open
     "shop" -> Verb.Shop
     STALL -> Verb.Stall
+    FISH -> Verb.Fish
+    TRAPS -> Verb.Traps
     else -> Verb.Use
 }

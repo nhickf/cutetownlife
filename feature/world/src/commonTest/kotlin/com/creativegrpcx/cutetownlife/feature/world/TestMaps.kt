@@ -4,7 +4,7 @@ package com.creativegrpcx.cutetownlife.feature.world
  * Tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
  * spawn at (5, 3), the market's door at (2, 0), the Hardware Store's at (4, 0) and the eatery's at (8, 0) (their
  * spawns on row 1), a wall at column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3), your stall at
- * (7..8, 4). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
+ * (7..8, 4), the pond at (18..19, 4..5), the river at (0, 5) and the crab traps beside it at (1, 5). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
  * (3, 5). The market, the Hardware Store and the eatery (6 x 6 each): the counter at (2..3, 2), the clerk at (2, 1),
  * the door spawn at (2, 3) beside the counter, the door at (2, 5).
  */
@@ -29,7 +29,11 @@ object TestMaps : WorldResources {
             collision = listOf(rect(10, 160, 0, 16, 80)),
             objects = (0..5).map { plot(20 + it, it, (12 + it) * 16, 32) } +
                 """{"id":30,"name":"Your stall","x":112,"y":64,"width":32,"height":16,
-                   "properties":[{"name":"use","type":"string","value":"stall"}]}""",
+                   "properties":[{"name":"use","type":"string","value":"stall"}]}""" +
+                """{"id":31,"name":"Crab traps","x":16,"y":80,"width":16,"height":16,
+                   "properties":[{"name":"use","type":"string","value":"traps"}]}""" +
+                fishingSpot(32, "Pond", "POND", 288, 64, 32, 32) +
+                fishingSpot(33, "River", "RIVER", 0, 80, 16, 16),
         ),
         "house-1" to map(
             8,
@@ -89,6 +93,10 @@ object TestMaps : WorldResources {
     private fun plot(id: Int, index: Int, x: Int, y: Int) =
         """{"id":$id,"name":"Plot ${index + 1}","x":$x,"y":$y,"width":16,"height":16,"properties":[
             {"name":"use","type":"string","value":"plot"},{"name":"plot","type":"int","value":$index}]}"""
+
+    private fun fishingSpot(id: Int, name: String, spot: String, x: Int, y: Int, w: Int, h: Int) =
+        """{"id":$id,"name":"$name","x":$x,"y":$y,"width":$w,"height":$h,"properties":[
+            {"name":"use","type":"string","value":"fish"},{"name":"spot","type":"string","value":"$spot"}]}"""
 
     private fun door(id: Int, name: String, x: Int, y: Int, target: String, spawn: String) =
         """{"id":$id,"name":"$name","x":$x,"y":$y,"width":16,"height":16,"properties":[
