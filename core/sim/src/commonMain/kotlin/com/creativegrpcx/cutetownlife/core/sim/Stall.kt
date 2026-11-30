@@ -41,6 +41,7 @@ data class Stall(val listings: List<StallListing> = emptyList())
 /**
  * What one listing did in a day: units [sold] of the [stocked], gross [income] and the [tax] taken from it.
  * [soldOutInMorning] is true when it was on display in the morning wave and had nothing left when it ended (10:00).
+ * [haggles] counts the hagglers among its buyers ([Haggling], settled at night).
  */
 @Serializable
 data class StallSale(
@@ -52,6 +53,7 @@ data class StallSale(
     val income: Long,
     val tax: Long,
     val soldOutInMorning: Boolean = false,
+    val haggles: Int = 0,
 )
 
 /** The state after a day of stall sales, what each listing sold and, at night, the day's market per good. */
@@ -131,10 +133,19 @@ object StallSales {
      */
     fun soldBy(state: GameState, at: Clock): List<StallSale> = sell(state, until = at).map { it.second }
 
+    /** The units each of [playerId]'s listings has sold by [at] today, in the stall's order, as [soldBy] counts them. */
+    fun soldByListing(state: GameState, playerId: String, at: Clock): List<Long> {
+        val sales = sell(state, until = at)
+        return state.player(playerId).stall?.listings.orEmpty().map { listing ->
+            sales.firstOrNull { it.first === listing }?.second?.sold ?: 0L
+        }
+    }
+
     /** As [resolve]; [withGoods] also summarises every good's market ([GoodDay]), which the night keeps. */
     internal fun resolve(state: GameState, withGoods: Boolean): StallDay {
-        val market = market(state, Clock.DAY_END)
+        val market = market(state, Clock.DAY_END).map { it.haggled(state) }
         val results = market.flatMap { it.sales }
+        val t = state.tunables
         val players = state.players.map { player ->
             if (player.stall == null) return@map player
             val own = results.filter { (_, sale) -> sale.playerId == player.id }
@@ -142,15 +153,17 @@ object StallSales {
                 inventory.addAll(listing.itemId, splitOldest(listing.batches, sale.sold).first)
             }
             val premiumSales = own.count { (_, sale) -> sale.tier == Tier.PREMIUM && sale.sold > 0 }
+            val regulars = nextRegulars(t, player.regulars, own.map { it.second }) + Haggling.regularsChange(t, player)
             player.copy(
                 inventory = inventory,
                 stall = Stall(),
-                regulars = nextRegulars(state.tunables, player.regulars, own.map { it.second }),
+                regulars = regulars.coerceIn(0, t.maxRegulars),
             ).earn(own.sumOf { (_, sale) -> sale.income - sale.tax })
                 .flow(MoneyFlow.TOWN_BUYERS, own.sumOf { (_, sale) -> sale.income })
                 .flow(MoneyFlow.SALES_TAX, -own.sumOf { (_, sale) -> sale.tax })
-                .gainBonusXp(state.tunables, Skill.BUSINESS, state.tunables.premiumSaleXp * premiumSales)
-                .gainXp(state.tunables, XpAction.SELL, units = own.sumOf { (_, sale) -> sale.sold }.toInt())
+                .gainBonusXp(t, Skill.BUSINESS, t.premiumSaleXp * premiumSales)
+                .gainXp(t, XpAction.SELL, units = own.sumOf { (_, sale) -> sale.sold }.toInt())
+                .gainXp(t, XpAction.HAGGLE, units = own.sumOf { (_, sale) -> sale.haggles })
         }
         val day = StallDay(state.copy(players = players), results.map { it.second })
         return if (withGoods) day.copy(goods = goods(state, market)) else day
@@ -188,7 +201,17 @@ object StallSales {
         val npcBrought: Double,
         val npcSold: Long,
         val itemId: String = "",
-    )
+    ) {
+        /** This day with every listing's haggles settled ([Haggling.settle]). */
+        fun haggled(state: GameState): ItemDay {
+            val settled = sales.map { (listing, sale) ->
+                val player = state.player(sale.playerId)
+                val index = player.stall?.listings.orEmpty().indexOfFirst { it === listing }
+                listing to if (index < 0) sale else Haggling.settle(state, player, index, listing, sale)
+            }
+            return ItemDay(settled, price, npcBrought, npcSold, itemId)
+        }
+    }
 
     /**
      * The whole stall market's day until [until], every good the village buys in [Tunables.villageDemand] order
@@ -586,7 +609,8 @@ internal fun GameState.giveUpStall(actor: String): Outcome {
         val inventory = stall.listings.fold(after.inventory) { inventory, listing ->
             inventory.addAll(listing.itemId, listing.batches)
         }
-        after.copy(inventory = inventory, stall = null)
+        // Today's haggles name listings of the stall given up: they go with it.
+        after.copy(inventory = inventory, stall = null, haggle = null, haggleDeals = emptyList())
     }
 }
 

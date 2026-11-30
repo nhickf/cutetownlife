@@ -225,6 +225,12 @@ data class Player(
     val houseUpgrade1: Boolean = false,
     /** Pesos the marketplace board holds for this player's buy orders (CTL-408): still theirs, not cash to spend. */
     val boardCash: Long = 0,
+    /** The haggler waiting for an answer at the stall (CTL-604, [Action.AnswerHaggle]); null when nobody is. */
+    val haggle: Haggle? = null,
+    /** Today's answered haggle prompts; they settle with the night's stall sales ([Haggling.settle]). */
+    val haggleDeals: List<HaggleDeal> = emptyList(),
+    /** Haggle prompts made today, at most [Tunables.hagglePromptsPerDay]. */
+    val hagglePromptsToday: Int = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -305,6 +311,15 @@ sealed interface Action {
 
     /** Take a stall lease at the village hall; it costs the nightly stall rent from tonight, as every lease does. */
     data object TakeStall : Action
+
+    /**
+     * Stand at the stall for up to [minutes] (CTL-604): the first haggler meanwhile becomes a prompt
+     * ([Player.haggle]) and the tending stops there, while the day's prompts last.
+     */
+    data class TendStall(val minutes: Int) : Action
+
+    /** Answer the haggler waiting at the stall ([Player.haggle]); the sale settles with the night's. */
+    data class AnswerHaggle(val answer: HaggleAnswer) : Action
 
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
@@ -468,6 +483,15 @@ sealed interface Rejection {
 
     /** The player already leases a stall; one each. */
     data object HasStall : Rejection
+
+    /** Tending the stall needs something on display. */
+    data object NothingOnStall : Rejection
+
+    /** A haggler is still waiting for an answer ([Action.AnswerHaggle]). */
+    data object HagglePending : Rejection
+
+    /** No haggler is waiting at the stall. */
+    data object NoHagglePending : Rejection
 
     /** No player with [playerId] is in the game. */
     data class UnknownPlayer(val playerId: String) : Rejection
@@ -660,6 +684,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.GiveUpStall -> state.giveUpStall(actor)
 
         Action.TakeStall -> state.takeStall(actor)
+
+        is Action.TendStall -> state.tendStall(actor, action.minutes)
+
+        is Action.AnswerHaggle -> state.answerHaggle(actor, action.answer)
 
         is Action.ChooseWake -> state.chooseWake(actor, action.choice)
 

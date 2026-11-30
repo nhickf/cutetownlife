@@ -13,9 +13,10 @@ class StallTest {
 
     /**
      * The buyer split is tested on any size of listing: the display room (Design Review B2, see [MarketTest]) is
-     * opened up so a listing shows what was stocked.
+     * opened up so a listing shows what was stocked. Haggles are off: they have [HaggleTest].
      */
-    private val wide = Balance.DEFAULT.copy(displayAllowance = 10_000, stallCap = 10_000)
+    private val wide =
+        Balance.DEFAULT.copy(displayAllowance = 10_000, stallCap = 10_000, haggling = HaggleTunables(chancePercent = 0))
 
     /** A player with a stall and no perk, holding [tomatoes], at [clock]. */
     private fun seller(tomatoes: Long, clock: Clock = Clock.at(5, 45), regulars: Int = 0): GameState {

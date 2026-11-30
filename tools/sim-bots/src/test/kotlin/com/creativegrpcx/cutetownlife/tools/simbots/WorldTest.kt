@@ -174,6 +174,7 @@ class WorldTest {
         // the rest, and keep a slot free while an open offer can be split.
         // CTL-517: worldSeed in the save; economy events roll from it and the season.
         // CTL-518: vendorContractSharePercent and brainContractTopUpPercent in the save; vendors offer more.
-        const val SOLO_SEED_1_DAY_112 = "87518c9dbe34cde6f9849a69d6696ed051119b3629e21e50e3bdddc832cef2bb"
+        // CTL-604: stall haggling (the haggling tunables and the day's haggles in the save); STOCK_STALL XP 8.
+        const val SOLO_SEED_1_DAY_112 = "2f7f235668882f46c724463b1ba2593c7396580ce91fa11fff0802839aca2c01"
     }
 }

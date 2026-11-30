@@ -16,6 +16,9 @@ enum class Verb(val label: String) {
     Enter("Enter"),
     Open("Open"),
     Shop("Shop"),
+
+    /** Your market stall: the stall sheet (CTL-604). */
+    Stall("Stall"),
     Use("Use"),
     Plant("Plant"),
     Water("Water"),
@@ -82,5 +85,6 @@ private fun verbOf(kind: String): Verb = when (kind) {
     "sleep" -> Verb.Sleep
     "storage" -> Verb.Open
     "shop" -> Verb.Shop
+    STALL -> Verb.Stall
     else -> Verb.Use
 }

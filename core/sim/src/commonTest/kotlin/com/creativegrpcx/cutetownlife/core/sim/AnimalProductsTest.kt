@@ -32,8 +32,10 @@ class AnimalProductsTest {
 
     @Test
     fun aStallSellsEggsAgainstEggDemand() {
-        // 30 eggs on display from 06:00: the NPC vendors bring the rest of each wave's 240-a-day demand.
-        val stall = GameState.new(seed = 1).withPlayer {
+        // 30 eggs on display from 06:00: the NPC vendors bring the rest of each wave's 240-a-day demand. No haggles
+        // (HaggleTest), so the income is the market's price.
+        val noHaggles = Balance.DEFAULT.copy(haggling = HaggleTunables(chancePercent = 0))
+        val stall = GameState.new(seed = 1, noHaggles).withPlayer {
             it.copy(
                 clock = Clock.at(5, 45),
                 stall = Stall(),

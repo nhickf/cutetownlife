@@ -15,10 +15,12 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
@@ -82,7 +84,9 @@ data class WakeUi(val healerFee: String, val healerStamina: Int, val restStamina
  * stepped. [inReach] is what the context button offers there; [plots] are the player's plots on this map (planted
  * ones block walking). [seedPicker] is the plot sheet while it is open; [feedback] is the last action's floats and
  * effect, until the screen has shown it. [clerk] is the shopkeeper behind an open counter on this map; [talk] is
- * their talk box, then [market] or [store] the counter's sheet (CTL-603). Per-frame values (the exact position, the camera) stay in Compose state.
+ * their talk box, then [market] or [store] the counter's sheet (CTL-603). [stall] is your stall's sheet and [haggle]
+ * the haggler waiting there for an answer (CTL-604). Per-frame values (the exact position, the camera) stay in
+ * Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -104,6 +108,8 @@ data class WorldUiState(
     val talk: TalkUi? = null,
     val market: MarketSheet? = null,
     val store: StoreSheet? = null,
+    val stall: StallSheet? = null,
+    val haggle: HaggleUi? = null,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -147,6 +153,24 @@ sealed interface WorldAction {
     /** Buy or repair at the Hardware Store. */
     data class BuyAtStore(val item: StoreItem) : WorldAction
 
+    /** A good from the bag on the stall sheet. */
+    data class SelectStallGood(val itemId: String) : WorldAction
+
+    /** How many of it to show. */
+    data class SetStallQuantity(val quantity: Long) : WorldAction
+
+    /** The price tier to show it at. */
+    data class ChooseTier(val tier: Tier) : WorldAction
+
+    /** Put the selected good, quantity and tier on the stall. */
+    data object StockStall : WorldAction
+
+    /** Wait at the stall for a haggler ([TEND_MINUTES] at most). */
+    data object TendStall : WorldAction
+
+    /** Answer the haggler at the stall. */
+    data class AnswerHaggle(val answer: HaggleAnswer) : WorldAction
+
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
 
@@ -181,6 +205,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private val maps = mutableMapOf<String, Pair<TiledMap, CollisionGrid>>()
     private val pickerPlot = MutableStateFlow<Int?>(null)
     private val shop = MutableStateFlow<ShopVisit?>(null)
+    private val stallVisit = MutableStateFlow<StallVisit?>(null)
     private var tilesWalked = 0
     private var arrivals = 0
     private var feedbacks = 0
@@ -188,7 +213,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** The (day, tool) pairs whose worn-tool toast was shown: once a day per tool (D-401). */
     private val wornToasted = mutableSetOf<Pair<Int, Tool>>()
 
-    val state: StateFlow<WorldUiState> = combine(game.game, local, pickerPlot, shop) { running, ui, picker, visit ->
+    val state: StateFlow<WorldUiState> = combine(
+        game.game,
+        local,
+        pickerPlot,
+        shop,
+        stallVisit,
+    ) { running, ui, picker, visit, atStall ->
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
         val world = running.state
@@ -212,6 +243,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.marketSheet(player, it.marketTab, it.selected, it.quantity) },
             store = visit?.takeIf { !it.talking && it.counter == Counter.HARDWARE_STORE }
                 ?.let { world.storeSheet(player, it.storeTab) },
+            stall = atStall?.let { world.stallSheet(player, it.selected, it.quantity, it.tier) },
+            haggle = player.haggle?.let { world.haggleUi(player, it) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -256,6 +289,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.CloseSheet -> {
                 pickerPlot.value = null
                 shop.value = null
+                stallVisit.value = null
             }
 
             WorldAction.Shop -> shop.update { it?.copy(talking = false) }
@@ -273,6 +307,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.ChooseStoreTab -> shop.update { it?.copy(storeTab = action.tab) }
 
             is WorldAction.BuyAtStore -> buyAtStore(action.item)
+
+            is WorldAction.SelectStallGood -> stallVisit.update { it?.copy(selected = action.itemId, quantity = null) }
+
+            is WorldAction.SetStallQuantity -> stallVisit.update {
+                it?.copy(quantity = action.quantity.coerceAtLeast(1))
+            }
+
+            is WorldAction.ChooseTier -> stallVisit.update { it?.copy(tier = action.tier) }
+
+            WorldAction.StockStall -> stockStall()
+
+            WorldAction.TendStall -> tendStall()
+
+            is WorldAction.AnswerHaggle -> answerHaggle(action.answer)
 
             WorldAction.FeedbackShown -> local.update { it.copy(feedback = null) }
 
@@ -310,6 +358,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun target(running: RunningGame, map: TiledMap, tile: Tile, facing: Facing, held: Tool?): InReach? {
         val player = running.player
         inReach(map, tile, player.clock)?.let { near ->
+            if (near.verb == Verb.Stall && player.stall == null) {
+                return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
+            }
             // A counter is Closed outside its owner's hours (D-702).
             val counter = near.interactable?.counter ?: return near
             return near.copy(blocked = running.state.closed(counter, player.clock))
@@ -329,6 +380,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Sleep -> viewModelScope.launch { game.act(Action.Sleep) }
             Verb.Enter -> target.door?.let(::goThrough)
             Verb.Shop -> target.interactable?.counter?.let { shop.value = ShopVisit(it) }
+            Verb.Stall -> stallVisit.value = StallVisit()
             Verb.Plant -> pickerPlot.value = plot
             Verb.Water -> if (plot != null) farm(target, Action.Water(plot))
             Verb.Harvest -> if (plot != null) farm(target, Action.Harvest(plot))
@@ -424,6 +476,49 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** Puts the stall sheet's selected good on display through the engine (CTL-604); a refusal toasts the reason. */
+    private fun stockStall() {
+        val sheet = state.value.stall ?: return
+        val itemId = sheet.selected ?: return
+        val quantity = sheet.quantity
+        shopAct(Action.StockStall(itemId, quantity, sheet.tier)) { before, after ->
+            val shown = before.player.inventory.count(itemId) - after.player.inventory.count(itemId)
+            stallVisit.update { it?.copy(quantity = null) }
+            "$shown ${itemName(itemId).lowercase()} on the stall at ${sheet.tier.label}."
+        }
+    }
+
+    /** Waits at the stall for a haggler; the prompt shows when one comes, else a toast says nobody did. */
+    private fun tendStall() {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.TendStall(TEND_MINUTES)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            if (after.state.date != before.state.date || after.player.haggle != null) return@launch
+            val waited = after.player.clock.minutes - before.player.clock.minutes
+            toast("$waited min at the stall: nobody haggled.")
+        }
+    }
+
+    /** Answers the haggler; the toast says how it went (the sale itself settles tonight). */
+    private fun answerHaggle(answer: HaggleAnswer) {
+        val ui = state.value.haggle ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.AnswerHaggle(answer)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val deal = game.game.value?.player?.haggleDeals?.lastOrNull() ?: return@launch
+            val sold = deal.pricePercent != null
+            toast(haggleResult(deal, ui), if (sold) ToastType.Positive else ToastType.Info)
+        }
+    }
+
     /** Plays a counter's [action]: a refusal toasts the engine's reason; else the money float and [done]'s toast. */
     private fun shopAct(action: Action, done: (RunningGame, RunningGame) -> String) {
         viewModelScope.launch {
@@ -465,6 +560,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val at = map.spawns[spawn] ?: PixelPoint(map.pixelWidth / 2, map.pixelHeight / 2)
         pickerPlot.value = null
         shop.value = null
+        stallVisit.value = null
         local.update {
             it.copy(map = map, arrival = Arrival(mapId, at, ++arrivals), tile = map.tileAt(at), facing = Facing.Down)
         }
@@ -520,6 +616,9 @@ private data class ShopVisit(
     val storeTab: StoreTab = StoreTab.Tools,
 )
 
+/** At your stall (CTL-604): the sheet's [selected] good and [quantity] (null: its defaults) at [tier]. */
+private data class StallVisit(val selected: String? = null, val quantity: Long? = null, val tier: Tier = Tier.FAIR)
+
 /** A refusal from the engine as the player reads it. */
 private fun Rejection.message(): String = when (this) {
     is Rejection.NotEnoughStamina -> "Too tired: that needs $needed stamina, you have $available."
@@ -536,6 +635,11 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.AlreadyOwned -> "You already have that."
     is Rejection.NothingToRepair -> "That tool is like new."
     is Rejection.NoStall -> "You need a stall first."
+    is Rejection.NothingOnStall -> "Put something on the stall first."
+    is Rejection.HagglePending -> "A shopper is still waiting for your answer."
+    is Rejection.DisplayFull -> "The stall shows $limit ${itemName(itemId).lowercase()} at most today."
+    is Rejection.StallSuspended -> "Unpaid rent: pay ${pesos(debt)} to open the stall again."
+    is Rejection.NotTraded -> "Nobody in the village buys ${itemName(itemId).lowercase()}."
     else -> "You can't do that now."
 }
 
