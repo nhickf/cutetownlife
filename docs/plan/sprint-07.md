@@ -9,7 +9,7 @@ Rules and numbers: [fishing-mining.md](fishing-mining.md) (Design Reviews F1, F2
 Tunable; new items go into `core/sim/catalog/items.json`; engine rules stay deterministic (`SeededRandom` streams of
 their own, so adding fishing doesn't move the weather or the events). Status lives in [../STATUS.md](../STATUS.md).
 
-Order: 701 → 702 → 705 · 703 → 704 · 706 last. 705 needs the design track's D-1101.
+Order: 701 → 702 → 705 → 707 → 708 · 703 → 704 · 706 last. 705 needs the design track's D-1101.
 
 ## CTL-701: Fishing in the engine (F1)
 
@@ -111,3 +111,38 @@ Added by the PO decision for #176. A polish ticket: take it after 701–704 (it 
       outlines stay.
 - [ ] `sprites.json` lists `soil/tilled`; the atlas still fits 2048 (the build's line in the PR). The on-screen check
       waits for Nhick's next atlas build, as in CTL-612.
+
+## CTL-707: Bait at the cooperative's counter (CTL-705 follow-up)
+
+Added by the PO decision for #179. The design doc sells bait at the cooperative (₱5 a cast) and the engine has
+`BuyBait` there, but no counter on screen sells it, so a player can't bait a cast.
+
+- The cooperative's `COOP_ANIMALS` counter ("animals and feed") opens a sheet with a **Bait** row: the price after
+  inflation from the engine, a quantity stepper (QuantityStepper), the total, Buy → `BuyBait(count)`; refusals toast
+  the engine's reason. The animals and feed rows come with sprint 8's animal screens; until then the sheet holds bait
+  only. D-1101's bait tin (`Icon/Bait`) where the atlas has it, else the name.
+- The timing panel's "Baited" and the cost line's "· 1 bait" stay as CTL-705 built them; the panel shows how many
+  pieces are in the bag.
+- No engine change. The crab trap stays at the Hardware Store, where the engine sells it.
+
+**Acceptance criteria**
+- [ ] ViewModel tests: buying 5 bait at the cooperative sends `BuyBait(5)` and the bag holds 5; without the money the
+      engine's refusal shows; the next cast is baited and uses one.
+
+## CTL-708: The fisher's first-season goals (M11, CTL-705 follow-up)
+
+Added by the PO decision for #179. M11 gives every starting role Grandma Pilar's 3 goals; the fisher has none, so
+CTL-705 hides its goal chip.
+
+- `GoalTunables.byRole[FISHER]`: **catch 60 kg of fish**, **reach Fishing 3**, **save ₱6,000** (the butcher's and the
+  worker's savings goal). New `GoalKind`s `FISH_KG` (a new `Tally` field: whole kg landed, traps included, default 0
+  so old saves load) and `FISHING_LEVEL`.
+- The gift: the tier 2 rod (`ROD_2`) when the fisher doesn't own it, else `giftPesos`, like the farmer's tool.
+- feature:world shows the fisher's goal chip again (CTL-705's hide stays for any role without goals).
+- The numbers are provisional: the fisher's income per day is held for Nhick (#178). When that's decided, the PO
+  revisits these three with the new catch sizes.
+
+**Acceptance criteria**
+- [ ] Engine tests: the three goals complete from engine state; ClaimGoalGift gives a fisher the tier 2 rod, or
+      ₱1,000 once it owns one; an old save loads with a zero fish tally.
+- [ ] The PR reports the play day on which a careful and a casual fisher in `solo` meet each goal (median of seeds).

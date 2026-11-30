@@ -93,6 +93,8 @@ Last updated: 2026-12-01 by the dev (CTL-705 in review).
 | CTL-704 | The miner sub-role brain, back-solved drops (F2, M12) | 703 | todo |
 | CTL-705 | Fishing on screen | 702, D-1101 | in review |
 | CTL-706 | Tilled soil under empty plots: a ground-decal layer (CTL-612 follow-up) | 612 | todo |
+| CTL-707 | Bait at the cooperative's counter (CTL-705 follow-up) | 705 | todo |
+| CTL-708 | The fisher's first-season goals (M11, CTL-705 follow-up) | 705 | todo |
 
 ## Sprint 3 tickets
 
