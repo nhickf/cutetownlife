@@ -45,12 +45,15 @@ class TiledMapTest {
     @Test
     fun reads_the_village_doors_and_spawns() {
         assertEquals(
-            listOf("Your house", "Hardware Store", "Market", "Cooperative", "Eatery"),
+            listOf("Your house", "Hardware Store", "Market", "Cooperative", "Eatery", "Village Hall"),
             village.doors.map { it.name },
         )
-        val eatery = village.doors.last()
+        val eatery = village.doors.single { it.name == "Eatery" }
         assertEquals("eatery" to "door", eatery.targetMap to eatery.targetSpawn)
         assertEquals(PixelPoint(400, 472), village.spawns["eatery-door"])
+        val hall = village.doors.last()
+        assertEquals("village-hall" to "door", hall.targetMap to hall.targetSpawn)
+        assertEquals(PixelPoint(376, 168), village.spawns["hall-door"])
         val house = village.doors.first()
         assertEquals("house-1", house.targetMap)
         assertEquals("door", house.targetSpawn)
@@ -58,7 +61,15 @@ class TiledMapTest {
         assertEquals("house-2", house.properties["upgraded_map"])
 
         assertEquals(
-            setOf("player-start", "market-door", "house-door", "hardware-door", "coop-door", "eatery-door"),
+            setOf(
+                "player-start",
+                "market-door",
+                "house-door",
+                "hardware-door",
+                "coop-door",
+                "eatery-door",
+                "hall-door",
+            ),
             village.spawns.keys,
         )
         assertEquals(PixelPoint(88, 264), village.spawns["player-start"])
@@ -123,6 +134,7 @@ class TiledMapTest {
     fun finds_doors_and_interactables_by_position() {
         val grid = CollisionGrid.of(village)
         assertEquals("Market", grid.doorAt(PixelPoint(510, 150))?.name)
+        assertEquals("Village Hall", grid.doorAt(PixelPoint(376, 150))?.name)
         assertEquals("Your house", grid.doorAt(Tile(5, 14))?.name)
         assertNull(grid.doorAt(PixelPoint(88, 264)))
 
