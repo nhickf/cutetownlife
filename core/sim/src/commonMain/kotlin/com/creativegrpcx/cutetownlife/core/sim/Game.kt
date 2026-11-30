@@ -766,7 +766,7 @@ private fun GameState.goToBed(actor: String, passedOut: Boolean): GameState {
  * What the healer charges a player worth [netWorth] ([GameState.netWorth]): [Tunables.healerFeePermille] of it,
  * rounded half up, between [Tunables.healerMinFee] and [Tunables.healerMaxFee] (Design Review M4).
  */
-internal fun Tunables.healerFee(netWorth: Long): Long =
+fun Tunables.healerFee(netWorth: Long): Long =
     roundDiv(netWorth.coerceAtLeast(0) * healerFeePermille, 1_000).coerceIn(healerMinFee, healerMaxFee)
 
 private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {

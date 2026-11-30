@@ -7,7 +7,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -54,9 +56,15 @@ import com.creativegrpcx.cutetownlife.feature.world.Blocked
 import com.creativegrpcx.cutetownlife.feature.world.Facing
 import com.creativegrpcx.cutetownlife.feature.world.HudUi
 import com.creativegrpcx.cutetownlife.feature.world.InReach
-import com.creativegrpcx.cutetownlife.feature.world.NightCard
+import com.creativegrpcx.cutetownlife.feature.world.LineKind
+import com.creativegrpcx.cutetownlife.feature.world.MORNING_TAG
+import com.creativegrpcx.cutetownlife.feature.world.MorningCard
+import com.creativegrpcx.cutetownlife.feature.world.NIGHT_TAG
+import com.creativegrpcx.cutetownlife.feature.world.NightSheet
 import com.creativegrpcx.cutetownlife.feature.world.PlotStage
 import com.creativegrpcx.cutetownlife.feature.world.PlotUi
+import com.creativegrpcx.cutetownlife.feature.world.SeasonRecap
+import com.creativegrpcx.cutetownlife.feature.world.SummaryLine
 import com.creativegrpcx.cutetownlife.feature.world.Verb
 import com.creativegrpcx.cutetownlife.feature.world.WORLD_TAG
 import com.creativegrpcx.cutetownlife.feature.world.WakeUi
@@ -126,7 +134,7 @@ class AppShellTest {
         onNodeWithText("New game").performClick()
 
         // CTL-506: the world screen's HUD on the first morning.
-        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 1")).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 1 · Mon")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("05:00").assertExists()
         val map = onNodeWithTag(WORLD_TAG)
 
@@ -152,11 +160,12 @@ class AppShellTest {
             onAllNodes(hasContentDescription("Sleep")).fetchSemanticsNodes().isNotEmpty()
         }
         map.performKeyInput { pressKey(Key.E) }
-        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Good morning")).fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("Night of Dry 1").assertExists()
-        onNodeWithText("Good morning").performClick()
+        // CTL-605: the night summary, then Sleep on it brings the morning card.
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 1 is done")).fetchSemanticsNodes().isNotEmpty() }
+        onNode(hasText("Sleep") and hasAnyAncestor(hasTestTag(NIGHT_TAG))).performClick()
+        onNodeWithTag(MORNING_TAG).assertExists()
         // The HUD follows once the neighbors' morning has run and the game is saved.
-        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 2")).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 2 · Tue")).fetchSemanticsNodes().isNotEmpty() }
 
         // Esc saves and goes back to the title (the pause menu comes later).
         map.performKeyInput { pressKey(Key.Escape) }
@@ -164,7 +173,7 @@ class AppShellTest {
         waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Continue")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Juan · Bagong Nayon · Year 1 · Dry 2").assertExists()
         onNodeWithText("Continue").performClick()
-        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 2")).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 2 · Tue")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** The title and saves screens as PNGs in build/screens, for the PR. */
@@ -189,26 +198,50 @@ class AppShellTest {
     }
 
     /**
-     * CTL-506: the world screen with the HUD (portrait, landscape, desktop), the night card and the wake choice, with
+     * CTL-506: the world screen with the HUD (portrait, landscape, desktop); CTL-605's night summary, pass-out screen
+     * and morning cards (a day, a season's first), with
      * the placeholder atlas, and with the fetched one when `files/atlas/` has it (that image shows purchased art:
      * build/ only, never git).
      */
     @Test
     fun rendersTheWorld() {
         val out = File("build/screens").apply { mkdirs() }
-        val hud = HudUi("06:00", false, "Dry 1", WeatherIcon.Clear, "₱1,500", 82, 100)
+        val hud = HudUi("06:00", false, "Dry 1 · Mon", WeatherIcon.Clear, "₱1,500", 82, 100)
         val day = WorldUiState(loading = false, hud = hud)
         val dusk = day.copy(hud = hud.copy(time = "00:40", afterMidnight = true, weather = WeatherIcon.ClearNight))
-        val night = day.copy(
-            night = NightCard("Night of Dry 1", listOf("Earned ₱0", "Spent ₱140", "Today -₱140", "Tomorrow: rain")),
+        val night = day.copy(night = SAMPLE_NIGHT)
+        val wake = day.copy(wake = WakeUi("₱100", 90, 70, canAfford = true))
+        val morning = day.copy(
+            morning = MorningCard(
+                "Dry 2 · Tue",
+                WeatherIcon.Rain,
+                "Rain all day: the plots are watered",
+                listOf("Typhoon on Dry 5, in 3 days", "Fuel hike starts: goods from outside cost more"),
+            ),
         )
-        val wake = day.copy(wake = WakeUi("₱100", 90, 70))
+        val season = day.copy(
+            morning = MorningCard(
+                "Rainy season",
+                WeatherIcon.Clear,
+                "Clear: water your crops",
+                emptyList(),
+                SeasonRecap(
+                    "Year 1 · day 1 of 28",
+                    listOf("Earned ₱18,420"),
+                    "Rain most days waters the plots for you. Watch for the first storms.",
+                    listOf("Land tax and permits were paid last night"),
+                ),
+            ),
+        )
         val placeholder = { _: String -> Atlas.Placeholder }
         render(out, "world-portrait", 360, 760, frames = 20) { World(day, "village-v1", placeholder) }
         render(out, "world-landscape", 760, 360, frames = 20) { World(day, "village-v1", placeholder) }
         render(out, "world-desktop", 640, 360, frames = 20) { World(dusk, "village-v1", placeholder) }
         render(out, "world-house-night", 760, 360, frames = 20) { World(night, "house-1", placeholder) }
+        render(out, "world-night-portrait", 360, 760, frames = 20) { World(night, "house-1", placeholder) }
         render(out, "world-wake", 360, 760, frames = 20) { World(wake, "house-1", placeholder) }
+        render(out, "world-morning", 360, 760, frames = 20) { World(morning, "house-1", placeholder) }
+        render(out, "world-season", 760, 360, frames = 20) { World(season, "house-1", placeholder) }
         render(out, "world-atlas", 760, 360, frames = 20) { World(day, "village-v1") }
         assertTrue(File(out, "world-portrait.png").length() > 0)
     }
@@ -384,3 +417,26 @@ class AppShellTest {
         File(out, "$name.png").writeBytes(png)
     }
 }
+
+/** A night with stall sales, a market buy, a spoiled item and a storm warning (D-105, D-206), for the renders. */
+private val SAMPLE_NIGHT = NightSheet(
+    title = "Dry 1 is done",
+    stall = listOf(
+        SummaryLine("Tomato · Fair · 30 of 30", 2_550, LineKind.Income),
+        SummaryLine("Cabbage · Cheap · 14 of 20", 770, LineKind.Income),
+        SummaryLine("Sales tax", -66, LineKind.Cost),
+        SummaryLine("Rent", -100, LineKind.Cost),
+    ),
+    today = listOf(SummaryLine("Bought at the market", -1_900, LineKind.Cost)),
+    total = SummaryLine("Today", 1_254, LineKind.Total),
+    goods = listOf(
+        SummaryLine("6 kg cabbage back to the bag"),
+        SummaryLine("2 kg chicken meat spoiled", kind = LineKind.Danger),
+    ),
+    growth = listOf(SummaryLine("Business +64 XP"), SummaryLine("Business 2!", kind = LineKind.Income)),
+    storms = listOf("Typhoon lands Dry 5, in 4 days: crops −40%"),
+    cashNow = SummaryLine("Cash now", 2_754, LineKind.Total),
+    owed = null,
+    tomorrow = "Dry 2 · Tue · Rain",
+    wake = "Wake at 05:00 with full stamina",
+)

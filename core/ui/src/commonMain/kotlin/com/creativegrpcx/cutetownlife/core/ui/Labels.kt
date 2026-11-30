@@ -1,10 +1,21 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Season
+import com.creativegrpcx.cutetownlife.core.model.Weekday
 
 /** The season and day as the game writes them: "Dry 3". */
 val GameDate.dayLabel: String
-    get() = "${season.name.lowercase().replaceFirstChar { it.uppercase() }} $dayOfSeason"
+    get() = "${season.label} $dayOfSeason"
+
+/** The season, day and weekday, as the HUD and the morning card write them (D-103): "Dry 14 · Sun". */
+val GameDate.dayWeekLabel: String get() = "$dayLabel · ${weekday.short}"
+
+/** The weekday's three-letter English name: "Mon". */
+val Weekday.short: String get() = name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+
+/** The season's name: "Typhoon". */
+val Season.label: String get() = name.lowercase().replaceFirstChar { it.uppercase() }
 
 /** The full date: "Year 1 · Dry 3". */
 val GameDate.label: String get() = "Year $year · $dayLabel"

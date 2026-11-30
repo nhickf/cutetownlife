@@ -336,7 +336,7 @@ internal fun GameState.eventChip(): String? = eventsToday.firstOrNull()?.let { e
     "${event.title()}, day $day: ${event.change()}"
 }
 
-private fun EconomyEvent.title(): String = when (kind) {
+internal fun EconomyEvent.title(): String = when (kind) {
     EconomyEventKind.FUEL_HIKE -> "Fuel hike"
     EconomyEventKind.CONFLICT_OVERSEAS -> "Oil up abroad"
     EconomyEventKind.DROUGHT -> "Drought"
@@ -346,7 +346,7 @@ private fun EconomyEvent.title(): String = when (kind) {
     EconomyEventKind.INFLATION -> "New Year"
 }
 
-private fun EconomyEvent.change(): String = when (kind) {
+internal fun EconomyEvent.change(): String = when (kind) {
     EconomyEventKind.FUEL_HIKE -> "goods from outside cost more"
     EconomyEventKind.CONFLICT_OVERSEAS -> "fuel up, rice in demand"
     EconomyEventKind.DROUGHT -> "smaller vegetable harvests"

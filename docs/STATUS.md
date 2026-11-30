@@ -4,13 +4,13 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the dev (CTL-604 in review).
+Last updated: 2026-11-30 by the dev (CTL-605 in review).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-605** (the night summary, the wake-up card, passing out). CTL-601 (characters in the atlas) is blocked until Nhick
+- **Next ticket for the CLI:** **CTL-606** (eating, M4's meal cap). CTL-601 (characters in the atlas) is blocked until Nhick
   unzips the Cozy People pack (`Characters/char1.zip` with `char1.z01`) into `CTL_PACKS_DIR/people` and lets the
   loop read that folder outside the repo; only CTL-607 waits on it, so the sprint goes on with 602–606 and 519.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
@@ -57,7 +57,7 @@ Last updated: 2026-11-30 by the dev (CTL-604 in review).
 | CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | done (PR #152) |
 | CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | done (PR #154) |
 | CTL-604 | The stall and haggling (N2) | 603 | done (PR #156) |
-| CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | todo |
+| CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | in review |
 | CTL-606 | Eating (M4's meal cap) | 506 | todo |
 | CTL-607 | Character creation and the tutorial week (M11) | 601, 504 | todo |
 | CTL-608 | Device pass: the sprint 6 screens on a phone (recordings, Figma check) | 602–607 | todo (Nhick, with a device; the loop skips it) |

@@ -1,0 +1,302 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.data.RunningGame
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.ItemUnit
+import com.creativegrpcx.cutetownlife.core.model.Season
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.NewsKind
+import com.creativegrpcx.cutetownlife.core.sim.NightSummary
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.Storm
+import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.eventsToday
+import com.creativegrpcx.cutetownlife.core.sim.healerFee
+import com.creativegrpcx.cutetownlife.core.sim.maxStamina
+import com.creativegrpcx.cutetownlife.core.sim.netWorth
+import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
+import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.label
+import com.creativegrpcx.cutetownlife.core.ui.pesos
+
+/** How a [SummaryLine] reads (D-105's `Summary line`): money in, money out, a total, or a warning. */
+enum class LineKind { Plain, Income, Cost, Total, Danger }
+
+/** One line of the night summary: [label] and, for money, its signed [amount]. */
+data class SummaryLine(val label: String, val amount: Long? = null, val kind: LineKind = LineKind.Plain) {
+    /** "+₱2,550", "-₱100", or the plain amount for a total. */
+    val amountText: String?
+        get() = amount?.let {
+            when {
+                kind == LineKind.Total -> pesos(it)
+                it >= 0 -> "+${pesos(it)}"
+                else -> pesos(it)
+            }
+        }
+}
+
+/**
+ * The night summary (D-105, from `NightSummary` / `PlayerNight`): the [stall]'s sales, tax and rent, the rest of
+ * [today]'s money, and their [total] (the day's change in money: every line is one of the day's money flows).
+ * [goods] went back to the bag or spoiled, [growth] is XP, level-ups and regulars, [storms] the warnings (D-206).
+ * Then [cashNow], what is [owed] to the Village Fund, [tomorrow]'s date and weather, and how you [wake].
+ */
+data class NightSheet(
+    val title: String,
+    val stall: List<SummaryLine>,
+    val today: List<SummaryLine>,
+    val total: SummaryLine,
+    val goods: List<SummaryLine>,
+    val growth: List<SummaryLine>,
+    val storms: List<String>,
+    val cashNow: SummaryLine,
+    val owed: SummaryLine?,
+    val tomorrow: String,
+    val wake: String,
+) {
+    /** Every money line: they add up to [total]. */
+    val moneyLines: List<SummaryLine> get() = stall + today
+}
+
+/** The first morning of a season (D-604): the season card's recap instead of the day's lines. */
+data class SeasonRecap(
+    val subtitle: String,
+    val lastSeason: List<String>,
+    val thisSeason: String,
+    val notes: List<String>,
+)
+
+/**
+ * The morning card (D-604): the date and weekday ([title]), today's [weather] and its [weatherLine], then at most
+ * [MORNING_LINES] lines for [today] (a storm, a festival, a payday, an economy event); a season's first day adds
+ * its [season] recap. It goes on a tap or the first step.
+ */
+data class MorningCard(
+    val title: String,
+    val weather: WeatherIcon,
+    val weatherLine: String,
+    val today: List<String>,
+    val season: SeasonRecap? = null,
+)
+
+/** The pass-out screen (D-206): the healer's [fee] (the engine's), whether cash [canAfford]s it, and each wake. */
+data class WakeUi(val healerFee: String, val healerStamina: Int, val restStamina: Int, val canAfford: Boolean)
+
+/** The late-sleep notice (D-206): going to bed after midnight asks once. */
+data class LateSleepUi(val message: String)
+
+/**
+ * The night summary for the human of [morning] (the state the night left), from [summary] and the player as they
+ * started the day ([dayStart]): XP, levels and regulars are the difference.
+ */
+internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: RunningGame): NightSheet {
+    val me = summary.players.first { it.playerId == morning.playerId }
+    val player = morning.player
+    val flows = me.flows
+    val stall = buildList {
+        me.sales.forEach { sale ->
+            val what = "${itemName(sale.itemId)} · ${sale.tier.label} · ${sale.sold} of ${sale.stocked}"
+            add(SummaryLine(what, sale.income, LineKind.Income))
+        }
+        // The sale lines are the stall's income; anything the ledger has besides them gets a line of its own.
+        val rest = (flows[MoneyFlow.TOWN_BUYERS] ?: 0L) - me.sales.sumOf { it.income }
+        if (rest != 0L) add(moneyLine(MoneyFlow.TOWN_BUYERS, rest))
+        listOf(MoneyFlow.SALES_TAX, MoneyFlow.RENT).forEach { kind ->
+            flows[kind]?.takeIf { it != 0L }?.let { add(moneyLine(kind, it)) }
+        }
+    }
+    val today = MoneyFlow.entries.filter { it !in STALL_FLOWS }
+        .mapNotNull { kind -> flows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } }
+    val goods = buildList {
+        me.sales.filter { it.stocked > it.sold }.forEach {
+            add(SummaryLine("${units(it.itemId, it.stocked - it.sold)} back to the bag"))
+        }
+        me.spoiled.filterValues { it > 0 }.forEach { (itemId, gone) ->
+            add(SummaryLine("${units(itemId, gone)} spoiled", kind = LineKind.Danger))
+        }
+    }
+    val growth = buildList {
+        Skill.entries.forEach { skill ->
+            val gained = player.xp(skill) - dayStart.xp(skill)
+            if (gained > 0) add(SummaryLine("${skill.label()} +$gained XP"))
+        }
+        levelUps(dayStart, player).forEach { add(SummaryLine(it, kind = LineKind.Income)) }
+        if (player.regulars != dayStart.regulars) {
+            add(SummaryLine("Regulars ${dayStart.regulars} → ${player.regulars}"))
+        }
+    }
+    val storms = listOfNotNull(summary.landfall?.let { "${it.strength.label()} lands tomorrow: ${it.does()}" }) +
+        summary.stormWarnings.map { storm ->
+            val days = storm.landsOn.day - summary.night.day
+            "${storm.strength.label()} lands ${storm.landsOn.dayLabel}, in $days days: ${storm.does()}"
+        }
+    val t = morning.state.tunables
+    val wake = when {
+        player.mustChooseWake -> "You passed out. Choose how to wake."
+        player.stamina < player.maxStamina(t) -> "Wake at 05:00 with ${player.stamina} stamina"
+        else -> "Wake at 05:00 with full stamina"
+    }
+    val tomorrow = summary.night.next()
+    return NightSheet(
+        title = "${summary.night.dayLabel} is done",
+        stall = stall,
+        today = today,
+        total = SummaryLine("Today", flows.values.sum(), LineKind.Total),
+        goods = goods,
+        growth = growth,
+        storms = storms,
+        cashNow = SummaryLine("Cash now", player.cash, LineKind.Total),
+        owed = player.debt.takeIf { it > 0 }?.let { SummaryLine("Owed to the Village Fund", -it, LineKind.Cost) },
+        tomorrow = "${tomorrow.dayWeekLabel} · ${summary.weatherTomorrow.word()}",
+        wake = wake,
+    )
+}
+
+/**
+ * The morning card for [morning] after [summary]'s night. A season's first day gets the season card with last
+ * season's money (the ledger's) and, from the night, the land tax and the New Year's inflation.
+ */
+internal fun morningCard(summary: NightSummary, morning: RunningGame): MorningCard {
+    val state = morning.state
+    val date = state.date
+    val storm = state.stormToday
+    val weatherLine = when {
+        storm != null -> "${storm.strength.label()} today: ${storm.today()}"
+        state.weather == Weather.RAIN -> "Rain all day: the plots are watered"
+        else -> "Clear: water your crops"
+    }
+    val today = buildList {
+        val warning = summary.stormWarnings.minByOrNull { it.landsOn.day }
+        if (storm == null && warning != null) {
+            val days = warning.landsOn.day - date.day
+            add("${warning.strength.label()} on ${warning.landsOn.dayLabel}, in $days days")
+        }
+        state.eventsToday.filter { it.kind == EconomyEventKind.FESTIVAL_BOOM }.forEach { add("Festival today") }
+        if (date.isPayday) add("Payday")
+        summary.news.filter { it.what == NewsKind.STARTS && it.event.kind !in CALENDAR_KINDS }
+            .forEach { add("${it.event.title()} starts: ${it.event.change()}") }
+        summary.news.filter { it.what == NewsKind.ANNOUNCED }.forEach { news ->
+            add("${news.event.title()} from ${GameDate(news.event.startDay).dayLabel}: ${news.event.change()}")
+        }
+    }.take(MORNING_LINES)
+    val season = if (date.dayOfSeason == 1) seasonRecap(summary, morning) else null
+    return MorningCard(
+        title = if (season != null) "${date.season.label} season" else date.dayWeekLabel,
+        weather = if (state.weather == Weather.RAIN) WeatherIcon.Rain else WeatherIcon.Clear,
+        weatherLine = weatherLine,
+        today = today,
+        season = season,
+    )
+}
+
+private fun seasonRecap(summary: NightSummary, morning: RunningGame): SeasonRecap {
+    val date = morning.state.date
+    val player = morning.player
+    val last = player.lastSeasonFlows.filterKeys { !it.isLoanPrincipal }.values
+    val me = summary.players.first { it.playerId == morning.playerId }
+    val inflation = summary.news.firstOrNull {
+        it.what == NewsKind.STARTS && it.event.kind == EconomyEventKind.INFLATION
+    }
+    return SeasonRecap(
+        subtitle = "Year ${date.year} · day 1 of ${GameDate.DAYS_PER_SEASON}",
+        lastSeason = listOf("Earned ${pesos(last.filter { it > 0 }.sum())}"),
+        thisSeason = date.season.line(),
+        notes = listOfNotNull(
+            "Land tax and permits were paid last night".takeIf { me.landTax > 0 },
+            inflation?.let { "Prices from the city rose ${it.event.strength}%" },
+        ),
+    )
+}
+
+/** The pass-out screen for [running]: the healer's fee as the engine charges it ([healerFee] on net worth). */
+internal fun wakeOf(running: RunningGame): WakeUi {
+    val t = running.state.tunables
+    val fee = t.healerFee(running.state.netWorth(running.playerId))
+    return WakeUi(pesos(fee), t.healerWakeStamina, t.restStamina, canAfford = running.player.cash >= fee)
+}
+
+/** The late-sleep notice's line, with the engine's numbers. */
+internal fun lateSleepOf(running: RunningGame): LateSleepUi {
+    val t = running.state.tunables
+    val max = running.player.maxStamina(t)
+    return LateSleepUi("It's past midnight, so you wake at 05:00 with ${t.lateSleepStamina} stamina instead of $max.")
+}
+
+/** The most lines the morning card shows; the rest stays in the phone (D-604). */
+const val MORNING_LINES = 3
+
+/** Flows the summary's stall section shows: the sales (as their own lines), the tax and the rent. */
+private val STALL_FLOWS = setOf(MoneyFlow.TOWN_BUYERS, MoneyFlow.SALES_TAX, MoneyFlow.RENT)
+
+/** Events from the calendar, which the morning card names as such (a festival) or on the season card (inflation). */
+private val CALENDAR_KINDS = setOf(EconomyEventKind.FESTIVAL_BOOM, EconomyEventKind.INFLATION)
+
+/** A money line for [amount] of [kind]: income when positive, a cost when negative. */
+private fun moneyLine(kind: MoneyFlow, amount: Long): SummaryLine =
+    SummaryLine(kind.label(), amount, if (amount >= 0) LineKind.Income else LineKind.Cost)
+
+/** What a flow reads as in the night summary. */
+private fun MoneyFlow.label(): String = when (this) {
+    MoneyFlow.TOWN_BUYERS -> "Other stall sales"
+    MoneyFlow.WHOLESALE_SELL -> "Sold at the market"
+    MoneyFlow.SALARY -> "Wages"
+    MoneyFlow.LOAN_OUT -> "Loan paid out"
+    MoneyFlow.SAVINGS_INTEREST -> "Savings interest"
+    MoneyFlow.WHOLESALE_BUY -> "Bought at the market"
+    MoneyFlow.SALES_TAX -> "Sales tax"
+    MoneyFlow.RENT -> "Rent"
+    MoneyFlow.PERMITS -> "Permits"
+    MoneyFlow.ANIMALS -> "Animals bought"
+    MoneyFlow.FEED_AND_SEED -> "Feed and seeds"
+    MoneyFlow.UPGRADES -> "Upgrades"
+    MoneyFlow.LOAN_INTEREST -> "Loan interest"
+    MoneyFlow.LOAN_REPAY -> "Loan repaid"
+    MoneyFlow.HILOT -> "Healer"
+    MoneyFlow.PLAYER_TO_PLAYER -> "Board and contract sales"
+    MoneyFlow.OTHER -> "Other"
+    MoneyFlow.JOIN_GRANT -> "Welcome grant"
+    MoneyFlow.ANIMAL_SALES -> "Animals sold"
+    MoneyFlow.LAND_TAX -> "Land tax"
+    MoneyFlow.REPAIRS -> "Repairs"
+    MoneyFlow.BOARD_PURCHASES -> "Bought on the board"
+    MoneyFlow.BOARD_FEE -> "Board fee"
+    MoneyFlow.CONTRACT_PENALTY -> "Contract penalty"
+}
+
+/** "5 kg tomato", "3 eggs" without the plural: "3 egg". */
+private fun units(itemId: String, count: Long): String {
+    val unit = if (Catalog.item(itemId).unit == ItemUnit.KG) " kg" else ""
+    return "$count$unit ${itemName(itemId).lowercase()}"
+}
+
+private fun Weather.word(): String = if (this == Weather.RAIN) "Rain" else "Clear"
+
+private fun StormStrength.label(): String = when (this) {
+    StormStrength.STORM -> "Storm"
+    StormStrength.TYPHOON -> "Typhoon"
+    StormStrength.SUPER_TYPHOON -> "Super typhoon"
+}
+
+/** What a storm does to the fields (D-206's warning). */
+private fun Storm.does(): String = "crops −$cropLossPercent%"
+
+/** What a storm changes on the day (D-206). */
+private fun Storm.today(): String = when (strength) {
+    StormStrength.STORM -> "fewer shoppers"
+    StormStrength.TYPHOON -> "animals stay in"
+    StormStrength.SUPER_TYPHOON -> "market closed today"
+}
+
+/** One line about the season (D-604's placeholder, until the doc's season descriptions are written for it). */
+private fun Season.line(): String = when (this) {
+    Season.DRY -> "Hot and dry: water every day. Rice and corn like the long days."
+    Season.RAINY -> "Rain most days waters the plots for you. Watch for the first storms."
+    Season.TYPHOON -> "Typhoon season: read the Village Daily for warnings and pick early when one comes."
+    Season.COOL -> "Cool and calm: a good season for vegetables. The year ends with it."
+}

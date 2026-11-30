@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.Door
@@ -16,7 +17,6 @@ import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
-import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
@@ -26,10 +26,9 @@ import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
-import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.worn
-import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import kotlin.math.abs
@@ -37,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -72,12 +72,6 @@ data class HudUi(
     val maxStamina: Int,
 )
 
-/** The placeholder night card (the D-105 sheet comes in sprint 6): the night's money totals and tomorrow. */
-data class NightCard(val title: String, val lines: List<String>)
-
-/** The wake choice after passing out: the healer's fee and what each choice wakes with. */
-data class WakeUi(val healerFee: String, val healerStamina: Int, val restStamina: Int)
-
 /**
  * The world screen. [map] is where the player is ([arrival] says where they appear, a new one after each door and
  * each night); [tile] is the tile the player's feet are on, as last reported, and [facing] the way they last
@@ -85,7 +79,8 @@ data class WakeUi(val healerFee: String, val healerStamina: Int, val restStamina
  * ones block walking). [seedPicker] is the plot sheet while it is open; [feedback] is the last action's floats and
  * effect, until the screen has shown it. [clerk] is the shopkeeper behind an open counter on this map; [talk] is
  * their talk box, then [market] or [store] the counter's sheet (CTL-603). [stall] is your stall's sheet and [haggle]
- * the haggler waiting there for an answer (CTL-604). Per-frame values (the exact position, the camera) stay in
+ * the haggler waiting there for an answer (CTL-604). After a night: the pass-out screen ([wake]), the night summary
+ * ([night]), then the [morning] card; [lateSleep] asks before going to bed after midnight (CTL-605). Per-frame values (the exact position, the camera) stay in
  * Compose state.
  */
 data class WorldUiState(
@@ -102,8 +97,10 @@ data class WorldUiState(
     val held: Int = 0,
     val seedPicker: SeedPicker? = null,
     val feedback: Feedback? = null,
-    val night: NightCard? = null,
+    val night: NightSheet? = null,
+    val morning: MorningCard? = null,
     val wake: WakeUi? = null,
+    val lateSleep: LateSleepUi? = null,
     val clerk: ClerkUi? = null,
     val talk: TalkUi? = null,
     val market: MarketSheet? = null,
@@ -185,7 +182,14 @@ sealed interface WorldAction {
 
     data class ChooseWake(val choice: WakeChoice) : WorldAction
 
+    /** Sleep on the night summary: on to the morning card. */
     data object DismissNight : WorldAction
+
+    /** A tap on the morning card (the first step dismisses it too). */
+    data object DismissMorning : WorldAction
+
+    /** Go to bed after midnight anyway, or not yet. */
+    data class ConfirmLateSleep(val sleep: Boolean) : WorldAction
 
     data object ToastShown : WorldAction
 
@@ -209,6 +213,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private var tilesWalked = 0
     private var arrivals = 0
     private var feedbacks = 0
+
+    /** The player as this day started (opened, or the morning after a night): the summary's XP and regulars. */
+    private var dayStart: Player? = null
+
+    /** The day the "bed by 02:00" toast was shown (D-206): once a day. */
+    private var bedWarned = 0
 
     /** The (day, tool) pairs whose worn-tool toast was shown: once a day per tool (D-401). */
     private val wornToasted = mutableSetOf<Pair<Int, Tool>>()
@@ -258,6 +268,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                             ToastType.Warning,
                         )
                     }
+                    dayStart = game.game.value?.player
                     arrive(VILLAGE, VILLAGE_START)
                 }
 
@@ -268,8 +279,24 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
         viewModelScope.launch {
             game.nights.collect { night ->
-                local.update { it.copy(night = night.card()) }
-                game.game.value?.player?.let { arrive(homeMap(it), WAKE_SPAWN) }
+                // The night is sent once; the morning it left may be published just before or just after.
+                val morning = game.game.first { it != null && it.state.date > night.night } ?: return@collect
+                val start = dayStart ?: morning.player
+                dayStart = morning.player
+                local.update {
+                    it.copy(night = nightSheet(night, start, morning), morning = morningCard(night, morning))
+                }
+                arrive(homeMap(morning.player), WAKE_SPAWN)
+            }
+        }
+        viewModelScope.launch {
+            // At 01:30, once a day: bed by 02:00 or you pass out (D-206).
+            game.game.collect { running ->
+                val day = running?.state?.date?.day ?: return@collect
+                if (running.player.clock >= BED_WARNING && bedWarned != day) {
+                    bedWarned = day
+                    toast("Bed by 02:00 or you pass out", ToastType.Warning)
+                }
             }
         }
     }
@@ -336,6 +363,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.DismissNight -> local.update { it.copy(night = null) }
 
+            WorldAction.DismissMorning -> local.update { it.copy(morning = null) }
+
+            is WorldAction.ConfirmLateSleep -> {
+                local.update { it.copy(lateSleep = null) }
+                if (action.sleep) viewModelScope.launch { game.act(Action.Sleep) }
+            }
+
             WorldAction.ToastShown -> local.update { it.copy(toast = null) }
 
             WorldAction.Quit -> viewModelScope.launch {
@@ -348,7 +382,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun moved(tile: Tile) {
         val from = local.value.tile
         if (tile == from) return
-        local.update { ui -> ui.copy(tile = tile, facing = from?.let { Facing.of(it, tile) } ?: ui.facing) }
+        // The first step puts the morning card away (D-604).
+        local.update { ui ->
+            ui.copy(tile = tile, facing = from?.let { Facing.of(it, tile) } ?: ui.facing, morning = null)
+        }
         tilesWalked++
         if (tilesWalked % TILES_PER_WALK_MINUTE == 0) viewModelScope.launch { game.act(Action.Walk(1)) }
         doorAt(tile)?.let(::goThrough)
@@ -377,7 +414,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
         val plot = target.plot
         when (target.verb) {
-            Verb.Sleep -> viewModelScope.launch { game.act(Action.Sleep) }
+            Verb.Sleep -> sleep()
             Verb.Enter -> target.door?.let(::goThrough)
             Verb.Shop -> target.interactable?.counter?.let { shop.value = ShopVisit(it) }
             Verb.Stall -> stallVisit.value = StallVisit()
@@ -534,6 +571,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** Goes to bed; after midnight the late-sleep notice asks first (D-206). */
+    private fun sleep() {
+        val running = game.game.value ?: return
+        if (running.player.clock.isAfterMidnight) {
+            local.update { it.copy(lateSleep = lateSleepOf(running)) }
+        } else {
+            viewModelScope.launch { game.act(Action.Sleep) }
+        }
+    }
+
     private fun doorAt(tile: Tile): Door? = local.value.map?.let { maps[it.id]?.second?.doorAt(tile) }
 
     private fun goThrough(door: Door) {
@@ -570,27 +617,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         local.update { it.copy(toast = ToastMessage(message, type)) }
     }
 
-    private fun NightSummary.card(): NightCard {
-        val me = game.game.value?.playerId
-        val flows = players.firstOrNull { it.playerId == me }?.flows.orEmpty().values
-        val earned = flows.filter { it > 0 }.sum()
-        val spent = -flows.filter { it < 0 }.sum()
-        val net = earned - spent
-        return NightCard(
-            title = "Night of ${night.dayLabel}",
-            lines = listOf(
-                "Earned ${pesos(earned)}",
-                "Spent ${pesos(spent)}",
-                "Today ${if (net >= 0) "+" else ""}${pesos(net)}",
-                "Tomorrow: ${if (weatherTomorrow == Weather.RAIN) "rain" else "clear"}",
-            ),
-        )
-    }
-
     companion object {
         const val VILLAGE = "village-v1"
         const val VILLAGE_START = "player-start"
         const val WAKE_SPAWN = "wake"
+
+        /** When the "bed by 02:00" toast shows. */
+        val BED_WARNING: Clock = Clock.at(1, 30)
 
         /** Your house: the upgraded one once bought (D-804's ladder). */
         fun homeMap(player: Player): String = if (player.houseUpgrade1) "house-2" else "house-1"
@@ -649,7 +682,7 @@ private fun hudOf(running: RunningGame): HudUi {
     return HudUi(
         time = clock.toString(),
         afterMidnight = clock.isAfterMidnight,
-        date = running.state.date.dayLabel,
+        date = running.state.date.dayWeekLabel,
         weather = when {
             running.state.weather == Weather.RAIN -> WeatherIcon.Rain
             clock >= SLEEP_AT_DOOR_FROM -> WeatherIcon.ClearNight
@@ -659,12 +692,4 @@ private fun hudOf(running: RunningGame): HudUi {
         stamina = player.stamina,
         maxStamina = player.maxStamina(running.state.tunables),
     )
-}
-
-/** The healer's fee as the engine charges it (Design Review M4: 1% of net worth, between the floor and the cap). */
-private fun wakeOf(running: RunningGame): WakeUi {
-    val t = running.state.tunables
-    val worth = running.state.netWorth(running.playerId).coerceAtLeast(0)
-    val fee = ((worth * t.healerFeePermille + 500) / 1_000).coerceIn(t.healerMinFee, t.healerMaxFee)
-    return WakeUi(pesos(fee), t.healerWakeStamina, t.restStamina)
 }
