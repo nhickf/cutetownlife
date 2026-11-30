@@ -4,19 +4,22 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (decisions for #149).
+Last updated: 2026-11-30 by the auto-PO (CTL-601 blocked on the Cozy People pack).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-601** (characters in the atlas), the first of sprint 6.
+- **Next ticket for the CLI:** **CTL-602** (the farm). CTL-601 (characters in the atlas) is blocked until Nhick
+  unzips the Cozy People pack (`Characters/char1.zip` with `char1.z01`) into `CTL_PACKS_DIR/people` and lets the
+  loop read that folder outside the repo; only CTL-607 waits on it, so the sprint goes on with 602–606 and 519.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
   M12, M13 decided 2026-11-30 with fishing and mining ([plan/fishing-mining.md](plan/fishing-mining.md)).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
+- **Waiting on Nhick:** the Cozy People pack for CTL-601 (above).
 - **Waiting on the PO:** butcher week 1 ≥ ₱0. CTL-515 (held inputs at cost) took it from −₱145 to −₱94 (solo and
   server-4); what's left is feed eaten by chicks and a piglet that don't earn yet. Options: count a growing animal's
   feed as part of the animal (the dev's pick, a small `HeldInputs` change), a starting feed stock, or the band. See
@@ -55,7 +58,7 @@ Last updated: 2026-11-30 by the auto-PO (decisions for #149).
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | todo |
+| CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | blocked (needs the Cozy People pack in CTL_PACKS_DIR/people, readable by the loop) |
 | CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | todo |
 | CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | todo |
 | CTL-604 | The stall and haggling (N2) | 603 | todo |
