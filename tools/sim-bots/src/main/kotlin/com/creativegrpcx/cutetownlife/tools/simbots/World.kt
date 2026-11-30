@@ -19,7 +19,9 @@ import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.build
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.completeProject
 import com.creativegrpcx.cutetownlife.core.sim.join
@@ -47,6 +49,8 @@ class World(
     tunables: Tunables = Balance.DEFAULT,
     val projects: List<ProjectSpec> = emptyList(),
     events: List<EventSpec> = emptyList(),
+    /** The morning the quarry road opens (CTL-703, [TownProject.QUARRY_ROAD]); null: never. */
+    val quarryOpensDay: Int? = null,
 ) {
     private val table = Table(
         start(actors, seed, tunables).let { state ->
@@ -138,6 +142,7 @@ class World(
             }
         }
         projects.filter { it.day == today }.forEach { project -> table.update { it.completeProject(project.size) } }
+        if (today == quarryOpensDay) table.update { it.build(TownProject.QUARRY_ROAD) }
     }
 
     companion object {
@@ -295,7 +300,7 @@ fun runWorld(
         val days = years * GameDate.DAYS_PER_YEAR
         val started = System.nanoTime()
         val recorder = Recorder(scenario.name, seed, daily)
-        val world = World(scenario.actors, seed, tunables, scenario.projects, scenario.events)
+        val world = World(scenario.actors, seed, tunables, scenario.projects, scenario.events, scenario.quarryOpensDay)
         recorder.begin(world)
         world.play(days, recorder::afterNight)
         WorldRun(scenario, seed, days, overrides, world, recorder, (System.nanoTime() - started) / 1_000_000)

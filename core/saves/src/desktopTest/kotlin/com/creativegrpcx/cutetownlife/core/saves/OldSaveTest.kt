@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.XpAction
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.holdsRod
@@ -24,6 +25,7 @@ import okio.fakefilesystem.FakeFileSystem
  * (the commit before CTL-609): a solo farmer's world, seed 6, on day 1 with the farmer in bed, created with chicks at
  * ₱150, 30 kg of pork a pig and coops for 10. `saves/world-v9.json` was written at version 9 (the commit before
  * CTL-701): a solo farmer's world, seed 6, the farmer's tomato planted on day 1, everyone asleep, now day 2.
+ * `saves/world-v10.json` was written at version 10 (the commit before CTL-703) the same way.
  */
 class OldSaveTest {
     /** The default numbers as a save from before CTL-701 has them: no fish in the demand, the ₱415 budget. */
@@ -43,10 +45,27 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v10.json")
+        assertEquals(10, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(11, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        assertEquals(5, loaded.state.players.size)
+        // The v10 -> 11 migration (CTL-703): no quarry road, no pass, the fund at its start, MINE in the XP table.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(TownProject.QUARRY_ROAD !in loaded.state.projects)
+        assertTrue(loaded.state.players.none { it.mining.pass })
+        assertEquals(Balance.DEFAULT.mining.villageFundStart, loaded.state.villageFund)
+        assertEquals(8, loaded.state.tunables.xpPerAction[XpAction.MINE])
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion9SaveLoads() {
         val loaded = load("world-v9.json")
         assertEquals(9, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(10, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         assertEquals(5, loaded.state.players.size)
         // The v9 -> 10 migration (CTL-701): its markets as they were (no fish, the ₱415 budget), no fisher, and the

@@ -92,8 +92,23 @@ enum class MoneyFlow {
     /** Grandma Pilar's gift for the first-season goals (CTL-607), when it is pesos: from the town (a faucet). */
     GOAL_GIFT,
 
-    /** Boat fares: the motor bangka's deep-sea trips (CTL-701). */
+    /**
+     * Fares and deliveries: the motor bangka's deep-sea trips (CTL-701), the jeep to and from the quarry and the
+     * quarry storage's delivery (CTL-703).
+     */
     FARES,
+
+    /** Mined goods sold to the Hardware Store or the junkshop (CTL-703). */
+    SHOP_SALES,
+
+    /**
+     * Stone and gravel sold to the Village Fund (CTL-703): out of [GameState.villageFund], which the money supply
+     * counts apart, so a faucet for the players.
+     */
+    FUND_SALES,
+
+    /** The blacksmith's fee for smelting ore into bars (CTL-703). */
+    SMELTING,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -103,15 +118,20 @@ enum class MoneyFlow {
     val flowClass: FlowClass
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
+            SHOP_SALES, FUND_SALES,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
-            OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES,
+            OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY -> FlowClass.TRANSFER
         }
 }
+
+/** The flows the Village Fund takes in each night (CTL-703): rent, taxes, permits and the board's fees. */
+val FUND_INCOME: Set<MoneyFlow> =
+    setOf(MoneyFlow.RENT, MoneyFlow.SALES_TAX, MoneyFlow.LAND_TAX, MoneyFlow.PERMITS, MoneyFlow.BOARD_FEE)
 
 /** How a [MoneyFlow] moves the town's money supply (every actor's cash and savings). */
 enum class FlowClass {

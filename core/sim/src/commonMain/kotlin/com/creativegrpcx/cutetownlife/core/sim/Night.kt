@@ -87,7 +87,7 @@ enum class NightStep {
      */
     AGEING,
 
-    /** Work that runs overnight: crab traps set today catch (CTL-701). */
+    /** Work that runs overnight: crab traps set today catch (CTL-701), the blacksmith smelts (CTL-703). */
     OVERNIGHT_JOBS,
 
     /** Incidents such as theft or sickness (hook: none yet). */
@@ -205,8 +205,8 @@ private class Night(private val evening: GameState) {
                 }
             }
 
-            // Crab traps set today catch overnight (CTL-701).
-            NightStep.OVERNIGHT_JOBS -> players { state.trapsOvernight(it) }
+            // Crab traps set today catch overnight (CTL-701); the blacksmith's bars are ready (CTL-703).
+            NightStep.OVERNIGHT_JOBS -> players { state.smeltedOvernight(state.trapsOvernight(it)) }
 
             NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
 
@@ -295,7 +295,10 @@ private class Night(private val evening: GameState) {
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.
         val starting = stormed.economyEvents.filter { it.startDay == tomorrow.day } + t.calendarEvents(tomorrow)
         val landed = starting.fold(stormed) { s, event -> s.eventStarts(event, s.eventStartSeed(event)) }
+        // The Village Fund takes in the day's rent, taxes, permits and fees (CTL-703).
+        val fundIncome = landed.players.sumOf { p -> FUND_INCOME.sumOf { -(p.flowsToday[it] ?: 0L) } }
         return landed.copy(
+            villageFund = landed.villageFund + fundIncome,
             date = tomorrow,
             rngState = random.state,
             weather = weather,
@@ -318,6 +321,7 @@ private class Night(private val evening: GameState) {
                     fishing = player.fishing.copy(castsToday = 0, atSeaUntil = null),
                 )
                     .wokenUp(t, player.bedtime)
+                    .miningMorning()
                     .ledgerOvernight(newSeason)
             },
         )

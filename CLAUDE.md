@@ -136,7 +136,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (25, CTL-701) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (24, CTL-703) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -166,8 +166,27 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            in the village demand, and households buy them after the staples (budget ₱600 a resident);
                            numbers in Tunables.fishing (FishingTunables); every catch's grams (a trap's crab too) are
                            fishKgPercent (400, back-solved for Roles even, CTL-702) of the rolled grams,
+                           mining (Design Reviews F2, M12, M13, CTL-703, Mining.kt; numbers in Tunables.mining,
+                           MiningTunables; Player.mining, MiningGear): BuyQuarryPass (₱1,000, PERMITS), GoToQuarry /
+                           LeaveQuarry (jeep 40 min ₱25 FARES, or walk 60 min) once the QUARRY_ROAD project is built
+                           (sim-bots: a scenario's quarryOpensDay); MineNode (10 open-quarry nodes a day, 5 min / 8
+                           stamina, 3–6 kg stone, gravel or clay); EnterCave(floor 1 or an elevator floor, every 5th
+                           reached), MineRock, DescendLadder, LeaveCave: caveFloor(player, n) is rolled from the world
+                           seed, day, player and floor (8–12 rocks, M13's bands, 15% ladder a rock), +1 stamina a
+                           swing per 10 floors, closed on typhoon days; cave-ins (caveInBasisPoints: 0.5% + 0.1% per
+                           10 floors, ×1.5 Rainy / Typhoon, ÷2 hard hat) set MiningGear.warning (the lamp: before the
+                           swing), and only StepBack, ShoreUp (a support beam: the floor safe today) or KeepSwinging go
+                           through; only KeepSwinging injures, with danger REAL (MiningDanger; MILD default, OFF):
+                           carried out at 20 stamina, up to 30% of the trip's finds dropped, no mining until a day of
+                           rest (wakes at half stamina) or TreatInjury (the healer's fee); a 20 kg carry a trip (+10
+                           backpack), the rest to quarry storage (CollectQuarryStorage, DeliverQuarryStorage ₱20 per
+                           50 kg); SellToHardware / SellToJunkshop (the wholesale formula at normal stock,
+                           MoneyFlow.SHOP_SALES), SellToFund (stone ₱5, gravel ₱4 a kg out of GameState.villageFund,
+                           MoneyFlow.FUND_SALES; the fund takes in each night's FUND_INCOME: rent, taxes, permits, board
+                           fees), Smelt (4 ore + 1 kg coal + ₱30 → a bar the next morning, MoneyFlow.SMELTING),
+                           BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only,
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
-                           their markets)
+                           their markets; version 11: mining)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
