@@ -10,7 +10,7 @@ ticket into `develop`.
 | Id | Deliverable | Status |
 |---|---|---|
 | D-1401 | Offices and elections: the offices at the Village Hall and who holds them, running for office, the campaign, voting day and the ballot, the results and taking office | in review |
-| D-1402 | Being in office: the Chief's desk (projects, quotas, the budget), council votes, the honorarium, the public ledger as everyone sees it | todo |
+| D-1402 | Being in office: the Chief's desk (projects, quotas, the budget), council votes, the honorarium, the public ledger as everyone sees it | in review |
 | D-1403 | The reporter and the Village Daily: the reporter job, investigating (talking, the ledger, photographing evidence), the story builder, the editor, publishing and the pay | todo |
 | D-1404 | Scandals and incidents: an official's shady option and the evidence it leaves, a scandal breaking (the paper, the hearing, the outcome), village incidents (at most one at a time), the server's Clean / Drama / AI only setting | todo |
 
@@ -52,4 +52,45 @@ projects finished in your term); offline you run against AI candidates; office t
 - **Dev notes:** a vote count is deterministic (each NPC villager's vote from reputation scores plus a seeded tie
   break), so the server and the offline game agree; an office is a sub-role with a term end date.
 - **Placeholders:** Rosa uses the market manager's sprite; the hall is the farm mock; sheet icons stand in for office
-  badges; the promise prices are examples (projects come from the town's project list).
+  badges; the promise prices use the sim's first project guesses (small ₱15,000, medium ₱40,000, big ₱100,000;
+  Design Review B1).
+
+## D-1402 result (in review)
+
+Figma page **In office + ledger (D-1402)** (one section): nine phone frames (2x), no new art. Rules are the design
+doc's Village government (decided): the Chief picks the next town project, sets permit and rent rates (and the two
+taxes) within ±20% from next season, sets the fiesta budget and appoints staff; Councilors vote on the Chief's
+proposals and a majority blocks one; officials spend only the Village Fund; every peso in and out is on the public
+board at the Hall; any 3 players can call a recall vote.
+
+- **The Chief's desk** (at the Hall, a sheet): the Fund's balance on top, then what the Chief can change: **Next
+  project**, **Sales tax**, **Stall rent** (and the other rates), **Fiesta budget**, **Treasurer**. Changes are
+  gathered and **Send to the council** sends them as one vote. "Rate changes: at most ±20%, from next season."
+- **A rate:** now and from next season as a percentage of the default (100% → 110%), what it would bring the Fund a
+  season, how many pay it; **-10%** / **+10%** steps, never past ±20% of the season's rate; "Villagers like lower
+  rates; the Fund likes higher ones." (PO decision: lower rates raise the Chief's reputation a little, higher ones
+  lower it, so the trade-off is felt at the next election.)
+- **The next project:** the town's project list with costs (the sim's first guesses: small ₱15,000, medium ₱40,000,
+  big ₱100,000), **Can pay now** / **All**; a project starts once the council approves it and the Fund can pay.
+- **A council vote** reaches each Councilor as a message card (D-302): "Council vote. Chief Rosa proposes the market
+  roof: ₱15,000 from the Fund. Votes close tonight; 1 of 3 has voted." **No** / **Yes**. A vote closes at the night;
+  a Councilor who doesn't vote counts as abstaining (PO decision). A tie passes (the Chief's casting vote, PO
+  decision). AI councilors vote by the village's mood (prosperity, the Fund's balance).
+- **The result** as a toast: "The council approved the market roof (3–0). Building starts tomorrow." The Treasurer
+  releases the money that night and it shows on the board.
+- **The honorarium** (PO numbers; Tunables): paid every Sunday from the Fund, Chief ₱700, Councilor ₱400; the
+  Treasurer a salary; the Village Watch and Health Worker per shift (D-204's jobs). It shows on the board like every
+  other peso (a transfer in the MoneyFlow ledger, Fund to player).
+- **The public ledger** (the Fund board at the Hall, and on the phone once read there): **In** (permits and rent,
+  sales tax, land tax, gifts) and **Out** (honoraria, salaries, fiesta, projects) for **This season** / **Last
+  season**, the balance at the bottom; tap a line for who, when and who approved it. This is what reporters read
+  (D-1403).
+- **Appointing staff:** the Treasurer from players and AI villagers by reputation; the council can block it.
+- **A recall vote:** once 3 players ask, every player gets a card ("Three players asked to recall Chief Juan. Vote by
+  Rainy 20; a majority of voters removes the Chief.") **Keep** / **Recall**. A recalled Chief's seat goes to the
+  Councilor with the most votes at the last election until the next one (PO decision). Offline there is no recall by
+  players; a scandal can open one (D-1404).
+- **Dev notes:** the Fund is a ledger account in core:sim; every change the Chief proposes is a `ProposeChange`
+  action, council votes are actions too, and the night applies what passed (rates from the next season's first
+  night), so the server, the phone and the bots agree.
+- **Placeholders:** sheet icons stand in for tax, project and staff badges; frames 5 and 6 stand on the farm mock.
