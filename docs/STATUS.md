@@ -4,15 +4,15 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the dev (CTL-601 in review).
+Last updated: 2026-11-30 by the auto-PO (decisions for #161, CTL-610 added).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-519** (meat and egg contracts). CTL-607 (character creation) waits on the PO's
-  answer in the CTL-601 PR: the D-106 creator's full option set doesn't fit one 2048 atlas as plain layers.
-  Nhick builds atlas v2 (`--version 2`, the new default lists) and pins it.
+- **Next ticket for the CLI:** **CTL-519** (meat and egg contracts). The D-106 creator's options come as palette
+  swaps in CTL-610 (PO decision for #161), then CTL-607 (character creation). Nhick builds the next atlas after
+  CTL-610 (or atlas v2 now, if he wants the CTL-601 looks sooner) and pins it.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -53,18 +53,19 @@ Last updated: 2026-11-30 by the dev (CTL-601 in review).
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | in review |
+| CTL-601 | Characters in the atlas: Cozy People layers (atlas v2) | — | done (PR #161) |
 | CTL-602 | The farm: targeting, plant, water, harvest, tools on the hotbar | 506 | done (PR #152) |
 | CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | done (PR #154) |
 | CTL-604 | The stall and haggling (N2) | 603 | done (PR #156) |
 | CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | done (PR #157) |
 | CTL-606 | Eating (M4's meal cap) | 506 | done (PR #159) |
-| CTL-607 | Character creation and the tutorial week (M11) | 601, 504 | todo |
+| CTL-607 | Character creation and the tutorial week (M11) | 601, 504, 610 | todo |
 | CTL-608 | Device pass: the sprint 6 screens on a phone (recordings, Figma check) | 602–607 | todo (Nhick, with a device; the loop skips it) |
 | CTL-519 | Meat and egg supply contracts between vendors and butchers (E4, trade between players) | 518 | todo |
 | CTL-520 | Butcher week 1, closed: growing animals' feed counts with the animal, then a patient-role band | 515 | todo |
 | CTL-521 | Trade between players, measured on what roles buy (E4 measure) | 519 | todo |
 | CTL-609 | Tunables headroom: the livestock numbers nested, with a save migration (CTL-606 follow-up) | 606 | todo |
+| CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | todo |
 
 ## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
 
