@@ -87,7 +87,8 @@
   }
  },
  "layers": {
-  "acc/beard-7": {"file": "acc/beard.png", "column": 7}
+  "acc/beard-7": {"file": "acc/beard.png", "column": 7},
+  "acc/beard-0": {"file": "acc/beard.png", "column": 0}
  },
  "looks": {
   "player": ["body/5", "eyes/4", "clothes/pants-1", "clothes/basic-5", "clothes/shoes-3", "hair/wavy-0"],
@@ -95,6 +96,17 @@
   "teddy": ["body/6", "eyes/4", "clothes/basic-8", "clothes/overalls-1", "clothes/shoes-3", "hair/buzzcut-7", "acc/beard-7"],
   "carmen": ["body/3", "eyes/4", "clothes/skirt-0", "clothes/suit-1", "clothes/shoes-0", "hair/bob-2"],
   "rudy": ["body/7", "eyes/4", "clothes/pants-3", "clothes/stripe-8", "clothes/shoes-3", "hair/curly-0"],
-  "mel": ["body/4", "eyes/5", "clothes/skirt-9", "clothes/basic-6", "clothes/shoes-9", "hair/spacebuns-4"]
+  "mel": ["body/4", "eyes/5", "clothes/skirt-9", "clothes/basic-6", "clothes/shoes-9", "hair/spacebuns-4"],
+  "marco": ["body/6", "eyes/4", "clothes/pants-1", "clothes/stripe-2", "clothes/shoes-3", "hair/buzzcut-0"],
+  "lena": ["body/5", "eyes/5", "clothes/basic-9", "clothes/overalls-4", "clothes/shoes-3", "hair/ponytail-2"],
+  "dante": ["body/6", "eyes/4", "clothes/pants-3", "clothes/basic-4", "clothes/shoes-3", "hair/gentleman-0", "acc/beard-0"],
+  "ivy": ["body/4", "eyes/4", "clothes/pants-9", "clothes/basic-9", "clothes/shoes-9", "hair/bob-0"],
+  "paolo": ["body/5", "eyes/4", "clothes/pants-1", "clothes/sporty-0", "clothes/shoes-0", "hair/curly-0"],
+  "celine": ["body/3", "eyes/5", "clothes/skirt-3", "clothes/floral-6", "clothes/shoes-3", "hair/spacebuns-2"],
+  "raf": ["body/7", "eyes/4", "clothes/pants-0", "clothes/sporty-8", "clothes/shoes-0", "hair/emo-0"],
+  "mika": ["body/4", "eyes/4", "clothes/skirt-1", "clothes/stripe-9", "clothes/shoes-3", "hair/braids-0"],
+  "rosa": ["body/5", "eyes/4", "clothes/pants_suit-7", "clothes/suit-7", "clothes/shoes-0", "hair/midiwave-7"],
+  "nora": ["body/4", "eyes/4", "clothes/pants-0", "clothes/suit-3", "clothes/shoes-0", "hair/long_straight-0"],
+  "teen-girl": ["body/4", "eyes/4", "clothes/skirt-1", "clothes/sporty-2", "clothes/shoes-9", "hair/ponytail-0"]
  }
 }
