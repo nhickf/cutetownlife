@@ -24,7 +24,10 @@ Last updated: 2026-12-01 by the CLI (CTL-611 in review).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
 - **Waiting on Nhick:** CTL-608, the sprint 6 device pass: the on-device recordings and the Figma comparison the loop
-  can't do (PO decision for #152).
+  can't do (PO decision for #152). Feed corn (PR #175, Finding 1): corn's price floor (middle ₱27.50) stays above
+  the butcher's feed (₱21.25), so no butcher buys a farmer's corn; making it pay needs a doc change (feed price, the
+  butcher's 15% discount, corn's ₱55 base, or 1 kg corn = more than 1 kg feed). Meat on contract (#162) too; the
+  Inputs from players aim (40%) stays as written until both are decided.
 - **Decided by the PO in claude.ai (2026-11-30):** butcher week 1 → CTL-520 (growing animals' feed counts with the
   animal, then week 1 ≥ −₱100 and days 8–14 ≥ ₱0); trade between players → CTL-521 (measured on inputs bought from
   players, aim ≥ 40%).
