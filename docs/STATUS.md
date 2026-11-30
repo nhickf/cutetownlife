@@ -4,13 +4,13 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-11-30 by the auto-PO (decisions for #140).
+Last updated: 2026-11-30 by the auto-PO (decisions for #149).
 
 ## Now
 
-- **Sprint:** 5, the world on screen part 1 (M2) → [plan/sprint-05.md](plan/sprint-05.md). Sprint 4 is complete.
-- **Next ticket for the CLI:** **CTL-601** (characters in the atlas), the first of sprint 6, which starts once
-  CTL-518 (in review) is merged and sprint 5 is done.
+- **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
+  (CTL-518 merged, PR #149).
+- **Next ticket for the CLI:** **CTL-601** (characters in the atlas), the first of sprint 6.
 - **Atlas v1:** built 2026-11-30 and pinned in `gradle/atlas.properties` (manifest SHA-256 `6d7a0571…a4cc`); its
   files go to Drive as `Assets/Atlas/v1/`. Fetch it with `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`.
 - **Design Review round 1:** M2, M4, M11, M14, N1, N2 decided 2026-11-29 ([plan/design-review-1.md](plan/design-review-1.md));
@@ -24,7 +24,9 @@ Last updated: 2026-11-30 by the auto-PO (decisions for #140).
 - **Trade between players:** choice (a), supply contracts, is done (CTL-511: server-4 3.1%). Next lever decided
   2026-11-30: partial signing and plots for contract demand, CTL-513 (done: server-4 2.7%). Next: vendors offer
   in season and leave a slot for parts, CTL-516 (auto-PO on #134); then more offers per vendor, CTL-518 (auto-PO on
-  #140). CTL-517 seeds economy events from the world seed so brain changes can't move them.
+  #140; done: server-4 3.5%, server-8 4.1%). CTL-517 seeds economy events from the world seed so brain changes
+  can't move them. Next: meat and egg contracts between vendors and butchers, CTL-519 (auto-PO on #149, sprint 6,
+  brain only); (f) still not now.
 
 ## Sprint 5 tickets
 
@@ -47,7 +49,7 @@ Last updated: 2026-11-30 by the auto-PO (decisions for #140).
 | CTL-515 | Operating income counts held inputs: feed, seeds and feed corn at cost (butcher week 1) | 509 | done (PR #138) |
 | CTL-516 | Vendors offer contracts farmers can grow: in season, a slot left for parts (E4) | 513 | done (PR #140) |
 | CTL-517 | Economy events seeded from the world seed and the season (balance comparisons) | — | done (PR #145) |
-| CTL-518 | More contract offers per vendor (E4, trade between players) | 516 | in review |
+| CTL-518 | More contract offers per vendor (E4, trade between players) | 516 | done (PR #149) |
 
 ## Sprint 6 tickets (planned: starts when sprint 5 is done) → [plan/sprint-06.md](plan/sprint-06.md)
 
@@ -60,6 +62,7 @@ Last updated: 2026-11-30 by the auto-PO (decisions for #140).
 | CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | todo |
 | CTL-606 | Eating (M4's meal cap) | 506 | todo |
 | CTL-607 | Character creation and the tutorial week (M11) | 601, 504 | todo |
+| CTL-519 | Meat and egg supply contracts between vendors and butchers (E4, trade between players) | 518 | todo |
 
 ## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
 

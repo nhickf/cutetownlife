@@ -12,6 +12,7 @@ through the atlas. The design notes for each page are in `docs/plan/design-0N.md
 Decisions behind the numbers: [design-review-1.md](design-review-1.md) and [economy-round-2.md](economy-round-2.md).
 
 Order: 601 (any time) · 602 → 603 → 604 · 605 · 606 · 601 → 607. All need sprint 5's CTL-506.
+CTL-519 (sim, brain only) any time after 601; it doesn't block the screen tickets.
 
 ## CTL-601: Characters in the atlas: Cozy People layers (atlas v2)
 
@@ -142,3 +143,29 @@ Figma: "Character + Tutorial (D-106)". Decisions: [design-review-1.md](design-re
 - [ ] ViewModel tests: creation validates the name (1–16 letters and spaces, a small word filter as a list in `core:common`);
       each tutorial step shows on its day and only once; a goal completes from engine state.
 - [ ] On device: a new farmer goes from creation through day 2's tips (recording in the PR).
+
+## CTL-519: Meat and egg supply contracts between vendors and butchers (E4, trade between players)
+
+From the PO decisions on PR #149 (DECISIONS.md, 2026-11-30). After CTL-518, trade between players is 3.5% in
+`server-4` and 4.1% in `server-8` (aim ≥ 15% from season 3). The PR shows that meat and eggs are about half of what a
+vendor sells, and no contract covers them. A sim ticket that runs alongside the screen tickets: brain only (core:ai).
+Contracts already take any item (Contracts.kt). Not part of this ticket: pricing offers against the seller's
+alternative (f).
+
+- A vendor offers contracts for the meat and eggs it sold last week, sized as for crops (`vendorContractSharePercent`
+  of its average day, with CTL-518's top-ups), only while the world has a butcher. Days and lead come from the
+  animals' cycle (eggs every night from laying hens; meat when an animal is ready) instead of a crop's growing days.
+- A butcher signs what its herd can deliver at the offered price (the biggest part it can fill, CTL-513), keeps
+  those units back from its stall and wholesale, and declines when the contract pays less after tax than its stall
+  would (`butcherStallPays`, CTL-509). A short delivery pays the usual penalty.
+- Vendors' meat and egg buy orders (CTL-508) count contracted units as incoming, as `contractIncoming` does for crops.
+
+**Acceptance criteria**
+- [ ] Brain tests: a vendor that sold eggs last week offers an egg contract when the world has a butcher, and none
+      without one. A butcher signs only what its herd can deliver, keeps those units back and declines an offer
+      priced below its stall. Same seed, same contracts.
+- [ ] Trade between players reported for `server-4`, `server-8` and `solo`, before (CTL-518) and after, on the same
+      10 seeds (1–10, 5 years), with the share through contracts split into crops and meat/eggs. If trade is still
+      under 10%, the PR says what held it back.
+- [ ] Roles even and No losing role no more than 5 points worse than CTL-518. No losing role's lowest careful season
+      not lower. Butcher week 1 not lower. `--set brainContractDays=0` unchanged.
