@@ -6,7 +6,8 @@ import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 
 /**
  * The brain for a player in [role] at [table]: the one factory the balance bots and the game's neighbors share, so a
- * neighbor plays exactly the brain a bot of its role and [difficulty] does.
+ * neighbor plays exactly the brain a bot of its role and [difficulty] does. [miner] adds the miner sub-role
+ * ([Brain.miner], CTL-704) to a farmer or a worker.
  */
 fun brainFor(
     role: Role,
@@ -16,12 +17,18 @@ fun brainFor(
     styleSeed: Int = 0,
     difficulty: Difficulty? = null,
     sellLive: Boolean = false,
-): Brain = when (role) {
-    Role.FARMER -> FarmerBrain(table, playerId, style, styleSeed, difficulty)
-    Role.VENDOR -> VendorBrain(table, playerId, style, styleSeed, difficulty)
-    Role.BUTCHER -> ButcherBrain(table, playerId, style, styleSeed, sellLive, difficulty)
-    Role.WORKER -> WorkerBrain(table, playerId, style, styleSeed, difficulty)
-    Role.FISHER -> FisherBrain(table, playerId, style, styleSeed, difficulty)
+    miner: Boolean = false,
+): Brain {
+    require(!miner || role == Role.FARMER || role == Role.WORKER) {
+        "the miner sub-role layers on a farmer or a worker"
+    }
+    return when (role) {
+        Role.FARMER -> FarmerBrain(table, playerId, style, styleSeed, difficulty)
+        Role.VENDOR -> VendorBrain(table, playerId, style, styleSeed, difficulty)
+        Role.BUTCHER -> ButcherBrain(table, playerId, style, styleSeed, sellLive, difficulty)
+        Role.WORKER -> WorkerBrain(table, playerId, style, styleSeed, difficulty)
+        Role.FISHER -> FisherBrain(table, playerId, style, styleSeed, difficulty)
+    }.also { it.miner = miner }
 }
 
 /**

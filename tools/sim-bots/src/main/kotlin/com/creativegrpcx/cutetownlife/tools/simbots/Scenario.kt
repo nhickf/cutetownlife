@@ -26,7 +26,8 @@ enum class Kind { HUMAN, NEIGHBOR }
  * [sellLive]: a butcher sells its ready pigs live to the butcher shop instead of butchering them (CTL-315 findings).
  * [startDelayMinutes]: its first action of the day waits that long on its own clock (a player who starts later in
  * the day). [realTimeOrder]: its place in every day's real-time order (lower acts first; actors without one keep the
- * daily rotation after them). Together they model players acting at different real times (CTL-319).
+ * daily rotation after them). Together they model players acting at different real times (CTL-319). [miner]: a farmer
+ * or a worker with the miner sub-role (CTL-704).
  */
 @Serializable
 data class ActorSpec(
@@ -38,6 +39,7 @@ data class ActorSpec(
     val sellLive: Boolean = false,
     val startDelayMinutes: Int = 0,
     val realTimeOrder: Int? = null,
+    val miner: Boolean = false,
 )
 
 /** A town project the scenario finishes on the morning of [day] (no action builds projects yet). */
@@ -172,6 +174,9 @@ object Scenarios {
         val dayLength = Clock.DAY_END.minutes - Clock.DAY_START.minutes
         if (scenario.actors.any { it.startDelayMinutes !in 0 until dayLength }) {
             fail("actors", "has a startDelayMinutes outside 0..${dayLength - 1}")
+        }
+        if (scenario.actors.any { it.miner && it.role != Role.FARMER && it.role != Role.WORKER }) {
+            fail("actors", "has a miner that isn't a farmer or a worker")
         }
         if (scenario.projects.any { it.day < 1 }) fail("projects", "has a day below 1")
         if ((scenario.quarryOpensDay ?: 1) < 1) fail("quarryOpensDay", "must be 1 or more")

@@ -46,6 +46,10 @@ data class FloorBand(val fromFloor: Int, val finds: List<MiningFind>)
  * ([junkshopOpens]..[junkshopCloses]) [junkshopBuys], both at the wholesale formula at normal stock; the Village Fund
  * buys at [fundPricePerKg] and starts with [villageFundStart]. Smelting ([blacksmithOpens]..[blacksmithCloses]):
  * [smeltOre] ore + [smeltCoalKg] kg coal + [smeltPrice] → one of [bars] overnight.
+ *
+ * Every find, a node's or a rock's, is [mineKgPercent] of the units rolled (CTL-704: one drop multiplier, back-solved
+ * so mining pays 60–90% of the median core role an active hour: 3,400 puts the miner-worker and miner-farmer
+ * scenarios' mean at 75%); a part unit is one more at its share of a roll.
  */
 @Serializable
 data class MiningTunables(
@@ -122,6 +126,7 @@ data class MiningTunables(
         ItemIds.IRON_ORE to ItemIds.IRON_BAR,
         ItemIds.SILVER_ORE to ItemIds.SILVER_BAR,
     ),
+    val mineKgPercent: Int = 3_400,
 )
 
 /** The safety gear the Hardware Store sells for the cave, at its catalog price; a hard hat and a lamp are kept. */
@@ -167,7 +172,8 @@ fun GameState.caveFloor(playerId: String, floor: Int): List<CaveRock> {
     val finds = m.floorBands.last { it.fromFloor <= floor }.finds
     return List(random.nextInt(m.minRocks, m.maxRocks + 1)) {
         val find = pick(finds, random)
-        CaveRock(find.itemId, roll(find, random), ladder = random.nextInt(0, 100) < m.ladderPercent)
+        val units = m.scaled(roll(find, random), random)
+        CaveRock(find.itemId, units, ladder = random.nextInt(0, 100) < m.ladderPercent)
     }
 }
 
@@ -265,7 +271,7 @@ internal fun GameState.mineNode(actor: String): Outcome {
     if (player.mining.nodesToday >= m.nodesPerDay) return reject(Rejection.NoNodesLeft(m.nodesPerDay))
     val random = SeededRandom(swingSeed(actor, player.mining.swingsToday))
     val find = pick(m.nodeFinds, random)
-    val units = roll(find, random)
+    val units = m.scaled(roll(find, random), random)
     return spend(tunables.swingCost(0), actor) {
         it.copy(mining = it.mining.copy(nodesToday = it.mining.nodesToday + 1, swingsToday = it.mining.swingsToday + 1))
             .found(find.itemId, units, this)
@@ -657,6 +663,16 @@ private fun pick(finds: List<MiningFind>, random: SeededRandom): MiningFind {
 
 private fun roll(find: MiningFind, random: SeededRandom): Long =
     find.min + random.nextInt(0, (find.max - find.min).toInt() + 1)
+
+/**
+ * [units] rolled, as found: [MiningTunables.mineKgPercent] of them, the part unit one more at its share of a roll from
+ * [random] (no roll when there is no part, so 100% finds exactly what was rolled).
+ */
+internal fun MiningTunables.scaled(units: Long, random: SeededRandom): Long {
+    val hundredths = units * mineKgPercent
+    val part = (hundredths % 100).toInt()
+    return hundredths / 100 + if (part > 0 && random.nextInt(0, 100) < part) 1 else 0
+}
 
 /** The seed of [actor]'s [swing]-th swing today: the world seed, the day and the player only. */
 private fun GameState.swingSeed(actor: String, swing: Int): Int =

@@ -183,7 +183,7 @@ class World(
         fun styleSeed(seed: Int, index: Int): Int = seed * 1_000 + index + 1
 
         private fun brain(spec: ActorSpec, table: GameTable, playerId: String, styleSeed: Int): Brain =
-            brainFor(spec.role, table, playerId, spec.style, styleSeed, spec.difficulty, spec.sellLive)
+            brainFor(spec.role, table, playerId, spec.style, styleSeed, spec.difficulty, spec.sellLive, spec.miner)
     }
 }
 
@@ -191,7 +191,9 @@ class World(
  * One player's day as the [WatchedTable] saw it (CTL-409): kilos of corn that came into the inventory by day
  * ([cornIn]: harvests, purchases, board fills; not unsold stock coming back at night), corn the animals ate
  * ([cornFed] kilos over [cornFeedings] feedings), what each harvest brought in ([grown], units per good) and what the
- * player bought off the board ([boardBought], units per good).
+ * player bought off the board ([boardBought], units per good). Mining (CTL-704): the clock minutes of its mining
+ * actions ([isMining]: the pass, the trips, the swings and cave moves, storage, selling mined goods, smelting, gear, the
+ * injury's treatment), the money they moved ([miningPesos]), the trips to the quarry and the injuries.
  */
 class DayWatch {
     var cornIn = 0L
@@ -199,7 +201,23 @@ class DayWatch {
     var cornFeedings = 0
     val grown = mutableMapOf<String, Long>()
     val boardBought = mutableMapOf<String, Long>()
+    var miningMinutes = 0
+    var miningPesos = 0L
+    var miningTrips = 0
+    var miningInjuries = 0
 }
+
+/** A mining action (CTL-704): what the miner's time and money are measured on. */
+internal val Action.isMining: Boolean
+    get() = when (this) {
+        Action.BuyQuarryPass, is Action.GoToQuarry, is Action.LeaveQuarry, Action.MineNode, is Action.EnterCave,
+        Action.MineRock, Action.DescendLadder, Action.LeaveCave, Action.StepBack, Action.ShoreUp,
+        Action.KeepSwinging, Action.CollectQuarryStorage, Action.DeliverQuarryStorage, is Action.SellToHardware,
+        is Action.SellToJunkshop, is Action.SellToFund, is Action.Smelt, is Action.BuyMiningGear, Action.TreatInjury,
+        -> true
+
+        else -> false
+    }
 
 /**
  * The world's [GameTable] for the brains: every action goes to [table] as before; this only watches. Per player it
@@ -234,6 +252,12 @@ class WatchedTable(private val table: Table) : GameTable {
                 action.action == Action.FeedAnimals,
         )
         val day = watch.getOrPut(action.playerId) { DayWatch() }
+        if (action.action.isMining) {
+            day.miningMinutes += now.clock.minutes - was.clock.minutes
+            day.miningPesos += now.flowsToday.values.sum() - was.flowsToday.values.sum()
+            if (action.action is Action.GoToQuarry) day.miningTrips++
+            if (now.mining.injured && !was.mining.injured) day.miningInjuries++
+        }
         val corn = now.inventory.count(ItemIds.CORN) - was.inventory.count(ItemIds.CORN)
         if (corn > 0) day.cornIn += corn
         when (val done = action.action) {

@@ -82,6 +82,15 @@
     {
       "id": "inputs_from_players", "group": "Trade", "name": "Inputs from players", "band": { "minPercent": 40, "fromSeason": 3 },
       "note": "advisory (CTL-521, PO 2026-11-30): what vendors and butchers buy from other players (board fills, contracts) over all they buy for their work (also wholesale and the feed store), by value; aim in server-4 and server-8; neighbors count as players"
+    },
+    { "id": "mining_safe", "group": "Mining", "name": "Heeding warnings is safe", "band": { "maxPercent": 1 } },
+    {
+      "id": "mining_injury_cost", "group": "Mining", "name": "Ignoring warnings costs little", "band": { "maxDays": 2 },
+      "note": "Design Review F2/M12 (CTL-704): good mining days lost an injury = the injury's day and the days after it without a trip to the quarry; measured on greedy miners (they keep swinging) with miningDanger REAL"
+    },
+    {
+      "id": "mining_pay", "group": "Mining", "name": "Mining pays", "band": { "minPercent": 60, "maxPercent": 90 },
+      "note": "Design Review F2 (CTL-704): careful miners' mining (money and clock time of the mining actions) per hour vs the median core role's operating income per active hour (careful, no sub-role), after season 1; finds no one buys count P0 (PO, #180)"
     }
   ]
 }

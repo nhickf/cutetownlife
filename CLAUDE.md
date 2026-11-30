@@ -184,7 +184,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            MoneyFlow.SHOP_SALES), SellToFund (stone ₱5, gravel ₱4 a kg out of GameState.villageFund,
                            MoneyFlow.FUND_SALES; the fund takes in each night's FUND_INCOME: rent, taxes, permits, board
                            fees), Smelt (4 ore + 1 kg coal + ₱30 → a bar the next morning, MoneyFlow.SMELTING),
-                           BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only,
+                           BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only;
+                           every find (node or rock) is mineKgPercent (3,400, back-solved, CTL-704) of the units rolled,
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
                            their markets; version 11: mining)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
@@ -255,6 +256,13 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            it shows pays the rent (the butcher's rule; it takes one then), then yesterday's fish
                            wholesale and today's on the board for a day; bait when a bite's gain pays for it; the tier 2
                            rod and crab traps (Fishing 5, Purchase.Trap) through the purchase rule
+                           The miner sub-role (CTL-704, Miner.kt; brainFor(miner = true), Brain.miner; farmers and
+                           workers only): after its role's plan, with the stamina left; Purchase.QuarryPass through the
+                           purchase rule on what a trip would earn; jeep or walk (more an hour), dives the cave from the
+                           deepest elevator toward the floor worth most a point of stamina, nodes when the cave is closed
+                           or the floor runs out; sells to the fund, the Hardware Store, the junkshop (smelts junkshop ore
+                           when a bar pays more); full loads of storage delivered; careful steps back from a warning,
+                           GREEDY keeps swinging; no backpack or gear; unsold finds ₱0 (PO, #180)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -407,6 +415,12 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Inputs from players (CTL-521): what vendors and butchers buy from players (board purchases)
                            over all they buy for their work (also wholesale and feed), by value, ≥ 40% from season 3
                            (advisory; aim in server-4 and server-8); its detail splits it by role
+                           Mining (CTL-704): actors may be miners ("miner": true, a farmer or a worker); scenarios
+                           miner-worker and miner-farmer (quarry from day 29, danger REAL); actors.csv miner,
+                           mining_hours, mining_income (the mining actions' clock time and money), mining_trips,
+                           mining_injuries, mining_days_lost; checks Heeding warnings is safe (careful injured < 1% of
+                           trips), Ignoring warnings costs little (greedy ≤ 2 days lost an injury), Mining pays (careful
+                           mining an hour 60–90% of the median non-miner role); Jobs vs business leaves mining hours out
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in
