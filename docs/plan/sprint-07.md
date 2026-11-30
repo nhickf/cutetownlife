@@ -9,7 +9,7 @@ Rules and numbers: [fishing-mining.md](fishing-mining.md) (Design Reviews F1, F2
 Tunable; new items go into `core/sim/catalog/items.json`; engine rules stay deterministic (`SeededRandom` streams of
 their own, so adding fishing doesn't move the weather or the events). Status lives in [../STATUS.md](../STATUS.md).
 
-Order: 701 → 702 → 705 · 703 → 704. 705 needs the design track's D-1101.
+Order: 701 → 702 → 705 · 703 → 704 · 706 last. 705 needs the design track's D-1101.
 
 ## CTL-701: Fishing in the engine (F1)
 
@@ -93,3 +93,21 @@ traps) and the existing sheets for selling (D-104, D-105). If D-1101 isn't done 
 - [ ] ViewModel tests: a perfect timing score sends the engine a perfect cast; Auto sends AUTO; a closed spot shows
       why.
 - [ ] On device: a new fisher catches tilapia at the pond and sells it (recording in the PR).
+
+## CTL-706: Tilled soil under empty plots: a ground-decal layer (CTL-612 follow-up)
+
+Added by the PO decision for #176. A polish ticket: take it after 701–704 (it doesn't block fishing or mining).
+
+- core:render's `MapView`: a ground-decal layer drawn with the flat layers, under every actor and outside the depth
+  sort, so a decal never covers the player's feet on a walkable tile.
+- `soil/tilled` in `docs/design/atlas/sprites.json` from one of Cozy Farm `tiles/tiles.png`'s dirt patches (x 128–191,
+  y 144–159; pick the one that reads as tilled at 1x). feature:world draws it under each leased plot (empty or
+  planted: the crop cells carry their own mound on top) and drops the plot outlines once the sprite is in the atlas
+  (`WorldScreen.TILLED_SOIL` already switches them off).
+- No engine change: the design doc has no tilling action, so "tilled" means leased.
+
+**Acceptance criteria**
+- [ ] Render tests: a decal draws under an actor standing on its tile; without `soil/tilled` in the atlas the
+      outlines stay.
+- [ ] `sprites.json` lists `soil/tilled`; the atlas still fits 2048 (the build's line in the PR). The on-screen check
+      waits for Nhick's next atlas build, as in CTL-612.

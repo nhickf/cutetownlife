@@ -4,14 +4,14 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-01 by the CLI (CTL-612 in review).
+Last updated: 2026-12-01 by the auto-PO (decisions for #176: CTL-612 done, CTL-706 added).
 
 ## Now
 
 - **Sprint:** 6, the world on screen part 2 (M2) → [plan/sprint-06.md](plan/sprint-06.md). Sprint 5 is complete
   (CTL-518 merged, PR #149).
-- **Next ticket for the CLI:** **CTL-701** (Fishing in the engine): sprint 7 starts once CTL-612 is merged (CTL-608
-  is Nhick's). CTL-612 is in review (crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
+- **Next ticket for the CLI:** **CTL-701** (Fishing in the engine): sprint 7 starts now (CTL-608 is Nhick's).
+  CTL-612 is done (PR #176: crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
   (PR #175). CTL-609 is done (PR #171). CTL-521 is done
   (PR #170). CTL-520 is done (PR #169). CTL-607 is done (PR #164); CTL-608 is Nhick's device
   pass (the loop skips it). CTL-610 is done (PR #163): Nhick builds atlas v2 from it (the default lists,
@@ -25,7 +25,10 @@ Last updated: 2026-12-01 by the CLI (CTL-612 in review).
   M5, M6, M9, M10, M15 wait for their milestone.
   The held sprint 4 questions (display price, trade choice, operating income) are decided: see DECISIONS.md.
 - **Waiting on Nhick:** CTL-608, the sprint 6 device pass: the on-device recordings and the Figma comparison the loop
-  can't do (PO decision for #152). Feed corn (PR #175, Finding 1): corn's price floor (middle ₱27.50) stays above
+  can't do (PO decision for #152). Atlas v3 (PR #176): the default lists plus `--our-art-json
+  docs/design/atlas/our-art-v19.json --our-art our-art-v19.png --version 3`, upload `Assets/Atlas/v3/`, pin it in
+  `gradle/atlas.properties`, then check a planted tomato's stages on desktop (CTL-612's screenshot criterion; fold it
+  into the CTL-608 pass); if D-1701's layers are ready first, one build can carry both. Feed corn (PR #175, Finding 1): corn's price floor (middle ₱27.50) stays above
   the butcher's feed (₱21.25), so no butcher buys a farmer's corn; making it pay needs a doc change (feed price, the
   butcher's 15% discount, corn's ₱55 base, or 1 kg corn = more than 1 kg feed). Meat on contract (#162) too; the
   Inputs from players aim (40%) stays as written until both are decided.
@@ -74,7 +77,7 @@ Last updated: 2026-12-01 by the CLI (CTL-612 in review).
 | CTL-609 | Tunables headroom: the livestock numbers nested, with a save migration (CTL-606 follow-up) | 606 | done (PR #171) |
 | CTL-611 | Inputs from players toward 40%: vendors' contract volume, butchers' feed corn from farmers (E4) | 521, 609 | done (PR #175) |
 | CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | done (PR #163) |
-| CTL-612 | Plants on the farm: the crops' growth stages in the atlas | 602 | in review |
+| CTL-612 | Plants on the farm: the crops' growth stages in the atlas | 602 | done (PR #176) |
 
 ## Sprint 7 tickets (planned: starts when sprint 6 is done) → [plan/sprint-07.md](plan/sprint-07.md)
 
@@ -85,6 +88,7 @@ Last updated: 2026-12-01 by the CLI (CTL-612 in review).
 | CTL-703 | Mining in the engine (F2, M12, M13) | — | todo |
 | CTL-704 | The miner sub-role brain, back-solved drops (F2, M12) | 703 | todo |
 | CTL-705 | Fishing on screen | 702, D-1101 | todo |
+| CTL-706 | Tilled soil under empty plots: a ground-decal layer (CTL-612 follow-up) | 612 | todo |
 
 ## Sprint 3 tickets
 
