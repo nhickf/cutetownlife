@@ -249,9 +249,12 @@ class loading (`ClassFormatError: Too many arguments`). An engine housekeeping t
   such as `livestock.chickPrice`, or the old flat names mapped, whichever the runner already supports for nested
   groups); scenario files and `tools/sim-bots/what-if/*.args` that use the old names are updated.
 - KDoc on `Tunables` says how many slots are left.
+- From the PO decision on PR #164: the first-season goal numbers (CTL-607's `FirstSeasonGoals` targets and
+  `GIFT_PESOS`) move into `Tunables` as a nested group (`Tunables.goals`, `GoalTunables`), defaults unchanged.
 
 **Acceptance criteria**
 - [ ] A save written at version 8 (a test fixture) loads with the same livestock numbers; a new save round-trips.
+- [ ] `FirstSeasonGoals` reads its targets and gift from `Tunables.goals`; `GoalsTest` passes unchanged.
 - [ ] `solo`, `server-4` and `server-8` (seeds 1–10, 1 year) give the same CSVs before and after, byte for byte
       (no number changed).
 - [ ] A what-if on a moved number (e.g. `chickPrice`) still changes the run.
