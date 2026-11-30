@@ -286,6 +286,14 @@
    "w": 16,
    "h": 16
   },
+  "soil/tilled": {
+   "pack": "farm",
+   "file": "tiles/tiles.png",
+   "x": 128,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
   "crop/tomato/0": {
    "pack": "farm",
    "file": "farming/crops.png",

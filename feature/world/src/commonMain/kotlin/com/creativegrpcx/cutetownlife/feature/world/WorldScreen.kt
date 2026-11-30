@@ -528,12 +528,14 @@ private fun Walker(
             actors = player + keeper + cropSprites(map, plots, atlas) + effects,
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
+            // Tilled soil under each leased plot (CTL-706), under every actor.
+            decals = soilDecals(map, plots, atlas),
         )
         val camera = origin(walk.pos, view, unit, map)
         val target = inReach?.interactable?.rect ?: inReach?.door?.rect
         val ready = inReach?.blocked == null
         Canvas(Modifier.fillMaxSize()) {
-            if (TILLED_SOIL !in atlas.sprites) plotOutlines(map, plots, camera, unit.toFloat())
+            if (showsPlotOutlines(atlas)) plotOutlines(map, plots, camera, unit.toFloat())
             if (target != null) cursor(target, ready, camera, unit.toFloat())
         }
         // Items and XP rise from just above the player's head (D-601).
@@ -695,9 +697,6 @@ private const val TIP_ABOVE_HOTBAR = 30
 /** Where the money and stamina floats start, art px: under the wallet's and the bar's middle (D-601). */
 private const val HUD_FLOAT_X = 24
 private const val HUD_FLOAT_Y = 12
-
-/** Tilled soil in the atlas (not yet): until then empty plots show as outlines. */
-private const val TILLED_SOIL = "soil/tilled"
 
 /**
  * The player's look until character creation (CTL-607): the atlas's named look "player" (characters-v1.json), or
