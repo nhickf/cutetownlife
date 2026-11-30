@@ -13,7 +13,7 @@ at character creation, and marriage between players on a server. Same loop: one 
 | D-1301 | The wardrobe and eating: the wardrobe (outfits and cosmetics, where each came from, wearing them, what others see), eating from the bag and at the eatery (stamina, the meal cap) | done (#133) |
 | D-1302 | Dating: who can be dated, the hearts that open it, asking someone out, a date (an outing with a small scene), being a couple, the heart events on screen | done (#135) |
 | D-1303 | The proposal and the wedding: the engagement ring, proposing, the wedding day at the chapel (guests, the vows, the bands), the spouse moving in; marriage between players on a server | in review |
-| D-1304 | Family life: the pet (chosen at character creation, its bed and care), a child (arrival, growing up, helping), the family on the phone (People), and the next generation (the endgame's hand-over) | todo |
+| D-1304 | Family life: the pet (chosen at character creation, its bed and care), a child (arrival, growing up, helping), the family on the phone (People), and the next generation (the endgame's hand-over) | in review |
 
 **Order:** D-1301 first (CTL-606 needs it), then D-1302, D-1303, D-1304.
 
@@ -132,3 +132,47 @@ between players (decided).
   the player's tools and stock, through `reduce`, so it stays deterministic.
 - **Placeholders:** Ivy uses Nita's sprite; the beach and the chapel are the farm mock; guests are pack villagers;
   frame 7 stands in the hardware store mock.
+
+## D-1304 result (in review)
+
+Figma page **Family (D-1304)** (one section): nine phone frames (2x). New art: the cat, the dog, a pet bed, a pet
+treat and a crib with a baby (`our-art-v16`). Rules are the design doc's Pets, Children and Next generation
+(decided).
+
+- **The pet** is chosen at character creation (D-106: cat, dog or none; with none, a stray shows up in the first
+  week). It lives at home with its own **pet bed** (furniture, placed with Decorate). Standing next to it, the context
+  button says **Pet** (the pet's sprite as its icon).
+  - **Daily care:** pet it and feed it (a pet treat or any fish or meat from the bag; PO decision); "Mochi purrs.
+    Petted and fed today: happy." with the love emote. The doc's perks stay: a dog guards the house and stall and
+    sometimes digs up an item on a walk; a cat keeps mice out of storage and sometimes brings a fish.
+  - **Neglect:** pets never die or get hurt. After 7 days without care the pet stays with a neighbor (Lita) and a card
+    says so in the morning: "Mochi is at Lita's... Visit Lita with a pet treat to bring Mochi home." **OK** / **Show
+    on map**. More pets come later from the village; pet skins are cosmetics (D-1301's wardrobe gets a **Pets** tab).
+- **Starting a family** (married, either spouse can ask): a card from the bed: "Start a family? A baby arrives in 14
+  days. Or adopt through the Village Hall: a child comes home in 7." **Not now** / **Have a baby** / **Adopt** (PO
+  numbers; Tunables). On a server both spouses have to agree.
+- **The baby arrives** in the morning: "A baby girl! Name: Luz. You can rename her until her first birthday."
+  **Rename** / **Welcome, Luz**. A crib appears in the house ("Luz is home. A crib was added to the house."). Each
+  child needs a bed of their own from the child stage, so a bigger family needs a bigger house (D-804's ladder).
+- **Growing up:** baby, child, teen and young adult over about three years; the child's birthday marks the next
+  stage (the doc's calendar). A child goes to the village school (a fee each season; ₱300 here, PO number for the
+  Family upkeep line) and gains skills there. Talking to them: **Teach** (one skill a day, a little XP for them),
+  **Gift**, **Bye**; hearts as with anyone. A teen can take one simple chore (like the spouse's, D-1303).
+- **Family on the phone:** People (D-704) gets a **Family** group at the top; the child's profile shows the stage,
+  school skills, the teen chore, the school fee and "At young adult: helper or her own life".
+- **Young adult:** they choose (with you) to join your business as a helper or to move out into their own life in the
+  village (adds to the population).
+- **The next generation:** with a young adult child (year 5 at the earliest), the phone's Settings or the bed offers
+  "Retire and play as Luz? Luz starts each skill at half of yours (rounded down), plus what she learned at school.
+  You and Ivy stay in the village. Always optional." **Not now** / **Retire**. With no child, an apprentice (an adopted
+  child or a young NPC you mentored to 8 hearts) can take over. On a server a player spouse can retire at the same
+  time or keep playing.
+- **Art:** `our-art-v16.json` = v15 plus a row at y 344: `Pet/Cat`, `Pet/Dog`, `Furniture/Pet bed`, `Item/Pet treat`
+  (16 x 16 each) and `Furniture/Crib (baby)` (32 x 24), drawn by `docs/design/tools/gen_family.py`; the PNG is on Drive
+  in `Our art (icons, FX)`. The pets need walk frames in four directions before they follow the player (the same
+  frame-grid rule as the cosmetics, D-1301).
+- **Dev notes:** a child is a household member with a stage, birthday, hearts and school skills; growth and school XP
+  run in the night steps; retiring swaps the controlled character and copies skills at half (floor) plus school, so
+  it is one `reduce` action and saves stay valid.
+- **Placeholders:** Luz uses the player example sprite (child bases still to come); frame 7 stands in the hardware
+  store mock.
