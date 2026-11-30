@@ -48,9 +48,10 @@ val generateTokens = tasks.register("generateTokens") {
         val primitives = root.obj("primitives").tokens()
         val semantic = root.obj("semantic")
         val light = semantic.obj("light").tokens()
-        // tokens.json "_modes": a Dusk value not read from Figma yet uses the Light one.
-        val dusk = light + semantic.obj("dusk").tokens()
+        val dusk = semantic.obj("dusk").tokens()
         val names = light.keys.toList()
+        val missing = names - dusk.keys
+        check(missing.isEmpty()) { "$source: Dusk has no ${missing.joinToString()}" }
 
         val fields = names.joinToString("") { "    val ${camel(it)}: Color,\n" }
         fun mode(values: Map<String, String>) =
@@ -140,10 +141,40 @@ val generateTokens = tasks.register("generateTokens") {
     }
 }
 
+// The pixel fonts (CTL-512): docs/design/fonts/ (Jersey 10, Micro 5, SIL OFL 1.1) are copied into this module's
+// resources at build time as font/*.ttf, with each OFL.txt as files/licenses/<font>-OFL.txt. Never edit the copies.
+val fontsDir = rootProject.layout.projectDirectory.dir("docs/design/fonts")
+val designResources = tasks.register<Sync>("syncDesignResources") {
+    group = "assets"
+    description = "Copies the pixel fonts and their licences from docs/design/fonts into the Compose resources"
+    from(fontsDir) {
+        include("*/*.ttf")
+        eachFile { path = "font/" + name.removeSuffix(".ttf").lowercase().replace('-', '_') + ".ttf" }
+    }
+    from(fontsDir) {
+        include("*/OFL.txt")
+        eachFile { path = "files/licenses/${relativePath.segments.first()}-OFL.txt" }
+    }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir("generated/designResources"))
+}
+
+compose.resources {
+    packageOfResClass = "com.creativegrpcx.cutetownlife.core.designsystem.resources"
+    publicResClass = false
+    customDirectory(
+        sourceSetName = "commonMain",
+        directoryProvider = designResources.map { layout.projectDirectory.dir(it.destinationDir.absolutePath) },
+    )
+}
+
 kotlin {
     sourceSets {
         commonMain {
             kotlin.srcDir(generateTokens)
+            dependencies {
+                implementation(compose.components.resources)
+            }
         }
         val desktopMain by getting {
             dependencies {

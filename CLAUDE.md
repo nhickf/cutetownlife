@@ -184,7 +184,9 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,
                            PixelToast + ToastState/ToastHost, ConfirmDialog (D-201, reusable), AdaptiveSheet (bottom in portrait, 180 px side panel in
                            landscape and on desktop), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
-                           The pixel fonts (Jersey 10, Micro 5) are not bundled yet: PixelFonts.Fallback stands in
+                           The pixel fonts (Jersey 10, Micro 5, SIL OFL; PixelFonts.bundled(), CuteTownTheme's default):
+                           syncDesignResources copies docs/design/fonts into the module's resources at build time as
+                           font/*.ttf and files/licenses/<font>-OFL.txt (never edit the copies)
 core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atlas.load(read) with the app's Res reader:
                            atlas.png/json and the tileset sheets farm-terrain(-wet) and interior; anything missing ->
                            placeholders, coloured boxes), Sprite(atlas, name); TiledMap.parse (.tmj: tile layers, a
