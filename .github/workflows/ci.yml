@@ -8,12 +8,31 @@ name: CI
 on:
   push:
     branches: [develop]
-    paths-ignore: ['**.md', 'docs/**', '.claude/**']
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!.claude/**'
+      # Design files the build reads (maps, atlas sprite lists, fonts, colour tokens): a design PR that changes
+      # them runs the tests too, so a map whose door leads nowhere can't reach develop unchecked.
+      - 'docs/design/maps/**'
+      - 'docs/design/atlas/**'
+      - 'docs/design/fonts/**'
+      - 'docs/design/tokens.json'
   pull_request:
     branches: [develop, main]
     # `labeled` lets a PR opt in to the iOS job by adding the `ios` label.
     types: [opened, synchronize, reopened, labeled]
-    paths-ignore: ['**.md', 'docs/**', '.claude/**']
+    # The same list as push.
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!.claude/**'
+      - 'docs/design/maps/**'
+      - 'docs/design/atlas/**'
+      - 'docs/design/fonts/**'
+      - 'docs/design/tokens.json'
   workflow_dispatch:
   # Nightly simulation on develop (the default branch), 02:17 Manila time.
   schedule:

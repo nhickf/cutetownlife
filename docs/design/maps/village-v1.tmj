@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 215,
+ "nextobjectid": 217,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5726,6 +5726,18 @@
      "width": 0,
      "height": 0,
      "point": true
+    },
+    {
+     "height": 0,
+     "id": 215,
+     "name": "hall-door",
+     "point": true,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 376,
+     "y": 168
     }
    ],
    "opacity": 1,
@@ -6020,6 +6032,29 @@
        "value": "door"
       }
      ]
+    },
+    {
+     "height": 16,
+     "id": 216,
+     "name": "Village Hall",
+     "properties": [
+      {
+       "name": "target_map",
+       "type": "string",
+       "value": "village-hall"
+      },
+      {
+       "name": "target_spawn",
+       "type": "string",
+       "value": "door"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 16,
+     "x": 369,
+     "y": 144
     }
    ],
    "opacity": 1,

@@ -437,7 +437,8 @@ lanes and workflow are the next release-kit step now that `iosApp` exists. Store
   - `scripts/sprint-loop.sh` (on the Mac) runs a sprint unattended: `/next-ticket` builds the next ticket and opens
     its PR, `/fix-review <pr>` answers a "Changes requested", and the loop waits for the merge before the next one.
     It stops when the sprint is done, a ticket is blocked, or a PR needs Nhick. Logs in `build/sprint-loop/`.
-  - Changes to only Markdown, `docs/` or `.claude/` don't run CI.
+  - Changes to only Markdown, `docs/` or `.claude/` don't run CI, except the design files the build reads
+    (`docs/design/maps/`, `docs/design/atlas/`, `docs/design/fonts/`, `docs/design/tokens.json`).
   - The iOS job is manual (Run workflow, or the `ios` label on a PR).
 - `What-if sweeps` workflow: push a `sim/<name>` branch with experiments in `tools/sim-bots/what-if/*.args`; each runs
   as its own job and the results are committed back to that branch under `sim-results/<name>/` (see that README).
