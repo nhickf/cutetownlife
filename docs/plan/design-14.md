@@ -9,14 +9,14 @@ ticket into `develop`.
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1401 | Offices and elections: the offices at the Village Hall and who holds them, running for office, the campaign, voting day and the ballot, the results and taking office | in review |
-| D-1402 | Being in office: the Chief's desk (projects, quotas, the budget), council votes, the honorarium, the public ledger as everyone sees it | in review |
-| D-1403 | The reporter and the Village Daily: the reporter job, investigating (talking, the ledger, photographing evidence), the story builder, the editor, publishing and the pay | in review |
-| D-1404 | Scandals and incidents: an official's shady option and the evidence it leaves, a scandal breaking (the paper, the hearing, the outcome), village incidents (at most one at a time), the server's Clean / Drama / AI only setting | in review |
+| D-1401 | Offices and elections: the offices at the Village Hall and who holds them, running for office, the campaign, voting day and the ballot, the results and taking office | done |
+| D-1402 | Being in office: the Chief's desk (projects, quotas, the budget), council votes, the honorarium, the public ledger as everyone sees it | done |
+| D-1403 | The reporter and the Village Daily: the reporter job, investigating (talking, the ledger, photographing evidence), the story builder, the editor, publishing and the pay | done |
+| D-1404 | Scandals and incidents: an official's shady option and the evidence it leaves, a scandal breaking (the paper, the hearing, the outcome), village incidents (at most one at a time), the server's Clean / Drama / AI only setting | done |
 
 **Order:** D-1401, D-1402, D-1403, D-1404.
 
-## D-1401 result (in review)
+## D-1401 result (done)
 
 Figma page **Offices + elections (D-1401)** (one section): nine phone frames (2x), no new art. Rules are the design
 doc's Village government (decided): the Chief and 2–4 Councilors elected once a year, the Treasurer appointed by the
@@ -55,7 +55,7 @@ projects finished in your term); offline you run against AI candidates; office t
   badges; the promise prices use the sim's first project guesses (small ₱15,000, medium ₱40,000, big ₱100,000;
   Design Review B1).
 
-## D-1402 result (in review)
+## D-1402 result (done)
 
 Figma page **In office + ledger (D-1402)** (one section): nine phone frames (2x), no new art. Rules are the design
 doc's Village government (decided): the Chief picks the next town project, sets permit and rent rates (and the two
@@ -95,7 +95,7 @@ board at the Hall; any 3 players can call a recall vote.
   night), so the server, the phone and the bots agree.
 - **Placeholders:** sheet icons stand in for tax, project and staff badges; frames 5 and 6 stand on the farm mock.
 
-## D-1403 result (in review)
+## D-1403 result (done)
 
 Figma page **Reporter + Village Daily (D-1403)** (one section): nine phone frames (2x), no new art. Rules are the
 design doc's Village Daily and Reporter (decided): Reporter is a Jobs Board role (Public Service skill) paid per
@@ -133,7 +133,7 @@ in the paper pay reporters; a story tip (loved by Nora and Mika) counts as a lov
 - **Placeholders:** Nora uses the cooperative manager's sprite; talk frames stand in the hardware store mock; the
   newspaper keeps D-1204's farm photo; the receipt shot is the farm mock.
 
-## D-1404 result (in review)
+## D-1404 result (done)
 
 Figma page **Scandals + incidents (D-1404)** (one section): nine phone frames (2x), no new art. Rules are the design
 doc's Corruption and scandals and Village incidents (decided): officials can skim the Fund (up to 10% of a project),
