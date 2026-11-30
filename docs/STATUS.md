@@ -58,7 +58,7 @@ Last updated: 2026-11-30 by the auto-PO (CTL-609 added, PO decision for #159).
 | CTL-603 | Wholesale market and Hardware Store: the counters and their sheets | 602 | done (PR #154) |
 | CTL-604 | The stall and haggling (N2) | 603 | done (PR #156) |
 | CTL-605 | The night summary, the wake-up card, passing out | 506, 507 | done (PR #157) |
-| CTL-606 | Eating (M4's meal cap) | 506 | in review |
+| CTL-606 | Eating (M4's meal cap) | 506 | done (PR #159) |
 | CTL-607 | Character creation and the tutorial week (M11) | 601, 504 | todo |
 | CTL-608 | Device pass: the sprint 6 screens on a phone (recordings, Figma check) | 602–607 | todo (Nhick, with a device; the loop skips it) |
 | CTL-519 | Meat and egg supply contracts between vendors and butchers (E4, trade between players) | 518 | todo |
