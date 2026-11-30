@@ -14,7 +14,8 @@ import kotlinx.serialization.json.jsonPrimitive
 object Fixtures {
     val repoRoot = File(System.getProperty("repoRoot") ?: "../..")
     val atlasDocs = File(repoRoot, "docs/design/atlas")
-    val packLists = listOf(File(atlasDocs, "sprites.json"), File(atlasDocs, "interior-v1.json"))
+    val characterList = File(atlasDocs, "characters-v1.json")
+    val packLists = listOf(File(atlasDocs, "sprites.json"), File(atlasDocs, "interior-v1.json"), characterList)
     val ourArtJson = File(atlasDocs, "our-art-v5.json")
 
     /** Wet recipe fixtures on the farm terrain sheet. */
@@ -27,13 +28,10 @@ object Fixtures {
         val packs = File(root, "packs")
         // Pack images: one per (pack, file), sized to fit every rectangle on it.
         val needs = LinkedHashMap<String, Pair<Int, Int>>()
-        for (list in packLists) {
-            for ((_, v) in sprites(list)) {
-                val o = v.jsonObject
-                val key = "${o.str("pack")}/${o.str("file")}"
-                val (w, h) = needs[key] ?: (1 to 1)
-                needs[key] = maxOf(w, o.num("x") + o.num("w")) to maxOf(h, o.num("y") + o.num("h"))
-            }
+        for (s in packSources()) {
+            val key = "${s.pack}/${s.file}"
+            val (w, h) = needs[key] ?: (1 to 1)
+            needs[key] = maxOf(w, s.x + s.w) to maxOf(h, s.y + s.h)
         }
         needs.putIfAbsent("town/${AtlasBuilder.INTERIOR_FILE}", 64 to 64)
         val terrainKey = "farm/${AtlasBuilder.FARM_TERRAIN_FILE}"
@@ -72,6 +70,10 @@ object Fixtures {
 
     fun sprites(file: File) = Json.parseToJsonElement(file.readText()).jsonObject.getValue("sprites").jsonObject
 
+    /** Every pack sprite the repo's lists name, the character list expanded as the builder does. */
+    fun packSources(): List<SpriteSource> =
+        packLists.flatMap { com.creativegrpcx.cutetownlife.tools.atlas.Inputs.packSprites(it).sprites }
+
     /** Every pixel different from its neighbours, so a misplaced copy shows. */
     fun pattern(w: Int, h: Int, seed: Int): Pixels {
         val p = Pixels(w, h)
@@ -85,8 +87,6 @@ object Fixtures {
         file.parentFile.mkdirs()
         file.writeBytes(encodePng(pixels))
     }
-
-    private fun kotlinx.serialization.json.JsonObject.str(key: String) = getValue(key).jsonPrimitive.content
 
     private fun kotlinx.serialization.json.JsonObject.num(key: String) = getValue(key).jsonPrimitive.int
 }

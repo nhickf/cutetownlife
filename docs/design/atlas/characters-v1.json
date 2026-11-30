@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "note": "CTL-601: the Cozy People layers (pack people, Character v.2) the game draws characters from. Every layer sheet is 256 px a colour column on one 32 x 32 grid; an animation is 4 rows (down, up, right, left) at its y. The builder cuts one sprite a layer, animation and direction: char/<layer>/<animation>-<direction>, its frames side by side. Idle is the walk's first frame (the pack has no idle). frameMs is the mean of info.txt's timings (pick up 150/150/100/100/150, water 300/600, hoe 200/150/200/200/200), so a play lasts as long as the pack's. Layer ids: body/<1..8> (characters/charN, skin tones light to dark), eyes/<colour>, clothes/<style>-<colour>, hair/<style>-<colour>, acc/<style>-<colour>; colours are 0-based columns (cast-v1.json's note names them). Looks are layer ids in drawing order (body, eyes, clothes bottom first, shoes, hair, accessories): the player's default until character creation (CTL-607), Grandma Pilar (D-106) and the D-702 shopkeepers (Teddy from cast-v1.json; Carmen, Rudy and Mel picked here). The D-106 creator's full option set does not fit one 2048 atlas as plain layers: see the CTL-601 PR.",
+ "pack": "people",
+ "grid": 32,
+ "column": 256,
+ "directions": ["down", "up", "right", "left"],
+ "animations": {
+  "walk": {"y": 0, "frames": 8, "frameMs": 100},
+  "pickup": {"y": 256, "frames": 5, "frameMs": 130},
+  "water": {"y": 1184, "frames": 2, "frameMs": 450},
+  "hoe": {"y": 1312, "frames": 5, "frameMs": 190}
+ },
+ "layers": {
+  "body/3": {"file": "characters/char3.png", "column": 0},
+  "body/4": {"file": "characters/char4.png", "column": 0},
+  "body/5": {"file": "characters/char5.png", "column": 0},
+  "body/6": {"file": "characters/char6.png", "column": 0},
+  "body/7": {"file": "characters/char7.png", "column": 0},
+  "eyes/3": {"file": "eyes/eyes.png", "column": 3},
+  "eyes/4": {"file": "eyes/eyes.png", "column": 4},
+  "eyes/5": {"file": "eyes/eyes.png", "column": 5},
+  "clothes/pants-1": {"file": "clothes/pants.png", "column": 1},
+  "clothes/pants-3": {"file": "clothes/pants.png", "column": 3},
+  "clothes/skirt-0": {"file": "clothes/skirt.png", "column": 0},
+  "clothes/skirt-9": {"file": "clothes/skirt.png", "column": 9},
+  "clothes/dress-8": {"file": "clothes/dress .png", "column": 8},
+  "clothes/basic-5": {"file": "clothes/basic.png", "column": 5},
+  "clothes/basic-6": {"file": "clothes/basic.png", "column": 6},
+  "clothes/basic-8": {"file": "clothes/basic.png", "column": 8},
+  "clothes/overalls-1": {"file": "clothes/overalls.png", "column": 1},
+  "clothes/suit-1": {"file": "clothes/suit.png", "column": 1},
+  "clothes/stripe-8": {"file": "clothes/stripe.png", "column": 8},
+  "clothes/shoes-0": {"file": "clothes/shoes.png", "column": 0},
+  "clothes/shoes-3": {"file": "clothes/shoes.png", "column": 3},
+  "clothes/shoes-9": {"file": "clothes/shoes.png", "column": 9},
+  "hair/wavy-0": {"file": "hair/wavy.png", "column": 0},
+  "hair/french_curl-7": {"file": "hair/french_curl.png", "column": 7},
+  "hair/buzzcut-7": {"file": "hair/buzzcut.png", "column": 7},
+  "hair/bob-2": {"file": "hair/bob .png", "column": 2},
+  "hair/curly-0": {"file": "hair/curly.png", "column": 0},
+  "hair/spacebuns-4": {"file": "hair/spacebuns.png", "column": 4},
+  "acc/beard-7": {"file": "acc/beard.png", "column": 7}
+ },
+ "looks": {
+  "player": ["body/5", "eyes/4", "clothes/pants-1", "clothes/basic-5", "clothes/shoes-3", "hair/wavy-0"],
+  "pilar": ["body/5", "eyes/3", "clothes/dress-8", "clothes/shoes-3", "hair/french_curl-7"],
+  "teddy": ["body/6", "eyes/4", "clothes/basic-8", "clothes/overalls-1", "clothes/shoes-3", "hair/buzzcut-7", "acc/beard-7"],
+  "carmen": ["body/3", "eyes/4", "clothes/skirt-0", "clothes/suit-1", "clothes/shoes-0", "hair/bob-2"],
+  "rudy": ["body/7", "eyes/4", "clothes/pants-3", "clothes/stripe-8", "clothes/shoes-3", "hair/curly-0"],
+  "mel": ["body/4", "eyes/5", "clothes/skirt-9", "clothes/basic-6", "clothes/shoes-9", "hair/spacebuns-4"]
+ }
+}

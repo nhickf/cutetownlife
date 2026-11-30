@@ -11,6 +11,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -53,18 +54,16 @@ class AtlasBuilderTest {
         assertEquals(0, image.width and (image.width - 1), "width ${image.width} is a power of two")
         assertEquals(0, image.height and (image.height - 1), "height ${image.height} is a power of two")
 
-        val lists = Fixtures.packLists + Fixtures.ourArtJson + File(Fixtures.atlasDocs, "our-art-v3.json")
-        for (list in lists) {
-            for ((name, v) in Fixtures.sprites(list)) {
-                val src = v.jsonObject
-                val dst = placed[name]?.jsonObject ?: error("$name (${list.name}) is not in atlas.json")
-                assertEquals(src.getValue("w").jsonPrimitive.int, dst.getValue("w").jsonPrimitive.int, name)
-                assertEquals(src.getValue("h").jsonPrimitive.int, dst.getValue("h").jsonPrimitive.int, name)
-                for (key in listOf("frames", "frameMs")) {
-                    assertEquals(src[key]?.jsonPrimitive?.int, dst[key]?.jsonPrimitive?.int, "$name $key")
-                }
-                assertEquals(src["tileable"]?.jsonPrimitive?.boolean, dst["tileable"]?.jsonPrimitive?.boolean, name)
-            }
+        val ourLists = listOf(Fixtures.ourArtJson, File(Fixtures.atlasDocs, "our-art-v3.json"))
+        val sources = Fixtures.packSources() + ourLists.flatMap { Inputs.ourArtSprites(it).second }
+        for (src in sources) {
+            val name = src.name
+            val dst = placed[name]?.jsonObject ?: error("$name is not in atlas.json")
+            assertEquals(src.w, dst.getValue("w").jsonPrimitive.int, name)
+            assertEquals(src.h, dst.getValue("h").jsonPrimitive.int, name)
+            assertEquals(src.frames, dst["frames"]?.jsonPrimitive?.int, "$name frames")
+            assertEquals(src.frameMs, dst["frameMs"]?.jsonPrimitive?.int, "$name frameMs")
+            assertEquals(src.tileable, dst["tileable"]?.jsonPrimitive?.boolean, name)
         }
 
         val rects = placed.mapValues { (_, v) ->
@@ -102,6 +101,68 @@ class AtlasBuilderTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun a_layers_walk_is_cut_into_its_frames_in_four_directions() {
+        val out = tempDir("atlas-walk")
+        val inputs = Fixtures.inputs()
+        Fixtures.build(inputs, out)
+        val atlas = Json.parseToJsonElement(File(out, "atlas.json").readText()).jsonObject
+        val placed = atlas.getValue("sprites").jsonObject
+        val image = readPng(File(out, "atlas.png"))
+        // Hair colour 7 (grey): column 7 of the hair sheet, the walk's rows at y 0 (down, up, right, left).
+        val sheet = readPng(File(inputs.packs, "people/hair/french_curl.png"))
+        listOf("down", "up", "right", "left").forEachIndexed { row, direction ->
+            val name = "char/hair/french_curl-7/walk-$direction"
+            val o = placed[name]?.jsonObject ?: error("$name is not in atlas.json")
+            assertEquals(8, o.getValue("frames").jsonPrimitive.int, name)
+            assertEquals(100, o.getValue("frameMs").jsonPrimitive.int, name)
+            assertEquals(8 * 32, o.getValue("w").jsonPrimitive.int, name)
+            assertEquals(32, o.getValue("h").jsonPrimitive.int, name)
+            val ax = o.getValue("x").jsonPrimitive.int
+            val ay = o.getValue("y").jsonPrimitive.int
+            for (frame in 0 until 8) {
+                for (y in 0 until 32) {
+                    for (x in 0 until 32) {
+                        assertEquals(
+                            sheet[7 * 256 + frame * 32 + x, row * 32 + y],
+                            image[ax + frame * 32 + x, ay + y],
+                            "$name frame $frame at $x,$y",
+                        )
+                    }
+                }
+            }
+        }
+        // The tool actions too, each in four directions with the pack's timing (means of info.txt's).
+        for ((animation, frames, ms) in listOf(
+            Triple("pickup", 5, 130),
+            Triple("water", 2, 450),
+            Triple("hoe", 5, 190),
+        )) {
+            for (direction in listOf("down", "up", "right", "left")) {
+                val o = placed.getValue("char/body/5/$animation-$direction").jsonObject
+                assertEquals(frames, o.getValue("frames").jsonPrimitive.int, animation)
+                assertEquals(ms, o.getValue("frameMs").jsonPrimitive.int, animation)
+            }
+        }
+        // The looks come across in order.
+        val looks = atlas.getValue("looks").jsonObject
+        assertEquals(
+            listOf("body/5", "eyes/4", "clothes/pants-1", "clothes/basic-5", "clothes/shoes-3", "hair/wavy-0"),
+            looks.getValue("player").jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertTrue(listOf("pilar", "teddy", "carmen", "rudy", "mel").all { it in looks }, looks.keys.toString())
+    }
+
+    @Test
+    fun a_look_with_a_layer_the_list_lacks_fails_clearly() {
+        val list = File(tempDir("atlas-looks"), "characters-bad.json")
+        list.writeText(
+            Fixtures.characterList.readText().replace("\"hair/wavy-0\"]", "\"hair/mohawk-0\"]"),
+        )
+        val e = assertFailsWith<AtlasException> { Inputs.packSprites(list) }
+        assertTrue("hair/mohawk-0" in e.message.orEmpty(), e.message)
     }
 
     @Test
