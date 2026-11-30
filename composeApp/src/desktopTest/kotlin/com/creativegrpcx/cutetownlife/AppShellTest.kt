@@ -50,7 +50,6 @@ import com.creativegrpcx.cutetownlife.feature.world.inReach
 import com.creativegrpcx.cutetownlife.feature.world.worldModule
 import com.creativegrpcx.cutetownlife.resources.Res
 import java.io.File
-import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -58,18 +57,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import okio.FileSystem
-import okio.Path.Companion.toOkioPath
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import org.jetbrains.skia.EncodedImageFormat
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 
-/** CTL-504: the app from the title into the world placeholder and back, on saves in a temp folder. */
+/** CTL-504: the app from the title into the world placeholder and back, on saves in okio's FakeFileSystem. */
 @OptIn(ExperimentalTestApi::class)
 class AppShellTest {
-    // Not okio's FakeFileSystem: it is built on kotlinx-datetime 0.6, and the app gets 0.7 (no Clock) from material3.
-    private val root = Files.createTempDirectory("ctl-saves").toFile()
+    private val fs = FakeFileSystem()
 
     @BeforeTest
     fun koin() {
@@ -79,7 +77,7 @@ class AppShellTest {
                 setupModule,
                 worldModule,
                 appModule,
-                module { single { SaveStore(FileSystem.SYSTEM, root.toOkioPath()) } },
+                module { single { SaveStore(fs, "/saves".toPath()) } },
             )
         }
     }
@@ -87,7 +85,7 @@ class AppShellTest {
     @AfterTest
     fun stop() {
         stopKoin()
-        root.deleteRecursively()
+        fs.checkNoOpenFiles()
     }
 
     private val owner = object : ViewModelStoreOwner {
