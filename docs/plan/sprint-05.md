@@ -395,4 +395,49 @@ Pricing offers against the farmer's alternative (f) is not part of this ticket.
       (advisory). If it's still under 10%, the PR says what held it back.
 - [ ] Roles even and No losing role are not more than 5 points worse than CTL-513, and No losing role's lowest
       careful season is not lower, both on the same 10 seeds. `--set brainContractDays=0` still gives the
-      pre-CTL-511 numbers.
+      pre-CTL-511 numbers. *PO decision on #140:* the lowest careful season is compared with `--set
+      economyEvents=OFF` (events share the game's random stream, so any brain change rolls different events);
+      the events-on numbers are reported, not judged. CTL-517 makes events independent of brain changes.
+
+## CTL-517: Economy events seeded from the world seed and the season (balance comparisons)
+
+From the PO decisions on PR #140 (DECISIONS.md, 2026-11-30). Economy events (Events.kt) are rolled from a stream that
+brain actions advance, so a brain-only change rolls different events and moves the "lowest careful season" by
+thousands of pesos (CTL-516: server-4 ₱12,856 → ₱8,872 with events on, ₱16,461 → ₱16,510 with events off). Roll each
+season's events from a `SeededRandom` derived only from the world seed and the season index (and the event kind), so
+two commits that differ only in brains roll the same events. Engine change in core:sim; the weather stays as it is.
+
+- Same world seed, same season → same events, whatever the players did that season.
+- Saves keep working: nothing new in the save beyond what the derivation needs (a SaveCodec migration only if a
+  field changes).
+- Expect every pinned number to move once; re-pin them in this PR and list the old and new values.
+
+**Acceptance criteria**
+- [ ] Engine test: two worlds with the same seed and different player actions roll the same events in the same
+      seasons; a different seed rolls different ones. Same seed, same world (determinism tests pass).
+- [ ] Events still follow their rules: own chance per season (Low halves, Off none), at most one running, none in a
+      player's first season, festival days and New Year inflation unchanged.
+- [ ] Check table for `solo`, `server-4`, `server-8` (10 seeds, 5 years) before and after, with events on; the
+      re-pinned numbers listed. From this ticket on, "not lower" criteria are compared with events on again.
+
+## CTL-518: More contract offers per vendor (E4, trade between players)
+
+From the PO decisions on PR #140 (DECISIONS.md, 2026-11-30). After CTL-516, trade between players is still about 3%
+in `server-4` (aim ≥ 15% from season 3); the PR shows offers are now the bottleneck (9–14 in two years). Brain only
+(core:ai), no engine change. Not part of this ticket: pricing offers against the farmer's alternative (f), and meat
+and egg contracts with butchers.
+
+- A vendor offers for several crops at once, not only its top one: each crop it sold last week that passes
+  CTL-516's in-season test (ContractFit.kt), most sold first, within `maxContractsPerPlayer` and still keeping
+  CTL-516's slot for parts.
+- The dev may also raise the offered share of a vendor's average day above 80% if the runs show it helps; the
+  number goes in Tunables with the evidence in the PR.
+
+**Acceptance criteria**
+- [ ] Brain tests: a vendor with two in-season crops sold last week offers for both (slots allowing); it still
+      skips a crop that fails the in-season test and still keeps a slot free for a splittable open offer. Same
+      seed, same contracts.
+- [ ] Trade between players reported for `server-4`, `server-8` and `solo` before (CTL-516) and after, same 10
+      seeds (1–10, 5 years), with the share through contracts; if still under 10%, the PR says what held it back.
+- [ ] Roles even and No losing role not more than 5 points worse than CTL-516, No losing role's lowest careful
+      season not lower (with events off unless CTL-517 is merged), `--set brainContractDays=0` unchanged.
