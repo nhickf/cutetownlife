@@ -74,7 +74,7 @@ internal fun CastPanel(
             } else {
                 PixelText("${casting.place}: waiting for a bite…")
             }
-            if (casting.bait) PixelText("Baited", style = CuteTown.type.label, color = colors.textSecondary)
+            if (casting.bait) PixelText(casting.baitLine, style = CuteTown.type.label, color = colors.textSecondary)
             TimingBar(bar.position.takeIf { bar.bite }, casting.perfectScore)
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
                 PixelButton("Reel in", onReel, Modifier.weight(1f), enabled = bar.bite && !bar.done)

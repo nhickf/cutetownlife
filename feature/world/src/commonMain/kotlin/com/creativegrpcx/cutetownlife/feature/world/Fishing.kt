@@ -112,7 +112,7 @@ internal fun GameState.spotClosedLine(spot: FishingSpot): String {
 }
 
 /**
- * A cast under way (D-1101): at [spot], with [bait] when the bag holds some. The screen plays the wait, the bite and
+ * A cast under way (D-1101): at [spot], with [bait] when the bag holds some ([baitHeld] pieces). The screen plays the wait, the bite and
  * the timing bar, whose gold zone is [perfectScore] and up; then Reel in sends the score, or Auto. [serial] makes
  * each cast new (Cast again restarts the bar).
  */
@@ -120,9 +120,13 @@ data class CastingUi(
     val spot: FishingSpot,
     val place: String,
     val bait: Boolean,
+    val baitHeld: Long,
     val perfectScore: Int,
     val serial: Int,
-)
+) {
+    /** The panel's bait line (CTL-707): "Baited · 5 bait in the bag" (the pieces held as the cast starts). */
+    val baitLine: String get() = "Baited · $baitHeld bait in the bag"
+}
 
 /**
  * The timing bar's score for the marker at [position] (0 the left end, 1 the right): 100 in the middle, falling to 0

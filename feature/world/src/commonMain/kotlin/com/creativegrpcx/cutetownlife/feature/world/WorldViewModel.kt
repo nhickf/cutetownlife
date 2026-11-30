@@ -87,7 +87,8 @@ data class HudUi(
  * their talk box, then [market] or [store] the counter's sheet (CTL-603). [stall] is your stall's sheet and [haggle]
  * the haggler waiting there for an answer (CTL-604). After a night: the pass-out screen ([wake]), the night summary
  * ([night]), then the [morning] card; [lateSleep] asks before going to bed after midnight (CTL-605). Eating (CTL-606):
- * Mel's menu ([eatery]), the bag's food ([bag]), and [mealConfirm] before a meal past the day's full ones. CTL-607:
+ * Mel's menu ([eatery]), the bag's food ([bag]), and [mealConfirm] before a meal past the day's full ones. The
+ * cooperative's animals and feed counter ([coop]: bait, CTL-707). CTL-607:
  * the player's [look] (layer ids; empty: the atlas's default), Grandma Pilar's [tip] (none over a night card), the
  * [skipConfirm] before skipping them all, the [goals] chip and its panel while [goalsOpen]. Fishing (CTL-705): the
  * cast under way ([casting]: the screen plays its bar), the [catchCard] after a bite, and the crab [traps] sheet while
@@ -118,6 +119,7 @@ data class WorldUiState(
     val stall: StallSheet? = null,
     val haggle: HaggleUi? = null,
     val eatery: EaterySheet? = null,
+    val coop: CoopSheet? = null,
     val bag: BagSheet? = null,
     val mealConfirm: MealConfirmUi? = null,
     val look: List<String> = emptyList(),
@@ -195,6 +197,9 @@ sealed interface WorldAction {
 
     /** Order the selected dish: eaten at the eatery when [eatHere], else into the bag. */
     data class OrderMeal(val eatHere: Boolean) : WorldAction
+
+    /** Buy the cooperative sheet's quantity of bait. */
+    data object BuyBait : WorldAction
 
     /** A food in the bag. */
     data class SelectFood(val itemId: String) : WorldAction
@@ -337,6 +342,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             haggle = player.haggle?.let { world.haggleUi(player, it) },
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
                 ?.let { world.eaterySheet(player, it.selected) },
+            coop = visit?.takeIf { !it.talking && it.counter == Counter.COOP_ANIMALS }
+                ?.let { world.coopSheet(player, it.quantity) },
             bag = bag?.let { world.bagSheet(player, it.selected) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
@@ -484,6 +491,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.OrderMeal -> orderMeal(action.eatHere)
 
+            WorldAction.BuyBait -> buyBait()
+
             is WorldAction.SelectFood -> bagVisit.update { it?.copy(selected = action.itemId) }
 
             WorldAction.EatFood -> state.value.bag?.selected?.let { askThenEat(Action.Eat(it), it) }
@@ -610,6 +619,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             spot = spot,
             place = spot.label(),
             bait = running.player.holdsBait,
+            baitHeld = running.player.inventory.count(ItemIds.BAIT),
             perfectScore = running.state.tunables.fishing.perfectScore,
             serial = ++casts,
         )
@@ -789,6 +799,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             val deal = game.game.value?.player?.haggleDeals?.lastOrNull() ?: return@launch
             val sold = deal.pricePercent != null
             toast(haggleResult(deal, ui), if (sold) ToastType.Positive else ToastType.Info)
+        }
+    }
+
+    /** Buys the cooperative sheet's quantity of bait through the engine (CTL-707); a refusal toasts its reason. */
+    private fun buyBait() {
+        val sheet = state.value.coop ?: return
+        val count = sheet.quantity
+        shopAct(Action.BuyBait(count)) { before, after ->
+            shop.update { it?.copy(quantity = null) }
+            "Bought $count bait for ${pesos(before.player.cash - after.player.cash)}."
         }
     }
 
