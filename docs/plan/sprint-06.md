@@ -13,7 +13,8 @@ Decisions behind the numbers: [design-review-1.md](design-review-1.md) and [econ
 
 Order: 601 (any time) · 602 → 603 → 604 · 605 · 606 · 601 → 607. All need sprint 5's CTL-506. 608 (Nhick, on a
 device) after 602–607.
-CTL-519 (sim, brain only) any time after 601; it doesn't block the screen tickets.
+CTL-519 (sim, brain only) any time after 601; it doesn't block the screen tickets. CTL-611 (sim, brain only) after
+609; it doesn't block them either.
 
 ## CTL-601: Characters in the atlas: Cozy People layers (atlas v2)
 
@@ -236,6 +237,30 @@ other is where a role's **inputs** come from.
 - [ ] The new check in `checks.json` and the report; a unit test on a hand-made day (a vendor buying 10 kg from a
       player and 30 kg wholesale reads 25%).
 - [ ] Both numbers reported for `server-4`, `server-8` and `solo` after CTL-519.
+
+## CTL-611: Inputs from players toward 40%: vendors' contract volume, butchers' feed corn from farmers (E4)
+
+From the auto-PO decision on PR #170 (DECISIONS.md, 2026-11-30). CTL-521's new measure reads 8.8% in `server-4`,
+7.7% in `server-8` and 19.8% in `solo` (seasons 3–4, seeds 1–10), against an aim of ≥ 40% in the server worlds.
+Butchers buy nothing from players, and vendors still buy ~90% of their stock wholesale. A sim ticket, brain only
+(core:ai), that runs alongside the screen tickets; no design number changes (feed store price, spread, contract
+rules stay as they are), and no meat contracts (held for Nhick, DECISIONS.md #162).
+
+- First find out, and say in the PR, why feed corn from farmers doesn't beat the feed store for butchers in these
+  runs, even though the design doc has a direct deal at the middle price saving both sides about 12% and the feed
+  store following the fuel index. Then fix what the brains get wrong: the butcher's corn offers, buy orders and
+  feed-corn contracts (CTL-404, CTL-501, CTL-511) and the farmer's choice to grow and sign for corn.
+- Find out what keeps vendors' contracts and board fills at ~10% of what they buy in the server worlds (how many
+  offers, how much each covers, how many farmers sign), and raise it with brain changes only. Brain numbers may move
+  as `Tunables` (with tests).
+
+**Acceptance criteria**
+- [ ] Brain tests for each behaviour changed. Same seed, same actions.
+- [ ] Inputs from players reported for `server-4`, `server-8` and `solo`, before (CTL-521) and after, on the same
+      10 seeds (1–10, 1 year), split by role. Higher than CTL-521's in `server-4` and `server-8`. If still under
+      40%, the PR says what held it back.
+- [ ] Roles even and No losing role no more than 5 points worse than CTL-521. Butcher week 1 and days 8–14 still in
+      their bands. `--set brainContractDays=0` and `--set brainOrderDays=0` still run.
 
 ## CTL-609: Tunables headroom: the livestock numbers become one nested group, with a save migration
 
