@@ -31,7 +31,11 @@ Last updated: 2026-12-01 by the dev (CTL-702 in review).
   into the CTL-608 pass); if D-1701's layers are ready first, one build can carry both. Feed corn (PR #175, Finding 1): corn's price floor (middle ₱27.50) stays above
   the butcher's feed (₱21.25), so no butcher buys a farmer's corn; making it pay needs a doc change (feed price, the
   butcher's 15% discount, corn's ₱55 base, or 1 kg corn = more than 1 kg feed). Meat on contract (#162) too; the
-  Inputs from players aim (40%) stays as written until both are decided.
+  Inputs from players aim (40%) stays as written until both are decided. The fisher's income per day (PR #178):
+  at `fishKgPercent` 400 the fisher is Roles even per active hour, but it earns about ₱3,000–4,500 a day from about
+  4 h of casting. No runaway goes to 7.8× / 9.2×, and its week 1 is ₱3,008 against the farmer's band of ₱300–500.
+  The doc asks for both, so it needs one of these doc changes: a per-day measure, longer casts with smaller catches,
+  or a cap on casts. Until then the Fisher's Early targets stay `pendingPo`.
 - **Decided by the PO in claude.ai (2026-11-30):** butcher week 1 → CTL-520 (growing animals' feed counts with the
   animal, then week 1 ≥ −₱100 and days 8–14 ≥ ₱0); trade between players → CTL-521 (measured on inputs bought from
   players, aim ≥ 40%).
