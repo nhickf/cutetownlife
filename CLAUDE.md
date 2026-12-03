@@ -533,6 +533,11 @@ lanes and workflow are the next release-kit step now that `iosApp` exists. Store
   - Changes to only Markdown, `docs/` or `.claude/` don't run CI, except the design files the build reads
     (`docs/design/maps/`, `docs/design/atlas/`, `docs/design/fonts/`, `docs/design/tokens.json`).
   - The iOS job is manual (Run workflow, or the `ios` label on a PR).
+- `Dev ticket (cloud)` workflow (`dev-ticket.yml`): the sprint loop in GitHub Actions (Linux) for when the Mac is off.
+  After every CI run, every 2 hours and on demand it does one step: build the next ticket (`/next-ticket`), fix a
+  "Changes requested" or failed checks (`/fix-review`), or wait. Tickets that need Figma, the packs, a device or a
+  decision are set `blocked` and the next one goes on; the PO in claude.ai resolves them. Don't run it and the Mac
+  loop at the same time (both would take the same ticket).
 - `Simulation` workflow (`simulation.yml`): manual only (Actions → Simulation → Run workflow, any branch, with the world
   runner's arguments, default `world`); reports and CSVs as an artifact. No scheduled or per-push simulation runs; CI
   keeps only the fast `:tools:sim-bots:test` and, on PRs into `main`, the 30-day bot balance report.
