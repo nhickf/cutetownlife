@@ -28,6 +28,8 @@ data class LivestockTunables(
     val pigletLivestockLevel: Int = 2,
     /** Animal feed at the cooperative, per kg. */
     val feedPricePerKg: Int = 25,
+    /** Grams of feed one kg of corn stands for: 1,400 = 1 kg of corn feeds like 1.4 kg of feed (CTL-801). */
+    val cornFeedPermille: Long = 1_400,
     /** The butcher's core perk: feed costs this many percent less. */
     val butcherFeedDiscountPercent: Int = 15,
     /** A chicken eats this much feed a day, in grams (0.2 kg). */
@@ -155,7 +157,7 @@ internal fun GameState.buyFeed(actor: String, kg: Long): Outcome {
 
 /**
  * Feeds every animal not yet fed today; one action for all of them. The feed stock goes first; what it lacks comes
- * from corn in the inventory (Design Review E4: 1 kg of corn = 1 kg of feed, whole kilos, oldest first, any grams
+ * from corn in the inventory (CTL-801: 1 kg of corn = [LivestockTunables.cornFeedPermille] g of feed, whole kilos, oldest first, any grams
  * left over go into the feed stock).
  */
 internal fun GameState.feedAnimals(actor: String): Outcome {
@@ -164,14 +166,15 @@ internal fun GameState.feedAnimals(actor: String): Outcome {
     val hungry = player.animals.filter { !it.fedToday }
     if (hungry.isEmpty()) return reject(Rejection.AlreadyFed)
     val needed = hungry.sumOf { it.feedGrams(tunables) }
-    val cornKg = ((needed - player.feedGrams + 999) / 1_000).coerceAtLeast(0)
+    val perKg = tunables.livestock.cornFeedPermille
+    val cornKg = ((needed - player.feedGrams + perKg - 1) / perKg).coerceAtLeast(0)
     val corn = player.inventory.count(ItemIds.CORN)
     if (corn < cornKg) {
-        return reject(Rejection.NotEnoughFeed(neededGrams = needed, availableGrams = player.feedGrams + corn * 1_000))
+        return reject(Rejection.NotEnoughFeed(neededGrams = needed, availableGrams = player.feedGrams + corn * perKg))
     }
     return spend(tunables.feedAnimalsCost, actor) {
         it.copy(
-            feedGrams = it.feedGrams + cornKg * 1_000 - needed,
+            feedGrams = it.feedGrams + cornKg * perKg - needed,
             inventory = if (cornKg > 0) it.inventory.take(ItemIds.CORN, cornKg).first else it.inventory,
             animals = it.animals.map { animal -> animal.copy(fedToday = true) },
         ).gainXp(tunables, XpAction.FEED, units = hungry.size)

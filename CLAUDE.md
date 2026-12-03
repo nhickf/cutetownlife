@@ -97,7 +97,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            projects, wage index, late joiners with a join grant (Town.kt),
                            XP per unit (Design Review B5: per plot, animal fed, egg, unit sold, shift; back-solved),
                            animal products (egg, chicken meat, pork) in the village demand: stall and wholesale,
-                           wholesale spread 12% either side of the middle price, corn as animal feed (Design Review E4),
+                           wholesale spread 12% either side of the middle price, corn as animal feed (Design Review E4; CTL-801: 1 kg of corn
+                           feeds like 1.4 kg, Tunables.livestock.cornFeedPermille 1,400, whole kg of corn),
                            AI neighbors (CTL-313): real players flagged isNeighbor with a Difficulty, not counted
                            toward the size factor; GameState.newSolo (human + 4 neighbors) and newServer (neighbors
                            fill empty core roles),

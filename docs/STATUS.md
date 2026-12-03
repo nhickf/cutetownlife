@@ -11,7 +11,7 @@ Last updated: 2026-12-03 by the PO (sprint 8 part A). Before: 2026-12-01 by the 
 - **Sprint:** 8, part A → [plan/sprint-08.md](plan/sprint-08.md): sprint 7's open questions (decided 2026-12-03 by the
   PO in claude.ai) and mining on screen. Part B (the rest of the M2 screens) follows D-1704. Sprint 7 is complete;
   sprint 6 is done but for CTL-608 (Nhick's device pass).
-- **Next ticket for the CLI:** **CTL-801**.
+- **Next ticket for the CLI:** **CTL-802**.
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
@@ -89,7 +89,7 @@ Last updated: 2026-12-03 by the PO (sprint 8 part A). Before: 2026-12-01 by the 
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-801 | Feed corn is richer: 1 kg of corn feeds like 1.4 kg of feed (E4) | — | todo |
+| CTL-801 | Feed corn is richer: 1 kg of corn feeds like 1.4 kg of feed (E4) | — | in review |
 | CTL-802 | Roles even per full day; the fisher re-solved (F1) | — | todo |
 | CTL-803 | Every mined good has a buyer (F2) | — | todo |
 | CTL-804 | Mining on screen, part 1: the quarry (D-1102) | 803 | todo |
