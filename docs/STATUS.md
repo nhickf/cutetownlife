@@ -4,19 +4,16 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-01 by the dev (sprint 7 complete).
+Last updated: 2026-12-03 by the PO (sprint 8 part A). Before: 2026-12-01 by the dev (sprint 7 complete).
 
 ## Now
 
-- **Sprint:** 7, fishing and mining (M2) → [plan/sprint-07.md](plan/sprint-07.md): **complete** (every ticket
-  done). Sprint 6 is done but for CTL-608, Nhick's device pass. The PO writes the next sprint.
-- **Next ticket for the CLI:** none; waiting for the PO's next sprint.
-  CTL-706 is done (PR #184: tilled soil as a ground decal; `soil/tilled` joins atlas v3). CTL-708 is done (PR #183: the fisher's first-season goals). CTL-707 is done (PR #182: bait at the cooperative's counter). CTL-704 is done (PR #181: the miner sub-role brain, mineKgPercent 2,350). CTL-703 is done (PR #180: mining in the
-  engine). CTL-705 is done (PR #179: fishing on screen; its on-device recording waits for Nhick's device pass, as CTL-608). CTL-702 is done (PR #178: the fisher brain, fishKgPercent 400). CTL-701 is done (PR #177: fishing in the engine). CTL-612 is done (PR #176: crop stages in sprites.json; Nhick builds atlas v3 from it). CTL-611 is done
-  (PR #175). CTL-609 is done (PR #171). CTL-521 is done
-  (PR #170). CTL-520 is done (PR #169). CTL-607 is done (PR #164); CTL-608 is Nhick's device
-  pass (the loop skips it). CTL-610 is done (PR #163): Nhick builds atlas v2 from it (the default lists,
-  `--version 2`) and pins it; the creator's looks show once it is.
+- **Sprint:** 8, part A → [plan/sprint-08.md](plan/sprint-08.md): sprint 7's open questions (decided 2026-12-03 by the
+  PO in claude.ai) and mining on screen. Part B (the rest of the M2 screens) follows D-1704. Sprint 7 is complete;
+  sprint 6 is done but for CTL-608 (Nhick's device pass).
+- **Next ticket for the CLI:** **CTL-801**.
+- **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
+  check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
   `gradle/atlas.properties` (manifest SHA-256 `46cdb15a…d15f`); on Drive as `Assets/Atlas/v2/`. Fetch it with
   `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`. Next build (v3) after D-1701's rest: children,
@@ -29,7 +26,8 @@ Last updated: 2026-12-01 by the dev (sprint 7 complete).
   can't do (PO decision for #152). Atlas v3 (PRs #176, CTL-706's `soil/tilled`): the default lists plus `--our-art-json
   docs/design/atlas/our-art-v19.json --our-art our-art-v19.png --version 3`, upload `Assets/Atlas/v3/`, pin it in
   `gradle/atlas.properties`, then check a planted tomato's stages on desktop (CTL-612's screenshot criterion; fold it
-  into the CTL-608 pass); if D-1701's layers are ready first, one build can carry both. Feed corn (PR #175, Finding 1): corn's price floor (middle ₱27.50) stays above
+  into the CTL-608 pass); if D-1701's layers are ready first, one build can carry both. Decided 2026-12-03 (sprint 8 part A): feed corn → CTL-801, fisher per day → CTL-802, mined goods' buyers →
+  CTL-803, meat stays on buy orders (no meat contracts). Was: Feed corn (PR #175, Finding 1): corn's price floor (middle ₱27.50) stays above
   the butcher's feed (₱21.25), so no butcher buys a farmer's corn; making it pay needs a doc change (feed price, the
   butcher's 15% discount, corn's ₱55 base, or 1 kg corn = more than 1 kg feed). Meat on contract (#162) too; the
   Inputs from players aim (40%) stays as written until both are decided. The fisher's income per day (PR #178):
@@ -86,6 +84,17 @@ Last updated: 2026-12-01 by the dev (sprint 7 complete).
 | CTL-611 | Inputs from players toward 40%: vendors' contract volume, butchers' feed corn from farmers (E4) | 521, 609 | done (PR #175) |
 | CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | done (PR #163) |
 | CTL-612 | Plants on the farm: the crops' growth stages in the atlas | 602 | done (PR #176) |
+
+## Sprint 8 tickets → [plan/sprint-08.md](plan/sprint-08.md)
+
+| Id | Title | Depends on | Status |
+|---|---|---|---|
+| CTL-801 | Feed corn is richer: 1 kg of corn feeds like 1.4 kg of feed (E4) | — | todo |
+| CTL-802 | Roles even per full day; the fisher re-solved (F1) | — | todo |
+| CTL-803 | Every mined good has a buyer (F2) | — | todo |
+| CTL-804 | Mining on screen, part 1: the quarry (D-1102) | 803 | todo |
+| CTL-805 | Mining on screen, part 2: the cave and cave-ins (D-1103, M12) | 804 | todo |
+| CTL-806 | Using what you mine: smelting, selling, donating (D-1104) | 805 | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 

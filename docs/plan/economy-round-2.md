@@ -62,3 +62,9 @@ showed no spend per resident moves the money-supply check, because cutting a fau
 together. Money growth is handled by sinks that grow with wealth (E2: land tax, upkeep, the wants ladder) in
 CTL-407; if those can't reach the band, "Money supply" becomes report-only, because prices in this engine come from
 goods, not money, so a large money supply causes no inflation. What matters is that money has uses (the E2 check).
+
+## Changes after sprint 7 (2026-12-03)
+
+- Feed corn: 1 kg of corn feeds like 1.4 kg of feed (`cornFeedKgPerKg`), so a farmer's corn can beat the feed store
+  for a butcher (CTL-801). Meat stays on buy orders; no meat contracts.
+

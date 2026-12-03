@@ -112,6 +112,11 @@ Fishing (the Fisher core role) and mining (a sub-role) in the engine and the sim
 back-solved numbers (Design Reviews F1, F2, M12, M13), then fishing on screen. Sprint 8: mining on screen and the rest
 of the M2 screens (animals, jobs and skills, bank, phone apps, storms, settings) and a device pass.
 
+## Sprint 8: economy fixes, mining on screen, the rest of M2 → [sprint-08.md](sprint-08.md)
+
+Part A: feed corn, roles compared per day (the fisher), buyers for every mined good, and mining on screen (quarry,
+cave and cave-ins, smelting and selling). Part B: the remaining M2 screens from D-1704's check.
+
 ## Sprint 5–8: offline vertical slice (M2)
 
 Planned as epics, broken into tickets one sprint ahead:

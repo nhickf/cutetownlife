@@ -50,3 +50,10 @@ point; the simulator back-solves them against the checks named here (Design Revi
   ore ₱60 → bar ₱280; silver ore ₱150 → bar ₱650; quartz ₱80, amethyst ₱300 each. Ore 2 kg, bars 1 kg.
 - Checks: heeding warnings, injured on < 1% of trips; ignoring them, ≤ 2 good mining days lost a trip; mining
   per active hour 60–90% of the median core role.
+
+## Changes after sprint 7 (2026-12-03)
+
+- Roles even compares operating income **per day**; `fishKgPercent` is re-solved for it (CTL-802).
+- Buyers: the Hardware Store also buys clay; the junkshop buys silver ore, quartz and amethyst at 60% of the
+  wholesale formula until the jeweler opens (CTL-803). The backpack (+10 kg carry) costs ₱800 (CTL-804).
+
