@@ -16,7 +16,7 @@ result names it as a CTL ticket for the PO.
 
 | Id | Deliverable | Status |
 |---|---|---|
-| D-1701 | The atlas lists for v2: every our-art sprite from v6 to v19 that a screen or map uses goes in the lists, with names the code can look up (`vehicle-*`, `Place/*`, `Sign/*`, `Town/*`, the hats as character layers). The fifteen D-1601 cast recipes become named looks in `characters-v1.json`, beside player, pilar, teddy, carmen, rudy and mel. Also a list of what atlas v2 holds and its size against the 2048 cap, plus the one-line change that makes `our-art-v19.json` the default (a CTL ticket, not done here) | in progress: the PO added 11 adult cast looks (marco, lena, dante, ivy, paolo, celine, raf, mika, rosa, nora, teen-girl) and `acc/beard-0` to `characters-v1.json` for atlas v2, built with `our-art-v19`; left for this ticket: the children (bea, jun, child-girl need the child body), glasses and the red earring as acc layers, the hats, the v2 contents list |
+| D-1701 | The atlas lists for v2: every our-art sprite from v6 to v19 that a screen or map uses goes in the lists, with names the code can look up (`vehicle-*`, `Place/*`, `Sign/*`, `Town/*`, the hats as character layers). The fifteen D-1601 cast recipes become named looks in `characters-v1.json`, beside player, pilar, teddy, carmen, rudy and mel. Also a list of what atlas v2 holds and its size against the 2048 cap, plus the one-line change that makes `our-art-v19.json` the default (a CTL ticket, not done here) | in review |
 | D-1702 | The village map, second version (`village-v2.tmj`, from `gen_village.py`): the chapel and waiting shed on the plaza road; the stall drawn from pack pieces (the summer pack's food cart or the town pack's market stall) instead of boxes; the Town-level lots (school, health center, rural bank, restaurant, repair shop, barber shop), each an object with a `townLevel` property so they appear as the town grows; the founder's statue spot and the plaque wall. `village-v1.tmj` stays until the app switches (a CTL ticket). Figma: the map preview at each town level | todo |
 | D-1703 | Sound and music: a cue list for every screen and moment (title, each season by day and night, rain and typhoon, interiors, the night summary, festivals, a wedding, the cave, fishing, UI clicks and confirms, tools, coins, level-up, haggles), each cue with its loop or one-shot behaviour, priority, ducking and the Settings group it belongs to (Music, Sound effects or Ambience, D-207). Plus a mix sheet: target loudness, how cues fade, and which cues muffle indoors (D-504). The packs we have go against the list; anything missing becomes a shopping list with license notes. Written to `docs/design/audio/cues.json`, which the code reads later | todo |
 | D-1704 | Sprint 8 screens check: compare each screen sprint 8 builds (mining on screen, animals D-203, jobs and skills D-204, bank and cooperative D-205, the phone apps D-202, D-301 and D-302, storms D-206, settings D-207, and the desktop and controller additions from D-801 to D-805) with what the engine does now (Tunables, nested groups, contracts, the board, goals, eating, haggling). Each screen gets a verdict: it matches; it needs listed edits; or it needs a new frame, drawn on the ticket's Figma page. The result gives sprint 8's PO a table to write tickets from | todo |
@@ -35,3 +35,48 @@ today (searched 2026-12-01), so the result starts as a shopping list unless the 
 - `./gradlew :tools:atlas:test` and `desktopTest` stay green when `docs/design/atlas/` or `docs/design/maps/` change
   (the map parser and atlas inputs are tested).
 - The result names every follow-up CTL ticket it needs, with its one-line scope.
+
+## D-1701 result (in review)
+
+No Figma page: the ticket is lists only, and the looks are the D-1601 page's components.
+
+**Already in atlas v2** (built and pinned 2026-12-01, commits cabbf1e and adf6931): our-art v1–v19 under their
+existing names, the 11 adult cast looks and the beard layer. The names the code looks up for the D16 art:
+
+| What | Atlas names |
+|---|---|
+| Vehicles (D-1602) | `vehicle-<id>-<direction>-<frame>-back` and `-front` (direction right, down, up; left is right mirrored; boats right only; frame 0 or 1), `vehicle-<id>-icon`. Rider and push offsets: our-art JSON `vehicles` |
+| Places (D-1603) | `Place/Chapel`, `Place/Region map` |
+| Town (D-1604) | `Sign/Health center`, `Sign/Barber shop` (where each board sits on its pack building: our-art JSON `signs`), `Prop/Trophy`, `Prop/Founder statue`, `Prop/Legacy plaque`, `Icon/School`, `Icon/Health`, `Icon/Bank`, `Icon/Restaurant`, `Icon/Repair`, `Icon/Barber`, `Icon/Statue`, `Icon/Trophy`, `Icon/Plaque` |
+| Family (D-1304) | `Pet/Cat`, `Pet/Dog`, `Furniture/Pet bed`, `Item/Pet treat`, `Furniture/Crib (baby)` (the baby stage) |
+
+**This PR, for atlas v3:**
+
+- `characters-v1.json`: the layers `acc/glasses-0`, `acc/glasses-3` and `acc/earring_red-0`, added to Paolo, Nora and
+  Mika as their recipes ask. All 12 adult and teen recipes now match `cast-v1.json` exactly.
+- `our-art-v20.json`: v19's image with new names only. The three D-1604 hats are cut as character layers,
+  `char/acc/hat-straw|hat-fishing|hat-miner/walk-<direction>` (8 frames, 100 ms, like the pack's walk). So a hat is
+  one more layer id (`acc/hat-straw`), drawn last on any look. The `Hat layer/*` sheets are gone, so the pixels
+  aren't packed twice. `our-art-v20.png` is byte-identical to v19's (SHA-256 `3c02f8c1…`): upload a copy under
+  the new name.
+- `characters-v1.json` `child`: the kids' looks (Bea, Jun, your child at the child stage) with the shortening
+  recipe (`cut` 4 rows at row `at` 20 of every cell, the top moved down; gen_cast.py's `shorten`). The builder
+  ignores the key until the CTL ticket below. The teen stage is a normal look (`teen-girl`), and the baby is the crib
+  sprite.
+- **Size:** the sprites add up to about 3.43 M px of the 4.19 M px a 2048 × 2048 atlas holds (82%; v2 was about 76%).
+  Most of it is character strips 32 px tall, which shelf-pack tightly. If the build reports no free space anyway,
+  the first thing to drop is the pick-up, water and hoe strips of the creator styles nobody wears yet.
+
+**Build v3** the same way as v2, with `--version 3 --our-art <our-art-v20.png> --our-art-json
+docs/design/atlas/our-art-v20.json`. Then upload `Assets/Atlas/v3/`, pin it, and check the build's free-space line.
+
+**Follow-up CTL tickets (for the PO to schedule):**
+
+1. *Atlas default lists:* `tools/atlas` Main.kt's default our-art JSON becomes `our-art-v20.json`, so a build needs no
+   `--our-art-json` (the tests keep their v5 fixture).
+2. *The child stage:* the builder reads `child`, cuts every layer a child look uses a second time with the shortening
+   recipe (`char-child/<layer>/<animation>-<direction>`; creator layers keep their palettes) and writes the looks to
+   atlas.json. core:render draws a look flagged child from those sprites. Bea, Jun and your child then show.
+3. *Hats on screen:* core:render skips a layer that has no strip for the pose (the hats in pick-up, water and hoe)
+   instead of drawing a placeholder box, and the wardrobe puts a worn hat last in the look. Hats for those three poses
+   are design work for later (a D ticket), if missing them shows.
