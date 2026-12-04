@@ -189,6 +189,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            fees), Smelt (4 ore + 1 kg coal + ₱30 → a bar the next morning, MoneyFlow.SMELTING),
                            BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only;
                            every find (node or rock) is mineKgPercent (2,350, back-solved, CTL-704) of the units rolled,
+                           every mined good has a buyer (CTL-803): clay at the Hardware Store; silver ore, quartz and
+                           amethyst at the junkshop at junkshopPricePercent (60) of the wholesale formula (coal only smelts),
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
                            their markets; version 11: mining; version 12: the fisher's goals, the fish tally at 0)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
@@ -265,7 +267,7 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            deepest elevator toward the floor worth most a point of stamina, nodes when the cave is closed
                            or the floor runs out; sells to the fund, the Hardware Store, the junkshop (smelts junkshop ore
                            when a bar pays more); full loads of storage delivered; careful steps back from a warning,
-                           GREEDY keeps swinging; no backpack or gear; unsold finds ₱0 (PO, #180); a worker with the
+                           GREEDY keeps swinging; no backpack or gear; a worker with the
                            pass skips a shift that costs its trip more than it pays (Miner.ratherMine, PO on #181)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot

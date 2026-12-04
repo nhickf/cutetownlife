@@ -42,6 +42,16 @@ class OldSaveTest {
     /** The default numbers as a fishing world saved before CTL-802 has them: catches land 4x the rolled grams. */
     private val beforeFishKgPercent = Balance.DEFAULT.copy(fishing = Balance.DEFAULT.fishing.copy(fishKgPercent = 400))
 
+    /** The numbers of a v11 save, written before CTL-803: no buyer for clay, silver ore, quartz or amethyst. */
+    private val beforeMinedBuyers = beforeFishKgPercent.copy(
+        mining = beforeFishKgPercent.mining.copy(
+            hardwareBuys = listOf("stone", "gravel", "copper_bar", "iron_bar", "silver_bar"),
+            junkshopBuys = listOf("copper_ore", "iron_ore"),
+            junkshopReducedGoods = beforeFishKgPercent.mining.junkshopReducedGoods,
+            junkshopPricePercent = beforeFishKgPercent.mining.junkshopPricePercent,
+        ),
+    )
+
     private fun load(fixture: String): LoadResult.Loaded {
         val text = checkNotNull(javaClass.getResource("/saves/$fixture")).readText()
         val fs = FakeFileSystem()
@@ -61,7 +71,7 @@ class OldSaveTest {
         assertEquals(5, loaded.state.players.size)
         // The v11 -> 12 migration (CTL-708): the fisher's goals at their defaults, every fish tally at 0 (the fisher
         // landed 7 kg of tilapia before the tally counted fish).
-        assertEquals(beforeFishKgPercent, loaded.state.tunables)
+        assertEquals(beforeMinedBuyers, loaded.state.tunables)
         val fisher = loaded.state.players.first()
         assertEquals(Role.FISHER, fisher.role)
         assertEquals(7, fisher.inventory.count(ItemIds.TILAPIA))
