@@ -81,7 +81,8 @@ notes and the tokens; the PR's screenshots are what Nhick compares.
       `runComposeUiTest` + `captureToImage`) in a desktop test, no display needed; save the PNGs under
       `docs/screenshots/CTL-<n>/` and link them in the PR. Only ever without the atlas (pack art never goes in git):
       the cloud runner has none; on the Mac, upload to the PR instead of committing. If rendering fails on the runner,
-      say why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
+      still commit the screenshot test (skipped on the runner, with the reason) so the push gets reviewed, and say
+      why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
 
 ## CTL-805: Mining on screen, part 2: the cave and cave-ins (D-1103, M12)
 
@@ -100,7 +101,8 @@ Figma page "Cave (D-1103)"; notes in `design-11.md` under "D-1103 result".
       `runComposeUiTest` + `captureToImage`) in a desktop test, no display needed; save the PNGs under
       `docs/screenshots/CTL-<n>/` and link them in the PR. Only ever without the atlas (pack art never goes in git):
       the cloud runner has none; on the Mac, upload to the PR instead of committing. If rendering fails on the runner,
-      say why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
+      still commit the screenshot test (skipped on the runner, with the reason) so the push gets reviewed, and say
+      why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
 
 ## CTL-806: Using what you mine: smelting, selling, donating (D-1104)
 
@@ -119,7 +121,8 @@ Figma page "Using ore (D-1104)"; notes in `design-11.md` under "D-1104 result".
       `runComposeUiTest` + `captureToImage`) in a desktop test, no display needed; save the PNGs under
       `docs/screenshots/CTL-<n>/` and link them in the PR. Only ever without the atlas (pack art never goes in git):
       the cloud runner has none; on the Mac, upload to the PR instead of committing. If rendering fails on the runner,
-      say why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
+      still commit the screenshot test (skipped on the runner, with the reason) so the push gets reviewed, and say
+      why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
 
 ## CTL-807: Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up)
 
