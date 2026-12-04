@@ -9,6 +9,10 @@ The work is planned as tickets in [docs/plan/](docs/plan/README.md): read `docs/
 `docs/STATUS.md` (the one place for ticket status; specs are in the current sprint file under `docs/plan/`). Tickets carry the design doc's numbers, because the doc itself lives in
 Claude Docs.
 
+**Cloud runs** ("Dev ticket (cloud)"): an Opus chief reads the ticket and briefs subagents in `.claude/agents/`
+(engine-dev, ui-dev, art-dev, screenshots; Sonnet), runs them in parallel where their files don't overlap, then
+integrates, runs the build and opens the PR. CI's PO review (Opus) judges the PR against the ticket.
+
 ## What this is
 
 **Cute Town Life**: a cozy 2D (¾ top-down, pixel art) town life sim for Android and iOS, with desktop for
