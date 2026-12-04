@@ -232,7 +232,8 @@ def village_hall():  # D-1401/D-1402: the Chief's desk at the back, the council 
         for tx in (2, 3, 9, 10):
             r.put('interior/chair-wood', tx, ty, dx=2, label='public seat')
     r.put('interior/plant', 1, 3, dx=0, label='plant'); r.put('interior/plant', 12, 3, dx=0, label='plant')
-    r.put('interior/cabinet-wall', 10, 2, dx=4, label='records shelf')
+    # CTL-806: the records shelf is the Village Fund's (D-1104: Sell and Donate tabs).
+    r.put('interior/cabinet-wall', 10, 2, dx=4, use='fund', label='records shelf')
     link(r, 'village-v1', 'hall-door'); return r
 
 if __name__ == '__main__':

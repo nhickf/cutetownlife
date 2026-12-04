@@ -178,7 +178,7 @@ fun WorldScreen(
                     state.stall != null || state.eatery != null || state.coop != null || state.bag != null ||
                     state.traps != null || state.travel != null || state.pass != null || state.cart != null ||
                     state.caveMouth != null || state.cave != null || state.caveIn != null ||
-                    talking || haggling || fishing,
+                    state.orePlace != null || talking || haggling || fishing,
                 clerk = state.clerk,
                 look = state.look,
                 refocus = state.tip?.step,
@@ -355,6 +355,9 @@ fun WorldScreen(
             state.pass?.let { PassSheetView(it, onAction) }
             state.cart?.let { CartSheetView(it, onAction) }
             state.caveMouth?.let { CaveMouthSheetView(it, onAction) }
+            state.smelt?.let { SmeltSheetView(it, onAction) }
+            state.junkshop?.let { JunkshopSheetView(it, onAction) }
+            state.fund?.let { FundSheetView(it, onAction) }
             state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center)) }
             state.caveIn?.let { CaveInPrompt(it, onAction) }
             state.injury?.let { InjuryCardView(it, onAction) }

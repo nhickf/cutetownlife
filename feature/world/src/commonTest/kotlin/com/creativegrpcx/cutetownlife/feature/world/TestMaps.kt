@@ -4,7 +4,10 @@ package com.creativegrpcx.cutetownlife.feature.world
  * Tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
  * spawn at (5, 3), the market's door at (2, 0), the Hardware Store's at (4, 0), the eatery's at (8, 0) and the
  * cooperative's at (9, 0) (their spawns on row 1), a wall at column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3), your stall at
- * (7..8, 4), the jeep stop at (13..14, 5) with its spawn at (13, 4), the pond at (18..19, 4..5), the river at (0, 5) and the crab traps beside it at (1, 5). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
+ * (7..8, 4), the jeep stop at (13..14, 5) with its spawn at (13, 4), the pond at (18..19, 4..5), the river at (0, 5) and the crab traps beside it at (1, 5), the door to the
+ * ore row at (11, 0) with its spawn at (11, 1). The ore row (12 x 4, CTL-806; in the game the forge and the junkshop
+ * stand by the jeep stop and the fund is in the Village Hall): Ramon's forge at (1..2, 0), the junkshop at (5..6, 0),
+ * the Village Fund at (9..10, 0), the arrival spawn at (1, 2) and the door back at (1, 3). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
  * (3, 5). The market, the Hardware Store, the eatery and the cooperative (6 x 6 each): the counter at (2..3, 2), the
  * clerk at (2, 1) (the cooperative's `clerk-animals`), the door spawn at (2, 3) beside the counter, the door at (2, 5).
  */
@@ -21,6 +24,7 @@ object TestMaps : WorldResources {
                 spawn("eatery-door", 136, 24),
                 spawn("coop-door", 152, 24),
                 spawn("stop-door", 216, 72),
+                spawn("ore-door", 184, 24),
             ),
             doors = listOf(
                 door(1, "Your house", 96, 32, "house-1", "door"),
@@ -28,6 +32,7 @@ object TestMaps : WorldResources {
                 door(5, "Hardware Store", 64, 0, "hardware-store", "door"),
                 door(8, "Eatery", 128, 0, "eatery", "door"),
                 door(9, "Cooperative", 144, 0, "cooperative", "door"),
+                door(11, "Ore row", 176, 0, "ore-row", "door"),
             ),
             collision = listOf(rect(10, 160, 0, 16, 80)),
             objects = (0..5).map { plot(20 + it, it, (12 + it) * 16, 32) } +
@@ -51,6 +56,17 @@ object TestMaps : WorldResources {
                    "properties":[{"name":"use","type":"string","value":"cart"}]}""" +
                 """{"id":52,"name":"Cave mouth","x":112,"y":96,"width":32,"height":16,
                    "properties":[{"name":"use","type":"string","value":"cave"}]}""",
+        ),
+        "ore-row" to map(
+            12,
+            4,
+            spawns = listOf(spawn("door", 24, 40)),
+            doors = listOf(door(2, "door", 16, 48, "village-v1", "ore-door")),
+            objects = listOf(
+                use(3, "Blacksmith", "blacksmith", 16, 0),
+                use(4, "Junkshop", "junkshop", 80, 0),
+                use(5, "Village Fund", "fund", 144, 0),
+            ),
         ),
         "house-1" to map(
             8,
@@ -111,6 +127,10 @@ object TestMaps : WorldResources {
     private fun plot(id: Int, index: Int, x: Int, y: Int) =
         """{"id":$id,"name":"Plot ${index + 1}","x":$x,"y":$y,"width":16,"height":16,"properties":[
             {"name":"use","type":"string","value":"plot"},{"name":"plot","type":"int","value":$index}]}"""
+
+    private fun use(id: Int, name: String, use: String, x: Int, y: Int) =
+        """{"id":$id,"name":"$name","x":$x,"y":$y,"width":32,"height":16,"properties":[
+            {"name":"use","type":"string","value":"$use"}]}"""
 
     private fun rock(id: Int, node: Int, x: Int, y: Int) =
         """{"id":$id,"name":"Rock ${node + 1}","x":$x,"y":$y,"width":16,"height":16,"properties":[

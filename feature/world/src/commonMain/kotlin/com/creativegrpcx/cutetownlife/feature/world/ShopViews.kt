@@ -176,6 +176,9 @@ internal fun StoreSheetView(sheet: StoreSheet, onAction: (WorldAction) -> Unit) 
         },
     ) {
         PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
+        // The Sell tab (D-1104): what Teddy buys of the bag, each sold whole.
+        sheet.sellEmpty?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        sheet.sell.forEach { SellRowView(it, OreBuyer.Hardware, onAction) }
         sheet.rows.forEach { row ->
             Column(
                 Modifier
