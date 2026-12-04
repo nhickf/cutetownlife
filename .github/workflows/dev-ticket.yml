@@ -80,10 +80,12 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The cloud dev opens and pushes PRs as the Claude app; let its runs through.
           allowed_bots: 'claude'
+          # Print every turn (tool calls, denials) to the job log, so a run that ends without a PR can be read.
+          show_full_output: true
           claude_args: >-
             --model claude-opus-5-5
             --max-turns 400
-            --allowedTools "Agent,Task,Read,Edit,Write,Glob,Grep,Bash(./gradlew:*),Bash(git:*),Bash(gh pr:*),Bash(gh api:*),Bash(gh run view:*),Bash(ls:*),Bash(mkdir:*),Bash(python3:*),Bash(find:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(sed:*),Bash(wc:*),Bash(diff:*)"
+            --allowedTools "Agent,Task,Read,Edit,Write,Glob,Grep,Bash(./gradlew:*),Bash(git:*),Bash(gh pr:*),Bash(gh api:*),Bash(gh run view:*),Bash(ls:*),Bash(mkdir:*),Bash(python3:*),Bash(find:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(sed:*),Bash(wc:*),Bash(diff:*),Bash(cd:*),Bash(pwd:*),Bash(cp:*),Bash(mv:*),Bash(rm:*),Bash(touch:*),Bash(echo:*),Bash(printf:*),Bash(test:*),Bash([:*),Bash(sort:*),Bash(uniq:*),Bash(cut:*),Bash(tr:*),Bash(awk:*),Bash(xargs:*),Bash(tee:*),Bash(file:*),Bash(sha256sum:*),Bash(unzip -l:*),Bash(java:*),Bash(true:*),Bash(sleep:*),TodoWrite,TaskCreate,TaskUpdate,TaskList,TaskGet"
             --disallowedTools "Bash(gh workflow:*),Bash(gh release:*),Bash(fastlane:*),Bash(bundle:*)"
           prompt: |
             You are the dev on Cute Town Life, running unattended in GitHub Actions (Linux) while Nhick is away.
@@ -108,6 +110,11 @@ jobs:
               PR as next-ticket.md says (Numbers used, Questions for PO, screenshots). You own the result: the
               review judges the PR, not the subagents.
             - Fix runs: usually one small subagent or yourself; don't re-split work that passed.
+
+            - If a tool call is denied, don't stop: use another allowed way (Read/Edit/Write instead of shell
+              file tools; one command per Bash call instead of `cd … && …`). A run that ends without a PR, a
+              pushed fix or a `Status: … blocked` commit is a failure: before ending, push what you have on the
+              ticket's branch and open a draft PR saying what's missing and which command was denied.
 
             Differences from the Mac loop, which win over those files:
             - This is Linux: skip the iOS link task; say so in the PR. No Figma tools and no pack files
