@@ -98,7 +98,8 @@ data class HudUi(
  * [trapsOpen]. The quarry (CTL-804): its HUD chips ([quarry]) and the trip, pass and cart sheets ([travel], [pass],
  * [cart]; [quarrySheet] says which is open). The cave (CTL-805, D-1103): the floor in view ([cave]), the cave mouth's
  * sheet ([caveMouth]), the cave-in prompt that holds everything else ([caveIn]) and the card after being hurt
- * ([injury]). Per-frame values (the exact position, the camera, the timing bar's marker) stay in Compose state.
+ * ([injury]). Using what you mine (CTL-806, D-1104): Ramon's [smelt] sheet, Joel's [junkshop] and the Village [fund]
+ * ([orePlace] says which is open, [fundTab] the fund's tab). Per-frame values (the exact position, the camera, the timing bar's marker) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -147,6 +148,11 @@ data class WorldUiState(
     val caveMouth: CaveMouthSheet? = null,
     val caveIn: CaveInUi? = null,
     val injury: InjuryCard? = null,
+    val smelt: SmeltSheet? = null,
+    val junkshop: JunkshopSheet? = null,
+    val fund: FundSheet? = null,
+    val orePlace: OrePlace? = null,
+    val fundTab: FundTab = FundTab.Sell,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -277,6 +283,15 @@ sealed interface WorldAction {
     /** The injury card: rest a day instead. */
     data object RestADay : WorldAction
 
+    /** Leave [oreId] with Ramon: as many bars as the ore, the coal and the cash allow, ready the next morning. */
+    data class SmeltOre(val oreId: String) : WorldAction
+
+    /** Sell all of [itemId] the bag holds to [buyer] (the Hardware Store, the junkshop or the Village Fund). */
+    data class SellOre(val buyer: OreBuyer, val itemId: String) : WorldAction
+
+    /** The Village Fund's tab. */
+    data class ChooseFundTab(val tab: FundTab) : WorldAction
+
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
 
@@ -354,6 +369,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** True once the first-season gift was asked for (CTL-607): it is claimed once. */
     private var gifting = false
 
+    /** The bars in Ramon's furnace as last seen today (D-1104): the morning card says they are in the bag. */
+    private var furnace: Map<String, Long> = emptyMap()
+
     /** The (day, tool) pairs whose worn-tool toast was shown: once a day per tool (D-401). */
     private val wornToasted = mutableSetOf<Pair<Int, Tool>>()
 
@@ -413,6 +431,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             cave = world.caveUi(player),
             caveMouth = world.caveMouthSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Cave },
             caveIn = world.caveInUi(player),
+            smelt = world.smeltSheet(player).takeIf { ui.orePlace == OrePlace.Blacksmith },
+            junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
+            fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -440,9 +461,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 // The night is sent once; the morning it left may be published just before or just after.
                 val morning = game.game.first { it != null && it.state.date > night.night } ?: return@collect
                 val start = dayStart ?: morning.player
+                val bars = furnace
+                furnace = emptyMap()
                 dayStart = morning.player
                 local.update {
-                    it.copy(night = nightSheet(night, start, morning), morning = morningCard(night, morning))
+                    it.copy(
+                        night = nightSheet(night, start, morning),
+                        morning = morningCard(night, morning).withBars(bars),
+                    )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
             }
@@ -463,6 +489,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 } else {
                     gifting = false
                 }
+            }
+        }
+        viewModelScope.launch {
+            // What Ramon smelts tonight, kept for the morning card (the night empties the furnace into the bag).
+            game.game.collect { running ->
+                running?.player?.mining?.smelting?.takeIf { it.isNotEmpty() }?.let { furnace = it }
             }
         }
         viewModelScope.launch {
@@ -498,7 +530,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 bagVisit.value = null
                 // A cast not yet reeled in is called off: nothing was sent, the clock never moved.
                 local.update {
-                    it.copy(casting = null, catchCard = null, trapsOpen = false, quarrySheet = null)
+                    it.copy(casting = null, catchCard = null, trapsOpen = false, quarrySheet = null, orePlace = null)
                 }
             }
 
@@ -550,6 +582,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 val crab = after.player.inventory.count(ItemIds.CRAB) - before.player.inventory.count(ItemIds.CRAB)
                 if (crab > 0) "The traps held $crab kg of crab." else "The traps held a little crab: it's in the creel."
             }
+
+            is WorldAction.SmeltOre -> smeltOre(action.oreId)
+
+            is WorldAction.SellOre -> sellOre(action.buyer, action.itemId)
+
+            is WorldAction.ChooseFundTab -> local.update { it.copy(fundTab = action.tab) }
 
             WorldAction.Shop -> shop.update { it?.copy(talking = false) }
 
@@ -679,6 +717,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 Verb.Cart -> return running.state.cartVerb(player).copy(interactable = thing)
                 Verb.Pass -> return passDeskVerb().copy(interactable = thing)
                 Verb.Cave -> return running.state.caveMouthVerb(player).copy(interactable = thing)
+                Verb.Smelt -> return running.state.forgeVerb(player).copy(interactable = thing)
+                Verb.Sell -> return running.state.junkshopVerb(player).copy(interactable = thing)
                 else -> Unit
             }
             // A counter is Closed outside its owner's hours (D-702).
@@ -713,6 +753,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Break -> if (game.game.value?.player?.mining?.floor != null) caveSwing() else swing(target)
             Verb.Cave -> local.update { it.copy(quarrySheet = QuarrySheet.Cave) }
             Verb.Down -> caveAct(Action.DescendLadder, ladder = true)
+            Verb.Smelt -> local.update { it.copy(orePlace = OrePlace.Blacksmith) }
+            Verb.Sell -> local.update { it.copy(orePlace = OrePlace.Junkshop) }
+            Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell) }
             else -> toast("${target.verb.label}: coming soon")
         }
     }
@@ -1046,6 +1089,43 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * Leaves [oreId] with Ramon (D-1104): the row's bars (as many as the ore, the coal and the cash allow); the engine
+     * takes the ore, the coal and the fee now and puts the bars in the bag overnight. A refusal toasts the reason.
+     */
+    private fun smeltOre(oreId: String) {
+        val row = state.value.smelt?.rows?.firstOrNull { it.oreId == oreId } ?: return
+        if (row.bars <= 0) {
+            row.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        shopAct(Action.Smelt(oreId, row.bars)) { before, after ->
+            "Ramon has ${barList(after.player.mining.smelting)} in the furnace for " +
+                "${pesos(before.player.cash - after.player.cash)}. Ready tomorrow morning."
+        }
+    }
+
+    /**
+     * Sells all of [itemId] in the bag to [buyer] (D-1104) at the engine's price; a refusal (closed, the fund can't
+     * pay) toasts the engine's reason and nothing changes hands.
+     */
+    private fun sellOre(buyer: OreBuyer, itemId: String) {
+        val held = game.game.value?.player?.inventory?.count(itemId) ?: return
+        val action = when (buyer) {
+            OreBuyer.Hardware -> Action.SellToHardware(itemId, held)
+            OreBuyer.Junkshop -> Action.SellToJunkshop(itemId, held)
+            OreBuyer.Fund -> Action.SellToFund(itemId, held)
+        }
+        shopAct(action) { before, after ->
+            val to = when (buyer) {
+                OreBuyer.Hardware -> "Teddy"
+                OreBuyer.Junkshop -> "Joel"
+                OreBuyer.Fund -> "the Village Fund"
+            }
+            "Sold ${amountOf(itemId, held)} to $to for ${pesos(after.player.cash - before.player.cash)}."
+        }
+    }
+
     /** Buys the cooperative sheet's quantity of bait through the engine (CTL-707); a refusal toasts its reason. */
     private fun buyBait() {
         val sheet = state.value.coop ?: return
@@ -1146,6 +1226,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 catchCard = null,
                 trapsOpen = false,
                 quarrySheet = null,
+                orePlace = null,
             )
         }
     }
@@ -1247,6 +1328,9 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.NoRocksLeft -> "No rocks left on this floor."
     is Rejection.NoCaveInWarning -> "There is no warning to answer."
     is Rejection.NotInjured -> "You're not hurt."
+    is Rejection.JunkshopClosed -> "The junkshop is closed."
+    is Rejection.BlacksmithClosed -> "Ramon's forge is closed."
+    is Rejection.FundCantPay -> "The Village Fund has only ${pesos(available)}; that sale needs ${pesos(needed)}."
     else -> "You can't do that now."
 }
 

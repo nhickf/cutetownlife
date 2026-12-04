@@ -707,6 +707,11 @@
        "name": "sprite",
        "type": "string",
        "value": "interior/cabinet-wall"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "fund"
       }
      ]
     }

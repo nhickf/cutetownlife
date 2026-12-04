@@ -431,6 +431,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            StepBack / ShoreUp / KeepSwinging (the engine refuses the rest too); a swing that hurts (Real only)
                            shows InjuryCard (dropped ore, Health Worker = TreatInjury, Rest a day) and wakes the player in the
                            village at the stop. Floor art is placeholder (coloured squares) until the atlas has cave tiles
+                           Using ore (CTL-806, Ore.kt, OreViews.kt, D-1104): map objects `use: blacksmith` (Ramon's forge,
+                           Smelt: a row per ore held, as many bars as ore, coal and cash allow -> Smelt(ore, bars); what is
+                           in the furnace; the morning card's first line says the bars are in the bag), `use: junkshop`
+                           (Joel) and `use: fund` (the Village Hall's records shelf; tabs Sell and Donate, Donate a
+                           placeholder until the engine has gifts); the Hardware Store's fourth tab, Sell. Each sell row
+                           sells all held at the engine's price (SellToHardware / SellToJunkshop / SellToFund); a fund
+                           that can't pay disables the row with why. `docs/design/tools/gen_ore.py` puts the forge and
+                           the junkshop beside the jeep stop (placeholder sprites) and the fund on the hall's shelf
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

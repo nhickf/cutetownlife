@@ -53,6 +53,15 @@ enum class Verb(val label: String) {
 
     /** The ladder down in the cave, once a broken rock showed it (D-1103). */
     Down("Down"),
+
+    /** Ramon's forge: the Smelt sheet (D-1104). */
+    Smelt("Smelt"),
+
+    /** Joel's junkshop: its sell sheet (D-1104). */
+    Sell("Sell"),
+
+    /** The Village Fund in the Village Hall: Sell and Donate (D-1104). */
+    Fund("Fund"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -120,5 +129,8 @@ private fun verbOf(kind: String): Verb = when (kind) {
     CART -> Verb.Cart
     CHIEF_DESK -> Verb.Pass
     CAVE -> Verb.Cave
+    BLACKSMITH -> Verb.Smelt
+    JUNKSHOP -> Verb.Sell
+    FUND -> Verb.Fund
     else -> Verb.Use
 }

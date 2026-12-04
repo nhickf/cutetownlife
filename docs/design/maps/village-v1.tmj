@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 222,
+ "nextobjectid": 224,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5145,6 +5145,52 @@
        "name": "use",
        "type": "string",
        "value": "stop"
+      }
+     ]
+    },
+    {
+     "id": 222,
+     "name": "Blacksmith",
+     "type": "sprite",
+     "x": 432,
+     "y": 296,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "town/blacksmith"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "blacksmith"
+      }
+     ]
+    },
+    {
+     "id": 223,
+     "name": "Junkshop",
+     "type": "sprite",
+     "x": 528,
+     "y": 296,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "town/junkshop"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "junkshop"
       }
      ]
     }

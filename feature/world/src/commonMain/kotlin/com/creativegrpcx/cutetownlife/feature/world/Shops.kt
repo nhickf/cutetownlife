@@ -411,6 +411,9 @@ enum class StoreTab(val label: String) {
     Tools("Tools"),
     Stall("Stall"),
     House("House"),
+
+    /** Stone, gravel, clay and bars (D-1104), at today's price. */
+    Sell("Sell"),
 }
 
 /** What a Hardware Store row sells: an [Upgrade], a repair of a [Tool], or a crab [Trap] (CTL-705). */
@@ -443,8 +446,18 @@ data class StoreRow(
     val note: String? = null,
 )
 
-/** The Hardware Store sheet (D-401): the chosen [tab]'s rows, and the [hours] line in its [tone]. */
-data class StoreSheet(val tab: StoreTab, val rows: List<StoreRow>, val hours: String, val tone: Tone)
+/**
+ * The Hardware Store sheet (D-401): the chosen [tab]'s rows, and the [hours] line in its [tone]. On the Sell tab
+ * (D-1104) the mined goods Teddy buys are [sell] instead (or [sellEmpty]).
+ */
+data class StoreSheet(
+    val tab: StoreTab,
+    val rows: List<StoreRow>,
+    val hours: String,
+    val tone: Tone,
+    val sell: List<SellRow> = emptyList(),
+    val sellEmpty: String? = null,
+)
 
 /** The Hardware Store for [player] on [tab]: prices after inflation, as the engine charges them. */
 fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
@@ -583,13 +596,24 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
                 ),
             )
         }
+
+        StoreTab.Sell -> emptyList()
     }
     val hours = if (open) {
-        "Open ${hours(Counter.HARDWARE_STORE)}. Buying takes ${t.errandCost.minutes} min."
+        val doing = if (tab == StoreTab.Sell) "Selling" else "Buying"
+        "Open ${hours(Counter.HARDWARE_STORE)}. $doing takes ${t.errandCost.minutes} min."
     } else {
         "${shopkeeper(Counter.HARDWARE_STORE).closedLine} Open ${hours(Counter.HARDWARE_STORE)}."
     }
-    return StoreSheet(tab, rows, hours, if (open) Tone.Info else Tone.Danger)
+    val sell = if (tab == StoreTab.Sell) sellRows(player, OreBuyer.Hardware) else emptyList()
+    return StoreSheet(
+        tab = tab,
+        rows = rows,
+        hours = hours,
+        tone = if (open) Tone.Info else Tone.Danger,
+        sell = sell,
+        sellEmpty = if (tab == StoreTab.Sell && sell.isEmpty()) hardwareSellEmpty() else null,
+    )
 }
 
 /**
