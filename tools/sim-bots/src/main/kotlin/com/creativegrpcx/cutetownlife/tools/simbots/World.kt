@@ -24,9 +24,11 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.build
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.completeProject
+import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.join
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.sim.sizedFor
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -209,6 +211,52 @@ class DayWatch {
 
     /** What the quarry pass cost today (money out, so ≤ 0): an asset, like upgrades (the PO's answer on #181). */
     var quarryPass = 0L
+
+    /** The feed corn chain today (CTL-807). */
+    val corn = CornWatch()
+}
+
+/**
+ * One player's day in the feed corn chain (CTL-807): the corn buy and sell orders it posted (count, kg), the corn
+ * supply contracts it offered (count, kg a night) and signed as the seller, plots it planted with corn and the kg it
+ * harvested, the corn it
+ * bought and sold on the board (kg, pesos), the corn its signed contracts brought it or took from it tonight (kg,
+ * pesos), the feed its animals ate (grams), and right after it fed them, its herd's need a day and the feed stock left
+ * (grams; [feedNeed] 0 when it didn't feed), the clock then (minutes), corn's board middle price at that hour
+ * ([cornPrice], what its corn orders and contracts are priced at) and a kilo of feed's price × the corn ratio
+ * ([cornValue], pesos × 1,000: the corn price test is cornPrice × (100 + fee) × 1,000 < cornValue × 100). [held]: its
+ * corn when the night began.
+ */
+class CornWatch {
+    var buyOrders = 0
+    var buyOrderKg = 0L
+    var sellOrders = 0
+    var sellOrderKg = 0L
+    var contractsOffered = 0
+    var contractKgOffered = 0L
+    var contractsSigned = 0
+    var planted = 0
+    var grown = 0L
+    var boardBoughtKg = 0L
+    var boardBoughtPesos = 0L
+    var boardSoldKg = 0L
+    var contractInKg = 0L
+    var contractInPesos = 0L
+    var contractOutKg = 0L
+    var feedFedGrams = 0L
+    var feedNeed = 0L
+    var feedStock = 0L
+    var held = 0L
+    var feedClock = 0
+    var cornPrice = 0L
+    var cornValue = 0L
+
+    /** days.csv's values, in [Recorder.CORN_CHAIN_COLUMNS]' order. */
+    fun columns(): List<Any> = listOf(
+        buyOrders, buyOrderKg, sellOrders, sellOrderKg, contractsOffered, contractKgOffered, contractsSigned, planted,
+        grown, boardBoughtKg, boardBoughtPesos, boardSoldKg, contractInKg, contractInPesos, contractOutKg, feedFedGrams,
+        feedNeed, feedStock, held, feedClock, cornPrice, cornValue,
+    )
 }
 
 /** A mining action (CTL-704): what the miner's time and money are measured on. */
@@ -267,6 +315,7 @@ class WatchedTable(private val table: Table) : GameTable {
         }
         val corn = now.inventory.count(ItemIds.CORN) - was.inventory.count(ItemIds.CORN)
         if (corn > 0) day.cornIn += corn
+        watchCorn(action.action, before, was, now, day.corn)
         when (val done = action.action) {
             Action.FeedAnimals -> if (corn < 0) {
                 day.cornFed -= corn
@@ -286,8 +335,81 @@ class WatchedTable(private val table: Table) : GameTable {
         return outcome
     }
 
+    /** [action]'s part in the feed corn chain (CTL-807), the player going from [was] to [now]; [before]: the world. */
+    private fun watchCorn(action: Action, before: GameState, was: Player, now: Player, corn: CornWatch) {
+        when (action) {
+            is Action.PostOrder -> if (action.itemId == ItemIds.CORN) {
+                if (action.side == OrderSide.BUY) {
+                    corn.buyOrders++
+                    corn.buyOrderKg += action.quantity
+                } else {
+                    corn.sellOrders++
+                    corn.sellOrderKg += action.quantity
+                }
+            }
+
+            is Action.OfferContract -> if (action.itemId == ItemIds.CORN) {
+                corn.contractsOffered++
+                corn.contractKgOffered += action.kgPerDay
+            }
+
+            is Action.AcceptContract ->
+                if (before.contracts.any { it.id == action.contractId && it.itemId == ItemIds.CORN }) {
+                    corn.contractsSigned++
+                }
+
+            is Action.Plant -> if (action.cropId == ItemIds.CORN) corn.planted++
+
+            is Action.Harvest, is Action.EarlyHarvest ->
+                corn.grown += (now.inventory.count(ItemIds.CORN) - was.inventory.count(ItemIds.CORN)).coerceAtLeast(0)
+
+            is Action.FillOrder -> {
+                val order = before.board.firstOrNull { it.id == action.orderId && it.itemId == ItemIds.CORN } ?: return
+                val other = watch.getOrPut(order.playerId) { DayWatch() }.corn
+                val (buyer, seller) = if (order.side == OrderSide.SELL) corn to other else other to corn
+                buyer.boardBoughtKg += action.quantity
+                buyer.boardBoughtPesos += action.quantity * order.price
+                seller.boardSoldKg += action.quantity
+            }
+
+            Action.FeedAnimals -> {
+                corn.feedFedGrams += (was.feedGrams - now.feedGrams).coerceAtLeast(0)
+                corn.feedNeed = was.animals.sumOf { it.feedGrams(before.tunables) }
+                corn.feedStock = now.feedGrams
+                corn.feedClock = now.clock.minutes
+                corn.cornPrice = before.wholesaleMidPrice(now.id, ItemIds.CORN)
+                corn.cornValue = before.feedPrice(now, 1) * before.tunables.livestock.cornFeedPermille
+            }
+
+            else -> Unit
+        }
+    }
+
+    /**
+     * The night's corn contract deliveries (CTL-807), and every player's corn as the night began. A contract on its
+     * last night is gone by morning: its delivery is taken as its kg or the seller's corn, whichever is less.
+     */
+    private fun watchCornNight(evening: GameState, morning: GameState) {
+        evening.players.forEach { watch.getOrPut(it.id) { DayWatch() }.corn.held = it.inventory.count(ItemIds.CORN) }
+        val night = evening.date.day
+        evening.contracts.filter { it.itemId == ItemIds.CORN && it.signed && night in it.firstDay..it.lastDay }
+            .forEach { contract ->
+                val after = morning.contracts.firstOrNull { it.id == contract.id }
+                val seller = evening.players.firstOrNull { it.id == contract.seller }
+                val kg = after?.let { it.delivered - contract.delivered }
+                    ?: minOf(contract.kgPerDay, seller?.inventory?.count(ItemIds.CORN) ?: 0L)
+                if (kg <= 0) return@forEach
+                contract.buyer?.let { watch.getOrPut(it) { DayWatch() }.corn }?.let {
+                    it.contractInKg += kg
+                    it.contractInPesos += kg * contract.price
+                }
+                contract.seller?.let { watch.getOrPut(it) { DayWatch() }.corn }?.let { it.contractOutKg += kg }
+            }
+    }
+
     /** The night from [evening] to [morning] for every player's held inputs: spoilage, then contract deliveries. */
     private fun night(evening: GameState, morning: GameState) {
+        watchCornNight(evening, morning)
         val summary = morning.lastNight ?: return
         inputs.forEach { (id, held) ->
             val was = evening.players.firstOrNull { it.id == id } ?: return@forEach

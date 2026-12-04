@@ -286,6 +286,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            when a bar pays more); full loads of storage delivered; careful steps back from a warning,
                            GREEDY keeps swinging; no backpack or gear; a worker with the
                            pass skips a shift that costs its trip more than it pays (Miner.ratherMine, PO on #181)
+                           CTL-807: a butcher's corn contract starts at most contractMaxStartDays (28) nights on while
+                           corn grows in that (cornContractLead; off-season 27 + 2 slack had dropped every offer)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -481,6 +483,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            quarry_pass (actors.csv, days.csv): the pass is an asset, out of operating income (PO, #181)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
+                           Feed corn chain (CTL-807, CornWatch): days.csv's corn_* / feed_* chain columns (orders,
+                           contracts, plantings, fills, deliveries, feed stock, the corn price at feeding); the
+                           findings print it per season (links 1-4: butchers' orders, farmers' corn, trades, feed stock)
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in
                            docs/design/atlas/ (sprites.json, interior-v1.json, characters-v1.json, our-art-v5.json;
                            characters-v1.json lists layers x animations, expanded to one strip a direction, and its

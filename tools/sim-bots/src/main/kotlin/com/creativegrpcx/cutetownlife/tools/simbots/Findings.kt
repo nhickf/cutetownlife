@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Balance
@@ -102,6 +103,90 @@ class Findings(
             spoiledWithFeed = rows.filter { it.num("feed_held") > 0 }.sumOf { it.num("corn_spoiled").toLong() },
         )
     }
+
+    /**
+     * The feed corn chain in one season (CTL-807), every seed pooled, from days.csv's [Recorder.CORN_CHAIN_COLUMNS]:
+     * (1) the butchers' corn buy orders and their kg, and the corn contracts they offered (kg a night); (2) the
+     * farmers' corn plots planted, kg harvested, kg held on an average evening, and their corn sell orders; (3) corn
+     * traded on the board and delivered by contracts (kg, pesos), the contracts farmers signed, and the butchers' corn
+     * fed against feed fed (kg; corn as kg of corn); (4) the butchers' feed stock right after feeding, in days of the
+     * herd's need: the median, and the share of feeding days it covered [orderDays] days or more (a corn buy order
+     * sized to zero). On feeding days too: the median clock, corn's board middle price at that hour (what its corn
+     * orders and contracts are priced at and tested by), and the share of them that price passed the corn test
+     * (with the board fee, below feed's price × the corn ratio).
+     */
+    data class CornSeason(
+        val season: String,
+        val buyOrders: Int,
+        val buyOrderKg: Long,
+        val contractsOffered: Int,
+        val contractKgOffered: Long,
+        val planted: Int,
+        val grown: Long,
+        val heldAvg: Double,
+        val sellOrders: Int,
+        val sellOrderKg: Long,
+        val boardKg: Long,
+        val boardPesos: Long,
+        val contractKg: Long,
+        val contractPesos: Long,
+        val contractsSigned: Int,
+        val cornFed: Long,
+        val feedFedKg: Double,
+        val stockDaysMedian: Double?,
+        val coveredPercent: Double?,
+        val feedClockMedian: Double? = null,
+        val cornPriceMedian: Double? = null,
+        val pricePassesPercent: Double? = null,
+    )
+
+    fun cornChain(
+        orderDays: Int = runs.first().world.state.tunables.brainOrderDays,
+        fee: Int = runs.first().world.state.tunables.boardFeePercent,
+    ): List<CornSeason> =
+        on.flatMap { it.daily }.groupBy { it.getValue("year") + " " + it.getValue("season") }.map { (season, rows) ->
+            val butchers = rows.filter { it["role"] == Role.BUTCHER.name }
+            val farmers = rows.filter { it["role"] == Role.FARMER.name }
+            val fed = butchers.filter { it.num("feed_need_g") > 0 }
+            val stockDays = fed.map { it.num("feed_stock_g") / it.num("feed_need_g") }
+            val farmerDays = farmers.size.coerceAtLeast(1)
+            fun sum(of: List<Map<String, String>>, column: String) = of.sumOf { it.num(column) }.toLong()
+            CornSeason(
+                season = season.lowercase(),
+                buyOrders = sum(butchers, "corn_buy_orders").toInt(),
+                buyOrderKg = sum(butchers, "corn_buy_order_kg"),
+                contractsOffered = sum(butchers, "corn_contracts_offered").toInt(),
+                contractKgOffered = sum(butchers, "corn_contract_kg_offered"),
+                planted = sum(farmers, "corn_planted").toInt(),
+                grown = sum(farmers, "corn_grown"),
+                heldAvg = farmers.sumOf { it.num("corn_held") } / farmerDays,
+                sellOrders = sum(farmers, "corn_sell_orders").toInt(),
+                sellOrderKg = sum(farmers, "corn_sell_order_kg"),
+                boardKg = sum(butchers, "corn_board_bought_kg"),
+                boardPesos = sum(butchers, "corn_board_bought_pesos"),
+                contractKg = sum(butchers, "corn_contract_in_kg"),
+                contractPesos = sum(butchers, "corn_contract_in_pesos"),
+                contractsSigned = sum(farmers, "corn_contracts_signed").toInt(),
+                cornFed = sum(butchers, "corn_fed"),
+                feedFedKg = butchers.sumOf { it.num("feed_fed_g") } / 1_000,
+                stockDaysMedian = median(stockDays),
+                feedClockMedian = median(fed.map { it.num("feed_clock") }),
+                cornPriceMedian = median(fed.map { it.num("corn_price_at_feed") }),
+                pricePassesPercent = if (fed.isEmpty()) {
+                    null
+                } else {
+                    fed.count {
+                        it.num("corn_price_at_feed") * (100 + fee) * 1_000 < it.num("corn_value_at_feed") * 100
+                    } * 100.0 / fed.size
+                },
+                coveredPercent = if (stockDays.isEmpty()) {
+                    null
+                } else {
+                    stockDays.count { it >= orderDays } * 100.0 /
+                        stockDays.size
+                },
+            )
+        }
 
     /**
      * One careful player in one event: its net (income before wants) over the whole season the event starts in, the
@@ -223,6 +308,8 @@ class Findings(
             },
         )
         appendLine()
+        appendCornChain()
+        appendLine()
         appendLine(
             "Events: careful players' net in the season each event starts in (before wants), the same seasons with " +
                 "events off, and event_income's window (event + 7 d, before wants and upkeep)",
@@ -286,6 +373,82 @@ class Findings(
                         .ifEmpty { "none" },
             )
         }
+    }
+
+    /** The feed corn chain's tables (CTL-807, [cornChain]), links 1–4, a row a season. */
+    private fun StringBuilder.appendCornChain() {
+        val chain = cornChain()
+        val orderDays = runs.first().world.state.tunables.brainOrderDays
+        fun perKg(pesos: Long, kg: Long) = if (kg == 0L) "-" else peso(Math.round(pesos.toDouble() / kg))
+        appendLine("Feed corn chain (CTL-807), every seed pooled, a row a season")
+        appendLine(
+            "  1 and 4, butchers: corn buy orders and kg, corn contracts offered and kg a night; feed stock right " +
+                "after feeding in days of need (median; share of feeding days with $orderDays days or more); " +
+                "on feeding days the median clock, corn's board middle price then, and the share of days it passed " +
+                "the corn test",
+        )
+        table(
+            listOf("Season", "Buy orders", "Kg", "Contracts offered", "Kg a night", "Stock days", "≥ $orderDays d") +
+                listOf("Fed at", "Corn price", "Price passes"),
+            chain.map {
+                listOf(
+                    it.season,
+                    "${it.buyOrders}",
+                    "${it.buyOrderKg}",
+                    "${it.contractsOffered}",
+                    "${it.contractKgOffered}",
+                    it.stockDaysMedian?.let { d -> fmt(d, 1) } ?: "-",
+                    it.coveredPercent?.let { p -> fmt(p, 0) + "%" } ?: "-",
+                    it.feedClockMedian?.let { m -> Clock(m.toInt()).toString() } ?: "-",
+                    it.cornPriceMedian?.let { p -> peso(Math.round(p)) } ?: "-",
+                    it.pricePassesPercent?.let { p -> fmt(p, 0) + "%" } ?: "-",
+                )
+            },
+        )
+        appendLine(
+            "  2, farmers: corn plots planted, kg harvested, kg held on an average evening, corn sell orders and kg",
+        )
+        table(
+            listOf("Season", "Plots planted", "Harvested", "Held", "Sell orders", "Kg"),
+            chain.map {
+                listOf(
+                    it.season,
+                    "${it.planted}",
+                    "${it.grown}",
+                    fmt(it.heldAvg, 1),
+                    "${it.sellOrders}",
+                    "${it.sellOrderKg}",
+                )
+            },
+        )
+        appendLine(
+            "  3, trades: corn butchers got off the board and by contract (kg, a kg), contracts farmers signed; " +
+                "the butchers' corn fed and feed fed (kg)",
+        )
+        table(
+            listOf(
+                "Season",
+                "Board kg",
+                "Board a kg",
+                "Contract kg",
+                "Contract a kg",
+                "Signed",
+                "Corn fed",
+                "Feed fed",
+            ),
+            chain.map {
+                listOf(
+                    it.season,
+                    "${it.boardKg}",
+                    perKg(it.boardPesos, it.boardKg),
+                    "${it.contractKg}",
+                    perKg(it.contractPesos, it.contractKg),
+                    "${it.contractsSigned}",
+                    "${it.cornFed}",
+                    fmt(it.feedFedKg, 0),
+                )
+            },
+        )
     }
 
     companion object {
