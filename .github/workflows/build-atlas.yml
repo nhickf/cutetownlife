@@ -1,17 +1,25 @@
 name: Build atlas
 
-# Builds sprite atlas vN from the purchased packs without the Mac (Nhick's call, 2026-12-04).
+# Builds sprite atlas vN from the purchased packs without the Mac or Nhick (Nhick's call, 2026-12-04).
+#   - Automatic: every push to develop that changes the atlas inputs (docs/design/atlas/**) builds the next version
+#     and pins it on develop, so a ticket that adds sprites gets them in the atlas with nobody's attention.
+#   - Manual: Actions -> Build atlas, optionally with a version and an our-art list.
 # The packs live as their original zips in the private repo nhickf/cutetownlife-assets (original/); they are
-# unzipped on the runner only. The built atlas is committed to that repo (atlas/vN/), never to this one, and a PR
-# here pins it in gradle/atlas.properties.
+# unzipped on the runner only. The built atlas is committed to that repo (atlas/vN/), never to this one.
+# Our art (ours, no pack pixels): docs/design/atlas/our-art-vN.png in this repo, else the assets repo's "Our art/".
 # Secret: CTL_ASSETS_TOKEN, a fine-grained token for cutetownlife-assets only (Contents: read and write).
 # No Claude step runs in this workflow, so no agent ever sees the token or the packs.
 on:
+  push:
+    branches: [develop]
+    paths:
+      - 'docs/design/atlas/**'
   workflow_dispatch:
     inputs:
       version:
-        description: Atlas version to build (N, e.g. 3). Refuses if atlas/vN already exists.
-        required: true
+        description: Atlas version (empty = the next free one). Refuses if atlas/vN already exists.
+        required: false
+        default: ''
       our_art_json:
         description: Our-art list (empty = the highest docs/design/atlas/our-art-vN.json)
         required: false
@@ -27,15 +35,9 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
-      pull-requests: write
     env:
-      VERSION: ${{ inputs.version }}
       ASSETS_REPO: nhickf/cutetownlife-assets
     steps:
-      - name: Check the input
-        run: |
-          case "$VERSION" in ''|*[!0-9]*) echo "::error::version must be a number"; exit 1;; esac
-
       - uses: actions/checkout@v4
         with:
           ref: develop
@@ -47,11 +49,23 @@ jobs:
           token: ${{ secrets.CTL_ASSETS_TOKEN }}
           path: assets
 
-      - name: Refuse an existing version
+      - name: Pick the version
+        env:
+          WANTED: ${{ inputs.version }}
         run: |
-          if [ -e "assets/atlas/v$VERSION" ]; then
-            echo "::error::atlas/v$VERSION already exists in $ASSETS_REPO; pick a new version"; exit 1
+          set -euo pipefail
+          if [ -n "${WANTED:-}" ]; then
+            case "$WANTED" in *[!0-9]*) echo "::error::version must be a number"; exit 1;; esac
+            VERSION=$WANTED
+            if [ -e "assets/atlas/v$VERSION" ]; then
+              echo "::error::atlas/v$VERSION already exists in $ASSETS_REPO; pick a new version"; exit 1
+            fi
+          else
+            last=$(ls -d assets/atlas/v[0-9]* 2>/dev/null | sed -E 's/.*v([0-9]+)$/\1/' | sort -n | tail -1)
+            VERSION=$(( ${last:-0} + 1 ))
           fi
+          echo "Building atlas v$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       # Each original zip -> the pack folder the sprite lists name. The tool also looks one folder deeper, so a zip
       # with its own top folder ("full version/") works as it is.
@@ -92,17 +106,18 @@ jobs:
           OUR_ART_JSON: ${{ inputs.our_art_json }}
         run: |
           set -euo pipefail
-          json="$OUR_ART_JSON"
+          json="${OUR_ART_JSON:-}"
           if [ -z "$json" ]; then
             json=$(ls docs/design/atlas/our-art-v*.json | sed -E 's/.*-v([0-9]+)\.json/\1 &/' | sort -n | tail -1 | cut -d' ' -f2)
           fi
           [ -f "$json" ] || { echo "::error::$json not found"; exit 1; }
           image=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["image"])' "$json")
-          png="$GITHUB_WORKSPACE/assets/Our art/$image"
-          [ -f "$png" ] || { echo "::error::$image isn't in $ASSETS_REPO/Our art/ (upload it there)"; exit 1; }
-          echo "Our art: $json + Our art/$image"
-          echo "OUR_ART_JSON=$json" >> "$GITHUB_ENV"
+          if [ -f "docs/design/atlas/$image" ]; then png="docs/design/atlas/$image"
+          elif [ -f "$GITHUB_WORKSPACE/assets/Our art/$image" ]; then png="$GITHUB_WORKSPACE/assets/Our art/$image"
+          else echo "::error::$image is in neither docs/design/atlas/ nor $ASSETS_REPO/Our art/"; exit 1; fi
+          echo "Our art: $json + $png"
           cp "$png" "$RUNNER_TEMP/our-art.png"   # no space in the path for the tool's --args
+          echo "OUR_ART_JSON=$json" >> "$GITHUB_ENV"
           echo "OUR_ART_PNG=$RUNNER_TEMP/our-art.png" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
@@ -124,6 +139,7 @@ jobs:
           [ -n "$sha" ] || { echo "::error::no manifest SHA-256 in the build output"; exit 1; }
           echo "SHA=$sha" >> "$GITHUB_ENV"
           echo "OUT=$OUT" >> "$GITHUB_ENV"
+          grep -E '% used' "$RUNNER_TEMP/build.log" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Commit atlas/vN to the assets repo
         working-directory: assets
@@ -136,20 +152,19 @@ jobs:
           git commit -q -m "Atlas v$VERSION (our art: $(basename "$OUR_ART_JSON"); manifest $SHA)"
           git push -q origin HEAD
 
-      # A PR opened with GITHUB_TOKEN starts no CI run, so Nhick merges this one by hand (it changes one file).
-      - name: Open the pin PR
+      # The pin is one verified line, so it goes straight onto develop (a GITHUB_TOKEN push starts no other
+      # workflow, and atlas.properties is outside this workflow's paths anyway).
+      - name: Pin it on develop
         working-directory: game
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          branch="chore/atlas-v$VERSION"
-          git switch -q -c "$branch"
-          sed -i -E "s/^atlas\.version=.*/atlas.version=$VERSION/; s/^atlas\.manifestSha256=.*/atlas.manifestSha256=$SHA/" gradle/atlas.properties
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -am "Atlas v$VERSION: pin it (manifest $SHA)"
-          git push -q origin "$branch"
-          gh api "repos/${{ github.repository }}/pulls" -f title="Atlas v$VERSION: pin it" -f head="$branch" -f base=develop \
-            -f body="Built by the Build atlas workflow (run ${{ github.run_id }}): atlas/v$VERSION in $ASSETS_REPO, our art $(basename "$OUR_ART_JSON"). Manifest SHA-256 \`$SHA\`. Only gradle/atlas.properties changes. Opened with GITHUB_TOKEN, so CI doesn't run on it: merge by hand." \
-            --jq .html_url
+          for attempt in 1 2 3; do
+            git fetch -q origin develop && git reset -q --hard origin/develop
+            sed -i -E "s/^atlas\.version=.*/atlas.version=$VERSION/; s/^atlas\.manifestSha256=.*/atlas.manifestSha256=$SHA/" gradle/atlas.properties
+            git commit -q -am "Atlas v$VERSION: pin it (manifest $SHA)" || { echo "Already pinned"; exit 0; }
+            if git push -q origin HEAD:develop; then echo "Pinned v$VERSION on develop" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::couldn't push the pin to develop"; exit 1

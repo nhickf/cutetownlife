@@ -28,9 +28,18 @@ Code follows the doc; balance targets become tests in `tools/sim-bots`. English 
 Hard rules:
 - **Purchased asset packs** (shubibubi pixel art, music) are licensed for in-game use only. Never commit the raw
   packs, never publish them, never put them in a public place. This repo stays private.
-  The original pack zips (and our art's PNG) live only on Drive and in the private repo `nhickf/cutetownlife-assets`
-  (`original/`, `Our art/`), and the built atlases in its `atlas/vN/`. Only the *Build atlas* workflow
-  (`build-atlas.yml`, manual, secret `CTL_ASSETS_TOKEN`) checks it out; no Claude step ever does.
+  The original pack zips live only on Drive and in the private repo `nhickf/cutetownlife-assets` (`original/`), and
+  the built atlases in its `atlas/vN/`. Only the *Build atlas* workflow (`build-atlas.yml`, secret
+  `CTL_ASSETS_TOKEN`) checks that repo out; no Claude step ever does.
+- **Atlas is automatic:** a merge into develop that changes `docs/design/atlas/**` (sprite lists, our-art list or
+  PNG) builds the next atlas version and pins `gradle/atlas.properties` on develop. Never edit
+  that pin by hand. To add art in a ticket:
+  - *Our art* (drawn by us, no pack pixels): draw it with a script in `docs/design/tools/` on top of the latest
+    `docs/design/atlas/our-art-vN.png`, and commit `our-art-v(N+1).png` + `our-art-v(N+1).json` (earlier rects
+    unchanged, a note line saying what's new). Our-art PNGs may live in git; pack art never does.
+  - *Pack sprites*: add them to `sprites.json` / `interior-v1.json` / `characters-v1.json` only when the pack, file
+    and rectangle are known from a design note (agents can't see the packs). Otherwise end the ticket BLOCKED
+    ("needs pack sprite rects") and the PO gets them.
 - **Determinism:** game rules use only `SeededRandom` (core:sim). Never `kotlin.random`, the clock or platform
   APIs inside core:sim.
 - Never commit keystores, `.p8` files, service-account JSON or passwords.
