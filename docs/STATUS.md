@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-03 by the PO (sprint 8 part A). Before: 2026-12-01 by the dev (sprint 7 complete).
+Last updated: 2026-12-04 by the PO daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
 ## Now
 
@@ -14,6 +14,9 @@ Last updated: 2026-12-03 by the PO (sprint 8 part A). Before: 2026-12-01 by the 
 - **Next ticket for the CLI:** **CTL-801**.
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
+- **The cloud loop is stalled (2026-12-04):** the PO review fails on PRs the Claude app opens ("non-human actor"),
+  so #186 never gets reviewed and `dev-ticket.yml` waits. PR #187 (`allowed_bots: claude`) fixes it but touches
+  `.github/`, so only Nhick can merge it; then #186 needs a fresh push (GitHub's "Update branch" will do).
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
   `gradle/atlas.properties` (manifest SHA-256 `46cdb15a…d15f`); on Drive as `Assets/Atlas/v2/`. Fetch it with
   `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`. Next build (v3) after D-1701's rest: children,
@@ -95,6 +98,7 @@ Last updated: 2026-12-03 by the PO (sprint 8 part A). Before: 2026-12-01 by the 
 | CTL-804 | Mining on screen, part 1: the quarry (D-1102) | 803 | todo |
 | CTL-805 | Mining on screen, part 2: the cave and cave-ins (D-1103, M12) | 804 | todo |
 | CTL-806 | Using what you mine: smelting, selling, donating (D-1104) | 805 | todo |
+| CTL-807 | Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up) | 801 | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 
