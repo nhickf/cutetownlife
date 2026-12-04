@@ -287,7 +287,11 @@ class ButcherBrain(
         if (t.brainContractDays <= 0 || ItemIds.CORN !in Wholesale.goods(t) || player.bedtime != null) return
         if (state.players.none { it.id != playerId && it.role == Role.FARMER }) return
         val price = state.wholesaleMidPrice(playerId, ItemIds.CORN)
-        if (price * (100 + t.boardFeePercent) >= state.feedPrice(player, 1) * 100) return
+        if (price * (100 + t.boardFeePercent) * 1_000 >=
+            state.feedPrice(player, 1) * 100 * t.livestock.cornFeedPermille
+        ) {
+            return
+        }
         val lead = t.growDays(Catalog.item(ItemIds.CORN), state.date.season, Role.FARMER) + t.brainContractSlackDays
         renewContracts(keep = CASH_BUFFER) { lead }
         if (state.contractsOf(playerId, OrderSide.BUY).any { it.itemId == ItemIds.CORN }) return
@@ -304,14 +308,32 @@ class ButcherBrain(
         if (ItemIds.CORN !in Wholesale.goods(t) || player.bedtime != null) return
         if (state.players.none { it.id != playerId && it.role == Role.FARMER }) return // no one to fill it
         val price = state.wholesaleMidPrice(playerId, ItemIds.CORN)
-        if (price * (100 + t.boardFeePercent) >= state.feedPrice(player, 1) * 100) return
-        val need = (daily * t.brainOrderDays - player.feedGrams + 999) / 1_000
+        if (price * (100 + t.boardFeePercent) * 1_000 >=
+            state.feedPrice(player, 1) * 100 * t.livestock.cornFeedPermille
+        ) {
+            return
+        }
+        val need = cornKgFor(daily * t.brainOrderDays - player.feedGrams)
         val coming = contractIncoming(ItemIds.CORN, t.brainOrderDays) // a supply contract's corn (CTL-511)
         postBuyOrder(ItemIds.CORN, need, keep = CASH_BUFFER, held = coming, price = price)
     }
 
+    /** Grams of feed the stock and the corn held (at [Tunables.livestock]'s ratio) come to. */
+    private fun heldFeedGrams(): Long =
+        player.feedGrams + player.inventory.count(ItemIds.CORN) * state.tunables.livestock.cornFeedPermille
+
+    /** Whole kg of corn that feed [grams] (CTL-801: a kg of corn feeds like 1.4 kg of feed). */
+    private fun cornKgFor(grams: Long): Long {
+        val perKg = state.tunables.livestock.cornFeedPermille
+        return (grams + perKg - 1) / perKg
+    }
+
+    /** What the feed [kg] of corn replaces would cost at the cooperative: corn is bought against this. */
+    private fun cornFeedValue(kg: Long): Long =
+        (state.feedPrice(player, kg * state.tunables.livestock.cornFeedPermille) + 500) / 1_000
+
     /** True while the feed stock and the corn held don't cover a day's [daily] need. */
-    private fun short(daily: Long): Boolean = player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000 < daily
+    private fun short(daily: Long): Boolean = heldFeedGrams() < daily
 
     /**
      * Corn from other players' sell orders on the marketplace board first (CTL-408), while it costs less than feed:
@@ -319,10 +341,10 @@ class ButcherBrain(
      */
     private fun buyBoardCorn(daily: Long) {
         val days = minOf(FEED_DAYS, Catalog.item(ItemIds.CORN).shelfDays?.toLong() ?: FEED_DAYS)
-        val held = player.feedGrams + player.inventory.count(ItemIds.CORN) * 1_000
-        val need = (daily * days - held + 999) / 1_000
+        val held = heldFeedGrams()
+        val need = cornKgFor(daily * days - held)
         if (need <= 0) return
-        buyFromBoard(ItemIds.CORN, need, keep = CASH_BUFFER) { kg, pesos -> pesos < state.feedPrice(player, kg) }
+        buyFromBoard(ItemIds.CORN, need, keep = CASH_BUFFER) { kg, pesos -> pesos < cornFeedValue(kg) }
     }
 
     /**
@@ -337,10 +359,10 @@ class ButcherBrain(
         }
         val days = minOf(FEED_DAYS, Catalog.item(ItemIds.CORN).shelfDays?.toLong() ?: FEED_DAYS)
         val stock = state.wholesaleStock[ItemIds.CORN] ?: 0L
-        val need = minOf((daily * days - player.feedGrams + 999) / 1_000, stock)
+        val need = minOf(cornKgFor(daily * days - player.feedGrams), stock)
         fun cost(kg: Long) = state.wholesaleBuyTotal(playerId, ItemIds.CORN, kg)
         val kg = (need downTo 1).firstOrNull { cost(it) <= player.cash } ?: return
-        if (cost(kg) < state.feedPrice(player, kg)) act(Action.BuyWholesale(ItemIds.CORN, kg))
+        if (cost(kg) < cornFeedValue(kg)) act(Action.BuyWholesale(ItemIds.CORN, kg))
     }
 
     /**

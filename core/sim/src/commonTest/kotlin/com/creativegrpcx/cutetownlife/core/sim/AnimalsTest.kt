@@ -190,8 +190,8 @@ class AnimalsTest {
 
     @Test
     fun withNoFeedTheAnimalsEatCornAndNoFeedIsBought() {
-        // Design Review E4: 1 kg of corn = 1 kg of feed. A pig (2 kg) and a chicken (0.2 kg) with 0.5 kg of feed in
-        // stock eat it, then 2 kg of corn (1.7 kg short, whole kilos); the 0.3 kg left over stays as feed.
+        // CTL-801: 1 kg of corn = 1.4 kg of feed. A pig (2 kg) and a chicken (0.2 kg) with 0.5 kg of feed in
+        // stock eat it, then 2 kg of corn (1.7 kg short, whole kilos, 2.8 kg of feed); the 1.1 kg left over stays.
         val start = livestockTwo.withPlayer { it.copy(feedGrams = 0) }
             .act(Action.BuyAnimal(AnimalKind.PIG))
             .act(Action.BuyAnimal(AnimalKind.CHICKEN))
@@ -199,7 +199,7 @@ class AnimalsTest {
         val fed = start.act(Action.FeedAnimals)
         assertTrue(fed.player.animals.all { it.fedToday })
         assertEquals(3, fed.player.inventory[CORN])
-        assertEquals(300, fed.player.feedGrams)
+        assertEquals(1_100, fed.player.feedGrams)
         assertEquals(null, fed.player.flowsToday[MoneyFlow.FEED_AND_SEED])
 
         // A day on corn alone, no feed in stock: the night's ledger shows no feed purchase.
@@ -216,9 +216,31 @@ class AnimalsTest {
         // Not enough feed and corn together: refused, counting the corn.
         val short = start.withPlayer { it.copy(feedGrams = 100, inventory = Inventory.of(CORN to 1L)) }
         assertEquals(
-            Rejection.NotEnoughFeed(neededGrams = 2_200, availableGrams = 1_100),
+            Rejection.NotEnoughFeed(neededGrams = 2_200, availableGrams = 1_500),
             reduce(short, Action.FeedAnimals).rejection,
         )
+    }
+
+    @Test
+    fun cornFeedsByTheKilo() {
+        // 2.8 kg of need (a pig and four chickens, nothing in stock) takes exactly 2 kg of corn.
+        var start = livestockTwo.withPlayer { it.copy(feedGrams = 0) }.act(Action.BuyAnimal(AnimalKind.PIG))
+        repeat(4) { start = start.act(Action.BuyAnimal(AnimalKind.CHICKEN)) }
+        val fed = start.withPlayer { it.copy(feedGrams = 0, inventory = Inventory.of(CORN to 5L)) }
+            .act(Action.FeedAnimals)
+        assertEquals(3, fed.player.inventory[CORN])
+        assertEquals(0, fed.player.feedGrams)
+    }
+
+    @Test
+    fun feedStockGoesBeforeCorn() {
+        // A chicken needs 200 g. With 100 g of feed and 5 kg of corn held, the stock is used up first and
+        // 1 kg of corn covers the rest; the leftover 1,300 g goes into the stock.
+        val fed = butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN))
+            .withPlayer { it.copy(feedGrams = 100, inventory = Inventory.of(CORN to 5L)) }
+            .act(Action.FeedAnimals)
+        assertEquals(4, fed.player.inventory[CORN])
+        assertEquals(1_300, fed.player.feedGrams)
     }
 
     @Test

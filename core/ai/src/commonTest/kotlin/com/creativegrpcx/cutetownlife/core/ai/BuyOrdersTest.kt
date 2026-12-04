@@ -183,7 +183,8 @@ class BuyOrdersTest {
         assertEquals(OrderSide.BUY, order.side)
         assertEquals(ItemIds.CORN, order.itemId)
         val daily = glut.player("p2").animals.sumOf { it.feedGrams(t) }
-        assertEquals((daily * t.brainOrderDays + 999) / 1_000, order.quantity, "the herd's need, in kilos")
+        val perKg = t.livestock.cornFeedPermille // CTL-801: a kilo of corn feeds like 1.4 kg of feed
+        assertEquals((daily * t.brainOrderDays + perKg - 1) / perKg, order.quantity, "the herd's need, in kilos")
         assertTrue(cheap.rejections.isEmpty(), "${cheap.rejections}")
     }
 

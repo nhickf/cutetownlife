@@ -209,7 +209,9 @@ class SaveCodecTest {
         val envelope = Json.parseToJsonElement(SaveCodec.encode(GameState.new(seed = 5, numbers))).jsonObject
         val state = envelope.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
-        val flat = JsonObject(tunables - setOf("livestock", "goals") + tunables.getValue("livestock").jsonObject)
+        // cornFeedPermille came later (CTL-801), so a version 8 save never had it.
+        val old = tunables.getValue("livestock").jsonObject - "cornFeedPermille"
+        val flat = JsonObject(tunables - setOf("livestock", "goals") + old)
         val v8 = JsonObject(
             mapOf("version" to JsonPrimitive(8), "state" to JsonObject(state + ("tunables" to flat))),
         ).toString()
