@@ -46,6 +46,8 @@ def quarry():
     objects = rocks + [
         obj(30, "Exit stop", 32, 192, 32, 16, props=stop_props()),
         obj(31, "Mine cart", 256, 176, 24, 16, props=[prop("sprite", "Prop/Mine cart"), prop("use", "cart")]),
+        # CTL-805: the cave mouth under the rock face (D-1103); the context button says Enter.
+        obj(32, "Cave mouth", 144, 48, 32, 16, props=[prop("use", "cave")]),
     ]
     collision = [
         obj(40, "", 0, 0, w * TILE, 64, "blocked"),

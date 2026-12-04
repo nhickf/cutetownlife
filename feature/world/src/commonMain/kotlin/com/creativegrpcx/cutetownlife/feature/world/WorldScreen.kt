@@ -167,7 +167,7 @@ fun WorldScreen(
                 map = map,
                 atlas = atlas,
                 arrival = arrival,
-                frozen = overlay || talking || haggling || fishing,
+                frozen = overlay || talking || haggling || fishing || state.caveIn != null || state.cave != null,
                 onAction = worldAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.weather == WeatherIcon.Rain,
@@ -177,6 +177,7 @@ fun WorldScreen(
                 sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
                     state.stall != null || state.eatery != null || state.coop != null || state.bag != null ||
                     state.traps != null || state.travel != null || state.pass != null || state.cart != null ||
+                    state.caveMouth != null || state.cave != null || state.caveIn != null ||
                     talking || haggling || fishing,
                 clerk = state.clerk,
                 look = state.look,
@@ -210,6 +211,12 @@ fun WorldScreen(
                         HudClock(hud)
                         state.goals?.let { GoalChip(it, { onAction(WorldAction.OpenGoals) }) }
                         state.quarry?.let { QuarryChipsView(it) }
+                        // The clock stops while a cave-in waits for its answer (D-1103).
+                        if (state.caveIn != null) {
+                            PixelPanel(padding = Spacing.Space1) {
+                                PixelText("Clock waits", style = CuteTown.type.label)
+                            }
+                        }
                         // The timing panel slides in under the clock (D-1101).
                         casting?.let { CastPanel(it, bar, onReel = reel, onAuto = auto) }
                     }
@@ -347,6 +354,10 @@ fun WorldScreen(
             state.travel?.let { TravelSheetView(it, onAction) }
             state.pass?.let { PassSheetView(it, onAction) }
             state.cart?.let { CartSheetView(it, onAction) }
+            state.caveMouth?.let { CaveMouthSheetView(it, onAction) }
+            state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center)) }
+            state.caveIn?.let { CaveInPrompt(it, onAction) }
+            state.injury?.let { InjuryCardView(it, onAction) }
             state.catchCard?.let { card ->
                 CatchCardView(
                     card,

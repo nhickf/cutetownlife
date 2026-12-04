@@ -96,7 +96,9 @@ data class HudUi(
  * [skipConfirm] before skipping them all, the [goals] chip and its panel while [goalsOpen]. Fishing (CTL-705): the
  * cast under way ([casting]: the screen plays its bar), the [catchCard] after a bite, and the crab [traps] sheet while
  * [trapsOpen]. The quarry (CTL-804): its HUD chips ([quarry]) and the trip, pass and cart sheets ([travel], [pass],
- * [cart]; [quarrySheet] says which is open). Per-frame values (the exact position, the camera, the timing bar's marker) stay in Compose state.
+ * [cart]; [quarrySheet] says which is open). The cave (CTL-805, D-1103): the floor in view ([cave]), the cave mouth's
+ * sheet ([caveMouth]), the cave-in prompt that holds everything else ([caveIn]) and the card after being hurt
+ * ([injury]). Per-frame values (the exact position, the camera, the timing bar's marker) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -141,6 +143,10 @@ data class WorldUiState(
     val pass: PassSheet? = null,
     val cart: CartSheet? = null,
     val quarrySheet: QuarrySheet? = null,
+    val cave: CaveUi? = null,
+    val caveMouth: CaveMouthSheet? = null,
+    val caveIn: CaveInUi? = null,
+    val injury: InjuryCard? = null,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -250,6 +256,27 @@ sealed interface WorldAction {
     /** Have quarry storage delivered to the bag for the fee. */
     data object DeliverStorage : WorldAction
 
+    /** Go down from the cave mouth's sheet, starting at [floor] (1, or an elevator floor reached). */
+    data class EnterCave(val floor: Int) : WorldAction
+
+    /** Climb back up out of the cave to the quarry. */
+    data object LeaveCave : WorldAction
+
+    /** The cave-in prompt: step back out of the cave, the rock stays. */
+    data object StepBack : WorldAction
+
+    /** The cave-in prompt: shore the floor up with a support beam. */
+    data object ShoreUp : WorldAction
+
+    /** The cave-in prompt: swing anyway (under Real danger it can hurt). */
+    data object KeepSwinging : WorldAction
+
+    /** The injury card: the Health Worker's treatment for the fee. */
+    data object TreatInjury : WorldAction
+
+    /** The injury card: rest a day instead. */
+    data object RestADay : WorldAction
+
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
 
@@ -346,7 +373,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             hud = hudOf(running),
             hotbar = hotbar,
             plots = ui.map?.let { plotsOn(it, player) }.orEmpty(),
-            inReach = if (ui.map != null && ui.tile != null) {
+            inReach = if (player.mining.floor != null && ui.map != null) {
+                world.caveVerb(player)
+            } else if (ui.map != null && ui.tile != null) {
                 target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool)
             } else {
                 null
@@ -381,6 +410,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             travel = world.travelSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Travel },
             pass = world.passSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Pass },
             cart = world.cartSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Cart },
+            cave = world.caveUi(player),
+            caveMouth = world.caveMouthSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Cave },
+            caveIn = world.caveInUi(player),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -446,6 +478,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     fun onAction(action: WorldAction) {
+        // A pending cave-in holds the clock and everything else: only its three answers go through (D-1103).
+        if (state.value.caveIn != null && !action.answersCaveIn()) return
         when (action) {
             is WorldAction.Moved -> moved(action.tile)
 
@@ -482,6 +516,23 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             is WorldAction.Travel -> travel(action.walk)
+
+            is WorldAction.EnterCave -> caveAct(Action.EnterCave(action.floor), closeSheet = true)
+
+            WorldAction.LeaveCave -> caveAct(Action.LeaveCave)
+
+            WorldAction.StepBack -> caveAct(Action.StepBack)
+
+            WorldAction.ShoreUp -> viewModelScope.launch {
+                val floor = game.game.value?.player?.mining?.floor
+                if (caveActNow(Action.ShoreUp)) toast("Shored up. Floor $floor is safe today.", ToastType.Positive)
+            }
+
+            WorldAction.KeepSwinging -> keepSwinging()
+
+            WorldAction.TreatInjury -> treatInjury()
+
+            WorldAction.RestADay -> local.update { it.copy(injury = null) }
 
             WorldAction.BuyPass -> shopAct(Action.BuyQuarryPass) { before, after ->
                 "Quarry pass bought for ${pesos(before.player.cash - after.player.cash)}. It is yours for good."
@@ -627,6 +678,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 Verb.Break -> return running.state.rockVerb(player).copy(interactable = thing)
                 Verb.Cart -> return running.state.cartVerb(player).copy(interactable = thing)
                 Verb.Pass -> return passDeskVerb().copy(interactable = thing)
+                Verb.Cave -> return running.state.caveMouthVerb(player).copy(interactable = thing)
                 else -> Unit
             }
             // A counter is Closed outside its owner's hours (D-702).
@@ -658,7 +710,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Travel -> local.update { it.copy(quarrySheet = QuarrySheet.Travel) }
             Verb.Pass -> local.update { it.copy(quarrySheet = QuarrySheet.Pass) }
             Verb.Cart -> local.update { it.copy(quarrySheet = QuarrySheet.Cart) }
-            Verb.Break -> swing(target)
+            Verb.Break -> if (game.game.value?.player?.mining?.floor != null) caveSwing() else swing(target)
+            Verb.Cave -> local.update { it.copy(quarrySheet = QuarrySheet.Cave) }
+            Verb.Down -> caveAct(Action.DescendLadder, ladder = true)
             else -> toast("${target.verb.label}: coming soon")
         }
     }
@@ -770,6 +824,82 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
             levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
                 toast(it.joinToString(" "), ToastType.Positive)
+            }
+        }
+    }
+
+    /** The engine's answer to a cave action, or false after toasting its refusal (or when the day ended). */
+    private suspend fun caveActNow(action: Action): Boolean {
+        val before = game.game.value ?: return false
+        val outcome = game.act(action) ?: return false
+        outcome.rejection?.let {
+            toast(it.message(), ToastType.Warning)
+            return false
+        }
+        val after = game.game.value ?: return false
+        if (after.state.date != before.state.date) return false
+        local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
+        return true
+    }
+
+    /** A cave move (enter, leave, step back, down): the engine moves the clock; a ladder down says its floor. */
+    private fun caveAct(action: Action, closeSheet: Boolean = false, ladder: Boolean = false) {
+        if (closeSheet) local.update { it.copy(quarrySheet = null) }
+        viewModelScope.launch {
+            if (caveActNow(action) && ladder) {
+                game.game.value?.player?.mining?.floor?.let { toast("Floor $it", ToastType.Positive) }
+            }
+        }
+    }
+
+    /**
+     * One swing at the floor's next rock (D-1103): the engine rolls the find, the ladder and a cave-in. A broken rock
+     * that showed the ladder toasts it; a warning comes up as the prompt (state), the clock waiting.
+     */
+    private fun caveSwing() {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            if (!caveActNow(Action.MineRock)) return@launch
+            val after = game.game.value ?: return@launch
+            val floor = after.player.mining.floor ?: return@launch
+            val was = before.state.caveUi(before.player)?.ladderFound == true
+            if (!was && after.state.caveUi(after.player)?.ladderFound == true) {
+                toast("A ladder! Floor ${floor + 1} is below.", ToastType.Positive)
+            }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
+            }
+        }
+    }
+
+    /**
+     * Keep swinging through a warning (D-1103): the rock breaks as usual, and under Real danger the engine may carry
+     * the player out hurt: then the injury card shows (what was dropped and the treatment) and they wake at the stop.
+     */
+    private fun keepSwinging() {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            if (!caveActNow(Action.KeepSwinging)) return@launch
+            val after = game.game.value ?: return@launch
+            if (hurtBetween(before.player, after.player)) {
+                local.update { it.copy(injury = after.state.injuryCard(before.player, after.player)) }
+                arrive(VILLAGE, STOP_SPAWN)
+            }
+        }
+    }
+
+    /** The injury card's Health Worker: the engine's fee, no day of rest after. */
+    private fun treatInjury() {
+        local.update { it.copy(injury = null) }
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.TreatInjury) ?: return@launch
+            val refusal = outcome.rejection
+            if (refusal != null) {
+                toast(refusal.message(), ToastType.Warning)
+            } else {
+                val after = game.game.value ?: return@launch
+                toast("The Health Worker treated you for ${pesos(before.player.cash - after.player.cash)}.")
             }
         }
     }
@@ -1108,6 +1238,15 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.Injured -> "You're hurt: no mining until you've rested."
     is Rejection.StorageEmpty -> "Nothing in quarry storage."
     is Rejection.CarryFull -> "You can't carry any more: sell or store what you have first."
+    is Rejection.CaveClosed -> "The cave is closed on typhoon days."
+    is Rejection.InCave -> "You're in the cave already."
+    is Rejection.NotInCave -> "That's done in the cave."
+    is Rejection.NoElevator -> "The elevator doesn't stop at floor $floor yet."
+    is Rejection.NoLadder -> "No ladder yet: break the rocks to find it."
+    is Rejection.DeepestFloor -> "This is the deepest floor."
+    is Rejection.NoRocksLeft -> "No rocks left on this floor."
+    is Rejection.NoCaveInWarning -> "There is no warning to answer."
+    is Rejection.NotInjured -> "You're not hurt."
     else -> "You can't do that now."
 }
 
@@ -1128,3 +1267,8 @@ private fun hudOf(running: RunningGame): HudUi {
         maxStamina = player.maxStamina(running.state.tunables),
     )
 }
+
+/** The actions that go through while a cave-in warning is pending (D-1103), and the screen's own housekeeping. */
+private fun WorldAction.answersCaveIn(): Boolean = this is WorldAction.StepBack || this is WorldAction.ShoreUp ||
+    this is WorldAction.KeepSwinging || this is WorldAction.FeedbackShown || this is WorldAction.ToastShown ||
+    this is WorldAction.Quit

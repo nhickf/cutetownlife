@@ -47,6 +47,12 @@ enum class Verb(val label: String) {
 
     /** The Village Hall's desk: the quarry pass (D-1102). */
     Pass("Permits"),
+
+    /** The cave mouth under the quarry's rock face: the cave sheet (D-1103). */
+    Cave("Enter"),
+
+    /** The ladder down in the cave, once a broken rock showed it (D-1103). */
+    Down("Down"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -113,5 +119,6 @@ private fun verbOf(kind: String): Verb = when (kind) {
     ROCK -> Verb.Break
     CART -> Verb.Cart
     CHIEF_DESK -> Verb.Pass
+    CAVE -> Verb.Cave
     else -> Verb.Use
 }
