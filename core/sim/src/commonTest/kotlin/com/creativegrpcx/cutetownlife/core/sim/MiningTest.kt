@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.sim
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Season
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.AMETHYST
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.CLAY
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.COAL
@@ -16,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.QUARTZ
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.SILVER_ORE
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.STONE
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.SUPPORT_BEAM
+import kotlin.math.floor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -407,6 +409,38 @@ class MiningTest {
             }
                 .refused(Action.SellToJunkshop(COPPER_ORE, 1)),
         )
+    }
+
+    @Test
+    fun clayHasAHardwareBuyerAndTheGemsAndSilverOreAJunkshopOneAtSixtyPercent() {
+        val bag = Inventory.of(CLAY to 10, SILVER_ORE to 10, QUARTZ to 10, AMETHYST to 10)
+        val s = villager().withPlayer { it.copy(clock = Clock.at(9, 0), inventory = bag) }
+        val t = s.tunables
+
+        fun wholesale(id: String) =
+            Pricing.wholesaleSell(Catalog.item(id).basePrice, 1.0, 1.0, t.wholesaleSellDiscountPercent)
+
+        fun paid(out: GameState) = out.player.flowsToday.getValue(MoneyFlow.SHOP_SALES)
+
+        assertEquals(60, t.mining.junkshopPricePercent)
+        assertEquals(floor(wholesale(CLAY) * 10 + 0.5).toLong(), paid(s.act(Action.SellToHardware(CLAY, 10))))
+        assertEquals(wholesale(CLAY), t.shopPrice(CLAY))
+        for (id in listOf(SILVER_ORE, QUARTZ, AMETHYST)) {
+            assertEquals(wholesale(id) * 0.6, t.shopPrice(id), 1e-9, id)
+            assertEquals(floor(wholesale(id) * 0.6 * 10 + 0.5).toLong(), paid(s.act(Action.SellToJunkshop(id, 10))), id)
+            assertEquals(Rejection.NotTraded(id), s.refused(Action.SellToHardware(id, 1)), id)
+        }
+    }
+
+    @Test
+    fun everyMinedGoodButCoalHasABuyer() {
+        val m = Balance.DEFAULT.mining
+        val mined = (m.nodeFinds + m.floorBands.flatMap { it.finds }).map { it.itemId }.toSet() + m.bars.values
+        assertTrue(mined.isNotEmpty())
+        for (id in mined - COAL) {
+            assertTrue(id in m.hardwareBuys || id in m.junkshopBuys, "$id has no buyer")
+        }
+        assertTrue(COAL !in m.hardwareBuys && COAL !in m.junkshopBuys)
     }
 
     @Test
