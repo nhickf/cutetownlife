@@ -10,7 +10,7 @@ The decisions behind part A are in [DECISIONS.md](DECISIONS.md) (2026-12-03) and
 [../STATUS.md](../STATUS.md). Tickets may be built by the cloud dev workflow (`dev-ticket.yml`, Linux, no iOS, no
 Figma, no pack files): a ticket that needs one of those says how to stop.
 
-Order: 801 · 802 · 803 (engine, any order) → 804 → 805 → 806.
+Order: 801 · 802 · 803 (engine, any order) → 807 (after 801) → 804 → 805 → 806.
 
 ## CTL-801: Feed corn is richer: 1 kg of corn feeds like 1.4 kg of feed (E4)
 
@@ -27,6 +27,12 @@ feed, so it counts for more.
 - [ ] Engine tests: feeding 2.8 kg of need takes 2 kg of corn; with corn and feed both held, the cheaper per fed kg
       goes first.
 - [ ] `server-4` and `server-8`: "Inputs from players" before/after, and the butchers' share of it (it was 0).
+
+**PO note (2026-12-04, PR #186):** at 1.4 the price test passes for buy orders and board fills (₱27.50 × 1.03 fee
+= ₱28.33 < ₱21.25 × 1.4 = ₱29.75), but the butchers' share of Inputs from players stayed 0% in server-4 and server-8.
+The second criterion asks for the numbers, not a target, so CTL-801 is done once they are reported; finding why the
+chain doesn't run is CTL-807. Note: buying corn *wholesale* still loses at 1.4 (the ask, ₱27.50 × 1.12 ≈ ₱30.80,
+over 1.4 is ₱22.00 > ₱21.25), and that is fine: the point is corn from farmers.
 
 ## CTL-802: Roles even per full day; the fisher re-solved (F1)
 
@@ -99,3 +105,25 @@ Figma page "Using ore (D-1104)"; notes in `design-11.md` under "D-1104 result".
 - [ ] ViewModel tests: an order left overnight comes back as bars; a sale to the fund refused when the fund can't pay
       shows why.
 - [ ] Desktop screenshots in the PR.
+
+## CTL-807: Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up)
+
+PO decision (2026-12-04, PR #186's question): after CTL-801 corn beats feed on the board, yet butchers bought 0% of
+their inputs from players in server-4 and server-8 (at `cornFeedPermille` 4,000 a butcher reaches 6%). Find the
+broken link before changing any number. Engine and brains only; Linux-buildable.
+
+- Trace the chain in `server-4` and `server-8` (3 seeds × 3 years, `--findings --daily`) and report, per season:
+  1. butchers' corn buy orders posted and their kg; corn contracts offered by butchers;
+  2. farmers' corn planted, harvested and held, and the corn sell orders they post;
+  3. orders and contracts filled (kg, price), and the butchers' corn fed vs feed fed;
+  4. the butchers' feed stock (kg, days of need) when they would post: a large stock bought ahead may leave no
+     need for corn.
+- If the break is a brain rule that works against CTL-801's intent (for example: feed is bought ahead before the corn
+  checks run; farmers never plant corn because the plot-day test ignores buy orders and contracts; a butcher's order
+  sized to zero), fix it in core:ai with the smallest change and a unit test. Change no tunable, price or doc rule;
+  if one is needed, propose it in the PR's "Questions for PO" and stop there.
+
+**Acceptance criteria**
+- [ ] The findings table (links 1–4) in the PR, before and after any fix.
+- [ ] If a brain fix lands: a unit test for it, and "Inputs from players" with the butchers' share in `server-4` and
+      `server-8`, before and after. The 40% aim stays; this ticket need not reach it.

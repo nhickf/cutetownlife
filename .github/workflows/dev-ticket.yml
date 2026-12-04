@@ -78,6 +78,8 @@ jobs:
         if: steps.what.outputs.do != 'wait'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The cloud dev opens and pushes PRs as the Claude app; let its runs through.
+          allowed_bots: 'claude'
           claude_args: >-
             --max-turns 400
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./gradlew:*),Bash(git:*),Bash(gh pr:*),Bash(gh api:*),Bash(gh run view:*),Bash(ls:*),Bash(mkdir:*),Bash(python3:*),Bash(find:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(sed:*),Bash(wc:*),Bash(diff:*)"

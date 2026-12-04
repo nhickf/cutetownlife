@@ -19,7 +19,7 @@ result names it as a CTL ticket for the PO.
 | D-1701 | The atlas lists for v2: every our-art sprite from v6 to v19 that a screen or map uses goes in the lists, with names the code can look up (`vehicle-*`, `Place/*`, `Sign/*`, `Town/*`, the hats as character layers). The fifteen D-1601 cast recipes become named looks in `characters-v1.json`, beside player, pilar, teddy, carmen, rudy and mel. Also a list of what atlas v2 holds and its size against the 2048 cap, plus the one-line change that makes `our-art-v19.json` the default (a CTL ticket, not done here) | in review |
 | D-1702 | The village map, second version (`village-v2.tmj`, from `gen_village.py`): the chapel and waiting shed on the plaza road; the stall drawn from pack pieces (the summer pack's food cart or the town pack's market stall) instead of boxes; the Town-level lots (school, health center, rural bank, restaurant, repair shop, barber shop), each an object with a `townLevel` property so they appear as the town grows; the founder's statue spot and the plaque wall. `village-v1.tmj` stays until the app switches (a CTL ticket). Figma: the map preview at each town level | todo |
 | D-1703 | Sound and music: a cue list for every screen and moment (title, each season by day and night, rain and typhoon, interiors, the night summary, festivals, a wedding, the cave, fishing, UI clicks and confirms, tools, coins, level-up, haggles), each cue with its loop or one-shot behaviour, priority, ducking and the Settings group it belongs to (Music, Sound effects or Ambience, D-207). Plus a mix sheet: target loudness, how cues fade, and which cues muffle indoors (D-504). The packs we have go against the list; anything missing becomes a shopping list with license notes. Written to `docs/design/audio/cues.json`, which the code reads later | todo |
-| D-1704 | Sprint 8 screens check: compare each screen sprint 8 builds (mining on screen, animals D-203, jobs and skills D-204, bank and cooperative D-205, the phone apps D-202, D-301 and D-302, storms D-206, settings D-207, and the desktop and controller additions from D-801 to D-805) with what the engine does now (Tunables, nested groups, contracts, the board, goals, eating, haggling). Each screen gets a verdict: it matches; it needs listed edits; or it needs a new frame, drawn on the ticket's Figma page. The result gives sprint 8's PO a table to write tickets from | todo |
+| D-1704 | Sprint 8 screens check: compare each screen sprint 8 builds (mining on screen, animals D-203, jobs and skills D-204, bank and cooperative D-205, the phone apps D-202, D-301 and D-302, storms D-206, settings D-207, and the desktop and controller additions from D-801 to D-805) with what the engine does now (Tunables, nested groups, contracts, the board, goals, eating, haggling). Each screen gets a verdict: it matches; it needs listed edits; or it needs a new frame, drawn on the ticket's Figma page. The result gives sprint 8's PO a table to write tickets from | in progress (PO daily check-in: Animals done 2026-12-04) |
 
 **Order:** D-1701 first (it decides the names D-1702 places), then D-1702, then D-1704 (sprint 8 needs it before it
 starts), then D-1703.
@@ -80,3 +80,39 @@ docs/design/atlas/our-art-v20.json`. Then upload `Assets/Atlas/v3/`, pin it, and
 3. *Hats on screen:* core:render skips a layer that has no strip for the pose (the hats in pick-up, water and hoe)
    instead of drawing a placeholder box, and the wardrobe puts a worn hat last in the look. Hats for those three poses
    are design work for later (a D ticket), if missing them shows.
+
+## D-1704 result (in progress)
+
+Done by the PO daily check-ins, one or two pages a run, against `develop` (core:sim and core:ai as of 2026-12-04).
+Verdicts: **matches**, **edits** (listed; the ticket builds the edited version, the Figma page is touched up later),
+or **new frame**. Sprint 8 part B's tickets are written from this table once it is complete.
+
+| Page | Verdict | Notes |
+|---|---|---|
+| Animals (D-203), Figma 61:2 | **edits** | See below. |
+| Jobs + Skills (D-204) | to check | |
+| Bank (D-205) | to check | |
+| Phone (D-202), Calendar (D-301), Board + Messages (D-302) | to check | |
+| Weather + Nights (D-206) | to check | |
+| Settings (D-207) | to check | Must hold CTL-805's cave danger (Real / Mild / Off). |
+| Icons, Desktop, Controller, House ladder, Decorate (D-801–D-805) | to check | |
+
+### Animals (D-203): edits
+
+Matches the engine: coop 8 and pen 2 (`coopCapacity`, `penCapacity`), chick ₱120 and 7 fed days, piglet ₱1,000 at
+Livestock 2 and 21 fed days, 0.2 kg / 2 kg of feed a day ("Coop needs 0.8 kg a day" for four hens), feed ₱25 with the
+butcher's 15% off, the permit (₱2,500 once, ₱250 renewal each season), butchering 32 kg of pork for 30 min and 10
+stamina, the live sale at half the meat's wholesale price for 5 min and 1 stamina, Feed all 15 min and 5 stamina
+with Livestock XP per animal fed, "feed first, then corn", hearts (`Animal.happiness`), and swine fever blocking the
+pork's sale for the affected players (`salesBlocked`).
+
+Edits for the ticket:
+1. The cooperative's corn line: "1 kg = 1 kg feed" becomes **"1 kg of corn feeds like 1.4 kg of feed"** (CTL-801).
+2. **No Collect button**: the engine has no collect action; eggs reach the bag at night (each hen on a fed day). The
+   coop's "Collect: 5 min" goes; the row says "Eggs come in overnight". Pinned actions in landscape: Feed all only.
+3. Swine fever card: drop "a vet visit or the vaccination upgrade … sell at a premium afterwards" (none of it is in
+   the engine). Keep "Keep feeding: it still grows" and the "Not until <date>" line from the event's last day.
+4. Only a butcher has a coop and pen (the lease comes with the role; there is no lease action). Another role that
+   buys the permit has no room, so the ticket shows the sheets for butchers only, and the cooperative's animal rows
+   for others say "Butchers keep animals" until an engine ticket adds coop and pen leases (PO to decide when; not
+   needed for M2).
