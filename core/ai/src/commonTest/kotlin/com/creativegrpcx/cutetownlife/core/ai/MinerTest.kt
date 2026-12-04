@@ -121,15 +121,15 @@ class MinerTest {
     }
 
     @Test
-    fun itNeverBuysTheBackpackOrGearAndKeepsWhatNoOneBuys() {
+    fun itNeverBuysTheBackpackOrGearAndSellsClayToTheHardwareStore() {
         val brain = miner(Role.FARMER, pass = true)
         brain.play(28)
         val player = brain.state.players.single()
         assertFalse(player.mining.backpack)
         assertTrue(brain.actions().none { it is Action.BuyMiningGear })
-        // Clay has no buyer (PO, #180): it stays in the bag or in storage.
+        // Clay's buyer is the Hardware Store (CTL-803); the Village Fund never takes it.
         assertTrue(brain.actions().none { (it as? Action.SellToFund)?.itemId == ItemIds.CLAY })
-        assertTrue(player.inventory.count(ItemIds.CLAY) + (player.mining.storage[ItemIds.CLAY] ?: 0) > 0)
+        assertTrue(brain.actions().any { (it as? Action.SellToHardware)?.itemId == ItemIds.CLAY })
     }
 
     @Test

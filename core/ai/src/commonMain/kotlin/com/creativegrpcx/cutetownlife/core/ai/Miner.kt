@@ -29,9 +29,9 @@ import com.creativegrpcx.cutetownlife.core.sim.swingCost
  * hour), dives the cave from the deepest elevator toward its best floor ([targetFloor]), mines the open quarry's nodes
  * when the cave is closed or its floor runs out, comes back in time, has full loads of quarry storage delivered and
  * sells again. A cave-in warning: a careful miner steps back (and mines the nodes); one that [keepsSwinging] (the
- * greedy style) keeps swinging. It never buys the backpack or safety gear. Finds no one buys count ₱0 (the PO's
- * decision for #180: clay, silver ore, quartz, amethyst), coal only through smelting, and only the ore the junkshop
- * also buys is smelted.
+ * greedy style) keeps swinging. It never buys the backpack or safety gear. Every find has a buyer
+ * (CTL-803: clay at the Hardware Store, silver ore and gems at the junkshop's 60%), coal only through smelting, and
+ * only the ore the junkshop also buys is smelted.
  */
 internal class Miner(
     private val playerId: String,

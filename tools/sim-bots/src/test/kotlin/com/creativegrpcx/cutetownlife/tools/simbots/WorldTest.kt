@@ -255,6 +255,8 @@ class WorldTest {
         // CTL-704: only mineKgPercent (2,350) in the save's mining tunables; nobody mines in solo.
         // CTL-708: only the save's layout (version 12: the fisher's goals in the goal table, each player's fish tally);
         // brains never claim the gift, and the solo world's CSVs are byte for byte the CTL-704 ones.
-        const val SOLO_SEED_1_DAY_112 = "01783385392990a927a2f348d6a6c56f70c441515e4fc170ecbc041e6194112f"
+        // CTL-803: only the mining tunables in the save (clay, silver ore, quartz and amethyst get buyers, the
+        // junkshop's 60%); nobody mines in solo, so the world's CSVs are the CTL-802 ones.
+        const val SOLO_SEED_1_DAY_112 = "72c23c070a2948843cc4d7cf852c250982de5d325f4d3a0562dd2f5546497667"
     }
 }

@@ -107,11 +107,20 @@ data class MiningTunables(
     val hardwareBuys: List<String> = listOf(
         ItemIds.STONE,
         ItemIds.GRAVEL,
+        ItemIds.CLAY,
         ItemIds.COPPER_BAR,
         ItemIds.IRON_BAR,
         ItemIds.SILVER_BAR,
     ),
-    val junkshopBuys: List<String> = listOf(ItemIds.COPPER_ORE, ItemIds.IRON_ORE),
+    val junkshopBuys: List<String> = listOf(
+        ItemIds.COPPER_ORE,
+        ItemIds.IRON_ORE,
+        ItemIds.SILVER_ORE,
+        ItemIds.QUARTZ,
+        ItemIds.AMETHYST,
+    ),
+    val junkshopReducedGoods: List<String> = listOf(ItemIds.SILVER_ORE, ItemIds.QUARTZ, ItemIds.AMETHYST),
+    val junkshopPricePercent: Int = 60,
     val junkshopOpens: Clock = Clock.at(8, 0),
     val junkshopCloses: Clock = Clock.at(17, 0),
     val fundPricePerKg: Map<String, Long> = mapOf(ItemIds.STONE to 5, ItemIds.GRAVEL to 4),
@@ -434,9 +443,15 @@ internal fun GameState.deliverQuarryStorage(actor: String): Outcome {
     }
 }
 
-/** What the Hardware Store or the junkshop pays for one unit of [itemId]: the wholesale formula at normal stock. */
-fun Tunables.shopPrice(itemId: String): Double =
-    Pricing.wholesaleSell(Catalog.item(itemId).basePrice, 1.0, 1.0, wholesaleSellDiscountPercent)
+/**
+ * What the Hardware Store or the junkshop pays for one unit of [itemId]: the wholesale formula at normal stock
+ * ([MiningTunables.junkshopPricePercent] of it for [MiningTunables.junkshopReducedGoods]).
+ */
+fun Tunables.shopPrice(itemId: String): Double {
+    val wholesale = Pricing.wholesaleSell(Catalog.item(itemId).basePrice, 1.0, 1.0, wholesaleSellDiscountPercent)
+    // CTL-803: silver ore and gems fetch only junkshopPricePercent of it until the jeweler opens.
+    return if (itemId in mining.junkshopReducedGoods) wholesale * mining.junkshopPricePercent / 100.0 else wholesale
+}
 
 /** True while the junkshop takes an [Tunables.errandCost]-long visit starting at [clock]. */
 fun Tunables.junkshopOpen(clock: Clock): Boolean =
