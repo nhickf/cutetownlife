@@ -77,6 +77,12 @@ notes and the tokens; the PR's screenshots are what Nhick compares.
 - [ ] ViewModel tests: a swing sends the engine's action and shows the yield; over the carry limit offers the cart;
       no pass shows why.
 - [ ] Desktop screenshots in the PR (placeholders for art not in the atlas are fine).
+      Screenshots rule (PO, 2026-12-04): render headless with Compose's `ImageComposeScene` (or
+      `runComposeUiTest` + `captureToImage`) in a desktop test, no display needed; save the PNGs under
+      `docs/screenshots/CTL-<n>/` and link them in the PR. Only ever without the atlas (pack art never goes in git):
+      the cloud runner has none; on the Mac, upload to the PR instead of committing. If rendering fails on the runner,
+      still commit the screenshot test (skipped on the runner, with the reason) so the push gets reviewed, and say
+      why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
 
 ## CTL-805: Mining on screen, part 2: the cave and cave-ins (D-1103, M12)
 
@@ -91,6 +97,12 @@ Figma page "Cave (D-1103)"; notes in `design-11.md` under "D-1103 result".
 **Acceptance criteria**
 - [ ] ViewModel tests: the warning blocks walking and other actions until answered; Mild never shows an injury.
 - [ ] Desktop screenshots of a floor, the warning prompt and the injury card.
+      Screenshots rule (PO, 2026-12-04): render headless with Compose's `ImageComposeScene` (or
+      `runComposeUiTest` + `captureToImage`) in a desktop test, no display needed; save the PNGs under
+      `docs/screenshots/CTL-<n>/` and link them in the PR. Only ever without the atlas (pack art never goes in git):
+      the cloud runner has none; on the Mac, upload to the PR instead of committing. If rendering fails on the runner,
+      still commit the screenshot test (skipped on the runner, with the reason) so the push gets reviewed, and say
+      why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
 
 ## CTL-806: Using what you mine: smelting, selling, donating (D-1104)
 
@@ -105,6 +117,12 @@ Figma page "Using ore (D-1104)"; notes in `design-11.md` under "D-1104 result".
 - [ ] ViewModel tests: an order left overnight comes back as bars; a sale to the fund refused when the fund can't pay
       shows why.
 - [ ] Desktop screenshots in the PR.
+      Screenshots rule (PO, 2026-12-04): render headless with Compose's `ImageComposeScene` (or
+      `runComposeUiTest` + `captureToImage`) in a desktop test, no display needed; save the PNGs under
+      `docs/screenshots/CTL-<n>/` and link them in the PR. Only ever without the atlas (pack art never goes in git):
+      the cloud runner has none; on the Mac, upload to the PR instead of committing. If rendering fails on the runner,
+      still commit the screenshot test (skipped on the runner, with the reason) so the push gets reviewed, and say
+      why in the PR; the review then accepts the screenshots as deferred to Nhick's device pass (CTL-608).
 
 ## CTL-807: Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up)
 
