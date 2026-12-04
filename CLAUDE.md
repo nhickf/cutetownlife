@@ -168,7 +168,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            rolled in OVERNIGHT_JOBS). Upgrade.ROD_2 (₱800); XpAction CAST (1) and CATCH (13). Fish are
                            in the village demand, and households buy them after the staples (budget ₱600 a resident);
                            numbers in Tunables.fishing (FishingTunables); every catch's grams (a trap's crab too) are
-                           fishKgPercent (400, back-solved for Roles even, CTL-702) of the rolled grams,
+                           fishKgPercent (110, back-solved for Roles even per day, CTL-802; was 400 per active hour) of the rolled grams,
                            mining (Design Reviews F2, M12, M13, CTL-703, Mining.kt; numbers in Tunables.mining,
                            MiningTunables; Player.mining, MiningGear): BuyQuarryPass (₱1,000, PERMITS), GoToQuarry /
                            LeaveQuarry (jeep 40 min ₱25 FARES, or walk 60 min) once the QUARRY_ROAD project is built
@@ -409,7 +409,7 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Checks: every world run prints a checks table (median of seeds, advisory), bands in
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns;
                            a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)
-                           No losing role, Roles even, Steady progress (CTL-501) and Early targets (CTL-509) measure operating income: income
+                           No losing role, Roles even (per day, CTL-802), Steady progress (CTL-501) and Early targets (CTL-509) measure operating income: income
                            less upgrades and animals bought; upkeep, rent and taxes stay in; held inputs (feed, a
                            butcher's feed corn) count when used, first in first out at cost (HeldInputs, CTL-515;
                            days.csv inputs_held / inputs_kept, actors.csv inputs_kept); feed eaten by an animal that

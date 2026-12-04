@@ -101,9 +101,9 @@ val TARGETS: Map<String, Target> = mapOf(
     "Fisher" to Target(
         week1 = 300L..500L,
         lastWeek = 1_800L..2_500L,
-        pendingPo = "the catch sizes (fishing.fishKgPercent 400) are back-solved for Roles even, per active hour; a " +
-            "fisher casts about 4 hours a day (a cast is 20 minutes) against a farmer's 1-2 hours of plot work, " +
-            "so week 1 earns about P3,400 a day and days 24-30 about P4,400, far above the farmer's targets",
+        pendingPo = "the catch sizes (fishing.fishKgPercent 110, CTL-802) are back-solved for Roles even per day; " +
+            "a fisher's week 1 is still about P1,000 (it casts all day from day 1, a farmer's 4 plots earn P300-500) " +
+            "and days 24-30 swing P1,000-P2,600 by seed, so the farmer's bands wait for the PO",
     ),
 )
 

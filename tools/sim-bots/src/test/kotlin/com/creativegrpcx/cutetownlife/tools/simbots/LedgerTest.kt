@@ -138,10 +138,12 @@ class LedgerTest {
             // more goes through the board and a contract (P2,016), and it buys more (P25,000 more on upgrades).
             // CTL-703: shop sales, fund sales and smelting columns (nobody mines yet: 0).
             // CTL-704: the miner columns and the quarry pass (no miner in solo: 0).
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,18506,0,0,0,39943,37443,16006,37.08,431.62,9," +
-                "5,1,1,1,1,1,1,1,1,1,1,15,6256,2016,0,0,0.00,0,0,0,0,0," +
-                "0,33789,0,0,0,0,0,-1100,0,0,-2250,-35600,0,0,0,22060,0,0,0," +
-                "-466,-400,0,-27,0,0,0,0,0,0,0",
+            // CTL-802: fishKgPercent 400 -> 110: the neighbor fisher lands far less, so the farmer's board and contract
+            // sales to the vendor grow (P12,910 through contracts).
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,21816,0,0,0,43727,41227,19316,36.58,528.00,9," +
+                "5,1,1,1,1,1,1,1,1,1,1,15,6481,12910,0,0,0.00,0,0,0,0,0," +
+                "0,33375,0,0,0,0,0,-1100,0,0,-2220,-35600,0,0,0,25859,0,0,0," +
+                "-466,-400,0,-132,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -169,8 +171,9 @@ class LedgerTest {
             // CTL-702: a fisher neighbor sells fish on its stall to the town (P75,549 more from town buyers) and
             // takes the stand-in farmer's place; more through the board, more on upgrades.
             // CTL-703: shop sales, fund sales and smelting columns (0).
-            "solo,1,1,DRY,191009,0,120,1.00,100,1000,313738,140729,0,242193,48131,23414,0,0,-71290,-4846," +
-                "-7000,-250,-4720,-7228,-42000,0,0,0,25046,0,0,0,-1346,-800,-25046,-1249,0,0,0,0,0,0,0",
+            // CTL-802: fishKgPercent 110: the fisher lands less, the town's money supply is lower.
+            "solo,1,1,DRY,137746,0,120,1.00,100,1000,261891,142145,0,204785,33692,23414,0,0,-79234,-4092," +
+                "-7000,-250,-4720,-7303,-36400,0,0,0,26169,0,0,0,-1306,-800,-26169,-1040,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

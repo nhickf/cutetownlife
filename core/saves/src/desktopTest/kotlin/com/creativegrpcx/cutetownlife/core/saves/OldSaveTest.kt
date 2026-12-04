@@ -39,6 +39,9 @@ class OldSaveTest {
         householdSpendPerResident = 415,
     )
 
+    /** The default numbers as a fishing world saved before CTL-802 has them: catches land 4x the rolled grams. */
+    private val beforeFishKgPercent = Balance.DEFAULT.copy(fishing = Balance.DEFAULT.fishing.copy(fishKgPercent = 400))
+
     private fun load(fixture: String): LoadResult.Loaded {
         val text = checkNotNull(javaClass.getResource("/saves/$fixture")).readText()
         val fs = FakeFileSystem()
@@ -58,7 +61,7 @@ class OldSaveTest {
         assertEquals(5, loaded.state.players.size)
         // The v11 -> 12 migration (CTL-708): the fisher's goals at their defaults, every fish tally at 0 (the fisher
         // landed 7 kg of tilapia before the tally counted fish).
-        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(beforeFishKgPercent, loaded.state.tunables)
         val fisher = loaded.state.players.first()
         assertEquals(Role.FISHER, fisher.role)
         assertEquals(7, fisher.inventory.count(ItemIds.TILAPIA))
@@ -81,7 +84,7 @@ class OldSaveTest {
         assertEquals(GameDate(2), loaded.state.date)
         assertEquals(5, loaded.state.players.size)
         // The v10 -> 11 migration (CTL-703): no quarry road, no pass, the fund at its start, MINE in the XP table.
-        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(beforeFishKgPercent, loaded.state.tunables)
         assertTrue(TownProject.QUARRY_ROAD !in loaded.state.projects)
         assertTrue(loaded.state.players.none { it.mining.pass })
         assertEquals(Balance.DEFAULT.mining.villageFundStart, loaded.state.villageFund)
