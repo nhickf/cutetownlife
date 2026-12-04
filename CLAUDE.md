@@ -422,6 +422,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            in storage). The stop is Disabled with the reason (No road / No pass / Hurt). The backpack row is on the
                            Hardware Store's Tools tab once the road is built or the pass held. `docs/design/tools/gen_quarry.py`
                            writes quarry.tmj and adds the stop to village-v1.tmj (placeholder art: no tiles, sprites by name)
+                           The cave (CTL-805, Cave.kt, CaveViews.kt, D-1103): the quarry's `use: cave` mouth (Enter -> the cave
+                           sheet: Floor 1 and the elevator floors reached, gear, the world's danger line; Closed on typhoon
+                           days, Hurt) -> EnterCave; in the cave WorldUiState.cave (CaveUi from the engine's caveFloor: rocks,
+                           the ladder only under a broken rock, the "Floor N · M rocks left" chip, safe today) replaces the
+                           context button's target (Break = MineRock, Down = DescendLadder once a ladder showed) and "Back up"
+                           = LeaveCave; a pending warning (CaveInUi) freezes walking and the VM drops every action but
+                           StepBack / ShoreUp / KeepSwinging (the engine refuses the rest too); a swing that hurts (Real only)
+                           shows InjuryCard (dropped ore, Health Worker = TreatInjury, Rest a day) and wakes the player in the
+                           village at the stop. Floor art is placeholder (coloured squares) until the atlas has cave tiles
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

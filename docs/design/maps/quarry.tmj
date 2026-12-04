@@ -305,6 +305,24 @@
        "value": "cart"
       }
      ]
+    },
+    {
+     "id": 32,
+     "name": "Cave mouth",
+     "type": "sprite",
+     "x": 144,
+     "y": 48,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "cave"
+      }
+     ]
     }
    ],
    "opacity": 1,

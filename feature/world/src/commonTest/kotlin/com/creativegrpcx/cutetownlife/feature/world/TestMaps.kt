@@ -48,7 +48,9 @@ object TestMaps : WorldResources {
                 """{"id":50,"name":"Exit stop","x":16,"y":80,"width":32,"height":16,
                    "properties":[{"name":"use","type":"string","value":"stop"}]}""" +
                 """{"id":51,"name":"Mine cart","x":128,"y":80,"width":24,"height":16,
-                   "properties":[{"name":"use","type":"string","value":"cart"}]}""",
+                   "properties":[{"name":"use","type":"string","value":"cart"}]}""" +
+                """{"id":52,"name":"Cave mouth","x":112,"y":96,"width":32,"height":16,
+                   "properties":[{"name":"use","type":"string","value":"cave"}]}""",
         ),
         "house-1" to map(
             8,

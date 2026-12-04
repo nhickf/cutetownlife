@@ -49,13 +49,13 @@ internal fun rockSprites(map: TiledMap, player: Player): List<MapSprite> = map.i
     .map { MapSprite(-600 - (it.rockNode ?: 0), "rock", ROCK_SPRITE, it.rect) }
 
 /** Which of the quarry's sheets is open (CTL-804). */
-enum class QuarrySheet { Travel, Pass, Cart }
+enum class QuarrySheet { Travel, Pass, Cart, Cave }
 
 /** The effect strip a swing plays on the rock (D-602's pop stands in for D-1102's stone chips until the atlas has them). */
 internal const val SWING_FX = "FX/Pop"
 
 /** The two HUD chips while at the quarry (D-1102): "Rocks today 7 of 10" and "Carry 12 / 20 kg". */
-data class QuarryChips(val rocks: String, val carry: String)
+data class QuarryChips(val rocks: String, val carry: String, val floor: String? = null)
 
 /** The chips for [player], or null when they aren't at the quarry. Read from the engine's counts, never counted here. */
 fun GameState.quarryChips(player: Player): QuarryChips? {
@@ -65,6 +65,7 @@ fun GameState.quarryChips(player: Player): QuarryChips? {
     return QuarryChips(
         rocks = "Rocks today $left of ${m.nodesPerDay}",
         carry = "Carry ${kgOf(player.carriedGrams)} / ${tunables.carryGrams(player) / GRAMS} kg",
+        floor = caveUi(player)?.chip,
     )
 }
 

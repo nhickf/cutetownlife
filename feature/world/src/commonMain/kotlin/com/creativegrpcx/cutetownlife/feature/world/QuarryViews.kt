@@ -19,10 +19,14 @@ import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 @Composable
 internal fun QuarryChipsView(chips: QuarryChips, modifier: Modifier = Modifier) {
     PixelPanel(
-        modifier.testTag(QUARRY_CHIPS_TAG).semantics { contentDescription = "${chips.rocks}. ${chips.carry}" },
+        modifier.testTag(QUARRY_CHIPS_TAG).semantics {
+            contentDescription =
+                "${chips.floor ?: chips.rocks}. ${chips.carry}"
+        },
         padding = Spacing.Space1,
     ) {
-        PixelText(chips.rocks, style = CuteTown.type.label)
+        // In the cave the floor's own chip stands in for the open quarry's rocks (D-1103).
+        PixelText(chips.floor ?: chips.rocks, style = CuteTown.type.label)
         PixelText(chips.carry, style = CuteTown.type.label)
     }
 }
