@@ -55,9 +55,12 @@ class FisherBrainTest {
 
     @Test
     fun trapsFromFishing5AreSetAndCollectedTheNextMorning() {
-        val early = fisher(level = 4, cash = 20_000).apply { play(3) }
+        // CTL-802: at the default catch size (110%) a trap no longer pays back its ₱400 inside the purchase rule, so
+        // this test runs on the catch size it was written for (400%).
+        val big = t.copy(fishing = t.fishing.copy(fishKgPercent = 400))
+        val early = fisher(level = 4, cash = 20_000, tunables = big).apply { play(3) }
         assertTrue(Action.BuyTrap !in early.actions(), "${early.actions()}")
-        val brain = fisher(level = 5, cash = 20_000)
+        val brain = fisher(level = 5, cash = 20_000, tunables = big)
         brain.play(8)
         assertEquals(Action.BuyTrap, brain.actions(1).single { it == Action.BuyTrap })
         assertEquals(4, brain.state.players.single().fishing.traps, "one a day while they pay back")

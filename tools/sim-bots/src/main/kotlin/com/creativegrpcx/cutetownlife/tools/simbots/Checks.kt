@@ -774,24 +774,22 @@ object CheckRules {
     }
 
     /**
-     * Careful operating income ([operatingIncome]) per active hour by role, after season 1: every role within
-     * ±`maxDeviationPercent` of the median.
+     * Careful operating income ([operatingIncome]) per day by role (CTL-802), after season 1: every role within
+     * ±`maxDeviationPercent` of the median. A careful bot plays its whole day, so the day is the fair unit; per
+     * active hour flattered a role with few active hours. Jobs vs business keeps its per-hour measure.
      */
     object RolesEven : MeasuredRule() {
         override fun bandText(band: Band) =
-            "each role's operating income an hour ±${fmt(band.num("maxDeviationPercent"), 0)}% of the median"
+            "each role's operating income a day ±${fmt(band.num("maxDeviationPercent"), 0)}% of the median"
 
         /** Careful actors' seasons from the end of season 1. */
         fun careful(seed: SeedTables) = seed.actors.filter { it.careful }.filterNot {
             it.getValue("year") == "1" && it.getValue("season") == "DRY"
         }
 
-        /** Each role's careful income per active hour in [seed]. */
+        /** Each role's careful operating income per day in [seed]: its seasons' income over their days. */
         fun perRole(seed: SeedTables): Map<String, Double> = careful(seed).groupBy { it.getValue("role") }
-            .mapValues { (_, rows) ->
-                val hours = rows.sumOf { it.num("active_hours") }
-                if (hours <= 0) null else rows.sumOf { it.operatingIncome() } / hours
-            }.filterValues { it != null }.mapValues { it.value!! }
+            .mapValues { (_, rows) -> rows.sumOf { it.operatingIncome() } / (rows.size * GameDate.DAYS_PER_SEASON) }
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val deviation = seeds.medianOf { seed ->
@@ -804,8 +802,8 @@ object CheckRules {
             val roles = seeds.flatMap { perRole(it).keys }.distinct().sorted()
             // Each role's own number, for solving one role's pay or price; its band is the check's around the median.
             val perRoleMeasures = roles.map { role ->
-                Measure("$role per hour".lowercase(), seeds.medianOf { perRole(it)[role] }, ANY, judged = false) {
-                    peso(it) + "/h"
+                Measure("$role per day".lowercase(), seeds.medianOf { perRole(it)[role] }, ANY, judged = false) {
+                    peso(it) + "/d"
                 }
             }
             return listOf(Measure("", deviation, atMost(band.num("maxDeviationPercent")), show = off)) + perRoleMeasures

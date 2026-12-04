@@ -25,9 +25,10 @@ class SolveTest {
         overrides = mapOf("brainPurchaseRule" to JsonPrimitive(false)),
     )
 
+    // 0..3 (CTL-802: the fisher's smaller catches leave the vendor's week 1 flat from 5 up, P954 at 5, P953 at 10).
     // 0..10 (CTL-611): with the board orders sized by the vendors' best day, the measure falls back a little from
     // 10 to 20 on this seed, so a wider range isn't monotone; the answer lies well inside.
-    private val vendorWeek1 = SolveTarget("displayAllowance", "early_targets: vendor week 1", 0L..10L)
+    private val vendorWeek1 = SolveTarget("displayAllowance", "early_targets: vendor week 1", 0L..3L)
 
     /** The vendor's days 24–30 measure in [run]'s checks. */
     private fun measureVendor(overrides: Map<String, JsonElement>): Measure {
@@ -99,7 +100,7 @@ class SolveTest {
         val dir = Files.createTempDirectory("solve").toFile()
         val lines = writeSolve(result, emptyMap(), dir).readLines()
         assertEquals("# overrides: {}", lines[0])
-        assertEquals("# solve: displayAllowance for \"early_targets: vendor week 1\" in 0..10", lines[1])
+        assertEquals("# solve: displayAllowance for \"early_targets: vendor week 1\" in 0..3", lines[1])
         assertEquals("pass,tunable,value,check,measured,verdict", lines[2])
         assertEquals(result.tries.size, lines.size - 3)
         assertTrue(File(dir, "solve.csv").readText().contains("displayAllowance,$value,"))
@@ -120,7 +121,7 @@ class SolveTest {
         val worker = SolveTarget("foremanRate", "early_targets: worker days 24-30", 0L..600L)
         // Up to 10: from there a bigger stall's buy orders (CTL-501) hold more of week 1's cash on the board, so the
         // vendor's week 1 falls again (P951 at 10, P690 at 20) and 0..20 has no single crossing.
-        val vendor = vendorWeek1.copy(range = 0L..10L)
+        val vendor = vendorWeek1
         // On [starter] (CTL-702): in solo with the purchase rule the fisher neighbor took the stand-in farmer's seat,
         // and the vendor's week 1 tops out at P521 over 0..10, short of the band's middle.
         val result = solve(starter, listOf(vendor, worker), seeds = 1, years = 1)
@@ -138,7 +139,7 @@ class SolveTest {
         val command = WorldCommand.parse(
             listOf(
                 "world", "solo", "--solve", "displayAllowance", "--for", "early_targets: vendor week 1",
-                "--in", "0..10", "--solve", "villageDemand.tomato", "--for", "Price stability: highest",
+                "--in", "0..3", "--solve", "villageDemand.tomato", "--for", "Price stability: highest",
             ),
         )
         assertEquals(

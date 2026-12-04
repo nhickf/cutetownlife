@@ -241,14 +241,14 @@ class FishingTest {
 
     @Test
     fun fishKgPercentScalesEveryCatchAndTheTrapsCrabs() {
-        // CTL-702: the back-solved default lands 4x the rolled grams; the same seed rolls the same fish.
-        assertEquals(400, Balance.DEFAULT.fishing.fishKgPercent)
+        // CTL-702: the back-solved default (CTL-802: 110) lands 1.1x the rolled grams; the same seed rolls the same fish.
+        assertEquals(110, Balance.DEFAULT.fishing.fishKgPercent)
         (1..200).forEach { seed ->
             val rolled = fisher(seed).act(Action.Cast(FishingSpot.POND)).player.fishing.lastCast!!
             val landed = fisher(seed, tunables = Balance.DEFAULT).act(Action.Cast(FishingSpot.POND)).player
                 .fishing.lastCast!!
             assertEquals(rolled.itemId, landed.itemId)
-            assertEquals(rolled.grams * 4, landed.grams)
+            assertEquals((rolled.grams * 110 + 50) / 100, landed.grams)
         }
         val traps = { tunables: Tunables ->
             val set = fisher(level = 5, tunables = tunables).withPlayer { it.copy(clock = Clock.at(9, 0)) }
@@ -256,7 +256,7 @@ class FishingTest {
             (1..20).map { seed -> set.copy(worldSeed = seed).act(Action.Sleep).player.fishing.trapGrams }
         }
         assertTrue(traps(asRolled).sum() > 0)
-        assertEquals(traps(asRolled).map { it * 4 }, traps(Balance.DEFAULT))
+        assertEquals(traps(asRolled).map { (it * 110 + 50) / 100 }, traps(Balance.DEFAULT))
     }
 
     @Test

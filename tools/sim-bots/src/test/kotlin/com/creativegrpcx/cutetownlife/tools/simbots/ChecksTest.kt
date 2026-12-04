@@ -166,6 +166,20 @@ class ChecksTest {
     }
 
     @Test
+    fun rolesEvenPerDay() {
+        // CTL-802: a two-role run. The fisher works half the hours of the farmer but earns the same a day: even.
+        // Per active hour it would read 100% off.
+        val header = "actor,role,style,year,season,income,active_hours"
+        val run = SeedTables(
+            224,
+            actors = rows("$header\np1,FARMER,CAREFUL,1,RAINY,2800,10\np2,FISHER,CAREFUL,1,RAINY,2800,5"),
+        )
+        val result = runChecks(listOf(run), CheckBook(listOf(book.checks.single { it.id == "roles_even" }))).single()
+        assertEquals(Verdict.PASS, result.verdict)
+        assertEquals("0% off, farmer per day P100/d, fisher per day P100/d", result.measured)
+    }
+
+    @Test
     fun rolesEven() {
         val header = "actor,role,style,year,season,income,active_hours"
         // Season 1 (year 1, Dry) is left out, whatever it earned.

@@ -74,8 +74,8 @@ data class FishingSpotRules(val level: Int, val opens: Clock, val closes: Clock,
  * Crab traps: from Fishing [trapLevel], [trapPrice] each, at most [maxTraps]; setting or collecting is [trapCost];
  * each trap set holds a crab ([trapCrabMinGrams]..[trapCrabMaxGrams]) the next morning at [trapCrabPercent]. A deep-sea
  * trip costs [deepSeaTripPrice] and keeps the player at sea for [deepSeaTripMinutes]. Every catch's grams, a trap's
- * crab too, are [fishKgPercent] of the grams rolled in its row's range (CTL-702: back-solved so the careful fisher
- * lands inside Roles even).
+ * crab too, are [fishKgPercent] of the grams rolled in its row's range (CTL-702, CTL-802: back-solved so the careful fisher
+ * lands inside Roles even per day).
  */
 @Serializable
 data class FishingTunables(
@@ -97,7 +97,7 @@ data class FishingTunables(
     val trapCrabMaxGrams: Long = 600,
     val deepSeaTripPrice: Long = 300,
     val deepSeaTripMinutes: Int = 120,
-    val fishKgPercent: Int = 400,
+    val fishKgPercent: Int = 110,
     val spots: Map<FishingSpot, FishingSpotRules> = mapOf(
         FishingSpot.POND to FishingSpotRules(
             level = 1,

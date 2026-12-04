@@ -249,11 +249,12 @@ class WorldTest {
         // CTL-701: fish in the village demand and the household budget (₱600), the fishing tunables, each player's
         // fishing gear and the world's projects in the save (version 10); the neighbor vendor resells fish.
         // CTL-702: the solo world's fifth seat is a fisher neighbor (the stand-in farmer before); fishKgPercent 400.
+        // CTL-802: fishKgPercent 110, so the world (and this hash) moves.
         // CTL-703: only the save's layout (version 11: the mining tunables, MINE XP, each player's mining gear and the
         // Village Fund); nobody mines, and the ledger CSVs are the CTL-702 ones plus three zero columns.
         // CTL-704: only mineKgPercent (2,350) in the save's mining tunables; nobody mines in solo.
         // CTL-708: only the save's layout (version 12: the fisher's goals in the goal table, each player's fish tally);
         // brains never claim the gift, and the solo world's CSVs are byte for byte the CTL-704 ones.
-        const val SOLO_SEED_1_DAY_112 = "b8d44d47f454dcdaa9f4b9e0865019a3d45ccf58886689fa0d24692ce7e36d17"
+        const val SOLO_SEED_1_DAY_112 = "01783385392990a927a2f348d6a6c56f70c441515e4fc170ecbc041e6194112f"
     }
 }
