@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
@@ -278,7 +279,7 @@ class ButcherBrain(
     /**
      * A supply contract for feed corn (CTL-511): renewed when one ending tonight delivered well; otherwise, with
      * none for corn offered or running, [Tunables.brainContractSharePercent] of the herd's [daily] need, starting
-     * when a farmer who plants corn the day it signs can deliver, plus [Tunables.brainContractSlackDays]. Only with a
+     * [cornContractLead] nights on. Only with a
      * farmer in the world and while corn at the board's middle price with the fee costs less than feed, as for its
      * buy orders.
      */
@@ -292,7 +293,7 @@ class ButcherBrain(
         ) {
             return
         }
-        val lead = t.growDays(Catalog.item(ItemIds.CORN), state.date.season, Role.FARMER) + t.brainContractSlackDays
+        val lead = cornContractLead(t, state.date.season)
         renewContracts(keep = CASH_BUFFER) { lead }
         if (state.contractsOf(playerId, OrderSide.BUY).any { it.itemId == ItemIds.CORN }) return
         offerContract(ItemIds.CORN, daily * t.brainContractSharePercent / 100 / 1_000, lead, keep = CASH_BUFFER)
@@ -380,17 +381,29 @@ class ButcherBrain(
         act(Action.BuyFeed(affordable))
     }
 
-    private companion object {
-        val PRODUCTS = BUTCHER_PRODUCTS
+    internal companion object {
+        /**
+         * The nights a corn contract offered in [season] starts after its signing: when a farmer who plants corn the
+         * day it signs can deliver, plus [Tunables.brainContractSlackDays], but at most [Tunables.contractMaxStartDays]
+         * while the corn itself grows within that (CTL-807): off its best season corn takes a farmer 27 days, and
+         * 27 + 2 slack is past the 28 an offer may wait, so no corn contract was ever offered outside the dry season.
+         */
+        internal fun cornContractLead(t: Tunables, season: Season): Int {
+            val grow = t.growDays(Catalog.item(ItemIds.CORN), season, Role.FARMER)
+            val lead = grow + t.brainContractSlackDays
+            return if (grow <= t.contractMaxStartDays) minOf(lead, t.contractMaxStartDays) else lead
+        }
+
+        private val PRODUCTS = BUTCHER_PRODUCTS
 
         /** Cash kept back for the night's stall rent. */
-        const val CASH_BUFFER = 200L
+        private const val CASH_BUFFER = 200L
 
         /** Feed bought at a time, in days of the herd's need. */
-        const val FEED_DAYS = 7L
+        private const val FEED_DAYS = 7L
 
         /** When vendor brains buy (VendorBrain: at 05:00, the wholesale market's opening). */
-        val VENDORS_BUY_AT: Clock = Clock.at(5, 0)
+        private val VENDORS_BUY_AT: Clock = Clock.at(5, 0)
     }
 }
 

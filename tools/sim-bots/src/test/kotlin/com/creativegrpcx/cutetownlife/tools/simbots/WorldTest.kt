@@ -258,6 +258,9 @@ class WorldTest {
         // CTL-803: only the mining tunables in the save (clay, silver ore, quartz and amethyst get buyers, the
         // junkshop's 60%); nobody mines in solo, so the world's CSVs are the CTL-802 ones.
         // CTL-804: only the mining tunables in the save again (backpackPrice, 800); no brain buys the backpack.
-        const val SOLO_SEED_1_DAY_112 = "297ac7c1d2fff411fe922301f4c696dd24716ce17eef6ac23b4a76993b949ff1"
+        // CTL-807: the butcher now offers feed corn contracts outside the dry season (the lead capped at 28 nights),
+        // so the solo world's contracts move; the watcher's new corn columns only read (without the brain change
+        // the pin above held).
+        const val SOLO_SEED_1_DAY_112 = "835592ebd1ec2cb2d68b7d3759cf8c7cb79a584b981e31b4e445fb42ae1ebe3d"
     }
 }

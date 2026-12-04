@@ -11,7 +11,8 @@ Last updated: 2026-12-04 by the PO daily check-in (CTL-807). Before: 2026-12-03 
 - **Sprint:** 8, part A → [plan/sprint-08.md](plan/sprint-08.md): sprint 7's open questions (decided 2026-12-03 by the
   PO in claude.ai) and mining on screen. Part B (the rest of the M2 screens) follows D-1704. Sprint 7 is complete;
   sprint 6 is done but for CTL-608 (Nhick's device pass).
-- **Next ticket for the CLI:** **CTL-807**.
+- **Next ticket for the CLI:** none yet: sprint 8 part A is built (CTL-807 in review); part B is written from D-1704's
+  screen check.
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **The cloud loop is stalled (2026-12-04):** the PO review fails on PRs the Claude app opens ("non-human actor"),
@@ -98,7 +99,7 @@ Last updated: 2026-12-04 by the PO daily check-in (CTL-807). Before: 2026-12-03 
 | CTL-804 | Mining on screen, part 1: the quarry (D-1102) | 803 | done (PR #190) |
 | CTL-805 | Mining on screen, part 2: the cave and cave-ins (D-1103, M12) | 804 | done (PR #193) |
 | CTL-806 | Using what you mine: smelting, selling, donating (D-1104) | 805 | done (PR #195) |
-| CTL-807 | Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up) | 801 | todo |
+| CTL-807 | Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up) | 801 | in review |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 

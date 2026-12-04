@@ -192,7 +192,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(day.flows.filterKeys { !it.isLoanPrincipal }.values.sum(), actions, landfall?.name ?: "") +
                     listOf(if (idleStall) 1 else 0, if ((evening?.feedGrams ?: 0) > 0) 1 else 0, watch.cornIn) +
                     listOf(watch.cornFed, watch.cornFeedings, day.spoiled[ItemIds.CORN] ?: 0, held, kept) +
-                    listOf(watch.quarryPass) + MoneyFlow.entries.map { day.flows[it] ?: 0 },
+                    listOf(watch.quarryPass) + watch.corn.columns() + MoneyFlow.entries.map { day.flows[it] ?: 0 },
             )
             val role = actor.spec.role.name
             watch.grown.forEach { (itemId, units) -> goodTotals(role, itemId).grown += units }
@@ -373,11 +373,20 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             "npc_sold", "avg_price_to_base", "npc_share_sold",
         )
 
+        /** days.csv's feed corn chain (CTL-807, [CornWatch]), in [CornWatch.columns]' order. */
+        val CORN_CHAIN_COLUMNS = listOf(
+            "corn_buy_orders", "corn_buy_order_kg", "corn_sell_orders", "corn_sell_order_kg", "corn_contracts_offered",
+            "corn_contract_kg_offered", "corn_contracts_signed", "corn_planted", "corn_grown", "corn_board_bought_kg",
+            "corn_board_bought_pesos", "corn_board_sold_kg", "corn_contract_in_kg", "corn_contract_in_pesos",
+            "corn_contract_out_kg", "feed_fed_g", "feed_need_g", "feed_stock_g", "corn_held",
+            "feed_clock", "corn_price_at_feed", "corn_value_at_feed",
+        )
+
         val DAYS_HEADER = listOf("scenario", "seed", "day", "year", "season") + WHO +
             listOf("cash", "savings", "loans", "debt", "net_flow", "active_minutes", "net_worth", "gained_net_worth") +
             listOf("income", "actions", "landfall") +
             listOf("idle_stall", "feed_held", "corn_in", "corn_fed", "corn_feedings", "corn_spoiled") +
-            listOf("inputs_held", "inputs_kept", "quarry_pass") + FLOW_COLUMNS
+            listOf("inputs_held", "inputs_kept", "quarry_pass") + CORN_CHAIN_COLUMNS + FLOW_COLUMNS
 
         val MILESTONES_HEADER = listOf("scenario", "seed", "day", "actor", "kind", "what")
 
