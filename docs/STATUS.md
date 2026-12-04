@@ -96,7 +96,7 @@ Last updated: 2026-12-04 by the PO daily check-in (CTL-807). Before: 2026-12-03 
 | CTL-802 | Roles even per full day; the fisher re-solved (F1) | — | done (PR #188) |
 | CTL-803 | Every mined good has a buyer (F2) | — | done (PR #189) |
 | CTL-804 | Mining on screen, part 1: the quarry (D-1102) | 803 | done (PR #190) |
-| CTL-805 | Mining on screen, part 2: the cave and cave-ins (D-1103, M12) | 804 | in review |
+| CTL-805 | Mining on screen, part 2: the cave and cave-ins (D-1103, M12) | 804 | done (PR #193) |
 | CTL-806 | Using what you mine: smelting, selling, donating (D-1104) | 805 | todo |
 | CTL-807 | Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up) | 801 | todo |
 
