@@ -28,6 +28,9 @@ Code follows the doc; balance targets become tests in `tools/sim-bots`. English 
 Hard rules:
 - **Purchased asset packs** (shubibubi pixel art, music) are licensed for in-game use only. Never commit the raw
   packs, never publish them, never put them in a public place. This repo stays private.
+  The original pack zips (and our art's PNG) live only on Drive and in the private repo `nhickf/cutetownlife-assets`
+  (`original/`, `our-art/`), and the built atlases in its `atlas/vN/`. Only the *Build atlas* workflow
+  (`build-atlas.yml`, manual, secret `CTL_ASSETS_TOKEN`) checks it out; no Claude step ever does.
 - **Determinism:** game rules use only `SeededRandom` (core:sim). Never `kotlin.random`, the clock or platform
   APIs inside core:sim.
 - Never commit keystores, `.p8` files, service-account JSON or passwords.
@@ -52,7 +55,7 @@ Hard rules:
 ./gradlew :tools:sim-bots:run --args="payback"    # the stall display's payback for a vendor alone
 ./gradlew :tools:atlas:run --args="build --packs <dir> --our-art <png> --out <dir>"   # sprite atlas from the packs
                                                   # (out stays outside the repo; prints the manifest SHA-256 to pin)
-./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Drive Assets/Atlas copy>   # pinned atlas -> app resources
+./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<cutetownlife-assets clone>/atlas   # pinned atlas -> app resources
 ./gradlew :composeApp:run                         # desktop app
 ./gradlew :core:designsystem:run                  # design-system catalog window (Light and Dusk)
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
