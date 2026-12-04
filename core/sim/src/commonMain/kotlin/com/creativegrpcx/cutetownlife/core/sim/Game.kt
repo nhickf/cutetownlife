@@ -464,6 +464,9 @@ sealed interface Action {
     /** Buy the quarry pass at the village hall (CTL-703), needed to go to the quarry. */
     data object BuyQuarryPass : Action
 
+    /** Buy the backpack at the Hardware Store (CTL-804): 10 kg more to carry on a quarry trip, for good. */
+    data object BuyBackpack : Action
+
     /** Go to the quarry: by jeep for the fare, or on foot ([walk]) for longer. */
     data class GoToQuarry(val walk: Boolean = false) : Action
 
@@ -782,6 +785,9 @@ sealed interface Rejection {
     /** The player holds the quarry pass already. */
     data object AlreadyHasQuarryPass : Rejection
 
+    /** The player owns the backpack already. */
+    data object AlreadyHasBackpack : Rejection
+
     /** The player is at the quarry already. */
     data object AlreadyAtQuarry : Rejection
 
@@ -986,6 +992,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.DeepSeaTrip -> state.deepSeaTrip(actor)
 
         Action.BuyQuarryPass -> state.buyQuarryPass(actor)
+
+        Action.BuyBackpack -> state.buyBackpack(actor)
 
         is Action.GoToQuarry -> state.goToQuarry(actor, action.walk)
 

@@ -4,7 +4,7 @@ package com.creativegrpcx.cutetownlife.feature.world
  * Tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
  * spawn at (5, 3), the market's door at (2, 0), the Hardware Store's at (4, 0), the eatery's at (8, 0) and the
  * cooperative's at (9, 0) (their spawns on row 1), a wall at column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3), your stall at
- * (7..8, 4), the pond at (18..19, 4..5), the river at (0, 5) and the crab traps beside it at (1, 5). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
+ * (7..8, 4), the jeep stop at (13..14, 5) with its spawn at (13, 4), the pond at (18..19, 4..5), the river at (0, 5) and the crab traps beside it at (1, 5). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
  * (3, 5). The market, the Hardware Store, the eatery and the cooperative (6 x 6 each): the counter at (2..3, 2), the
  * clerk at (2, 1) (the cooperative's `clerk-animals`), the door spawn at (2, 3) beside the counter, the door at (2, 5).
  */
@@ -20,6 +20,7 @@ object TestMaps : WorldResources {
                 spawn("hardware-door", 72, 24),
                 spawn("eatery-door", 136, 24),
                 spawn("coop-door", 152, 24),
+                spawn("stop-door", 216, 72),
             ),
             doors = listOf(
                 door(1, "Your house", 96, 32, "house-1", "door"),
@@ -35,7 +36,19 @@ object TestMaps : WorldResources {
                 """{"id":31,"name":"Crab traps","x":16,"y":80,"width":16,"height":16,
                    "properties":[{"name":"use","type":"string","value":"traps"}]}""" +
                 fishingSpot(32, "Pond", "POND", 288, 64, 32, 32) +
-                fishingSpot(33, "River", "RIVER", 0, 80, 16, 16),
+                fishingSpot(33, "River", "RIVER", 0, 80, 16, 16) +
+                """{"id":34,"name":"Jeep stop","x":208,"y":80,"width":32,"height":16,
+                   "properties":[{"name":"use","type":"string","value":"stop"}]}""",
+        ),
+        "quarry" to map(
+            10,
+            8,
+            spawns = listOf(spawn("arrive", 40, 72)),
+            objects = (0..2).map { rock(40 + it, it, 64 + 32 * it, 32) } +
+                """{"id":50,"name":"Exit stop","x":16,"y":80,"width":32,"height":16,
+                   "properties":[{"name":"use","type":"string","value":"stop"}]}""" +
+                """{"id":51,"name":"Mine cart","x":128,"y":80,"width":24,"height":16,
+                   "properties":[{"name":"use","type":"string","value":"cart"}]}""",
         ),
         "house-1" to map(
             8,
@@ -96,6 +109,10 @@ object TestMaps : WorldResources {
     private fun plot(id: Int, index: Int, x: Int, y: Int) =
         """{"id":$id,"name":"Plot ${index + 1}","x":$x,"y":$y,"width":16,"height":16,"properties":[
             {"name":"use","type":"string","value":"plot"},{"name":"plot","type":"int","value":$index}]}"""
+
+    private fun rock(id: Int, node: Int, x: Int, y: Int) =
+        """{"id":$id,"name":"Rock ${node + 1}","x":$x,"y":$y,"width":16,"height":16,"properties":[
+            {"name":"use","type":"string","value":"rock"},{"name":"node","type":"int","value":$node}]}"""
 
     private fun fishingSpot(id: Int, name: String, spot: String, x: Int, y: Int, w: Int, h: Int) =
         """{"id":$id,"name":"$name","x":$x,"y":$y,"width":$w,"height":$h,"properties":[

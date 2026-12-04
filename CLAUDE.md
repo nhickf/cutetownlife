@@ -187,6 +187,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            MoneyFlow.SHOP_SALES), SellToFund (stone ₱5, gravel ₱4 a kg out of GameState.villageFund,
                            MoneyFlow.FUND_SALES; the fund takes in each night's FUND_INCOME: rent, taxes, permits, board
                            fees), Smelt (4 ore + 1 kg coal + ₱30 → a bar the next morning, MoneyFlow.SMELTING),
+                           BuyBackpack (CTL-804, Hardware Store, Tunables.mining.backpackPrice ₱800, +10 kg carry);
                            BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only;
                            every find (node or rock) is mineKgPercent (2,350, back-solved, CTL-704) of the units rolled,
                            every mined good has a buyer (CTL-803): clay at the Hardware Store; silver ore, quartz and
@@ -395,6 +396,16 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            `clerk-animals` spawn (Counter.clerkSpawn) in the engine's cooperative hours; its sheet sells
                            bait only until sprint 8's animals (price after inflation, stepper, Buy -> BuyBait; the engine
                            refuses what the cash can't cover); the timing panel says how much bait the bag holds
+                           The quarry (CTL-804, Quarry.kt, QuarryViews.kt): map objects `use: stop` (the jeep stop in the village, the exit
+                           in the quarry: Travel opens the trip sheet, Jeep ₱25 / 40 min or Walk free / 60 min, the engine's
+                           GoToQuarry / LeaveQuarry; the map changes with it: `quarry.tmj`, spawn `arrive`, back at `stop-door`),
+                           `use: rock` with `node` 0..9 (Break = MineNode; the first `nodesToday` rocks are hidden and
+                           drawn as actors, never counted here), `use: cart` (Storage sheet: Take, Deliver ₱20 per 50 kg) and the
+                           village hall's `chief-desk` (Permits: the quarry pass sheet). HUD chips "Rocks today N of 10" and
+                           "Carry N / 20 kg" while in the quarry; a swing over the carry toasts "Bag full" (the engine put the rest
+                           in storage). The stop is Disabled with the reason (No road / No pass / Hurt). The backpack row is on the
+                           Hardware Store's Tools tab once the road is built or the pass held. `docs/design/tools/gen_quarry.py`
+                           writes quarry.tmj and adds the stop to village-v1.tmj (placeholder art: no tiles, sprites by name)
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

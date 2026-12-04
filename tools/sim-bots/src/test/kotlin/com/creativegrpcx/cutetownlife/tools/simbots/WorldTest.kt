@@ -257,6 +257,7 @@ class WorldTest {
         // brains never claim the gift, and the solo world's CSVs are byte for byte the CTL-704 ones.
         // CTL-803: only the mining tunables in the save (clay, silver ore, quartz and amethyst get buyers, the
         // junkshop's 60%); nobody mines in solo, so the world's CSVs are the CTL-802 ones.
-        const val SOLO_SEED_1_DAY_112 = "72c23c070a2948843cc4d7cf852c250982de5d325f4d3a0562dd2f5546497667"
+        // CTL-804: only the mining tunables in the save again (backpackPrice, 800); no brain buys the backpack.
+        const val SOLO_SEED_1_DAY_112 = "297ac7c1d2fff411fe922301f4c696dd24716ce17eef6ac23b4a76993b949ff1"
     }
 }

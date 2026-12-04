@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 220,
+ "nextobjectid": 222,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5124,6 +5124,29 @@
        "value": "RIVER"
       }
      ]
+    },
+    {
+     "id": 220,
+     "name": "Jeep stop",
+     "type": "sprite",
+     "x": 480,
+     "y": 296,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "town/jeep-stop"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "stop"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -5796,6 +5819,15 @@
      "width": 0,
      "x": 376,
      "y": 168
+    },
+    {
+     "id": 221,
+     "name": "stop-door",
+     "x": 496,
+     "y": 320,
+     "width": 0,
+     "height": 0,
+     "point": true
     }
    ],
    "opacity": 1,

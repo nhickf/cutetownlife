@@ -33,7 +33,7 @@ class TiledMapTest {
         assertEquals(54, terrain.columns)
         assertEquals(setOf(714), terrain.blocked)
 
-        assertEquals(80, village.sprites.size)
+        assertEquals(81, village.sprites.size)
         val hall = village.sprites.first { it.name == "Village Hall" }
         assertEquals("building/village-hall", hall.sprite)
         assertEquals(PixelRect(311, 54, 130, 106), hall.rect)
@@ -69,6 +69,7 @@ class TiledMapTest {
                 "coop-door",
                 "eatery-door",
                 "hall-door",
+                "stop-door",
             ),
             village.spawns.keys,
         )

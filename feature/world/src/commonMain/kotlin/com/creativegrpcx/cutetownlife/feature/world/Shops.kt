@@ -14,6 +14,7 @@ import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
@@ -419,6 +420,9 @@ sealed interface StoreItem {
     data class Repair(val tool: Tool) : StoreItem
 
     data object Trap : StoreItem
+
+    /** The backpack: +10 kg to carry on a quarry trip (CTL-804). */
+    data object Backpack : StoreItem
 }
 
 /**
@@ -533,6 +537,16 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
                     needs = needs,
                 )
             },
+            backpackRow(player)?.let { (price, owned) ->
+                row(
+                    StoreItem.Backpack,
+                    "Backpack",
+                    "+${t.mining.backpackKg} kg to carry from the quarry (${t.mining.carryKg} kg on foot)",
+                    price,
+                    "Buy",
+                    owned = owned,
+                )
+            },
         )
 
         StoreTab.Stall -> listOf(
@@ -592,6 +606,14 @@ private fun GameState.trapRow(player: Player): Pair<Long, String?>? {
     }
     return inflated(f.trapPrice) to needs
 }
+
+/** The backpack's row (CTL-804) once the quarry road is built or the pass is held: its price, and whether it is owned. */
+private fun GameState.backpackRow(player: Player): Pair<Long, Boolean>? =
+    if (player.mining.pass || TownProject.QUARRY_ROAD in projects) {
+        inflated(tunables.mining.backpackPrice) to player.mining.backpack
+    } else {
+        null
+    }
 
 /**
  * [player]'s income a day (D-402's "days of income"): this season's money in less what they spent running the
