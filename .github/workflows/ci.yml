@@ -123,6 +123,7 @@ jobs:
           # The cloud dev opens and pushes PRs as the Claude app; let its runs through.
           allowed_bots: 'claude'
           claude_args: >-
+            --model claude-opus-5-5
             --max-turns 40
             --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
           prompt: |
