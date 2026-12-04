@@ -233,6 +233,17 @@ class AnimalsTest {
     }
 
     @Test
+    fun feedStockGoesBeforeCorn() {
+        // A chicken needs 200 g. With 100 g of feed and 5 kg of corn held, the stock is used up first and
+        // 1 kg of corn covers the rest; the leftover 1,300 g goes into the stock.
+        val fed = butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN))
+            .withPlayer { it.copy(feedGrams = 100, inventory = Inventory.of(CORN to 5L)) }
+            .act(Action.FeedAnimals)
+        assertEquals(4, fed.player.inventory[CORN])
+        assertEquals(1_300, fed.player.feedGrams)
+    }
+
+    @Test
     fun invalidAnimalActionsAreTypedRejections() {
         val withChicken = butcher.act(Action.BuyAnimal(AnimalKind.CHICKEN))
         var fullCoop = butcher

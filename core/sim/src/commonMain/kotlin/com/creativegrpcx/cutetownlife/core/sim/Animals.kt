@@ -157,8 +157,8 @@ internal fun GameState.buyFeed(actor: String, kg: Long): Outcome {
 
 /**
  * Feeds every animal not yet fed today; one action for all of them. The feed stock goes first; what it lacks comes
- * from corn in the inventory (CTL-801: 1 kg of corn = [LivestockTunables.cornFeedPermille] g of feed, whole kilos, oldest first, any grams
- * left over go into the feed stock).
+ * from corn in the inventory (CTL-801: 1 kg of corn = [LivestockTunables.cornFeedPermille] g of feed, whole kilos,
+ * oldest first, any grams left over go into the feed stock). Feed first is deliberate: it is already paid for.
  */
 internal fun GameState.feedAnimals(actor: String): Outcome {
     val player = player(actor)
