@@ -93,7 +93,7 @@ Last updated: 2026-12-04 by the PO daily check-in (CTL-807). Before: 2026-12-03 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
 | CTL-801 | Feed corn is richer: 1 kg of corn feeds like 1.4 kg of feed (E4) | — | done (PR #186) |
-| CTL-802 | Roles even per full day; the fisher re-solved (F1) | — | in review |
+| CTL-802 | Roles even per full day; the fisher re-solved (F1) | — | done (PR #188) |
 | CTL-803 | Every mined good has a buyer (F2) | — | todo |
 | CTL-804 | Mining on screen, part 1: the quarry (D-1102) | 803 | todo |
 | CTL-805 | Mining on screen, part 2: the cave and cave-ins (D-1103, M12) | 804 | todo |
