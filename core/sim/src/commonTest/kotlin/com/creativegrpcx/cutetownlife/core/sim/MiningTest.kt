@@ -74,6 +74,23 @@ class MiningTest {
         atQuarry(seed, tunables).withMining { it.copy(floor = floor) }
 
     @Test
+    fun theBackpackIsBoughtAtTheHardwareStoreForGood() {
+        val shopOpen = villager().withPlayer { it.copy(clock = Clock.at(9, 0)) }
+        val bought = shopOpen.act(Action.BuyBackpack)
+        assertTrue(bought.player.mining.backpack)
+        assertEquals(-800, bought.player.flowsToday[MoneyFlow.UPGRADES])
+        assertEquals(Rejection.AlreadyHasBackpack, bought.refused(Action.BuyBackpack))
+        assertEquals(
+            Rejection.NotEnoughCash(needed = 800, available = 100),
+            shopOpen.withPlayer { it.copy(cash = 100) }.refused(Action.BuyBackpack),
+        )
+        assertEquals(
+            Rejection.HardwareStoreClosed,
+            villager().withPlayer { it.copy(clock = Clock.at(23, 0)) }.refused(Action.BuyBackpack),
+        )
+    }
+
+    @Test
     fun theQuarryNeedsTheRoadAndThePass() {
         val noRoad = GameState.newWorker(seed = 1).withPlayer { it.copy(clock = Clock.at(6, 0)) }
         assertEquals(Rejection.QuarryClosed, noRoad.refused(Action.GoToQuarry()))

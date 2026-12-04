@@ -1,0 +1,423 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "width": 20,
+ "height": 14,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "infinite": false,
+ "tilesets": [],
+ "nextlayerid": 6,
+ "nextobjectid": 60,
+ "properties": [
+  {
+   "name": "name",
+   "type": "string",
+   "value": "quarry"
+  },
+  {
+   "name": "atlas",
+   "type": "string",
+   "value": "Assets/Atlas/v2"
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "name": "objects",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 10,
+     "name": "Rock 1",
+     "type": "sprite",
+     "x": 48,
+     "y": 88,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "Rock 2",
+     "type": "sprite",
+     "x": 96,
+     "y": 88,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "Rock 3",
+     "type": "sprite",
+     "x": 144,
+     "y": 88,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "Rock 4",
+     "type": "sprite",
+     "x": 192,
+     "y": 88,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "Rock 5",
+     "type": "sprite",
+     "x": 240,
+     "y": 88,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "Rock 6",
+     "type": "sprite",
+     "x": 48,
+     "y": 136,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "Rock 7",
+     "type": "sprite",
+     "x": 96,
+     "y": 136,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "Rock 8",
+     "type": "sprite",
+     "x": 144,
+     "y": 136,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 7
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "Rock 9",
+     "type": "sprite",
+     "x": 192,
+     "y": 136,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 8
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "Rock 10",
+     "type": "sprite",
+     "x": 240,
+     "y": 136,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "rock"
+      },
+      {
+       "name": "node",
+       "type": "int",
+       "value": 9
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "Exit stop",
+     "type": "sprite",
+     "x": 32,
+     "y": 192,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "town/jeep-stop"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "stop"
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "name": "Mine cart",
+     "type": "sprite",
+     "x": 256,
+     "y": 176,
+     "width": 24,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Prop/Mine cart"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "cart"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 2,
+   "name": "collision",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 40,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 0,
+     "width": 320,
+     "height": 64,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 41,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 0,
+     "width": 16,
+     "height": 224,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 42,
+     "name": "",
+     "type": "blocked",
+     "x": 304,
+     "y": 0,
+     "width": 16,
+     "height": 224,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 43,
+     "name": "",
+     "type": "blocked",
+     "x": 0,
+     "y": 208,
+     "width": 320,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 44,
+     "name": "",
+     "type": "blocked",
+     "x": 32,
+     "y": 192,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 45,
+     "name": "",
+     "type": "blocked",
+     "x": 256,
+     "y": 176,
+     "width": 24,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 3,
+   "name": "spawns",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 50,
+     "name": "arrive",
+     "x": 72,
+     "y": 176,
+     "width": 0,
+     "height": 0,
+     "point": true
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 4,
+   "name": "doors",
+   "type": "objectgroup",
+   "objects": [],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ]
+}

@@ -59,6 +59,7 @@ import com.creativegrpcx.cutetownlife.core.render.CharacterFacing
 import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CharacterPose
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.MapView
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
@@ -175,11 +176,12 @@ fun WorldScreen(
                 feedback = feedback,
                 sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
                     state.stall != null || state.eatery != null || state.coop != null || state.bag != null ||
-                    state.traps != null ||
+                    state.traps != null || state.travel != null || state.pass != null || state.cart != null ||
                     talking || haggling || fishing,
                 clerk = state.clerk,
                 look = state.look,
                 refocus = state.tip?.step,
+                rocks = state.rocks,
             )
         }
         val portrait = maxHeight > maxWidth
@@ -207,6 +209,7 @@ fun WorldScreen(
                     ) {
                         HudClock(hud)
                         state.goals?.let { GoalChip(it, { onAction(WorldAction.OpenGoals) }) }
+                        state.quarry?.let { QuarryChipsView(it) }
                         // The timing panel slides in under the clock (D-1101).
                         casting?.let { CastPanel(it, bar, onReel = reel, onAuto = auto) }
                     }
@@ -341,6 +344,9 @@ fun WorldScreen(
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bag?.let { BagSheetView(it, onAction) }
             state.traps?.let { TrapsSheetView(it, onAction) }
+            state.travel?.let { TravelSheetView(it, onAction) }
+            state.pass?.let { PassSheetView(it, onAction) }
+            state.cart?.let { CartSheetView(it, onAction) }
             state.catchCard?.let { card ->
                 CatchCardView(
                     card,
@@ -388,6 +394,7 @@ private fun Walker(
     clerk: ClerkUi?,
     look: List<String>,
     refocus: Any?,
+    rocks: List<MapSprite> = emptyList(),
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
     val density = LocalDensity.current
@@ -525,7 +532,7 @@ private fun Walker(
             focus = feet,
             modifier = Modifier.fillMaxSize(),
             wet = wet,
-            actors = player + keeper + cropSprites(map, plots, atlas) + effects,
+            actors = player + keeper + cropSprites(map, plots, atlas) + rocks + effects,
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
             // Tilled soil under each leased plot (CTL-706), under every actor.

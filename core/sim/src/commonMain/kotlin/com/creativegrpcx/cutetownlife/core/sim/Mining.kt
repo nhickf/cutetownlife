@@ -49,7 +49,8 @@ data class FloorBand(val fromFloor: Int, val finds: List<MiningFind>)
  *
  * Every find, a node's or a rock's, is [mineKgPercent] of the units rolled (CTL-704: one drop multiplier, back-solved
  * so mining pays 60–90% of the median core role an active hour: 2,350 puts both the miner-worker and the
- * miner-farmer scenarios in that band); a part unit is one more at its share of a roll.
+ * miner-farmer scenarios in that band); a part unit is one more at its share of a roll. The backpack
+ * (CTL-804, Hardware Store) costs [backpackPrice] (the doc's band is ₱300–2,000).
  */
 @Serializable
 data class MiningTunables(
@@ -136,6 +137,7 @@ data class MiningTunables(
         ItemIds.SILVER_ORE to ItemIds.SILVER_BAR,
     ),
     val mineKgPercent: Int = 2_350,
+    val backpackPrice: Long = 800,
 )
 
 /** The safety gear the Hardware Store sells for the cave, at its catalog price; a hard hat and a lamp are kept. */
@@ -217,6 +219,23 @@ internal fun GameState.buyQuarryPass(actor: String): Outcome {
 
         else -> spend(tunables.errandCost, actor) {
             it.copy(cash = it.cash - price, mining = it.mining.copy(pass = true)).flow(MoneyFlow.PERMITS, -price)
+        }
+    }
+}
+
+/** [Action.BuyBackpack] at the Hardware Store: [MiningTunables.backpackPrice] after inflation, [MoneyFlow.UPGRADES]. */
+internal fun GameState.buyBackpack(actor: String): Outcome {
+    val player = player(actor)
+    val price = inflated(tunables.mining.backpackPrice)
+    return when {
+        !tunables.hardwareStoreOpen(player.clock) -> reject(Rejection.HardwareStoreClosed)
+
+        player.mining.backpack -> reject(Rejection.AlreadyHasBackpack)
+
+        player.cash < price -> reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
+
+        else -> spend(tunables.errandCost, actor) {
+            it.copy(cash = it.cash - price, mining = it.mining.copy(backpack = true)).flow(MoneyFlow.UPGRADES, -price)
         }
     }
 }

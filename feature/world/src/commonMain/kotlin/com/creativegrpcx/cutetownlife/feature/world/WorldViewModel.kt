@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.Door
+import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
@@ -27,6 +28,8 @@ import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
+import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
@@ -92,7 +95,8 @@ data class HudUi(
  * the player's [look] (layer ids; empty: the atlas's default), Grandma Pilar's [tip] (none over a night card), the
  * [skipConfirm] before skipping them all, the [goals] chip and its panel while [goalsOpen]. Fishing (CTL-705): the
  * cast under way ([casting]: the screen plays its bar), the [catchCard] after a bite, and the crab [traps] sheet while
- * [trapsOpen]. Per-frame values (the exact position, the camera, the timing bar's marker) stay in Compose state.
+ * [trapsOpen]. The quarry (CTL-804): its HUD chips ([quarry]) and the trip, pass and cart sheets ([travel], [pass],
+ * [cart]; [quarrySheet] says which is open). Per-frame values (the exact position, the camera, the timing bar's marker) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -131,6 +135,12 @@ data class WorldUiState(
     val catchCard: CatchCard? = null,
     val traps: TrapsSheet? = null,
     val trapsOpen: Boolean = false,
+    val quarry: QuarryChips? = null,
+    val rocks: List<MapSprite> = emptyList(),
+    val travel: TravelSheet? = null,
+    val pass: PassSheet? = null,
+    val cart: CartSheet? = null,
+    val quarrySheet: QuarrySheet? = null,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -227,6 +237,18 @@ sealed interface WorldAction {
 
     /** Collect what the traps caught overnight. */
     data object CollectTraps : WorldAction
+
+    /** Take the trip from the travel sheet: to the quarry or back, by jeep or on foot. */
+    data class Travel(val walk: Boolean) : WorldAction
+
+    /** Buy the quarry pass at the Village Hall's desk. */
+    data object BuyPass : WorldAction
+
+    /** Take what fits out of quarry storage. */
+    data object TakeStorage : WorldAction
+
+    /** Have quarry storage delivered to the bag for the fee. */
+    data object DeliverStorage : WorldAction
 
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
@@ -354,6 +376,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             },
             goals = goalsFor(running),
             traps = if (ui.trapsOpen) world.trapsSheet(player) else null,
+            quarry = if (ui.map?.id == QUARRY_MAP) world.quarryChips(player) else null,
+            rocks = ui.map?.takeIf { it.id == QUARRY_MAP }?.let { rockSprites(it, player) }.orEmpty(),
+            travel = world.travelSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Travel },
+            pass = world.passSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Pass },
+            cart = world.cartSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Cart },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -436,7 +463,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 stallVisit.value = null
                 bagVisit.value = null
                 // A cast not yet reeled in is called off: nothing was sent, the clock never moved.
-                local.update { it.copy(casting = null, catchCard = null, trapsOpen = false) }
+                local.update {
+                    it.copy(casting = null, catchCard = null, trapsOpen = false, quarrySheet = null)
+                }
             }
 
             is WorldAction.ReelIn -> reelIn(action.score)
@@ -450,6 +479,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.SetTrap -> shopAct(Action.SetTrap) { _, after ->
                 val f = after.player.fishing
                 "Trap set: ${f.trapsSet} of ${f.traps} in the river. Check them tomorrow morning."
+            }
+
+            is WorldAction.Travel -> travel(action.walk)
+
+            WorldAction.BuyPass -> shopAct(Action.BuyQuarryPass) { before, after ->
+                "Quarry pass bought for ${pesos(before.player.cash - after.player.cash)}. It is yours for good."
+            }
+
+            WorldAction.TakeStorage -> shopAct(Action.CollectQuarryStorage) { before, after ->
+                "Took ${kgOf(after.player.carriedGrams - before.player.carriedGrams)} kg out of storage."
+            }
+
+            WorldAction.DeliverStorage -> shopAct(Action.DeliverQuarryStorage) { before, after ->
+                "Storage delivered to your bag for ${pesos(before.player.cash - after.player.cash)}."
             }
 
             WorldAction.CollectTraps -> shopAct(Action.CollectTraps) { before, after ->
@@ -569,7 +612,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
     private fun target(running: RunningGame, map: TiledMap, tile: Tile, facing: Facing, held: Tool?): InReach? {
         val player = running.player
-        inReach(map, tile, player.clock)?.let { near ->
+        inReach(map, tile, player.clock) { it.minedOut(player) }?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
             }
@@ -579,6 +622,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 return running.state.fishVerb(player, spot).copy(interactable = map.waterTile(thing, tile, facing))
             }
             if (near.verb == Verb.Traps) return running.state.trapsVerb(player).copy(interactable = thing)
+            when (near.verb) {
+                Verb.Travel -> return running.state.stopVerb(player).copy(interactable = thing)
+                Verb.Break -> return running.state.rockVerb(player).copy(interactable = thing)
+                Verb.Cart -> return running.state.cartVerb(player).copy(interactable = thing)
+                Verb.Pass -> return passDeskVerb().copy(interactable = thing)
+                else -> Unit
+            }
             // A counter is Closed outside its owner's hours (D-702).
             val counter = near.interactable?.counter ?: return near
             return near.copy(blocked = running.state.closed(counter, player.clock))
@@ -605,6 +655,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.PickEarly -> if (plot != null) farm(target, Action.EarlyHarvest(plot))
             Verb.Fish -> target.interactable?.fishingSpot?.let(::startCast)
             Verb.Traps -> local.update { it.copy(trapsOpen = true) }
+            Verb.Travel -> local.update { it.copy(quarrySheet = QuarrySheet.Travel) }
+            Verb.Pass -> local.update { it.copy(quarrySheet = QuarrySheet.Pass) }
+            Verb.Cart -> local.update { it.copy(quarrySheet = QuarrySheet.Cart) }
+            Verb.Break -> swing(target)
             else -> toast("${target.verb.label}: coming soon")
         }
     }
@@ -654,6 +708,65 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             } else {
                 lastSpot = casting.spot
                 local.update { it.copy(catchCard = card) }
+            }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
+            }
+        }
+    }
+
+    /**
+     * The trip from the travel sheet (D-1102): to the quarry or back, by jeep or on foot. The clock moves by the
+     * engine; the map changes with it. A refusal toasts the engine's reason and the player stays where they are.
+     */
+    private fun travel(walk: Boolean) {
+        val leaving = game.game.value?.player?.mining?.atQuarry ?: return
+        local.update { it.copy(quarrySheet = null) }
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(if (leaving) Action.LeaveQuarry(walk) else Action.GoToQuarry(walk)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            // Passing out on the road ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
+            if (leaving) arrive(VILLAGE, STOP_SPAWN) else arrive(QUARRY_MAP, QUARRY_SPAWN)
+        }
+    }
+
+    /**
+     * One swing at the rock in reach (D-1102): the engine rolls the good and the kilos; the floats show them
+     * ("+4 Stone", "+3 Mining XP"). What didn't fit the carry went to the mine cart: a Warning toast says so.
+     */
+    private fun swing(target: InReach) {
+        val tile = target.interactable?.let { thing -> local.value.map?.tileAt(PixelPoint(thing.rect.x, thing.rect.y)) }
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.MineNode) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            if (after.state.date != before.state.date) return@launch
+            local.update {
+                it.copy(
+                    feedback = Feedback(
+                        ++feedbacks,
+                        floatsOf(before.player, after.player),
+                        tile?.let { t ->
+                            Fx(SWING_FX, t)
+                        },
+                    ),
+                )
+            }
+            val sent = after.player.mining.storage.values.sum() - before.player.mining.storage.values.sum()
+            if (sent > 0) {
+                val limit = after.state.tunables.carryGrams(after.player) / 1_000
+                toast("Bag full: $limit of $limit kg. $sent kg went to the mine cart.", ToastType.Warning)
             }
             levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
                 toast(it.joinToString(" "), ToastType.Positive)
@@ -751,6 +864,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is StoreItem.Buy -> Action.BuyUpgrade(item.upgrade)
             is StoreItem.Repair -> Action.RepairTool(item.tool)
             StoreItem.Trap -> Action.BuyTrap
+            StoreItem.Backpack -> Action.BuyBackpack
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
         shopAct(action) { before, after ->
@@ -901,6 +1015,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 casting = null,
                 catchCard = null,
                 trapsOpen = false,
+                quarrySheet = null,
             )
         }
     }
@@ -983,6 +1098,16 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.NoTrapToSet -> if (owned == 0) "You have no crab traps." else "All $owned traps are set today."
     is Rejection.NothingInTraps -> "Nothing in the traps."
     is Rejection.CooperativeClosed -> "The cooperative is closed."
+    is Rejection.QuarryClosed -> "The quarry road isn't built yet."
+    is Rejection.NoQuarryPass -> "You need a quarry pass: the Village Hall sells it."
+    is Rejection.AlreadyHasQuarryPass -> "You already have the quarry pass."
+    is Rejection.AlreadyHasBackpack -> "You already have the backpack."
+    is Rejection.AlreadyAtQuarry -> "You're at the quarry already."
+    is Rejection.NotAtQuarry -> "That's done at the quarry."
+    is Rejection.NoNodesLeft -> "All $max rocks are mined today. New ones show up tomorrow."
+    is Rejection.Injured -> "You're hurt: no mining until you've rested."
+    is Rejection.StorageEmpty -> "Nothing in quarry storage."
+    is Rejection.CarryFull -> "You can't carry any more: sell or store what you have first."
     else -> "You can't do that now."
 }
 

@@ -214,8 +214,8 @@ class DayWatch {
 /** A mining action (CTL-704): what the miner's time and money are measured on. */
 internal val Action.isMining: Boolean
     get() = when (this) {
-        Action.BuyQuarryPass, is Action.GoToQuarry, is Action.LeaveQuarry, Action.MineNode, is Action.EnterCave,
-        Action.MineRock, Action.DescendLadder, Action.LeaveCave, Action.StepBack, Action.ShoreUp,
+        Action.BuyQuarryPass, Action.BuyBackpack, is Action.GoToQuarry, is Action.LeaveQuarry, Action.MineNode,
+        is Action.EnterCave, Action.MineRock, Action.DescendLadder, Action.LeaveCave, Action.StepBack, Action.ShoreUp,
         Action.KeepSwinging, Action.CollectQuarryStorage, Action.DeliverQuarryStorage, is Action.SellToHardware,
         is Action.SellToJunkshop, is Action.SellToFund, is Action.Smelt, is Action.BuyMiningGear, Action.TreatInjury,
         -> true
