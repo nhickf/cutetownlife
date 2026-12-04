@@ -29,7 +29,7 @@ Hard rules:
 - **Purchased asset packs** (shubibubi pixel art, music) are licensed for in-game use only. Never commit the raw
   packs, never publish them, never put them in a public place. This repo stays private.
   The original pack zips (and our art's PNG) live only on Drive and in the private repo `nhickf/cutetownlife-assets`
-  (`original/`, `our-art/`), and the built atlases in its `atlas/vN/`. Only the *Build atlas* workflow
+  (`original/`, `Our art/`), and the built atlases in its `atlas/vN/`. Only the *Build atlas* workflow
   (`build-atlas.yml`, manual, secret `CTL_ASSETS_TOKEN`) checks it out; no Claude step ever does.
 - **Determinism:** game rules use only `SeededRandom` (core:sim). Never `kotlin.random`, the clock or platform
   APIs inside core:sim.

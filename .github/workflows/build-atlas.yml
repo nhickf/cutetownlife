@@ -98,11 +98,12 @@ jobs:
           fi
           [ -f "$json" ] || { echo "::error::$json not found"; exit 1; }
           image=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["image"])' "$json")
-          png="$GITHUB_WORKSPACE/assets/our-art/$image"
-          [ -f "$png" ] || { echo "::error::$image isn't in $ASSETS_REPO/our-art/ (upload it there)"; exit 1; }
-          echo "Our art: $json + our-art/$image"
+          png="$GITHUB_WORKSPACE/assets/Our art/$image"
+          [ -f "$png" ] || { echo "::error::$image isn't in $ASSETS_REPO/Our art/ (upload it there)"; exit 1; }
+          echo "Our art: $json + Our art/$image"
           echo "OUR_ART_JSON=$json" >> "$GITHUB_ENV"
-          echo "OUR_ART_PNG=$png" >> "$GITHUB_ENV"
+          cp "$png" "$RUNNER_TEMP/our-art.png"   # no space in the path for the tool's --args
+          echo "OUR_ART_PNG=$RUNNER_TEMP/our-art.png" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
