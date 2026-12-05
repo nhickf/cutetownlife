@@ -254,10 +254,8 @@ private fun DisplayRows(state: SettingsUiState, onAction: (SettingsAction) -> Un
     SettingRow("Left-handed", "Swaps the joystick and the action button") {
         OnOff(settings.leftHanded, "Left-handed") { onAction(SettingsAction.SetLeftHanded(it)) }
     }
-    if (state.showHighContrast) {
-        SettingRow("High-contrast HUD") {
-            OnOff(settings.highContrast, "High-contrast HUD") { onAction(SettingsAction.SetHighContrast(it)) }
-        }
+    SettingRow("High-contrast HUD") {
+        OnOff(settings.highContrast, "High-contrast HUD") { onAction(SettingsAction.SetHighContrast(it)) }
     }
     SettingRow("Language") { PixelText("English · only one", color = CuteTown.colors.textSecondary) }
 }

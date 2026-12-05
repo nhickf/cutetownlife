@@ -46,6 +46,46 @@ class TokensTest {
     }
 
     @Test
+    fun highContrastColoursMatchTheJson() {
+        val high = json.getValue("semantic").jsonObject.getValue("high-contrast").jsonObject.tokens()
+        assertEquals(semanticTokenNames.toSet(), high.keys)
+        high.forEach { (name, hex) ->
+            assertEquals(parse(hex), HighContrastColors.byToken(name), "high contrast $name")
+        }
+    }
+
+    /** CTL-818: panels cream/100, borders and text wood/900, status leaf/700, gauge/rust, berry/800; else Light. */
+    @Test
+    fun highContrastIsLightWithStrongerPanelsBordersTextAndStatus() {
+        val primitives = json.getValue("primitives").jsonObject.tokens().mapValues { parse(it.value) }
+        val expected = mapOf(
+            "panel/fill" to "cream/100",
+            "panel/border" to "wood/900",
+            "inset/border" to "wood/900",
+            "button/border" to "wood/900",
+            "quality/outline" to "wood/900",
+            "text/primary" to "wood/900",
+            "text/secondary" to "wood/900",
+            "text/on-button-outline" to "wood/900",
+            "status/positive" to "leaf/700",
+            "status/warning" to "gauge/rust",
+            "status/danger" to "berry/800",
+        )
+        semanticTokenNames.forEach { name ->
+            val want = expected[name]?.let(primitives::getValue) ?: LightColors.byToken(name)
+            assertEquals(want, HighContrastColors.byToken(name), "high contrast $name")
+        }
+        assertNotEquals(LightColors, HighContrastColors)
+    }
+
+    @Test
+    fun everyModeHasItsOwnColours() {
+        assertEquals(LightColors, ThemeMode.Light.colors)
+        assertEquals(DuskColors, ThemeMode.Dusk.colors)
+        assertEquals(HighContrastColors, ThemeMode.HighContrast.colors)
+    }
+
+    @Test
     fun duskHoverAndFocusAreTheirOwn() {
         val dusk = json.getValue("semantic").jsonObject.getValue("dusk").jsonObject.tokens()
         assertEquals(parse(dusk.getValue("button/fill-hover")), DuskColors.buttonFillHover)

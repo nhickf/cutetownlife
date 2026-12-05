@@ -65,7 +65,7 @@ const val DANGER_LOCKED_LINE = "Leave the cave to change it."
 /**
  * The settings screen (D-207). [world] is the World tab's (and the desktop's World section's) content, only when the
  * pause menu opened Settings over a running game (CTL-817). [desktop] and [scaleOptions] come from the window ([SettingsAction.Window]);
- * [showHighContrast] stays false until CTL-818. [shownScale] is the stored UI scale when it fits this window, else
+ * [shownScale] is the stored UI scale when it fits this window, else
  * Auto (the stored value is not changed).
  */
 data class SettingsUiState(
@@ -74,7 +74,6 @@ data class SettingsUiState(
     val scaleOptions: List<UiScale> = UiScale.entries,
     val tabs: List<SettingsTab> = listOf(SettingsTab.Display, SettingsTab.Saves),
     val tab: SettingsTab = SettingsTab.Display,
-    val showHighContrast: Boolean = false,
     val message: String? = null,
     val saves: SavesUi = SavesUi(),
     val world: WorldSettingsUi? = null,

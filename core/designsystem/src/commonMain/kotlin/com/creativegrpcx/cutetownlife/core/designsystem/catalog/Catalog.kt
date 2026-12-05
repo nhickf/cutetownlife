@@ -71,7 +71,7 @@ private val ButtonStates = listOf(
 @Composable
 fun Catalog(mode: ThemeMode, scale: PixelScale, modifier: Modifier = Modifier) {
     CuteTownTheme(mode = mode, scale = scale) {
-        val background = if (mode == ThemeMode.Light) Primitives.Leaf500 else Primitives.Water900
+        val background = if (mode == ThemeMode.Dusk) Primitives.Water900 else Primitives.Leaf500
         Box(modifier.background(background).padding(scale.dp(Spacing.Space2))) {
             PixelPanel(padding = Spacing.Space2) {
                 Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space3))) {

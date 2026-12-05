@@ -13,7 +13,7 @@ import androidx.compose.ui.window.rememberWindowState
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
 import com.creativegrpcx.cutetownlife.core.designsystem.ThemeMode
 
-/** The design-system catalog window (`./gradlew :core:designsystem:run`): Light and Dusk side by side. */
+/** The design-system catalog window (`./gradlew :core:designsystem:run`): Light, Dusk and High contrast side by side. */
 fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
@@ -23,8 +23,7 @@ fun main() = application {
         BoxWithConstraints {
             val scale = PixelScale.desktop(maxHeight)
             Row(Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
-                Catalog(ThemeMode.Light, scale)
-                Catalog(ThemeMode.Dusk, scale)
+                ThemeMode.entries.forEach { Catalog(it, scale) }
             }
         }
     }

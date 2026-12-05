@@ -9,10 +9,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.jetbrains.skia.EncodedImageFormat
 
-/** Renders the catalog in Light and Dusk to PNGs in build/catalog, the screenshots the PR shows. */
+/** Renders the catalog in every mode (Light, Dusk, High contrast) to PNGs in build/catalog, the screenshots the PR shows. */
 class CatalogScreenshotTest {
     @Test
-    fun rendersTheCatalogInBothModes() {
+    fun rendersTheCatalogInEveryMode() {
         val out = File(System.getProperty("catalogOut") ?: "build/catalog").apply { mkdirs() }
         ThemeMode.entries.forEach { mode ->
             val png = ImageComposeScene(width = 1100, height = 2300, density = Density(1f)) {

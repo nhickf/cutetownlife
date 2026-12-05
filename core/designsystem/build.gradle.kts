@@ -1,5 +1,6 @@
-// core:designsystem — the pixel-UI theme (colour tokens in Light and Dusk, type scale, spacing, the pixel scale) and
-// the shared components (panel, button, progress bar, item slot, stepper, price chips, tabs, toast, sheet).
+// core:designsystem — the pixel-UI theme (colour tokens in Light, Dusk and High contrast, type scale, spacing, the
+// pixel scale) and the shared components (panel, button, progress bar, item slot, stepper, price chips, tabs, toast,
+// sheet).
 // No project dependencies: features and core:ui build on it.
 import groovy.json.JsonSlurper
 
@@ -49,9 +50,12 @@ val generateTokens = tasks.register("generateTokens") {
         val semantic = root.obj("semantic")
         val light = semantic.obj("light").tokens()
         val dusk = semantic.obj("dusk").tokens()
+        val highContrast = semantic.obj("high-contrast").tokens()
         val names = light.keys.toList()
-        val missing = names - dusk.keys
-        check(missing.isEmpty()) { "$source: Dusk has no ${missing.joinToString()}" }
+        listOf("Dusk" to dusk, "High contrast" to highContrast).forEach { (mode, values) ->
+            val missing = names - values.keys
+            check(missing.isEmpty()) { "$source: $mode has no ${missing.joinToString()}" }
+        }
 
         val fields = names.joinToString("") { "    val ${camel(it)}: Color,\n" }
         fun mode(values: Map<String, String>) =
@@ -92,7 +96,10 @@ val generateTokens = tasks.register("generateTokens") {
             |import androidx.compose.runtime.Immutable
             |import androidx.compose.ui.graphics.Color
             |
-            |/** The semantic colours of one mode (Light by day, Dusk from 18:00), from docs/design/tokens.json. */
+            |/**
+            | * The semantic colours of one mode (Light by day, Dusk from 18:00, High contrast when the setting is on), from
+            | * docs/design/tokens.json.
+            | */
             |@Immutable
             |data class CtlColors(
             |$fields)
@@ -104,6 +111,10 @@ val generateTokens = tasks.register("generateTokens") {
             |/** Dusk mode, from 18:00. */
             |val DuskColors: CtlColors = CtlColors(
             |${mode(dusk)})
+            |
+            |/** High contrast (CTL-818): whenever the High-contrast HUD setting is on, whatever the time of day. */
+            |val HighContrastColors: CtlColors = CtlColors(
+            |${mode(highContrast)})
             |
             |/** Every semantic token name, in file order. */
             |internal val semanticTokenNames: List<String> = listOf(
@@ -192,7 +203,7 @@ kotlin {
     }
 }
 
-// The review catalog: every component in every state, Light and Dusk side by side.
+// The review catalog: every component in every state, Light, Dusk and High contrast side by side.
 compose.desktop {
     application {
         mainClass = "com.creativegrpcx.cutetownlife.core.designsystem.catalog.CatalogMainKt"
