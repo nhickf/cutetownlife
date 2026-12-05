@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEvent
@@ -182,11 +183,9 @@ internal fun GameState.newsLines(): List<String> {
 private fun GameState.festivalLine(): String? {
     // No calendar events in a world with economy events off (Tunables.calendarEvents): no festival either.
     if (tunables.economyEvents == EventFrequency.OFF) return null
-    val today = date.dayOfSeason
-    val days = tunables.festivalDays
-    if (today in days) {
-        return "Festival today: ${EconomyEvent(EconomyEventKind.FESTIVAL_BOOM, date.day, 1, 0).change()}"
+    Calendar.festivalOn(date)?.let { today ->
+        return "${today.name} today: ${EconomyEvent(EconomyEventKind.FESTIVAL_BOOM, date.day, 1, 0).change()}"
     }
-    val next = days.filter { it > today }.minOrNull() ?: return null
-    return "Festival on ${GameDate(date.day + next - today).dayLabel}"
+    val next = Calendar.festivalsIn(date.season).firstOrNull { it.day > date.dayOfSeason } ?: return null
+    return "${next.name} on ${GameDate(date.day + next.day - date.dayOfSeason).dayLabel}"
 }

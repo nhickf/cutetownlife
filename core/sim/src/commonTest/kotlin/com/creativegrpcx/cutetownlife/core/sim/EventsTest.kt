@@ -41,7 +41,7 @@ class EventsTest {
         val played = GameState.new(seed = 1, off).nights(twoYears)
         assertEquals(emptyList(), played.economyEvents)
         // Nor the calendar's: no festival, no inflation.
-        assertEquals(emptyList(), off.calendarEvents(GameDate(14)))
+        assertEquals(emptyList(), off.calendarEvents(GameDate(10)))
         assertEquals(emptyList(), off.calendarEvents(GameDate(GameDate.DAYS_PER_YEAR + 1)))
         assertEquals(GameState.WAGE_INDEX_BASE, played.priceIndexPermille)
     }
@@ -337,19 +337,57 @@ class EventsTest {
     }
 
     @Test
-    fun festivalDaysAreOnTheCalendar() {
-        val t = Balance.DEFAULT
-        assertEquals(listOf(14, 28), t.festivalDays)
+    fun eachSeasonsTwoFestivalDaysBoomAndNoOtherDayDoes() {
+        // CTL-821: the doc's calendar, two festivals a season, never on a payday.
+        val expected = mapOf(
+            Season.DRY to listOf(10, 22),
+            Season.RAINY to listOf(3, 18),
+            Season.TYPHOON to listOf(6, 20),
+            Season.COOL to listOf(12, 25),
+        )
         val state = GameState.new(seed = 1)
-        assertEquals(150, state.copy(date = GameDate(14)).festivalPercent())
-        assertEquals(150, state.copy(date = GameDate(2 * GameDate.DAYS_PER_SEASON)).festivalPercent())
-        assertEquals(null, state.copy(date = GameDate(13)).festivalPercent())
-        assertEquals((120L * 600 * 150 + 50) / 100, state.copy(date = GameDate(14)).householdBudget())
-        // Announced and starting on the night before, over on its night.
-        val eve = state.copy(date = GameDate(13)).nights(1)
-        assertEquals(listOf(NewsKind.ANNOUNCED, NewsKind.STARTS), eve.lastNight!!.news.map { it.what })
-        assertEquals(listOf(FESTIVAL_BOOM), eve.lastNight!!.news.map { it.event.kind }.distinct())
-        assertEquals(listOf(NewsKind.ENDS), eve.nights(1).lastNight!!.news.map { it.what })
+        for (day in 1..GameDate.DAYS_PER_YEAR) {
+            val date = GameDate(day)
+            val boom = state.copy(date = date).festivalPercent()
+            val festival = date.dayOfSeason in expected.getValue(date.season)
+            assertEquals(if (festival) 150 else null, boom, "${date.season} ${date.dayOfSeason}")
+        }
+        expected.values.flatten().forEach { assertTrue(it != 15 && it != 28, "festival on payday $it") }
+        assertEquals((120L * 600 * 150 + 50) / 100, state.copy(date = GameDate(10)).householdBudget())
+    }
+
+    @Test
+    fun theNewsNamesTheFestival() {
+        // Rainy 3 is the Planting Festival: announced and starting on the night of Rainy 2, over on its own night.
+        val eve = GameState.new(seed = 1).copy(date = GameDate(GameDate.DAYS_PER_SEASON + 2)).nights(1)
+        val news = eve.lastNight!!.news.filter { it.event.kind == FESTIVAL_BOOM }
+        assertEquals(listOf(NewsKind.ANNOUNCED, NewsKind.STARTS), news.map { it.what })
+        assertEquals(listOf("Planting Festival"), news.mapNotNull { it.festival?.name }.distinct())
+        val over = eve.nights(1).lastNight!!.news.filter { it.event.kind == FESTIVAL_BOOM }
+        assertEquals(listOf(NewsKind.ENDS), over.map { it.what })
+        assertEquals("Planting Festival", over.single().festival?.name)
+        // Any other event, or a scheduled boom on a day without a festival, has no name.
+        val fuel = EconomyEvent(FUEL_HIKE, GameDate.DAYS_PER_SEASON + 3, 14, 20)
+        assertEquals(null, EventNews(fuel, NewsKind.STARTS).festival)
+        assertEquals(null, EventNews(EconomyEvent(FESTIVAL_BOOM, 4, 1, 50), NewsKind.STARTS).festival)
+    }
+
+    @Test
+    fun paydaysRaiseTheDemandMultiplierCapped() {
+        assertEquals(130, Balance.DEFAULT.calendar.paydayDemandPercent)
+        val state = GameState.new(seed = 1, off)
+        assertEquals(130, state.copy(date = GameDate(15)).demandMultiplierPercent())
+        assertEquals(130, state.copy(date = GameDate(28)).demandMultiplierPercent())
+        assertEquals(100, state.copy(date = GameDate(16)).demandMultiplierPercent())
+        // A payday storm: 130 × 80 / 100 = 104.
+        val storm = Storm(StormStrength.STORM, GameDate(15), GameDate(15), 10)
+        assertEquals(104, state.copy(date = GameDate(15), stormToday = storm).demandMultiplierPercent())
+        // A payday with a big boom stays at the cap: 130 × 170 / 100 = 221 → 200.
+        val capped = state.copy(date = GameDate(28)).with(EconomyEvent(FESTIVAL_BOOM, 28, 1, strength = 70))
+        assertEquals(Balance.DEFAULT.maxDemandMultiplierPercent, capped.demandMultiplierPercent())
+        assertEquals(200, capped.demandMultiplierPercent())
+        // The household budget follows the payday.
+        assertEquals((120L * 600 * 130 + 50) / 100, state.copy(date = GameDate(15)).householdBudget())
     }
 
     @Test

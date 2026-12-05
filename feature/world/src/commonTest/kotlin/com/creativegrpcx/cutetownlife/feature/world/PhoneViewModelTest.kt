@@ -210,16 +210,18 @@ class PhoneViewModelTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
         world.onAction(WorldAction.OpenPhoneApp(PhoneApp.VillageDaily))
-        assertEquals(listOf("Festival on Dry 14"), world.paper.news)
+        // CTL-821: the doc's calendar, by name.
+        assertEquals(listOf("Summer Fruit Fair on Dry 10"), world.paper.news)
         assertNull(world.paper.newsEmpty)
 
-        state { it.copy(date = GameDate(14)) }
-        assertEquals(listOf("Festival today: more shoppers in the village"), world.paper.news)
+        state { it.copy(date = GameDate(10)) }
+        assertEquals(listOf("Summer Fruit Fair today: more shoppers in the village"), world.paper.news)
 
-        state { it.copy(date = GameDate(15)) }
-        assertEquals(listOf("Festival on Dry 28"), world.paper.news)
+        state { it.copy(date = GameDate(11)) }
+        assertEquals(listOf("Village Fiesta on Dry 22"), world.paper.news)
 
-        state { it.copy(date = GameDate(29), tunables = it.tunables.copy(festivalDays = emptyList())) }
+        // After the season's last festival, none until the next season.
+        state { it.copy(date = GameDate(23)) }
         assertEquals("No news today.", world.paper.newsEmpty)
         assertEquals(emptyList(), world.paper.news)
     }

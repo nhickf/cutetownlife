@@ -17,8 +17,8 @@ import kotlinx.serialization.json.jsonObject
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
  * The constructor has 24 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
- * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining]), which take
- * one slot each.
+ * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining],
+ * [calendar]), which take one slot each.
  */
 @Serializable
 data class Tunables(
@@ -389,8 +389,11 @@ data class Tunables(
         EconomyEventKind.BUMPER_HARVEST to PercentRange(50, 50),
         EconomyEventKind.ANIMAL_DISEASE to PercentRange(40, 40),
     ),
-    /** The festival days of each season (days of the season) until core:model has a festival calendar. */
-    val festivalDays: List<Int> = listOf(14, 28),
+    /**
+     * The calendar's numbers (CTL-821): paydays' demand. The festival days themselves are core:model's `Calendar`
+     * (code, not save data). Nested, as above.
+     */
+    val calendar: CalendarTunables = CalendarTunables(),
     /** A festival day puts the NPC household budget and demand at 100 + this percent. */
     val festivalBoostPercent: Int = 50,
     /** Inflation on day 1 of each year after the first, in percent. */

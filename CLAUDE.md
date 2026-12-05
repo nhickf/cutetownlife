@@ -105,7 +105,9 @@ composeApp               ✓ Android app (CuteTownApplication starts Koin), desk
                            Resources: files/atlas/ (fetchAtlas, git-ignored) and files/maps/*.tmj, which
                            syncAppResources copies from docs/design/maps at build time (never edit the copies)
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
-core/model               ✓ pure data: calendar (GameDate.weekday, derived: every season starts on a Monday) and
+core/model               ✓ pure data: calendar (GameDate.weekday, derived: every season starts on a Monday; CTL-821:
+                           Calendar.festivals, the doc's two named festivals a season, Festival(season, day, name),
+                           never on a payday; Calendar.paydays 15 and 28, festivalOn(date), isPayday(date)) and
                            action clock, items, ids. No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities; Names (CTL-607): a character's and a village's
                            name, 1–16 letters and spaces, no word from a small blocked list
@@ -132,8 +134,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            harvest, animal disease, each rolled per season at its own chance (Low halves, Off none), at
                            most one running, rolled from GameState.worldSeed and the season alone (CTL-517: the weather
                            never moves, nor do they when brains change), none in a player's
-                           first season; festival days (14, 28) and New Year inflation from the calendar; announced in
-                           NightSummary.news,
+                           first season; festival booms on core:model's Calendar.festivals (CTL-821; EventNews.festival
+                           names it) and New Year inflation from the calendar; announced in NightSummary.news;
+                           paydays (15, 28) put the day's demand multiplier at Tunables.calendar.paydayDemandPercent
+                           (130, CalendarTunables), multiplied with storm and festival and capped,
                            things to spend on (Design Review E2, Upgrades.kt): watering can and hoe with condition
                            (worn below 50: +20% stamina; RepairTool 10% of the tier price), tier 2 tools (-25% stamina),
                            HOUSE_UPGRADE_1 (+10 max stamina, goods keep a day longer), land tax each season's last
@@ -227,7 +231,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            their markets; version 11: mining; version 12: the fisher's goals, the fish tally at 0;
                            version 13: GameState.yesterdayMiddles, CTL-819: each wholesale good's middle
                            (wholesaleMiddle: the board midpoint as the market opens) kept each night before the restock,
-                           for the Village Daily's "vs yesterday"; older saves start empty)
+                           for the Village Daily's "vs yesterday"; older saves start empty; version 14: CTL-821, the
+                           saved festivalDays dropped, the festivals are code)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

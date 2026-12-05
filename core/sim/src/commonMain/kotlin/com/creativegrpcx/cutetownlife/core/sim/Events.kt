@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Calendar
+import com.creativegrpcx.cutetownlife.core.model.Festival
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.model.Season
@@ -88,7 +90,11 @@ enum class NewsKind {
 
 /** One news item of the night ([NightSummary.news]), for the UI and the Village Daily. */
 @Serializable
-data class EventNews(val event: EconomyEvent, val what: NewsKind)
+data class EventNews(val event: EconomyEvent, val what: NewsKind) {
+    /** The festival a festival boom is ([Calendar.festivalOn] its day; null for any other event or an unnamed day). */
+    val festival: Festival?
+        get() = Calendar.festivalOn(GameDate(event.startDay)).takeIf { event.kind == EconomyEventKind.FESTIVAL_BOOM }
+}
 
 /** The kinds a season rolls, under the one-at-a-time cap. */
 val ROLLED_KINDS: List<EconomyEventKind> = listOf(
@@ -106,16 +112,16 @@ private val FUEL_KINDS = setOf(EconomyEventKind.FUEL_HIKE, EconomyEventKind.CONF
 val EconomyEvent.raisesFuel: Boolean get() = kind in FUEL_KINDS
 
 /**
- * The calendar's effects on [date], outside the one-at-a-time cap and none when Off: a festival on each season's
- * [Tunables.festivalDays] (until core:model has a festival calendar), inflation ([Tunables.inflationPercent]) on day 1
- * of each year after the first. Each is a one-day event, announced the night before.
+ * The calendar's effects on [date], outside the one-at-a-time cap and none when Off: a festival on each of
+ * [Calendar.festivals]' days (CTL-821), at [Tunables.festivalBoostPercent], inflation ([Tunables.inflationPercent])
+ * on day 1 of each year after the first. Each is a one-day event, announced the night before.
  */
 fun Tunables.calendarEvents(date: GameDate): List<EconomyEvent> {
     if (economyEvents == EventFrequency.OFF) return emptyList()
     val newYear = date.year > 1 && date.season == Season.DRY && date.dayOfSeason == 1
     return listOfNotNull(
         EconomyEvent(EconomyEventKind.FESTIVAL_BOOM, date.day, 1, festivalBoostPercent, announcedOn = date.day - 1)
-            .takeIf { date.dayOfSeason in festivalDays },
+            .takeIf { Calendar.festivalOn(date) != null },
         EconomyEvent(EconomyEventKind.INFLATION, date.day, 1, inflationPercent, announcedOn = date.day - 1)
             .takeIf { newYear },
     )
@@ -353,3 +359,10 @@ internal fun GameState.newsTonight(tonight: GameDate): List<EventNews> {
         )
     }
 }
+
+/**
+ * The calendar's numbers (CTL-821, [Tunables.calendar]): a payday ([Calendar.paydays]) puts the day's demand at
+ * [paydayDemandPercent] (the design doc's stall demand row: payday ×1.3), multiplied with the day's others and capped.
+ */
+@Serializable
+data class CalendarTunables(val paydayDemandPercent: Int = 130)

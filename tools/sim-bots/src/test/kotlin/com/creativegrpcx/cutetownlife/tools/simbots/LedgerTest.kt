@@ -140,10 +140,12 @@ class LedgerTest {
             // CTL-704: the miner columns and the quarry pass (no miner in solo: 0).
             // CTL-802: fishKgPercent 400 -> 110: the neighbor fisher lands far less, so the farmer's board and contract
             // sales to the vendor grow (P12,910 through contracts).
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,21816,0,0,0,43727,41227,19316,36.58,528.00,9," +
+            // CTL-821: the doc's festival days and paydays at 130%: the farmer's first season sells a little more
+            // at the stall and on the board (P185 more income).
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,22001,0,0,0,43786,41286,19501,36.58,533.06,9," +
                 "5,1,1,1,1,1,1,1,1,1,1,15,6481,12910,0,0,0.00,0,0,0,0,0," +
-                "0,33375,0,0,0,0,0,-1100,0,0,-2220,-35600,0,0,0,25859,0,0,0," +
-                "-466,-400,0,-132,0,0,0,0,0,0,0",
+                "0,33508,0,0,0,0,0,-1100,0,0,-2220,-35600,0,0,0,25905,0,0,0," +
+                "-466,-400,0,-126,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -172,14 +174,17 @@ class LedgerTest {
             // takes the stand-in farmer's place; more through the board, more on upgrades.
             // CTL-703: shop sales, fund sales and smelting columns (0).
             // CTL-802: fishKgPercent 110: the fisher lands less, the town's money supply is lower.
-            "solo,1,1,DRY,137746,0,120,1.00,100,1000,261891,142145,0,204785,33692,23414,0,0,-79234,-4092," +
-                "-7000,-250,-4720,-7303,-36400,0,0,0,26169,0,0,0,-1306,-800,-26169,-1040,0,0,0,0,0,0,0",
+            // CTL-821: the doc's festival days and paydays at 130%: more from town buyers (P1,303), and the vendors buy
+            // more wholesale to sell it (P4,977), so the money supply is P3,565 lower.
+            "solo,1,1,DRY,134181,0,120,1.00,100,1000,263327,147146,0,206088,33825,23414,0,0,-84211,-4116," +
+                "-7000,-250,-4720,-7303,-36400,0,0,0,26215,0,0,0,-1306,-800,-26215,-1040,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +
                 "avg_price_to_base,npc_share_sold",
             // CTL-701: the neighbor vendor lists fish instead of its one cabbage listing.
-            "solo,1,1,DRY,cabbage,2520,0,0,2610,2610,1.000,1.000",
+            // CTL-821: paydays at 130% and the doc's festival days: the NPC vendors bring and sell 54 kg more.
+            "solo,1,1,DRY,cabbage,2520,0,0,2664,2664,1.000,1.000",
         )
         val MILESTONES = listOf("scenario,seed,day,actor,kind,what", "solo,1,1,p1,SKILL_LEVEL,farming 2")
     }

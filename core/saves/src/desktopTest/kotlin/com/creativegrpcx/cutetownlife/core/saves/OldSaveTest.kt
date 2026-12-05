@@ -35,7 +35,8 @@ import okio.fakefilesystem.FakeFileSystem
  * written at version 11 (the commit before CTL-708): a solo fisher's world, seed 6, three Auto casts at the pond from
  * 06:00 on day 1 (7 kg of tilapia), everyone asleep, now day 2. `saves/world-v12.json` was written at version 12 (the
  * commit before CTL-819): a one-player world (`GameState.new`, seed 6), 20 kg of tomato bought wholesale on day 1,
- * asleep, now day 2.
+ * asleep, now day 2. `saves/world-v13.json` was written at version 13 (the commit before CTL-821): a one-player world
+ * (`GameState.new`, seed 6), asleep through day 1, now day 2; its tunables still carry `festivalDays` [14, 28].
  */
 class OldSaveTest {
     /** The default numbers as a save from before CTL-701 has them: no fish in the demand, the ₱415 budget. */
@@ -68,10 +69,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v13.json")
+        assertEquals(13, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(14, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v13 -> 14 migration (CTL-821): `festivalDays` is dropped (the festivals are core:model's calendar), and
+        // the paydays' demand loads at its default.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue("festivalDays" !in SaveCodec.encode(loaded.state))
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion12SaveLoads() {
         val loaded = load("world-v12.json")
         assertEquals(12, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(13, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         assertEquals(Balance.DEFAULT, loaded.state.tunables)
         assertEquals(20, loaded.state.players.first().inventory.count(ItemIds.TOMATO))

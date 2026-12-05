@@ -34,7 +34,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 13
+    const val CURRENT_VERSION = 14
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -50,7 +50,17 @@ object SaveCodec {
         10 to ::mining,
         11 to ::fisherGoals,
         12 to ::yesterdayMiddles,
+        13 to ::festivalCalendar,
     )
+
+    /**
+     * Version 13 → 14: the festivals come from core:model's calendar (CTL-821), so the saved `festivalDays` is
+     * dropped (the calendar is code, not save data); paydays' demand ([Tunables.calendar]) loads at its default.
+     */
+    internal fun festivalCalendar(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        return JsonObject(state + ("tunables" to JsonObject(tunables - "festivalDays")))
+    }
 
     /**
      * Version 12 → 13: yesterday's wholesale middles (CTL-819). A world saved before has none yet, so its first

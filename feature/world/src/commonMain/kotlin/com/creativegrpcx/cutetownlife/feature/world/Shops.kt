@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
@@ -417,7 +418,7 @@ internal fun EconomyEvent.title(): String = when (kind) {
     EconomyEventKind.DROUGHT -> "Drought"
     EconomyEventKind.BUMPER_HARVEST -> "Bumper harvest"
     EconomyEventKind.ANIMAL_DISEASE -> if (itemId == ItemIds.PORK) "Swine fever" else "Bird flu"
-    EconomyEventKind.FESTIVAL_BOOM -> "Festival"
+    EconomyEventKind.FESTIVAL_BOOM -> Calendar.festivalOn(GameDate(startDay))?.name ?: "Festival"
     EconomyEventKind.INFLATION -> "New Year"
 }
 

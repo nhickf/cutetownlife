@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
@@ -549,11 +550,12 @@ fun GameState.displayRoom(playerId: String, itemId: String): Long {
 
 /**
  * The day's demand multiplier in percent: every multiplier of the day multiplied together, capped at
- * [Tunables.maxDemandMultiplierPercent]: a storm's ([Tunables.stormBuyerPercent]) and a festival boom's
- * ([festivalPercent]); paydays join here.
+ * [Tunables.maxDemandMultiplierPercent]: a payday's ([CalendarTunables.paydayDemandPercent], CTL-821), a storm's
+ * ([Tunables.stormBuyerPercent]) and a festival boom's ([festivalPercent]).
  */
 fun GameState.demandMultiplierPercent(): Int = tunables.combinedMultiplierPercent(
     listOfNotNull(
+        tunables.calendar.paydayDemandPercent.takeIf { Calendar.isPayday(date) },
         if (stormToday?.strength == StormStrength.STORM) tunables.stormBuyerPercent else null,
         festivalPercent(),
     ),
