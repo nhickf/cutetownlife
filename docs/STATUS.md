@@ -21,7 +21,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 - **Sprint 8 part B, batch 2 (2026-12-05):** CTL-814 to CTL-820 (pause menu, settings, save export / import, the cave
   danger, high contrast, the phone's home, Village Daily and Map), from D-1704's checks of Settings, Phone and the
   pause menu. Batch 3 (calendar, board + messages, controller, house ladder, decorate) follows the rest of D-1704.
-- **Next ticket for the CLI:** CTL-819 (the phone, part 1).
+- **Next ticket for the CLI:** CTL-820 (the phone, part 2: the Map).
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
@@ -117,7 +117,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-816 | Settings, part 2: export and import a save (D-207 Saves) | 815 | done (PR #210) |
 | CTL-817 | The cave danger setting (M12, D-1103) | 815 | done (PR #211) |
 | CTL-818 | The high-contrast HUD (D-207) | 815 | done (PR #213) |
-| CTL-819 | The phone, part 1: home and the Village Daily (D-202) | — | todo |
+| CTL-819 | The phone, part 1: home and the Village Daily (D-202) | — | in review |
 | CTL-820 | The phone, part 2: the Map (D-202) | 819 | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)

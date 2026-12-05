@@ -1,0 +1,262 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
+import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
+import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+
+internal const val PHONE_SHEET_TAG = "phone:sheet"
+
+/** Test tag of an app's tile on the phone's home. */
+internal fun phoneTileTag(app: PhoneApp) = "phone:tile:${app.name}"
+
+/**
+ * The phone (CTL-819, D-202): its home (the date and time, six app tiles, "Today") or the Village Daily, in an
+ * [AdaptiveSheet] (a bottom sheet in portrait, the right side panel in landscape and on desktop).
+ */
+@Composable
+internal fun PhoneSheetView(sheet: PhoneSheet, onAction: (WorldAction) -> Unit) {
+    when (sheet) {
+        is PhoneSheet.Home -> AdaptiveSheet(
+            title = "Phone",
+            onDismiss = { onAction(WorldAction.CloseSheet) },
+            modifier = Modifier.testTag(PHONE_SHEET_TAG),
+        ) {
+            PhoneHomeView(sheet.home, onAction)
+        }
+
+        is PhoneSheet.Paper -> AdaptiveSheet(
+            title = "Village Daily",
+            onDismiss = { onAction(WorldAction.CloseSheet) },
+            modifier = Modifier.testTag(PHONE_SHEET_TAG),
+            tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
+        ) {
+            VillageDailyView(sheet.paper)
+        }
+    }
+}
+
+@Composable
+private fun PhoneHomeView(home: PhoneHome, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    PixelText(home.title, style = CuteTown.type.label, color = colors.textSecondary)
+    home.tiles.chunked(TILES_PER_ROW).forEach { row ->
+        // Every tile in a row as tall as the tallest (a two-line label), so the grid stays even.
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        ) {
+            row.forEach { tile ->
+                AppTile(tile, Modifier.weight(1f).fillMaxHeight()) { onAction(WorldAction.OpenPhoneApp(tile.app)) }
+            }
+        }
+    }
+    PixelText("Today", style = CuteTown.type.label, color = colors.textSecondary)
+    home.storms.forEach { StormCard(it) }
+    home.news?.let { PixelText(it, style = CuteTown.type.label) }
+    home.empty?.let { PixelText(it, color = colors.textSecondary) }
+}
+
+@Composable
+private fun AppTile(tile: PhoneTile, modifier: Modifier, onClick: () -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    val tone = if (tile.muted) colors.textDisabled else colors.textPrimary
+    val description = tile.app.label + if (tile.badge != null) ", new" else ""
+    Box(
+        modifier
+            .testTag(phoneTileTag(tile.app))
+            .clickable(onClickLabel = tile.app.label, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+    ) {
+        PixelPanel(Modifier.fillMaxSize(), style = PanelStyle.Inset) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space1)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+            ) {
+                Glyph(tile.app.icon(), tone)
+                PixelText(
+                    tile.app.label.uppercase(),
+                    style = CuteTown.type.label.copy(textAlign = TextAlign.Center),
+                    color = tone,
+                    maxLines = 2,
+                )
+            }
+        }
+        tile.badge?.let {
+            PixelPanel(Modifier.align(Alignment.TopEnd).padding(scale.dp(1)), padding = 1) {
+                PixelText(it, style = CuteTown.type.label, color = colors.statusWarning)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StormCard(storm: StormWarningUi) {
+    val scale = CuteTown.scale
+    PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset) {
+        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            PixelText(storm.title, color = CuteTown.colors.statusWarning)
+            PixelText(storm.detail, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun VillageDailyView(paper: VillageDaily) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    PixelText(paper.header, style = CuteTown.type.label, color = colors.textSecondary)
+    paper.weather?.let { weather ->
+        Section("Weather tomorrow")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(scale.dp(2))) {
+            WeatherGlyph(weather.icon)
+            PixelText(weather.line, Modifier.weight(1f))
+        }
+    }
+    paper.storms.forEach { StormCard(it) }
+    Section("Market today")
+    paper.market.forEach { row ->
+        Row(
+            Modifier.fillMaxWidth().testTag("phone:market:${row.itemId}"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PixelText(row.name, Modifier.weight(1f))
+            PixelText(row.price)
+            PixelText(
+                row.change.orEmpty(),
+                Modifier.padding(start = scale.dp(Spacing.Space1)),
+                style = CuteTown.type.label,
+                color = row.move.color(),
+            )
+        }
+    }
+    Section("News")
+    paper.news.forEach { PixelText(it) }
+    paper.newsEmpty?.let { PixelText(it, color = colors.textSecondary) }
+}
+
+@Composable
+private fun Section(title: String) {
+    PixelText(title, Modifier.padding(top = CuteTown.scale.dp(Spacing.Space1)), style = CuteTown.type.label)
+}
+
+@Composable
+private fun PriceMove.color(): Color = when (this) {
+    PriceMove.Up -> CuteTown.colors.statusPositive
+    PriceMove.Down -> CuteTown.colors.statusDanger
+    PriceMove.Flat -> CuteTown.colors.textSecondary
+}
+
+private const val TILES_PER_ROW = 3
+
+private fun PhoneApp.icon(): List<String> = when (this) {
+    PhoneApp.VillageDaily -> NEWSPAPER
+    PhoneApp.MarketBoard -> BOARD
+    PhoneApp.Bank -> COIN
+    PhoneApp.Map -> MAP
+    PhoneApp.Messages -> ENVELOPE
+    PhoneApp.VillageGuide -> BOOK
+}
+
+// The app icons, one colour for now (12 px wide; the 16 x 16 art comes with the atlas).
+private val NEWSPAPER = listOf(
+    "############",
+    "#..........#",
+    "#.####.###.#",
+    "#.####.....#",
+    "#.####.###.#",
+    "#.####.....#",
+    "#..........#",
+    "#.########.#",
+    "#..........#",
+    "#.########.#",
+    "#..........#",
+    "############",
+)
+
+private val BOARD = listOf(
+    "############",
+    "#..........#",
+    "#.##..###..#",
+    "#..........#",
+    "#.###..##..#",
+    "#..........#",
+    "#.##.###...#",
+    "#..........#",
+    "############",
+    "....#..#....",
+    "....#..#....",
+    "....#..#....",
+)
+
+private val COIN = listOf(
+    "...######...",
+    ".##......##.",
+    ".#..####..#.",
+    "#...#..#...#",
+    "#...####...#",
+    "#...#......#",
+    "#...#......#",
+    ".#........#.",
+    ".##......##.",
+    "...######...",
+)
+
+private val MAP = listOf(
+    "############",
+    "#..#....#..#",
+    "#.##.##.#..#",
+    "#..#..#.##.#",
+    "#..#..#..#.#",
+    "#.##.##..#.#",
+    "#..#....##.#",
+    "############",
+)
+
+private val ENVELOPE = listOf(
+    "############",
+    "##........##",
+    "#.#......#.#",
+    "#..#....#..#",
+    "#...####...#",
+    "#..........#",
+    "#..........#",
+    "############",
+)
+
+private val BOOK = listOf(
+    ".##########.",
+    "#..#.....#.#",
+    "#..#.###.#.#",
+    "#..#.....#.#",
+    "#..#.###.#.#",
+    "#..#.....#.#",
+    "#..########.",
+    ".##########.",
+)

@@ -115,6 +115,8 @@ data class HudUi(
  * The skills panel (CTL-811, D-204): the bag's Skills tab ([bag]'s tab) shows [skills], with a skill's detail open.
  * Storms (CTL-813, D-206): the [landfall] card on the morning a storm lands (after the summary, before the morning
  * card), and the weather [fx] over the world (outdoors only; its animation is Compose state).
+ * The phone (CTL-819, D-202): [phone] while its sheet is open (the home, or the Village Daily over it), and
+ * [phoneGlow] while today's paper is unread (the HUD's phone button glows; the badge on the home's tile).
  * The pause menu (CTL-814, D-802): [pause] while it (or its Controls list) is open; walking waits. [left] once the
  * game is saved and closed, with [exit] when the player asked to quit to the desktop.
  */
@@ -147,6 +149,8 @@ data class WorldUiState(
     val eatery: EaterySheet? = null,
     val coop: CoopSheet? = null,
     val bank: BankSheet? = null,
+    val phone: PhoneSheet? = null,
+    val phoneGlow: Boolean = false,
     val bag: BagSheet? = null,
     val skills: SkillsPanel? = null,
     val mealConfirm: MealConfirmUi? = null,
@@ -191,7 +195,8 @@ data class WorldUiState(
     /** A sheet, the talk box, a cast or its catch card is open: Esc or Back closes it ([WorldAction.CloseSheet]). */
     val sheetOpen: Boolean
         get() = seedPicker != null || talk != null || market != null || store != null || stall != null ||
-            eatery != null || coop != null || bank != null || bag != null || traps != null || travel != null ||
+            eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
+            travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || animals != null || jobs != null || casting != null || catchCard != null
 }
@@ -391,6 +396,12 @@ sealed interface WorldAction {
 
     data object OpenPhone : WorldAction
 
+    /** A tile on the phone's home: the Village Daily opens, the others say "Coming soon" (CTL-819). */
+    data class OpenPhoneApp(val app: PhoneApp) : WorldAction
+
+    /** The Back button of a phone app: to the phone's home. */
+    data object PhoneBackToHome : WorldAction
+
     /** A tap on the stamina bar: the exact number as a toast. */
     data object ShowStamina : WorldAction
 
@@ -471,6 +482,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private val bagVisit = MutableStateFlow<BagVisit?>(null)
     private val paused = MutableStateFlow<Paused?>(null)
 
+    /** The phone's screen, null while it is closed (CTL-819). */
+    private val phoneScreen = MutableStateFlow<PhoneScreen?>(null)
+
+    /** The day whose Village Daily was opened (CTL-819): unread while it isn't today. Not saved. */
+    private val paperRead = MutableStateFlow<Int?>(null)
+
     /** The meal waiting for [WorldUiState.mealConfirm]'s answer. */
     private var pendingMeal: Action? = null
     private var tilesWalked = 0
@@ -502,8 +519,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         local,
         pickerPlot,
         shop,
-        combine(stallVisit, bagVisit, paused, ::Triple),
-    ) { running, ui, picker, visit, (atStall, bag, menu) ->
+        combine(stallVisit, bagVisit, paused, phoneScreen, paperRead, ::Side),
+    ) { running, ui, picker, visit, (atStall, bag, menu, phoneAt, read) ->
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
         val world = running.state
@@ -537,6 +554,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.coopSheet(player, it.coopTab, it.quantity) },
             bank = visit?.takeIf { !it.talking && it.counter == Counter.COOP_BANK }
                 ?.let { world.bankSheet(player, it.bankTab, it.quantity) },
+            phone = when (phoneAt) {
+                PhoneScreen.Home -> PhoneSheet.Home(world.phoneHome(player, unread = read != world.date.day))
+                PhoneScreen.Paper -> PhoneSheet.Paper(world.villageDaily())
+                null -> null
+            },
+            phoneGlow = read != world.date.day,
             bag = bag?.let { world.bagSheet(player, it.selected).copy(tab = it.tab) },
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
@@ -681,6 +704,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.PlantSeed -> plantSeed(action.cropId)
 
             WorldAction.CloseSheet -> {
+                phoneScreen.value = null
                 pickerPlot.value = null
                 shop.value = null
                 stallVisit.value = null
@@ -862,7 +886,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.OpenBag -> bagVisit.value = BagVisit()
 
-            WorldAction.OpenPhone -> toast("The phone is coming soon")
+            WorldAction.OpenPhone -> openPhone()
+
+            is WorldAction.OpenPhoneApp -> if (state.value.phone != null) {
+                if (action.app.opens) {
+                    paperRead.value = game.game.value?.state?.date?.day
+                    phoneScreen.value = PhoneScreen.Paper
+                } else {
+                    toast(PHONE_COMING_SOON)
+                }
+            }
+
+            WorldAction.PhoneBackToHome -> if (phoneScreen.value != null) phoneScreen.value = PhoneScreen.Home
 
             WorldAction.ShowStamina -> state.value.hud?.let { toast("Stamina ${it.stamina} / ${it.maxStamina}") }
 
@@ -951,6 +986,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             ui.shift != null -> onAction(WorldAction.DismissShift)
 
             ui.goalsOpen -> onAction(WorldAction.CloseGoals)
+
+            ui.phone is PhoneSheet.Paper -> onAction(WorldAction.PhoneBackToHome)
 
             ui.sheetOpen -> onAction(WorldAction.CloseSheet)
 
@@ -1663,6 +1700,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** The phone button or Tab: opens the home, or closes the phone when it is open (CTL-819). Not over the night's cards. */
+    private fun openPhone() {
+        val ui = state.value
+        if (ui.phone != null) {
+            phoneScreen.value = null
+        } else if (ui.hud != null && ui.night == null && ui.wake == null && ui.haggle == null && ui.caveIn == null) {
+            phoneScreen.value = PhoneScreen.Home
+        }
+    }
+
     private fun toast(message: String, type: ToastType = ToastType.Info) {
         local.update { it.copy(toast = ToastMessage(message, type)) }
     }
@@ -1907,3 +1954,15 @@ private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
     this is WorldAction.QuitToDesktop ||
     this is WorldAction.ToastShown ||
     this is WorldAction.FeedbackShown
+
+/** Which screen of the phone is open (CTL-819); none while it is closed. */
+private enum class PhoneScreen { Home, Paper }
+
+/** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */
+private data class Side(
+    val stall: StallVisit?,
+    val bag: BagVisit?,
+    val menu: Paused?,
+    val phone: PhoneScreen?,
+    val paperRead: Int?,
+)
