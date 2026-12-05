@@ -328,3 +328,167 @@ warning, Weather FX set; D-1704's "Weather + Nights (D-206): edits". Depends on 
       If rendering fails on the runner, commit the test skipped with the reason; the review then accepts the
       screenshots as deferred to Nhick's device pass (CTL-608).
 
+
+# Part B, batch 2 (written 2026-12-05 by the PO check-in)
+
+From D-1704's checks of Settings (D-207), the Phone (D-202) and the Desktop pause menu (D-802) (`design-17.md`,
+"D-1704 result"). Device settings are kept in a small JSON file beside the save slots (`core:saves`, okio; no new
+dependency, DECISIONS 2026-12-05). Sound waits for audio (D-1703), cloud backup and vibration wait (DECISIONS
+2026-12-05). Calendar (D-301), Board + Messages (D-302), and the rest of D-801 to D-805 follow in batch 3.
+
+Order: 814 (pause menu) → 815 (settings shell, Display) → 816 (Saves tab) · 817 (cave danger) · 818 (high contrast),
+any order after 815; 819 → 820 (phone), any time.
+
+Every ticket with a screen: headless screenshots under `docs/screenshots/CTL-<n>/` (`ImageComposeScene` in a desktop
+test, never with atlas art); if rendering fails on the runner, commit the test skipped with the reason and the review
+accepts them as deferred to Nhick's device pass (CTL-608).
+
+## CTL-814: The pause menu (D-802)
+
+Figma page "Desktop (D-802)" (146:2), the pause menu and Controls frames; `design-08.md`, "D-802 result". Depends on nothing.
+
+- Replaces "Esc saves and quits". Esc (desktop), the system Back button (Android) and a long press on the HUD clock
+  (all platforms) open the menu; Esc again, or Resume, closes it. A sheet or prompt that is open closes first (Esc
+  keeps closing sheets as now). The haggle and cave-in prompts can't be paused out of (the menu doesn't open while
+  one waits).
+- The world dims (`#2B221C` at 60%, or the nearest token) under a centred `PixelPanel`: **Paused**; Resume (focused
+  first), Settings (opens CTL-815's settings; until it merges, disabled with "coming soon"), Controls, Save and quit
+  (saves through `GameRepository.save`, then the title), Quit to desktop (desktop only; saves first), and the last
+  autosave line "Saved Year 1, Dry 14, 06:40" (the slot card's time).
+- Offline the game clock only moves with actions, so pausing needs no engine change; walking input is ignored while
+  the menu is open.
+- **Controls** (from the menu, or F1 anywhere on desktop): the key list from D-802, two columns, Keyboard and Mouse,
+  only what the game does today (WASD or arrows move, E act, 1-5 tools, B bag, Tab phone, Esc menu or close, F1 this
+  list; click acts in reach). "Rebinding comes later." Esc or Back goes back.
+
+**Acceptance criteria**
+- [ ] ViewModel tests: Esc with a sheet open closes the sheet; with none it opens the menu; Esc again resumes; Save and
+      quit saves once and navigates to the title; the menu doesn't open during a haggle or cave-in prompt.
+- [ ] Screenshots: the menu over the village (desktop 640 x 360 art px, phone 180 x 400), the Controls list.
+
+## CTL-815: Settings, part 1: the settings screen, Display, and the desktop window (D-207)
+
+Figma page "Settings (D-207)" (77:2): Settings · Display, Desktop · Settings (UI scale), HUD · left-handed;
+`design-02.md`, "D-207 result"; D-1704's "Settings (D-207): edits". Depends on 814 for the pause menu's entry.
+
+- **Store:** `SettingsStore` in `core:saves` (okio, `settings.json` under `SaveLocation`, atomic write like the slots;
+  a missing or unreadable file gives the defaults, never throws) and `SettingsRepository` in `core:data` (a
+  `StateFlow<DeviceSettings>`, `update { }`). `DeviceSettings` (core:model): `largeText` (Boolean), `leftHanded`,
+  `highContrast` (stored now, used by CTL-818), `uiScale` (desktop: AUTO, X2, X3, X4), `fullscreen` (desktop).
+- **Screen:** a new `feature/settings` (Settings key, `SettingsViewModel`, `SettingsRoute`), opened from the title's
+  Settings button (enabled now) and the pause menu. Tabs: Display and Saves (Saves is CTL-816's; until then the tab
+  is hidden). Sound is **not shown** until audio exists (D-1703).
+- **Display:** Text and buttons Normal / Large (Large = 3 dp per art px on phones and tablets, `PixelScale(3)`; the
+  first value stays Normal: following the phone's font size is left to the device pass); Left-handed Off / On (swaps
+  the joystick's half and the context button's corner; hotbar and phone button stay); High-contrast HUD Off / On
+  (stored; CTL-818 draws it; until then the row is hidden); Language "English · only one"; the version line from
+  the generated app version. **No Vibration row** (nothing vibrates yet).
+- **Desktop:** Settings opens as the right side panel (220 art px). Window: UI scale Auto / x2 / x3 / x4 (Auto =
+  `PixelScale.desktop`, max(2, floor(window height / 270)); options above what the window height fits are hidden),
+  Fullscreen Off / On (the Compose window's placement). The key list as in CTL-814, "Rebinding comes later."
+- Toggles are two-option segmented chips (a `SegmentedChoice` component in core:designsystem, in the catalog).
+- `App()` reads the settings: `CuteTownTheme` gets the chosen scale; the world screen takes `leftHanded`.
+
+**Acceptance criteria**
+- [ ] `SettingsStore` tests (FakeFileSystem): round trip, missing file → defaults, corrupt file → defaults.
+- [ ] ViewModel tests: each toggle updates the repository; the desktop scale list hides what doesn't fit 720 px.
+- [ ] Screenshots: Settings · Display (phone), the desktop side panel, the HUD left-handed.
+
+## CTL-816: Settings, part 2: export and import a save (D-207 Saves)
+
+Figma frame "Settings · Saves" (77:283), without its Cloud backup block (DECISIONS 2026-12-05). Depends on 815.
+
+- The Saves tab: "Save files": "Export a save to move it to another device or the desktop app; import puts it in an
+  empty slot." Buttons **Export** and **Import**; under them "Importing never replaces a save without asking."
+- Export: pick a filled slot (the slot cards, D-201 style) → `SaveStore.exportSlot` → a platform save dialog
+  (`expect`/`actual` `SaveFileExporter`: desktop `FileDialog`/`JFileChooser`, Android `ACTION_CREATE_DOCUMENT`, iOS
+  `UIDocumentPickerViewController` for export). File name `cutetownlife-<village>-<slot>.ctlsave`.
+- Import: a platform open dialog → pick an empty slot (filled slots ask first with `ConfirmDialog`: "Replace <village>,
+  Year 1 Dry 14?") → `SaveStore.importSlot`. A file that doesn't decode shows "That file isn't a Cute Town Life save"
+  and changes nothing.
+- Only iOS's picker can't be tested on the runner: write it, compile it in CI's iOS job when Nhick runs it, and say
+  so in the PR.
+
+**Acceptance criteria**
+- [ ] ViewModel tests with a fake exporter: export of a filled slot, import into an empty slot, replace asks first,
+      a bad file changes nothing.
+- [ ] Screenshots: the Saves tab, the slot picker for import.
+
+## CTL-817: The cave danger setting (M12, D-1103)
+
+D-1704's "Settings (D-207): edits" 2; `fishing-mining.md` (danger Real / Mild / Off, offline default Mild). Depends on
+815.
+
+- Engine: `SetCaveDanger(danger: MiningDanger)` (core:sim), no clock or stamina, sets `tunables.mining.danger`.
+  Refused (`DangerLocked`) while any player is inside the cave. Offline any human player may set it (a solo world has
+  one); servers later make it the host's. No save version change (the field is already saved).
+- Screen: a third settings tab **World**, shown only when opened from a running game (the pause menu): "Cave danger"
+  Real / Mild / Off with one line each: Real "A cave-in can hurt you: you're carried out and lose part of the trip's
+  finds"; Mild "Cave-ins only scare you"; Off "No cave-ins". Under it: "This world only. Saved with the world." The
+  cave sheet's danger line (CTL-805) reads the same value.
+- Brains: unchanged (they read the tunable).
+
+**Acceptance criteria**
+- [ ] Engine tests: the setting changes `caveInBasisPoints` (0 with Off); refused while in the cave; a save round trip
+      keeps it.
+- [ ] ViewModel test: the World tab shows only in a running game and sends the action.
+- [ ] Screenshot: Settings · World.
+
+## CTL-818: The high-contrast HUD (D-207)
+
+Figma frame "HUD · high contrast (Dusk, rain)" (77:1334); `design-02.md`: "High contrast = a third mode of the Color
+collection". Depends on 815.
+
+- `docs/design/tokens.json`: a third mode **High contrast** next to Light and Dusk: panels `cream/100`, borders and
+  text `wood/900`, status colours `leaf/700`, `gauge/rust`, `berry/800`; every other token as in Light. Regenerate
+  `CtlColors` (build time, as now); `TokensTest` covers the third mode. (A tokens change is a design file the build
+  reads, so CI runs; it touches no pinned version.)
+- `CuteTownTheme(mode)` gets the mode: High contrast when `DeviceSettings.highContrast` is on, whatever the time of
+  day; the world's own tint (day, dusk, typhoon) is unchanged. The Settings row from CTL-815 shows now.
+- The design-system catalog window shows the third mode.
+
+**Acceptance criteria**
+- [ ] `TokensTest` passes with three modes; a theme test: high contrast wins over Dusk.
+- [ ] Screenshots: the HUD in rain at dusk, normal and high contrast; a sheet (the bag) in high contrast.
+
+## CTL-819: The phone, part 1: home and the Village Daily (D-202)
+
+Figma page "Phone (D-202)" (55:2): Phone · home, Phone · Village Daily (portrait and landscape); D-1704's "Phone
+(D-202): edits". Depends on nothing.
+
+- The phone button (and Tab on desktop) opens the phone sheet (`AdaptiveSheet`) instead of the "coming soon" toast.
+  Home: "Rainy 9 · Year 1 · 6:10", six app tiles: **Village Daily**, Market board, Bank, Map, Messages, Village Guide.
+  Only Village Daily opens in this ticket; Map is CTL-820; the others toast "Coming soon" with the tile drawn muted.
+  "Today": each announced storm (`stormWarnings`: "Storm warning · level N" from its strength, "Lands on <date>.
+  Harvest before then."), and the running economy event's news line. The NEW badge on Village Daily and a glow on the
+  phone button while today's paper is unread (unread state in Compose/ViewModel state, reset each morning; not saved).
+- Village Daily (Back to home): "<date> · Year N · morning edition"; **Weather tomorrow** from `GameState.forecast`
+  (icon and one line: rain "Rain all day · crops get watered for free", clear "Clear"); storm warnings as on home;
+  **Market today** vs yesterday: each crop the wholesale market sells, today's middle price and the change since
+  yesterday. The engine keeps no yesterday's prices: add `GameState.yesterdayMiddles: Map<ItemId, Int>` written in
+  the night before prices move (save version 13, older saves start empty and show no change); **News**: the night's
+  `EventNews` and festival days from the calendar. No "Outlook" line and no player news (new business, record
+  harvest) yet: the engine has neither.
+- Landscape: the sheet as the right side panel (frames "… · landscape").
+
+**Acceptance criteria**
+- [ ] Engine test: yesterday's middles are recorded each night; a version 12 save loads.
+- [ ] ViewModel tests: the tiles that open and those that toast; the storm and weather lines from the state; the
+      NEW badge clears when the paper is opened and returns the next morning.
+- [ ] Screenshots: phone home, Village Daily, both portrait, Village Daily landscape.
+
+## CTL-820: The phone, part 2: the Map (D-202)
+
+Figma frame "Phone · Map" (55:1675) and its landscape frame. Depends on 819.
+
+- The Map app: the village map drawn small from `village-v1.tmj` (the renderer at one art px per tile pixel ÷ 4, or a
+  flat colour per tile layer when that is cheaper; placeholder art is fine), labels from the map's `places`, a "You"
+  marker at the player's tile. Tap (or click) a label: "<Place> · open 6:00 to 18:00" from the engine's hours for that
+  place (closed places "Closed now · opens 06:00"), and "N min walk" from the A* path length (`findPath`) at the
+  walking pace the world screen uses. "Stalls open now" for the plaza from the engine's stalls. Places with no hours
+  (your farm, the river) show only the walk.
+- "Tap a place for its hours." (No pinch zoom yet.)
+
+**Acceptance criteria**
+- [ ] ViewModel tests: hours and the walk for the market, a closed place, a place without hours.
+- [ ] Screenshots: the Map (portrait and landscape) with the market selected.

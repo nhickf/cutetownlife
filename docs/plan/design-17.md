@@ -19,7 +19,7 @@ result names it as a CTL ticket for the PO.
 | D-1701 | The atlas lists for v2: every our-art sprite from v6 to v19 that a screen or map uses goes in the lists, with names the code can look up (`vehicle-*`, `Place/*`, `Sign/*`, `Town/*`, the hats as character layers). The fifteen D-1601 cast recipes become named looks in `characters-v1.json`, beside player, pilar, teddy, carmen, rudy and mel. Also a list of what atlas v2 holds and its size against the 2048 cap, plus the one-line change that makes `our-art-v19.json` the default (a CTL ticket, not done here) | in review |
 | D-1702 | The village map, second version (`village-v2.tmj`, from `gen_village.py`): the chapel and waiting shed on the plaza road; the stall drawn from pack pieces (the summer pack's food cart or the town pack's market stall) instead of boxes; the Town-level lots (school, health center, rural bank, restaurant, repair shop, barber shop), each an object with a `townLevel` property so they appear as the town grows; the founder's statue spot and the plaque wall. `village-v1.tmj` stays until the app switches (a CTL ticket). Figma: the map preview at each town level | todo |
 | D-1703 | Sound and music: a cue list for every screen and moment (title, each season by day and night, rain and typhoon, interiors, the night summary, festivals, a wedding, the cave, fishing, UI clicks and confirms, tools, coins, level-up, haggles), each cue with its loop or one-shot behaviour, priority, ducking and the Settings group it belongs to (Music, Sound effects or Ambience, D-207). Plus a mix sheet: target loudness, how cues fade, and which cues muffle indoors (D-504). The packs we have go against the list; anything missing becomes a shopping list with license notes. Written to `docs/design/audio/cues.json`, which the code reads later | todo |
-| D-1704 | Sprint 8 screens check: compare each screen sprint 8 builds (mining on screen, animals D-203, jobs and skills D-204, bank and cooperative D-205, the phone apps D-202, D-301 and D-302, storms D-206, settings D-207, and the desktop and controller additions from D-801 to D-805) with what the engine does now (Tunables, nested groups, contracts, the board, goals, eating, haggling). Each screen gets a verdict: it matches; it needs listed edits; or it needs a new frame, drawn on the ticket's Figma page. The result gives sprint 8's PO a table to write tickets from | in progress (PO daily check-in: Animals done 2026-12-04) |
+| D-1704 | Sprint 8 screens check: compare each screen sprint 8 builds (mining on screen, animals D-203, jobs and skills D-204, bank and cooperative D-205, the phone apps D-202, D-301 and D-302, storms D-206, settings D-207, and the desktop and controller additions from D-801 to D-805) with what the engine does now (Tunables, nested groups, contracts, the board, goals, eating, haggling). Each screen gets a verdict: it matches; it needs listed edits; or it needs a new frame, drawn on the ticket's Figma page. The result gives sprint 8's PO a table to write tickets from | in progress (Animals, Jobs + Skills, Bank, Weather, Settings, Phone, pause menu done 2026-12-05; Calendar, Board + Messages, D-801/803–805 left) |
 
 **Order:** D-1701 first (it decides the names D-1702 places), then D-1702, then D-1704 (sprint 8 needs it before it
 starts), then D-1703.
@@ -92,10 +92,12 @@ or **new frame**. Sprint 8 part B's tickets are written from this table once it 
 | Animals (D-203), Figma 61:2 | **edits** | See below. |
 | Jobs + Skills (D-204), Figma 69:2 | **edits** | See below (checked 2026-12-05). |
 | Bank (D-205), Figma 72:2 | **matches** | One engine follow-up (credit score recovery); see below (checked 2026-12-05). |
-| Phone (D-202), Calendar (D-301), Board + Messages (D-302) | to check | |
+| Phone (D-202), Figma 55:2 | **edits** | See below (checked 2026-12-05). |
+| Calendar (D-301), Board + Messages (D-302) | to check | Batch 3. |
 | Weather + Nights (D-206), Figma 75:2 | **edits** | Mostly built by CTL-605; weather FX and the landfall card missing. See below (checked 2026-12-05). |
-| Settings (D-207) | to check | Must hold CTL-805's cave danger (Real / Mild / Off). |
-| Icons, Desktop, Controller, House ladder, Decorate (D-801–D-805) | to check | |
+| Settings (D-207), Figma 77:2 | **edits** | See below (checked 2026-12-05). |
+| Desktop (D-802): pause menu, Controls | **matches** | Built as CTL-814 (checked 2026-12-05 from `design-08.md`; mouse play and hint switching batch 3). |
+| Icons, Controller, House ladder, Decorate (D-801, D-803–D-805) | to check | Batch 3. |
 
 ### Animals (D-203): edits
 
@@ -175,3 +177,33 @@ Not built yet (CTL-813):
 One engine gap, decided by the PO (2026-12-05, DECISIONS.md and the design doc's storm table): **a super typhoon
 also stops outdoor animals for a day**, as a typhoon does (the engine let hens lay through a super typhoon).
 
+
+### Settings (D-207): edits
+
+Display, Sound, Saves, the desktop panel and the two HUD variants (left-handed, high contrast). The engine has no
+audio, no cloud saves and no haptics yet.
+
+Edits for the tickets (CTL-815 to CTL-818):
+1. **Sound** is not shown until audio exists (D-1703); **Cloud backup** (Play Games, iCloud) waits for Nhick (store
+   accounts and a device); **Vibration** is left out until something vibrates (DECISIONS 2026-12-05).
+2. **Add the world's cave danger** (Real / Mild / Off, `MiningTunables.danger`, offline default Mild): a third tab,
+   **World**, shown only from a running game; the engine gets `SetCaveDanger` (refused while anyone is in the cave).
+3. "Large" text follows D1's whole-scale rule (3 dp per art px); following the phone's font size at first is left to
+   the device pass. Export / import use `SaveStore.exportSlot` / `importSlot` (CTL-502).
+4. Desktop: Settings opens as the right side panel (220 art px); the key list is CTL-814's Controls list.
+
+### Phone (D-202): edits
+
+Home (six apps: Village Daily, Market board, Bank, Map, Messages, Village Guide), Village Daily and Map.
+
+Matches the engine: the forecast (`GameState.forecast`, rain or clear), storm warnings (`stormWarnings`, announced
+before landfall), event news (`NightSummary.news`), festival days from the calendar, the wholesale market's middle
+prices, the map's places.
+
+Edits for the tickets (CTL-819, CTL-820):
+1. **"vs yesterday" needs yesterday's prices**: the engine keeps none; add them at night (save version 13).
+2. **No player news and no outlook** yet ("Rosa opens a halo-halo stall", "Record harvest", "Tomorrow's prices:
+   Business 4"): the engine has neither; the paper shows event news and festivals only.
+3. **Messages, Market board, Bank and Village Guide** wait: no NPC messages in the engine; the board and bank apps
+   follow D-302's check and the counters already built; the tiles show muted with "Coming soon".
+4. The Map: no pinch zoom yet; hours from the engine's opening hours, walk minutes from the path.
