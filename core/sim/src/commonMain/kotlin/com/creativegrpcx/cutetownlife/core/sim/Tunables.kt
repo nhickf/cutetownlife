@@ -525,6 +525,8 @@ data class Tunables(
     val loanDays: Int = 28,
     /** A missed loan payment lowers the credit score by this much. */
     val missedPaymentCreditPenalty: Int = 1,
+    /** A loan paid off with no payment missed raises the credit score by this much, up to 10 (PO, 2026-12-05). */
+    val loanRepaidCreditBonus: Int = 1,
     /** Below this credit score the loan limit is [lowCreditLimitPercent] of [maxLoan]. */
     val goodCreditScore: Int = 7,
     /** The loan limit with a credit score below [goodCreditScore], in percent of [maxLoan]. */
@@ -668,7 +670,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 24
+        const val CONSTRUCTOR_SLOTS_LEFT = 23
 
         private val JSON = Json { encodeDefaults = true }
 
