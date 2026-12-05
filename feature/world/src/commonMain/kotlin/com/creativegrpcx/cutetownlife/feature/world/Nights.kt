@@ -46,6 +46,7 @@ data class SummaryLine(val label: String, val amount: Long? = null, val kind: Li
  * [today]'s money, and their [total] (the day's change in money: every line is one of the day's money flows).
  * [goods] went back to the bag or spoiled, [growth] is XP, level-ups and regulars, [storms] the warnings (D-206).
  * Then [cashNow], what is [owed] to the Village Fund, [tomorrow]'s date and weather, and how you [wake].
+ * [livestock] (CTL-809): the eggs the hens laid and the animals that went hungry.
  */
 data class NightSheet(
     val title: String,
@@ -59,6 +60,7 @@ data class NightSheet(
     val owed: SummaryLine?,
     val tomorrow: String,
     val wake: String,
+    val livestock: List<SummaryLine> = emptyList(),
 ) {
     /** Every money line: they add up to [total]. */
     val moneyLines: List<SummaryLine> get() = stall + today
@@ -131,6 +133,7 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             add(SummaryLine("Regulars ${dayStart.regulars} → ${player.regulars}"))
         }
     }
+    val livestock = livestockLines(dayStart, player)
     val storms = listOfNotNull(summary.landfall?.let { "${it.strength.label()} lands tomorrow: ${it.does()}" }) +
         summary.stormWarnings.map { storm ->
             val days = storm.landsOn.day - summary.night.day
@@ -155,7 +158,24 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
         owed = player.debt.takeIf { it > 0 }?.let { SummaryLine("Owed to the Village Fund", -it, LineKind.Cost) },
         tomorrow = "${tomorrow.dayWeekLabel} · ${summary.weatherTomorrow.word()}",
         wake = wake,
+        livestock = livestock,
     )
+}
+
+/**
+ * The night's animal lines (CTL-809), from the player as the day started ([dayStart]) and as the night left them
+ * ([morning]): the eggs laid (the tally's) and the animals that went hungry (no fed day added overnight: an animal
+ * bought today counts from 0).
+ */
+internal fun livestockLines(dayStart: Player, morning: Player): List<SummaryLine> = buildList {
+    val eggs = morning.tally.eggsCollected - dayStart.tally.eggsCollected
+    if (eggs > 0) add(SummaryLine("Your hens laid $eggs ${if (eggs == 1L) "egg" else "eggs"}"))
+    val before = dayStart.animals.associate { it.id to it.fedDays }
+    val hungry = morning.animals.count { it.fedDays == (before[it.id] ?: 0) }
+    if (hungry > 0) {
+        val who = if (hungry == 1) "1 animal went hungry" else "$hungry animals went hungry"
+        add(SummaryLine("$who: no growth, fewer hearts", kind = LineKind.Danger))
+    }
 }
 
 /**

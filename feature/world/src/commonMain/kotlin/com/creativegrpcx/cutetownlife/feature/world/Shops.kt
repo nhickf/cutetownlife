@@ -285,7 +285,11 @@ fun GameState.marketSheet(player: Player, tab: MarketTab, selected: String?, qua
                     trend = trendOf(itemId),
                     have = "Have $held",
                     enabled = open && held > 0 && !blocked,
-                    why = if (blocked) "${itemName(itemId)} can't be sold while the disease lasts." else null,
+                    why = if (blocked) {
+                        saleBan(player.id, itemId)?.line ?: "${itemName(itemId)} can't be sold while the disease lasts."
+                    } else {
+                        null
+                    },
                 )
             }
         }

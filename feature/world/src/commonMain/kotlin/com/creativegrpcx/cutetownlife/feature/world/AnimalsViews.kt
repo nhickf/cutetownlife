@@ -48,6 +48,7 @@ internal fun AnimalsSheetView(sheet: AnimalsSheet, onAction: (WorldAction) -> Un
             )
         },
     ) {
+        sheet.disease?.let { DiseaseCardView(it) }
         sheet.empty?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
         sheet.rows.forEach { row ->
             Column(
@@ -66,11 +67,22 @@ internal fun AnimalsSheetView(sheet: AnimalsSheet, onAction: (WorldAction) -> Un
                     Hearts(row.hearts)
                 }
                 PixelText(row.age, style = CuteTown.type.label, color = colors.textSecondary)
+                row.readyIn?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
                 PixelText(
                     row.fedLine,
                     style = CuteTown.type.label,
                     color = if (row.fed) colors.statusPositive else colors.statusWarning,
                 )
+                row.butcher?.let { deal ->
+                    DealButton(deal, Modifier.testTag("$BUTCHER_TAG-${row.id}")) {
+                        onAction(WorldAction.ButcherAnimal(row.id))
+                    }
+                }
+                row.sellLive?.let { deal ->
+                    DealButton(deal, Modifier.testTag("$SELL_LIVE_TAG-${row.id}")) {
+                        onAction(WorldAction.SellAnimalLive(row.id))
+                    }
+                }
             }
         }
         sheet.needs?.let { PixelText(it) }
@@ -92,6 +104,47 @@ private fun Hearts(filled: Int) {
     }
 }
 
+/**
+ * A grown animal's deal (CTL-809): the yield or price and its cost above the button, the button Disabled with the
+ * engine's reason ("Sell live · Not until Dry 20") when it would be refused, the reason's detail under it.
+ */
+@Composable
+private fun DealButton(deal: AnimalDeal, modifier: Modifier, onClick: () -> Unit) {
+    val colors = CuteTown.colors
+    PixelButton(
+        if (deal.blocked == null) deal.label else "${deal.label.substringBefore(" · ")} · ${deal.blocked.label}",
+        onClick,
+        modifier.fillMaxWidth(),
+        enabled = deal.blocked == null,
+    )
+    PixelText(
+        deal.blocked?.detail ?: deal.cost,
+        style = CuteTown.type.label,
+        color = if (deal.blocked != null) colors.statusWarning else colors.textSecondary,
+    )
+}
+
+/** The swine fever (or bird flu) card (D-203, D-1704's edit 3): the title in danger, then its lines. */
+@Composable
+private fun DiseaseCardView(card: DiseaseCard) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .border(scale.dp(1), colors.statusDanger)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${card.title}. ${card.lines.joinToString(". ")}"
+            }
+            .testTag(DISEASE_CARD_TAG)
+            .padding(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
+    ) {
+        PixelText(card.title, color = colors.statusDanger)
+        card.lines.forEach { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+    }
+}
+
 /** A heart's size in art px. */
 private const val HEART_SIZE = 6
 
@@ -100,3 +153,12 @@ const val ANIMALS_SHEET_TAG = "animals-sheet"
 
 /** The animals sheet's Feed all button (UI tests). */
 const val FEED_ALL_TAG = "feed-all"
+
+/** A row's Butcher button, `butcher-<animal id>` (UI tests). */
+const val BUTCHER_TAG = "butcher"
+
+/** A row's Sell live button, `sell-live-<animal id>` (UI tests). */
+const val SELL_LIVE_TAG = "sell-live"
+
+/** The swine fever (bird flu) card on the animals sheet (UI tests). */
+const val DISEASE_CARD_TAG = "disease-card"

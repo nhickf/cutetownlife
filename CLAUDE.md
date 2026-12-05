@@ -450,6 +450,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            feedAllBlocked's reason), a tap in reach opens the AnimalsSheet (rows with fed days, fed today,
                            hearts; needs a day, feed held; "Eggs come in overnight"; Feed all pinned in the sheet's
                            footer); butchers only. The morning card's first line names the eggs laid (withEggs)
+                           CTL-809: a grown animal's row has Butcher (the engine's yield, 30 min / 10 stamina) and Sell
+                           live (livePrice, 5 min / 1 stamina), each Disabled with the reason; a growing one says "Ready
+                           in N fed days". While an animal disease blocks the player's meat (saleBan: the event's last
+                           day + 1), the sheet shows its card (Keep feeding, Not until <date>) and the live sale, the
+                           stall and the wholesale rows say "Swine fever: no pork sales until <date>." The night
+                           summary's Animals section: eggs laid, animals that went hungry (livestockLines)
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
