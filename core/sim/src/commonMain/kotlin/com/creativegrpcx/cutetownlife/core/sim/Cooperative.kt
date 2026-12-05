@@ -104,7 +104,11 @@ internal fun Player.loanPaid(t: Tunables): Player {
     val next = if (left > 0) loan.copy(paymentsLeft = left, missedAny = loan.missedAny || missed) else null
     val score = when {
         missed -> (creditScore - t.missedPaymentCreditPenalty).coerceAtLeast(0)
-        next == null && !loan.missedAny -> (creditScore + t.loanRepaidCreditBonus).coerceAtMost(Balance.MAX_CREDIT_SCORE)
+
+        next == null && !loan.missedAny -> (creditScore + t.loanRepaidCreditBonus).coerceAtMost(
+            Balance.MAX_CREDIT_SCORE,
+        )
+
         else -> creditScore
     }
     return charged.copy(loan = next, creditScore = score)

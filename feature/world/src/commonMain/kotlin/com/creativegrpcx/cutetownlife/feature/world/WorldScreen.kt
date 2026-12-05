@@ -177,12 +177,13 @@ fun WorldScreen(
                 inReach = state.inReach,
                 feedback = feedback,
                 sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
-                    state.stall != null || state.eatery != null || state.coop != null || state.bag != null ||
+                    state.stall != null || state.eatery != null || state.coop != null || state.bank != null ||
+                    state.bag != null ||
                     state.traps != null || state.travel != null || state.pass != null || state.cart != null ||
                     state.caveMouth != null || state.cave != null || state.caveIn != null ||
                     state.orePlace != null || state.animals != null || state.jobs != null || state.shift != null ||
                     talking || haggling || fishing,
-                clerk = state.clerk,
+                clerks = state.clerks,
                 look = state.look,
                 refocus = state.tip?.step,
                 rocks = state.rocks,
@@ -352,6 +353,7 @@ fun WorldScreen(
             state.stall?.let { StallSheetView(it, onAction) }
             state.eatery?.let { EaterySheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
+            state.bank?.let { BankSheetView(it, onAction) }
             state.bag?.let { BagSheetView(it, state.skills, onAction) }
             state.traps?.let { TrapsSheetView(it, onAction) }
             state.travel?.let { TravelSheetView(it, onAction) }
@@ -411,7 +413,7 @@ private fun Walker(
     inReach: InReach?,
     feedback: FeedbackState,
     sheetOpen: Boolean,
-    clerk: ClerkUi?,
+    clerks: List<ClerkUi>,
     look: List<String>,
     refocus: Any?,
     rocks: List<MapSprite> = emptyList(),
@@ -538,19 +540,23 @@ private fun Walker(
     ) {
         val effects = fxSprites(map, feedback.effects, feedback.now)
         // The shopkeeper behind an open counter (D-702), from their named look; a placeholder box without it.
-        val keeperLook = remember(atlas, clerk?.look) {
-            clerk?.look?.let { atlas.prepare(CharacterLook.named(atlas, it) ?: CharacterLook(listOf("look/$it"))) }
+        val keeperLooks = remember(atlas, clerks.map { it.look }) {
+            clerks.associate { clerk ->
+                clerk.look to atlas.prepare(
+                    CharacterLook.named(atlas, clerk.look) ?: CharacterLook(listOf("look/${clerk.look}")),
+                )
+            }
         }
-        val keeper = clerk?.let {
+        val keeper = clerks.flatMapIndexed { index, clerk ->
             characterSprites(
-                -2,
-                it.name,
-                keeperLook ?: return@let null,
+                -2 - index,
+                clerk.name,
+                keeperLooks[clerk.look] ?: return@flatMapIndexed emptyList(),
                 CharacterPose.Idle,
                 CharacterFacing.Down,
-                it.at,
+                clerk.at,
             )
-        }.orEmpty()
+        }
         MapView(
             map,
             atlas,

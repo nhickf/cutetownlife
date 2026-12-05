@@ -261,6 +261,8 @@ class WorldTest {
         // CTL-807: the butcher now offers feed corn contracts outside the dry season (the lead capped at 28 nights),
         // so the solo world's contracts move; the watcher's new corn columns only read (without the brain change
         // the pin above held).
-        const val SOLO_SEED_1_DAY_112 = "835592ebd1ec2cb2d68b7d3759cf8c7cb79a584b981e31b4e445fb42ae1ebe3d"
+        // CTL-812: only the save's tunables (loanRepaidCreditBonus, 1); no solo actor is GREEDY, the one style that
+        // borrows, so no loan or credit score moves.
+        const val SOLO_SEED_1_DAY_112 = "864b56a8318327d4a9a205830aa003be87066768c4c343a6cf93bdc470dd93e4"
     }
 }

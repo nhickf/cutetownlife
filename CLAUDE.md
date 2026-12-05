@@ -480,6 +480,13 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            3" and bar, "Got: …", "Next Lv N: …"; "not started" at 0 XP, one line), a tap opens the detail
                            (what gives its XP, the repeats rule, every unlock; Back) in place of the list. The shift's
                            level-up lines read the same skillUnlocks
+                           The bank window (CTL-812, Bank.kt, BankViews.kt, D-205): `shop: COOP_BANK` in the
+                           cooperative, Carmen at `clerk-bank` (clerksOn: a clerk per open counter, one Carmen; the
+                           bank window wins), 08:00–17:00; tabs Save · Withdraw · Loan (BankTab, bankSheet): cash and
+                           savings, the amount (−/+100, ₱500 / ₱1,500 / All), the after lines, the warning when cash
+                           after a deposit won't cover tonight's loan payment and stall rent (tonightsBills); the loan's
+                           sizes up to loanLimit, nightly payment, total and interest, Borrow, or the running loan's
+                           progress; the morning card's first line after a missed payment (withMissedPayment)
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

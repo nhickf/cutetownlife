@@ -85,18 +85,34 @@ object TestMaps : WorldResources {
         "market" to room("WHOLESALE_MARKET", "market-door"),
         "hardware-store" to room("HARDWARE_STORE", "hardware-door"),
         "eatery" to room("EATERY", "eatery-door"),
-        "cooperative" to room("COOP_ANIMALS", "coop-door", clerk = "clerk-animals"),
+        // Two counters (CTL-812): the animals counter at (2..3, 2) and the bank window at (5..6, 2).
+        "cooperative" to room(
+            "COOP_ANIMALS",
+            "coop-door",
+            clerk = "clerk-animals",
+            width = 8,
+            more = listOf(counter(8, "COOP_BANK", 80, 32)),
+            moreSpawns = listOf(spawn("clerk-bank", 88, 24)),
+        ),
     )
 
-    private fun room(shop: String, back: String, clerk: String = "clerk") = map(
+    private fun counter(id: Int, shop: String, x: Int, y: Int) =
+        """{"id":$id,"name":"counter","x":$x,"y":$y,"width":32,"height":16,"properties":[
+           {"name":"use","type":"string","value":"shop"},{"name":"shop","type":"string","value":"$shop"}]}"""
+
+    private fun room(
+        shop: String,
+        back: String,
+        clerk: String = "clerk",
+        width: Int = 6,
+        more: List<String> = emptyList(),
+        moreSpawns: List<String> = emptyList(),
+    ) = map(
+        width,
         6,
-        6,
-        spawns = listOf(spawn("door", 40, 56), spawn(clerk, 40, 24)),
+        spawns = listOf(spawn("door", 40, 56), spawn(clerk, 40, 24)) + moreSpawns,
         doors = listOf(door(6, "door", 32, 80, "village-v1", back)),
-        objects = listOf(
-            """{"id":7,"name":"counter","x":32,"y":32,"width":32,"height":16,"properties":[
-               {"name":"use","type":"string","value":"shop"},{"name":"shop","type":"string","value":"$shop"}]}""",
-        ),
+        objects = listOf(counter(7, shop, 32, 32)) + more,
     )
 
     override suspend fun read(path: String): ByteArray {
