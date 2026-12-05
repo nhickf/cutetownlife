@@ -96,9 +96,12 @@ build-logic/convention   ✓ cutetown.kmp.library | .kmp.compose | .kmp.feature
 build-logic/release-kit  ✓ mobile-release-kit convention (one app-version, signing; secrets prefix CTL)
 composeApp               ✓ Android app (CuteTownApplication starts Koin), desktop main(), iOS MainViewController; initKoin
                            once per process with a platform module (the SaveLocation); App(): CuteTownTheme + the
-                           Navigation 3 back stack (TitleKey, SavesKey, CreateKey(slot), WorldKey(slot); every key in the saved-state
+                           Navigation 3 back stack (TitleKey, SavesKey, CreateKey(slot), WorldKey(slot), SettingsKey(fromGame); every key in the saved-state
                            configuration; entering a world leaves only the title under it); autosave on ON_STOP and on
-                           closing the desktop window. appModule provides feature:world's WorldResources and feature:setup's SetupResources (Res.readBytes).
+                           closing the desktop window. App(windowHeight) reads SettingsRepository (CTL-815): the theme's
+                           scale (DeviceSettings.pixelScale: phones 2, Large text 3; desktop Auto = PixelScale.desktop or
+                           the chosen x2..x4, never above the fit) and the world's leftHanded; desktop main() puts the
+                           window in Fullscreen from the setting. appModule provides feature:world's WorldResources and feature:setup's SetupResources (Res.readBytes).
                            Resources: files/atlas/ (fetchAtlas, git-ignored) and files/maps/*.tmj, which
                            syncAppResources copies from docs/design/maps at build time (never edit the copies)
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
@@ -305,6 +308,9 @@ core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under 
                            versioned, migrations) + slot.json (SlotInfo, the slot card). Atomic writes (tmp, fsync,
                            rename); the previous good world kept as world.json.bak and loaded when world.json doesn't
                            decode (LoadResult says so; never throws). exportSlot / importSlot: one stored zip.
+                           SettingsStore (CTL-815): the device settings (core:model DeviceSettings: largeText, leftHanded,
+                           highContrast, uiScale AUTO/X2/X3/X4 with UiScale.fitting(height), fullscreen) as settings.json
+                           beside the slots; atomic write, missing or unreadable -> defaults, never throws.
                            May depend only on core:sim (checked in its build file); tests use okio's FakeFileSystem
 core/database              source: Room (collections book, notification schedule)
 core/datastore             source: preferences
@@ -316,6 +322,7 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            CTL-607: newGame(slot, NewGame(name, village, role, look)); RunningGame.look (layer ids) and
                            .tutorial (TutorialProgress: tips seen, skipped), kept in slot.json with the portrait layers;
                            updateTutorial saves it
+                           SettingsRepository (CTL-815): settings as a StateFlow<DeviceSettings>, update { } stores them
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light and Dusk; Primitives; Spacing; never edit them by
@@ -324,7 +331,8 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            Components drawn in art px from the tokens: PixelPanel (Panel, Inset), PixelButton,
                            PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,
                            PixelToast + ToastState/ToastHost, ConfirmDialog (D-201, reusable), AdaptiveSheet (bottom in portrait, 180 px side panel in
-                           landscape and on desktop; an optional pinned footer, CTL-808), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
+                           landscape and on desktop; an optional pinned footer, CTL-808), SegmentedChoice (CTL-815: two-or-more chips,
+                           one selected; the settings' toggles), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
                            The pixel fonts (Jersey 10, Micro 5, SIL OFL; PixelFonts.bundled(), CuteTownTheme's default):
                            syncDesignResources copies docs/design/fonts into the module's resources at build time as
                            font/*.ttf and files/licenses/<font>-OFL.txt (never edit the copies)
@@ -355,7 +363,9 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            depends on core:sim for it): Tunables.skillUnlocks(skill) (each unlock's level read from the
                            Tunables and the catalog: seeds by farmingLevel, gold, piglets, the wholesale discount and the
                            haggle counter's chance a level, fishing spots / rows / traps, Labor's stamina and foreman),
-                           xpSources (xpPerAction, "+25% as your core skill"), Skill.title, XpAction.title
+                           xpSources (xpPerAction, "+25% as your core skill"), Skill.title, XpAction.title;
+                           the Controls key list (Controls.kt: KEYBOARD_CONTROLS, MOUSE_CONTROLS, REBINDING_LATER; the
+                           pause menu's and desktop Settings')
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
@@ -369,7 +379,7 @@ feature/setup            ✓ the title and the saves screens (D-201): TitleViewM
                            CTL-705; Student coming soon); New game on the title or the saves opens it. SetupResources (the
                            app's Res) reads atlas.json
 feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), WorldViewModel, WorldRoute; maps through
-                           WorldResources (the app's Res). Walking: floating joystick (touch, left half), tap or click
+                           WorldResources (the app's Res). Walking: floating joystick (touch, left half; right half and the context button bottom-left when left-handed, CTL-815), tap or click
                            to walk (findPath: A* on the CollisionGrid), WASD / arrows; the player and the shopkeepers
                            drawn from their Cozy People looks (CTL-601: walk frames facing the last move, idle still); one Walk(1) per 6 tiles crossed
                            (WorldAction.Moved per tile, never per frame); doors change maps (your house: house-1, house-2
@@ -381,7 +391,8 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            system Back that App's NavDisplay forwards as WorldRoute's backPresses) goes back from the
                            Controls list, closes a prompt or sheet, resumes, else opens the menu (also a long press on the
                            HUD clock); never over a haggle, a cave-in, the pass-out choice or the night summary. Paused
-                           (scrim overlay/scrim): Resume, Settings (coming soon until CTL-815), Controls (F1 anywhere),
+                           (scrim overlay/scrim): Resume, Settings (WorldRoute's onOpenSettings: SettingsKey(fromGame) over the
+                           menu, CTL-815), Controls (F1 anywhere),
                            Save and quit (GameRepository.save, then close and the title; a failed save stays), Quit to
                            desktop (App's onQuit, desktop only), "Saved Year 1, Dry 14, 06:40" from RunningGame.saved;
                            every other action waits while it is open
@@ -507,7 +518,13 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            the cave): rain light, or heavy rain + wind with leaves, splashes and puddles at fxSpots (seeded
                            by the day, open ground), the Dusk world tint on typhoon days; drawn above the actors by
                            WeatherFxLayer (Compose clock), puddles as ground decals; missing FX sprites draw nothing
-feature/<name>             phone, host, photo, collections, shop, settings
+feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
+                           (opened from the title's Settings and the pause menu); tabs Display (Saves: CTL-816); phones:
+                           Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
+                           panel (220 art px): Window (UI scale Auto / x2..x4, only what the window height fits;
+                           Fullscreen), Display, the Controls key list. Toggles are SegmentedChoice chips. No Sound or
+                           Vibration rows yet; High-contrast HUD stored, its row hidden until CTL-818
+feature/<name>             phone, host, photo, collections, shop
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
                            World runner: many players on one engine, scenarios as JSON in tools/sim-bots/scenarios/

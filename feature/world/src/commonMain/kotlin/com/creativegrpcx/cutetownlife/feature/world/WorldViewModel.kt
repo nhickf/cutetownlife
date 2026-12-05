@@ -183,6 +183,7 @@ data class WorldUiState(
     val pause: PauseMenu? = null,
     val left: Boolean = false,
     val exit: Boolean = false,
+    val openSettings: Boolean = false,
 ) {
     /** The first shopkeeper standing at an open counter on this map, or null (the first of [clerks]). */
     val clerk: ClerkUi? get() = clerks.firstOrNull()
@@ -440,6 +441,12 @@ sealed interface WorldAction {
 
     /** The menu's Controls, or F1 anywhere: the key list. */
     data object OpenControls : WorldAction
+
+    /** The menu's Settings (CTL-815): the route opens the settings screen; the menu waits under it. */
+    data object OpenSettings : WorldAction
+
+    /** The route opened the settings screen. */
+    data object SettingsOpened : WorldAction
 
     /** The menu's Save and quit: saves through the repository, then the title. */
     data object SaveAndQuit : WorldAction
@@ -909,6 +916,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 paused.value != null -> paused.update { it?.copy(controls = true, fromMenu = true) }
                 canPause() -> paused.value = Paused(controls = true, fromMenu = false)
             }
+
+            WorldAction.OpenSettings -> if (paused.value?.saving == false) local.update { it.copy(openSettings = true) }
+
+            WorldAction.SettingsOpened -> local.update { it.copy(openSettings = false) }
 
             WorldAction.SaveAndQuit -> saveAndQuit(exit = false)
 
@@ -1890,6 +1901,8 @@ private fun WorldAction.answersCaveIn(): Boolean = this is WorldAction.StepBack 
 private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
     this is WorldAction.Resume ||
     this is WorldAction.OpenControls ||
+    this is WorldAction.OpenSettings ||
+    this is WorldAction.SettingsOpened ||
     this is WorldAction.SaveAndQuit ||
     this is WorldAction.QuitToDesktop ||
     this is WorldAction.ToastShown ||

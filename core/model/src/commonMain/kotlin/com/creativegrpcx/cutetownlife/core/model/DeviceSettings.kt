@@ -1,0 +1,39 @@
+package com.creativegrpcx.cutetownlife.core.model
+
+import kotlinx.serialization.Serializable
+
+/** The desktop window's UI scale (D-207): Auto follows the window height, the others fix dp per art px. */
+@Serializable
+enum class UiScale(val dpPerArtPx: Int?) {
+    AUTO(null),
+    X2(2),
+    X3(3),
+    X4(4),
+    ;
+
+    companion object {
+        /** Window height, dp, a fixed scale needs for one step (D-207: Auto = max(2, floor(height / 270))). */
+        const val DP_PER_STEP = 270
+
+        /** Auto's scale for a window [windowHeightDp] tall: max(2, floor(height / 270)). */
+        fun auto(windowHeightDp: Int): Int = maxOf(2, windowHeightDp / DP_PER_STEP)
+
+        /** The choices a window [windowHeightDp] tall fits: Auto, and each fixed scale up to Auto's. */
+        fun fitting(windowHeightDp: Int): List<UiScale> =
+            entries.filter { it.dpPerArtPx == null || it.dpPerArtPx <= auto(windowHeightDp) }
+    }
+}
+
+/**
+ * This device's settings (D-207), kept beside the save slots and never in a save: [largeText] (3 dp per art px on
+ * phones and tablets), [leftHanded] (the joystick and the context button swap sides), [highContrast] (the HUD's third
+ * colour mode, CTL-818), and the desktop window's [uiScale] and [fullscreen].
+ */
+@Serializable
+data class DeviceSettings(
+    val largeText: Boolean = false,
+    val leftHanded: Boolean = false,
+    val highContrast: Boolean = false,
+    val uiScale: UiScale = UiScale.AUTO,
+    val fullscreen: Boolean = false,
+)

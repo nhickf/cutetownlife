@@ -47,6 +47,7 @@ include(":core:testing")
 
 include(":feature:setup")
 include(":feature:world")
+include(":feature:settings")
 
 include(":tools:sim-bots")
 include(":tools:atlas")

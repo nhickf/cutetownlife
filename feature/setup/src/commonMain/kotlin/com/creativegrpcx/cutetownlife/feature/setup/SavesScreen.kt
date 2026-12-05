@@ -63,7 +63,7 @@ fun SavesRoute(
         when (val destination = state.destination) {
             is SetupDestination.World -> onPlay(destination.slot)
             is SetupDestination.Create -> onCreate(destination.slot)
-            SetupDestination.Saves, null -> return@LaunchedEffect
+            SetupDestination.Saves, SetupDestination.Settings, null -> return@LaunchedEffect
         }
         viewModel.onAction(SavesAction.Navigated)
     }

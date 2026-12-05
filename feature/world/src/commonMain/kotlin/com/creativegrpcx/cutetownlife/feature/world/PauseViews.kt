@@ -28,6 +28,10 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.ui.ControlRow
+import com.creativegrpcx.cutetownlife.core.ui.KEYBOARD_CONTROLS
+import com.creativegrpcx.cutetownlife.core.ui.MOUSE_CONTROLS
+import com.creativegrpcx.cutetownlife.core.ui.REBINDING_LATER
 
 /**
  * The pause menu over the dimmed world (D-802): the scrim takes every touch, so nothing under it moves. **Paused**,
@@ -80,13 +84,7 @@ private fun PausePanel(menu: PauseMenu, quitToDesktop: Boolean, onAction: (World
                 wide.focusRequester(resume),
                 enabled = enabled,
             )
-            // CTL-815 brings the settings screen; until then the row says so.
-            PixelButton(
-                if (menu.settingsReady) "Settings" else "Settings · coming soon",
-                {},
-                wide,
-                enabled = false,
-            )
+            PixelButton("Settings", { onAction(WorldAction.OpenSettings) }, wide, enabled = enabled)
             PixelButton("Controls", { onAction(WorldAction.OpenControls) }, wide, enabled = enabled)
             PixelButton(
                 if (menu.saving) "Saving…" else "Save and quit",
