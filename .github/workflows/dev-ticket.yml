@@ -6,10 +6,17 @@ name: Dev ticket (cloud)
 #   CI's checks failed      -> fix them the same way
 #   waiting on CI or review -> nothing
 #   approved but not merged -> nothing (held for Nhick: workflows, release, version pins, or label `hold`)
-# CI's PO review reviews and auto-merges as before. Runs after every CI run, every 2 hours, and on demand.
+# CI's PO review reviews and auto-merges as before. Runs after every CI run, when STATUS / the plan changes on
+# develop, every 2 hours (GitHub may skip scheduled runs), and on demand.
 # The claude-code-action pushes with the Claude GitHub App, so its PRs start CI (GITHUB_TOKEN pushes wouldn't).
 # Linux only: no iOS link, no Figma, no pack files; a ticket that needs them ends BLOCKED and the next one goes on.
 on:
+  # New or re-opened tickets (the PO check-in's docs-only commits start no CI, so they start the dev directly).
+  push:
+    branches: [develop]
+    paths:
+      - 'docs/STATUS.md'
+      - 'docs/plan/**'
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -46,7 +53,14 @@ jobs:
           set -euo pipefail
           pr=$(gh pr list --repo "$REPO" --state open --base develop --json number,title \
             -q '[.[] | select(.title | test("^CTL-[0-9]+:"))] | first | .number // empty')
-          if [ -z "$pr" ]; then echo "do=next" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$pr" ]; then
+            # Nothing to build (only Nhick's device tickets, or the queue is empty): don't start Claude.
+            if ! grep -qE '^\| CTL-[0-9]+ .*\| todo \|$' docs/STATUS.md; then
+              echo "No buildable todo ticket in docs/STATUS.md; waiting for the PO to plan more."
+              echo "do=wait" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            echo "do=next" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
           if gh api "repos/$REPO/issues/$pr/labels" -q '.[].name' | grep -qx hold; then echo "do=wait" >> "$GITHUB_OUTPUT"; exit 0; fi
           pushed=$(gh pr view "$pr" --repo "$REPO" --json commits -q '.commits | last | .committedDate')
