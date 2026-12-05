@@ -106,7 +106,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-808 | Animals on screen, part 1: the cooperative's animal counter, the coop and the pen (D-203) | — | done (PR #198) |
 | CTL-809 | Animals on screen, part 2: butchering, the live sale, swine fever (D-203) | 808 | done (PR #199) |
 | CTL-810 | The jobs board and a shift (D-204) | — | done (PR #202) |
-| CTL-811 | The skills panel (D-204) | 810 | in review |
+| CTL-811 | The skills panel (D-204) | 810 | done (PR #203) |
 | CTL-812 | The cooperative's bank counter, and the credit score comes back (D-205) | — | todo |
 | CTL-813 | Storms on screen: weather FX, the storm icon, the landfall card (D-206) | — | todo |
 
