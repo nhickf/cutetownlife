@@ -20,6 +20,7 @@ import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.SettingsRepository
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTownTheme
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
+import com.creativegrpcx.cutetownlife.core.designsystem.ThemeMode
 import com.creativegrpcx.cutetownlife.core.model.DeviceSettings
 import com.creativegrpcx.cutetownlife.core.model.UiScale
 import com.creativegrpcx.cutetownlife.feature.settings.SettingsKey
@@ -67,7 +68,11 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { scope.launch { game.save() } }
 
-    CuteTownTheme(scale = settings.pixelScale(windowHeight)) {
+    // High contrast (CTL-818) wins over the time of day; the world draws its own tint (day, dusk, typhoon) either way.
+    CuteTownTheme(
+        mode = ThemeMode.of(timeOfDay = ThemeMode.Light, highContrast = settings.highContrast),
+        scale = settings.pixelScale(windowHeight),
+    ) {
         val backStack = rememberNavBackStack(navKeys, TitleKey)
         // The system Back in the world is the pause menu's Esc (CTL-814): the world handles it, nothing is popped.
         val worldBack = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }

@@ -327,14 +327,15 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            SettingsRepository (CTL-815): settings as a StateFlow<DeviceSettings>, update { } stores them
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
-                           docs/design/tokens.json (CtlColors, Light and Dusk; Primitives; Spacing; never edit them by
-                           hand, TokensTest checks them), the type scale, PixelScale (2 dp per art px on phones;
+                           docs/design/tokens.json (CtlColors, Light, Dusk and High contrast, CTL-818; Primitives; Spacing; never
+                           edit them by hand, TokensTest checks them), ThemeMode.of(timeOfDay, highContrast): the
+                           High-contrast HUD setting wins over the time of day (App passes it to CuteTownTheme), the type scale, PixelScale (2 dp per art px on phones;
                            desktop max(2, floor(window height / 270))), CuteTownTheme / CuteTown.colors|type|scale.
                            Components drawn in art px from the tokens: PixelPanel (Panel, Inset), PixelButton,
                            PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,
                            PixelToast + ToastState/ToastHost, ConfirmDialog (D-201, reusable), AdaptiveSheet (bottom in portrait, 180 px side panel in
                            landscape and on desktop; an optional pinned footer, CTL-808), SegmentedChoice (CTL-815: two-or-more chips,
-                           one selected; the settings' toggles), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
+                           one selected; the settings' toggles), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run (every mode side by side).
                            The pixel fonts (Jersey 10, Micro 5, SIL OFL; PixelFonts.bundled(), CuteTownTheme's default):
                            syncDesignResources copies docs/design/fonts into the module's resources at build time as
                            font/*.ttf and files/licenses/<font>-OFL.txt (never edit the copies)
@@ -525,7 +526,7 @@ feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(f
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
                            panel (220 art px): Window (UI scale Auto / x2..x4, only what the window height fits;
                            Fullscreen), Display, the Controls key list. Toggles are SegmentedChoice chips. No Sound or
-                           Vibration rows yet; High-contrast HUD stored, its row hidden until CTL-818
+                           Vibration rows yet; High-contrast HUD On draws the UI in ThemeMode.HighContrast (CTL-818)
                            Saves (CTL-816, SaveFiles.kt, SavesViews.kt): the Saves tab (phone) or section (desktop):
                            Export picks a filled slot -> SavesRepository.exportFile (the game in play saved first) ->
                            the platform save dialog, `cutetownlife-<village>-<slot>.ctlsave`; Import: the open dialog ->

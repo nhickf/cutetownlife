@@ -20,8 +20,29 @@ import com.creativegrpcx.cutetownlife.core.designsystem.resources.micro5_regular
 import kotlin.math.floor
 import org.jetbrains.compose.resources.Font
 
-/** The two colour modes: Light by day, Dusk from 18:00. */
-enum class ThemeMode { Light, Dusk }
+/** The colour modes: Light by day, Dusk from 18:00, High contrast when the High-contrast HUD setting is on. */
+enum class ThemeMode {
+    Light,
+    Dusk,
+    HighContrast,
+    ;
+
+    /** This mode's semantic colours (tokens.json). */
+    val colors: CtlColors
+        get() = when (this) {
+            Light -> LightColors
+            Dusk -> DuskColors
+            HighContrast -> HighContrastColors
+        }
+
+    companion object {
+        /**
+         * The mode the UI is drawn in (CTL-818): High contrast whenever [highContrast] is on, whatever the time of day;
+         * else [timeOfDay] (Light or Dusk). The world's own tint (day, dusk, typhoon) is drawn by the world either way.
+         */
+        fun of(timeOfDay: ThemeMode, highContrast: Boolean): ThemeMode = if (highContrast) HighContrast else timeOfDay
+    }
+}
 
 /**
  * How many dp one art pixel takes. Art and UI are laid out in art pixels and drawn at this whole-number scale,
@@ -118,7 +139,7 @@ fun CuteTownTheme(
     val density = LocalDensity.current
     val type = remember(scale, fonts, density) { typography(scale, fonts, density) }
     CompositionLocalProvider(
-        LocalCtlColors provides if (mode == ThemeMode.Light) LightColors else DuskColors,
+        LocalCtlColors provides mode.colors,
         LocalCtlTypography provides type,
         LocalPixelScale provides scale,
         LocalThemeMode provides mode,
