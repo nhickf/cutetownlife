@@ -1,0 +1,120 @@
+package com.creativegrpcx.cutetownlife.core.ui
+
+import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
+import com.creativegrpcx.cutetownlife.core.sim.Haggling
+import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.XpAction
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The skills' unlock and XP lines (CTL-811): every level is the Tunables or catalog value it names. */
+class SkillLinesTest {
+    private val t = Balance.DEFAULT
+
+    private fun Tunables.levelOf(skill: Skill, text: String): Int = skillUnlocks(skill).single { it.text == text }.level
+
+    @Test
+    fun laborsUnlocksAreTheTunablesLevelsAndFollowThem() {
+        assertEquals(
+            listOf(
+                SkillUnlock(t.laborStaminaLevel, "Shifts now cost 10% less stamina"),
+                SkillUnlock(t.foremanLaborLevel, "Foreman rate: ₱400 a shift"),
+            ),
+            t.skillUnlocks(Skill.LABOR),
+        )
+        val changed =
+            t.copy(laborStaminaLevel = 3, foremanLaborLevel = 6, laborShiftStaminaPercent = 80, foremanRate = 450)
+        assertEquals(
+            listOf(
+                SkillUnlock(3, "Shifts now cost 20% less stamina"),
+                SkillUnlock(6, "Foreman rate: ₱450 a shift"),
+            ),
+            changed.skillUnlocks(Skill.LABOR),
+        )
+    }
+
+    @Test
+    fun farmingsSeedsComeFromTheCatalogAndGoldFromTheTunables() {
+        val carrot = Catalog.item(ItemIds.CARROT).crop!!.farmingLevel
+        val pumpkin = Catalog.item(ItemIds.PUMPKIN).crop!!.farmingLevel
+        assertEquals(2, carrot)
+        assertEquals(carrot, pumpkin)
+        assertEquals(carrot, t.levelOf(Skill.FARMING, "Carrot and pumpkin seeds"))
+        assertEquals(t.goldFromLevel, t.levelOf(Skill.FARMING, "Gold-quality harvests"))
+        // Every crop past level 1 is named at its level.
+        Catalog.crops.filter { it.crop!!.farmingLevel > 1 }.forEach { crop ->
+            val name = itemName(crop.id).lowercase()
+            val line = t.skillUnlocks(Skill.FARMING).single { name in it.text.lowercase() }
+            assertEquals(crop.crop!!.farmingLevel, line.level, crop.id)
+        }
+        assertEquals(5, t.copy(goldFromLevel = 5).levelOf(Skill.FARMING, "Gold-quality harvests"))
+    }
+
+    @Test
+    fun livestocksPigletsFollowTheTunable() {
+        assertEquals(t.livestock.pigletLivestockLevel, t.levelOf(Skill.LIVESTOCK, "Piglets at the cooperative"))
+        val changed = t.copy(livestock = t.livestock.copy(pigletLivestockLevel = 4))
+        assertEquals(4, changed.levelOf(Skill.LIVESTOCK, "Piglets at the cooperative"))
+    }
+
+    @Test
+    fun businessHasTheWholesaleDiscountAndTheCounterLadder() {
+        assertEquals(t.haggleBusinessLevel, t.levelOf(Skill.BUSINESS, "5% off at the wholesale market"))
+        val changed = t.copy(haggleBusinessLevel = 5, haggleDiscountPercent = 8)
+        assertEquals(5, changed.levelOf(Skill.BUSINESS, "8% off at the wholesale market"))
+        // The counter's chance: one step a level while it rises (55% at 1 ... 90% at 8 by default).
+        val ladder = t.skillUnlocks(Skill.BUSINESS).filter { it.ladder == COUNTER_LADDER }
+        assertEquals((1..8).toList(), ladder.map { it.level })
+        ladder.forEach { assertEquals("Haggle counters work ${Haggling.counterChancePercent(t, it.level)}%", it.text) }
+        val capped = t.copy(haggling = t.haggling.copy(counterMaxPercent = 60))
+        assertEquals(listOf(1, 2), capped.skillUnlocks(Skill.BUSINESS).filter { it.ladder != null }.map { it.level })
+    }
+
+    @Test
+    fun fishingsSpotsRowsAndTrapsFollowTheTunables() {
+        val spots = t.fishing.spots
+        assertEquals(spots.getValue(FishingSpot.RIVER).level, t.levelOf(Skill.FISHING, "Fishing on the river"))
+        assertEquals(spots.getValue(FishingSpot.DEEP_SEA).level, t.levelOf(Skill.FISHING, "Deep-sea trips"))
+        assertEquals(t.fishing.trapLevel, t.levelOf(Skill.FISHING, "Crab traps"))
+        val squid = spots.getValue(FishingSpot.COAST).catches.single { it.itemId == ItemIds.SQUID }
+        assertEquals(squid.fromLevel, t.levelOf(Skill.FISHING, "Squid on the coast at night"))
+        val grouper = spots.getValue(FishingSpot.DEEP_SEA).catches.single { it.itemId == ItemIds.GIANT_GROUPER }
+        assertEquals(grouper.fromLevel, t.levelOf(Skill.FISHING, "Giant grouper in the deep sea"))
+        assertEquals(listOf(2, 4, 5, 8, 9), t.skillUnlocks(Skill.FISHING).map { it.level })
+
+        val river = spots.getValue(FishingSpot.RIVER).copy(level = 3)
+        val changed = t.copy(fishing = t.fishing.copy(trapLevel = 6, spots = spots + (FishingSpot.RIVER to river)))
+        assertEquals(3, changed.levelOf(Skill.FISHING, "Fishing on the river"))
+        assertEquals(6, changed.levelOf(Skill.FISHING, "Crab traps"))
+    }
+
+    @Test
+    fun skillsNothingLevelsHaveNoUnlocksNorXp() {
+        listOf(Skill.TRADES, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH, Skill.COOKING).forEach { skill ->
+            assertEquals(emptyList(), t.skillUnlocks(skill), skill.name)
+            assertEquals(emptyList(), t.xpSources(skill, core = false), skill.name)
+        }
+        assertEquals(emptyList(), t.skillUnlocks(Skill.MINING))
+    }
+
+    @Test
+    fun xpLinesReadXpPerAction() {
+        assertEquals(listOf("Side-job shift: 47 XP, +25% as your core skill"), t.xpSources(Skill.LABOR, core = true))
+        assertEquals(listOf("Side-job shift: 47 XP"), t.xpSources(Skill.LABOR, core = false))
+        val changed = t.copy(xpPerAction = t.xpPerAction + (XpAction.SHIFT to 50L), coreSkillXpBonusPercent = 30)
+        assertEquals(
+            listOf("Side-job shift: 50 XP, +30% as your core skill"),
+            changed.xpSources(Skill.LABOR, core = true),
+        )
+        val mining = t.xpSources(Skill.MINING, core = false)
+        assertEquals(listOf("A swing at a rock: ${t.xpPerAction.getValue(XpAction.MINE)} XP"), mining)
+        XpAction.entries.forEach { action ->
+            assertTrue(t.xpSources(action.skill, core = false).any { it.startsWith(action.title) }, action.name)
+        }
+    }
+}

@@ -27,6 +27,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
@@ -106,6 +107,7 @@ data class HudUi(
  * three tabs ([coop]), and a butcher's coop or pen sheet ([animals], open for [animalsPlace]). Per-frame values (the
  * exact position, the camera, the timing bar's marker) stay in Compose state. Side jobs (CTL-810, D-204): the jobs
  * [jobs] board while [jobsOpen], and the [shift] card of the shift just worked (its working animation is Compose state).
+ * The skills panel (CTL-811, D-204): the bag's Skills tab ([bag]'s tab) shows [skills], with a skill's detail open.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -134,6 +136,7 @@ data class WorldUiState(
     val eatery: EaterySheet? = null,
     val coop: CoopSheet? = null,
     val bag: BagSheet? = null,
+    val skills: SkillsPanel? = null,
     val mealConfirm: MealConfirmUi? = null,
     val look: List<String> = emptyList(),
     val tip: TipUi? = null,
@@ -340,6 +343,12 @@ sealed interface WorldAction {
 
     data object OpenBag : WorldAction
 
+    /** The bag's tab: Food or Skills (CTL-811). */
+    data class ChooseBagTab(val tab: BagTab) : WorldAction
+
+    /** A skill row on the Skills tab: its detail opens; null closes it (Back). */
+    data class OpenSkill(val skill: Skill?) : WorldAction
+
     data object OpenPhone : WorldAction
 
     /** A tap on the stamina bar: the exact number as a toast. */
@@ -455,7 +464,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.eaterySheet(player, it.selected) },
             coop = visit?.takeIf { !it.talking && it.counter == Counter.COOP_ANIMALS }
                 ?.let { world.coopSheet(player, it.coopTab, it.quantity) },
-            bag = bag?.let { world.bagSheet(player, it.selected) },
+            bag = bag?.let { world.bagSheet(player, it.selected).copy(tab = it.tab) },
+            skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
             tip = if (ui.map == null || ui.night != null || ui.morning != null || player.mustChooseWake) {
@@ -702,6 +712,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.SellAnimalLive -> sellAnimalLive(action.animalId)
 
             is WorldAction.SelectFood -> bagVisit.update { it?.copy(selected = action.itemId) }
+
+            is WorldAction.ChooseBagTab -> bagVisit.update { it?.copy(tab = action.tab, skill = null) }
+
+            is WorldAction.OpenSkill -> bagVisit.update { it?.copy(skill = action.skill) }
 
             WorldAction.EatFood -> state.value.bag?.selected?.let { askThenEat(Action.Eat(it), it) }
 
@@ -1474,8 +1488,11 @@ private data class ShopVisit(
 /** At your stall (CTL-604): the sheet's [selected] good and [quantity] (null: its defaults) at [tier]. */
 private data class StallVisit(val selected: String? = null, val quantity: Long? = null, val tier: Tier = Tier.FAIR)
 
-/** The bag open on its Food tab (CTL-606), with the [selected] food (null: the first). */
-private data class BagVisit(val selected: String? = null)
+/**
+ * The bag open on its [tab] (Food, CTL-606; Skills, CTL-811), with the [selected] food (null: the first) and the
+ * [skill] whose detail is open.
+ */
+private data class BagVisit(val selected: String? = null, val tab: BagTab = BagTab.Food, val skill: Skill? = null)
 
 /** A refusal from the engine as the player reads it. */
 private fun Rejection.message(): String = when (this) {

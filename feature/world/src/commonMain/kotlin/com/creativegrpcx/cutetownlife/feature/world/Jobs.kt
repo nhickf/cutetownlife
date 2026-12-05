@@ -13,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 import com.creativegrpcx.cutetownlife.core.sim.shiftPay
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.skillUnlocks
 
 /** An interactable's `use` for the jobs board beside the Village Hall (D-204). */
 internal const val JOBS = "jobs"
@@ -156,15 +157,11 @@ internal fun shiftCard(id: Int, job: Job, before: Player, after: Player, state: 
     } else {
         ""
     }
+    // The level-up lines share the skills panel's wording (CTL-811): Labor 2 and 4 say what they give.
+    val unlocks = t.skillUnlocks(Skill.LABOR)
     val levels = ((before.level(Skill.LABOR) + 1)..level).map { reached ->
-        when (reached) {
-            t.laborStaminaLevel ->
-                "Labor level $reached! Shifts now cost ${100 - t.laborShiftStaminaPercent}% less stamina"
-
-            t.foremanLaborLevel -> "Labor level $reached! Foreman rate: ${pesos(t.foremanRate)} a shift"
-
-            else -> "Labor level $reached!"
-        }
+        val got = unlocks.filter { it.level == reached }
+        if (got.isEmpty()) "Labor level $reached!" else "Labor level $reached! " + got.joinToString(" · ") { it.text }
     }
     val next = Balance.XP_FOR_LEVEL.getOrNull(level)
     return ShiftCard(
