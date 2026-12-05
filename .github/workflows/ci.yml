@@ -101,6 +101,7 @@ jobs:
       pull-requests: write
       issues: write
       id-token: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -192,6 +193,14 @@ jobs:
           if [ "$head" != "$SHA" ]; then echo "New commits since the review: no merge."; exit 0; fi
           if gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$SHA" >/dev/null; then
             gh pr comment "$PR" --repo "$REPO" --body "Merged into develop after the PO review approved it."
+            # A merge made with GITHUB_TOKEN starts no push workflow, so simulation.yml's push trigger never fires
+            # after an auto-merge. Start it here when the PR changed the engine, brains, catalog or simulator.
+            if gh api "repos/$REPO/pulls/$PR/files" --paginate -q '.[].filename' \
+                | grep -qE '^(core/sim/|core/model/|core/ai/|catalog/|tools/sim-bots/)'; then
+              gh api -X POST "repos/$REPO/actions/workflows/simulation.yml/dispatches" \
+                -f ref=develop -f 'inputs[args]=world' -f 'inputs[balance]=true' \
+                || echo "::warning::Could not start the Simulation workflow."
+            fi
           else
             gh pr comment "$PR" --repo "$REPO" --body "Approved, but the automatic merge failed (conflict or branch rule). Nhick merges this one."
           fi
