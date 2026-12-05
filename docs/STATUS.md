@@ -25,7 +25,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
   D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
   gamepad library pin: Nhick).
-- **Next ticket for the CLI:** CTL-820 (the phone, part 2: the Map), then CTL-821.
+- **Next ticket for the CLI:** CTL-821 (the calendar in the engine: the doc's festivals and paydays).
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
@@ -122,7 +122,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-817 | The cave danger setting (M12, D-1103) | 815 | done (PR #211) |
 | CTL-818 | The high-contrast HUD (D-207) | 815 | done (PR #213) |
 | CTL-819 | The phone, part 1: home and the Village Daily (D-202) | — | done (PR #214) |
-| CTL-820 | The phone, part 2: the Map (D-202) | 819 | todo |
+| CTL-820 | The phone, part 2: the Map (D-202) | 819 | in review |
 | CTL-821 | The calendar in the engine: the doc's festivals and paydays | — | todo |
 | CTL-822 | The Calendar app on the phone (D-301) | 821, 819 | todo |
 | CTL-823 | The marketplace board, part 1: Orders and Mine (D-302) | — | todo |

@@ -532,6 +532,13 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            wholesaleMiddle and the change vs yesterdayMiddles), News (the night's event news, festival
                            days). Unread: the VM's day the paper was read (not saved): the tile's NEW badge and the
                            phone button's glow (WorldUiState.phoneGlow) until it is opened, again each morning
+                           The Map app (CTL-820, PhoneMap.kt, PhoneMapViews.kt; PhoneSheet.MapApp): village-v1.tmj drawn
+                           small (flat colours by place kind, collision rects as buildings; placeholder), the `places` as
+                           chips (a tap on the map or a chip: SelectMapPlace), a red pin at you (in a room: the village
+                           side of its door; none in the quarry). The card: "Market · open 5:00 to 10:00" or "Closed now
+                           · opens 8:00 [tomorrow]" from the counters' hours (Market, Hardware Store, Eatery, Cooperative;
+                           other places the name only), "N min walk" (findPath to a door in the place, else its nearest
+                           walkable tile, at TILES_PER_WALK_MINUTE), the plaza's "N stalls open now" during buyer waves
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
