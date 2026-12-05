@@ -19,12 +19,12 @@ import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
-/** The phone's apps (CTL-819, D-202): the six tiles of its home. Only [VillageDaily] opens so far. */
+/** The phone's apps (CTL-819, D-202): the six tiles of its home. [VillageDaily] and [Map] (CTL-820) open so far. */
 enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageDaily("Village Daily", opens = true),
     MarketBoard("Market board"),
     Bank("Bank"),
-    Map("Map"),
+    Map("Map", opens = true),
     Messages("Messages"),
     VillageGuide("Village Guide"),
 }
@@ -69,11 +69,14 @@ data class VillageDaily(
     val newsEmpty: String?,
 )
 
-/** What the phone sheet shows: its home, or the Village Daily over it (`WorldAction.PhoneHome` goes back). */
+/** What the phone sheet shows: its home, or an app over it (`WorldAction.PhoneBackToHome` goes back). */
 sealed interface PhoneSheet {
     data class Home(val home: PhoneHome) : PhoneSheet
 
     data class Paper(val paper: VillageDaily) : PhoneSheet
+
+    /** The Map app (CTL-820). */
+    data class MapApp(val map: PhoneMap) : PhoneSheet
 }
 
 internal const val PHONE_EMPTY_TODAY = "Nothing new today."

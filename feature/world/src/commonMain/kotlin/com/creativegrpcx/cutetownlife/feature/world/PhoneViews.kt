@@ -56,6 +56,15 @@ internal fun PhoneSheetView(sheet: PhoneSheet, onAction: (WorldAction) -> Unit) 
         ) {
             VillageDailyView(sheet.paper)
         }
+
+        is PhoneSheet.MapApp -> AdaptiveSheet(
+            title = "Map",
+            onDismiss = { onAction(WorldAction.CloseSheet) },
+            modifier = Modifier.testTag(PHONE_SHEET_TAG),
+            tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
+        ) {
+            PhoneMapView(sheet.map, onAction)
+        }
     }
 }
 

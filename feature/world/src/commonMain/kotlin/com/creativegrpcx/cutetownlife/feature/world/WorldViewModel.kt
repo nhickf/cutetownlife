@@ -396,8 +396,11 @@ sealed interface WorldAction {
 
     data object OpenPhone : WorldAction
 
-    /** A tile on the phone's home: the Village Daily opens, the others say "Coming soon" (CTL-819). */
+    /** A tile on the phone's home: the Village Daily and the Map open, the others say "Coming soon" (CTL-819). */
     data class OpenPhoneApp(val app: PhoneApp) : WorldAction
+
+    /** A place tapped on the phone's Map (its name in the map's `places`), or null to clear it (CTL-820). */
+    data class SelectMapPlace(val place: String?) : WorldAction
 
     /** The Back button of a phone app: to the phone's home. */
     data object PhoneBackToHome : WorldAction
@@ -556,7 +559,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.bankSheet(player, it.bankTab, it.quantity) },
             phone = when (phoneAt) {
                 PhoneScreen.Home -> PhoneSheet.Home(world.phoneHome(player, unread = read != world.date.day))
+
                 PhoneScreen.Paper -> PhoneSheet.Paper(world.villageDaily())
+
+                is PhoneScreen.Map -> maps[VILLAGE]?.let { (village, grid) ->
+                    val you = youOnVillage(village, ui.map, ui.tile)
+                    PhoneSheet.MapApp(world.phoneMap(player, village, grid, you, phoneAt.selected))
+                }
+
                 null -> null
             },
             phoneGlow = read != world.date.day,
@@ -889,12 +899,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.OpenPhone -> openPhone()
 
             is WorldAction.OpenPhoneApp -> if (state.value.phone != null) {
-                if (action.app.opens) {
-                    paperRead.value = game.game.value?.state?.date?.day
-                    phoneScreen.value = PhoneScreen.Paper
-                } else {
-                    toast(PHONE_COMING_SOON)
+                when (action.app) {
+                    PhoneApp.VillageDaily -> {
+                        paperRead.value = game.game.value?.state?.date?.day
+                        phoneScreen.value = PhoneScreen.Paper
+                    }
+
+                    PhoneApp.Map -> viewModelScope.launch {
+                        if (load(VILLAGE) != null) {
+                            phoneScreen.value = PhoneScreen.Map(selected = null)
+                        } else {
+                            toast("The map doesn't load.", ToastType.Warning)
+                        }
+                    }
+
+                    else -> toast(PHONE_COMING_SOON)
                 }
+            }
+
+            is WorldAction.SelectMapPlace -> if (phoneScreen.value is PhoneScreen.Map) {
+                phoneScreen.value = PhoneScreen.Map(selected = action.place)
             }
 
             WorldAction.PhoneBackToHome -> if (phoneScreen.value != null) phoneScreen.value = PhoneScreen.Home
@@ -987,7 +1011,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.goalsOpen -> onAction(WorldAction.CloseGoals)
 
-            ui.phone is PhoneSheet.Paper -> onAction(WorldAction.PhoneBackToHome)
+            ui.phone is PhoneSheet.Paper || ui.phone is PhoneSheet.MapApp -> onAction(WorldAction.PhoneBackToHome)
 
             ui.sheetOpen -> onAction(WorldAction.CloseSheet)
 
@@ -1665,10 +1689,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
     /** Loads [mapId] (once) and puts the player at its [spawn], or the map's middle without one. */
     private suspend fun arrive(mapId: String, spawn: String) {
-        val loaded = maps[mapId] ?: runCatching {
-            val map = TiledMap.parse(mapId, resources.read("files/maps/$mapId.tmj").decodeToString())
-            (map to CollisionGrid.of(map)).also { maps[mapId] = it }
-        }.getOrNull()
+        val loaded = load(mapId)
         if (loaded == null) {
             if (local.value.map == null) {
                 local.update { it.copy(loading = false, error = "The map $mapId doesn't load.") }
@@ -1699,6 +1720,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             )
         }
     }
+
+    /** [mapId] and its collision grid, read once from the resources; null when it doesn't load. */
+    private suspend fun load(mapId: String): Pair<TiledMap, CollisionGrid>? = maps[mapId] ?: runCatching {
+        val map = TiledMap.parse(mapId, resources.read("files/maps/$mapId.tmj").decodeToString())
+        (map to CollisionGrid.of(map)).also { maps[mapId] = it }
+    }.getOrNull()
 
     /** The phone button or Tab: opens the home, or closes the phone when it is open (CTL-819). Not over the night's cards. */
     private fun openPhone() {
@@ -1955,8 +1982,14 @@ private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
     this is WorldAction.ToastShown ||
     this is WorldAction.FeedbackShown
 
-/** Which screen of the phone is open (CTL-819); none while it is closed. */
-private enum class PhoneScreen { Home, Paper }
+/** Which screen of the phone is open (CTL-819); none while it is closed. The Map keeps its selected place (CTL-820). */
+private sealed interface PhoneScreen {
+    data object Home : PhoneScreen
+
+    data object Paper : PhoneScreen
+
+    data class Map(val selected: String?) : PhoneScreen
+}
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */
 private data class Side(

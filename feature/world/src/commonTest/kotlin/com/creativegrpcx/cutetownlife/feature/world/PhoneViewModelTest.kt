@@ -62,7 +62,7 @@ class PhoneViewModelTest {
             listOf("Village Daily", "Market board", "Bank", "Map", "Messages", "Village Guide"),
             world.home.tiles.map { it.app.label },
         )
-        assertEquals(listOf(false, true, true, true, true, true), world.home.tiles.map { it.muted })
+        assertEquals(listOf(false, true, true, false, true, true), world.home.tiles.map { it.muted })
         assertTrue(world.ui.sheetOpen)
         assertNull(world.ui.toast)
         // The title: the season and day, the year, the clock without a leading zero.
@@ -73,10 +73,11 @@ class PhoneViewModelTest {
     }
 
     @Test
-    fun onlyTheVillageDailyOpens() = runTest {
+    fun onlyTheVillageDailyAndTheMapOpen() = runTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
-        for (app in PhoneApp.entries.filter { it != PhoneApp.VillageDaily }) {
+        assertEquals(listOf(PhoneApp.VillageDaily, PhoneApp.Map), PhoneApp.entries.filter { it.opens })
+        for (app in PhoneApp.entries.filter { !it.opens }) {
             world.onAction(WorldAction.OpenPhoneApp(app))
             assertEquals("Coming soon", world.ui.toast?.message, app.label)
             assertTrue(world.ui.phone is PhoneSheet.Home, "${app.label} leaves the home open")
