@@ -102,7 +102,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The cloud dev opens and pushes PRs as the Claude app; let its runs through.
-          allowed_bots: 'claude'
+          allowed_bots: 'claude,github-actions'
           # Print every turn (tool calls, denials) to the job log, so a run that ends without a PR can be read.
           show_full_output: true
           claude_args: >-
