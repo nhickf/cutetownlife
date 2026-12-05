@@ -17,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
@@ -24,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
@@ -99,7 +101,9 @@ data class HudUi(
  * [cart]; [quarrySheet] says which is open). The cave (CTL-805, D-1103): the floor in view ([cave]), the cave mouth's
  * sheet ([caveMouth]), the cave-in prompt that holds everything else ([caveIn]) and the card after being hurt
  * ([injury]). Using what you mine (CTL-806, D-1104): Ramon's [smelt] sheet, Joel's [junkshop] and the Village [fund]
- * ([orePlace] says which is open, [fundTab] the fund's tab). Per-frame values (the exact position, the camera, the timing bar's marker) stay in Compose state.
+ * ([orePlace] says which is open, [fundTab] the fund's tab). Animals (CTL-808, D-203): the cooperative's counter has
+ * three tabs ([coop]), and a butcher's coop or pen sheet ([animals], open for [animalsPlace]). Per-frame values (the
+ * exact position, the camera, the timing bar's marker) stay in Compose state.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -153,6 +157,8 @@ data class WorldUiState(
     val fund: FundSheet? = null,
     val orePlace: OrePlace? = null,
     val fundTab: FundTab = FundTab.Sell,
+    val animals: AnimalsSheet? = null,
+    val animalsPlace: AnimalPlace? = null,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -222,6 +228,24 @@ sealed interface WorldAction {
 
     /** Buy the cooperative sheet's quantity of bait. */
     data object BuyBait : WorldAction
+
+    /** The cooperative counter's tab. */
+    data class ChooseCoopTab(val tab: CoopTab) : WorldAction
+
+    /** Buy the livestock permit at the cooperative. */
+    data object BuyLivestockPermit : WorldAction
+
+    /** Buy one animal of [kind] (a chick or a piglet) at the cooperative. */
+    data class BuyAnimal(val kind: AnimalKind) : WorldAction
+
+    /** Buy the cooperative sheet's quantity of feed, in kg. */
+    data object BuyFeed : WorldAction
+
+    /** A tap on the butcher's coop or pen in reach: its animals sheet opens. */
+    data class OpenAnimals(val place: AnimalPlace) : WorldAction
+
+    /** Feed every animal not fed today (the context button at the coop or pen, and the animals sheet's button). */
+    data object FeedAll : WorldAction
 
     /** A food in the bag. */
     data class SelectFood(val itemId: String) : WorldAction
@@ -412,7 +436,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
                 ?.let { world.eaterySheet(player, it.selected) },
             coop = visit?.takeIf { !it.talking && it.counter == Counter.COOP_ANIMALS }
-                ?.let { world.coopSheet(player, it.quantity) },
+                ?.let { world.coopSheet(player, it.coopTab, it.quantity) },
             bag = bag?.let { world.bagSheet(player, it.selected) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
@@ -434,6 +458,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             smelt = world.smeltSheet(player).takeIf { ui.orePlace == OrePlace.Blacksmith },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
+            animals = ui.animalsPlace?.takeIf { player.role == Role.BUTCHER }?.let { world.animalsSheet(player, it) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -462,12 +487,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 val morning = game.game.first { it != null && it.state.date > night.night } ?: return@collect
                 val start = dayStart ?: morning.player
                 val bars = furnace
+                val eggs = morning.player.tally.eggsCollected - start.tally.eggsCollected
                 furnace = emptyMap()
                 dayStart = morning.player
                 local.update {
                     it.copy(
                         night = nightSheet(night, start, morning),
-                        morning = morningCard(night, morning).withBars(bars),
+                        morning = morningCard(night, morning).withBars(bars).withEggs(eggs),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
@@ -530,7 +556,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 bagVisit.value = null
                 // A cast not yet reeled in is called off: nothing was sent, the clock never moved.
                 local.update {
-                    it.copy(casting = null, catchCard = null, trapsOpen = false, quarrySheet = null, orePlace = null)
+                    it.copy(
+                        casting = null,
+                        catchCard = null,
+                        trapsOpen = false,
+                        quarrySheet = null,
+                        orePlace = null,
+                        animalsPlace = null,
+                    )
                 }
             }
 
@@ -624,6 +657,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.OrderMeal -> orderMeal(action.eatHere)
 
             WorldAction.BuyBait -> buyBait()
+
+            is WorldAction.ChooseCoopTab -> shop.update { it?.copy(coopTab = action.tab, quantity = null) }
+
+            WorldAction.BuyLivestockPermit -> shopAct(Action.BuyPermit) { before, after ->
+                "Bought the livestock permit for ${pesos(before.player.cash - after.player.cash)}."
+            }
+
+            is WorldAction.BuyAnimal -> buyAnimal(action.kind)
+
+            WorldAction.BuyFeed -> buyFeed()
+
+            is WorldAction.OpenAnimals -> openAnimals(action.place)
+
+            WorldAction.FeedAll -> feedAll()
 
             is WorldAction.SelectFood -> bagVisit.update { it?.copy(selected = action.itemId) }
 
@@ -719,6 +766,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 Verb.Cave -> return running.state.caveMouthVerb(player).copy(interactable = thing)
                 Verb.Smelt -> return running.state.forgeVerb(player).copy(interactable = thing)
                 Verb.Sell -> return running.state.junkshopVerb(player).copy(interactable = thing)
+                Verb.FeedAll -> return running.state.feedAllVerb(player).copy(interactable = thing)
                 else -> Unit
             }
             // A counter is Closed outside its owner's hours (D-702).
@@ -756,6 +804,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Smelt -> local.update { it.copy(orePlace = OrePlace.Blacksmith) }
             Verb.Sell -> local.update { it.copy(orePlace = OrePlace.Junkshop) }
             Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell) }
+            Verb.FeedAll -> feedAll()
             else -> toast("${target.verb.label}: coming soon")
         }
     }
@@ -1129,10 +1178,55 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** Buys the cooperative sheet's quantity of bait through the engine (CTL-707); a refusal toasts its reason. */
     private fun buyBait() {
         val sheet = state.value.coop ?: return
-        val count = sheet.quantity
+        val count = sheet.bait.quantity
         shopAct(Action.BuyBait(count)) { before, after ->
             shop.update { it?.copy(quantity = null) }
             "Bought $count bait for ${pesos(before.player.cash - after.player.cash)}."
+        }
+    }
+
+    /** Buys one animal of [kind] (CTL-808); the engine refuses without the permit, the room, the level or the cash. */
+    private fun buyAnimal(kind: AnimalKind) {
+        shopAct(Action.BuyAnimal(kind)) { before, after ->
+            val name = if (kind == AnimalKind.CHICKEN) "a chick" else "a piglet"
+            "Bought $name for ${pesos(before.player.cash - after.player.cash)}."
+        }
+    }
+
+    /** Buys the cooperative sheet's quantity of feed (CTL-808) at the engine's price (the butcher's 15% off). */
+    private fun buyFeed() {
+        val kg = state.value.coop?.feed?.quantity ?: return
+        shopAct(Action.BuyFeed(kg)) { before, after ->
+            shop.update { it?.copy(quantity = null) }
+            "Bought $kg kg of feed for ${pesos(before.player.cash - after.player.cash)}."
+        }
+    }
+
+    /** A tap on the coop or pen in reach opens its animals sheet; only a butcher has one (CTL-808). */
+    private fun openAnimals(place: AnimalPlace) {
+        val player = game.game.value?.player ?: return
+        if (state.value.inReach?.interactable?.kind != place.use) return
+        if (player.role != Role.BUTCHER) {
+            toast("Butchers keep animals.", ToastType.Warning)
+            return
+        }
+        local.update { it.copy(animalsPlace = place) }
+    }
+
+    /**
+     * Feeds every animal not fed today (CTL-808): a refusal the screen can foresee toasts as the Disabled button
+     * says; else [Action.FeedAnimals], the floats, and "Fed 4 animals. Feed left: 0.4 kg." from the engine's state.
+     */
+    private fun feedAll() {
+        val running = game.game.value ?: return
+        running.state.feedAllBlocked(running.player)?.let {
+            toast(it.detail, ToastType.Warning)
+            return
+        }
+        shopAct(Action.FeedAnimals) { before, after ->
+            val fed = before.player.animals.count { !it.fedToday }
+            val noun = if (fed == 1) "animal" else "animals"
+            "Fed $fed $noun. Feed left: ${kgOf(after.player.feedGrams)} kg."
         }
     }
 
@@ -1227,6 +1321,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 trapsOpen = false,
                 quarrySheet = null,
                 orePlace = null,
+                animalsPlace = null,
             )
         }
     }
@@ -1265,6 +1360,7 @@ private data class ShopVisit(
     val selected: String? = null,
     val quantity: Long? = null,
     val storeTab: StoreTab = StoreTab.Tools,
+    val coopTab: CoopTab = CoopTab.Animals,
 )
 
 /** At your stall (CTL-604): the sheet's [selected] good and [quantity] (null: its defaults) at [tier]. */
@@ -1331,6 +1427,12 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.JunkshopClosed -> "The junkshop is closed."
     is Rejection.BlacksmithClosed -> "Ramon's forge is closed."
     is Rejection.FundCantPay -> "The Village Fund has only ${pesos(available)}; that sale needs ${pesos(needed)}."
+    is Rejection.NoLivestockPermit -> "You need the livestock permit first."
+    is Rejection.NoRoom -> "The ${if (kind == AnimalKind.CHICKEN) "coop" else "pen"} is full: $capacity of $capacity."
+    is Rejection.NothingToFeed -> "No animals to feed."
+    is Rejection.AlreadyFed -> "Everyone is fed today."
+    is Rejection.NotEnoughFeed -> "Not enough feed: needs ${kgOf(neededGrams)} kg, have ${kgOf(availableGrams)} kg."
+    is Rejection.AlreadyHasPermit -> "You already have the livestock permit."
     else -> "You can't do that now."
 }
 

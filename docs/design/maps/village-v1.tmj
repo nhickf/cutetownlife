@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 224,
+ "nextobjectid": 226,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5191,6 +5191,52 @@
        "name": "use",
        "type": "string",
        "value": "junkshop"
+      }
+     ]
+    },
+    {
+     "id": 224,
+     "name": "Coop",
+     "type": "sprite",
+     "x": 160,
+     "y": 240,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "farm/coop-door"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "coop"
+      }
+     ]
+    },
+    {
+     "id": 225,
+     "name": "Pen",
+     "type": "sprite",
+     "x": 240,
+     "y": 240,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "farm/pen-gate"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "pen"
       }
      ]
     }

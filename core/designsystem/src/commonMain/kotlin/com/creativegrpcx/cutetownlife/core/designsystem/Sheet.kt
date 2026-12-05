@@ -63,7 +63,8 @@ internal const val SHEET_MAX_HEIGHT_FRACTION = 0.7f
  * A sheet that fills the screen it is placed in: from the bottom in portrait (full width, at most 70 % of the
  * height, content scrolls, a tap on the scrim closes it), or as the 180 art px side panel docked right in landscape
  * and on desktop (no scrim: the map stays walkable). Title and close on top, then the optional [tabs], then
- * [content]. [layout] overrides the choice from the size.
+ * [content], then the optional [footer], pinned below the scrolling content (CTL-808: a sheet's main action stays
+ * in view). [layout] overrides the choice from the size.
  */
 @Composable
 fun AdaptiveSheet(
@@ -72,6 +73,7 @@ fun AdaptiveSheet(
     modifier: Modifier = Modifier,
     layout: SheetLayout? = null,
     tabs: (@Composable () -> Unit)? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = CuteTown.colors
@@ -141,6 +143,8 @@ fun AdaptiveSheet(
                     verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
                     content = content,
                 )
+                // Pinned under the scrolling content: the sheet's main action stays in view (D-203's landscape).
+                footer?.invoke(this)
             }
         }
     }

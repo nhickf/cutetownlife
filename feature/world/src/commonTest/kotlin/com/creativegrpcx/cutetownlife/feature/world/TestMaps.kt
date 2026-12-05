@@ -5,7 +5,8 @@ package com.creativegrpcx.cutetownlife.feature.world
  * spawn at (5, 3), the market's door at (2, 0), the Hardware Store's at (4, 0), the eatery's at (8, 0) and the
  * cooperative's at (9, 0) (their spawns on row 1), a wall at column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3), your stall at
  * (7..8, 4), the jeep stop at (13..14, 5) with its spawn at (13, 4), the pond at (18..19, 4..5), the river at (0, 5) and the crab traps beside it at (1, 5), the door to the
- * ore row at (11, 0) with its spawn at (11, 1). The ore row (12 x 4, CTL-806; in the game the forge and the junkshop
+ * ore row at (11, 0) with its spawn at (11, 1), the butcher's coop door at (9..10, 5) (stand at (10, 4)) and pen gate
+ * at (14..15, 0) (stand at (14, 1); CTL-808). The ore row (12 x 4, CTL-806; in the game the forge and the junkshop
  * stand by the jeep stop and the fund is in the Village Hall): Ramon's forge at (1..2, 0), the junkshop at (5..6, 0),
  * the Village Fund at (9..10, 0), the arrival spawn at (1, 2) and the door back at (1, 3). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
  * (3, 5). The market, the Hardware Store, the eatery and the cooperative (6 x 6 each): the counter at (2..3, 2), the
@@ -43,7 +44,9 @@ object TestMaps : WorldResources {
                 fishingSpot(32, "Pond", "POND", 288, 64, 32, 32) +
                 fishingSpot(33, "River", "RIVER", 0, 80, 16, 16) +
                 """{"id":34,"name":"Jeep stop","x":208,"y":80,"width":32,"height":16,
-                   "properties":[{"name":"use","type":"string","value":"stop"}]}""",
+                   "properties":[{"name":"use","type":"string","value":"stop"}]}""" +
+                use(35, "Coop", "coop", 144, 80) +
+                use(36, "Pen", "pen", 224, 0),
         ),
         "quarry" to map(
             10,

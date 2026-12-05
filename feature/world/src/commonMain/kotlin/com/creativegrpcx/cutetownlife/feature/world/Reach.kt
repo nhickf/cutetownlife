@@ -62,6 +62,9 @@ enum class Verb(val label: String) {
 
     /** The Village Fund in the Village Hall: Sell and Donate (D-1104). */
     Fund("Fund"),
+
+    /** The butcher's coop and pen: feed every animal not fed today (D-203). */
+    FeedAll("Feed all"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -132,5 +135,6 @@ private fun verbOf(kind: String): Verb = when (kind) {
     BLACKSMITH -> Verb.Smelt
     JUNKSHOP -> Verb.Sell
     FUND -> Verb.Fund
+    COOP, PEN -> Verb.FeedAll
     else -> Verb.Use
 }

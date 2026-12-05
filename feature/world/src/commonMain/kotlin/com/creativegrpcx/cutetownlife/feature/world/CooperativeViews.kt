@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.QuantityStepper
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
@@ -24,54 +25,148 @@ import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.Sprite
 
 /**
- * The cooperative's animals and feed counter (CTL-707): the hours line, the Bait row (the bait tin from the atlas
- * when it has one, the name, the price, what the bag holds), then the quantity stepper, the total, the cost line and
- * **Buy**.
+ * The cooperative's animals and feed counter (CTL-707, CTL-808): the hours line under the tabs **Animals · Feed ·
+ * Bait**. Animals: the permit row and a Buy row per animal (or "Butchers keep animals"); Feed: the price, the corn
+ * line, the kg stepper, the total and **Buy**; Bait: the tin from the atlas when it has one, the name, the price,
+ * the stepper, the total and **Buy**.
  */
 @Composable
 internal fun CoopSheetView(sheet: CoopSheet, atlas: Atlas, onAction: (WorldAction) -> Unit) {
-    val scale = CuteTown.scale
-    val colors = CuteTown.colors
     AdaptiveSheet(
         title = "Animals and feed",
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(COOP_SHEET_TAG),
+        tabs = {
+            PixelTabs(
+                CoopTab.entries.map { it.label },
+                sheet.tab.ordinal,
+                { onAction(WorldAction.ChooseCoopTab(CoopTab.entries[it])) },
+            )
+        },
     ) {
         PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .background(colors.selectedFill)
-                .border(scale.dp(1), colors.selectedBorder)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = "${sheet.name}, ${sheet.price}, ${sheet.has}"
-                }
-                .padding(scale.dp(Spacing.Space1)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
-        ) {
-            if (sheet.icon in atlas.sprites) Sprite(atlas, sheet.icon, Modifier.size(scale.dp(BAIT_ICON_SIZE)))
-            Column(Modifier.weight(1f)) {
-                PixelText(sheet.name)
-                PixelText(sheet.has, style = CuteTown.type.label, color = colors.textSecondary)
-            }
-            PixelText(sheet.price)
+        when (sheet.tab) {
+            CoopTab.Animals -> CoopAnimalsTab(sheet.animals, sheet.canBuy, onAction)
+            CoopTab.Feed -> CoopFeedTab(sheet.feed, sheet.canBuy, onAction)
+            CoopTab.Bait -> CoopBaitTab(sheet.bait, sheet.canBuy, atlas, onAction)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+    }
+}
+
+/** A bordered row on a counter's sheet. */
+@Composable
+private fun CoopRow(description: String, content: @Composable () -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.insetFill)
+            .border(scale.dp(1), colors.insetBorder)
+            .semantics(mergeDescendants = true) { contentDescription = description }
+            .padding(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
+    ) { content() }
+}
+
+@Composable
+private fun CoopAnimalsTab(animals: CoopAnimals, canBuy: Boolean, onAction: (WorldAction) -> Unit) {
+    val colors = CuteTown.colors
+    animals.note?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+    animals.permit?.let { permit ->
+        CoopRow("${permit.title} ${permit.price} ${permit.note.orEmpty()}") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                QuantityStepper(
-                    value = sheet.quantity.toInt(),
-                    onValueChange = { onAction(WorldAction.SetQuantity(it.toLong())) },
-                    min = 1,
-                    max = sheet.maxQuantity.coerceIn(1, Int.MAX_VALUE.toLong()).toInt(),
-                    label = "Quantity",
-                    enabled = sheet.canBuy,
-                )
-                PixelText("Total ${sheet.total}", Modifier.weight(1f).padding(start = scale.dp(Spacing.Space2)))
+                PixelText(permit.title, Modifier.weight(1f))
+                if (!permit.held) PixelText(permit.price)
             }
-            PixelText(sheet.cost, style = CuteTown.type.label, color = colors.textSecondary)
-            PixelButton("Buy", { onAction(WorldAction.BuyBait) }, Modifier.fillMaxWidth(), enabled = sheet.canBuy)
+            permit.note?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+            if (!permit.held) {
+                PixelButton(
+                    "Buy permit",
+                    { onAction(WorldAction.BuyLivestockPermit) },
+                    Modifier.fillMaxWidth(),
+                    enabled = canBuy,
+                )
+            }
         }
+    }
+    animals.animals.forEach { row ->
+        CoopRow("${row.name}, ${row.price}, ${row.room}") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PixelText(row.name, Modifier.weight(1f))
+                PixelText(row.price)
+            }
+            PixelText(row.room, style = CuteTown.type.label, color = colors.textSecondary)
+            row.needs?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+            PixelButton("Buy", { onAction(WorldAction.BuyAnimal(row.kind)) }, Modifier.fillMaxWidth(), enabled = canBuy)
+        }
+    }
+}
+
+@Composable
+private fun CoopFeedTab(feed: CoopFeed, canBuy: Boolean, onAction: (WorldAction) -> Unit) {
+    val colors = CuteTown.colors
+    CoopRow("${feed.price}, ${feed.has}") {
+        PixelText(feed.price)
+        feed.discount?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusPositive) }
+        PixelText(feed.has, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(feed.corn, style = CuteTown.type.label, color = colors.textSecondary)
+    }
+    BuyControls(feed.quantity, feed.maxQuantity, feed.total, feed.cost, canBuy, WorldAction.BuyFeed, onAction)
+}
+
+@Composable
+private fun CoopBaitTab(bait: CoopBait, canBuy: Boolean, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.selectedFill)
+            .border(scale.dp(1), colors.selectedBorder)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${bait.name}, ${bait.price}, ${bait.has}"
+            }
+            .padding(scale.dp(Spacing.Space1)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        if (bait.icon in atlas.sprites) Sprite(atlas, bait.icon, Modifier.size(scale.dp(BAIT_ICON_SIZE)))
+        Column(Modifier.weight(1f)) {
+            PixelText(bait.name)
+            PixelText(bait.has, style = CuteTown.type.label, color = colors.textSecondary)
+        }
+        PixelText(bait.price)
+    }
+    BuyControls(bait.quantity, bait.maxQuantity, bait.total, bait.cost, canBuy, WorldAction.BuyBait, onAction)
+}
+
+/** The quantity stepper, the total, the cost line and **Buy** (the Feed and Bait tabs). */
+@Composable
+private fun BuyControls(
+    quantity: Long,
+    maxQuantity: Long,
+    total: String,
+    cost: String,
+    canBuy: Boolean,
+    buy: WorldAction,
+    onAction: (WorldAction) -> Unit,
+) {
+    val scale = CuteTown.scale
+    Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QuantityStepper(
+                value = quantity.toInt(),
+                onValueChange = { onAction(WorldAction.SetQuantity(it.toLong())) },
+                min = 1,
+                max = maxQuantity.coerceIn(1, Int.MAX_VALUE.toLong()).toInt(),
+                label = "Quantity",
+                enabled = canBuy,
+            )
+            PixelText("Total $total", Modifier.weight(1f).padding(start = scale.dp(Spacing.Space2)))
+        }
+        PixelText(cost, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+        PixelButton("Buy", { onAction(buy) }, Modifier.fillMaxWidth(), enabled = canBuy)
     }
 }
 
