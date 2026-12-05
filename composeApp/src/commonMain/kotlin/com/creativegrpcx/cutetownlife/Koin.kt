@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife
 
 import com.creativegrpcx.cutetownlife.core.data.dataModule
+import com.creativegrpcx.cutetownlife.feature.settings.settingsModule
 import com.creativegrpcx.cutetownlife.feature.setup.SetupResources
 import com.creativegrpcx.cutetownlife.feature.setup.setupModule
 import com.creativegrpcx.cutetownlife.feature.world.WorldResources
@@ -23,5 +24,5 @@ val appModule: Module = module {
  */
 fun initKoin(platform: Module, config: KoinApplication.() -> Unit = {}): KoinApplication = startKoin {
     config()
-    modules(platform, appModule, dataModule, setupModule, worldModule)
+    modules(platform, appModule, dataModule, setupModule, worldModule, settingsModule)
 }

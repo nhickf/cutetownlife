@@ -8,6 +8,8 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
+import com.creativegrpcx.cutetownlife.core.ui.KEYBOARD_CONTROLS
+import com.creativegrpcx.cutetownlife.core.ui.MOUSE_CONTROLS
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -67,7 +69,6 @@ class PauseViewModelTest {
         world.onAction(WorldAction.Back)
         val menu = assertNotNull(world.ui.pause)
         assertFalse(menu.controls)
-        assertFalse(menu.settingsReady, "Settings waits for CTL-815")
         assertEquals("Saved Year 1, Dry 1, 05:00", menu.saved, "the slot's game time")
 
         world.onAction(WorldAction.Back)
@@ -79,6 +80,20 @@ class PauseViewModelTest {
         assertNull(world.ui.pause)
         assertFalse(world.ui.left)
         assertEquals(0, game.saves, "pausing and resuming don't save")
+    }
+
+    @Test
+    fun settingsOpensOverTheMenu() = runTest {
+        val world = world()
+        world.onAction(WorldAction.OpenSettings)
+        assertFalse(world.ui.openSettings, "Settings is the menu's: nothing opens without it")
+
+        world.onAction(WorldAction.Back)
+        world.onAction(WorldAction.OpenSettings)
+        assertTrue(world.ui.openSettings, "the route opens the settings screen (CTL-815)")
+        world.onAction(WorldAction.SettingsOpened)
+        assertFalse(world.ui.openSettings)
+        assertNotNull(world.ui.pause, "the menu waits under the settings")
     }
 
     @Test

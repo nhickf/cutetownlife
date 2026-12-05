@@ -91,6 +91,8 @@ fun WorldRoute(
     onLeave: () -> Unit,
     onQuitToDesktop: (() -> Unit)? = null,
     backPresses: Flow<Unit> = emptyFlow(),
+    onOpenSettings: () -> Unit = {},
+    leftHanded: Boolean = false,
 ) {
     val viewModel: WorldViewModel = koinViewModel(key = "world-${key.slot}") { parametersOf(key.slot) }
     val resources = koinInject<WorldResources>()
@@ -99,11 +101,18 @@ fun WorldRoute(
         if (state.left) if (state.exit && onQuitToDesktop != null) onQuitToDesktop() else onLeave()
     }
     LaunchedEffect(backPresses) { backPresses.collect { viewModel.onAction(WorldAction.Back) } }
+    LaunchedEffect(state.openSettings) {
+        if (state.openSettings) {
+            onOpenSettings()
+            viewModel.onAction(WorldAction.SettingsOpened)
+        }
+    }
     WorldScreen(
         state,
         viewModel::onAction,
         loadAtlas = { Atlas.load(read = { resources.read(it) }) },
         quitToDesktop = onQuitToDesktop != null,
+        leftHanded = leftHanded,
     )
 }
 
@@ -112,7 +121,9 @@ fun WorldRoute(
  * area. Touch: a floating joystick where the thumb lands in the left half, a tap on the ground walks there. Desktop:
  * WASD or the arrows, a click walks there, E acts, 1-5 and B pick a slot, Esc closes what is open or opens the pause
  * menu, F1 the Controls list (D-802; a long press on the clock opens the menu on every platform). A tap or click on a
- * plot next to the player acts on it (D-603). [quitToDesktop] shows the menu's Quit to desktop.
+ * plot next to the player acts on it (D-603). [quitToDesktop] shows the menu's Quit to desktop. [leftHanded] (Settings,
+ * CTL-815) puts the joystick in the right half and the context button in the bottom-left corner; the hotbar and the
+ * phone button stay.
  */
 @Composable
 fun WorldScreen(
@@ -120,6 +131,7 @@ fun WorldScreen(
     onAction: (WorldAction) -> Unit,
     loadAtlas: suspend () -> Atlas = { Atlas.Placeholder },
     quitToDesktop: Boolean = false,
+    leftHanded: Boolean = false,
 ) {
     val scale = CuteTown.scale
     val atlas by produceState(Atlas.Placeholder) { value = loadAtlas() }
@@ -218,6 +230,7 @@ fun WorldScreen(
                 refocus = state.tip?.step,
                 rocks = state.rocks,
                 fx = state.fx,
+                leftHanded = leftHanded,
             )
         }
         val portrait = maxHeight > maxWidth
@@ -295,6 +308,8 @@ fun WorldScreen(
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     } else {
+                        // Left-handed (CTL-815): the context button takes the bottom-left corner.
+                        val actionCorner = if (leftHanded) Alignment.BottomStart else Alignment.BottomEnd
                         // Portrait phones: the hotbar sits in a row above the joystick and the context button.
                         Hotbar(
                             slots = state.hotbar,
@@ -317,12 +332,12 @@ fun WorldScreen(
                             atlas = atlas,
                             keyHint = keyboard,
                             onClick = { worldAction(WorldAction.Use) },
-                            modifier = Modifier.align(Alignment.BottomEnd),
+                            modifier = Modifier.align(actionCorner),
                         )
                         state.inReach?.takeIf { it.blocked == null && casting == null }?.cost?.let { cost ->
                             PixelText(
                                 cost,
-                                Modifier.align(Alignment.BottomEnd)
+                                Modifier.align(actionCorner)
                                     .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space1)),
                                 style = CuteTown.type.label,
                                 outline = CuteTown.colors.textOnButtonOutline,
@@ -464,8 +479,10 @@ private fun Walker(
     refocus: Any?,
     rocks: List<MapSprite> = emptyList(),
     fx: WeatherFx? = null,
+    leftHanded: Boolean = false,
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
+    val hand by rememberUpdatedState(leftHanded)
     // A storm day's leaves, splashes and puddles: placed once a map and day (D-206).
     val fxSpots = remember(map, fx?.scattered, fx?.seed) {
         fx?.takeIf { it.scattered }?.let { fxSpots(map, grid, it.seed) }
@@ -545,7 +562,7 @@ private fun Walker(
                     val down = awaitFirstDown()
                     onInput(false)
                     focus.requestFocus()
-                    val stick = down.type == PointerType.Touch && down.position.x < size.width / 2
+                    val stick = down.type == PointerType.Touch && inStickHalf(down.position.x, size.width, hand)
                     var dragged = false
                     while (true) {
                         val event = awaitPointerEvent()
@@ -642,6 +659,13 @@ private fun Walker(
         }
     }
 }
+
+/**
+ * Whether a touch at [x] (screen px, of [width]) takes the floating joystick: the left half, or the right half when
+ * [leftHanded] (D-207).
+ */
+internal fun inStickHalf(x: Float, width: Int, leftHanded: Boolean): Boolean =
+    if (leftHanded) x >= width / 2f else x < width / 2f
 
 /** The joystick while a thumb holds it: [centre] where it landed, [knob] clamped to [travel] screen px from it. */
 private class Stick(val centre: Offset, finger: Offset, travel: Float) {

@@ -1,10 +1,13 @@
 package com.creativegrpcx.cutetownlife
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -14,8 +17,13 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
+import com.creativegrpcx.cutetownlife.core.data.SettingsRepository
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTownTheme
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
+import com.creativegrpcx.cutetownlife.core.model.DeviceSettings
+import com.creativegrpcx.cutetownlife.core.model.UiScale
+import com.creativegrpcx.cutetownlife.feature.settings.SettingsKey
+import com.creativegrpcx.cutetownlife.feature.settings.SettingsRoute
 import com.creativegrpcx.cutetownlife.feature.setup.CreateKey
 import com.creativegrpcx.cutetownlife.feature.setup.CreateRoute
 import com.creativegrpcx.cutetownlife.feature.setup.SavesKey
@@ -38,23 +46,28 @@ private val navKeys = SavedStateConfiguration {
             subclass(SavesKey::class, SavesKey.serializer())
             subclass(CreateKey::class, CreateKey.serializer())
             subclass(WorldKey::class, WorldKey.serializer())
+            subclass(SettingsKey::class, SettingsKey.serializer())
         }
     }
 }
 
 /**
- * The app shell: the theme at [scale] and the back stack (title, saves, character creation, the world). Entering a
- * world leaves only the title under it; in the world, Back opens the pause menu (CTL-814), whose Save and quit goes
- * to the title. Going to the background autosaves the running game. [onQuit] (desktop) closes the app: the pause
- * menu's Quit to desktop, after it saved.
+ * The app shell: the theme at the scale the device settings ask for ([pixelScale]) and the back stack (title, saves,
+ * character creation, the world, settings). Entering a world leaves only the title under it; in the world, Back opens
+ * the pause menu (CTL-814), whose Save and quit goes to the title and whose Settings opens over it (CTL-815).
+ * Going to the background autosaves the running game. [windowHeight] is the desktop window's height (null on phones
+ * and tablets): Settings shows the desktop window's rows then. [onQuit] (desktop) closes the app: the pause menu's
+ * Quit to desktop, after it saved.
  */
 @Composable
-fun App(scale: PixelScale = PixelScale.Phone, onQuit: (() -> Unit)? = null) {
+fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
     val game = koinInject<GameRepository>()
+    val settingsRepository = koinInject<SettingsRepository>()
+    val settings by settingsRepository.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { scope.launch { game.save() } }
 
-    CuteTownTheme(scale = scale) {
+    CuteTownTheme(scale = settings.pixelScale(windowHeight)) {
         val backStack = rememberNavBackStack(navKeys, TitleKey)
         // The system Back in the world is the pause menu's Esc (CTL-814): the world handles it, nothing is popped.
         val worldBack = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
@@ -74,6 +87,7 @@ fun App(scale: PixelScale = PixelScale.Phone, onQuit: (() -> Unit)? = null) {
                         onPlay = { backStack.enterWorld(it) },
                         onSaves = { backStack.add(SavesKey) },
                         onCreate = { backStack.add(CreateKey(it)) },
+                        onSettings = { backStack.add(SettingsKey()) },
                     )
                 }
                 entry<SavesKey> {
@@ -92,12 +106,37 @@ fun App(scale: PixelScale = PixelScale.Phone, onQuit: (() -> Unit)? = null) {
                         onLeave = { backStack.backToTitle() },
                         onQuitToDesktop = onQuit,
                         backPresses = worldBack,
+                        onOpenSettings = { backStack.add(SettingsKey(fromGame = true)) },
+                        leftHanded = settings.leftHanded,
+                    )
+                }
+                entry<SettingsKey> { key ->
+                    SettingsRoute(
+                        key,
+                        version = AppVersion.NAME,
+                        desktop = windowHeight != null,
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
             },
         )
     }
 }
+
+/**
+ * The pixel scale [DeviceSettings] ask for (D-207). Phones and tablets: 2 dp per art px, 3 with Large text. The
+ * desktop window ([windowHeight]): Auto is max(2, floor(height / 270)); a fixed scale never goes above what the
+ * window fits.
+ */
+internal fun DeviceSettings.pixelScale(windowHeight: Dp?): PixelScale {
+    if (windowHeight == null) return if (largeText) PixelScale(LARGE_DP_PER_ART_PX) else PixelScale.Phone
+    val auto = PixelScale.desktop(windowHeight)
+    val fixed = uiScale.dpPerArtPx ?: return auto
+    return PixelScale(minOf(fixed, UiScale.auto(windowHeight.value.toInt())))
+}
+
+/** Large text: the next whole scale, 3 dp per art px (D-207: never a fractional size). */
+private const val LARGE_DP_PER_ART_PX = 3
 
 private fun NavBackStack<NavKey>.enterWorld(slot: Int) {
     backToTitle()

@@ -43,6 +43,7 @@ fun TitleRoute(
     onPlay: (slot: Int) -> Unit,
     onSaves: () -> Unit,
     onCreate: (slot: Int) -> Unit,
+    onSettings: () -> Unit = {},
     viewModel: TitleViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -50,6 +51,7 @@ fun TitleRoute(
         when (val destination = state.destination) {
             is SetupDestination.World -> onPlay(destination.slot)
             SetupDestination.Saves -> onSaves()
+            SetupDestination.Settings -> onSettings()
             is SetupDestination.Create -> onCreate(destination.slot)
             null -> return@LaunchedEffect
         }
@@ -139,8 +141,7 @@ private fun Menu(state: TitleUiState, version: String, onAction: (TitleAction) -
             }
             PixelButton("New game", { onAction(TitleAction.NewGame) }, width, enabled = enabled)
             if (state.showSaves) PixelButton("Saves", { onAction(TitleAction.OpenSaves) }, width, enabled = enabled)
-            // Settings comes in sprint 7.
-            PixelButton("Settings", {}, width, enabled = false, contentDescription = "Settings, coming soon")
+            PixelButton("Settings", { onAction(TitleAction.OpenSettings) }, width, enabled = enabled)
             PixelText("v$version · offline", style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
         }
     }

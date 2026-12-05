@@ -35,6 +35,7 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
+import com.creativegrpcx.cutetownlife.core.saves.SettingsStore
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Haggle
@@ -47,6 +48,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.newSolo
 import com.creativegrpcx.cutetownlife.core.sim.reduce
+import com.creativegrpcx.cutetownlife.feature.settings.settingsModule
 import com.creativegrpcx.cutetownlife.feature.setup.ContinueGame
 import com.creativegrpcx.cutetownlife.feature.setup.CreateScreen
 import com.creativegrpcx.cutetownlife.feature.setup.CreateUiState
@@ -124,8 +126,12 @@ class AppShellTest {
                 dataModule,
                 setupModule,
                 worldModule,
+                settingsModule,
                 appModule,
-                module { single { SaveStore(fs, "/saves".toPath()) } },
+                module {
+                    single { SaveStore(fs, "/saves".toPath()) }
+                    single { SettingsStore(fs, "/saves".toPath()) }
+                },
             )
         }
     }

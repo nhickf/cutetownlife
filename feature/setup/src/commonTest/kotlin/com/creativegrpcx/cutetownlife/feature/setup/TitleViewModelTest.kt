@@ -50,6 +50,17 @@ class TitleViewModelTest {
     }
 
     @Test
+    fun settingsOpensTheSettingsScreen() = runTest {
+        val viewModel = TitleViewModel(FakeGameRepository(), FakeSavesRepository())
+        viewModel.state.test {
+            viewModel.onAction(TitleAction.OpenSettings)
+            assertEquals(SetupDestination.Settings, expectMostRecentItem().destination)
+            viewModel.onAction(TitleAction.Navigated)
+            assertNull(expectMostRecentItem().destination)
+        }
+    }
+
+    @Test
     fun continueOpensTheMostRecentSlot() = runTest {
         val saves = FakeSavesRepository(
             mapOf(1 to testCard(name = "Ana"), 3 to testCard(name = "Juan")),

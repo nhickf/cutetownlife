@@ -47,6 +47,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.Primitives
 import com.creativegrpcx.cutetownlife.core.designsystem.QualityStar
 import com.creativegrpcx.cutetownlife.core.designsystem.QualityTier
 import com.creativegrpcx.cutetownlife.core.designsystem.QuantityStepper
+import com.creativegrpcx.cutetownlife.core.designsystem.SegmentedChoice
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.designsystem.TabVisual
@@ -107,6 +108,9 @@ private fun Live() {
             PriceTierChips(tier, { tier = it })
         }
         PixelTabs(listOf("Bag", "Market", "Board"), tab, { tab = it }, disabled = setOf(2))
+        var choice by remember { mutableStateOf("Off") }
+        SegmentedChoice(listOf("Off", "On"), choice, { choice = it }, { it }, Modifier.width(scale.dp(96)))
+        SegmentedChoice(listOf("Off", "On"), "On", {}, { it }, Modifier.width(scale.dp(96)), enabled = false)
     }
 }
 
