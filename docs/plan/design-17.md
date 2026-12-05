@@ -19,7 +19,7 @@ result names it as a CTL ticket for the PO.
 | D-1701 | The atlas lists for v2: every our-art sprite from v6 to v19 that a screen or map uses goes in the lists, with names the code can look up (`vehicle-*`, `Place/*`, `Sign/*`, `Town/*`, the hats as character layers). The fifteen D-1601 cast recipes become named looks in `characters-v1.json`, beside player, pilar, teddy, carmen, rudy and mel. Also a list of what atlas v2 holds and its size against the 2048 cap, plus the one-line change that makes `our-art-v19.json` the default (a CTL ticket, not done here) | in review |
 | D-1702 | The village map, second version (`village-v2.tmj`, from `gen_village.py`): the chapel and waiting shed on the plaza road; the stall drawn from pack pieces (the summer pack's food cart or the town pack's market stall) instead of boxes; the Town-level lots (school, health center, rural bank, restaurant, repair shop, barber shop), each an object with a `townLevel` property so they appear as the town grows; the founder's statue spot and the plaque wall. `village-v1.tmj` stays until the app switches (a CTL ticket). Figma: the map preview at each town level | todo |
 | D-1703 | Sound and music: a cue list for every screen and moment (title, each season by day and night, rain and typhoon, interiors, the night summary, festivals, a wedding, the cave, fishing, UI clicks and confirms, tools, coins, level-up, haggles), each cue with its loop or one-shot behaviour, priority, ducking and the Settings group it belongs to (Music, Sound effects or Ambience, D-207). Plus a mix sheet: target loudness, how cues fade, and which cues muffle indoors (D-504). The packs we have go against the list; anything missing becomes a shopping list with license notes. Written to `docs/design/audio/cues.json`, which the code reads later | todo |
-| D-1704 | Sprint 8 screens check: compare each screen sprint 8 builds (mining on screen, animals D-203, jobs and skills D-204, bank and cooperative D-205, the phone apps D-202, D-301 and D-302, storms D-206, settings D-207, and the desktop and controller additions from D-801 to D-805) with what the engine does now (Tunables, nested groups, contracts, the board, goals, eating, haggling). Each screen gets a verdict: it matches; it needs listed edits; or it needs a new frame, drawn on the ticket's Figma page. The result gives sprint 8's PO a table to write tickets from | in progress (Animals, Jobs + Skills, Bank, Weather, Settings, Phone, pause menu done 2026-12-05; Calendar, Board + Messages, D-801/803–805 left) |
+| D-1704 | Sprint 8 screens check: compare each screen sprint 8 builds (mining on screen, animals D-203, jobs and skills D-204, bank and cooperative D-205, the phone apps D-202, D-301 and D-302, storms D-206, settings D-207, and the desktop and controller additions from D-801 to D-805) with what the engine does now (Tunables, nested groups, contracts, the board, goals, eating, haggling). Each screen gets a verdict: it matches; it needs listed edits; or it needs a new frame, drawn on the ticket's Figma page. The result gives sprint 8's PO a table to write tickets from | done (2026-12-06; batch 3 tickets CTL-821 to CTL-828) |
 
 **Order:** D-1701 first (it decides the names D-1702 places), then D-1702, then D-1704 (sprint 8 needs it before it
 starts), then D-1703.
@@ -81,7 +81,7 @@ docs/design/atlas/our-art-v20.json`. Then upload `Assets/Atlas/v3/`, pin it, and
    instead of drawing a placeholder box, and the wardrobe puts a worn hat last in the look. Hats for those three poses
    are design work for later (a D ticket), if missing them shows.
 
-## D-1704 result (in progress)
+## D-1704 result (done)
 
 Done by the PO daily check-ins, one or two pages a run, against `develop` (core:sim and core:ai as of 2026-12-04).
 Verdicts: **matches**, **edits** (listed; the ticket builds the edited version, the Figma page is touched up later),
@@ -93,11 +93,11 @@ or **new frame**. Sprint 8 part B's tickets are written from this table once it 
 | Jobs + Skills (D-204), Figma 69:2 | **edits** | See below (checked 2026-12-05). |
 | Bank (D-205), Figma 72:2 | **matches** | One engine follow-up (credit score recovery); see below (checked 2026-12-05). |
 | Phone (D-202), Figma 55:2 | **edits** | See below (checked 2026-12-05). |
-| Calendar (D-301), Board + Messages (D-302) | to check | Batch 3. |
+| Calendar (D-301), Board + Messages (D-302) | **edits** | See below (checked 2026-12-06). |
 | Weather + Nights (D-206), Figma 75:2 | **edits** | Mostly built by CTL-605; weather FX and the landfall card missing. See below (checked 2026-12-05). |
 | Settings (D-207), Figma 77:2 | **edits** | See below (checked 2026-12-05). |
 | Desktop (D-802): pause menu, Controls | **matches** | Built as CTL-814 (checked 2026-12-05 from `design-08.md`; mouse play and hint switching batch 3). |
-| Icons, Controller, House ladder, Decorate (D-801, D-803–D-805) | to check | Batch 3. |
+| Icons, Controller, House ladder, Decorate (D-801, D-803–D-805) | **edits** | See below (checked 2026-12-06). |
 
 ### Animals (D-203): edits
 
@@ -207,3 +207,34 @@ Edits for the tickets (CTL-819, CTL-820):
 3. **Messages, Market board, Bank and Village Guide** wait: no NPC messages in the engine; the board and bank apps
    follow D-302's check and the counters already built; the tiles show muted with "Coming soon".
 4. The Map: no pinch zoom yet; hours from the engine's opening hours, walk minutes from the path.
+
+### Calendar (D-301): edits
+
+The grid, markers (`Mark/*`, our art in the atlas), day detail and landscape layout match what a calendar needs.
+Against the engine:
+1. **Festivals**: the engine booms on days 14 and 28 of every season (`Tunables.festivalDays`); the doc names two
+   festivals a season on other days, never on a payday. The engine takes the doc's table (CTL-821).
+2. **Paydays** (15, 28, stall demand ×1.3 in the doc) aren't built: CTL-821 adds them.
+3. **No birthdays, no school**: no villagers' birthdays or school in the engine; those markers wait.
+4. Added from the engine: land tax on the season's last night, and the player's own deadlines (board orders,
+   contracts, the loan's last payment).
+
+### Board + Messages (D-302): edits
+
+1. The board's engine is complete (`PostOrder`, `FillOrder`, `CancelOrder`, the 3% fee, the 50–200% price band of
+   CTL-410, goods and money held by the board) but **nothing is on screen**: CTL-823 and CTL-824 build it at the
+   Village Hall, where the doc puts it until the town has internet. The frame's "allowed 12 to 48" is the engine's band.
+2. The Prices tab's 7-day chart needs a price history: CTL-825 extends CTL-819's yesterday's middles to 7 days. The
+   phone app is read-only (no internet yet).
+3. **Supply contracts** (CTL-511/513) have no frame and no screen: CTL-826 adds a Contracts tab, planned from the doc.
+4. **Messages** waits: the engine has no NPC threads, quick replies or hearts from them.
+
+### Icons, Controller, House ladder, Decorate (D-801, D-803–D-805): edits
+
+- **D-801 icons**: in the atlas since our-art v3 and used by the context button: matches.
+- **D-803 controller**: needs gamepad input, which Compose Multiplatform doesn't give on desktop without a library (a
+  new version pin, held for Nhick); waits. Keyboard rebinding waits with it (one Controls screen).
+- **D-804 house ladder**: upgrade 1 is built; upgrade 2 isn't in the engine (CTL-828: ₱80,000, +10 max stamina,
+  `house-3`). The mansion stays "Later".
+- **D-805 decorate**: the engine has no furniture (owned pieces, placements, the reach rule); batch 4 builds the
+  engine first, then the Decorate screen and the Hardware Store's Furniture tab (prices from D-805, in Tunables).

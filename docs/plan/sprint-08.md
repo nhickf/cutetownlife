@@ -492,3 +492,201 @@ Figma frame "Phone · Map" (55:1675) and its landscape frame. Depends on 819.
 **Acceptance criteria**
 - [ ] ViewModel tests: hours and the walk for the market, a closed place, a place without hours.
 - [ ] Screenshots: the Map (portrait and landscape) with the market selected.
+
+# Part B, batch 3 (written 2026-12-06 by the PO check-in)
+
+From D-1704's last checks (`design-17.md`, "D-1704 result": Calendar D-301, Board + Messages D-302, and D-801,
+D-803 to D-805). The biggest gap they found: **the marketplace board and supply contracts have no screen at all**
+(the engine has had `PostOrder`, `FillOrder`, `CancelOrder` and the contract actions since sprints 4–5, and the AI
+neighbors use them every day), so a human can't trade with a neighbor. This batch builds it, the calendar (with the
+engine's festivals and paydays brought in line with the design doc), the phone's Bank and Market apps, and house
+upgrade 2. Furniture and Decorate (D-805), the controller (D-803, needs a gamepad library pin: Nhick) and Messages
+(needs NPC threads in the engine) follow in batch 4.
+
+Order: 821 → 822 (calendar); 823 → 824 → 826 (board, then contracts); 825 after 819 and 823; 827 after 819; 828 any
+time. Every new number nests in a Tunables group (`Tunables.CONSTRUCTOR_SLOTS_LEFT`, CTL-812). Save versions: each
+ticket that changes the save takes **the next version** at merge time (819 takes 13), with a migration test.
+
+Every ticket with a screen: headless screenshots under `docs/screenshots/CTL-<n>/` (`ImageComposeScene` in a desktop
+test, never with atlas art); if rendering fails on the runner, commit the test skipped with the reason and the review
+accepts them as deferred to Nhick's device pass (CTL-608).
+
+## CTL-821: The calendar in the engine: the doc's festivals and paydays
+
+Design doc "Season length, festivals and NPC life (decided)" and the stall demand row ("payday ×1.3, festival ×1.7,
+storm ×0.8, capped at 2.0×"). Depends on nothing. Engine only (core:model, core:sim).
+
+- Today `Tunables.festivalDays` = 14 and 28 in every season, and day 28 is also a payday, which the doc forbids. The
+  doc's calendar, two festivals a season, never on a payday:
+
+  | Season | Market fair | Town festival |
+  |---|---|---|
+  | Dry | Summer Fruit Fair, day 10 | Village Fiesta, day 22 |
+  | Rainy | Planting Festival, day 3 | Rainy Day Bazaar, day 18 |
+  | Typhoon | Rice Harvest Thanksgiving, day 6 | Neighbors' Day, day 20 |
+  | Cool | Harvest Fair, day 12 | Christmas Festival, day 25 |
+
+- core:model: `Festival(season, day, name)` and `Calendar.festivals` (the table), `Calendar.paydays` = 15 and 28,
+  `Calendar.festivalOn(date)`, `Calendar.isPayday(date)`. Pure data, no rules.
+- core:sim: the festival boom (`EconomyEventKind.FESTIVAL_BOOM`, announced the day before as now) comes from
+  `Calendar.festivals` instead of `Tunables.festivalDays` (remove the field; nested numbers only from here on).
+  Each festival keeps today's single boost (`festivalBoostPercent`); per-festival goods, contests and prizes come
+  with the festival tickets later. `EventNews` names the festival ("Planting Festival tomorrow").
+- **Paydays:** `demandMultiplierPercent()` adds `Tunables.calendar.paydayDemandPercent` (130) on days 15 and 28,
+  multiplied with the others and capped by `maxDemandMultiplierPercent` as now. A new nested group
+  `CalendarTunables(paydayDemandPercent = 130)`.
+- Save: the next version; older saves drop `festivalDays` (the calendar is code, not save data).
+- Brains: unchanged. Run `:tools:sim-bots:run` and the world scenarios on the branch and put the checks table in the
+  PR; if a check that passed on develop now fails, say which and by how much (the PO writes the balance ticket; don't
+  re-solve numbers here).
+
+**Acceptance criteria**
+- [ ] Tests: each season's two festival days boom and no other day does; no festival falls on 15 or 28; a payday's
+      multiplier is 130, a payday storm's 130 × 80 / 100 = 104, a capped day stays at the cap; the news names the
+      festival; an older save loads without `festivalDays`.
+- [ ] The PR carries the sim-bots checks table before and after.
+
+## CTL-822: The Calendar app on the phone (D-301)
+
+Figma page "Calendar (D-301)"; `design-03.md` "D-301 result"; D-1704's "Calendar (D-301): edits". Depends on 821 and
+819 (the phone).
+
+- The phone home gets the **Calendar** tile (second, after Village Daily; the grid becomes 3 × 3 with the six
+  tiles of CTL-819 plus Calendar; two empty cells). Its badge counts today's entries.
+- Season grid: `<` Rainy · Year 1 `>` (page through this season and the next three; not into the past), Mo–Su header
+  (every season starts on a Monday, `GameDate.weekday`), 4 rows of 7 cells, day number and up to two 7 × 7 markers:
+  `Mark/Festival`, `Mark/Payday`, `Mark/Storm` (our art, already in the atlas). Past days shaded, today a 2 px
+  `selected/border`, the selected day `selected/fill`. Legend under the grid.
+- Day detail (tap a day): "Rainy 11 · Thu · in 2 days", then one row per entry: a festival (name and "more shoppers
+  at the stalls"), a payday ("Payday · more shoppers at the stalls"), a storm warning from `stormWarnings` ("Typhoon ·
+  level 3 · harvest before it lands"), **land tax** on the season's last night ("Land tax tonight · ₱N", the
+  engine's amount for the player now), and the player's own: a board order's or contract's last day, the loan's last
+  payment. A line under it: "Next payday: Rainy 15 · in 4 days".
+- **No birthdays and no school days**: the engine has no villagers' birthdays or school yet (DECISIONS 2026-12-06);
+  `Mark/Birthday` and `Mark/School` stay unused until those tickets.
+- Landscape: grid left, day detail right.
+
+**Acceptance criteria**
+- [ ] ViewModel tests: markers for a season (two festivals, two paydays, a storm), the land tax entry on day 28, the
+      badge count, paging limits.
+- [ ] Screenshots: the Calendar portrait with a day selected, landscape, the phone home with the Calendar tile.
+
+## CTL-823: The marketplace board, part 1: Orders and Mine (D-302)
+
+Figma page "Board + Messages (D-302)": Market board · Orders, · Mine; `design-03.md` "D-302 result"; design doc "Town
+marketplace board". Depends on nothing (the engine is built: `Board.kt`).
+
+- **Where:** the board stands in the Village Hall (the doc: "at the Village Hall, and on the phone once the town has
+  internet"). Add a map object `use: board` on the hall's west wall in `village-hall.tmj` (through its generator in
+  `docs/design/tools/`, as `gen_ore.py` did for the fund; placeholder sprite `board/notice`, drawn as a box until
+  art exists). Open any time the hall is open; no clock cost to look.
+- **Sheet** (`AdaptiveSheet`), tabs **Orders · Mine** (Post is CTL-824, Contracts CTL-826; hidden until then):
+  - Orders: chips All / Selling / Buying; a card per open order of another player (good icon and name, "Sells 20 kg
+    tomato" or "Wants 10 kg cabbage", who, "2 days left", price per unit, and the wholesale quote beside it: "market
+    buys at ₱N" / "market sells at ₱N"). One action per card: on a sell order **Buy** with a stepper up to what is left
+    and what cash covers ("Buy 5 kg · ₱N"); on a buy order **Sell** up to what is left and what the bag holds
+    ("Sell 3 kg · ₱N"). Sends `FillOrder(orderId, quantity)`; refusals toast the engine's reason.
+  - Mine: the player's own open orders (what's left, held goods or held money, last day) with **Take down** →
+    `CancelOrder` (ConfirmDialog: "The 3% fee isn't refunded.").
+  - Empty states: "No orders right now. Neighbors post in the morning."
+- The night summary already shows board sales (`PLAYER_TO_PLAYER`, `BOARD_PURCHASES`); check the lines read "Board
+  sales" / "Board purchases".
+
+**Acceptance criteria**
+- [ ] ViewModel tests: the list filters; Buy is capped by what's left and cash, Sell by the bag; FillOrder is sent
+      with the stepper's amount; Take down asks then sends CancelOrder; a neighbor's order shows after the
+      neighbors' morning.
+- [ ] Screenshots: Orders (portrait, landscape), Mine.
+
+## CTL-824: The marketplace board, part 2: post an order (D-302)
+
+Figma frame "Market board · post an order"; D-1704 "Board + Messages: edits" 1. Depends on 823.
+
+- The **Post** tab: I sell / I want; the good (bag goods with amount and quality for I sell; every good the market
+  trades for I want); amount (stepper; I sell up to the bag, I want up to what cash covers at the price); price per
+  unit (stepper, starts at the wholesale midpoint, kept inside the engine's band:
+  `boardMinPricePercent`..`boardMaxPricePercent` of the midpoint, the line "allowed ₱12 to ₱48"); days 1 / 3 / 7;
+  the result line ("Earns ₱N if all of it sells" / "Holds ₱N until filled") and the fee ("3% fee · ₱8 to the Village
+  Fund"). **Post · fee 8** → `PostOrder`. Goods (or money) leave the bag (wallet) at once; "Unsold goods come back
+  to your bag when the order comes down."
+- Refusals from the engine toast (price out of band, not enough cash for the fee).
+
+**Acceptance criteria**
+- [ ] ViewModel tests: the price starts at the midpoint and stops at the band's ends; the fee is `boardFee`; the
+      amount is capped; PostOrder carries side, good, quantity, price and days.
+- [ ] Screenshots: Post (I sell, I want).
+
+## CTL-825: The phone's Market board app: prices and a 7-day chart (D-302)
+
+Figma frames "Market board · Prices" and the good's chart; D-1704 "Board + Messages: edits" 2. Depends on 819 and 823.
+
+- Engine: CTL-819's yesterday's middles become a **7-day history** (`GameState.middleHistory: Map<ItemId,
+  List<Int>>`, today's last, at most 7, written at night; yesterday's middle = the history's second-to-last). Save:
+  the next version; older saves start from yesterday's middle only.
+- The phone tile **Market board** opens: **Prices** (each good the wholesale market trades: today's middle, a 7-bar
+  chart, today's bar green up / red down, the rest `inset/border`, the change); tap a good for its large chart.
+  "Tomorrow's prices · Business 4" shows locked (nothing unlocks it yet). **Orders**: the board's orders read-only
+  (CTL-823's cards without buttons), with "Post and fill orders at the Village Hall board" (no internet in the
+  village yet, design doc).
+
+**Acceptance criteria**
+- [ ] Engine tests: the history keeps 7 days, oldest dropped; an older save loads.
+- [ ] ViewModel tests: up / down colours, the locked forecast, read-only orders.
+- [ ] Screenshots: Prices, a good's chart.
+
+## CTL-826: Supply contracts at the board
+
+No Figma frame (DECISIONS 2026-12-06: planned from the design doc's contracts, CTL-511/513, and CTL-823's cards).
+Depends on 824.
+
+- The board sheet's **Contracts** tab: open offers (good, kg a night, price, nights, starts on, who; open or "to you")
+  with **Sign** (all of it) or **Sign part** (a stepper from `contractMinPartKg` (2) to the offer, the rest stays
+  open), each showing "fee ₱N (3%)" and the penalty line "A short delivery pays 20% of what's missing." →
+  `AcceptContract(id, kgPerDay)`.
+- **Offer a contract** (button on the tab): I buy (a vendor or butcher needing goods) or I deliver; good, kg a night,
+  price (the board's band), nights 7..28, starts in (days), to anyone (open) → `OfferContract`.
+- Mine: the player's contracts (signed and offered): delivered so far, nights left, tonight's delivery and whether
+  the bag holds it ("Tonight: 6 kg tomato · you have 4"); **Cancel** before the first delivery → `CancelContract`.
+  At most `maxContractsPerPlayer` (3): the button says so when full.
+- The night summary's contract lines (deliveries, penalties) read "Contract: delivered 6 kg tomato · ₱N" and
+  "Contract: short 2 kg · penalty ₱N".
+
+**Acceptance criteria**
+- [ ] ViewModel tests: Sign part leaves the rest open; Cancel only before the first delivery; the slot limit; the
+      offer form's bands.
+- [ ] Screenshots: Contracts (open offers), Offer a contract, Mine with a contract.
+
+## CTL-827: The phone's Bank app (D-205)
+
+Figma frame "Phone · Bank" (Bank (D-205), 72:2); `design-02.md` "D-205 result". Depends on 819.
+
+- The **Bank** tile opens a read-only page: cash and savings; "Interest: 2% of the lowest savings this season, paid on
+  <season> 28" and the amount so far (the engine's `lowestSavings` × the rate, as `Cooperative.kt` pays it); the loan (amount, nightly payment, a
+  bar of nights paid, what's left) or "No loan"; credit score N/10; debt (red when above 0). Deposit / Withdraw are
+  disabled with "At the cooperative counter, 08:00 to 17:00 (10 min, no stamina)".
+- The morning after a missed payment: the red card from the frame (how much, the debt, the new credit score; "Your
+  next income pays the debt first").
+
+**Acceptance criteria**
+- [ ] ViewModel tests: with and without a loan, debt red, the missed-payment card on the morning after.
+- [ ] Screenshots: Bank with a loan, the missed-payment card.
+
+## CTL-828: House upgrade 2 (D-804)
+
+Figma page "House ladder (D-804)"; `design-08.md` "D-804 result". Depends on nothing.
+
+- Engine: `Upgrade.HOUSE_UPGRADE_2`, refused (`NeedsHouseUpgrade1`) without upgrade 1; price and effect in a nested
+  group `HouseTunables(upgrade2Price = 80_000, upgrade2Stamina = 10)` (starting values, D-804); +10 more max stamina
+  (`maxStamina`), the property value (land tax) counts it. `Player.houseUpgrade2`; save: the next version.
+- Built overnight as upgrade 1 is: the next morning's card adds "The builders finished overnight. Your house is
+  bigger now." (for both upgrades).
+- World: the village's house object uses `upgraded_sprite_2` (`house/player-3`) and the door `upgraded_door_x_2` (68)
+  and `upgraded_map_2` (`house-3`) after upgrade 2 (the map file and sprite exist; gen scripts set the properties).
+- Hardware Store's House tab: upgrade 1 **Owned** once bought; upgrade 2 with its effects and **Buy · ₱80,000** and
+  "N days of income", or Disabled "Needs upgrade 1"; the mansion row "Later".
+- Brains: unchanged (their wish list stops at upgrade 1).
+
+**Acceptance criteria**
+- [ ] Engine tests: refused without upgrade 1; max stamina 120 with both; land tax counts it; a save round trip.
+- [ ] ViewModel test: the House tab's three rows in each state; the morning line.
+- [ ] Screenshots: the House tab (upgrade 1 owned), house-3 inside (placeholder art).
