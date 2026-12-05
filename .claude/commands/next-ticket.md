@@ -25,9 +25,13 @@ must be exactly one of the `LOOP:` lines below, because the script reads it.
    iosSimulatorArm64Test` when shared code changed. Fix what fails. If Gradle itself can't run, say so in the PR.
 5. In the last commit on the branch, set the ticket to `in review` in `docs/STATUS.md` and set "Next ticket for
    the CLI" to the ticket that follows it (so no docs-only push is needed after the PR opens).
-6. Push and open the PR into `develop`: `gh pr create --base develop --title "CTL-<id>: <ticket title>"` with the
+6. Right before pushing, `git fetch origin && git merge origin/develop` (the PO may have pushed docs while you
+   worked). Resolve a `docs/STATUS.md` conflict by keeping develop's text and rows, then set your ticket's row to
+   `in review` and "Next ticket for the CLI" to develop's next ticket that isn't yours. A PR with a conflict gets no
+   CI and no review, and the loop waits on it forever.
+7. Push and open the PR into `develop`: `gh pr create --base develop --title "CTL-<id>: <ticket title>"` with the
    body from `docs/plan/README.md` step 5.
-7. End with `LOOP: PR <number>`.
+8. End with `LOOP: PR <number>`.
 
 Never: run fastlane, `gh release` or `gh workflow run`; push to `main`; merge or approve a PR; read or print
 credentials; skip or weaken a test to make it pass.
