@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-05 by the PO check-in (D-1704 Settings, Phone, pause menu; sprint 8 part B batch 2: CTL-814 to CTL-820). Before: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
+Last updated: 2026-12-06 by the PO check-in (D-1704 complete; sprint 8 part B batch 3: CTL-821 to CTL-828). Before: 2026-12-05 by the PO check-in (D-1704 Settings, Phone, pause menu; sprint 8 part B batch 2: CTL-814 to CTL-820). Before: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
 cloud loop (sprint 8 part A complete, nothing to build). Before: 2026-12-04 by the PO
 daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
@@ -20,8 +20,12 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   batch 2 (phone, settings, desktop) follows the rest of D-1704.
 - **Sprint 8 part B, batch 2 (2026-12-05):** CTL-814 to CTL-820 (pause menu, settings, save export / import, the cave
   danger, high contrast, the phone's home, Village Daily and Map), from D-1704's checks of Settings, Phone and the
-  pause menu. Batch 3 (calendar, board + messages, controller, house ladder, decorate) follows the rest of D-1704.
-- **Next ticket for the CLI:** CTL-820 (the phone, part 2: the Map).
+  pause menu.
+- **Sprint 8 part B, batch 3 (2026-12-06):** CTL-821 to CTL-828 (the doc's festivals and paydays, the Calendar app,
+  the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
+  D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
+  gamepad library pin: Nhick).
+- **Next ticket for the CLI:** CTL-820 (the phone, part 2: the Map), then CTL-821.
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
@@ -119,6 +123,14 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-818 | The high-contrast HUD (D-207) | 815 | done (PR #213) |
 | CTL-819 | The phone, part 1: home and the Village Daily (D-202) | — | in review |
 | CTL-820 | The phone, part 2: the Map (D-202) | 819 | todo |
+| CTL-821 | The calendar in the engine: the doc's festivals and paydays | — | todo |
+| CTL-822 | The Calendar app on the phone (D-301) | 821, 819 | todo |
+| CTL-823 | The marketplace board, part 1: Orders and Mine (D-302) | — | todo |
+| CTL-824 | The marketplace board, part 2: post an order (D-302) | 823 | todo |
+| CTL-825 | The phone's Market board app: prices and a 7-day chart (D-302) | 819, 823 | todo |
+| CTL-826 | Supply contracts at the board | 824 | todo |
+| CTL-827 | The phone's Bank app (D-205) | 819 | todo |
+| CTL-828 | House upgrade 2 (D-804) | — | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 

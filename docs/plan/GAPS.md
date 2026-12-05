@@ -5,19 +5,22 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-05, second (sprint 8 part B, batch 2)
+## Round of 2026-12-06 (sprint 8 part B, batch 3)
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| The pause menu and the Controls list (Esc, Back, long press on the clock) | D-802, D-1704 | S | yes | CTL-814 |
-| Settings: the screen, Display, the desktop window; device settings store | D-207, D-1704 | M | yes | CTL-815 |
-| Saves export / import on screen | D-207, M2, CTL-502 | M | yes (iOS picker compiled in the manual iOS job) | CTL-816 |
-| The cave danger as a world setting (engine action + World tab) | M12, D-1103, D-1704 | S | yes | CTL-817 |
-| High-contrast HUD (third token mode) | D-207 | S | yes | CTL-818 |
-| The phone: home and the Village Daily (yesterday's prices in the engine) | D-202, D-1704 | M | yes | CTL-819 |
-| The phone: the Map | D-202 | S | yes | CTL-820 |
-| Calendar app; Board + Messages apps; the Bank app | D-301, D-302, D-205 | M | after D-1704 | batch 3 |
-| Mouse play, controller, house ladder, decorate | D-802, D-803–D-805 | L | after D-1704 | batch 3 |
+| Festivals on the doc's days (never on paydays), payday ×1.3 demand | Design doc calendar, stall demand; D-1704 | S | yes | CTL-821 |
+| Calendar app | D-301 | M | yes | CTL-822 |
+| The marketplace board on screen (fill, take down, post) | D-302, doc "Town marketplace board" | M | yes | CTL-823, CTL-824 |
+| Market board app: prices, 7-day chart (price history in the engine) | D-302 | S | yes | CTL-825 |
+| Supply contracts on screen | CTL-511/513, doc contracts | M | yes | CTL-826 |
+| Bank app on the phone | D-205 | S | yes | CTL-827 |
+| House upgrade 2 | D-804 | S | yes | CTL-828 |
+| Furniture: owning, buying (Hardware Store tab), placing with the reach rule (engine) | D-805 | M | yes | batch 4 |
+| Decorate mode screen | D-805 | M | yes | batch 4 |
+| Messages app (needs NPC threads and hearts in the engine) | D-302, D-13xx | L | yes, after an engine ticket | batch 4+ |
+| Controller (glyphs, focus, rebinding) | D-803 | L | no: a gamepad library pin (Nhick) | Nhick |
+| Village Guide app | D-202 | S | yes | batch 4 |
 | Sound and music; the Sound settings tab | D-1703 | M | cue list yes; packs need Nhick | later |
 | Cloud backup (Play Games, iCloud) | D-207 | M | no (store accounts, device) | Nhick |
 | The app on atlas `our-art-v19.json` and `village-v2.tmj` | D-1701, D-1702 | S | yes, once D-1701/D-1702 merge | later |
@@ -25,5 +28,6 @@ release files).
 
 ## Earlier rounds
 
+- 2026-12-05 (second): sprint 8 part B batch 2, CTL-814 to CTL-820 (pause menu, settings, saves, cave danger, high contrast, phone).
 - 2026-12-05 (first): sprint 8 part B batch 1, CTL-808 to CTL-813 (animals, jobs, skills, bank, storms); all done.
 - (none before 2026-12-05; sprints 5–8 part A were planned in claude.ai)
