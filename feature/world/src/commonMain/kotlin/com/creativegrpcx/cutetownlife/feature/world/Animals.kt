@@ -1,16 +1,26 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Animal
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
+import com.creativegrpcx.cutetownlife.core.sim.Cost
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.fedDaysNeeded
+import com.creativegrpcx.cutetownlife.core.sim.livePrice
+import com.creativegrpcx.cutetownlife.core.sim.meat
+import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
+import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.pesos
 
 /** An interactable's `use` for the butcher's coop door on the village map (CTL-808). */
 internal const val COOP = "coop"
@@ -33,9 +43,17 @@ internal fun TiledMap.animalPlaceAt(tile: Tile): AnimalPlace? {
 }
 
 /**
+ * One of a grown animal's two deals (CTL-809): [label] with the engine's yield or price ("Butcher · 32 kg pork",
+ * "Sell live · ₱1,920"), its [cost] ("30 min · 10 stamina") and [blocked], why the engine would refuse it now (null
+ * when it wouldn't).
+ */
+data class AnimalDeal(val label: String, val cost: String, val blocked: Blocked? = null)
+
+/**
  * One animal in the sheet: its [name] ("Hen 3", "Chick 3", "Pig 1"), its [age] ("5 of 7 fed days", "Lays an egg each
  * fed day", "Ready to butcher"), whether it was [fed] today ([fedLine]: "Fed today" or "Not fed yet") and its
- * [hearts] (0..5, from happiness; [heartsText] is the same as text: "♥♥♥♡♡").
+ * [hearts] (0..5, from happiness; [heartsText] is the same as text: "♥♥♥♡♡"). CTL-809: a growing one's [readyIn]
+ * ("Ready in 16 fed days"), a grown one's [butcher] and [sellLive] deals.
  */
 data class AnimalRowUi(
     val id: Int,
@@ -45,7 +63,23 @@ data class AnimalRowUi(
     val fedLine: String,
     val hearts: Int,
     val heartsText: String,
+    val readyIn: String? = null,
+    val butcher: AnimalDeal? = null,
+    val sellLive: AnimalDeal? = null,
 )
+
+/**
+ * An animal disease keeping the player from selling its meat (CTL-809, D-203's swine fever card, D-1704's edit 3):
+ * the [title] ("Swine fever", "Bird flu"), the meat ([itemId]) and the first day sales come back ([until]: "Dry 20",
+ * the event's last day + 1). [line] is what the stall and wholesale rows say.
+ */
+data class SaleBan(val title: String, val itemId: String, val until: String) {
+    /** "Swine fever: no pork sales until Dry 20." */
+    val line: String get() = "$title: no ${itemName(itemId).lowercase()} sales until $until."
+}
+
+/** The swine fever (or bird flu) card on the pen's (coop's) sheet: its [title] and [lines] (D-1704's edit 3). */
+data class DiseaseCard(val title: String, val lines: List<String>)
 
 /**
  * The coop's or pen's sheet (D-203): each animal of the place's kind ([rows], or [empty] when there is none), the
@@ -63,12 +97,13 @@ data class AnimalsSheet(
     val note: String?,
     val feedAllCost: String,
     val feedAllBlocked: Blocked?,
+    val disease: DiseaseCard? = null,
 )
 
 /** Hearts out of five for [happiness] (0..100): one a 20, rounded to the nearest. */
 internal fun heartsOf(happiness: Int): Int = ((happiness + 10) / 20).coerceIn(0, 5)
 
-private fun GameState.rowOf(animal: Animal): AnimalRowUi {
+private fun GameState.rowOf(player: Player, animal: Animal): AnimalRowUi {
     val grown = animal.grown(tunables)
     val hearts = heartsOf(animal.happiness)
     val name = when (animal.kind) {
@@ -88,7 +123,70 @@ private fun GameState.rowOf(animal: Animal): AnimalRowUi {
         fedLine = if (animal.fedToday) "Fed today" else "Not fed yet",
         hearts = hearts,
         heartsText = "♥".repeat(hearts) + "♡".repeat(MAX_HEARTS - hearts),
+        readyIn = tunables.fedDaysNeeded(animal).takeIf { it > 0 }
+            ?.let { "Ready in $it fed ${if (it == 1) "day" else "days"}" },
+        butcher = if (grown) butcherDeal(player, animal) else null,
+        sellLive = if (grown) sellLiveDeal(player, animal) else null,
     )
+}
+
+/** **Butcher** for a grown [animal]: the meat it gives (the engine's yield) for 30 min and 10 stamina. */
+private fun GameState.butcherDeal(player: Player, animal: Animal): AnimalDeal {
+    val l = tunables.livestock
+    val (meat, units) = when (animal.kind) {
+        AnimalKind.CHICKEN -> ItemIds.CHICKEN_MEAT to l.chickenMeatYield
+        AnimalKind.PIG -> ItemIds.PORK to l.porkYield
+    }
+    return AnimalDeal(
+        label = "Butcher · $units kg ${itemName(meat).lowercase()}",
+        cost = costLabel(tunables.butcherCost),
+        blocked = costBlocked(player, tunables.butcherCost, "Butchering"),
+    )
+}
+
+/** **Sell live** for a grown [animal]: the engine's [livePrice] today, or the disease's date while it blocks it. */
+private fun GameState.sellLiveDeal(player: Player, animal: Animal): AnimalDeal {
+    val ban = saleBan(player.id, animal.kind.meat())
+    return AnimalDeal(
+        label = "Sell live · ${pesos(livePrice(animal.kind))}",
+        cost = costLabel(tunables.liveSaleCost),
+        blocked = ban?.let { Blocked("Not until ${it.until}", it.line) }
+            ?: costBlocked(player, tunables.liveSaleCost, "Selling live"),
+    )
+}
+
+/** Too late or Too tired for [cost] ([what] names the action), as the engine's spend refuses; null when neither. */
+private fun costBlocked(player: Player, cost: Cost, what: String): Blocked? = when {
+    player.clock.minutes + cost.minutes > Clock.DAY_LENGTH -> Blocked("Too late", "It's too late to work. Go to bed.")
+
+    cost.stamina > player.stamina ->
+        Blocked("Too tired", "$what needs ${cost.stamina} stamina, you have ${player.stamina}.")
+
+    else -> null
+}
+
+/**
+ * The animal disease keeping [playerId] from selling [itemId] today ([salesBlocked]), or null: the latest-ending one
+ * when two run, so [SaleBan.until] is the first day every sale is back.
+ */
+internal fun GameState.saleBan(playerId: String, itemId: String): SaleBan? {
+    if (!salesBlocked(playerId, itemId)) return null
+    val event = eventsToday
+        .filter {
+            it.kind == EconomyEventKind.ANIMAL_DISEASE && it.itemId == itemId && playerId in it.affected.orEmpty()
+        }
+        .maxByOrNull { it.endDay } ?: return null
+    return SaleBan(event.title(), itemId, GameDate(event.endDay + 1).dayLabel)
+}
+
+/** The disease card for [place]'s meat while it is blocked for [player] (D-1704's edit 3: no vet, no vaccination). */
+private fun GameState.diseaseCard(player: Player, place: AnimalPlace): DiseaseCard? {
+    val ban = saleBan(player.id, place.kind.meat()) ?: return null
+    val keep = when (place.kind) {
+        AnimalKind.PIG -> "Keep feeding: it still grows"
+        AnimalKind.CHICKEN -> "Keep feeding: they still grow and lay"
+    }
+    return DiseaseCard(ban.title, listOf(keep, "Not until ${ban.until}"))
 }
 
 /** The sheet for [place] as [player] keeps it: only a butcher keeps animals, the view is made for those. */
@@ -99,7 +197,7 @@ fun GameState.animalsSheet(player: Player, place: AnimalPlace): AnimalsSheet {
     return AnimalsSheet(
         place = place,
         title = place.title,
-        rows = animals.map { rowOf(it) },
+        rows = animals.map { rowOf(player, it) },
         empty = when {
             animals.isNotEmpty() -> null
             place == AnimalPlace.Coop -> "No hens yet: Carmen sells chicks at the cooperative."
@@ -111,6 +209,7 @@ fun GameState.animalsSheet(player: Player, place: AnimalPlace): AnimalsSheet {
         note = "Eggs come in overnight".takeIf { place == AnimalPlace.Coop },
         feedAllCost = costLabel(tunables.feedAnimalsCost),
         feedAllBlocked = feedAllBlocked(player),
+        disease = diseaseCard(player, place),
     )
 }
 

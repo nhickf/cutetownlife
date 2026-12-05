@@ -247,6 +247,12 @@ sealed interface WorldAction {
     /** Feed every animal not fed today (the context button at the coop or pen, and the animals sheet's button). */
     data object FeedAll : WorldAction
 
+    /** Butcher the grown animal [animalId] from the coop's or pen's sheet (CTL-809): its meat goes into the bag. */
+    data class ButcherAnimal(val animalId: Int) : WorldAction
+
+    /** Sell the grown animal [animalId] live to the butcher shop, at the engine's live price (CTL-809). */
+    data class SellAnimalLive(val animalId: Int) : WorldAction
+
     /** A food in the bag. */
     data class SelectFood(val itemId: String) : WorldAction
 
@@ -671,6 +677,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.OpenAnimals -> openAnimals(action.place)
 
             WorldAction.FeedAll -> feedAll()
+
+            is WorldAction.ButcherAnimal -> butcherAnimal(action.animalId)
+
+            is WorldAction.SellAnimalLive -> sellAnimalLive(action.animalId)
 
             is WorldAction.SelectFood -> bagVisit.update { it?.copy(selected = action.itemId) }
 
@@ -1230,6 +1240,42 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * Butchers [animalId] (CTL-809): what the sheet's row says keeps it off (Too late, Too tired) toasts and sends
+     * nothing; else [Action.Butcher], and "Butchered Pig 5: 32 kg of pork in your bag." from the engine's state.
+     */
+    private fun butcherAnimal(animalId: Int) {
+        val row = state.value.animals?.rows?.firstOrNull { it.id == animalId } ?: return
+        val deal = row.butcher ?: return
+        deal.blocked?.let {
+            toast(it.detail, ToastType.Warning)
+            return
+        }
+        shopAct(Action.Butcher(animalId)) { before, after ->
+            val gained = after.player.inventory.totals
+                .mapValues { (id, n) -> n - before.player.inventory.count(id) }
+                .filterValues { it > 0 }
+            val meat = gained.entries.joinToString(" and ") { (id, n) -> "$n kg of ${itemName(id).lowercase()}" }
+            "Butchered ${row.name}: $meat in your bag."
+        }
+    }
+
+    /**
+     * Sells [animalId] live (CTL-809): a disease or the row's other reason toasts and sends nothing; else
+     * [Action.SellAnimal], and "Sold Pig 5 live for ₱1,920." with the engine's price.
+     */
+    private fun sellAnimalLive(animalId: Int) {
+        val row = state.value.animals?.rows?.firstOrNull { it.id == animalId } ?: return
+        val deal = row.sellLive ?: return
+        deal.blocked?.let {
+            toast(it.detail, ToastType.Warning)
+            return
+        }
+        shopAct(Action.SellAnimal(animalId)) { before, after ->
+            "Sold ${row.name} live for ${pesos(after.player.cash - before.player.cash)}."
+        }
+    }
+
     /** Orders Mel's selected dish (CTL-606): eaten there (asking first past the day's full meals) or taken away. */
     private fun orderMeal(eatHere: Boolean) {
         val itemId = state.value.eatery?.selected ?: return
@@ -1433,8 +1479,14 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.AlreadyFed -> "Everyone is fed today."
     is Rejection.NotEnoughFeed -> "Not enough feed: needs ${kgOf(neededGrams)} kg, have ${kgOf(availableGrams)} kg."
     is Rejection.AlreadyHasPermit -> "You already have the livestock permit."
+    is Rejection.StillGrowing -> "Not grown yet: ready in ${fedDaysText(fedDaysNeeded)}."
+    is Rejection.NotGrown -> "Not grown yet."
+    is Rejection.NoSuchAnimal -> "That animal isn't yours."
     else -> "You can't do that now."
 }
+
+/** "1 fed day", "16 fed days". */
+private fun fedDaysText(n: Int): String = if (n == 1) "1 fed day" else "$n fed days"
 
 private fun hudOf(running: RunningGame): HudUi {
     val player = running.player

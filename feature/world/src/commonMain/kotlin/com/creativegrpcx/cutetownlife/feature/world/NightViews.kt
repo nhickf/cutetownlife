@@ -45,6 +45,7 @@ internal fun NightSummaryPanel(sheet: NightSheet, onSleep: () -> Unit, modifier:
             Section("Today", sheet.today + sheet.total)
             Section("Goods", sheet.goods)
             Section("Growth", sheet.growth)
+            Section("Animals", sheet.livestock)
             if (sheet.storms.isNotEmpty()) {
                 PixelText("Storm warning", style = CuteTown.type.label, color = colors.statusDanger)
                 sheet.storms.forEach { PixelText(it, color = colors.statusDanger) }

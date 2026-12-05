@@ -114,7 +114,9 @@ fun GameState.stallSheet(player: Player, selected: String?, quantity: Long?, tie
     }
     val goods = t.villageDemand.keys.filter { player.inventory.count(it) > 0 }.map { itemId ->
         val room = displayRoom(player.id, itemId)
+        val ban = saleBan(player.id, itemId)
         val why = when {
+            ban != null -> ban.line
             salesBlocked(player.id, itemId) -> "${itemName(itemId)} can't be sold while the disease lasts."
             room == 0L -> "Display full today (${t.displayLimit(itemId, player.soldYesterday[itemId] ?: 0)})."
             else -> null
