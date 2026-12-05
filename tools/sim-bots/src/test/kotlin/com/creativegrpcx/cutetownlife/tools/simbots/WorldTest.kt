@@ -263,6 +263,8 @@ class WorldTest {
         // the pin above held).
         // CTL-812: only the save's tunables (loanRepaidCreditBonus, 1); no solo actor is GREEDY, the one style that
         // borrows, so no loan or credit score moves.
-        const val SOLO_SEED_1_DAY_112 = "864b56a8318327d4a9a205830aa003be87066768c4c343a6cf93bdc470dd93e4"
+        // CTL-813: hens no longer lay on a super typhoon day (PO, 2026-12-05), so the solo butcher's eggs after
+        // year 1's super typhoon move, and with them its sales and the world's state.
+        const val SOLO_SEED_1_DAY_112 = "53cf1dca548b6fba763d884adff12795c192a283b6520affe44af21b46edadeb"
     }
 }

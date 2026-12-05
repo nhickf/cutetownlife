@@ -49,6 +49,7 @@ internal fun NightSummaryPanel(sheet: NightSheet, onSleep: () -> Unit, modifier:
             if (sheet.storms.isNotEmpty()) {
                 PixelText("Storm warning", style = CuteTown.type.label, color = colors.statusDanger)
                 sheet.storms.forEach { PixelText(it, color = colors.statusDanger) }
+                sheet.stormAdvice?.let { PixelText(it, color = colors.textSecondary) }
             }
             Line(sheet.cashNow)
             sheet.owed?.let { Line(it) }

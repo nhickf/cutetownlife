@@ -154,6 +154,16 @@ class StormsTest {
     }
 
     @Test
+    fun onASuperTyphoonDayHensDontLayEither() {
+        // PO, 2026-12-05 (CTL-813): a super typhoon stops outdoor animals for a day, as a typhoon does.
+        val adult = Animal(id = 1, kind = AnimalKind.CHICKEN, fedDays = 7, fedToday = true)
+        val coop = rainySeason(GameState.newButcher(seed = 1)).withPlayer { it.copy(animals = listOf(adult)) }
+        val after = coop.copy(stormToday = storm(StormStrength.SUPER_TYPHOON)).act(Action.Sleep)
+        assertEquals(0, after.player.inventory.count(ItemIds.EGG))
+        assertEquals(8, after.player.animals.single().fedDays) // it still grows
+    }
+
+    @Test
     fun aStormDayHasTwentyPercentFewerBuyers() {
         // A vendor holding the whole market, with no NPC floor and an open display: it sells every buyer there is.
         val open = Balance.DEFAULT.copy(npcFloorPercent = 0, displayAllowance = 10_000, stallCap = 10_000)

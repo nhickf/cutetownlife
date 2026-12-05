@@ -78,7 +78,7 @@ enum class NightStep {
      */
     CASH_FLOWS,
 
-    /** Crops grow if watered; fed animals grow, and adult chickens lay (not on a typhoon day). */
+    /** Crops grow if watered; fed animals grow, and adult chickens lay (not on a typhoon or super typhoon day). */
     PRODUCTION,
 
     /**
@@ -181,7 +181,10 @@ private class Night(private val evening: GameState) {
             }
 
             NightStep.PRODUCTION -> {
-                val lay = state.stormToday?.strength != StormStrength.TYPHOON
+                // A typhoon or a super typhoon keeps outdoor animals from laying that day (PO, 2026-12-05; CTL-813).
+                val lay = state.stormToday?.strength.let {
+                    it != StormStrength.TYPHOON && it != StormStrength.SUPER_TYPHOON
+                }
                 players { p -> p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(t, date, lay) }
             }
 
