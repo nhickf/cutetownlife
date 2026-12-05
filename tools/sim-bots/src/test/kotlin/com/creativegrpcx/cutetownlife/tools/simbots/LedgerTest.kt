@@ -109,6 +109,23 @@ class LedgerTest {
         assertEquals(Recorder.DAYS_HEADER, run.recorder.days.header)
     }
 
+    @Test
+    fun plotRentIsItsOwnColumnOnASeasonsFirstNight() {
+        // CTL-829: the plot rent charged on a season's first night, part of flow_rent; no other night has any.
+        val days = runWorld(
+            Scenarios.named("solo"),
+            seeds = 1,
+            years = 1,
+            daily = true,
+        ).single().recorder.days.records()
+        val charged = days.filter { it.num("plot_rent") != 0.0 }
+        assertTrue(charged.isNotEmpty(), "the farmer leases plots")
+        charged.forEach { row ->
+            assertEquals(1, (row.dayNumber - 1) % GameDate.DAYS_PER_SEASON + 1, "a season's first night")
+            assertTrue(row.num("plot_rent") < 0 && row.num("flow_rent") <= row.num("plot_rent"), "$row")
+        }
+    }
+
     private companion object {
         val ACTORS = listOf(
             "scenario,seed,year,season,actor,kind,role,style,difficulty,cash,savings,loans,debt,net_worth," +

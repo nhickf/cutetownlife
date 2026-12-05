@@ -393,6 +393,41 @@ class ChecksTest {
     }
 
     @Test
+    fun aStormIsMeasuredOnOperatingIncomeNetOverTheWindow() {
+        // CTL-829: a hand-made storm for one butcher earning ₱100 a good day. In the 7 days from landfall it earns
+        // 0, 50, 100, 100, 100, 200, 100 = ₱650 of operating income, ₱50 short of 7 good days: a loss of 0.5 good days.
+        // On those days it also buys feed in bulk (held, CTL-515), a piglet (an asset) and pays the season's plot rent,
+        // ₱4,750 of cash out that raw income counted as 47.5 good days lost.
+        val header = "day,actor,style,income,landfall,flow_feed_and_seed,inputs_kept,flow_animals,plot_rent,flow_rent"
+        val seed = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..14).map { "$it,p1,CAREFUL,100,,0,0,0,0,0" } +
+                        listOf(
+                            "15,p1,CAREFUL,0,TYPHOON,0,0,0,0,0",
+                            "16,p1,CAREFUL,50,,0,0,0,0,0",
+                            "17,p1,CAREFUL,-900,,-1000,1000,0,0,0",
+                            "18,p1,CAREFUL,-900,,0,0,-1000,0,0",
+                            "19,p1,CAREFUL,-2650,,0,0,0,-2750,-2750",
+                            "20,p1,CAREFUL,200,,0,0,0,0,0",
+                            "21,p1,CAREFUL,100,,0,0,0,0,0",
+                        )
+                    ).toTypedArray(),
+            ),
+        )
+        val loss = CheckRules.BadLuck.losses(seed, recoverDays = 7).single()
+        assertEquals("TYPHOON", loss.first)
+        assertEquals(0.5, loss.second, 1e-9)
+        assertTrue(loss.third)
+        assertEquals(Verdict.PASS, verdict("bad_luck", seed))
+        // A day below the good day is made up by a better one in the window: 0 then 200 is no loss.
+        assertEquals(200.0, seed.daily.single { it.dayNumber == 20 }.stormWindowIncome())
+        assertEquals(100.0, seed.daily.single { it.dayNumber == 19 }.stormWindowIncome())
+    }
+
+    @Test
     fun aBillInAStormWindowIsNotStormLoss() {
         // The window checks leave scheduled upkeep out (CTL-407): the season's land tax and a repair on the third day
         // after landfall are a known bill, not storm harm. Before upkeep that day earns ₱100, so the loss is 1.5 days.

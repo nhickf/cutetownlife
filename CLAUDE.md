@@ -602,6 +602,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            trips), Ignoring warnings costs little (greedy ≤ 2 days lost an injury), Mining pays (careful
                            mining an hour 60–90% of the median non-miner role); Jobs vs business leaves mining hours out;
                            quarry_pass (actors.csv, days.csv): the pass is an asset, out of operating income (PO, #181)
+                           Bad luck (CTL-829): on operating income before scheduled upkeep (land tax, repairs, and
+                           days.csv's plot_rent, a season's first night), the 7 days' shortfall below good days netted
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
                            Feed corn chain (CTL-807, CornWatch): days.csv's corn_* / feed_* chain columns (orders,
