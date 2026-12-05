@@ -51,6 +51,7 @@ internal class DefaultGameRepository(
         val since: TimeMark,
         val portraitLayers: List<String>,
         var tutorial: TutorialProgress,
+        var saved: SavedAt?,
     ) {
         val playerId: String = table.state.players.first { it.human }.id
     }
@@ -84,7 +85,9 @@ internal class DefaultGameRepository(
         val human = start.players.first { it.human }.id
         val state = start.copy(players = start.players.map { if (it.id == human) it.copy(name = setup.name) else it })
         start(slot, state, setup.villageName, playedBefore = 0, setup.look, TutorialProgress())
-        if (saveNow()) OpenResult.Opened() else OpenResult.Failed("couldn't write slot $slot")
+        val saved = saveNow()
+        session?.let(::publish)
+        if (saved) OpenResult.Opened() else OpenResult.Failed("couldn't write slot $slot")
     }
 
     override suspend fun open(slot: Int): OpenResult = withContext(dispatcher) {
@@ -128,12 +131,11 @@ internal class DefaultGameRepository(
     override suspend fun updateTutorial(progress: TutorialProgress) = withContext(dispatcher) {
         val current = session ?: return@withContext
         current.tutorial = progress
-        publish(current)
         saveNow()
-        Unit
+        publish(current)
     }
 
-    override suspend fun save(): Boolean = withContext(dispatcher) { saveNow() }
+    override suspend fun save(): Boolean = withContext(dispatcher) { saveNow().also { session?.let(::publish) } }
 
     override suspend fun close() = withContext(dispatcher) {
         saveNow()
@@ -161,6 +163,8 @@ internal class DefaultGameRepository(
             since = time.markNow(),
             portraitLayers = portraitLayers,
             tutorial = tutorial,
+            // What the slot holds: the state just loaded (a new game's first save sets it again).
+            saved = savedAt(state),
         )
         session = next
         morning(next)
@@ -180,8 +184,12 @@ internal class DefaultGameRepository(
             session.villageName,
             look = session.portraitLayers,
             tutorial = session.tutorial,
+            saved = session.saved,
         )
     }
+
+    private fun savedAt(state: GameState): SavedAt? =
+        state.players.firstOrNull { it.human }?.let { SavedAt(state.date, it.clock) }
 
     private fun saveNow(): Boolean {
         val current = session ?: return false
@@ -193,6 +201,7 @@ internal class DefaultGameRepository(
             tutorialSkipped = current.tutorial.skipped,
         )
         val done = store.save(current.slot, current.table.state, meta) == WriteResult.Done
+        if (done) current.saved = savedAt(current.table.state)
         refreshSlots()
         return done
     }

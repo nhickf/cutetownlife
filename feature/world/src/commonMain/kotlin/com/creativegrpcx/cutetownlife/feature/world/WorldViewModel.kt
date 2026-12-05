@@ -115,6 +115,8 @@ data class HudUi(
  * The skills panel (CTL-811, D-204): the bag's Skills tab ([bag]'s tab) shows [skills], with a skill's detail open.
  * Storms (CTL-813, D-206): the [landfall] card on the morning a storm lands (after the summary, before the morning
  * card), and the weather [fx] over the world (outdoors only; its animation is Compose state).
+ * The pause menu (CTL-814, D-802): [pause] while it (or its Controls list) is open; walking waits. [left] once the
+ * game is saved and closed, with [exit] when the player asked to quit to the desktop.
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -178,10 +180,19 @@ data class WorldUiState(
     val jobsOpen: Boolean = false,
     val shift: ShiftCard? = null,
     val toast: ToastMessage? = null,
+    val pause: PauseMenu? = null,
     val left: Boolean = false,
+    val exit: Boolean = false,
 ) {
     /** The first shopkeeper standing at an open counter on this map, or null (the first of [clerks]). */
     val clerk: ClerkUi? get() = clerks.firstOrNull()
+
+    /** A sheet, the talk box, a cast or its catch card is open: Esc or Back closes it ([WorldAction.CloseSheet]). */
+    val sheetOpen: Boolean
+        get() = seedPicker != null || talk != null || market != null || store != null || stall != null ||
+            eatery != null || coop != null || bank != null || bag != null || traps != null || travel != null ||
+            pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
+            fund != null || animals != null || jobs != null || casting != null || catchCard != null
 }
 
 sealed interface WorldAction {
@@ -412,8 +423,29 @@ sealed interface WorldAction {
 
     data object ToastShown : WorldAction
 
-    /** Save and go back to the title. */
+    /** Save and go back to the title (the load error's Back). */
     data object Quit : WorldAction
+
+    /**
+     * Esc (desktop) or the system Back (Android), D-802: the Controls list goes back, an open sheet or prompt closes,
+     * the open menu resumes; with nothing open the pause menu opens. A haggle or cave-in waits for its answer.
+     */
+    data object Back : WorldAction
+
+    /** A long press on the HUD clock: the pause menu opens (D-802). */
+    data object OpenPause : WorldAction
+
+    /** The menu's Resume. */
+    data object Resume : WorldAction
+
+    /** The menu's Controls, or F1 anywhere: the key list. */
+    data object OpenControls : WorldAction
+
+    /** The menu's Save and quit: saves through the repository, then the title. */
+    data object SaveAndQuit : WorldAction
+
+    /** The menu's Quit to desktop (desktop only): saves first, then the app closes. */
+    data object QuitToDesktop : WorldAction
 }
 
 /**
@@ -430,6 +462,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private val shop = MutableStateFlow<ShopVisit?>(null)
     private val stallVisit = MutableStateFlow<StallVisit?>(null)
     private val bagVisit = MutableStateFlow<BagVisit?>(null)
+    private val paused = MutableStateFlow<Paused?>(null)
 
     /** The meal waiting for [WorldUiState.mealConfirm]'s answer. */
     private var pendingMeal: Action? = null
@@ -462,8 +495,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         local,
         pickerPlot,
         shop,
-        combine(stallVisit, bagVisit, ::Pair),
-    ) { running, ui, picker, visit, (atStall, bag) ->
+        combine(stallVisit, bagVisit, paused, ::Triple),
+    ) { running, ui, picker, visit, (atStall, bag, menu) ->
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
         val world = running.state
@@ -522,6 +555,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
             jobs = world.jobsBoard(player).takeIf { ui.jobsOpen },
+            pause = menu?.let {
+                PauseMenu(
+                    saved = savedLine(running.saved),
+                    controls = it.controls,
+                    controlsFromMenu = it.fromMenu,
+                    saving = it.saving,
+                )
+            },
             animals = ui.animalsPlace?.takeIf { player.role == Role.BUTCHER }?.let { world.animalsSheet(player, it) },
             fx = ui.map?.let {
                 weatherFx(
@@ -619,6 +660,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     fun onAction(action: WorldAction) {
         // A pending cave-in holds the clock and everything else: only its three answers go through (D-1103).
         if (state.value.caveIn != null && !action.answersCaveIn()) return
+        // The pause menu holds the world: walking and acting wait until it closes (D-802).
+        if (paused.value != null && !action.whilePaused()) return
         when (action) {
             is WorldAction.Moved -> moved(action.tile)
 
@@ -855,6 +898,76 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 game.close()
                 local.update { it.copy(left = true) }
             }
+
+            WorldAction.Back -> back()
+
+            WorldAction.OpenPause -> if (canPause()) paused.value = Paused()
+
+            WorldAction.Resume -> paused.value = null
+
+            WorldAction.OpenControls -> when {
+                paused.value != null -> paused.update { it?.copy(controls = true, fromMenu = true) }
+                canPause() -> paused.value = Paused(controls = true, fromMenu = false)
+            }
+
+            WorldAction.SaveAndQuit -> saveAndQuit(exit = false)
+
+            WorldAction.QuitToDesktop -> saveAndQuit(exit = true)
+        }
+    }
+
+    /** Esc or Back (D-802): the innermost thing open goes first; with nothing open, the pause menu. */
+    private fun back() {
+        val ui = state.value
+        val menu = paused.value
+        when {
+            menu?.saving == true -> Unit
+
+            menu != null -> paused.value = if (menu.controls && menu.fromMenu) Paused() else null
+
+            // A haggler or a cave-in waits for its answer (the cave-in's are the only actions let through above).
+            ui.haggle != null || ui.caveIn != null -> Unit
+
+            // The night cards and the pass-out choice have their own buttons.
+            ui.wake != null || ui.night != null || ui.injury != null -> Unit
+
+            ui.lateSleep != null -> onAction(WorldAction.ConfirmLateSleep(sleep = false))
+
+            ui.mealConfirm != null -> onAction(WorldAction.ConfirmMeal(eat = false))
+
+            ui.skipConfirm -> onAction(WorldAction.ConfirmSkip(skip = false))
+
+            ui.shift != null -> onAction(WorldAction.DismissShift)
+
+            ui.goalsOpen -> onAction(WorldAction.CloseGoals)
+
+            ui.sheetOpen -> onAction(WorldAction.CloseSheet)
+
+            else -> paused.value = Paused()
+        }
+    }
+
+    /** The menu doesn't open over a haggle, a cave-in, the pass-out choice or the night summary (D-802). */
+    private fun canPause(): Boolean {
+        val ui = state.value
+        return ui.hud != null && ui.haggle == null && ui.caveIn == null && ui.wake == null && ui.night == null &&
+            ui.lateSleep == null && !ui.left
+    }
+
+    /** Save and quit, or Quit to desktop: saved first; a save that fails keeps the game running and says so. */
+    private fun saveAndQuit(exit: Boolean) {
+        val menu = paused.value ?: return
+        if (menu.saving) return
+        paused.value = menu.copy(saving = true)
+        viewModelScope.launch {
+            if (!game.save()) {
+                paused.update { it?.copy(saving = false) }
+                toast("Couldn't save. Your game is still running.", ToastType.Warning)
+                return@launch
+            }
+            game.close()
+            paused.value = null
+            local.update { it.copy(left = true, exit = exit) }
         }
     }
 
@@ -1772,3 +1885,12 @@ private fun hudOf(running: RunningGame): HudUi {
 private fun WorldAction.answersCaveIn(): Boolean = this is WorldAction.StepBack || this is WorldAction.ShoreUp ||
     this is WorldAction.KeepSwinging || this is WorldAction.FeedbackShown || this is WorldAction.ToastShown ||
     this is WorldAction.Quit
+
+/** What still goes through while the pause menu is open: the menu's own actions and the screen's bookkeeping. */
+private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
+    this is WorldAction.Resume ||
+    this is WorldAction.OpenControls ||
+    this is WorldAction.SaveAndQuit ||
+    this is WorldAction.QuitToDesktop ||
+    this is WorldAction.ToastShown ||
+    this is WorldAction.FeedbackShown

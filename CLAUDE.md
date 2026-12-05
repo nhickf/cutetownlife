@@ -309,7 +309,7 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            running game as a StateFlow, actions through reduce on one serial dispatcher, the neighbors'
                            day each morning (when any is still awake), the night's NightSummary once on `nights`, autosave
                            after each night; newGame (until sprint 6: farmer "Juan" in "Bagong Nayon"), open, save,
-                           close. SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete.
+                           close. RunningGame.saved (SavedAt: date and clock of what the slot holds, CTL-814). SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete.
                            CTL-607: newGame(slot, NewGame(name, village, role, look)); RunningGame.look (layer ids) and
                            .tutorial (TutorialProgress: tips seen, skipped), kept in slot.json with the portrait layers;
                            updateTutorial saves it
@@ -357,7 +357,8 @@ core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
                            night autosaves, update() sets a test's state up; open() starts with the tutorial skipped
-                           unless openTutorial says otherwise, newGame with a fresh one; FakeSavesRepository, testCard)
+                           unless openTutorial says otherwise, newGame with a fresh one; saves, closes, failSaves;
+                           FakeSavesRepository, testCard)
 feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey;
                            character creation (CTL-607, D-106): CreateKey(slot), CreateViewModel: name and village
                            (core:common's Names), the look from the atlas's creator (style and colour per option
@@ -372,7 +373,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            after upgrade 1). HUD: clock, date, weather, wallet, stamina, phone, hotbar (phone, bag and
                            slots toast "coming soon"). Context button: inReach (nearest thing or door within a tile);
                            Sleep (bed, or the house door from 18:00) ends the day, the night card shows the totals,
-                           you wake at home; passing out asks Healer or Rest. Esc saves and quits (no pause menu yet)
+                           you wake at home; passing out asks Healer or Rest
+                           The pause menu (CTL-814, D-802; Pause.kt, PauseViews.kt): WorldAction.Back (Esc, and the
+                           system Back that App's NavDisplay forwards as WorldRoute's backPresses) goes back from the
+                           Controls list, closes a prompt or sheet, resumes, else opens the menu (also a long press on the
+                           HUD clock); never over a haggle, a cave-in, the pass-out choice or the night summary. Paused
+                           (scrim overlay/scrim): Resume, Settings (coming soon until CTL-815), Controls (F1 anywhere),
+                           Save and quit (GameRepository.save, then close and the title; a failed save stays), Quit to
+                           desktop (App's onQuit, desktop only), "Saved Year 1, Dry 14, 06:40" from RunningGame.saved;
+                           every other action waits while it is open
                            The farm (CTL-602, Farming.kt): the village's 30 plot objects (`use: plot`, `plot: N` =
                            player.plots[N]; gen_village.py), only leased ones show; the plot in reach is the tile in
                            front (facing = the last step), else the 8 around; D-603's verbs (Harvest, Pick early with

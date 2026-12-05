@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,32 +72,54 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** The world of [key]'s slot; [onLeave] goes back to the title once the game is saved and closed. */
+/**
+ * The world of [key]'s slot; [onLeave] goes back to the title once the game is saved and closed. [onQuitToDesktop]
+ * (desktop only) closes the app after the pause menu's Quit to desktop saved the game; without it the row hides.
+ * [backPresses] are the system Back (Android; the app's NavDisplay sends them here): each is the pause menu's Esc
+ * (D-802).
+ */
 @Composable
-fun WorldRoute(key: WorldKey, onLeave: () -> Unit) {
+fun WorldRoute(
+    key: WorldKey,
+    onLeave: () -> Unit,
+    onQuitToDesktop: (() -> Unit)? = null,
+    backPresses: Flow<Unit> = emptyFlow(),
+) {
     val viewModel: WorldViewModel = koinViewModel(key = "world-${key.slot}") { parametersOf(key.slot) }
     val resources = koinInject<WorldResources>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.left) { if (state.left) onLeave() }
-    WorldScreen(state, viewModel::onAction, loadAtlas = { Atlas.load(read = { resources.read(it) }) })
+    LaunchedEffect(state.left) {
+        if (state.left) if (state.exit && onQuitToDesktop != null) onQuitToDesktop() else onLeave()
+    }
+    LaunchedEffect(backPresses) { backPresses.collect { viewModel.onAction(WorldAction.Back) } }
+    WorldScreen(
+        state,
+        viewModel::onAction,
+        loadAtlas = { Atlas.load(read = { resources.read(it) }) },
+        quitToDesktop = onQuitToDesktop != null,
+    )
 }
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
  * area. Touch: a floating joystick where the thumb lands in the left half, a tap on the ground walks there. Desktop:
- * WASD or the arrows, a click walks there, E acts, 1-5 and B pick a slot, Esc closes the seed picker or saves and
- * quits (the pause menu comes later). A tap or click on a plot next to the player acts on it (D-603).
+ * WASD or the arrows, a click walks there, E acts, 1-5 and B pick a slot, Esc closes what is open or opens the pause
+ * menu, F1 the Controls list (D-802; a long press on the clock opens the menu on every platform). A tap or click on a
+ * plot next to the player acts on it (D-603). [quitToDesktop] shows the menu's Quit to desktop.
  */
 @Composable
 fun WorldScreen(
     state: WorldUiState,
     onAction: (WorldAction) -> Unit,
     loadAtlas: suspend () -> Atlas = { Atlas.Placeholder },
+    quitToDesktop: Boolean = false,
 ) {
     val scale = CuteTown.scale
     val atlas by produceState(Atlas.Placeholder) { value = loadAtlas() }
@@ -159,7 +182,21 @@ fun WorldScreen(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Primitives.Leaf500)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(Primitives.Leaf500)
+            // Esc and F1 from wherever the focus is (the map, a sheet, the menu's buttons) end up here (D-802).
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                when (event.key) {
+                    Key.Escape -> actions(WorldAction.Back)
+                    Key.F1 -> actions(WorldAction.OpenControls)
+                    else -> return@onKeyEvent false
+                }
+                true
+            },
+    ) {
         val map = state.map
         val arrival = state.arrival
         if (map != null && arrival != null && arrival.mapId == map.id) {
@@ -169,20 +206,13 @@ fun WorldScreen(
                 arrival = arrival,
                 frozen =
                     overlay || talking || haggling || fishing || state.shift != null || state.caveIn != null ||
-                        state.cave != null,
+                        state.cave != null || state.pause != null,
                 onAction = worldAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.wet == true,
                 plots = state.plots,
                 inReach = state.inReach,
                 feedback = feedback,
-                sheetOpen = state.seedPicker != null || state.market != null || state.store != null ||
-                    state.stall != null || state.eatery != null || state.coop != null || state.bank != null ||
-                    state.bag != null ||
-                    state.traps != null || state.travel != null || state.pass != null || state.cart != null ||
-                    state.caveMouth != null || state.cave != null || state.caveIn != null ||
-                    state.orePlace != null || state.animals != null || state.jobs != null || state.shift != null ||
-                    talking || haggling || fishing,
                 clerks = state.clerks,
                 look = state.look,
                 refocus = state.tip?.step,
@@ -213,7 +243,13 @@ fun WorldScreen(
                         Modifier.align(Alignment.TopStart),
                         verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
                     ) {
-                        HudClock(hud)
+                        // A long press on the clock opens the pause menu, on every platform (D-802).
+                        HudClock(
+                            hud,
+                            Modifier.pointerInput(Unit) {
+                                detectTapGestures(onLongPress = { actions(WorldAction.OpenPause) })
+                            },
+                        )
                         state.goals?.let { GoalChip(it, { onAction(WorldAction.OpenGoals) }) }
                         state.quarry?.let { QuarryChipsView(it) }
                         // The clock stops while a cave-in waits for its answer (D-1103).
@@ -402,6 +438,8 @@ fun WorldScreen(
                 }
             }
         }
+        // The pause menu over everything (D-802).
+        state.pause?.let { PauseOverlay(it, quitToDesktop, onAction) }
     }
 }
 
@@ -421,7 +459,6 @@ private fun Walker(
     plots: List<PlotUi>,
     inReach: InReach?,
     feedback: FeedbackState,
-    sheetOpen: Boolean,
     clerks: List<ClerkUi>,
     look: List<String>,
     refocus: Any?,
@@ -441,7 +478,6 @@ private fun Walker(
     val focus = remember { FocusRequester() }
     val actions by rememberUpdatedState(onAction)
     val isFrozen by rememberUpdatedState(frozen)
-    val isSheetOpen by rememberUpdatedState(sheetOpen)
     val plotTiles by rememberUpdatedState(plots.map { it.tile }.toSet())
     val reached by rememberUpdatedState(inReach?.interactable?.kind)
     // Planted tiles block walking (D-1003's note).
@@ -493,7 +529,6 @@ private fun Walker(
                             Key.E, Key.Enter, Key.Spacebar -> actions(WorldAction.Use)
                             Key.B -> actions(WorldAction.OpenBag)
                             Key.Tab -> actions(WorldAction.OpenPhone)
-                            Key.Escape -> actions(if (isSheetOpen) WorldAction.CloseSheet else WorldAction.Quit)
                             in SLOT_KEYS -> actions(WorldAction.Hold(SLOT_KEYS.indexOf(key)))
                             else -> return@onKeyEvent false
                         }

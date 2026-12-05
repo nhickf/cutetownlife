@@ -223,8 +223,10 @@ class AppShellTest {
         onNodeWithText("1 OF 2").assertExists()
         assertEquals(2, readTips())
 
-        // Esc saves and goes back to the title (the pause menu comes later).
+        // CTL-814: Esc opens the pause menu; Save and quit saves and goes back to the title.
         map.performKeyInput { pressKey(Key.Escape) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Paused")).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Save and quit").performClick()
 
         waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Continue")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Juan · Bagong Nayon · Year 1 · Dry 2").assertExists()

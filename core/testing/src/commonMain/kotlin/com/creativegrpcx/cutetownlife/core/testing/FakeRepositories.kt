@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.data.SaveSlot
 import com.creativegrpcx.cutetownlife.core.data.SaveSlots
+import com.creativegrpcx.cutetownlife.core.data.SavedAt
 import com.creativegrpcx.cutetownlife.core.data.SavesRepository
 import com.creativegrpcx.cutetownlife.core.data.SlotCard
 import com.creativegrpcx.cutetownlife.core.data.TutorialProgress
@@ -70,7 +71,8 @@ class FakeSavesRepository(filled: Map<Int, SlotCard> = emptyMap(), last: Int? = 
  * A game repository on the real engine without files: [newGame] starts a solo world as set up (a fresh tutorial) and
  * [open] a farmer's with [openTutorial] (skipped by default, so a test's day 1 has no tips over it); the neighbors are
  * already in bed, [act] reduces it, and a night autosaves. The calls are recorded in [opened], [newGames] (and their
- * [setups]) and [saves]; new games are filed into [slots] when given.
+ * [setups]), [saves] and [closes]; new games are filed into [slots] when given. [failSaves] makes [save] fail.
+ * [RunningGame.saved] follows the saves, as the real repository's does.
  */
 class FakeGameRepository(
     private val slots: FakeSavesRepository? = null,
@@ -83,6 +85,9 @@ class FakeGameRepository(
     val setups = mutableListOf<NewGame>()
     var saves = 0
         private set
+    var closes = 0
+        private set
+    var failSaves = false
 
     override val game: StateFlow<RunningGame?> = running.asStateFlow()
     override val nights: Flow<NightSummary> = nightEvents.receiveAsFlow()
@@ -114,7 +119,8 @@ class FakeGameRepository(
         val outcome = reduce(game.state, action)
         if (outcome.accepted && outcome.state.date != game.state.date) {
             // A new morning: the neighbors' day, then the autosave, as the real repository does.
-            running.value = game.copy(state = neighborsToBed(outcome.state))
+            val morning = neighborsToBed(outcome.state)
+            running.value = game.copy(state = morning, saved = savedAt(morning))
             outcome.state.lastNight?.let { nightEvents.trySend(it) }
             saves++
         } else {
@@ -130,19 +136,33 @@ class FakeGameRepository(
 
     override suspend fun save(): Boolean {
         saves++
-        return running.value != null
+        if (failSaves) return false
+        val game = running.value ?: return false
+        running.value = game.copy(saved = savedAt(game.state))
+        return true
     }
 
     override suspend fun close() {
+        closes++
         running.value = null
     }
 
     private fun start(slot: Int, setup: NewGame, tutorial: TutorialProgress) {
         val state = GameState.newSolo(seed = 1, role = setup.role)
         val named = state.copy(players = state.players.map { if (it.human) it.copy(name = setup.name) else it })
-        running.value =
-            RunningGame(slot, neighborsToBed(named), "p1", setup.villageName, look = setup.look, tutorial = tutorial)
+        val ready = neighborsToBed(named)
+        running.value = RunningGame(
+            slot,
+            ready,
+            "p1",
+            setup.villageName,
+            look = setup.look,
+            tutorial = tutorial,
+            saved = savedAt(ready),
+        )
     }
+
+    private fun savedAt(state: GameState): SavedAt = SavedAt(state.date, state.players.first { it.human }.clock)
 
     /** Stands in for the neighbors' day (core:ai): they go straight to bed, so the human's sleep ends the day. */
     private fun neighborsToBed(state: GameState): GameState = state.players.filter { it.isNeighbor }
