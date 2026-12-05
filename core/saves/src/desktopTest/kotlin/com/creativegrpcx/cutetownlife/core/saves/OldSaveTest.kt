@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.saves
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
+import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
@@ -9,11 +10,13 @@ import com.creativegrpcx.cutetownlife.core.sim.GoalKind
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.XpAction
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.holdsRod
+import com.creativegrpcx.cutetownlife.core.sim.reduce
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -30,7 +33,9 @@ import okio.fakefilesystem.FakeFileSystem
  * CTL-701): a solo farmer's world, seed 6, the farmer's tomato planted on day 1, everyone asleep, now day 2.
  * `saves/world-v10.json` was written at version 10 (the commit before CTL-703) the same way. `saves/world-v11.json` was
  * written at version 11 (the commit before CTL-708): a solo fisher's world, seed 6, three Auto casts at the pond from
- * 06:00 on day 1 (7 kg of tilapia), everyone asleep, now day 2.
+ * 06:00 on day 1 (7 kg of tilapia), everyone asleep, now day 2. `saves/world-v12.json` was written at version 12 (the
+ * commit before CTL-819): a one-player world (`GameState.new`, seed 6), 20 kg of tomato bought wholesale on day 1,
+ * asleep, now day 2.
  */
 class OldSaveTest {
     /** The default numbers as a save from before CTL-701 has them: no fish in the demand, the ₱415 budget. */
@@ -63,10 +68,27 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v12.json")
+        assertEquals(12, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(13, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(20, loaded.state.players.first().inventory.count(ItemIds.TOMATO))
+        // The v12 -> 13 migration (CTL-819): no yesterday's middles yet, so the first Village Daily shows no change;
+        // the next night records them.
+        assertEquals(emptyMap(), loaded.state.yesterdayMiddles)
+        val night = reduce(loaded.state, Action.Sleep).state
+        assertEquals(Wholesale.goods(night.tunables), night.yesterdayMiddles.keys)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion11SaveLoads() {
         val loaded = load("world-v11.json")
         assertEquals(11, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(12, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         assertEquals(5, loaded.state.players.size)
         // The v11 -> 12 migration (CTL-708): the fisher's goals at their defaults, every fish tally at 0 (the fisher

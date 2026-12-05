@@ -285,6 +285,7 @@ fun WorldScreen(
                         PhoneButton(
                             keyHint = keyboard,
                             onClick = { onAction(WorldAction.OpenPhone) },
+                            glow = state.phoneGlow,
                             modifier = Modifier.padding(top = scale.dp(Spacing.Space1)),
                         )
                     }
@@ -414,6 +415,7 @@ fun WorldScreen(
             state.eatery?.let { EaterySheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
+            state.phone?.let { PhoneSheetView(it, onAction) }
             state.bag?.let { BagSheetView(it, state.skills, onAction) }
             state.traps?.let { TrapsSheetView(it, onAction) }
             state.travel?.let { TravelSheetView(it, onAction) }

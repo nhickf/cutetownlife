@@ -152,11 +152,13 @@ class WorldViewModelTest {
     }
 
     @Test
-    fun thePhoneSaysComingSoonAndAHotbarSlotIsHeld() = runTest {
+    fun thePhoneOpensAndAHotbarSlotIsHeld() = runTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
-        assertEquals("The phone is coming soon", world.ui.toast?.message)
-        world.onAction(WorldAction.ToastShown)
+        assertNotNull(world.ui.phone)
+        assertNull(world.ui.toast)
+        world.onAction(WorldAction.CloseSheet)
+        assertNull(world.ui.phone)
         world.onAction(WorldAction.Hold(1))
         assertEquals(1, world.ui.held)
         assertEquals(Tool.WATERING_CAN, world.ui.hotbar[1].tool)

@@ -1,6 +1,8 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -94,13 +96,28 @@ internal fun HudStatus(hud: HudUi, onStamina: () -> Unit, modifier: Modifier = M
     }
 }
 
-/** The phone button (D-103): 24 x 24, Tab on desktop when the keyboard was used last. */
+/**
+ * The phone button (D-103): 24 x 24, Tab on desktop when the keyboard was used last. [glow] (CTL-819) outlines it in
+ * the selected border colour with a dot in the corner while today's Village Daily is unread.
+ */
 @Composable
-internal fun PhoneButton(keyHint: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PhoneButton(keyHint: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, glow: Boolean = false) {
     val scale = CuteTown.scale
+    val colors = CuteTown.colors
     Box(modifier) {
-        PressablePanel(onClick, "Phone", Modifier.size(scale.dp(24))) {
-            Glyph(PHONE, CuteTown.colors.textPrimary, Modifier.align(Alignment.Center))
+        PressablePanel(
+            onClick,
+            if (glow) "Phone, new Village Daily" else "Phone",
+            Modifier.size(scale.dp(24)).then(
+                if (glow) Modifier.border(scale.dp(1), colors.selectedBorder) else Modifier,
+            ),
+        ) {
+            Glyph(PHONE, colors.textPrimary, Modifier.align(Alignment.Center))
+            if (glow) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(scale.dp(4)).background(colors.selectedBorder),
+                )
+            }
         }
         if (keyHint) Keycap("Tab", Modifier.align(Alignment.BottomStart).offset(x = -scale.dp(Spacing.Space2)))
     }
@@ -267,7 +284,7 @@ private fun PressablePanel(
 
 /** The weather icon, drawn from the palette (the 16 x 16 art comes with the atlas later). */
 @Composable
-private fun WeatherGlyph(weather: WeatherIcon) {
+internal fun WeatherGlyph(weather: WeatherIcon) {
     val glyph = when (weather) {
         WeatherIcon.Clear -> SUN
         WeatherIcon.Rain -> RAIN
@@ -285,7 +302,7 @@ private fun WeatherGlyph(weather: WeatherIcon) {
 
 /** A tiny pixel glyph: '#' rows drawn in [color], one art px each. */
 @Composable
-private fun Glyph(rows: List<String>, color: Color, modifier: Modifier = Modifier) {
+internal fun Glyph(rows: List<String>, color: Color, modifier: Modifier = Modifier) {
     val scale = CuteTown.scale
     val w = rows.maxOf { it.length }
     Canvas(modifier.size(scale.dp(w), scale.dp(rows.size))) {

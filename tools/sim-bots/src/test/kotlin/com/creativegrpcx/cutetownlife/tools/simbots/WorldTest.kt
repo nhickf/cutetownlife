@@ -265,6 +265,8 @@ class WorldTest {
         // borrows, so no loan or credit score moves.
         // CTL-813: hens no longer lay on a super typhoon day (PO, 2026-12-05), so the solo butcher's eggs after
         // year 1's super typhoon move, and with them its sales and the world's state.
-        const val SOLO_SEED_1_DAY_112 = "53cf1dca548b6fba763d884adff12795c192a283b6520affe44af21b46edadeb"
+        // CTL-819: only the save: version 13 and yesterday's wholesale middles. Without them (the field dropped,
+        // version 12) the save hashes to CTL-813's 53cf1dca…edadeb, so no play changed.
+        const val SOLO_SEED_1_DAY_112 = "f5f04f8cae0f175ea2e3da0ba37fccf17be207b2b2ce1f510d5997e0f89c952f"
     }
 }

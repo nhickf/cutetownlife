@@ -1,0 +1,189 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEvent
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
+import com.creativegrpcx.cutetownlife.core.sim.EventFrequency
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.NewsKind
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Storm
+import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
+import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.pesos
+
+/** The phone's apps (CTL-819, D-202): the six tiles of its home. Only [VillageDaily] opens so far. */
+enum class PhoneApp(val label: String, val opens: Boolean = false) {
+    VillageDaily("Village Daily", opens = true),
+    MarketBoard("Market board"),
+    Bank("Bank"),
+    Map("Map"),
+    Messages("Messages"),
+    VillageGuide("Village Guide"),
+}
+
+/** An app's tile: a [badge] ("NEW") while there is something to read, [muted] while the app doesn't open yet. */
+data class PhoneTile(val app: PhoneApp, val badge: String?, val muted: Boolean)
+
+/** A storm warning as the home and the paper print it: [title] "Storm warning · level 2", then what to do. */
+data class StormWarningUi(val title: String, val detail: String)
+
+/** The phone's home: the date and time, the apps, and the "Today" lines ([empty] when there are none). */
+data class PhoneHome(
+    val title: String,
+    val tiles: List<PhoneTile>,
+    val storms: List<StormWarningUi>,
+    val news: String?,
+    val empty: String?,
+)
+
+/** Tomorrow's weather in the paper: the [icon] and one line on what it means for crops. */
+data class WeatherTomorrow(val icon: WeatherIcon, val line: String)
+
+/** How a price moved since yesterday: [Up] and [Down] take the status colours, [Flat] none. */
+enum class PriceMove { Up, Down, Flat }
+
+/** A crop's row under "Market today": today's middle [price] and the [change] since yesterday (null: unknown). */
+data class MarketRowUi(
+    val itemId: String,
+    val name: String,
+    val price: String,
+    val change: String?,
+    val move: PriceMove,
+)
+
+/** The Village Daily (D-202): the [header] edition line, tomorrow's [weather], the [storms], the market and the news. */
+data class VillageDaily(
+    val header: String,
+    val weather: WeatherTomorrow?,
+    val storms: List<StormWarningUi>,
+    val market: List<MarketRowUi>,
+    val news: List<String>,
+    val newsEmpty: String?,
+)
+
+/** What the phone sheet shows: its home, or the Village Daily over it (`WorldAction.PhoneHome` goes back). */
+sealed interface PhoneSheet {
+    data class Home(val home: PhoneHome) : PhoneSheet
+
+    data class Paper(val paper: VillageDaily) : PhoneSheet
+}
+
+internal const val PHONE_EMPTY_TODAY = "Nothing new today."
+internal const val PHONE_EMPTY_NEWS = "No news today."
+internal const val PHONE_COMING_SOON = "Coming soon"
+
+private fun Storm.level(): Int = when (strength) {
+    StormStrength.STORM -> 1
+    StormStrength.TYPHOON -> 2
+    StormStrength.SUPER_TYPHOON -> 3
+}
+
+internal fun GameState.stormLines(): List<StormWarningUi> = stormWarnings.map {
+    StormWarningUi(
+        title = "Storm warning · level ${it.level()}",
+        detail = "Lands on ${it.landsOn.dayLabel}. Harvest before then.",
+    )
+}
+
+/** "Rainy 9 · Year 1 · 6:10": the season and day, the year and the player's clock (no leading zero). */
+internal fun GameState.phoneTitle(player: Player): String {
+    val clock = player.clock
+    return "${date.dayLabel} · Year ${date.year} · ${clock.hour}:${clock.minute.toString().padStart(2, '0')}"
+}
+
+/** The phone's home for [player] ([unread]: today's paper hasn't been opened). */
+internal fun GameState.phoneHome(player: Player, unread: Boolean): PhoneHome {
+    val storms = stormLines()
+    val news = eventChip()
+    return PhoneHome(
+        title = phoneTitle(player),
+        tiles = PhoneApp.entries.map {
+            PhoneTile(it, badge = if (it == PhoneApp.VillageDaily && unread) "NEW" else null, muted = !it.opens)
+        },
+        storms = storms,
+        news = news,
+        empty = PHONE_EMPTY_TODAY.takeIf { storms.isEmpty() && news == null },
+    )
+}
+
+/** The Village Daily: the morning edition printed from today's state and last night's summary. */
+internal fun GameState.villageDaily(): VillageDaily {
+    val tomorrow = date.next()
+    val weather = forecast.firstOrNull { it.date == tomorrow }?.let {
+        when (it.weather) {
+            Weather.RAIN -> WeatherTomorrow(WeatherIcon.Rain, "Rain all day · crops get watered for free")
+            Weather.CLEAR -> WeatherTomorrow(WeatherIcon.Clear, "Clear")
+        }
+    }
+    val news = newsLines()
+    return VillageDaily(
+        header = "${date.dayLabel} · Year ${date.year} · morning edition",
+        weather = weather,
+        storms = stormLines(),
+        market = marketRows(),
+        news = news,
+        newsEmpty = PHONE_EMPTY_NEWS.takeIf { news.isEmpty() },
+    )
+}
+
+/** One row per crop the wholesale market trades: today's middle and the move since last night's. */
+internal fun GameState.marketRows(): List<MarketRowUi> {
+    val traded = Wholesale.goods(tunables)
+    return Catalog.all.filter { it.id in traded && it.category == ItemCategory.CROP }.map { item ->
+        val price = wholesaleMiddle(item.id)
+        val diff = yesterdayMiddles[item.id]?.let { price - it }
+        MarketRowUi(
+            itemId = item.id,
+            name = itemName(item.id),
+            price = pesos(price),
+            change = diff?.let {
+                when {
+                    it > 0 -> "+${pesos(it)}"
+                    it < 0 -> "−${pesos(-it)}"
+                    else -> "±₱0"
+                }
+            },
+            move = when {
+                diff == null || diff == 0L -> PriceMove.Flat
+                diff > 0 -> PriceMove.Up
+                else -> PriceMove.Down
+            },
+        )
+    }
+}
+
+/** The night's event news, then the festival day: today's, or the next one this season. */
+internal fun GameState.newsLines(): List<String> {
+    val lines = lastNight?.news.orEmpty()
+        // The calendar's festival is told below, once, from the calendar itself.
+        .filter { it.event.kind != EconomyEventKind.FESTIVAL_BOOM }
+        .map { news ->
+            val event = news.event
+            when (news.what) {
+                NewsKind.ANNOUNCED -> "${event.title()} from ${GameDate(event.startDay).dayLabel}: ${event.change()}"
+                NewsKind.STARTS -> "${event.title()} starts today: ${event.change()}"
+                NewsKind.ENDS -> "${event.title()} is over."
+            }
+        }
+    return lines + listOfNotNull(festivalLine())
+}
+
+private fun GameState.festivalLine(): String? {
+    // No calendar events in a world with economy events off (Tunables.calendarEvents): no festival either.
+    if (tunables.economyEvents == EventFrequency.OFF) return null
+    val today = date.dayOfSeason
+    val days = tunables.festivalDays
+    if (today in days) {
+        return "Festival today: ${EconomyEvent(EconomyEventKind.FESTIVAL_BOOM, date.day, 1, 0).change()}"
+    }
+    val next = days.filter { it > today }.minOrNull() ?: return null
+    return "Festival on ${GameDate(date.day + next - today).dayLabel}"
+}

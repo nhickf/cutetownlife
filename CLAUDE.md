@@ -224,7 +224,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            payments; a short one is debt and −1 credit, Loan.missedAny); a loan paid off with no miss
                            raises the credit score by loanRepaidCreditBonus (1, up to 10; CTL-812),
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
-                           their markets; version 11: mining; version 12: the fisher's goals, the fish tally at 0)
+                           their markets; version 11: mining; version 12: the fisher's goals, the fish tally at 0;
+                           version 13: GameState.yesterdayMiddles, CTL-819: each wholesale good's middle
+                           (wholesaleMiddle: the board midpoint as the market opens) kept each night before the restock,
+                           for the Village Daily's "vs yesterday"; older saves start empty)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
@@ -521,6 +524,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            the cave): rain light, or heavy rain + wind with leaves, splashes and puddles at fxSpots (seeded
                            by the day, open ground), the Dusk world tint on typhoon days; drawn above the actors by
                            WeatherFxLayer (Compose clock), puddles as ground decals; missing FX sprites draw nothing
+                           The phone (CTL-819, D-202; Phone.kt, PhoneViews.kt): the phone button or Tab opens the phone
+                           sheet (AdaptiveSheet; WorldUiState.phone: PhoneSheet.Home or .Paper): the home's title
+                           ("Dry 9 · Year 1 · 5:00"), six app tiles (PhoneApp; only the Village Daily opens, the rest
+                           muted, "Coming soon"), Today (storm warnings, the running event's chip); the Village Daily
+                           (Back to home): tomorrow's weather from the forecast, storm warnings, Market today (each crop's
+                           wholesaleMiddle and the change vs yesterdayMiddles), News (the night's event news, festival
+                           days). Unread: the VM's day the paper was read (not saved): the tile's NEW badge and the
+                           phone button's glow (WorldUiState.phoneGlow) until it is opened, again each morning
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

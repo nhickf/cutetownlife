@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import kotlinx.serialization.Serializable
 
@@ -33,16 +34,17 @@ fun Tunables.boardFee(quantity: Long, price: Long): Long = (quantity * price * b
  * get a unit, rounded half up: the price at which a direct deal pays both sides better than the market (Design
  * Review E4).
  */
-fun GameState.wholesaleMidPrice(playerId: String, itemId: String): Long {
+fun GameState.wholesaleMidPrice(playerId: String, itemId: String): Long = midPriceAt(itemId, player(playerId).clock)
+
+/**
+ * The wholesale market's middle price for [itemId] as it opens (05:00, before the hour's surcharge), rounded half up:
+ * the price the Village Daily prints, and what [GameState.yesterdayMiddles] keeps each night (CTL-819).
+ */
+fun GameState.wholesaleMiddle(itemId: String): Long = midPriceAt(itemId, Clock.DAY_START)
+
+private fun GameState.midPriceAt(itemId: String, clock: Clock): Long {
     val stock = wholesaleStock.getValue(itemId)
-    val buy = Wholesale.buyPrice(
-        tunables,
-        population,
-        itemId,
-        stock,
-        player(playerId).clock,
-        wholesaleBuyFactor(itemId),
-    )
+    val buy = Wholesale.buyPrice(tunables, population, itemId, stock, clock, wholesaleBuyFactor(itemId))
     val sell = Wholesale.sellPrice(tunables, population, itemId, stock, wholesaleSellFactor(itemId))
     return total((buy + sell) / 2, 1).coerceAtLeast(1)
 }

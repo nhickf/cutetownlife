@@ -34,7 +34,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 12
+    const val CURRENT_VERSION = 13
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -49,7 +49,15 @@ object SaveCodec {
         9 to ::fishing,
         10 to ::mining,
         11 to ::fisherGoals,
+        12 to ::yesterdayMiddles,
     )
+
+    /**
+     * Version 12 → 13: yesterday's wholesale middles (CTL-819). A world saved before has none yet, so its first
+     * Village Daily shows no change; the next night records them.
+     */
+    internal fun yesterdayMiddles(state: JsonObject): JsonObject =
+        JsonObject(mapOf("yesterdayMiddles" to JsonObject(emptyMap())) + state)
 
     /**
      * Version 11 → 12: the fisher's first-season goals (CTL-708). A world saved before gets them at their defaults in
