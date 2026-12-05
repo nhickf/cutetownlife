@@ -22,6 +22,7 @@ import com.creativegrpcx.cutetownlife.core.sim.CastTiming
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
+import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
@@ -103,7 +104,8 @@ data class HudUi(
  * ([injury]). Using what you mine (CTL-806, D-1104): Ramon's [smelt] sheet, Joel's [junkshop] and the Village [fund]
  * ([orePlace] says which is open, [fundTab] the fund's tab). Animals (CTL-808, D-203): the cooperative's counter has
  * three tabs ([coop]), and a butcher's coop or pen sheet ([animals], open for [animalsPlace]). Per-frame values (the
- * exact position, the camera, the timing bar's marker) stay in Compose state.
+ * exact position, the camera, the timing bar's marker) stay in Compose state. Side jobs (CTL-810, D-204): the jobs
+ * [jobs] board while [jobsOpen], and the [shift] card of the shift just worked (its working animation is Compose state).
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -159,6 +161,9 @@ data class WorldUiState(
     val fundTab: FundTab = FundTab.Sell,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
+    val jobs: JobsBoard? = null,
+    val jobsOpen: Boolean = false,
+    val shift: ShiftCard? = null,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
 )
@@ -180,6 +185,12 @@ sealed interface WorldAction {
     data class PlantSeed(val cropId: String) : WorldAction
 
     data object CloseSheet : WorldAction
+
+    /** A job's button on the jobs board: waits for its next start if need be, then works the shift (D-204). */
+    data class WorkJob(val job: Job) : WorldAction
+
+    /** The shift card's OK. */
+    data object DismissShift : WorldAction
 
     /** Shop in the talk box: the counter's sheet opens. */
     data object Shop : WorldAction
@@ -386,6 +397,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private var arrivals = 0
     private var feedbacks = 0
     private var casts = 0
+    private var shifts = 0
 
     /** Where the last catch was landed: Cast again casts there. */
     private var lastSpot: FishingSpot? = null
@@ -464,6 +476,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             smelt = world.smeltSheet(player).takeIf { ui.orePlace == OrePlace.Blacksmith },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
+            jobs = world.jobsBoard(player).takeIf { ui.jobsOpen },
             animals = ui.animalsPlace?.takeIf { player.role == Role.BUTCHER }?.let { world.animalsSheet(player, it) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
@@ -498,6 +511,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 dayStart = morning.player
                 local.update {
                     it.copy(
+                        shift = null,
                         night = nightSheet(night, start, morning),
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs),
                     )
@@ -569,9 +583,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         quarrySheet = null,
                         orePlace = null,
                         animalsPlace = null,
+                        jobsOpen = false,
                     )
                 }
             }
+
+            is WorldAction.WorkJob -> workJob(action.job)
+
+            WorldAction.DismissShift -> local.update { it.copy(shift = null) }
 
             is WorldAction.ReelIn -> reelIn(action.score)
 
@@ -815,6 +834,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Sell -> local.update { it.copy(orePlace = OrePlace.Junkshop) }
             Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell) }
             Verb.FeedAll -> feedAll()
+            Verb.Jobs -> local.update { it.copy(jobsOpen = true) }
             else -> toast("${target.verb.label}: coming soon")
         }
     }
@@ -1185,6 +1205,47 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * Works [job] from the jobs board (D-204): waits for its next start when the row says so ([Action.Wait], no
+     * stamina), then [Action.WorkShift]. A row that can't be done toasts why; a refusal toasts the engine's reason (a
+     * wait already made stays). On success the board closes and the shift card shows, unless the day ended.
+     */
+    private fun workJob(job: Job) {
+        val row = state.value.jobs?.rows?.firstOrNull { it.job == job } ?: return
+        if (!row.enabled) {
+            row.detail?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val first = game.game.value ?: return@launch
+            if (row.wait > 0) {
+                val waited = game.act(Action.Wait(row.wait)) ?: return@launch
+                waited.rejection?.let {
+                    toast(it.message(), ToastType.Warning)
+                    return@launch
+                }
+            }
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.WorkShift(job)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            if (after.state.date != first.state.date) {
+                local.update { it.copy(jobsOpen = false) }
+                return@launch
+            }
+            local.update {
+                it.copy(
+                    jobsOpen = false,
+                    feedback = Feedback(++feedbacks, floatsOf(before.player, after.player)),
+                    shift = shiftCard(++shifts, job, before.player, after.player, after.state),
+                )
+            }
+        }
+    }
+
     /** Buys the cooperative sheet's quantity of bait through the engine (CTL-707); a refusal toasts its reason. */
     private fun buyBait() {
         val sheet = state.value.coop ?: return
@@ -1368,6 +1429,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 quarrySheet = null,
                 orePlace = null,
                 animalsPlace = null,
+                jobsOpen = false,
             )
         }
     }
@@ -1482,6 +1544,8 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.StillGrowing -> "Not grown yet: ready in ${fedDaysText(fedDaysNeeded)}."
     is Rejection.NotGrown -> "Not grown yet."
     is Rejection.NoSuchAnimal -> "That animal isn't yours."
+    is Rejection.ShiftLimitReached -> "You've worked both shifts today ($limit a day)."
+    is Rejection.NotAStartTime -> "No ${job.name.lowercase().replace('_', ' ')} shift starts at $at."
     else -> "You can't do that now."
 }
 

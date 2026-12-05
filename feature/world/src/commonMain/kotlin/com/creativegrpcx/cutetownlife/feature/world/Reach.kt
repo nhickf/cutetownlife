@@ -65,6 +65,9 @@ enum class Verb(val label: String) {
 
     /** The butcher's coop and pen: feed every animal not fed today (D-203). */
     FeedAll("Feed all"),
+
+    /** The jobs board beside the Village Hall: the side jobs' sheet (D-204). */
+    Jobs("Jobs"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -135,6 +138,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     BLACKSMITH -> Verb.Smelt
     JUNKSHOP -> Verb.Sell
     FUND -> Verb.Fund
+    JOBS -> Verb.Jobs
     COOP, PEN -> Verb.FeedAll
     else -> Verb.Use
 }
