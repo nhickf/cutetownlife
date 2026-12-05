@@ -90,8 +90,8 @@ or **new frame**. Sprint 8 part B's tickets are written from this table once it 
 | Page | Verdict | Notes |
 |---|---|---|
 | Animals (D-203), Figma 61:2 | **edits** | See below. |
-| Jobs + Skills (D-204) | to check | |
-| Bank (D-205) | to check | |
+| Jobs + Skills (D-204), Figma 69:2 | **edits** | See below (checked 2026-12-05). |
+| Bank (D-205), Figma 72:2 | **matches** | One engine follow-up (credit score recovery); see below (checked 2026-12-05). |
 | Phone (D-202), Calendar (D-301), Board + Messages (D-302) | to check | |
 | Weather + Nights (D-206) | to check | |
 | Settings (D-207) | to check | Must hold CTL-805's cave danger (Real / Mild / Off). |
@@ -116,3 +116,37 @@ Edits for the ticket:
    buys the permit has no room, so the ticket shows the sheets for butchers only, and the cooperative's animal rows
    for others say "Butchers keep animals" until an engine ticket adds coop and pen leases (PO to decide when; not
    needed for M2).
+
+### Jobs + Skills (D-204): edits
+
+Matches the engine: the four side jobs and their start times (porter 05:00; construction 07:00 and 13:00; delivery
+any hour 10:00–16:00; corner store 08:00 and 14:00), 4 h and 25 stamina a shift, at most 2 shifts a day, ₱280 a
+shift (₱400 as foreman from Labor 4) × the wage index × 1.15 for the worker (₱322 at the base index), 10% less
+stamina from Labor 2 (rounded half up: 23), the eleven skills at max level 10 with `Balance.XP_FOR_LEVEL` (350 XP for
+level 3), the core skill's +25% XP, Farming 2's carrot and pumpkin seeds, Livestock 2's piglets, Business 2's 5% off
+at the wholesale market.
+
+Edits for the ticket:
+1. **Pay comes tonight**, not at the end of the shift (`Player.wagesDue`, paid in the night's cash flows, debt
+   first). The board's line "paid at the end" becomes "paid tonight"; the shift-done card shows "+322 tonight", and
+   the night summary already carries it as salary.
+2. **A shift gives 47 Labor XP** (`xpPerAction[SHIFT]`, back-solved in CTL-318), not 30: the Skills detail says
+   "Side-job shift: 47 XP, +25% as your core skill".
+3. **Waiting is the player's**: a shift starts only at a start time (`NotAStartTime`), so "You wait 20 min" sends
+   `Wait(20)` then `WorkShift(job)`; the button shows the wait ("Wait 20 min, then work").
+4. Drop "others can see you there" (multiplayer, M5) and the mini-game (the engine's `miniGameBonusPercent` stays 0
+   until a mini-game ticket).
+5. Trades, Tech, Public Service, Health and Cooking show "not started" with no "Next" line: nothing gives their XP
+   yet.
+
+### Bank (D-205): matches
+
+Every number on the page is the engine's: the cooperative counter 08:00–17:00, 10 min and no stamina a visit
+(`errandCost`), interest 2% of the season's lowest savings paid on its last night, a micro-loan up to ₱5,000 (₱2,500
+below credit 7), one at a time, 28 nightly payments of principal × 1.05 ÷ 28 rounded up (₱188 for ₱5,000; ₱5,264 in
+all), the payment after rent, a short one becomes debt and costs a credit point, the next income pays debt first and
+withdrawn savings don't. The counter is the `clerk-bank` spawn at `COOP_BANK` in `cooperative.tmj`.
+
+One engine gap, decided by the PO (2026-12-05, DECISIONS.md): **the credit score never comes back**. A loan paid off
+with no payment missed raises it by 1 (up to 10). The doc's "raises interest" stays unbuilt (the limit is the only
+effect) until a balance ticket wants it. The phone's Bank app (Phone · Bank frames) waits for the phone (D-202).
