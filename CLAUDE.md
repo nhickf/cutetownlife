@@ -460,6 +460,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            day + 1), the sheet shows its card (Keep feeding, Not until <date>) and the live sale, the
                            stall and the wholesale rows say "Swine fever: no pork sales until <date>." The night
                            summary's Animals section: eggs laid, animals that went hungry (livestockLines)
+                           Side jobs (CTL-810, Jobs.kt, JobsViews.kt, D-204): the map object `use: jobs` (the jobs board
+                           west of the Village Hall door, `docs/design/tools/gen_jobs.py`, placeholder sprite); the sheet
+                           (jobsBoard: clock, stamina, Labor, the worker's +15%, "Shift N of 2"; a card a job with its
+                           start chips, the engine's shiftPay and shiftCost, "paid tonight"); the button is Work at a
+                           start, "Wait N min, then work" (sends Wait(n) then WorkShift) before one, else Disabled with
+                           why (Worked today, Next: 05:00 tomorrow, Too tired, Too late); a worked shift plays the working
+                           card (Compose state, Skip), then the done card (pay tonight, stamina, Labor XP, Labor 2 / 4
+                           level-up lines from the Tunables, the XP bar)
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

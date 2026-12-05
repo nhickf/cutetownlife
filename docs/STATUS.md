@@ -18,7 +18,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 - **Sprint 8 part B, batch 1 (2026-12-05):** CTL-808 to CTL-812 (animals, jobs board, skills, the bank counter),
   from D-1704's checks of Animals, Jobs + Skills and Bank. CTL-813 (storms, D-206) joined 2026-12-05. The rest of
   batch 2 (phone, settings, desktop) follows the rest of D-1704.
-- **Next ticket for the CLI:** CTL-810 (CTL-812 and CTL-813 don't wait on CTL-809 either).
+- **Next ticket for the CLI:** CTL-811 (CTL-812 and CTL-813 don't wait on it).
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
@@ -105,7 +105,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-807 | Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up) | 801 | done (PR #196) |
 | CTL-808 | Animals on screen, part 1: the cooperative's animal counter, the coop and the pen (D-203) | — | done (PR #198) |
 | CTL-809 | Animals on screen, part 2: butchering, the live sale, swine fever (D-203) | 808 | done (PR #199) |
-| CTL-810 | The jobs board and a shift (D-204) | — | todo |
+| CTL-810 | The jobs board and a shift (D-204) | — | in review |
 | CTL-811 | The skills panel (D-204) | 810 | todo |
 | CTL-812 | The cooperative's bank counter, and the credit score comes back (D-205) | — | todo |
 | CTL-813 | Storms on screen: weather FX, the storm icon, the landfall card (D-206) | — | todo |

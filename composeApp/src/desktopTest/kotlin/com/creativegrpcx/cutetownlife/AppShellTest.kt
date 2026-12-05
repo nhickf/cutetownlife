@@ -457,6 +457,16 @@ class AppShellTest {
     }
 
     /** CTL-604: the real village's stall is in reach from the plaza; the stall sheet and a haggler, rendered. */
+    // CTL-810: the real village's jobs board, beside the Village Hall door, is in reach from the plaza below it.
+    @Test
+    fun theJobsBoardIsInReachOnThePlaza() = runTest {
+        val village = TiledMap.parse("village-v1", Res.readBytes("files/maps/village-v1.tmj").decodeToString())
+        val board = village.interactables.single { it.kind == "jobs" }
+        val below = village.tileAt(PixelPoint(board.rect.x + 8, board.rect.bottom + 8))
+        assertTrue(CollisionGrid.of(village).isWalkable(below))
+        assertEquals(Verb.Jobs, inReach(village, below, Clock.at(9, 0))?.verb)
+    }
+
     @Test
     fun rendersTheStallAndAHaggler() = runTest {
         val out = File("build/screens").apply { mkdirs() }

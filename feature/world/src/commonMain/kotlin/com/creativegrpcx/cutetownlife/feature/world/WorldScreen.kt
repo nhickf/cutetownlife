@@ -167,7 +167,9 @@ fun WorldScreen(
                 map = map,
                 atlas = atlas,
                 arrival = arrival,
-                frozen = overlay || talking || haggling || fishing || state.caveIn != null || state.cave != null,
+                frozen =
+                    overlay || talking || haggling || fishing || state.shift != null || state.caveIn != null ||
+                        state.cave != null,
                 onAction = worldAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.weather == WeatherIcon.Rain,
@@ -178,7 +180,8 @@ fun WorldScreen(
                     state.stall != null || state.eatery != null || state.coop != null || state.bag != null ||
                     state.traps != null || state.travel != null || state.pass != null || state.cart != null ||
                     state.caveMouth != null || state.cave != null || state.caveIn != null ||
-                    state.orePlace != null || state.animals != null || talking || haggling || fishing,
+                    state.orePlace != null || state.animals != null || state.jobs != null || state.shift != null ||
+                    talking || haggling || fishing,
                 clerk = state.clerk,
                 look = state.look,
                 refocus = state.tip?.step,
@@ -359,6 +362,8 @@ fun WorldScreen(
             state.junkshop?.let { JunkshopSheetView(it, onAction) }
             state.fund?.let { FundSheetView(it, onAction) }
             state.animals?.let { AnimalsSheetView(it, onAction) }
+            state.jobs?.let { JobsSheet(it, onAction) }
+            state.shift?.let { ShiftOverlay(it, onAction) }
             state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center)) }
             state.caveIn?.let { CaveInPrompt(it, onAction) }
             state.injury?.let { InjuryCardView(it, onAction) }

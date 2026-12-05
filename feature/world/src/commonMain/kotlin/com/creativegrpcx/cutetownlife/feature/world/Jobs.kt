@@ -1,0 +1,183 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Job
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.level
+import com.creativegrpcx.cutetownlife.core.sim.maxStamina
+import com.creativegrpcx.cutetownlife.core.sim.shiftCost
+import com.creativegrpcx.cutetownlife.core.sim.shiftPay
+import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.pesos
+
+/** An interactable's `use` for the jobs board beside the Village Hall (D-204). */
+internal const val JOBS = "jobs"
+
+/** One start time on a job's card: [time] ("13:00") and whether it has [past] already today (shown disabled). */
+data class StartChip(val time: String, val past: Boolean)
+
+/**
+ * One job on the board (D-204): its [name] and [place], the start [starts], the [pay] and [cost] lines, and the button:
+ * [button] says "Work" ([wait] 0), "Wait N min, then work" ([wait] > 0), or, when not [enabled], the reason
+ * ("Worked today", "Next: 05:00 tomorrow", "Too tired", "Too late"); [detail] is the sentence a tap on it toasts.
+ */
+data class JobRow(
+    val job: Job,
+    val name: String,
+    val place: String,
+    val starts: List<StartChip>,
+    val pay: String,
+    val cost: String,
+    val button: String,
+    val enabled: Boolean,
+    val wait: Int = 0,
+    val detail: String? = null,
+)
+
+/**
+ * The jobs board sheet (D-204): the header lines ([clock], [stamina], [labor], the worker's [perk] when there is one,
+ * [shifts]) and a [rows] card a job.
+ */
+data class JobsBoard(
+    val clock: String,
+    val stamina: String,
+    val labor: String,
+    val perk: String?,
+    val shifts: String,
+    val rows: List<JobRow>,
+)
+
+/** The jobs board for [player] now: what each job pays, costs and when it can be started. */
+fun GameState.jobsBoard(player: Player): JobsBoard {
+    val t = tunables
+    val level = player.level(Skill.LABOR)
+    val cost = t.shiftCost(level)
+    val pay = pesos(t.shiftPay(level, player.role, wageIndexPermille))
+    val done = player.shiftsToday >= t.maxShiftsADay
+    val rows = Job.entries.map { job ->
+        val starts = t.shiftStarts.getValue(job)
+        val next = starts.firstOrNull { it >= player.clock }
+        val hours = cost.minutes / MINUTES_PER_HOUR
+        val costLine = "$hours h · ${cost.stamina} stamina · paid tonight"
+        val (name, place) = job.label()
+        val wait = next?.let { it.minutes - player.clock.minutes } ?: 0
+        // Why it can't be done, most final first: the day's limit, no start left, the stamina, the 02:00 end.
+        val why: Pair<String, String>? = when {
+            done -> "Worked today" to "You've worked both shifts today (${t.maxShiftsADay} a day)."
+
+            next == null -> "Next: ${starts.first()} tomorrow" to
+                "No $name shift starts any more today. The next is at ${starts.first()} tomorrow."
+
+            player.stamina < cost.stamina ->
+                "Too tired" to
+                    "Too tired: a shift needs ${cost.stamina} stamina, you have ${player.stamina}."
+
+            next.minutes + cost.minutes > Clock.DAY_LENGTH ->
+                "Too late" to
+                    "Too late: the $next shift would end after ${Clock.DAY_END}."
+
+            else -> null
+        }
+        JobRow(
+            job = job,
+            name = name,
+            place = place,
+            starts = starts.map { StartChip(it.toString(), past = it < player.clock) },
+            pay = pay,
+            cost = costLine,
+            button = when {
+                why != null -> why.first
+                wait > 0 -> "Wait $wait min, then work"
+                else -> "Work"
+            },
+            enabled = why == null,
+            wait = if (why == null) wait else 0,
+            detail = why?.second,
+        )
+    }
+    return JobsBoard(
+        clock = "Now ${player.clock}",
+        stamina = "Stamina ${player.stamina}/${player.maxStamina(t)}",
+        labor = "Labor $level",
+        perk = "+${t.workerPayBonusPercent}% pay (worker)".takeIf { player.role == Role.WORKER },
+        shifts = if (done) {
+            "Both shifts done today"
+        } else {
+            "Shift ${player.shiftsToday + 1} of ${t.maxShiftsADay}"
+        },
+        rows = rows,
+    )
+}
+
+/** A job's name and where it is worked (D-204). */
+private fun Job.label(): Pair<String, String> = when (this) {
+    Job.PORTER -> "Porter" to "Wholesale market"
+    Job.CONSTRUCTION -> "Construction helper" to "Town project site"
+    Job.DELIVERY -> "Delivery rider" to "Around the village"
+    Job.CORNER_STORE -> "Corner store helper" to "Corner store"
+}
+
+private const val MINUTES_PER_HOUR = 60
+
+/**
+ * What a worked shift shows (D-204): [job] and its hours ([start] to [end]), then the done card's lines: the [pay] due
+ * tonight, the [stamina] spent, the [xp] gained, the [levelUps] reached (Labor 2 and 4 say what they give) and the
+ * [bar] text with its [barFraction]. [id] is new for each shift, so the screen plays the working card once.
+ */
+data class ShiftCard(
+    val id: Int,
+    val job: String,
+    val place: String,
+    val start: Clock,
+    val end: Clock,
+    val pay: String,
+    val stamina: String,
+    val xp: String,
+    val levelUps: List<String>,
+    val bar: String?,
+    val barFraction: Float,
+)
+
+/** The card for a shift that took [before] to [after] (the engine's own numbers, read off both states). */
+internal fun shiftCard(id: Int, job: Job, before: Player, after: Player, state: GameState): ShiftCard {
+    val t = state.tunables
+    val (name, place) = job.label()
+    val level = after.level(Skill.LABOR)
+    val xp = after.xp(Skill.LABOR)
+    val gained = xp - before.xp(Skill.LABOR)
+    val core = if (after.role?.let { Balance.CORE_SKILL[it] } ==
+        Skill.LABOR
+    ) {
+        " (core +${t.coreSkillXpBonusPercent}%)"
+    } else {
+        ""
+    }
+    val levels = ((before.level(Skill.LABOR) + 1)..level).map { reached ->
+        when (reached) {
+            t.laborStaminaLevel ->
+                "Labor level $reached! Shifts now cost ${100 - t.laborShiftStaminaPercent}% less stamina"
+
+            t.foremanLaborLevel -> "Labor level $reached! Foreman rate: ${pesos(t.foremanRate)} a shift"
+
+            else -> "Labor level $reached!"
+        }
+    }
+    val next = Balance.XP_FOR_LEVEL.getOrNull(level)
+    return ShiftCard(
+        id = id,
+        job = name,
+        place = place,
+        start = before.clock,
+        end = after.clock,
+        pay = "+${pesos(after.wagesDue - before.wagesDue)} tonight",
+        stamina = "−${before.stamina - after.stamina} stamina",
+        xp = "+$gained Labor XP$core",
+        levelUps = levels,
+        bar = next?.let { "$xp / $it to level ${level + 1}" },
+        barFraction = next?.let { (xp.toFloat() / it).coerceIn(0f, 1f) } ?: 1f,
+    )
+}

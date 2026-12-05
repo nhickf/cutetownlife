@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 226,
+ "nextobjectid": 227,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5237,6 +5237,29 @@
        "name": "use",
        "type": "string",
        "value": "pen"
+      }
+     ]
+    },
+    {
+     "id": 226,
+     "name": "Jobs board",
+     "type": "sprite",
+     "x": 320,
+     "y": 164,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "town/jobs-board"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "jobs"
       }
      ]
     }
