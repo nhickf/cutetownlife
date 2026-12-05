@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-06 by the PO check-in (D-1704 complete; sprint 8 part B batch 3: CTL-821 to CTL-828). Before: 2026-12-05 by the PO check-in (D-1704 Settings, Phone, pause menu; sprint 8 part B batch 2: CTL-814 to CTL-820). Before: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
+Last updated: 2026-12-06 by the PO check-in (balance: CTL-829, CTL-830 first). Before: 2026-12-06 by the PO check-in (D-1704 complete; sprint 8 part B batch 3: CTL-821 to CTL-828). Before: 2026-12-05 by the PO check-in (D-1704 Settings, Phone, pause menu; sprint 8 part B batch 2: CTL-814 to CTL-820). Before: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
 cloud loop (sprint 8 part A complete, nothing to build). Before: 2026-12-04 by the PO
 daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
@@ -25,7 +25,10 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
   D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
   gamepad library pin: Nhick).
-- **Next ticket for the CLI:** CTL-822 (the Calendar app on the phone, D-301).
+- **Next ticket for the CLI:** CTL-829 (balance: Bad luck reads ~68 good days a storm), then CTL-830, then CTL-822.
+- **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
+  Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
+  (CTL-828); see plan/GAPS.md.
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
@@ -131,6 +134,8 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-826 | Supply contracts at the board | 824 | todo |
 | CTL-827 | The phone's Bank app (D-205) | 819 | todo |
 | CTL-828 | House upgrade 2 (D-804) | — | todo |
+| CTL-829 | Bad luck: find why a storm now costs ~68 good days (balance) | — | todo |
+| CTL-830 | Roles even: lift the butcher and the worker (balance) | 829 | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 

@@ -690,3 +690,54 @@ Figma page "House ladder (D-804)"; `design-08.md` "D-804 result". Depends on not
 - [ ] Engine tests: refused without upgrade 1; max stamina 120 with both; land tax counts it; a save round trip.
 - [ ] ViewModel test: the House tab's three rows in each state; the morning line.
 - [ ] Screenshots: the House tab (upgrade 1 owned), house-3 inside (placeholder art).
+
+## Balance, from the Simulation run of 2026-12-05 (run 47562647463, develop at CTL-819)
+
+Written by the PO check-in on 2026-12-06. These two go **before** CTL-821 (top of the queue): the playtest needs the
+balance checks passing, and both readings are the same in every 560-day scenario, so they are not seed noise.
+
+## CTL-829: Bad luck: find why a storm now costs ~68 good days
+
+The check "Bad luck hurts, doesn't ruin" (`bad_luck`, band ≤ 2.0 good days, ≤ 3.0 for a super typhoon, back within
+7 days) reads **storms 68.0 good days, super 57.1, 6 not back in 7 days** in `solo` (server-4 69.3 / 42.5, server-8
+70.7 / 36.2, la-nina 75.1 / 53.7; clock-skew, 112 days, reads 4.0 / 2.4). It read 9.0 → 17.1 in CTL-408 (2026-11-29).
+A loss of two months of income from one storm is either a measuring fault or a rule that ruins players; the doc
+says storms hurt but never ruin.
+
+- Find the cause first: run `solo` and `server-4` (all seeds) with `--daily`, and bisect the measure across the
+  changes since CTL-408 (CTL-802's per-day measure, CTL-807, CTL-813's super typhoon stopping animals, the fisher,
+  mining). Say in the PR which change moved it and by how much, per role.
+- If it is the measure (e.g. a "good day" baseline taken per active hour after CTL-802, a window that runs into the
+  next season, upkeep or land tax counted as harm against DECISIONS 2026-11-29 #80), fix the measure in `Checks.kt`
+  with a unit test on a hand-made run. Don't change the band.
+- If it is a rule (crops, animals or stalls lost for longer than the storm table says), fix the rule to match the
+  design doc's storm table; a number the doc doesn't give is back-solved with `--solve <tunable> --for "bad_luck"`
+  and proposed in the PR (a new number gets a DECISIONS row from the PO).
+- No other check may get worse by more than 10% (report Roles even, No runaway, Early targets before/after).
+
+**Acceptance criteria**
+- [ ] The PR names the cause, with the bisect table (change → solo storms / super good days).
+- [ ] `solo`, `server-4`, `server-8`: Bad luck within its band, or the PR shows what is left and why (a PO question).
+- [ ] A unit test pins the measure on a hand-made storm (one role, known loss).
+
+## CTL-830: Roles even: lift the butcher and the worker
+
+"Roles even" (±20% of the median role's operating income a day, careful bots, from season 2) reads **39% off** in
+`solo`: butcher ₱925/d, worker ₱1,126/d, fisher ₱1,515/d (the median), vendor ₱1,812/d, farmer ₱1,937/d. The same
+shape holds in server-4 (45%), server-8 (46%) and solo-8y (38%). Band at the median ₱1,515: ₱1,212–1,818.
+
+- Raise the two low roles; don't touch the band and don't lower the farmer first (players should want every role).
+- Worker: back-solve `shiftRate` (now 280; search 280..420) so the worker lands inside the band; `foremanRate` (400)
+  moves by the same percentage, rounded to ₱5. Jobs vs business (advisory, 10% now) is reported before/after.
+- Butcher: read `--findings` first (idle stall, feed held, eggs and meat unsold, the stall-pays rule). Fix a brain
+  rule if one works against the butcher's own income (as CTL-807 did); then, only if still below the band,
+  back-solve one number in this order: `livestock.coopCapacity` (8; 8..16), else `livestock.butcherFeedDiscountPercent`
+  (15; 15..40). Keep butcher week 1 ≥ −₱100 and days 8–14 ≥ −₱10 (Early targets).
+- If the median moves so the farmer ends above +20%, report it; trimming the farmer is a PO question in the PR, not
+  part of this ticket.
+- Every changed number: the design doc gets it from the PO; the PR lists old → new.
+
+**Acceptance criteria**
+- [ ] `solo`, `server-4`, `server-8`: worker and butcher within ±20% of the median role a day (median of 5 seeds).
+- [ ] No runaway, Early targets, Money supply and Bad luck reported before/after; none worse by more than 10%.
+- [ ] Tests: `TunablesTest` pins the new defaults; a brain-rule fix gets its own unit test.
