@@ -1,4 +1,4 @@
-// feature:settings — the settings screen (CTL-815, D-207): Display today; Saves (CTL-816) and World (CTL-817) later.
+// feature:settings — the settings screen (CTL-815, D-207): Display and Saves (CTL-816); World (CTL-817) later.
 // It reaches the device settings only through core:data.
 plugins {
     alias(libs.plugins.cutetown.kmp.feature)
@@ -6,6 +6,10 @@ plugins {
 
 kotlin {
     sourceSets {
+        // The system's document dialogs for Settings · Saves (CTL-816).
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+        }
         val desktopTest by getting {
             dependencies {
                 implementation(compose.desktop.currentOs)

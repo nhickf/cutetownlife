@@ -59,6 +59,38 @@ class FakeSavesRepository(filled: Map<Int, SlotCard> = emptyMap(), last: Int? = 
         return true
     }
 
+    /** Save files made so far ([saveFile], [exportFile]): the file's text -> its card. */
+    private val files = mutableMapOf<String, SlotCard>()
+
+    /** Every import done: (slot, card). [failImports] makes them fail, changing nothing. */
+    val imported = mutableListOf<Pair<Int, SlotCard>>()
+    var failImports = false
+
+    /** The slot of a game being played, which [importFile] refuses (the real repository's rule). */
+    var playing: Int? = null
+
+    /** A save file holding [card], as another device's export would be. */
+    fun saveFile(card: SlotCard = testCard()): ByteArray {
+        val text = "fake-save-${files.size + 1}"
+        files[text] = card
+        return text.encodeToByteArray()
+    }
+
+    override suspend fun exportFile(slot: Int): ByteArray? {
+        val card = (state.value.slot(slot) as? SaveSlot.Filled)?.card ?: return null
+        return saveFile(card)
+    }
+
+    override suspend fun readSaveFile(file: ByteArray): SlotCard? = files[file.decodeToString()]
+
+    override suspend fun importFile(file: ByteArray, slot: Int): Boolean {
+        val card = files[file.decodeToString()] ?: return false
+        if (failImports || slot == playing) return false
+        imported += slot to card
+        fill(slot, card)
+        return true
+    }
+
     private companion object {
         fun slotsOf(filled: Map<Int, SlotCard>, last: Int?) = SaveSlots(
             slots = (1..3).map { slot -> filled[slot]?.let { SaveSlot.Filled(slot, it) } ?: SaveSlot.Empty(slot) },

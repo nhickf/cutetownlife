@@ -42,4 +42,19 @@ interface SavesRepository {
 
     /** Empties [slot]; false when it couldn't be deleted. */
     suspend fun delete(slot: Int): Boolean
+
+    /**
+     * [slot] as a save file (CTL-816: one zip, to move it to another device), or null when the slot has no save that
+     * loads. The game running in [slot] is saved first, so the file holds it as it is now.
+     */
+    suspend fun exportFile(slot: Int): ByteArray?
+
+    /** The card of the save in [file], or null when it isn't a Cute Town Life save that loads. Changes nothing. */
+    suspend fun readSaveFile(file: ByteArray): SlotCard?
+
+    /**
+     * Puts the save in [file] into [slot], replacing what was there. False, with nothing changed, when it isn't a
+     * save, couldn't be written, or [slot] holds the game being played (its autosave would overwrite the import).
+     */
+    suspend fun importFile(file: ByteArray, slot: Int): Boolean
 }

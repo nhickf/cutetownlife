@@ -307,7 +307,7 @@ core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under 
                            iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,
                            versioned, migrations) + slot.json (SlotInfo, the slot card). Atomic writes (tmp, fsync,
                            rename); the previous good world kept as world.json.bak and loaded when world.json doesn't
-                           decode (LoadResult says so; never throws). exportSlot / importSlot: one stored zip.
+                           decode (LoadResult says so; never throws). exportSlot / importSlot: one stored zip; peek reads an exported file's card (CTL-816).
                            SettingsStore (CTL-815): the device settings (core:model DeviceSettings: largeText, leftHanded,
                            highContrast, uiScale AUTO/X2/X3/X4 with UiScale.fitting(height), fullscreen) as settings.json
                            beside the slots; atomic write, missing or unreadable -> defaults, never throws.
@@ -318,7 +318,7 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            running game as a StateFlow, actions through reduce on one serial dispatcher, the neighbors'
                            day each morning (when any is still awake), the night's NightSummary once on `nights`, autosave
                            after each night; newGame (until sprint 6: farmer "Juan" in "Bagong Nayon"), open, save,
-                           close. RunningGame.saved (SavedAt: date and clock of what the slot holds, CTL-814). SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete.
+                           close. RunningGame.saved (SavedAt: date and clock of what the slot holds, CTL-814). SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete; exportFile / readSaveFile / importFile (CTL-816: a save file as bytes; never imports over the game in play).
                            CTL-607: newGame(slot, NewGame(name, village, role, look)); RunningGame.look (layer ids) and
                            .tutorial (TutorialProgress: tips seen, skipped), kept in slot.json with the portrait layers;
                            updateTutorial saves it
@@ -519,11 +519,19 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            by the day, open ground), the Dusk world tint on typhoon days; drawn above the actors by
                            WeatherFxLayer (Compose clock), puddles as ground decals; missing FX sprites draw nothing
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
-                           (opened from the title's Settings and the pause menu); tabs Display (Saves: CTL-816); phones:
+                           (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
                            panel (220 art px): Window (UI scale Auto / x2..x4, only what the window height fits;
                            Fullscreen), Display, the Controls key list. Toggles are SegmentedChoice chips. No Sound or
                            Vibration rows yet; High-contrast HUD stored, its row hidden until CTL-818
+                           Saves (CTL-816, SaveFiles.kt, SavesViews.kt): the Saves tab (phone) or section (desktop):
+                           Export picks a filled slot -> SavesRepository.exportFile (the game in play saved first) ->
+                           the platform save dialog, `cutetownlife-<village>-<slot>.ctlsave`; Import: the open dialog ->
+                           readSaveFile (not a save: "That file isn't a Cute Town Life save", nothing changes) -> the
+                           slot picker (the game in play disabled; a filled slot asks with ConfirmDialog) -> importFile.
+                           The dialogs are SaveFileExporter (rememberSaveFileExporter: desktop AWT FileDialog, Android
+                           CreateDocument / OpenDocument, iOS UIDocumentPickerViewController); the VM asks for one as
+                           SavesUi.request and the route hands back FileDone(FileResult)
 feature/<name>             phone, host, photo, collections, shop
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
