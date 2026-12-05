@@ -114,7 +114,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-813 | Storms on screen: weather FX, the storm icon, the landfall card (D-206) | — | done (PR #205) |
 | CTL-814 | The pause menu (D-802) | — | done (PR #207) |
 | CTL-815 | Settings, part 1: the settings screen, Display, and the desktop window (D-207) | 814 | done (PR #209) |
-| CTL-816 | Settings, part 2: export and import a save (D-207 Saves) | 815 | in review |
+| CTL-816 | Settings, part 2: export and import a save (D-207 Saves) | 815 | done (PR #210) |
 | CTL-817 | The cave danger setting (M12, D-1103) | 815 | todo |
 | CTL-818 | The high-contrast HUD (D-207) | 815 | todo |
 | CTL-819 | The phone, part 1: home and the Village Daily (D-202) | — | todo |
