@@ -518,6 +518,12 @@ sealed interface Action {
     /** Buy [count] of the mining gear [itemId] (support beams; a hard hat, a lamp) at the Hardware Store. */
     data class BuyMiningGear(val itemId: String, val count: Long = 1) : Action
 
+    /**
+     * Set this world's cave danger (Design Review M12, CTL-817): [MiningTunables.danger]. A world setting, no clock or
+     * stamina; refused while any player is in the cave. Offline any human may set it (servers later: the host).
+     */
+    data class SetCaveDanger(val danger: MiningDanger) : Action
+
     /** See the healer about a mining injury, instead of a day of rest. */
     data object TreatInjury : Action
 
@@ -847,6 +853,12 @@ sealed interface Rejection {
 
     /** One [itemId] is enough: the player holds one already. */
     data class AlreadyHeld(val itemId: String) : Rejection
+
+    /** The cave danger can't change while a player is down in the cave. */
+    data object DangerLocked : Rejection
+
+    /** That is a world setting: only a human player sets it, never an AI neighbor. */
+    data object HumansOnly : Rejection
 }
 
 /**
@@ -1030,6 +1042,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.BuyMiningGear -> state.buyMiningGear(actor, action.itemId, action.count)
 
         Action.TreatInjury -> state.treatInjury(actor)
+
+        is Action.SetCaveDanger -> state.setCaveDanger(actor, action.danger)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

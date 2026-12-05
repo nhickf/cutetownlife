@@ -10,6 +10,9 @@ import com.creativegrpcx.cutetownlife.core.data.SettingsRepository
 import com.creativegrpcx.cutetownlife.core.data.SlotCard
 import com.creativegrpcx.cutetownlife.core.model.DeviceSettings
 import com.creativegrpcx.cutetownlife.core.model.UiScale
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.MiningDanger
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.playTime
@@ -22,14 +25,46 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The settings screen's tabs. World comes with CTL-817; nothing hidden is listed. */
+/** The settings screen's tabs; World only in a running game (CTL-817). Nothing hidden is listed. */
 enum class SettingsTab(val title: String) {
     Display("Display"),
     Saves("Saves"),
+    World("World"),
 }
 
 /**
- * The settings screen (D-207). [desktop] and [scaleOptions] come from the window ([SettingsAction.Window]);
+ * Settings · World (CTL-817): this world's cave danger ([danger], the engine's `tunables.mining.danger`, the value the
+ * cave sheet reads). [locked] while a player is down in the cave: the engine refuses a change then.
+ */
+data class WorldSettingsUi(val danger: MiningDanger, val locked: Boolean) {
+    val choices: List<DangerChoice> get() = DANGER_CHOICES
+
+    companion object {
+        /** Real, Mild, Off, each with its line (D-1704's Settings edits, 2). */
+        val DANGER_CHOICES: List<DangerChoice> = listOf(
+            DangerChoice(
+                MiningDanger.REAL,
+                "Real",
+                "A cave-in can hurt you: you're carried out and lose part of the trip's finds",
+            ),
+            DangerChoice(MiningDanger.MILD, "Mild", "Cave-ins only scare you"),
+            DangerChoice(MiningDanger.OFF, "Off", "No cave-ins"),
+        )
+    }
+}
+
+/** One cave danger option: its chip [label] and the [line] under it. */
+data class DangerChoice(val danger: MiningDanger, val label: String, val line: String)
+
+/** What the World tab says under the cave danger. */
+const val WORLD_ONLY_LINE = "This world only. Saved with the world."
+
+/** What the World tab says while the danger is locked. */
+const val DANGER_LOCKED_LINE = "Leave the cave to change it."
+
+/**
+ * The settings screen (D-207). [world] is the World tab's (and the desktop's World section's) content, only when the
+ * pause menu opened Settings over a running game (CTL-817). [desktop] and [scaleOptions] come from the window ([SettingsAction.Window]);
  * [showHighContrast] stays false until CTL-818. [shownScale] is the stored UI scale when it fits this window, else
  * Auto (the stored value is not changed).
  */
@@ -37,11 +72,12 @@ data class SettingsUiState(
     val settings: DeviceSettings = DeviceSettings(),
     val desktop: Boolean = false,
     val scaleOptions: List<UiScale> = UiScale.entries,
-    val tabs: List<SettingsTab> = SettingsTab.entries,
+    val tabs: List<SettingsTab> = listOf(SettingsTab.Display, SettingsTab.Saves),
     val tab: SettingsTab = SettingsTab.Display,
     val showHighContrast: Boolean = false,
     val message: String? = null,
     val saves: SavesUi = SavesUi(),
+    val world: WorldSettingsUi? = null,
 ) {
     val shownScale: UiScale get() = settings.uiScale.takeIf { it in scaleOptions } ?: UiScale.AUTO
 }
@@ -83,6 +119,9 @@ sealed interface SettingsAction {
     data class FileDone(val result: FileResult) : SettingsAction
 
     data object DismissNotice : SettingsAction
+
+    /** World: this world's cave danger (CTL-817), through the engine's `SetCaveDanger`. */
+    data class SetCaveDanger(val danger: MiningDanger) : SettingsAction
 }
 
 /**
@@ -134,10 +173,12 @@ private data class SavesSteps(
     val notice: String? = null,
 )
 
+/** [fromGame]: the pause menu opened Settings ([SettingsKey.fromGame]), so a running game gets the World tab. */
 class SettingsViewModel(
     private val settings: SettingsRepository,
     private val saves: SavesRepository,
     private val game: GameRepository,
+    private val fromGame: Boolean = false,
 ) : ViewModel() {
     private val local = MutableStateFlow(SettingsUiState())
     private val steps = MutableStateFlow(SavesSteps())
@@ -149,7 +190,17 @@ class SettingsViewModel(
         game.game,
         steps,
     ) { stored, ui, slots, running, step ->
-        ui.copy(settings = stored, saves = savesUi(slots, running?.slot, step))
+        val world = running?.takeIf { fromGame }?.state?.let { s ->
+            WorldSettingsUi(s.tunables.mining.danger, locked = s.players.any { it.mining.floor != null })
+        }
+        val tabs = if (world != null) SettingsTab.entries else ui.tabs.filter { it != SettingsTab.World }
+        ui.copy(
+            settings = stored,
+            saves = savesUi(slots, running?.slot, step),
+            world = world,
+            tabs = tabs,
+            tab = ui.tab.takeIf { it in tabs } ?: SettingsTab.Display,
+        )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -191,6 +242,8 @@ class SettingsViewModel(
             is SettingsAction.FileDone -> fileDone(action.result)
 
             SettingsAction.DismissNotice -> steps.update { it.copy(notice = null) }
+
+            is SettingsAction.SetCaveDanger -> setCaveDanger(action.danger)
         }
     }
 
@@ -263,6 +316,22 @@ class SettingsViewModel(
                         steps.update { SavesSteps(picker = SlotPicker.Import, file = result.bytes, fileCard = card) }
                     }
                 }
+            }
+        }
+    }
+
+    private fun setCaveDanger(danger: MiningDanger) {
+        if (!fromGame) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.SetCaveDanger(danger))
+            when {
+                outcome == null -> fail("No world is running.")
+
+                outcome.rejection == Rejection.DangerLocked -> fail(
+                    "The cave danger can't change while you're in the cave.",
+                )
+
+                outcome.rejection != null -> fail("Couldn't change the cave danger.")
             }
         }
     }

@@ -53,6 +53,7 @@ import com.creativegrpcx.cutetownlife.core.ui.KEYBOARD_CONTROLS
 import com.creativegrpcx.cutetownlife.core.ui.MOUSE_CONTROLS
 import com.creativegrpcx.cutetownlife.core.ui.REBINDING_LATER
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * The settings screen with its ViewModel. [desktop] picks the side panel over a phone's full screen; the route tells
@@ -64,7 +65,7 @@ fun SettingsRoute(
     version: String,
     desktop: Boolean,
     onBack: () -> Unit,
-    viewModel: SettingsViewModel = koinViewModel(),
+    viewModel: SettingsViewModel = koinViewModel(key = "settings-${key.fromGame}") { parametersOf(key.fromGame) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val heightPx = LocalWindowInfo.current.containerSize.height
@@ -147,6 +148,7 @@ fun SettingsScreen(state: SettingsUiState, version: String, onAction: (SettingsA
                     }
                     Section("Display") { DisplayRows(state, onAction, textSize = false) }
                     Section("Saves") { SavesRows(state.saves, onAction) }
+                    state.world?.let { world -> Section("World") { WorldRows(world, onAction) } }
                     Section("Controls") {
                         ControlsList("Keyboard", KEYBOARD_CONTROLS)
                         ControlsList("Mouse", MOUSE_CONTROLS)
@@ -182,6 +184,8 @@ fun SettingsScreen(state: SettingsUiState, version: String, onAction: (SettingsA
                             }
 
                             SettingsTab.Saves -> SavesRows(state.saves, onAction)
+
+                            SettingsTab.World -> state.world?.let { WorldRows(it, onAction) }
                         }
                     }
                 }
@@ -256,6 +260,38 @@ private fun DisplayRows(state: SettingsUiState, onAction: (SettingsAction) -> Un
         }
     }
     SettingRow("Language") { PixelText("English · only one", color = CuteTown.colors.textSecondary) }
+}
+
+/**
+ * Settings · World (CTL-817): the cave danger as Real / Mild / Off chips, each option's line under them (the chosen
+ * one first in strong text), then "This world only". Locked while a player is in the cave.
+ */
+@Composable
+private fun WorldRows(world: WorldSettingsUi, onAction: (SettingsAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    SettingRow("Cave danger") {
+        SegmentedChoice(
+            options = world.choices.map { it.danger },
+            selected = world.danger,
+            onSelect = { onAction(SettingsAction.SetCaveDanger(it)) },
+            label = { d -> world.choices.first { it.danger == d }.label },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !world.locked,
+            contentDescription = "Cave danger",
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            world.choices.forEach { choice ->
+                val chosen = choice.danger == world.danger
+                PixelText(
+                    "${choice.label}: ${choice.line}",
+                    color = if (chosen) colors.textPrimary else colors.textSecondary,
+                )
+            }
+        }
+        if (world.locked) PixelText(DANGER_LOCKED_LINE, color = colors.textSecondary)
+        PixelText(WORLD_ONLY_LINE, color = colors.textSecondary)
+    }
 }
 
 /** A setting's row: the label, an optional [hint] line, then its chips under them. */

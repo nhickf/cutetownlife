@@ -218,6 +218,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            every find (node or rock) is mineKgPercent (2,350, back-solved, CTL-704) of the units rolled,
                            every mined good has a buyer (CTL-803): clay at the Hardware Store; silver ore, quartz and
                            amethyst at the junkshop at junkshopPricePercent (60) of the wholesale formula (coal only smelts),
+                           SetCaveDanger(danger) (CTL-817): the world's Tunables.mining.danger, no clock or stamina, humans
+                           only (HumansOnly), refused while any player is in the cave (DangerLocked); saved with the tunables,
                            the cooperative (Cooperative.kt): Deposit / Withdraw / TakeLoan (one loan, 28 nightly
                            payments; a short one is debt and −1 credit, Loan.missedAny); a loan paid off with no miss
                            raises the credit score by loanRepaidCreditBonus (1, up to 10; CTL-812),
@@ -532,6 +534,10 @@ feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(f
                            The dialogs are SaveFileExporter (rememberSaveFileExporter: desktop AWT FileDialog, Android
                            CreateDocument / OpenDocument, iOS UIDocumentPickerViewController); the VM asks for one as
                            SavesUi.request and the route hands back FileDone(FileResult)
+                           World (CTL-817): the third tab (desktop: a section), only when the pause menu opened Settings over a
+                           running game (SettingsViewModel's fromGame, a Koin parameter from SettingsKey.fromGame): Cave
+                           danger Real / Mild / Off with a line each (WorldSettingsUi) -> the engine's SetCaveDanger; the
+                           chips locked while a player is in the cave; the cave sheet's danger line reads the same tunable
 feature/<name>             phone, host, photo, collections, shop
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
