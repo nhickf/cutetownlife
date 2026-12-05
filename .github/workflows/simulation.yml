@@ -1,10 +1,19 @@
 name: Simulation
 
-# The world simulator, run only when asked: Actions → Simulation → Run workflow (any branch). It plays the
+# The world simulator: runs by itself when the engine, brains, catalog or simulator change on develop (so the PO
+# check-in can read the balance after every rules change), and on demand: Actions → Simulation → Run workflow. It plays the
 # scenarios on the real engine and uploads the reports and CSVs; it never fails on a check (advisory) and changes
 # nothing in the repo. CI keeps the fast simulator unit tests (:tools:sim-bots:test) on every PR; what-if sweeps
 # stay in what-if.yml (push a sim/<name> branch).
 on:
+  push:
+    branches: [develop]
+    paths:
+      - 'core/sim/**'
+      - 'core/model/**'
+      - 'core/ai/**'
+      - 'catalog/**'
+      - 'tools/sim-bots/**'
   workflow_dispatch:
     inputs:
       args:
@@ -15,6 +24,10 @@ on:
         description: 'Also print the 30-day bot balance report'
         type: boolean
         default: true
+
+concurrency:
+  group: simulation-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   simulate:
@@ -31,20 +44,20 @@ jobs:
         with:
           cache-read-only: true
       - name: Bot balance report
-        if: inputs.balance
+        if: github.event_name == 'push' || inputs.balance
         run: |
           set -o pipefail
           ./gradlew -q :tools:sim-bots:run --stacktrace | tee sim-bots-report.txt
       - name: World scenarios
         env:
-          ARGS: ${{ inputs.args }}
+          ARGS: ${{ inputs.args || 'world' }}
         run: |
           set -o pipefail
           ./gradlew -q :tools:sim-bots:run --args="$ARGS" --stacktrace | tee sim-world-report.txt
       - name: Job summary
         if: always()
         env:
-          ARGS: ${{ inputs.args }}
+          ARGS: ${{ inputs.args || 'world' }}
         run: |
           {
             echo "## Simulation: \`$ARGS\` on ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"

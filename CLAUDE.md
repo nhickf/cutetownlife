@@ -12,6 +12,9 @@ Claude Docs.
 **Cloud runs** ("Dev ticket (cloud)"): an Opus chief reads the ticket and briefs subagents in `.claude/agents/`
 (engine-dev, ui-dev, art-dev, screenshots; Sonnet), runs them in parallel where their files don't overlap, then
 integrates, runs the build and opens the PR. CI's PO review (Opus) judges the PR against the ticket.
+The cloud run's behaviour lives in `.claude/commands/cloud-dev.md` (the workflow only picks next / fix), so it can be
+improved without touching `.github/`. After every engine change on develop the **Simulation** workflow runs the
+world and the bot balance report; the PO check-in reads it.
 The chief must **never start a subagent in the background** (`run_in_background: true`) and never end its turn while
 a subagent is still working: a cloud run is one turn, so ending it to wait kills the run and loses the work (this
 lost two CTL-810 runs on 2026-12-05). Run subagents in the foreground; for parallel slices, put several Agent calls
