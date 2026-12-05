@@ -122,7 +122,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-817 | The cave danger setting (M12, D-1103) | 815 | done (PR #211) |
 | CTL-818 | The high-contrast HUD (D-207) | 815 | done (PR #213) |
 | CTL-819 | The phone, part 1: home and the Village Daily (D-202) | — | done (PR #214) |
-| CTL-820 | The phone, part 2: the Map (D-202) | 819 | in review |
+| CTL-820 | The phone, part 2: the Map (D-202) | 819 | done (PR #216) |
 | CTL-821 | The calendar in the engine: the doc's festivals and paydays | — | todo |
 | CTL-822 | The Calendar app on the phone (D-301) | 821, 819 | todo |
 | CTL-823 | The marketplace board, part 1: Orders and Mine (D-302) | — | todo |
