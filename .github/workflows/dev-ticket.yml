@@ -38,13 +38,22 @@ jobs:
       pull-requests: write
       issues: write
       id-token: write
-      actions: read
+      actions: write
     steps:
+      # claude-code-action doesn't run on push events, so a push (new tickets on develop) only hands over to a
+      # workflow_dispatch run of this workflow, which queues behind this one in the concurrency group.
+      - name: Hand a push over to a dispatched run
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run dev-ticket.yml --repo "${{ github.repository }}" --ref develop
       - uses: actions/checkout@v4
+        if: github.event_name != 'push'
         with:
           ref: develop
           fetch-depth: 0
       - name: What to do
+        if: github.event_name != 'push'
         id: what
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,16 +89,16 @@ jobs:
             echo "do=wait" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-java@v4
-        if: steps.what.outputs.do != 'wait'
+        if: github.event_name != 'push' && (steps.what.outputs.do != 'wait')
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.what.outputs.do != 'wait'
+        if: github.event_name != 'push' && (steps.what.outputs.do != 'wait')
         with:
           cache-read-only: true
       - uses: anthropics/claude-code-action@v1
-        if: steps.what.outputs.do != 'wait'
+        if: github.event_name != 'push' && (steps.what.outputs.do != 'wait')
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The cloud dev opens and pushes PRs as the Claude app; let its runs through.
