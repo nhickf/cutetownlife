@@ -25,7 +25,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
   D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
   gamepad library pin: Nhick).
-- **Next ticket for the CLI:** CTL-829 (balance: Bad luck reads ~68 good days a storm), then CTL-830, then CTL-821.
+- **Next ticket for the CLI:** CTL-829 (balance: Bad luck reads ~68 good days a storm), then CTL-830, then CTL-822.
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -126,7 +126,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-818 | The high-contrast HUD (D-207) | 815 | done (PR #213) |
 | CTL-819 | The phone, part 1: home and the Village Daily (D-202) | — | done (PR #214) |
 | CTL-820 | The phone, part 2: the Map (D-202) | 819 | done (PR #216) |
-| CTL-821 | The calendar in the engine: the doc's festivals and paydays | — | todo |
+| CTL-821 | The calendar in the engine: the doc's festivals and paydays | — | in review |
 | CTL-822 | The Calendar app on the phone (D-301) | 821, 819 | todo |
 | CTL-823 | The marketplace board, part 1: Orders and Mine (D-302) | — | todo |
 | CTL-824 | The marketplace board, part 2: post an order (D-302) | 823 | todo |

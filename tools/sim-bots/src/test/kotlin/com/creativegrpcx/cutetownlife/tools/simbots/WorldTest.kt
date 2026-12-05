@@ -267,6 +267,8 @@ class WorldTest {
         // year 1's super typhoon move, and with them its sales and the world's state.
         // CTL-819: only the save: version 13 and yesterday's wholesale middles. Without them (the field dropped,
         // version 12) the save hashes to CTL-813's 53cf1dca…edadeb, so no play changed.
-        const val SOLO_SEED_1_DAY_112 = "f5f04f8cae0f175ea2e3da0ba37fccf17be207b2b2ce1f510d5997e0f89c952f"
+        // CTL-821: the doc's festival days (two a season, by name) instead of 14 and 28, and paydays (15, 28) at 130%
+        // demand: every season's stall sales move. Save version 14 drops festivalDays.
+        const val SOLO_SEED_1_DAY_112 = "ed2e0c284ca24a0a5b73078022f1fd5143b36e50f8d087a8d0c1111ad651cdf6"
     }
 }

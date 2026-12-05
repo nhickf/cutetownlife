@@ -200,7 +200,7 @@ internal fun morningCard(summary: NightSummary, morning: RunningGame): MorningCa
             val days = warning.landsOn.day - date.day
             add("${warning.strength.label()} on ${warning.landsOn.dayLabel}, in $days days")
         }
-        state.eventsToday.filter { it.kind == EconomyEventKind.FESTIVAL_BOOM }.forEach { add("Festival today") }
+        state.eventsToday.filter { it.kind == EconomyEventKind.FESTIVAL_BOOM }.forEach { add("${it.title()} today") }
         if (date.isPayday) add("Payday")
         summary.news.filter { it.what == NewsKind.STARTS && it.event.kind !in CALENDAR_KINDS }
             .forEach { add("${it.event.title()} starts: ${it.event.change()}") }
