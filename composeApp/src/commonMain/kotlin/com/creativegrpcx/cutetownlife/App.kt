@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -23,6 +24,7 @@ import com.creativegrpcx.cutetownlife.feature.setup.TitleKey
 import com.creativegrpcx.cutetownlife.feature.setup.TitleRoute
 import com.creativegrpcx.cutetownlife.feature.world.WorldKey
 import com.creativegrpcx.cutetownlife.feature.world.WorldRoute
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -42,22 +44,24 @@ private val navKeys = SavedStateConfiguration {
 
 /**
  * The app shell: the theme at [scale] and the back stack (title, saves, character creation, the world). Entering a
- * world leaves only the title under it, so Back from the world goes to the title. Going to the background autosaves the running game.
+ * world leaves only the title under it; in the world, Back opens the pause menu (CTL-814), whose Save and quit goes
+ * to the title. Going to the background autosaves the running game. [onQuit] (desktop) closes the app: the pause
+ * menu's Quit to desktop, after it saved.
  */
 @Composable
-fun App(scale: PixelScale = PixelScale.Phone) {
+fun App(scale: PixelScale = PixelScale.Phone, onQuit: (() -> Unit)? = null) {
     val game = koinInject<GameRepository>()
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { scope.launch { game.save() } }
 
     CuteTownTheme(scale = scale) {
         val backStack = rememberNavBackStack(navKeys, TitleKey)
+        // The system Back in the world is the pause menu's Esc (CTL-814): the world handles it, nothing is popped.
+        val worldBack = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
         NavDisplay(
             backStack = backStack,
             onBack = {
-                // Back out of the world saves the game, as Save and quit does.
-                if (backStack.lastOrNull() is WorldKey) scope.launch { game.close() }
-                backStack.removeLastOrNull()
+                if (backStack.lastOrNull() is WorldKey) worldBack.tryEmit(Unit) else backStack.removeLastOrNull()
             },
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
@@ -83,7 +87,12 @@ fun App(scale: PixelScale = PixelScale.Phone) {
                     CreateRoute(key, onPlay = { backStack.enterWorld(it) }, onBack = { backStack.removeLastOrNull() })
                 }
                 entry<WorldKey> { key ->
-                    WorldRoute(key, onLeave = { backStack.backToTitle() })
+                    WorldRoute(
+                        key,
+                        onLeave = { backStack.backToTitle() },
+                        onQuitToDesktop = onQuit,
+                        backPresses = worldBack,
+                    )
                 }
             },
         )

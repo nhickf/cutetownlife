@@ -23,7 +23,8 @@ fun main() {
             state = window,
             title = "Cute Town Life",
         ) {
-            App(scale = PixelScale.desktop(window.size.height))
+            // The pause menu's Quit to desktop has saved and closed the game already.
+            App(scale = PixelScale.desktop(window.size.height), onQuit = ::exitApplication)
         }
     }
 }

@@ -71,6 +71,26 @@ class GameRepositoryTest {
     }
 
     @Test
+    fun savedSaysWhatTheSlotHolds() = runTest {
+        // CTL-814: the pause menu's "Saved …" line is the game time of the last save, not of the game now.
+        val repository = repository()
+        repository.newGame(slot = 1)
+        val start = assertNotNull(repository.game.value)
+        assertEquals(SavedAt(GameDate.FIRST, start.player.clock), start.saved)
+
+        repository.act(Action.Walk(30))
+        val walked = repository.game.value!!
+        assertEquals(start.saved, walked.saved)
+
+        assertTrue(repository.save())
+        assertEquals(SavedAt(GameDate.FIRST, walked.player.clock), repository.game.value!!.saved)
+
+        val relaunched = repository()
+        relaunched.open(1)
+        assertEquals(SavedAt(GameDate.FIRST, walked.player.clock), relaunched.game.value!!.saved)
+    }
+
+    @Test
     fun anEmptySlotDoesNotOpen() = runTest {
         val repository = repository()
         assertEquals(OpenResult.Empty, repository.open(1))

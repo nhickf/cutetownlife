@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.data
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The game being played: its [state], the save [slot] it lives in and the village's name; the player's [look] (Cozy
  * People layer ids, empty for a game from before character creation) and Grandma Pilar's [tutorial] tips so far.
+ * [saved] is the game time of what the slot holds now (the save opened, or the last save written; CTL-814).
  */
 data class RunningGame(
     val slot: Int,
@@ -20,10 +23,14 @@ data class RunningGame(
     val villageName: String,
     val look: List<String> = emptyList(),
     val tutorial: TutorialProgress = TutorialProgress(),
+    val saved: SavedAt? = null,
 ) {
     /** The human player of this device. */
     val player: Player get() = state.players.first { it.id == playerId }
 }
+
+/** The game time a save holds: its [date] and the player's [clock] (the pause menu's "Saved Year 1, Dry 14, 06:40"). */
+data class SavedAt(val date: GameDate, val clock: Clock)
 
 /** A new game as character creation sets it up (CTL-607): who, where, which role, and the look's layer ids. */
 data class NewGame(
