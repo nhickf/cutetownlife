@@ -103,7 +103,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-805 | Mining on screen, part 2: the cave and cave-ins (D-1103, M12) | 804 | done (PR #193) |
 | CTL-806 | Using what you mine: smelting, selling, donating (D-1104) | 805 | done (PR #195) |
 | CTL-807 | Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up) | 801 | done (PR #196) |
-| CTL-808 | Animals on screen, part 1: the cooperative's animal counter, the coop and the pen (D-203) | — | in review |
+| CTL-808 | Animals on screen, part 1: the cooperative's animal counter, the coop and the pen (D-203) | — | done (PR #198) |
 | CTL-809 | Animals on screen, part 2: butchering, the live sale, swine fever (D-203) | 808 | todo |
 | CTL-810 | The jobs board and a shift (D-204) | — | todo |
 | CTL-811 | The skills panel (D-204) | 810 | todo |
