@@ -178,7 +178,7 @@ fun WorldScreen(
                     state.stall != null || state.eatery != null || state.coop != null || state.bag != null ||
                     state.traps != null || state.travel != null || state.pass != null || state.cart != null ||
                     state.caveMouth != null || state.cave != null || state.caveIn != null ||
-                    state.orePlace != null || talking || haggling || fishing,
+                    state.orePlace != null || state.animals != null || talking || haggling || fishing,
                 clerk = state.clerk,
                 look = state.look,
                 refocus = state.tip?.step,
@@ -358,6 +358,7 @@ fun WorldScreen(
             state.smelt?.let { SmeltSheetView(it, onAction) }
             state.junkshop?.let { JunkshopSheetView(it, onAction) }
             state.fund?.let { FundSheetView(it, onAction) }
+            state.animals?.let { AnimalsSheetView(it, onAction) }
             state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center)) }
             state.caveIn?.let { CaveInPrompt(it, onAction) }
             state.injury?.let { InjuryCardView(it, onAction) }
@@ -421,6 +422,7 @@ private fun Walker(
     val isFrozen by rememberUpdatedState(frozen)
     val isSheetOpen by rememberUpdatedState(sheetOpen)
     val plotTiles by rememberUpdatedState(plots.map { it.tile }.toSet())
+    val reached by rememberUpdatedState(inReach?.interactable?.kind)
     // Planted tiles block walking (D-1003's note).
     walk.blocked = plots.filter { it.planted }.map { it.tile }.toSet()
 
@@ -514,10 +516,14 @@ private fun Walker(
                         // A plot next to the player acts, as the button would (D-603); anywhere else walks there.
                         val here = map.tileAt(walk.pos.toPoint())
                         val beside = abs(target.x - here.x) <= 1 && abs(target.y - here.y) <= 1 && target != here
+                        // The butcher's coop or pen in reach: a tap opens its sheet (CTL-808).
+                        val place = map.animalPlaceAt(target)
                         if (beside &&
                             target in plotTiles
                         ) {
                             actions(WorldAction.UseAt(target))
+                        } else if (place != null && reached == place.use) {
+                            actions(WorldAction.OpenAnimals(place))
                         } else {
                             walk.walkTo(grid, target)
                         }

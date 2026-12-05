@@ -391,6 +391,24 @@ class AppShellTest {
         assertEquals(0, reach?.plotIndex)
     }
 
+    /** CTL-808: the real village has one butcher's coop and one pen, each reached from a walkable tile beside it. */
+    @Test
+    fun theRealVillageHasTheButchersCoopAndPen() = runTest {
+        val village = TiledMap.parse("village-v1", Res.readBytes("files/maps/village-v1.tmj").decodeToString())
+        val grid = CollisionGrid.of(village)
+        for (kind in listOf("coop", "pen")) {
+            val thing = village.interactables.single { it.kind == kind }
+            val first = village.tileAt(PixelPoint(thing.rect.x, thing.rect.y))
+            val last = village.tileAt(PixelPoint(thing.rect.right - 1, thing.rect.bottom - 1))
+            val beside = (first.y - 1..last.y + 1).flatMap { y -> (first.x - 1..last.x + 1).map { x -> Tile(x, y) } }
+                .filter { it.x !in first.x..last.x || it.y !in first.y..last.y }
+                .filter { grid.isWalkable(it) }
+            val reached = beside.firstOrNull { inReach(village, it, Clock.at(9, 0))?.interactable?.kind == kind }
+            assertNotNull(reached, "a walkable tile beside the $kind finds it in reach")
+            assertEquals(Verb.FeedAll, inReach(village, reached, Clock.at(9, 0))?.verb)
+        }
+    }
+
     /** CTL-602: the farm with plots in every stage, the target cursor, a disabled reason and the seed picker. */
     @Test
     fun rendersTheFarm() = runTest {

@@ -18,7 +18,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 - **Sprint 8 part B, batch 1 (2026-12-05):** CTL-808 to CTL-812 (animals, jobs board, skills, the bank counter),
   from D-1704's checks of Animals, Jobs + Skills and Bank. CTL-813 (storms, D-206) joined 2026-12-05. The rest of
   batch 2 (phone, settings, desktop) follows the rest of D-1704.
-- **Next ticket for the CLI:** CTL-808.
+- **Next ticket for the CLI:** CTL-809 (after CTL-808 merges; CTL-810 and CTL-812 don't wait on it).
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
@@ -103,7 +103,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-805 | Mining on screen, part 2: the cave and cave-ins (D-1103, M12) | 804 | done (PR #193) |
 | CTL-806 | Using what you mine: smelting, selling, donating (D-1104) | 805 | done (PR #195) |
 | CTL-807 | Why butchers still buy no farmers' corn (E4 diagnosis, CTL-801 follow-up) | 801 | done (PR #196) |
-| CTL-808 | Animals on screen, part 1: the cooperative's animal counter, the coop and the pen (D-203) | — | todo |
+| CTL-808 | Animals on screen, part 1: the cooperative's animal counter, the coop and the pen (D-203) | — | in review |
 | CTL-809 | Animals on screen, part 2: butchering, the live sale, swine fever (D-203) | 808 | todo |
 | CTL-810 | The jobs board and a shift (D-204) | — | todo |
 | CTL-811 | The skills panel (D-204) | 810 | todo |

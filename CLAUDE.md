@@ -314,7 +314,7 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            Components drawn in art px from the tokens: PixelPanel (Panel, Inset), PixelButton,
                            PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,
                            PixelToast + ToastState/ToastHost, ConfirmDialog (D-201, reusable), AdaptiveSheet (bottom in portrait, 180 px side panel in
-                           landscape and on desktop), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
+                           landscape and on desktop; an optional pinned footer, CTL-808), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run.
                            The pixel fonts (Jersey 10, Micro 5, SIL OFL; PixelFonts.bundled(), CuteTownTheme's default):
                            syncDesignResources copies docs/design/fonts into the module's resources at build time as
                            font/*.ttf and files/licenses/<font>-OFL.txt (never edit the copies)
@@ -441,6 +441,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            sells all held at the engine's price (SellToHardware / SellToJunkshop / SellToFund); a fund
                            that can't pay disables the row with why. `docs/design/tools/gen_ore.py` puts the forge and
                            the junkshop beside the jeep stop (placeholder sprites) and the fund on the hall's shelf
+                           Animals (CTL-808, Animals.kt, AnimalsViews.kt, D-203): Carmen's counter has tabs Animals · Feed
+                           · Bait (CoopTab; Cooperative.kt): the livestock permit (BuyPermit), chick and piglet with the room
+                           ("Coop 2 of 8"; BuyAnimal, at the engine's uninflated prices), feed by the kg (BuyFeed, the
+                           butcher's 15% off) and the corn line; for other roles the Animals tab says "Butchers keep
+                           animals". Map objects `use: coop` and `use: pen` in front of the butcher's lot
+                           (`docs/design/tools/gen_animals.py`): the context button is Feed all (FeedAnimals, or
+                           feedAllBlocked's reason), a tap in reach opens the AnimalsSheet (rows with fed days, fed today,
+                           hearts; needs a day, feed held; "Eggs come in overnight"; Feed all pinned in the sheet's
+                           footer); butchers only. The morning card's first line names the eggs laid (withEggs)
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
