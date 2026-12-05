@@ -134,7 +134,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-826 | Supply contracts at the board | 824 | todo |
 | CTL-827 | The phone's Bank app (D-205) | 819 | todo |
 | CTL-828 | House upgrade 2 (D-804) | — | todo |
-| CTL-829 | Bad luck: find why a storm now costs ~68 good days (balance) | — | in review |
+| CTL-829 | Bad luck: find why a storm now costs ~68 good days (balance) | — | done (PR #219) |
 | CTL-830 | Roles even: lift the butcher and the worker (balance) | 829 | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
