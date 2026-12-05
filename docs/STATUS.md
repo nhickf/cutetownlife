@@ -4,7 +4,8 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-04 by the PO daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
+Last updated: 2026-12-05 by the cloud loop (sprint 8 part A complete, nothing to build). Before: 2026-12-04 by the PO
+daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
 ## Now
 
@@ -13,7 +14,8 @@ Last updated: 2026-12-04 by the PO daily check-in (CTL-807). Before: 2026-12-03 
   sprint 6 is done but for CTL-608 (Nhick's device pass).
 - **Sprint 8 part A is complete (2026-12-04):** CTL-801 to CTL-807 are done (CTL-807 merged as PR #196). The PO writes
   part B (the rest of the M2 screens) from D-1704's screen check.
-- **Next ticket for the CLI:** none: waiting for the PO to write sprint 8 part B.
+- **Next ticket for the CLI:** none: waiting for the PO to write sprint 8 part B (the cloud loop checked on
+  2026-12-05: no `todo` ticket, no planned sprint, no open PR).
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
 - **The cloud loop is stalled (2026-12-04):** the PO review fails on PRs the Claude app opens ("non-human actor"),
