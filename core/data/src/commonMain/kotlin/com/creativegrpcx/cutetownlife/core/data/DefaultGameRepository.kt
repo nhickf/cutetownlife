@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.saves.SaveMeta
 import com.creativegrpcx.cutetownlife.core.saves.SaveProblem
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
 import com.creativegrpcx.cutetownlife.core.saves.SlotEntry
+import com.creativegrpcx.cutetownlife.core.saves.SlotInfo
 import com.creativegrpcx.cutetownlife.core.saves.WriteResult
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
+import okio.Buffer
 
 /**
  * The [GameRepository] and [SavesRepository] on this device: one [Table] shared by the human and the neighbors, and
@@ -75,6 +77,24 @@ internal class DefaultGameRepository(
             running.value = null
         }
         val done = store.delete(slot) == WriteResult.Done
+        refreshSlots()
+        done
+    }
+
+    override suspend fun exportFile(slot: Int): ByteArray? = withContext(dispatcher) {
+        // The game in this slot goes into the file as it is now, not as its last autosave left it.
+        if (session?.slot == slot) saveNow().also { session?.let(::publish) }
+        val file = Buffer()
+        if (store.exportSlot(slot, file) == WriteResult.Done) file.readByteArray() else null
+    }
+
+    override suspend fun readSaveFile(file: ByteArray): SlotCard? = withContext(dispatcher) {
+        store.peek(Buffer().write(file))?.toCard()
+    }
+
+    override suspend fun importFile(file: ByteArray, slot: Int): Boolean = withContext(dispatcher) {
+        if (session?.slot == slot) return@withContext false
+        val done = store.importSlot(Buffer().write(file), slot) == WriteResult.Done
         refreshSlots()
         done
     }
@@ -211,13 +231,7 @@ internal class DefaultGameRepository(
             slots = store.slots().map { entry ->
                 when (entry) {
                     is SlotEntry.Empty -> SaveSlot.Empty(entry.slot)
-
-                    is SlotEntry.Filled -> SaveSlot.Filled(
-                        entry.slot,
-                        entry.info?.let {
-                            SlotCard(it.characterName, it.role, it.villageName, it.date, it.cash, it.playTimeSeconds)
-                        },
-                    )
+                    is SlotEntry.Filled -> SaveSlot.Filled(entry.slot, entry.info?.toCard())
                 }
             },
             last = store.lastSaved(),
@@ -230,3 +244,5 @@ internal class DefaultGameRepository(
         is SaveProblem.Undecodable -> "doesn't load (${problem.result})"
     }
 }
+
+private fun SlotInfo.toCard() = SlotCard(characterName, role, villageName, date, cash, playTimeSeconds)

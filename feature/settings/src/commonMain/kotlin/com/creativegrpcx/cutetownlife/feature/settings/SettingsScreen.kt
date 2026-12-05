@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.creativegrpcx.cutetownlife.core.designsystem.ConfirmDialog
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
@@ -69,6 +70,12 @@ fun SettingsRoute(
     val heightPx = LocalWindowInfo.current.containerSize.height
     val heightDp = (heightPx / LocalDensity.current.density).toInt()
     LaunchedEffect(desktop, heightDp) { viewModel.onAction(SettingsAction.Window(desktop, heightDp)) }
+    // Settings · Saves: the platform dialog the ViewModel asked for, its result handed back.
+    val files = rememberSaveFileExporter()
+    val request = state.saves.request
+    LaunchedEffect(request) {
+        if (request != null) viewModel.onAction(SettingsAction.FileDone(files.run(request)))
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Box(
@@ -99,6 +106,12 @@ fun SettingsScreen(state: SettingsUiState, version: String, onAction: (SettingsA
         state.message?.let {
             toasts.show(ToastMessage(it, ToastType.Danger))
             onAction(SettingsAction.DismissMessage)
+        }
+    }
+    LaunchedEffect(state.saves.notice) {
+        state.saves.notice?.let {
+            toasts.show(ToastMessage(it, ToastType.Positive))
+            onAction(SettingsAction.DismissNotice)
         }
     }
     if (state.desktop) {
@@ -133,6 +146,7 @@ fun SettingsScreen(state: SettingsUiState, version: String, onAction: (SettingsA
                         }
                     }
                     Section("Display") { DisplayRows(state, onAction, textSize = false) }
+                    Section("Saves") { SavesRows(state.saves, onAction) }
                     Section("Controls") {
                         ControlsList("Keyboard", KEYBOARD_CONTROLS)
                         ControlsList("Mouse", MOUSE_CONTROLS)
@@ -161,12 +175,29 @@ fun SettingsScreen(state: SettingsUiState, version: String, onAction: (SettingsA
                         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
                     ) {
-                        DisplayRows(state, onAction, textSize = true)
-                        VersionLine(version)
+                        when (state.tab) {
+                            SettingsTab.Display -> {
+                                DisplayRows(state, onAction, textSize = true)
+                                VersionLine(version)
+                            }
+
+                            SettingsTab.Saves -> SavesRows(state.saves, onAction)
+                        }
                     }
                 }
             }
         }
+    }
+    if (state.saves.picker != null) SlotPickerOverlay(state.saves, state.desktop, onAction)
+    state.saves.confirmReplace?.let { slot ->
+        ConfirmDialog(
+            title = "Replace ${slot.title ?: "slot ${slot.slot}"}?",
+            message = "Slot ${slot.slot} gets the imported save:\n${state.saves.importing.joinToString("\n")}\n" +
+                "The game saved there now will be lost.",
+            confirmLabel = "Replace",
+            onConfirm = { onAction(SettingsAction.ConfirmReplace) },
+            onDismiss = { onAction(SettingsAction.CancelReplace) },
+        )
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         ToastHost(toasts)

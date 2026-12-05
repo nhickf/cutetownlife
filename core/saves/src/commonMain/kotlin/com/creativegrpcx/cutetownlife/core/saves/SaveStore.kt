@@ -167,16 +167,12 @@ class SaveStore(private val fileSystem: FileSystem, val root: Path) {
      * the world.
      */
     fun importSlot(source: Source, slot: Int): WriteResult {
-        val entries = try {
-            source.buffer().use { Zip.read(it) }
-        } catch (e: IOException) {
-            return WriteResult.Failed("not a save file: ${e.message}")
+        val file = when (val read = readExport(source)) {
+            is Exported.Bad -> return WriteResult.Failed(read.reason)
+            is Exported.Ok -> read
         }
-        val worldText = entries[WORLD]?.decodeToString() ?: return WriteResult.Failed("the file has no $WORLD")
-        val decoded = SaveCodec.decode(worldText)
-        if (decoded !is DecodeResult.Ok) return WriteResult.Failed("the save doesn't load: $decoded")
-        val cardText = entries[CARD]?.decodeToString()?.takeIf { decodeCard(it) != null }
-            ?: cardJson.encodeToString(SlotInfo.serializer(), SlotInfo.of(decoded.state, SaveMeta()))
+        val worldText = file.worldText
+        val cardText = file.cardText
         return writing {
             fileSystem.createDirectories(dir(slot))
             writeAtomically(world(slot), worldText)
@@ -184,6 +180,35 @@ class SaveStore(private val fileSystem: FileSystem, val root: Path) {
             writeAtomically(card(slot), cardText)
             writeAtomically(last, slot.toString())
         }
+    }
+
+    /**
+     * The card of the save in [source], a file written by [exportSlot] (its own `slot.json`, or one made from the
+     * world), or null when it isn't a save that loads. Reads only; for Settings' import before it asks for a slot.
+     */
+    fun peek(source: Source): SlotInfo? = (readExport(source) as? Exported.Ok)?.info
+
+    private sealed interface Exported {
+        data class Ok(val worldText: String, val cardText: String, val info: SlotInfo) : Exported
+
+        data class Bad(val reason: String) : Exported
+    }
+
+    /** Reads an exported zip: its world (which must load) and its card (made from the world when unreadable). */
+    private fun readExport(source: Source): Exported {
+        val entries = try {
+            source.buffer().use { Zip.read(it) }
+        } catch (e: IOException) {
+            return Exported.Bad("not a save file: ${e.message}")
+        }
+        val worldText = entries[WORLD]?.decodeToString() ?: return Exported.Bad("the file has no $WORLD")
+        val decoded = SaveCodec.decode(worldText)
+        if (decoded !is DecodeResult.Ok) return Exported.Bad("the save doesn't load: $decoded")
+        val fileCard = entries[CARD]?.decodeToString()?.let { text -> decodeCard(text)?.let { text to it } }
+        val (cardText, info) = fileCard ?: SlotInfo.of(decoded.state, SaveMeta()).let {
+            cardJson.encodeToString(SlotInfo.serializer(), it) to it
+        }
+        return Exported.Ok(worldText, cardText, info)
     }
 
     private sealed interface Decoded {

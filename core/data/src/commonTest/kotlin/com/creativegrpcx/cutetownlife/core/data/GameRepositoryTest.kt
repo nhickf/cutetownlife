@@ -71,6 +71,30 @@ class GameRepositoryTest {
     }
 
     @Test
+    fun anExportedSaveImportsIntoAnotherSlotButNeverOverTheGameInPlay() = runTest {
+        // CTL-816: export saves the running game first, so the file holds it as it is now.
+        val repository = repository()
+        repository.newGame(slot = 1)
+        repository.act(Action.Walk(30))
+        val now = repository.game.value!!.state
+        val file = assertNotNull(repository.exportFile(1))
+        val card = assertNotNull(repository.readSaveFile(file))
+        assertEquals("Bagong Nayon", card.villageName)
+        assertNull(repository.readSaveFile("hello".encodeToByteArray()))
+        assertNull(repository.exportFile(2), "an empty slot has nothing to export")
+
+        assertFalse(repository.importFile(file, 1), "never over the game in play")
+        assertFalse(repository.importFile("hello".encodeToByteArray(), 3))
+        assertIs<SaveSlot.Empty>(repository.saves.first().slot(3))
+        assertTrue(repository.importFile(file, 3))
+        assertIs<SaveSlot.Filled>(repository.saves.first().slot(3))
+
+        val other = repository()
+        assertEquals(OpenResult.Opened(), other.open(3))
+        assertEquals(now, other.game.value!!.state)
+    }
+
+    @Test
     fun savedSaysWhatTheSlotHolds() = runTest {
         // CTL-814: the pause menu's "Saved …" line is the game time of the last save, not of the game now.
         val repository = repository()

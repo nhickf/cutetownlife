@@ -15,6 +15,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import okio.Buffer
@@ -225,6 +226,21 @@ class SaveStoreTest {
         val notASave = Buffer().also { Zip.write(it, listOf("world.json" to "{}".encodeToByteArray())) }
         assertIs<WriteResult.Failed>(store.importSlot(notASave, 1))
         assertEquals(state, (store.load(1) as LoadResult.Loaded).state)
+    }
+
+    @Test
+    fun peekReadsAnExportedCardAndNothingElse() {
+        val state = played(3)
+        store.save(1, state, meta)
+        val file = Buffer()
+        store.exportSlot(1, file)
+        val before = fs.listRecursively(root).toList()
+        val info = assertNotNull(store.peek(file))
+        assertEquals(state.date, info.date)
+        assertEquals(meta.villageName, info.villageName)
+        assertEquals(before, fs.listRecursively(root).toList(), "peeking writes nothing")
+        assertNull(store.peek(Buffer().writeUtf8("hello")))
+        assertNull(store.peek(Buffer().also { Zip.write(it, listOf("world.json" to "{}".encodeToByteArray())) }))
     }
 
     @Test
