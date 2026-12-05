@@ -67,14 +67,18 @@ fun interface WorldResources {
 /** Where the player appears: at [at] (map px, the feet) on [mapId]. [serial] makes each arrival new. */
 data class Arrival(val mapId: String, val at: PixelPoint, val serial: Int)
 
-/** The HUD clock's weather icon (D-103): the moon replaces the sun from 18:00. */
+/** The HUD clock's weather icon (D-103): the moon replaces the sun from 18:00; Storm on a storm day (D-206). */
 enum class WeatherIcon(val label: String) {
     Clear("Clear"),
     Rain("Rain"),
     ClearNight("Clear night"),
+    Storm("Storm"),
 }
 
-/** The HUD's numbers: [time] turns to the warning colour [afterMidnight]. */
+/**
+ * The HUD's numbers: [time] turns to the warning colour [afterMidnight]. [wet] is a day the ground is wet (rain, or
+ * a storm's rain: the wet terrain sheet).
+ */
 data class HudUi(
     val time: String,
     val afterMidnight: Boolean,
@@ -83,6 +87,7 @@ data class HudUi(
     val cash: String,
     val stamina: Int,
     val maxStamina: Int,
+    val wet: Boolean = weather == WeatherIcon.Rain,
 )
 
 /**
@@ -108,6 +113,8 @@ data class HudUi(
  * exact position, the camera, the timing bar's marker) stay in Compose state. Side jobs (CTL-810, D-204): the jobs
  * [jobs] board while [jobsOpen], and the [shift] card of the shift just worked (its working animation is Compose state).
  * The skills panel (CTL-811, D-204): the bag's Skills tab ([bag]'s tab) shows [skills], with a skill's detail open.
+ * Storms (CTL-813, D-206): the [landfall] card on the morning a storm lands (after the summary, before the morning
+ * card), and the weather [fx] over the world (outdoors only; its animation is Compose state).
  */
 data class WorldUiState(
     val loading: Boolean = true,
@@ -125,6 +132,8 @@ data class WorldUiState(
     val feedback: Feedback? = null,
     val night: NightSheet? = null,
     val morning: MorningCard? = null,
+    val landfall: LandfallCard? = null,
+    val fx: WeatherFx? = null,
     val wake: WakeUi? = null,
     val lateSleep: LateSleepUi? = null,
     val clerks: List<ClerkUi> = emptyList(),
@@ -381,6 +390,9 @@ sealed interface WorldAction {
     /** A tap on the morning card (the first step dismisses it too). */
     data object DismissMorning : WorldAction
 
+    /** The landfall card's OK, or a tap on it (the first step dismisses it too; D-206). */
+    data object DismissLandfall : WorldAction
+
     /** Go to bed after midnight anyway, or not yet. */
     data class ConfirmLateSleep(val sleep: Boolean) : WorldAction
 
@@ -489,7 +501,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
-            tip = if (ui.map == null || ui.night != null || ui.morning != null || player.mustChooseWake) {
+            tip = if (ui.map == null || ui.night != null || ui.landfall != null || ui.morning != null ||
+                player.mustChooseWake
+            ) {
                 null
             } else {
                 tipFor(running)
@@ -509,6 +523,15 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
             jobs = world.jobsBoard(player).takeIf { ui.jobsOpen },
             animals = ui.animalsPlace?.takeIf { player.role == Role.BUTCHER }?.let { world.animalsSheet(player, it) },
+            fx = ui.map?.let {
+                weatherFx(
+                    mapId = it.id,
+                    rain = world.weather == Weather.RAIN,
+                    storm = world.stormToday?.strength,
+                    day = world.date.day,
+                    inCave = player.mining.floor != null,
+                )
+            },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorldUiState())
 
@@ -548,6 +571,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     it.copy(
                         shift = null,
                         night = nightSheet(night, start, morning),
+                        // One card per landfall: the night that brought it is sent once (CTL-813).
+                        landfall = night.landfall?.let { storm -> landfallCard(storm, morning) },
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
                             .withMissedPayment(if (missed) due else 0, morning.player.creditScore),
                     )
@@ -797,6 +822,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.DismissMorning -> local.update { it.copy(morning = null) }
 
+            WorldAction.DismissLandfall -> local.update { it.copy(landfall = null) }
+
             is WorldAction.ConfirmLateSleep -> {
                 local.update { it.copy(lateSleep = null) }
                 if (action.sleep) viewModelScope.launch { game.act(Action.Sleep) }
@@ -834,9 +861,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun moved(tile: Tile) {
         val from = local.value.tile
         if (tile == from) return
-        // The first step puts the morning card away (D-604).
+        // The first step puts the landfall card away (D-206), else the morning card (D-604).
         local.update { ui ->
-            ui.copy(tile = tile, facing = from?.let { Facing.of(it, tile) } ?: ui.facing, morning = null)
+            val facing = from?.let { Facing.of(it, tile) } ?: ui.facing
+            if (ui.landfall != null && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, landfall = null)
+            } else {
+                ui.copy(tile = tile, facing = facing, morning = null)
+            }
         }
         tilesWalked++
         if (tilesWalked % TILES_PER_WALK_MINUTE == 0) viewModelScope.launch { game.act(Action.Walk(1)) }
@@ -1724,6 +1756,7 @@ private fun hudOf(running: RunningGame): HudUi {
         afterMidnight = clock.isAfterMidnight,
         date = running.state.date.dayWeekLabel,
         weather = when {
+            running.state.stormToday != null -> WeatherIcon.Storm
             running.state.weather == Weather.RAIN -> WeatherIcon.Rain
             clock >= SLEEP_AT_DOOR_FROM -> WeatherIcon.ClearNight
             else -> WeatherIcon.Clear
@@ -1731,6 +1764,7 @@ private fun hudOf(running: RunningGame): HudUi {
         cash = pesos(player.cash),
         stamina = player.stamina,
         maxStamina = player.maxStamina(running.state.tunables),
+        wet = running.state.weather == Weather.RAIN || running.state.stormToday != null,
     )
 }
 

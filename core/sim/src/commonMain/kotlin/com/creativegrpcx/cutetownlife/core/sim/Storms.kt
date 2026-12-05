@@ -14,7 +14,10 @@ enum class StormStrength {
     /** Field crops lose 30–50%, animals produce nothing that day, wholesale vegetable stock −30%. */
     TYPHOON,
 
-    /** Field crops lose 70% (Design Review B8: at most 70%), animals −40 happiness, the market is closed that day. */
+    /**
+     * Field crops lose 70% (Design Review B8: at most 70%), animals −40 happiness and produce nothing that day (PO,
+     * 2026-12-05), the market is closed that day.
+     */
     SUPER_TYPHOON,
 }
 

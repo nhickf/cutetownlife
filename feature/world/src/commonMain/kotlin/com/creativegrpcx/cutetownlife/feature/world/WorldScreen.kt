@@ -172,7 +172,7 @@ fun WorldScreen(
                         state.cave != null,
                 onAction = worldAction,
                 onInput = { keyboard = it },
-                wet = state.hud?.weather == WeatherIcon.Rain,
+                wet = state.hud?.wet == true,
                 plots = state.plots,
                 inReach = state.inReach,
                 feedback = feedback,
@@ -187,6 +187,7 @@ fun WorldScreen(
                 look = state.look,
                 refocus = state.tip?.step,
                 rocks = state.rocks,
+                fx = state.fx,
             )
         }
         val portrait = maxHeight > maxWidth
@@ -295,9 +296,11 @@ fun WorldScreen(
                     }
                 }
             }
-            // After a night (D-604): a pass-out first (D-206), then the summary (D-105), then the morning card.
+            // After a night (D-604): a pass-out first (D-206), then the summary (D-105), the landfall card on the
+            // morning a storm lands (D-206), then the morning card.
             val wake = state.wake
             val night = state.night
+            val landfall = state.landfall
             val morning = state.morning
             when {
                 wake != null -> Unit
@@ -305,6 +308,12 @@ fun WorldScreen(
                 night != null -> NightSummaryPanel(
                     night,
                     { onAction(WorldAction.DismissNight) },
+                    Modifier.align(Alignment.Center),
+                )
+
+                landfall != null && hud != null -> LandfallCardPanel(
+                    landfall,
+                    { onAction(WorldAction.DismissLandfall) },
                     Modifier.align(Alignment.Center),
                 )
 
@@ -417,8 +426,13 @@ private fun Walker(
     look: List<String>,
     refocus: Any?,
     rocks: List<MapSprite> = emptyList(),
+    fx: WeatherFx? = null,
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
+    // A storm day's leaves, splashes and puddles: placed once a map and day (D-206).
+    val fxSpots = remember(map, fx?.scattered, fx?.seed) {
+        fx?.takeIf { it.scattered }?.let { fxSpots(map, grid, it.seed) }
+    }
     val density = LocalDensity.current
     val unit = CuteTown.scale.px(density).roundToInt().coerceAtLeast(1)
     val colors = CuteTown.colors
@@ -567,9 +581,11 @@ private fun Walker(
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
             // Tilled soil under each leased plot (CTL-706), under every actor.
-            decals = soilDecals(map, plots, atlas),
+            decals = soilDecals(map, plots, atlas) + puddleDecals(map, fxSpots, atlas),
         )
         val camera = origin(walk.pos, view, unit, map)
+        // The weather above the actors, below the cursor and the HUD (CTL-813).
+        fx?.let { WeatherFxLayer(it, fxSpots, map, atlas, camera, unit) }
         val target = inReach?.interactable?.rect ?: inReach?.door?.rect
         val ready = inReach?.blocked == null
         Canvas(Modifier.fillMaxSize()) {

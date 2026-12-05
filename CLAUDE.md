@@ -487,6 +487,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            after a deposit won't cover tonight's loan payment and stall rent (tonightsBills); the loan's
                            sizes up to loanLimit, nightly payment, total and interest, Borrow, or the running loan's
                            progress; the morning card's first line after a missed payment (withMissedPayment)
+                           Storms (CTL-813, Storms.kt, StormViews.kt, D-206): WeatherIcon.Storm on a storm day (HUD and
+                           morning card; the ground is wet then too, HudUi.wet); the landfall card (landfallCard: your
+                           field's crops and the loss, hens and happiness, the village) after the night summary and before
+                           the morning card, once a landfall (OK, a tap or the first step); the night summary's warning adds
+                           stormAdvice (Tunables' early-harvest numbers); weatherFx (outdoor maps only, OUTDOOR_MAPS, none in
+                           the cave): rain light, or heavy rain + wind with leaves, splashes and puddles at fxSpots (seeded
+                           by the day, open ground), the Dusk world tint on typhoon days; drawn above the actors by
+                           WeatherFxLayer (Compose clock), puddles as ground decals; missing FX sprites draw nothing
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

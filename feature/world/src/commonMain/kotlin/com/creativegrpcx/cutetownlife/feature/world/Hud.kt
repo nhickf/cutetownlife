@@ -272,11 +272,13 @@ private fun WeatherGlyph(weather: WeatherIcon) {
         WeatherIcon.Clear -> SUN
         WeatherIcon.Rain -> RAIN
         WeatherIcon.ClearNight -> MOON
+        WeatherIcon.Storm -> STORM
     }
     val color = when (weather) {
         WeatherIcon.Clear -> Primitives.Gold500
         WeatherIcon.Rain -> Primitives.Water500
         WeatherIcon.ClearNight -> Primitives.Stone400
+        WeatherIcon.Storm -> STORM_COLOR
     }
     Glyph(glyph, color, Modifier.semantics { contentDescription = weather.label })
 }
@@ -363,3 +365,17 @@ private val RAIN = listOf(
     ".#..#..",
     "#..#..#",
 )
+
+/** A dark cloud with a bolt and slanted rain (D-206's storm icon), drawn like Rain. */
+private val STORM = listOf(
+    "..###..",
+    ".#####.",
+    "#######",
+    "...#...",
+    "#.##..#",
+    "..#.#..",
+    ".#...#.",
+)
+
+/** The storm colour: the Dusk world's deep water (no storm token in tokens.json yet). */
+private val STORM_COLOR = Primitives.Water900

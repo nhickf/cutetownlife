@@ -46,7 +46,8 @@ data class SummaryLine(val label: String, val amount: Long? = null, val kind: Li
  * [today]'s money, and their [total] (the day's change in money: every line is one of the day's money flows).
  * [goods] went back to the bag or spoiled, [growth] is XP, level-ups and regulars, [storms] the warnings (D-206).
  * Then [cashNow], what is [owed] to the Village Fund, [tomorrow]'s date and weather, and how you [wake].
- * [livestock] (CTL-809): the eggs the hens laid and the animals that went hungry.
+ * [livestock] (CTL-809): the eggs the hens laid and the animals that went hungry. Under a warning, the
+ * [stormAdvice] (CTL-813): harvest or pick early, with the engine's numbers.
  */
 data class NightSheet(
     val title: String,
@@ -61,6 +62,7 @@ data class NightSheet(
     val tomorrow: String,
     val wake: String,
     val livestock: List<SummaryLine> = emptyList(),
+    val stormAdvice: String? = null,
 ) {
     /** Every money line: they add up to [total]. */
     val moneyLines: List<SummaryLine> get() = stall + today
@@ -159,6 +161,7 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
         tomorrow = "${tomorrow.dayWeekLabel} · ${summary.weatherTomorrow.word()}",
         wake = wake,
         livestock = livestock,
+        stormAdvice = stormAdvice(t).takeIf { storms.isNotEmpty() },
     )
 }
 
@@ -208,7 +211,11 @@ internal fun morningCard(summary: NightSummary, morning: RunningGame): MorningCa
     val season = if (date.dayOfSeason == 1) seasonRecap(summary, morning) else null
     return MorningCard(
         title = if (season != null) "${date.season.label} season" else date.dayWeekLabel,
-        weather = if (state.weather == Weather.RAIN) WeatherIcon.Rain else WeatherIcon.Clear,
+        weather = when {
+            storm != null -> WeatherIcon.Storm
+            state.weather == Weather.RAIN -> WeatherIcon.Rain
+            else -> WeatherIcon.Clear
+        },
         weatherLine = weatherLine,
         today = today,
         season = season,
@@ -303,7 +310,7 @@ private fun units(itemId: String, count: Long): String {
 
 private fun Weather.word(): String = if (this == Weather.RAIN) "Rain" else "Clear"
 
-private fun StormStrength.label(): String = when (this) {
+internal fun StormStrength.label(): String = when (this) {
     StormStrength.STORM -> "Storm"
     StormStrength.TYPHOON -> "Typhoon"
     StormStrength.SUPER_TYPHOON -> "Super typhoon"
