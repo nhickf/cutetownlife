@@ -93,7 +93,7 @@ or **new frame**. Sprint 8 part B's tickets are written from this table once it 
 | Jobs + Skills (D-204), Figma 69:2 | **edits** | See below (checked 2026-12-05). |
 | Bank (D-205), Figma 72:2 | **matches** | One engine follow-up (credit score recovery); see below (checked 2026-12-05). |
 | Phone (D-202), Calendar (D-301), Board + Messages (D-302) | to check | |
-| Weather + Nights (D-206) | to check | |
+| Weather + Nights (D-206), Figma 75:2 | **edits** | Mostly built by CTL-605; weather FX and the landfall card missing. See below (checked 2026-12-05). |
 | Settings (D-207) | to check | Must hold CTL-805's cave danger (Real / Mild / Off). |
 | Icons, Desktop, Controller, House ladder, Decorate (D-801–D-805) | to check | |
 
@@ -150,3 +150,28 @@ withdrawn savings don't. The counter is the `clerk-bank` spawn at `COOP_BANK` in
 One engine gap, decided by the PO (2026-12-05, DECISIONS.md): **the credit score never comes back**. A loan paid off
 with no payment missed raises it by 1 (up to 10). The doc's "raises interest" stays unbuilt (the limit is the only
 effect) until a balance ticket wants it. The phone's Bank app (Phone · Bank frames) waits for the phone (D-202).
+
+### Weather + Nights (D-206): edits
+
+Five frames and the weather FX set. Already built (CTL-605, CTL-602): the night summary with storm warnings, the
+01:30 toast, the "sleep after midnight" confirm, the pass-out choice, the morning card's storm line, and the wet
+terrain on rainy days. The frames' pass-out numbers are old: the engine's (and CTL-605's) are Rest 70 stamina free,
+Healer 90 stamina for 1% of net worth (₱100..₱1,500, Design Review M4); the screen keeps the engine's.
+
+Not built yet (CTL-813):
+1. **Weather FX on the world** (frame "HUD · typhoon day"; our art, already in the atlas since our-art v1: `FX/Rain
+   light`, `FX/Rain heavy`, `FX/Wind` tileable 64 px, `FX/Splash`, `FX/Puddle`, `FX/Ripple`, `FX/Leaf`): rain light on
+   rainy days, rain heavy + wind + leaves + splashes on storm days, a dark world tint on typhoon days. Outdoor maps only.
+2. **A storm icon in the HUD** (WeatherIcon has Clear, Rain, Clear night only).
+3. **The landfall card**: the frame says "Morning after the typhoon … what it did yesterday", but the engine's
+   landfall is the morning the storm lands (`GameState.landfall`, crops hit then). So the card shows on the landfall
+   morning, before the morning card: "The typhoon is here", your field (each crop still in the field: "yield −N%"),
+   animals ("Hens won't lay tonight" on a typhoon or super typhoon; "Animals are unhappy" for a storm's −happiness),
+   the village (typhoon: "The wholesale market has 30% fewer vegetables today"; super typhoon: "The market and the
+   stalls are closed today"; storm: "Fewer shoppers today").
+4. **The warning's advice**: the night summary's warning adds the frame's advice, "Harvest ripe crops, or pick early
+   (half grown or more) for 60% of the yield."
+
+One engine gap, decided by the PO (2026-12-05, DECISIONS.md and the design doc's storm table): **a super typhoon
+also stops outdoor animals for a day**, as a typhoon does (the engine let hens lay through a super typhoon).
+

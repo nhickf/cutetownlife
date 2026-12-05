@@ -15,7 +15,7 @@ release files).
 | The skills panel | D-204, D-1704 | S | yes | CTL-811 |
 | The bank counter; credit score recovery (engine) | D-205, D-1704, DECISIONS 2026-12-05 | M | yes | CTL-812 |
 | The in-game phone: home, Bank app, Calendar, Board + Messages | D-202, D-301, D-302 | L | yes, after D-1704 | batch 2 |
-| Storm warnings and typhoon nights on screen | D-206 | M | yes, after D-1704 | batch 2 |
+| Storm warnings and typhoon nights on screen | D-206 | M | yes | CTL-813 |
 | Settings (volumes, controls, the cave danger Real / Mild / Off) | D-207 | M | yes, after D-1704 | batch 2 |
 | Desktop and controller (icons, menus, shortcuts, house ladder, decorate) | D-801 to D-805 | L | yes, after D-1704 | batch 2 |
 | The app on atlas `our-art-v19.json` and `village-v2.tmj` | D-1701, D-1702 | S | yes, once D-1701/D-1702 merge | later |

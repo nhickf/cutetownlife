@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
+Last updated: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
 cloud loop (sprint 8 part A complete, nothing to build). Before: 2026-12-04 by the PO
 daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
@@ -16,14 +16,11 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 - **Sprint 8 part A is complete (2026-12-04):** CTL-801 to CTL-807 are done (CTL-807 merged as PR #196). The PO writes
   part B (the rest of the M2 screens) from D-1704's screen check.
 - **Sprint 8 part B, batch 1 (2026-12-05):** CTL-808 to CTL-812 (animals, jobs board, skills, the bank counter),
-  from D-1704's checks of Animals, Jobs + Skills and Bank. Batch 2 (phone, storms, settings, desktop) follows the
-  rest of D-1704.
+  from D-1704's checks of Animals, Jobs + Skills and Bank. CTL-813 (storms, D-206) joined 2026-12-05. The rest of
+  batch 2 (phone, settings, desktop) follows the rest of D-1704.
 - **Next ticket for the CLI:** CTL-808.
 - **Nhick is away until 2026-12-14.** Tickets are built in the cloud by `dev-ticket.yml` (once merged); a daily PO
   check-in in claude.ai answers what the loop holds, writes the next sprint and does design-track work it can do.
-- **The cloud loop is stalled (2026-12-04):** the PO review fails on PRs the Claude app opens ("non-human actor"),
-  so #186 never gets reviewed and `dev-ticket.yml` waits. PR #187 (`allowed_bots: claude`) fixes it but touches
-  `.github/`, so only Nhick can merge it; then #186 needs a fresh push (GitHub's "Update branch" will do).
 - **Atlas v2:** built 2026-12-01 (characters, the creator's palettes, 17 named looks, our-art v1–v19) and pinned in
   `gradle/atlas.properties` (manifest SHA-256 `46cdb15a…d15f`); on Drive as `Assets/Atlas/v2/`. Fetch it with
   `./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<Assets/Atlas>`. Next build (v3) after D-1701's rest: children,
@@ -111,6 +108,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-810 | The jobs board and a shift (D-204) | — | todo |
 | CTL-811 | The skills panel (D-204) | 810 | todo |
 | CTL-812 | The cooperative's bank counter, and the credit score comes back (D-205) | — | todo |
+| CTL-813 | Storms on screen: weather FX, the storm icon, the landfall card (D-206) | — | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 

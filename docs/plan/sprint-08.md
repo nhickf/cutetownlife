@@ -289,3 +289,42 @@ Figma page "Bank (D-205)" (72:2): Cooperative · deposit (portrait, landscape), 
       `docs/screenshots/CTL-<n>/` and link them in the PR. Only ever without the atlas (pack art never goes in git).
       If rendering fails on the runner, commit the test skipped with the reason; the review then accepts the
       screenshots as deferred to Nhick's device pass (CTL-608).
+
+## CTL-813: Storms on screen: weather FX, the storm icon, the landfall card (D-206)
+
+Figma page "Weather + Nights (D-206)" (75:2): HUD · typhoon day, Morning after the typhoon, Night summary · storm
+warning, Weather FX set; D-1704's "Weather + Nights (D-206): edits". Depends on nothing.
+
+- Engine (core:sim), PO decision 2026-12-05: **a super typhoon also stops outdoor animals for a day.** In
+  `NightStep.PRODUCTION`, `lay` is false for `TYPHOON` and `SUPER_TYPHOON`. Brains unchanged; sim-bots' checks
+  re-run in CI (report what moves in the PR).
+- Weather FX (core:render or feature:world, drawn above the actors, below the HUD; whole art px, no smoothing; in
+  Compose state, never per frame in a StateFlow): rainy day `FX/Rain light` tiled over the view; storm day `FX/Rain
+  heavy` + `FX/Wind` tiled, a few `FX/Leaf` and `FX/Splash` at seeded spots (from the day, not `kotlin.random`),
+  `FX/Puddle` with `FX/Ripple` on open ground; typhoon and super typhoon days a dark tint (the Dusk token for the
+  world tint, or the frame's tint if a token exists). Outdoor maps only (a map property `indoor` or the existing
+  interior maps list); none in the cave. Missing sprites draw nothing.
+- HUD: `WeatherIcon.Storm` ("Storm") on a storm day of any strength, drawn in code like Rain, in the storm colour.
+- The landfall card (before the morning card, the first step or a tap puts it away; one per landfall), from
+  `NightSummary.landfall` and the morning's state: title "The storm is here" / "The typhoon is here" / "The super
+  typhoon is here"; "Your field": each crop still in the field with its plot count and "yield −N%"
+  (`cropLossPercent`), or "Nothing was in the field"; "Animals": "Hens won't lay tonight" (typhoon and super
+  typhoon), "Your animals are unhappy" when the storm lowers happiness, nothing for players without animals;
+  "Village": storm "Fewer shoppers today", typhoon "The wholesale market has 30% fewer vegetables today", super
+  typhoon "The market and the stalls are closed today". One button: OK.
+- The night summary's storm warning adds the advice line: "Harvest ripe crops, or pick early (half grown or more)
+  for 60% of the yield." (numbers from `Tunables`, not typed).
+
+**Acceptance criteria**
+- [ ] Engine test: no eggs on a super typhoon night; eggs on a storm night; old saves load.
+- [ ] ViewModel tests: the landfall card's lines for each strength, with and without crops and animals; the HUD
+      shows Storm on a storm day; the card shows once.
+- [ ] A render test: the FX layer picks rain light on a rainy day, heavy + wind on a typhoon day, nothing indoors.
+- [ ] Desktop screenshots: the landfall card (typhoon), the typhoon-day HUD with FX (placeholder boxes without the
+      atlas are fine), the night summary with a warning.
+      Screenshots rule (PO, 2026-12-04): render headless with Compose's `ImageComposeScene` (or
+      `runComposeUiTest` + `captureToImage`) in a desktop test, no display needed; save the PNGs under
+      `docs/screenshots/CTL-<n>/` and link them in the PR. Only ever without the atlas (pack art never goes in git).
+      If rendering fails on the runner, commit the test skipped with the reason; the review then accepts the
+      screenshots as deferred to Nhick's device pass (CTL-608).
+
