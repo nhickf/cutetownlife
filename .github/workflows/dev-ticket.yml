@@ -133,6 +133,10 @@ jobs:
               PR as next-ticket.md says (Numbers used, Questions for PO, screenshots). You own the result: the
               review judges the PR, not the subagents.
             - Fix runs: usually one small subagent or yourself; don't re-split work that passed.
+            - Never start a subagent in the background (run_in_background) and never end your turn to wait for
+              one: this run is a single turn, so ending it stops the run and loses everything not pushed. Run
+              subagents in the foreground (several Agent calls in one message for parallel slices) and push the
+              branch before you finish.
 
             - If a tool call is denied, don't stop: use another allowed way (Read/Edit/Write instead of shell
               file tools; one command per Bash call instead of `cd … && …`). A run that ends without a PR, a
