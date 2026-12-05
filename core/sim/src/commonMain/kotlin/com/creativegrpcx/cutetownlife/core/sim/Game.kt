@@ -66,6 +66,11 @@ data class GameState(
      * each night's rent, taxes, permits and board fees ([FUND_INCOME]). Counted apart from the money supply.
      */
     val villageFund: Long = tunables.mining.villageFundStart,
+    /**
+     * Each wholesale good's middle price ([wholesaleMiddle]) as last night found it, before the market restocked
+     * (CTL-819): the Village Daily's "vs yesterday". Empty before the first night and in saves before version 13.
+     */
+    val yesterdayMiddles: Map<String, Long> = emptyMap(),
 ) {
     companion object {
         /**

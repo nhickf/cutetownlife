@@ -214,6 +214,8 @@ private class Night(private val evening: GameState) {
             NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
 
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
+                // Tonight's middles, before the prices move: tomorrow's Village Daily compares with them (CTL-819).
+                yesterdayMiddles = Wholesale.goods(t).associateWith { state.wholesaleMiddle(it) },
                 wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
                     val sold = state.wholesaleSoldToday[id] ?: 0
                     Wholesale.drifted(t, state.population, id, stock, sold, state.bumperStockPercent(id))
