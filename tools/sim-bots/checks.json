@@ -52,7 +52,8 @@
     { "id": "choices_matter", "group": "Satisfying", "name": "Choices matter", "band": { "years": 3, "maxGapPercent": 30 } },
     {
       "id": "bad_luck", "group": "Satisfying", "name": "Bad luck hurts, doesn't ruin",
-      "band": { "maxDays": 2.0, "maxDaysSuper": 3.0, "recoverDays": 7 }
+      "band": { "maxDays": 2.0, "maxDaysSuper": 3.0, "recoverDays": 7 },
+      "note": "CTL-829: on operating income (feed held, animals and the quarry pass bought out, as the role checks) before scheduled upkeep (land tax, repairs, plot rent); the loss is the window's shortfall below its good days, netted over the 7 days"
     },
     { "id": "casual_welcome", "group": "Satisfying", "name": "Casual welcome", "band": { "minPercent": 50 } },
     {

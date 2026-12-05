@@ -263,6 +263,16 @@ internal fun Map<String, String>.beforeUpkeep(): Double =
 
 private val UPKEEP_COLUMNS = listOf(MoneyFlow.LAND_TAX, MoneyFlow.REPAIRS).map { "flow_" + it.name.lowercase() }
 
+/**
+ * A day's operating income ([operatingIncome]) before scheduled upkeep: land tax, tool repairs and plot rent (`plot_rent`,
+ * a season's first night) added back. Bad luck measures a storm on it (CTL-829): feed and animals bought in bulk, the
+ * season's plot rent or a land tax bill falling in the days after landfall are no harm from the storm.
+ */
+internal fun Map<String, String>.stormWindowIncome(): Double = operatingIncome() -
+    (UPKEEP_COLUMNS + PLOT_RENT_COLUMN).sumOf { this[it]?.toDoubleOrNull() ?: 0.0 }
+
+private const val PLOT_RENT_COLUMN = "plot_rent"
+
 internal val Map<String, String>.careful: Boolean get() = this["style"] == Style.CAREFUL.name
 
 private val Map<String, String>.human: Boolean get() = this["kind"] == Kind.HUMAN.name
@@ -1176,16 +1186,21 @@ object CheckRules {
         override fun bandText(band: Band) = "loss ≤ ${fmt(band.num("maxDays"), 1)} good days " +
             "(${fmt(band.num("maxDaysSuper"), 1)} super), back within ${band.num("recoverDays").toInt()} d"
 
-        /** Per landfall a careful actor lived through: (strength, loss in good days, recovered in time). */
+        /**
+         * Per landfall a careful actor lived through: (strength, loss in good days, recovered in time). A good day is
+         * the median of the [GOOD_DAY_SPAN] days before on [stormWindowIncome]; the loss is what the [recoverDays] from
+         * landfall earned below that many good days, netted (CTL-829): a harvest or a sale on day 4 makes up the days
+         * it was grown or stocked in, as it does in a week without a storm.
+         */
         fun losses(seed: SeedTables, recoverDays: Int): List<Triple<String, Double, Boolean>> =
             seed.daily.filter { it.careful }.groupBy { it.getValue("actor") }.flatMap { (_, rows) ->
                 val byDay = rows.sortedBy { it.dayNumber }
                 byDay.indices.filter { byDay[it].getValue("landfall").isNotEmpty() && it >= GOOD_DAY_SPAN }
                     .mapNotNull { i ->
-                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.beforeUpkeep() })!!
+                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.stormWindowIncome() })!!
                         if (good <= 0) return@mapNotNull null
-                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.beforeUpkeep() }
-                        val loss = after.sumOf { maxOf(0.0, good - it) }
+                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.stormWindowIncome() }
+                        val loss = maxOf(0.0, good * after.size - after.sum())
                         Triple(byDay[i].getValue("landfall"), loss / good, after.any { it >= good })
                     }
             }
