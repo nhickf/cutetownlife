@@ -352,7 +352,7 @@ fun WorldScreen(
             state.stall?.let { StallSheetView(it, onAction) }
             state.eatery?.let { EaterySheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
-            state.bag?.let { BagSheetView(it, onAction) }
+            state.bag?.let { BagSheetView(it, state.skills, onAction) }
             state.traps?.let { TrapsSheetView(it, onAction) }
             state.travel?.let { TravelSheetView(it, onAction) }
             state.pass?.let { PassSheetView(it, onAction) }

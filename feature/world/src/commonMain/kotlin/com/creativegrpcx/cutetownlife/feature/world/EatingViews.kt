@@ -73,18 +73,28 @@ internal fun EaterySheetView(sheet: EaterySheet, onAction: (WorldAction) -> Unit
 }
 
 /**
- * The bag (D-1301): the Food tab only for now (the other tabs come with their tickets): the meals count, the food
- * held with its stamina, then **Eat** (disabled with "Stamina is full").
+ * The bag (D-1301): the Food tab (the meals count, the food held with its stamina, then **Eat**, disabled with "Stamina
+ * is full") and the Skills tab (CTL-811, D-204: [skills], the skills panel). Other tabs come with their tickets.
  */
 @Composable
-internal fun BagSheetView(sheet: BagSheet, onAction: (WorldAction) -> Unit) {
+internal fun BagSheetView(sheet: BagSheet, skills: SkillsPanel?, onAction: (WorldAction) -> Unit) {
     val colors = CuteTown.colors
     AdaptiveSheet(
         title = "Bag",
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(BAG_SHEET_TAG),
-        tabs = { PixelTabs(listOf("Food"), 0, {}) },
+        tabs = {
+            PixelTabs(
+                BagTab.entries.map { it.label },
+                sheet.tab.ordinal,
+                { onAction(WorldAction.ChooseBagTab(BagTab.entries[it])) },
+            )
+        },
     ) {
+        if (sheet.tab == BagTab.Skills && skills != null) {
+            SkillsContent(skills, onAction)
+            return@AdaptiveSheet
+        }
         PixelText(sheet.meals, style = CuteTown.type.label, color = colors.textSecondary)
         sheet.empty?.let { PixelText(it, color = colors.textSecondary) }
         sheet.rows.forEach { row ->

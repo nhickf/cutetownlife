@@ -345,7 +345,11 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            of its own (remember it; never per frame) -> PreparedLook, which characterSprites and
                            CharacterPortrait take; MapSprite.image/source draw from it; plain layers from the atlas
 core/ui                  ✓ shared composables and labels that take core:model types (GameDate.label, dayWeekLabel
-                           "Dry 14 · Sun", pesos, playTime, itemName)
+                           "Dry 14 · Sun", pesos, playTime, itemName); the skills' wording (CTL-811, SkillLines.kt; core:ui
+                           depends on core:sim for it): Tunables.skillUnlocks(skill) (each unlock's level read from the
+                           Tunables and the catalog: seeds by farmingLevel, gold, piglets, the wholesale discount and the
+                           haggle counter's chance a level, fishing spots / rows / traps, Labor's stamina and foreman),
+                           xpSources (xpPerAction, "+25% as your core skill"), Skill.title, XpAction.title
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
@@ -468,6 +472,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            why (Worked today, Next: 05:00 tomorrow, Too tired, Too late); a worked shift plays the working
                            card (Compose state, Skip), then the done card (pay tonight, stamina, Labor XP, Labor 2 / 4
                            level-up lines from the Tunables, the XP bar)
+                           The skills panel (CTL-811, Skills.kt, SkillsViews.kt, D-204): the bag sheet's tabs Food ·
+                           Skills (BagTab); skillsPanel: the core skill's header, eleven rows (level, "112 / 350 XP to Lv
+                           3" and bar, "Got: …", "Next Lv N: …"; "not started" at 0 XP, one line), a tap opens the detail
+                           (what gives its XP, the repeats rule, every unlock; Back) in place of the list. The shift's
+                           level-up lines read the same skillUnlocks
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

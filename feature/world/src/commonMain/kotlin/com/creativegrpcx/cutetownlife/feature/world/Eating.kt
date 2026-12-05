@@ -36,7 +36,8 @@ data class FoodRow(val itemId: String, val name: String, val count: String, val 
 
 /**
  * The bag's Food tab (D-1301): the [meals] count, the food held, the [selected] one, and Eat ([eat] is "Eat", or
- * "Stamina is full" while [canEat] is false); [empty] says what to do when there is no food.
+ * "Stamina is full" while [canEat] is false); [empty] says what to do when there is no food. [tab] is the bag's tab
+ * on show (the Skills tab's panel is [WorldUiState.skills], CTL-811).
  */
 data class BagSheet(
     val meals: String,
@@ -45,6 +46,7 @@ data class BagSheet(
     val eat: String,
     val canEat: Boolean,
     val empty: String?,
+    val tab: BagTab = BagTab.Food,
 )
 
 /** The fourth meal asks first (D-1301): its [message], then Not now / Eat anyway. */
