@@ -1,4 +1,4 @@
-// feature:settings — the settings screen (CTL-815, D-207): Display and Saves (CTL-816); World (CTL-817) later.
+// feature:settings — the settings screen (CTL-815, D-207): Display, Saves (CTL-816) and World (CTL-817).
 // It reaches the device settings only through core:data.
 plugins {
     alias(libs.plugins.cutetown.kmp.feature)

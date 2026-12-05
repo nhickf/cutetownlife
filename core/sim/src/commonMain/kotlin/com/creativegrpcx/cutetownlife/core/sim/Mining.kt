@@ -720,3 +720,13 @@ private const val GRAMS_PER_KG = 1_000L
 private const val FLOOR_STREAM = 0x0CA7_F100
 private const val SWING_STREAM = 0x05A1_4C9E
 private const val MINER_SALT = 0x0717_E5A1
+
+/**
+ * [Action.SetCaveDanger]: the world's [MiningTunables.danger], set by a human player with no clock or stamina; refused
+ * while any player is in the cave (a swing's chance never changes under it). Saved with the tunables.
+ */
+internal fun GameState.setCaveDanger(actor: String, danger: MiningDanger): Outcome = when {
+    !player(actor).human -> reject(Rejection.HumansOnly)
+    players.any { it.mining.floor != null } -> reject(Rejection.DangerLocked)
+    else -> Outcome(copy(tunables = tunables.copy(mining = tunables.mining.copy(danger = danger))))
+}
