@@ -180,6 +180,52 @@ class CooperativeTest {
     }
 
     @Test
+    fun aLoanRepaidWithNoMissRaisesTheCreditScoreByOne() {
+        var state = opening.withPlayer { it.copy(creditScore = 8) }.act(Action.TakeLoan(1_000))
+        state = state.sleep(27)
+        assertEquals(8, state.player.creditScore) // not before the last payment
+        state = state.sleep(1)
+        assertNull(state.player.loan)
+        assertEquals(9, state.player.creditScore)
+    }
+
+    @Test
+    fun aRepaidLoanNeverRaisesTheScorePastTen() {
+        val state = opening.act(Action.TakeLoan(1_000)).sleep(28)
+        assertNull(state.player.loan)
+        assertEquals(Balance.MAX_CREDIT_SCORE, state.player.creditScore)
+    }
+
+    @Test
+    fun aLoanWithAMissedPaymentRaisesNothingWhenRepaid() {
+        var state = opening.withPlayer { it.copy(creditScore = 8) }.act(Action.TakeLoan(1_000))
+        val cash = state.player.cash
+        state = state.withPlayer { it.copy(cash = 0) }.sleep(1) // the first payment (₱38) is missed
+        assertEquals(7, state.player.creditScore)
+        assertTrue(state.player.loan!!.missedAny)
+        state = state.withPlayer { it.copy(cash = cash) }.sleep(27)
+        assertNull(state.player.loan)
+        assertEquals(7, state.player.creditScore)
+    }
+
+    @Test
+    fun aMissOnTheLastPaymentRaisesNothing() {
+        var state = opening.withPlayer { it.copy(creditScore = 8) }.act(Action.TakeLoan(1_000)).sleep(27)
+        state = state.withPlayer { it.copy(cash = 0, savings = 0) }.sleep(1)
+        assertNull(state.player.loan)
+        assertEquals(7, state.player.creditScore)
+    }
+
+    @Test
+    fun aLoanSavedBeforeTheMissFlagLoadsAsNoMiss() {
+        val state = opening.act(Action.TakeLoan(2_000))
+        val json = SaveCodec.encode(state).replace(Regex(",\\s*\"missedAny\"\\s*:\\s*(true|false)"), "")
+        val decoded = SaveCodec.decode(json) as DecodeResult.Ok
+        assertEquals(false, decoded.state.players.single().loan!!.missedAny)
+        assertEquals(state, decoded.state)
+    }
+
+    @Test
     fun savingsAndLoansSurviveASave() {
         val state = opening.act(Action.Deposit(4_000)).act(Action.TakeLoan(2_000)).sleep(3)
         val decoded = SaveCodec.decode(SaveCodec.encode(state))

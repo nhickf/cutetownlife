@@ -45,13 +45,20 @@ internal const val SHOP = "shop"
 
 /**
  * The counters the player can shop at (the maps' `shop` property). [COOP_ANIMALS] is the cooperative's animals and
- * feed counter (CTL-707: bait only until sprint 8's animal screens).
+ * feed counter (CTL-707: bait only until sprint 8's animal screens); [COOP_BANK] is its bank window (CTL-812, D-205).
  */
-enum class Counter { WHOLESALE_MARKET, HARDWARE_STORE, EATERY, COOP_ANIMALS }
+enum class Counter { WHOLESALE_MARKET, HARDWARE_STORE, EATERY, COOP_ANIMALS, COOP_BANK }
 
-/** The map spawn [this] counter's shopkeeper stands on: the cooperative's `clerk-animals` (D-503), else `clerk`. */
+/**
+ * The map spawn [this] counter's shopkeeper stands on: the cooperative's `clerk-animals` (D-503) or `clerk-bank`,
+ * else `clerk`.
+ */
 internal val Counter.clerkSpawn: String
-    get() = if (this == Counter.COOP_ANIMALS) COOP_CLERK_SPAWN else CLERK_SPAWN
+    get() = when (this) {
+        Counter.COOP_ANIMALS -> COOP_CLERK_SPAWN
+        Counter.COOP_BANK -> BANK_CLERK_SPAWN
+        else -> CLERK_SPAWN
+    }
 
 /** The counter this map object is, or null when it isn't one the game knows. */
 val Interactable.counter: Counter?
@@ -104,6 +111,15 @@ fun shopkeeper(counter: Counter): Shopkeeper = when (counter) {
         greeting = "Feed, animals, bait for the fishers. What do you need?",
         closedLine = "The cooperative opens at eight.",
     )
+
+    // D-702 puts Carmen at the Bank window.
+    Counter.COOP_BANK -> Shopkeeper(
+        name = "Carmen",
+        role = "Cooperative manager",
+        look = "carmen",
+        greeting = "Savings or a loan? Let's look at your money.",
+        closedLine = "The cooperative opens at eight.",
+    )
 }
 
 /** [counter]'s opening hours from the engine's numbers: "05:00–10:00". */
@@ -111,7 +127,7 @@ fun GameState.hours(counter: Counter): String = when (counter) {
     Counter.WHOLESALE_MARKET -> "${Clock.DAY_START}–${tunables.wholesaleCloses}"
     Counter.HARDWARE_STORE -> "${tunables.hardwareOpens}–${tunables.hardwareCloses}"
     Counter.EATERY -> "${tunables.eating.eateryOpens}–${tunables.eating.eateryCloses}"
-    Counter.COOP_ANIMALS -> "${tunables.cooperativeOpens}–${tunables.cooperativeCloses}"
+    Counter.COOP_ANIMALS, Counter.COOP_BANK -> "${tunables.cooperativeOpens}–${tunables.cooperativeCloses}"
 }
 
 /**
@@ -122,7 +138,7 @@ fun GameState.isOpen(counter: Counter, clock: Clock): Boolean = when (counter) {
     Counter.WHOLESALE_MARKET -> !marketClosedByStorm && Wholesale.isOpen(tunables, clock)
     Counter.HARDWARE_STORE -> tunables.hardwareStoreOpen(clock)
     Counter.EATERY -> tunables.eateryOpen(clock)
-    Counter.COOP_ANIMALS -> tunables.cooperativeOpen(clock)
+    Counter.COOP_ANIMALS, Counter.COOP_BANK -> tunables.cooperativeOpen(clock)
 }
 
 /**
@@ -133,7 +149,7 @@ private fun GameState.lastCall(counter: Counter): Clock = when (counter) {
     Counter.WHOLESALE_MARKET -> tunables.wholesaleCloses
     Counter.HARDWARE_STORE -> tunables.hardwareCloses
     Counter.EATERY -> tunables.eating.eateryCloses
-    Counter.COOP_ANIMALS -> tunables.cooperativeCloses
+    Counter.COOP_ANIMALS, Counter.COOP_BANK -> tunables.cooperativeCloses
 }
 
 /** Why the counter can't be used at [clock] (D-702): Closed, and the owner's closed line with the hours. */
@@ -175,14 +191,19 @@ fun GameState.talk(counter: Counter, clock: Clock): TalkUi {
 /** The shopkeeper standing at the counter of [map] while it's open: their look at the `clerk` spawn. */
 data class ClerkUi(val name: String, val look: String, val at: PixelPoint)
 
-/** [map]'s clerk at [clock], or null when the map has no counter or it is closed (D-702: the counter stands empty). */
-fun GameState.clerkOn(map: TiledMap, clock: Clock): ClerkUi? {
-    val counter = map.interactables.firstNotNullOfOrNull { it.counter } ?: return null
-    val at = map.spawns[counter.clerkSpawn] ?: return null
-    if (!isOpen(counter, clock)) return null
-    val keeper = shopkeeper(counter)
-    return ClerkUi(keeper.name, keeper.look, at)
-}
+/**
+ * [map]'s clerks at [clock]: one at each open counter's spawn (D-702: a closed counter stands empty). A shopkeeper
+ * stands once, though two counters are hers (Carmen: the bank window wins over the animals counter).
+ */
+fun GameState.clerksOn(map: TiledMap, clock: Clock): List<ClerkUi> = map.interactables.mapNotNull { it.counter }
+    .distinct()
+    .sortedBy { it != Counter.COOP_BANK }
+    .filter { isOpen(it, clock) }
+    .mapNotNull { counter ->
+        val keeper = shopkeeper(counter)
+        map.spawns[counter.clerkSpawn]?.let { ClerkUi(keeper.name, keeper.look, it) }
+    }
+    .distinctBy { it.name }
 
 /** How a status line reads (D-104): info, warning, or danger (closed). */
 enum class Tone { Info, Warning, Danger }
@@ -672,6 +693,9 @@ internal const val CLERK_SPAWN = "clerk"
 
 /** Where the cooperative's animals and feed clerk stands (D-503); the bank window's is `clerk-bank`. */
 internal const val COOP_CLERK_SPAWN = "clerk-animals"
+
+/** Where Carmen stands at the cooperative's bank window (D-205, D-702). */
+internal const val BANK_CLERK_SPAWN = "clerk-bank"
 
 /** The talk box warns of closing this many minutes before the last trade (D-702). */
 internal const val CLOSING_SOON_MINUTES = 20

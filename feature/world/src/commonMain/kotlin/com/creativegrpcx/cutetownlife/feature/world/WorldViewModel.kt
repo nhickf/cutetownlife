@@ -127,7 +127,7 @@ data class WorldUiState(
     val morning: MorningCard? = null,
     val wake: WakeUi? = null,
     val lateSleep: LateSleepUi? = null,
-    val clerk: ClerkUi? = null,
+    val clerks: List<ClerkUi> = emptyList(),
     val talk: TalkUi? = null,
     val market: MarketSheet? = null,
     val store: StoreSheet? = null,
@@ -135,6 +135,7 @@ data class WorldUiState(
     val haggle: HaggleUi? = null,
     val eatery: EaterySheet? = null,
     val coop: CoopSheet? = null,
+    val bank: BankSheet? = null,
     val bag: BagSheet? = null,
     val skills: SkillsPanel? = null,
     val mealConfirm: MealConfirmUi? = null,
@@ -169,7 +170,10 @@ data class WorldUiState(
     val shift: ShiftCard? = null,
     val toast: ToastMessage? = null,
     val left: Boolean = false,
-)
+) {
+    /** The first shopkeeper standing at an open counter on this map, or null (the first of [clerks]). */
+    val clerk: ClerkUi? get() = clerks.firstOrNull()
+}
 
 sealed interface WorldAction {
     /** The player's feet entered [tile] (one event per tile crossed, never per frame). */
@@ -245,6 +249,21 @@ sealed interface WorldAction {
 
     /** The cooperative counter's tab. */
     data class ChooseCoopTab(val tab: CoopTab) : WorldAction
+
+    /** The bank window's tab (CTL-812). */
+    data class ChooseBankTab(val tab: BankTab) : WorldAction
+
+    /** The bank window's amount: a chip, or the minus and plus buttons (a loan size on the Loan tab). */
+    data class SetBankAmount(val amount: Long) : WorldAction
+
+    /** Put the bank sheet's amount into savings. */
+    data object Deposit : WorldAction
+
+    /** Take the bank sheet's amount out of savings. */
+    data object Withdraw : WorldAction
+
+    /** Borrow the bank sheet's loan size. */
+    data object TakeLoan : WorldAction
 
     /** Buy the livestock permit at the cooperative. */
     data object BuyLivestockPermit : WorldAction
@@ -452,7 +471,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             seedPicker = picker?.takeIf { player.plots.getOrNull(it) == Plot.Empty }
                 ?.let { seedPicker(running.state, player, it) },
             wake = if (player.mustChooseWake) wakeOf(running) else null,
-            clerk = ui.map?.let { world.clerkOn(it, player.clock) },
+            clerks = ui.map?.let { world.clerksOn(it, player.clock) }.orEmpty(),
             talk = visit?.takeIf { it.talking }?.let { world.talk(it.counter, player.clock) },
             market = visit?.takeIf { !it.talking && it.counter == Counter.WHOLESALE_MARKET }
                 ?.let { world.marketSheet(player, it.marketTab, it.selected, it.quantity) },
@@ -464,6 +483,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.eaterySheet(player, it.selected) },
             coop = visit?.takeIf { !it.talking && it.counter == Counter.COOP_ANIMALS }
                 ?.let { world.coopSheet(player, it.coopTab, it.quantity) },
+            bank = visit?.takeIf { !it.talking && it.counter == Counter.COOP_BANK }
+                ?.let { world.bankSheet(player, it.bankTab, it.quantity) },
             bag = bag?.let { world.bagSheet(player, it.selected).copy(tab = it.tab) },
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
@@ -517,13 +538,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 val start = dayStart ?: morning.player
                 val bars = furnace
                 val eggs = morning.player.tally.eggsCollected - start.tally.eggsCollected
+                // A missed loan payment (CTL-812): the score fell, or the loan now carries a miss it didn't.
+                val due = night.players.firstOrNull { p -> p.playerId == morning.player.id }?.loanPayment ?: 0L
+                val missed = morning.player.creditScore < start.creditScore ||
+                    (morning.player.loan?.missedAny == true && start.loan?.missedAny != true)
                 furnace = emptyMap()
                 dayStart = morning.player
                 local.update {
                     it.copy(
                         shift = null,
                         night = nightSheet(night, start, morning),
-                        morning = morningCard(night, morning).withBars(bars).withEggs(eggs),
+                        morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
+                            .withMissedPayment(if (missed) due else 0, morning.player.creditScore),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
@@ -694,6 +720,35 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.BuyBait -> buyBait()
 
             is WorldAction.ChooseCoopTab -> shop.update { it?.copy(coopTab = action.tab, quantity = null) }
+
+            is WorldAction.ChooseBankTab -> shop.update { it?.copy(bankTab = action.tab, quantity = null) }
+
+            is WorldAction.SetBankAmount -> shop.update { it?.copy(quantity = action.amount.coerceAtLeast(1)) }
+
+            WorldAction.Deposit -> state.value.bank?.money?.let {
+                shopAct(Action.Deposit(it.amount), ::bankRefusal) { before, after ->
+                    shop.update { v -> v?.copy(quantity = null) }
+                    "Deposited ${pesos(
+                        before.player.cash - after.player.cash,
+                    )}. Savings: ${pesos(after.player.savings)}."
+                }
+            }
+
+            WorldAction.Withdraw -> state.value.bank?.money?.let {
+                shopAct(Action.Withdraw(it.amount), ::bankRefusal) { before, after ->
+                    shop.update { v -> v?.copy(quantity = null) }
+                    "Withdrew ${pesos(after.player.cash - before.player.cash)}. Cash: ${pesos(after.player.cash)}."
+                }
+            }
+
+            WorldAction.TakeLoan -> state.value.bank?.loan?.let { part ->
+                // With a loan running there is no offer on screen; the engine still says why a second one is refused.
+                val amount = part.offer?.amount ?: game.game.value?.player?.loan?.principal ?: return
+                shopAct(Action.TakeLoan(amount), ::bankRefusal) { _, after ->
+                    shop.update { v -> v?.copy(quantity = null) }
+                    "Borrowed ${pesos(amount)}. ${pesos(after.player.loan?.dailyPayment ?: 0)} comes out each night."
+                }
+            }
 
             WorldAction.BuyLivestockPermit -> shopAct(Action.BuyPermit) { before, after ->
                 "Bought the livestock permit for ${pesos(before.player.cash - after.player.cash)}."
@@ -1379,12 +1434,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     /** Plays a counter's [action]: a refusal toasts the engine's reason; else the money float and [done]'s toast. */
-    private fun shopAct(action: Action, done: (RunningGame, RunningGame) -> String) {
+    private fun shopAct(
+        action: Action,
+        refusal: (Rejection) -> String = { it.message() },
+        done: (RunningGame, RunningGame) -> String,
+    ) {
         viewModelScope.launch {
             val before = game.game.value ?: return@launch
             val outcome = game.act(action) ?: return@launch
             outcome.rejection?.let {
-                toast(it.message(), ToastType.Warning)
+                toast(refusal(it), ToastType.Warning)
                 return@launch
             }
             val after = game.game.value ?: return@launch
@@ -1483,6 +1542,7 @@ private data class ShopVisit(
     val quantity: Long? = null,
     val storeTab: StoreTab = StoreTab.Tools,
     val coopTab: CoopTab = CoopTab.Animals,
+    val bankTab: BankTab = BankTab.Save,
 )
 
 /** At your stall (CTL-604): the sheet's [selected] good and [quantity] (null: its defaults) at [tier]. */
@@ -1497,73 +1557,160 @@ private data class BagVisit(val selected: String? = null, val tab: BagTab = BagT
 /** A refusal from the engine as the player reads it. */
 private fun Rejection.message(): String = when (this) {
     is Rejection.NotEnoughStamina -> "Too tired: that needs $needed stamina, you have $available."
+
     is Rejection.TooLate -> "It's too late for that. Go to bed."
+
     is Rejection.NotEnoughCash -> "That costs ${pesos(needed)}; you have ${pesos(available)}."
+
     is Rejection.SkillTooLow -> "That needs ${skill.label()} $needed."
+
     is Rejection.AlreadyWatered -> "Already watered today."
+
     is Rejection.NotReady -> "Not ripe yet."
+
     is Rejection.MarketClosed -> "The market is closed."
+
     is Rejection.HardwareStoreClosed -> "The Hardware Store is closed."
+
     is Rejection.NotEnoughStock -> "The market has only $available ${itemName(itemId).lowercase()} left."
+
     is Rejection.NotEnoughGoods -> "You have only $available ${itemName(itemId).lowercase()}."
+
     is Rejection.SalesBlocked -> "${itemName(itemId)} can't be sold while the disease lasts."
+
     is Rejection.AlreadyOwned -> "You already have that."
+
     is Rejection.NothingToRepair -> "That tool is like new."
+
     is Rejection.NoStall -> "You need a stall first."
+
     is Rejection.NothingOnStall -> "Put something on the stall first."
+
     is Rejection.HagglePending -> "A shopper is still waiting for your answer."
+
     is Rejection.DisplayFull -> "The stall shows $limit ${itemName(itemId).lowercase()} at most today."
+
     is Rejection.StallSuspended -> "Unpaid rent: pay ${pesos(debt)} to open the stall again."
+
     is Rejection.NotTraded -> "Nobody in the village buys ${itemName(itemId).lowercase()}."
+
     is Rejection.StaminaFull -> "Stamina is full."
+
     is Rejection.EateryClosed -> "The eatery is closed."
+
     is Rejection.NotFood -> "You can't eat that."
+
     is Rejection.NotOnMenu -> "Mel doesn't cook that."
+
     is Rejection.NoRod -> "You need a fishing rod."
+
     is Rejection.NoFishingLicense -> "You need a fishing license."
+
     is Rejection.NoBangka -> "The river is fished from a small bangka."
+
     is Rejection.SpotClosed -> "${spot.label()} is closed now."
+
     is Rejection.NotAtSea -> "That's out at sea: take a deep-sea trip first."
+
     is Rejection.AlreadyAtSea -> "You're already out at sea."
+
     is Rejection.InvalidTiming -> "That cast's timing didn't count."
+
     is Rejection.TrapLimit -> "You have the most traps you can use ($max)."
+
     is Rejection.NoTrapToSet -> if (owned == 0) "You have no crab traps." else "All $owned traps are set today."
+
     is Rejection.NothingInTraps -> "Nothing in the traps."
+
     is Rejection.CooperativeClosed -> "The cooperative is closed."
+
+    is Rejection.NotEnoughSavings -> "You have ${pesos(available)} in savings; ${pesos(needed)} is more."
+
+    is Rejection.LoanOutstanding -> "You have a loan already: ${pesos(loan.principal)}, " +
+        "${loan.paymentsLeft} payments left. One loan at a time."
+
+    is Rejection.OverLoanLimit -> "A loan of ${pesos(amount)} is over your limit of ${pesos(limit)}."
+
+    is Rejection.InvalidAmount -> "Pick an amount first."
+
     is Rejection.QuarryClosed -> "The quarry road isn't built yet."
+
     is Rejection.NoQuarryPass -> "You need a quarry pass: the Village Hall sells it."
+
     is Rejection.AlreadyHasQuarryPass -> "You already have the quarry pass."
+
     is Rejection.AlreadyHasBackpack -> "You already have the backpack."
+
     is Rejection.AlreadyAtQuarry -> "You're at the quarry already."
+
     is Rejection.NotAtQuarry -> "That's done at the quarry."
+
     is Rejection.NoNodesLeft -> "All $max rocks are mined today. New ones show up tomorrow."
+
     is Rejection.Injured -> "You're hurt: no mining until you've rested."
+
     is Rejection.StorageEmpty -> "Nothing in quarry storage."
+
     is Rejection.CarryFull -> "You can't carry any more: sell or store what you have first."
+
     is Rejection.CaveClosed -> "The cave is closed on typhoon days."
+
     is Rejection.InCave -> "You're in the cave already."
+
     is Rejection.NotInCave -> "That's done in the cave."
+
     is Rejection.NoElevator -> "The elevator doesn't stop at floor $floor yet."
+
     is Rejection.NoLadder -> "No ladder yet: break the rocks to find it."
+
     is Rejection.DeepestFloor -> "This is the deepest floor."
+
     is Rejection.NoRocksLeft -> "No rocks left on this floor."
+
     is Rejection.NoCaveInWarning -> "There is no warning to answer."
+
     is Rejection.NotInjured -> "You're not hurt."
+
     is Rejection.JunkshopClosed -> "The junkshop is closed."
+
     is Rejection.BlacksmithClosed -> "Ramon's forge is closed."
+
     is Rejection.FundCantPay -> "The Village Fund has only ${pesos(available)}; that sale needs ${pesos(needed)}."
+
     is Rejection.NoLivestockPermit -> "You need the livestock permit first."
+
     is Rejection.NoRoom -> "The ${if (kind == AnimalKind.CHICKEN) "coop" else "pen"} is full: $capacity of $capacity."
+
     is Rejection.NothingToFeed -> "No animals to feed."
+
     is Rejection.AlreadyFed -> "Everyone is fed today."
+
     is Rejection.NotEnoughFeed -> "Not enough feed: needs ${kgOf(neededGrams)} kg, have ${kgOf(availableGrams)} kg."
+
     is Rejection.AlreadyHasPermit -> "You already have the livestock permit."
+
     is Rejection.StillGrowing -> "Not grown yet: ready in ${fedDaysText(fedDaysNeeded)}."
+
     is Rejection.NotGrown -> "Not grown yet."
+
     is Rejection.NoSuchAnimal -> "That animal isn't yours."
+
     is Rejection.ShiftLimitReached -> "You've worked both shifts today ($limit a day)."
+
     is Rejection.NotAStartTime -> "No ${job.name.lowercase().replace('_', ' ')} shift starts at $at."
+
     else -> "You can't do that now."
+}
+
+/** The bank window's refusals: a short deposit says what the wallet holds, as the sheet's amount reads. */
+private fun bankRefusal(rejection: Rejection): String = when (rejection) {
+    is Rejection.NotEnoughCash ->
+        "You have ${pesos(rejection.available)} in cash; a deposit of ${pesos(rejection.needed)} is more."
+
+    is Rejection.NotEnoughSavings ->
+        "You have ${pesos(rejection.available)} in savings; a withdrawal of ${pesos(rejection.needed)} is more."
+
+    else -> rejection.message()
 }
 
 /** "1 fed day", "16 fed days". */

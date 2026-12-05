@@ -157,7 +157,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (24, CTL-703) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (23, CTL-812) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -212,6 +212,9 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            every find (node or rock) is mineKgPercent (2,350, back-solved, CTL-704) of the units rolled,
                            every mined good has a buyer (CTL-803): clay at the Hardware Store; silver ore, quartz and
                            amethyst at the junkshop at junkshopPricePercent (60) of the wholesale formula (coal only smelts),
+                           the cooperative (Cooperative.kt): Deposit / Withdraw / TakeLoan (one loan, 28 nightly
+                           payments; a short one is debt and −1 credit, Loan.missedAny); a loan paid off with no miss
+                           raises the credit score by loanRepaidCreditBonus (1, up to 10; CTL-812),
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
                            their markets; version 11: mining; version 12: the fisher's goals, the fish tally at 0)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
@@ -477,6 +480,13 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            3" and bar, "Got: …", "Next Lv N: …"; "not started" at 0 XP, one line), a tap opens the detail
                            (what gives its XP, the repeats rule, every unlock; Back) in place of the list. The shift's
                            level-up lines read the same skillUnlocks
+                           The bank window (CTL-812, Bank.kt, BankViews.kt, D-205): `shop: COOP_BANK` in the
+                           cooperative, Carmen at `clerk-bank` (clerksOn: a clerk per open counter, one Carmen; the
+                           bank window wins), 08:00–17:00; tabs Save · Withdraw · Loan (BankTab, bankSheet): cash and
+                           savings, the amount (−/+100, ₱500 / ₱1,500 / All), the after lines, the warning when cash
+                           after a deposit won't cover tonight's loan payment and stall rent (tonightsBills); the loan's
+                           sizes up to loanLimit, nightly payment, total and interest, Borrow, or the running loan's
+                           progress; the morning card's first line after a missed payment (withMissedPayment)
 feature/<name>             phone, host, photo, collections, shop, settings
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

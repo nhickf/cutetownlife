@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 /**
  * A micro-loan from the cooperative: [dailyPayment] comes out every night until [paymentsLeft] reaches 0, of
  * [days] payments in all (the term it was taken with). Each payment repays an even share of the [principal] (the
- * last one the rest); what's left of the payment is interest.
+ * last one the rest); what's left of the payment is interest. [missedAny]: a payment was short (CTL-812), so paying
+ * it off doesn't raise the credit score.
  */
 @Serializable
 data class Loan(
@@ -15,6 +16,7 @@ data class Loan(
     val dailyPayment: Long,
     val paymentsLeft: Int,
     val days: Int = Balance.DEFAULT.loanDays,
+    val missedAny: Boolean = false,
 ) {
     /** The principal still owed: the [principal] less an even share for each payment made (rounded down). */
     val principalLeft: Long get() = principal - principal * (days - paymentsLeft) / days
@@ -87,26 +89,29 @@ internal fun GameState.takeLoan(actor: String, amount: Long): Outcome {
 
 /**
  * The night's loan payment, after rent. What cash can't cover becomes debt (like rent, but it doesn't count towards
- * suspending the stall) and costs a credit score point. The loan ends after its last payment.
+ * suspending the stall) and costs a credit score point. The loan ends after its last payment; paid off with no
+ * payment missed, it raises the credit score by [Tunables.loanRepaidCreditBonus] (up to [Balance.MAX_CREDIT_SCORE]).
  */
 internal fun Player.loanPaid(t: Tunables): Player {
     val loan = loan ?: return this
     val left = loan.paymentsLeft - 1
-    val next = if (left > 0) loan.copy(paymentsLeft = left) else null
-    val repaid = loan.principalLeft - (next?.principalLeft ?: 0)
+    val repaid = loan.principalLeft - (if (left > 0) loan.copy(paymentsLeft = left).principalLeft else 0)
     // A missed payment still counts as made: what cash can't cover moves to debt, so the flows stay whole.
     val charged = charge(loan.dailyPayment, unpaidRent = false)
         .flow(MoneyFlow.LOAN_REPAY, -repaid)
         .flow(MoneyFlow.LOAN_INTEREST, -(loan.dailyPayment - repaid))
     val missed = charged.debt > debt
-    return charged.copy(
-        loan = next,
-        creditScore = if (missed) {
-            (creditScore - t.missedPaymentCreditPenalty).coerceAtLeast(0)
-        } else {
-            creditScore
-        },
-    )
+    val next = if (left > 0) loan.copy(paymentsLeft = left, missedAny = loan.missedAny || missed) else null
+    val score = when {
+        missed -> (creditScore - t.missedPaymentCreditPenalty).coerceAtLeast(0)
+
+        next == null && !loan.missedAny -> (creditScore + t.loanRepaidCreditBonus).coerceAtMost(
+            Balance.MAX_CREDIT_SCORE,
+        )
+
+        else -> creditScore
+    }
+    return charged.copy(loan = next, creditScore = score)
 }
 
 /**
