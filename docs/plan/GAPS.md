@@ -25,6 +25,10 @@ release files).
 | Cloud backup (Play Games, iCloud) | D-207 | M | no (store accounts, device) | Nhick |
 | The app on atlas `our-art-v19.json` and `village-v2.tmj` | D-1701, D-1702 | S | yes, once D-1701/D-1702 merge | later |
 | A device pass of one played year | CTL-608 | M | no (Nhick) | CTL-608 |
+| Balance: Bad luck ~68 good days a storm (band ≤ 2.0) | Simulation 2026-12-05, `bad_luck` | M | yes | CTL-829 (first) |
+| Balance: Roles even 39% off (butcher ₱925/d, worker ₱1,126/d vs median ₱1,515/d) | Simulation 2026-12-05, `roles_even` | M | yes | CTL-830 |
+| Balance: Things to spend on 1–2% (band ≥ 40% from year 2); Tycoon pace not reached | `wants_upkeep`, Tycoon pace | L | yes | after furniture (batch 4) and CTL-828: re-measure, then a ticket |
+| Balance: Jobs vs business 10% (25–45%), Inputs from players 12.6% (≥ 40%), Something to look forward to (21 d, ≤ 14) | advisory checks | M | yes | re-read after CTL-830 |
 
 ## Earlier rounds
 
