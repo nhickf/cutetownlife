@@ -1096,3 +1096,113 @@ luck, Income in every event) reads its buying days as losses. Feed got the same 
   income is ₱0 from the purchase, days 2–3 each carry half the cost.
 - [ ] `solo`, `server-4`: the vendor's Early targets, Roles even and Bad luck before/after in the PR; other roles' CSVs
   unchanged.
+
+## CTL-843: Crop insurance at the cooperative (balance: the farmer's super typhoon)
+
+Written 2026-12-06 by the PO check-in from Simulation 47649237252 (after CTL-837, CTL-841, CTL-842). With the 25%
+early-pick floor on a super typhoon (CTL-837), `bad_luck` on the storms-off twin still reads the farmer's super at
+**3.6 (solo), 4.4 (server-4), 3.1–4.5 elsewhere** against ≤ 3.0; every other role passes. CTL-837's decision named
+insurance as the next lever, not a lower floor. The doc already has it ("the cooperative offers crop insurance before
+the season (a small premium that pays back part of the lost harvest)"); this ticket gives it numbers and puts it in
+the engine and the farmer's brain. The screen is CTL-847.
+
+- **Engine (core:sim, `Insurance.kt`):** `BuyCropInsurance` at the cooperative's bank window (its hours), on a season's
+  days 1–`buyByDay` (3), for that season. Premium = `premiumPerPlot` (**₱120**) × the plots the player leases when it
+  buys (inflation applies, like other prices); `MoneyFlow.INSURANCE_PREMIUM` (a sink). One policy a season
+  (`AlreadyInsured`); refused after day 3 (`TooLateToInsure`) and without cash (no debt). `Player.insuredSeason`
+  (the season and year it covers).
+- **Payout:** on a storm's landfall night (any storm, not only a super), an insured player gets `payoutPercent`
+  (**50**) of the lost harvest's value: for each of its plots the kg the storm took (the yield the crop would have
+  given less what is left) × the crop's wholesale middle that night. `MoneyFlow.INSURANCE_PAYOUT` (a faucet), paid in
+  the night's CASH_FLOWS step after the storm step; the night summary and the landfall card's numbers (CTL-813's
+  `landfallCard`) get the line "Insurance paid ₱N".
+- Numbers nested in `Tunables.insurance` (`InsuranceTunables`: premiumPerPlot 120, payoutPercent 50, buyByDay 3; one
+  constructor slot). Save version 16: `Player.insuredSeason` null, the tunables at their defaults.
+- **Checks:** the premium is scheduled upkeep for `bad_luck` and Income in every event (as land tax: out of the window
+  income); the payout is income. Every other check sees both.
+- **FarmerBrain:** buys on day 1 of a season whose `stormTenthsPerSeason` is above 0, when the purchase rule's
+  reserve stays in cash; never in a season with no storm chance.
+- If 50% leaves the farmer's super above 3.0 in solo or server-4, back-solve `payoutPercent` within 50..75 with
+  `--solve insurance.payoutPercent --for "bad_luck"`; above 75 report it in the PR (the PO decides). The premium
+  stays ₱120.
+
+**Acceptance criteria**
+- [ ] `InsuranceTest`: buy on day 3, refused day 4, refused twice, refused without cash; payout = 50% of the
+  flattened kg × middle on a landfall night; no payout uninsured or with no crops; the next season isn't covered.
+- [ ] Save migration test (15 → 16).
+- [ ] `solo`, `server-4`: `bad_luck` passes (the farmer's super ≤ 3.0); the farmer's operating income per season with
+  storms off no more than 3% lower; Roles even, Early targets, Focused XP no more than 10% worse; before/after in the PR.
+- [ ] CLAUDE.md's module map (core:sim, core:ai) and the design doc's numbers stay in step (the PO updated the doc
+  2026-12-06).
+
+## CTL-844: The worker's own week 1 band (checks)
+
+Written 2026-12-06 by the PO check-in. The worker's week 1 reads **₱862** in every scenario (deterministic: side jobs
+only) against ₱469–670; CTL-830 allowed it as an exception and nothing has ticketed it since. Like the fisher (CTL-834)
+and the vendor (CTL-840), the worker earns from day 1 with no setup; its week 1 isn't a start-up week.
+
+- `checks.json` `early_targets`: **WORKER week1 [700, 1200]** (the band of the other day-1 earners); `lastWeek`
+  [938, 1206] unchanged. The note says why (CTL-844). No rule, brain or tunable changes.
+- `ShiftStackerTest`'s side-job week 1 target (₱603–871) stays: it measures a non-worker's side jobs.
+- Design doc Balancing table: the PO updated the worker's week 1 row 2026-12-06.
+
+**Acceptance criteria**
+- [ ] A ChecksTest pins the worker's new week 1 band.
+- [ ] `solo`, `server-4`: the worker's Early targets pass; no other check changes.
+
+## CTL-845: Income in every event: read the event's harm (measure, then fix)
+
+Written 2026-12-06 by the PO check-in from Simulation 47649237252. "Income in every event" (careful net over each
+event + 7 days > ₱0) warns in every scenario: lowest **−₱213 (solo), −₱411 (server-4)**; losing cases are the butcher
+in animal disease, bumper harvest, festival boom and inflation, and the farmer in festival boom and inflation. A
+festival boom raises demand, so a loss across it points at lumpy income (the butcher's pork days, the farmer's harvest
+days), the same trap CTL-831 and CTL-837 fixed for Bad luck.
+
+- **Diagnose** each losing case (role × event): the window's income in the event run and in the events-off twin that
+  `--findings` already plays (same seed, same days).
+- **Measure (decided):** the check reads each event window against the events-off twin, as `bad_luck` does against
+  the storms-off twin: a case fails when the careful actor's net over the window is ≤ ₱0 **and** below the twin's
+  net over the same days. A window the twin also loses is the role's rhythm, not the event's harm: it prints in the
+  detail, report only. The twin is the existing findings run, played by every world run (run time grows; accepted, as
+  for CTL-837).
+- **Fix what's left:** a case the event causes (e.g. inflation raising feed faster than meat prices) gets the
+  smallest rule fix in the engine or the brain; write which in the PR. No band change.
+
+**Acceptance criteria**
+- [ ] Diagnosis table in the PR (role × event: event-run net, twin net, cause).
+- [ ] A ChecksTest pins the twin rule (a window the twin also loses passes; one only the event run loses fails).
+- [ ] `solo`, `server-4`: Income in every event passes; other checks no more than 10% worse.
+
+## CTL-846: The vendor's Early targets after CTL-842 (balance)
+
+Written 2026-12-06 by the PO check-in from Simulation 47649237252. Counting the vendor's stock when sold (CTL-842)
+moved its readings: solo days 24–30 **₱1,586 → ₱1,188** (band ₱1,200–1,800), week 1 ₱932 → ₱1,054; server-4 week 1
+**₱1,719**, days 24–30 **₱1,966** (above ₱700–1,200 / ₱1,200–1,800). A measure that moves when goods are counted
+should move income between days, not lose ₱400 a day at steady state.
+
+- **Diagnose first:** solo days 24–30 before/after CTL-842, day by day: purchases, units sold, cost released, stock
+  held at day 30 and how it leaves later (sold, spoiled, thrown away). If cost is released twice or too early (e.g.
+  spoiled stock expensed and also counted at cost when bought), fix the measure and its test.
+- If the measure is right, the vendor's days 24–30 in solo is its steady state; the smallest brain fix in the vendor's
+  buying (overbuying that later spoils); no tunable or band change without asking the PO in the PR.
+- server-4's vendor above band: report why (demand a vendor in a 4-player village); the PO decides with the numbers.
+
+**Acceptance criteria**
+- [ ] Diagnosis in the PR, with the day-by-day table.
+- [ ] `solo`: the vendor's Early targets pass; `server-4` reported; other roles unchanged.
+
+## CTL-847: Crop insurance on screen (D-205)
+
+Written 2026-12-06 by the PO check-in; no Figma frame (planned from D-205's bank window and the doc). Depends on
+CTL-843.
+
+- The bank window (CTL-812, `BankTab`) gets a fourth tab **Insure**: the season covered, "₱120 a plot · N plots ·
+  ₱total", "Pays back half of what a storm takes from your field", the buy-by line ("Until Dry 3"), Buy →
+  `BuyCropInsurance`; once bought, "Insured for this season". Refusals as the engine says (too late, already, cash).
+- The night summary and the landfall card show the payout line from the engine.
+- Grandma Pilar's day 4 tip (storm warnings) adds "The cooperative sells crop insurance on a season's first 3 days."
+- Headless screenshots (Light and Dusk) of the Insure tab before and after buying, and the landfall card with a payout.
+
+**Acceptance criteria**
+- [ ] ViewModel tests for the tab (price, too late, bought).
+- [ ] Screenshots under `docs/screenshots/CTL-847/`.
