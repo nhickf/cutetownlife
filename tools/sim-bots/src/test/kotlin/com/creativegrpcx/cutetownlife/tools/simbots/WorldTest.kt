@@ -275,6 +275,8 @@ class WorldTest {
         // CTL-833: from its first animal butchered, the butcher keeps fresh eggs for its pork days: its egg sales
         // (stall and wholesale) move after that.
         // CTL-838: only mineKgPercent (1,564) in the save's mining tunables; nobody mines in solo.
-        const val SOLO_SEED_1_DAY_112 = "dc215b261c44cbcb9d117597bd0a8b7a3b377c7723411689595b5834f60386ea"
+        // CTL-835: a rain night pays half the watering XP per rain-watered growing plot: Farming XP moves, and with
+        // it the farmer's levels and what it unlocks.
+        const val SOLO_SEED_1_DAY_112 = "f90aabc9d341ea686c554f97111f8314330d677055e64eae6dc57bd392077a06"
     }
 }

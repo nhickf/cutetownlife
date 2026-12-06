@@ -123,7 +123,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            day, spent wave by wave, staples first, fewer units (cheapest first) when prices rise,
                            the town (Design Review M7): population, ratcheting size factor, prosperity, growth,
                            projects, wage index, late joiners with a join grant (Town.kt),
-                           XP per unit (Design Review B5: per plot, animal fed, egg, unit sold, shift; back-solved),
+                           XP per unit (Design Review B5: per plot, animal fed, egg, unit sold, shift; back-solved; CTL-835: a rain
+                           night pays automatedXpPercent (50) of WATER's XP per rain-watered growing plot, Farm.rainXp),
                            animal products (egg, chicken meat, pork) in the village demand: stall and wholesale,
                            wholesale spread 12% either side of the middle price, corn as animal feed (Design Review E4; CTL-801: 1 kg of corn
                            feeds like 1.4 kg, Tunables.livestock.cornFeedPermille 1,400, whole kg of corn),

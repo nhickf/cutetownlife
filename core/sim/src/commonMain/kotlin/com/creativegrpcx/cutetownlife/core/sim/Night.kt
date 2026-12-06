@@ -185,7 +185,12 @@ private class Night(private val evening: GameState) {
                 val lay = state.stormToday?.strength.let {
                     it != StormStrength.TYPHOON && it != StormStrength.SUPER_TYPHOON
                 }
-                players { p -> p.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(t, date, lay) }
+                // Rain is the village's sprinkler (CTL-835): the plots it watered pay half the watering XP first.
+                val rained = state.weather == Weather.RAIN
+                players { p ->
+                    val watered = if (rained) p.rainXp(t) else p
+                    watered.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(t, date, lay)
+                }
             }
 
             NightStep.AGEING -> {

@@ -194,6 +194,17 @@ internal fun Plot.grownOvernight(): Plot = when (this) {
     else -> this
 }
 
+/**
+ * A rain night's XP (CTL-835): rain did the watering, so each growing plot watered today pays its owner
+ * [Tunables.automatedXpPercent] (50%) of [XpAction.WATER]'s XP, the night's total rounded down to whole XP, as Farming
+ * XP (the core skill's +25% applies; not counted as a repeat).
+ */
+internal fun Player.rainXp(t: Tunables): Player {
+    val plots = plots.count { it is Plot.Growing && it.wateredToday }
+    val xp = plots.toLong() * t.xpPerAction.getValue(XpAction.WATER) * t.automatedXpPercent / 100
+    return if (xp > 0) gainBonusXp(t, Skill.FARMING, xp) else this
+}
+
 /** A rainy morning: every growing crop counts as watered today. */
 internal fun Plot.rainedOn(): Plot = if (this is Plot.Growing) copy(wateredToday = true) else this
 
