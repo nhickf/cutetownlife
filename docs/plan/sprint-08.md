@@ -915,3 +915,33 @@ amethyst buyers and CTL-804 put the backpack on sale; the extra buyers pushed it
 - [ ] Heeding warnings is safe and Ignoring warnings costs little still pass; Roles even in the non-mining scenarios
   unchanged.
 - [ ] Tests that pin the old value updated; `:tools:sim-bots:test` and `desktopTest` green.
+
+## CTL-839: The miner-worker: deep floors pay far more an hour than the rest (balance)
+
+PR #226 Q1, decided by the PO (DECISIONS 2026-12-06). Simulation 47622490187 (after CTL-835, `mineKgPercent` 1,564):
+**miner-worker Mining pays 145% (₱1,833/h vs roles ₱1,300/h), its worker ₱5,762 a day (Roles even 247% off), No
+runaway 4.3×**; miner-farmer Mining pays 75% (pass) but No runaway 3.1×. CTL-838's diagnosis: silver bars and iron ore
+from floors 11–20 are 67% of the miner-worker's gross (48% of the miner-farmer's); the worker reaches them more often.
+A worker mines only when a trip beats its shift (`Miner.ratherMine`), so its mining per hour is ≥ ~105% of the median
+by construction whenever it mines: Mining pays can't read 60–90% for it, whatever the drop multiplier.
+
+Decision: (1) the measure: `mining_pay` reads careful miners whose core role is **not** WORKER (the band says what a
+side activity pays beside a business); the worker-miner's reading prints in the check's detail only. (2) the real harm,
+a miner earning 3–4× everyone, is fixed at its source: the deep floors.
+
+- Diagnose first: careful miners' mining ₱ per hour by floor band (open quarry nodes, cave 1–5, 6–10, 11–15, 16–20,
+  21+), both miner scenarios, at today's defaults: a table in the PR.
+- Fix: a new nested tunable `mining.deepFindPercent` (default 100: no change), applied on top of `mineKgPercent` to every
+  rock's find from floor 11 down. Back-solve it on `miner-worker` for **No runaway ≤ 3.0×** (aim 2.5×; `--solve
+  mining.deepFindPercent --for "no_runaway" --in 20..100`). Then re-check `miner-farmer`: if Mining pays left 60–90%,
+  re-solve `mineKgPercent` on it for 75% (`--in 1000..2350`). No buyer's price changes; `ratherMine` unchanged.
+- Save version: the new tunable defaults to 100 in older saves (they keep what they had; CTL-838's pattern in
+  `OldSaveTest`).
+- Update `checks.json`'s `mining_pay` note, the KDoc, CLAUDE.md's mining line and `docs/plan/fishing-mining.md`.
+
+**Acceptance criteria**
+- [ ] The floor-band table in the PR.
+- [ ] `miner-worker` and `miner-farmer`: No runaway ≤ 3.0× (median of 5 seeds); `miner-farmer` Mining pays 60–90%.
+- [ ] `mining_pay` skips WORKER-core miners; its detail prints the worker-miner's reading; a sim-bots test pins it.
+- [ ] Heeding warnings is safe and Ignoring warnings costs little still pass; the non-mining scenarios' CSVs unchanged.
+- [ ] `:tools:sim-bots:test` and `desktopTest` green.
