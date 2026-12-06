@@ -18,6 +18,12 @@ class ChecksTest {
         return runChecks(seeds.toList(), CheckBook(listOf(spec))).single().verdict
     }
 
+    /** The rule's measured text, as the checks table prints it. */
+    private fun measured(id: String, vararg seeds: SeedTables): String {
+        val spec = book.checks.single { it.id == id }
+        return runChecks(seeds.toList(), CheckBook(listOf(spec))).single().measured
+    }
+
     private fun assertPassAndWarn(id: String, pass: SeedTables, warn: SeedTables) {
         assertEquals(Verdict.PASS, verdict(id, pass), "$id: the passing table")
         assertEquals(Verdict.WARN, verdict(id, warn), "$id: the warning table")
@@ -286,6 +292,50 @@ class ChecksTest {
         assertEquals(Verdict.PASS, verdict("early_targets", seed(700, 1_800)), "the bands' ends are inside")
         assertEquals(Verdict.WARN, verdict("early_targets", seed(1_078, 2_000)), "the farmer's band no longer applies")
         assertEquals(Verdict.WARN, verdict("early_targets", seed(1_201, 1_343)), "above week 1's top")
+    }
+
+    @Test
+    fun theFarmerHasAWeek1BandOfItsOwnAndAClimb() {
+        val header = "day,actor,role,style,net_flow"
+        fun seed(week1: Int, lastWeek: Int) = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..7).map { "$it,p1,FARMER,CAREFUL,$week1" } +
+                        (24..30).map { "$it,p1,FARMER,CAREFUL,$lastWeek" }
+                    ).toTypedArray(),
+            ),
+        )
+        // CTL-841 (PO 2026-12-06): week 1 600..900, days 24-30 1800..2500, and days 24-30 at least 2.5x week 1.
+        // Simulation 47634161265's solo farmer (P750 -> P2,259, 3.0x) passes; P800 -> P1,900 is in both bands but
+        // climbs only 2.4x.
+        assertPassAndWarn("early_targets", seed(750, 2_259), seed(800, 1_900))
+        assertTrue(
+            "farmer climb 2.38× ✗" in measured("early_targets", seed(800, 1_900)),
+            measured("early_targets", seed(800, 1_900)),
+        )
+        assertTrue("farmer climb 3.01×" in measured("early_targets", seed(750, 2_259)))
+        assertEquals(Verdict.PASS, verdict("early_targets", seed(600, 1_800)), "3.0x, the bands' bottoms")
+        assertEquals(Verdict.PASS, verdict("early_targets", seed(720, 1_800)), "exactly 2.5x is inside")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(500, 1_800)), "the old band's top is below the new")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(901, 2_500)), "above week 1's top")
+    }
+
+    @Test
+    fun aRoleWithoutClimbMinHasNoClimb() {
+        val header = "day,actor,role,style,net_flow"
+        val vendor = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *((1..7).map { "$it,p1,VENDOR,CAREFUL,1000" } + (24..30).map { "$it,p1,VENDOR,CAREFUL,1200" })
+                    .toTypedArray(),
+            ),
+        )
+        // 1.2x would fail a 2.5x climb; the vendor has none.
+        assertEquals(Verdict.PASS, verdict("early_targets", vendor))
+        assertTrue("climb" !in measured("early_targets", vendor))
     }
 
     @Test

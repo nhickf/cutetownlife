@@ -994,7 +994,8 @@ object CheckRules {
     /**
      * Careful actors' week 1 and days 24–30 daily net as operating income ([operatingIncome] on `net_flow`, CTL-509:
      * tools, upgrades, the house and animals bought left out), per role, in the doc's ranges (`roles`). A role may add
-     * days 8–14 (`days8to14`; the butcher, CTL-520).
+     * days 8–14 (`days8to14`; the butcher, CTL-520) and a climb (`climbMin`; the farmer, CTL-841): days 24–30 at least
+     * that many times week 1.
      */
     object EarlyTargets : MeasuredRule() {
         override fun bandText(band: Band) = "per role, week 1, days 8–14 and days 24–30 (checks.json)"
@@ -1024,7 +1025,7 @@ object CheckRules {
                 fun open(range: ClosedFloatingPointRange<Double>) =
                     if (range.endInclusive >= NO_TOP) atLeast(range.start) else range
                 val name = role.lowercase()
-                WINDOWS.filter { (key) -> key in target }.map { (key, label, days) ->
+                val windows = WINDOWS.filter { (key) -> key in target }.map { (key, label, days) ->
                     Measure(
                         "$name $label",
                         seeds.medianOf { average(it, days) },
@@ -1032,7 +1033,20 @@ object CheckRules {
                         show = ::peso,
                     )
                 }
+                windows + listOfNotNull(climb(name, target, windows))
             }.filter { it.value != null }
+        }
+
+        /**
+         * The climb (CTL-841): days 24–30 over week 1, each the median of seeds, at least the role's `climbMin`. Only a
+         * role with `climbMin` has it; n/a while either window is unmeasured or week 1 isn't above ₱0.
+         */
+        private fun climb(name: String, target: JsonObject, windows: List<Measure>): Measure? {
+            val min = target["climbMin"]?.jsonPrimitive?.double ?: return null
+            val week1 = windows.firstOrNull { it.name == "$name week 1" }?.value
+            val last = windows.firstOrNull { it.name == "$name days 24–30" }?.value
+            val ratio = if (week1 == null || last == null || week1 <= 0) null else last / week1
+            return Measure("$name climb", ratio, atLeast(min)) { fmt(it) + "×" }
         }
     }
 
