@@ -110,10 +110,16 @@ jobs:
         id: start
         run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       # A push that only touches docs (for example "Status: CTL-x in review") doesn't get a second review.
+      # Only a second one: a PR that has no PO review yet (opened with a merge conflict, so CI never ran, then a
+      # docs-only merge of develop, as CTL-821's #217) is reviewed whatever the push touched.
       - name: Skip docs-only pushes
         id: docsonly
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event.action }}" = "synchronize" ] && \
+          reviewed=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments?per_page=100" \
+            -q '[.[] | select(.body | startswith("## PO review"))] | length')
+          if [ "${{ github.event.action }}" = "synchronize" ] && [ "${reviewed:-0}" != "0" ] && \
              [ -z "$(git diff --name-only ${{ github.event.before }} ${{ github.event.after }} | grep -v '^docs/')" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
