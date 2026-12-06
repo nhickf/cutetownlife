@@ -892,6 +892,26 @@ design; the doc's answer is the early harvest on a warning and insurance.
 - [ ] `solo`, `server-4`: "not back in 7 d" 0 (median of seeds), the farmer's storms ≤ 2.0 good days; other checks no
   more than 10% worse.
 
+**PO decision (2026-12-06, PR #232 Q1–Q2, claude.ai check-in).** The diagnosis shows CTL-831's calm-window measure reads
+the season and the vendor's stock buys as storm harm; a measure should read what it claims.
+- **Q1 measure: the storms-off twin.** `bad_luck` reads each storm against the same seed played with no storm
+  (`Findings.stormCosts`, moved into `Checks.kt`): per careful actor, the 7 days from each landfall less the same days
+  in the twin, in the twin's good days (its 28-day mean before; ≤ ₱0 skipped). Storms and super: median over actors and
+  seeds of each role, every role ≤ 2.0 / ≤ 3.0. **Back within a week:** the 7th day's mean shortfall against the twin
+  ≤ **0.33** good day per role (median of seeds); "not back" counts roles above it, must be 0. Every world run plays
+  the twin (run time doubles; accepted). Sweeps and `--solve` may skip the twin when `bad_luck` isn't the target. CTL-831's
+  calm-window reading moves to the check's detail, report only.
+- **Q2 the farmer's super typhoon: the early-pick floor drops on a super typhoon warning.** New tunable
+  `superEarlyHarvestMinGrowthPercent` **25** (one Int slot; `earlyHarvestMinGrowthPercent` 50 stays for every other
+  storm; yield stays 60%, losses unchanged). `Farm.kt`'s early harvest uses it when the announced storm is a super
+  typhoon; `FarmerBrain` picks every plot at or above it on that warning; the night summary's `stormAdvice` and the
+  field's Pick early / Too early follow the engine. Older saves take 25 (no migration beyond the default). If the
+  farmer's super still reads > 3.0 in either scenario at 25, report it; insurance is the next lever (a later ticket),
+  not a lower floor.
+- **Acceptance (replaces AC 2):** `solo`, `server-4`: `bad_luck` on the twin passes (storms ≤ 2.0, super ≤ 3.0 every
+  role, not back 0); other checks no more than 10% worse; `FarmTest` pins the super floor (24% refused, 25% picked on a
+  super warning, 49% refused on a typhoon warning); a ChecksTest pins the twin measure and the 0.33 day-7 rule.
+
 ## CTL-838: Mining pays too much: miners above the 60–90% band (balance)
 
 Simulation 47611968711 (after CTL-833) reads **Mining pays 113% (miner-farmer: mining ₱908/h, roles ₱792/h) and 164%
@@ -992,3 +1012,20 @@ to pass).
   side-job branch above).
 - [ ] Farmer days 24–30 stays in ₱1,800–2,500; a unit test for any brain rule added; `:tools:sim-bots:test` and
   `desktopTest` green.
+
+## CTL-842: The vendor's stock counted when it is sold (checks)
+
+PR #232 follow-up, written 2026-12-06 by the PO check-in. The vendor's operating income expenses wholesale and board
+purchases the day they are bought and sells the stock over the next days, so every window check (Early targets, Bad
+luck, Income in every event) reads its buying days as losses. Feed got the same fix in CTL-515 (held inputs).
+
+- Count a vendor's bought stock as a held input (`HeldInputs`, first in first out at cost): it leaves operating income
+  when the units are sold, spoil or are thrown away, not when bought. Report-only change to the measure; no rule,
+  brain or tunable changes.
+- `days.csv` / `actors.csv`: the held stock in the existing `inputs_held` / `inputs_kept` columns.
+
+**Acceptance criteria**
+- [ ] A sim-bots test: a vendor buys 20 units on day 1 and sells 10 on day 2 and 10 on day 3; its day 1 operating
+  income is ₱0 from the purchase, days 2–3 each carry half the cost.
+- [ ] `solo`, `server-4`: the vendor's Early targets, Roles even and Bad luck before/after in the PR; other roles' CSVs
+  unchanged.
