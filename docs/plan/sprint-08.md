@@ -741,3 +741,90 @@ shape holds in server-4 (45%), server-8 (46%) and solo-8y (38%). Band at the med
 - [ ] `solo`, `server-4`, `server-8`: worker and butcher within ±20% of the median role a day (median of 5 seeds).
 - [ ] No runaway, Early targets, Money supply and Bad luck reported before/after; none worse by more than 10%.
 - [ ] Tests: `TunablesTest` pins the new defaults; a brain-rule fix gets its own unit test.
+
+**PO decision (2026-12-06, PR #220 Q1–Q3):** keep `livestock.penCapacity` 4 with `xpPerAction.FEED` 5 and `BUTCHER` 40
+(the coop and the discount can't reach the band). Scale the worker's bands with the rates (×1.34): `checks.json` WORKER
+week 1 [469, 670], days 24–30 [938, 1206]; `ShiftStackerTest` side-job targets week 1 ₱603–871, days 24–30 ₱938–1,273.
+Allowed exceptions to AC 2: solo Bad luck (a measurement effect, fixed by CTL-831), the worker's week 1 (out of band
+before and after), the butcher's days 24–30 above band in server-4 / server-8, Income in every event (lowest).
+
+## Balance, batch 2 (written 2026-12-06 by the PO check-in, from Simulation run 47583348630, develop at CTL-829)
+
+The PO decided PR #220's Q1–Q3 (CTL-830 goes on with pen 4 and the worker's bands ×1.34) and PR #219's Q1–Q2 (the
+Bad luck measure). These four go after CTL-830 and before CTL-822, in this order. Each reports Roles even, No runaway,
+Early targets and Bad luck before/after; none may get worse by more than 10% unless the PR asks the PO.
+
+## CTL-831: Bad luck reads the storm's harm, not lumpy income (measure)
+
+CTL-829 (PR #219) moved the check onto operating income before scheduled upkeep: storms now read **5.5 good days**
+in `solo` (super 3.3, 4 not back in 7 days), against ≤ 2.0 / ≤ 3.0. PR #219 showed why: the check takes each seed's
+*single worst* storm window against a 14-day median, and in `solo` the worst *calm* window reads as much as the worst
+storm (farmer 7.0 calm vs 6.3 storm); the median storm window reads 0–0.4. Batch earners (the butcher) have a median
+day ≤ ₱0 and are skipped, or, at 4 pigs (CTL-830), read a gap between batches as storm loss (PR #220 Q3).
+PO decision (DECISIONS 2026-12-06): the check measures the storm's harm in excess of the actor's ordinary swings.
+
+- In `Checks.kt`, per actor: compute the loss (good days, as now) for every storm window and for every calm window of
+  the same length (no landfall in it or the 7 days before); the actor's storm loss = **p90 of its storm windows minus
+  p90 of its calm windows**, floored at 0. The check reads the median over actors and seeds of that, per storm kind
+  (normal, super). "Not back within 7 d" counts actors whose excess stays above 0 on day 7.
+- **Good day** for every actor: the mean operating income a day over the 28 days before the window (was the 14-day
+  median). An actor whose 28-day mean is ≤ ₱0 is skipped and counted in the detail ("n skipped").
+- Move "Income in every event" onto the same operating income before upkeep (`stormWindowIncome`; PR #219's follow-up).
+- Don't change the bands. If storms still read above 2.0 after this, the PR shows per role which storm table row does
+  it (crops lost, hens, stall days) and asks the PO; don't change a rule in this ticket.
+
+**Acceptance criteria**
+- [ ] `ChecksTest`: a hand-made farmer whose calm windows lose 1.0 good day at p90 and storm windows 2.5 reads 1.5;
+  a hand-made butcher (pork every 22 days) with no storm reads 0, and a storm that kills a ready pig reads > 0.
+- [ ] `solo`, `server-4`, `server-8` (5 seeds): before/after table for Bad luck (storms, super, not back) per role, and
+  Income in every event (lowest).
+- [ ] The note in `checks.json` describes the new measure.
+
+## CTL-832: Focused XP: the farmer and the fisher back in 110–130 a day
+
+The run reads Focused XP (core XP a day, days 1–28) **farmer 223, fisher 148** against 110–130; the vendor (121), the
+worker (119) and the butcher (129; 122 after CTL-830) are in. Skill pace reads L8 on day **146** (band 150–185), which
+the farmer's fast XP likely pulls early.
+
+- Farmer: back-solve one number for PLANT, WATER and HARVEST together (now 15 each; keep them equal) with
+  `--solve xpPerAction.PLANT --for "focused_xp: farmer"` style runs (move all three) so the farmer reads ~120.
+- Fisher: back-solve `xpPerAction.CATCH` (13) so the fisher reads ~120; CAST stays 1.
+- Report Skill pace (L5 day, L8 day, farmer wet XP %) before/after; L5 must stay inside 25–35. If L8 is still below 150,
+  say so (a PO question), don't move other XP.
+- XP numbers are in the design doc's XP table: list old → new in the PR; the PO updates the doc.
+
+**Acceptance criteria**
+- [ ] `solo`, `server-4`: farmer and fisher Focused XP inside 110–130 (median of 5 seeds); the other roles unchanged.
+- [ ] Skill pace L5 inside 25–35; L8 reported.
+- [ ] `TunablesTest` pins the new XP; the skills panel's tests (`SkillLines`) updated where they print the numbers.
+
+## CTL-833: The butcher holds its eggs for pork days (brain)
+
+PR #220 (CTL-830) found the butcher sells eggs wholesale at about ₱3.75 each, below a hen's ₱4.25 of feed a day,
+because its stall doesn't pay for eggs alone (`butcherStallPays`). Eggs keep 14 days.
+
+- `core:ai`: a butcher keeps eggs (no wholesale sale) while they have ≥ 3 days of shelf left and a pork day (a pig
+  ready to butcher) is within their shelf days; on a day it shows pork at its stall it lists the held eggs too (oldest
+  first, up to the display room). Eggs with < 3 days left go as now (buy orders, contracts, wholesale).
+- `butcherStallPays` counts the held eggs it would show with the pork.
+- No tunable changes. A unit test for the rule (held, then shown on the pork day; old eggs still sold).
+
+**Acceptance criteria**
+- [ ] `ButcherBrainTest` (or the existing butcher tests) covers keep / show / sell-old.
+- [ ] `solo`, `server-4`: butcher ₱/day before/after (expect about +₱25), eggs spoiled per season (must not rise by
+  more than 10% of eggs laid).
+
+## CTL-834: The fisher's own Early targets
+
+The fisher's Early targets were copied from the farmer's (week 1 ₱300–500, days 24–30 ₱1,800–2,500) and print
+"Fisher pending PO". The fisher starts with its rod, license and bangka and earns from day 1 (week 1 ≈ ₱1,000–1,100);
+days 24–30 swing ₱1,000–2,600 by seed (median ≈ ₱1,340). PO decision (DECISIONS 2026-12-06): the fisher gets bands
+of its own, tied to Roles even rather than to the farmer's start.
+
+- `checks.json` FISHER: week 1 **[700, 1200]**, days 24–30 **[1200, 1800]** (±20% of the long-run median role a day,
+  ₱1,515). Remove the "Fisher pending PO" line and its `pendingPo` handling for the fisher.
+- No tunable changes. If the fisher's days 24–30 median stays below ₱1,200, report it; don't tune in this ticket.
+
+**Acceptance criteria**
+- [ ] `ChecksTest` (or `ChecksJsonTest`) reads the new FISHER bands; the report no longer prints "pending PO".
+- [ ] `solo`, `server-4`: the fisher's Early targets before/after.

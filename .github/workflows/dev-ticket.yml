@@ -83,6 +83,9 @@ jobs:
             gh pr edit "$pr" --repo "$REPO" --add-label hold
             gh pr comment "$pr" --repo "$REPO" --body "Still not approved after 3 review rounds: held for Nhick and the PO in claude.ai."
             echo "do=wait" >> "$GITHUB_OUTPUT"
+          elif [ "$(gh api "repos/$REPO/pulls/$pr" -q .mergeable_state)" = dirty ]; then
+            # Conflicts with develop (often STATUS.md after a PO commit): the fix run merges develop in.
+            echo "do=fix" >> "$GITHUB_OUTPUT"
           elif printf '%s' "$review" | grep -q 'Changes requested' || [ "${failed:-0}" -gt 0 ]; then
             echo "do=fix" >> "$GITHUB_OUTPUT"
           else

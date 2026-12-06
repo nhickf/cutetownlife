@@ -44,3 +44,7 @@ Differences from the Mac loop, which win over those files:
   If a ticket needs one of those, treat it as blocked (above).
 - Never merge or approve, never push to main, never run gh workflow, gh release or fastlane, never read
   or print secrets, never weaken a test.
+- A fix run on a PR that conflicts with develop (GitHub shows it as not mergeable, often after an approved
+  review whose auto-merge failed): merge origin/develop into the branch, resolve the conflicts (STATUS.md,
+  DECISIONS.md, sprint files: keep both sides' rows, the newest status per ticket), run spotlessApply and the
+  module tests, push. CI reviews it again and merges it when approved.
