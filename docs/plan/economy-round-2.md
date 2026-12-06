@@ -52,6 +52,7 @@ government → taxes, policies, the fund. Check: in multiplayer, trade between p
 season 3 (advisory first). Vendors and butchers post buy orders for the next 2 days at the middle price and farmers
 fill them before selling wholesale; butchers' own sell posting is a switch, off by default. Supply contracts (2026-11-30): vendors and butchers
 offer 14-day contracts at the middle price; farmers accept what their plots can fill and plant for them first.
+A delivery hands over only units that keep at least one more night, oldest of those first (2026-12-07, CTL-848).
 
 ## E5: NPC household budget (corrected after PR #68)
 

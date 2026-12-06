@@ -1214,3 +1214,43 @@ CTL-843.
 **Acceptance criteria**
 - [ ] ViewModel tests for the tab (price, too late, bought).
 - [ ] Screenshots under `docs/screenshots/CTL-847/`.
+
+## CTL-848: Contract deliveries that keep, and a vendor that doesn't overbuy (balance)
+
+Written 2026-12-07 by the PO check-in from PR #241's questions 1 and 2 (Simulation 47676496772: the vendor's solo
+days 24–30 pass at **₱1,217** against ₱1,200; about ₱570 a day of that window is spoiled stock).
+
+- **Engine (core:sim, the night's CASH_FLOWS step):** a supply contract delivery hands over only units that keep at
+  least one more night, the oldest of those first. Units that would spoil that night stay with the seller (they spoil
+  there) and don't count toward the delivery; a delivery short for that reason pays the penalty like any other short
+  one. Design doc updated (Supply contracts, rev 327). No save migration (no new state).
+- **Brain (core:ai, VendorBrain / AnimalContracts):**
+  (a) a vendor offers or renews a contract (crop, egg) only for a good it listed at its stall in the last 7 days;
+  (b) before buying a good wholesale or on the board, the vendor counts tonight's signed contract deliveries of it.
+- No tunable or band changes.
+
+**Acceptance criteria**
+- [ ] Engine test: a seller holding a batch that spoils tonight and a fresh batch delivers from the fresh batch only;
+  holding only the spoiling batch is a short delivery with the penalty.
+- [ ] Brain tests for (a) and (b).
+- [ ] `solo`: the vendor's spoiled stock a year and its Early targets reported before and after (days 24–30 must not
+  fall); every check that passed on develop still passes (solo, server-4, la-nina, events-all). Farmers' Roles even
+  reading reported.
+
+## CTL-849: Early targets judge the starting village; servers report the vendor and butcher (sim-bots)
+
+Written 2026-12-07 by the PO check-in from PR #241's question 3. Simulation 47676496772: the vendor's week 1 /
+days 24–30 are ₱1,719 / ₱1,835 in server-4 (one vendor, size factor 2.0) and ₱1,969 / ₱1,988 in server-8 (two
+vendors, size factor ~4: the same demand per stall); the butcher's days 24–30 ₱3,130 / ₱3,182 against ≤ ₱2,800.
+Their income tracks demand per stall, which grows with the village; the bands describe a new player's first month in
+the starting (solo) village. Roles even and No runaway still judge servers (server-4 Roles even 20%).
+
+- `checks.json`: the Early targets entry gets a per-role `reportOnlyIn` list of scenario ids (the vendor's and the
+  butcher's bands: `server-4`, `server-4-live`, `server-8`, `idle-server`, `latejoin` when it has more than one human).
+  Those readings print with verdict `report` and the demand per stall (size factor ÷ the role's stalls) beside them.
+- No band changes; solo-type scenarios unchanged.
+
+**Acceptance criteria**
+- [ ] Test: a vendor reading above band in a `reportOnlyIn` scenario gives `report`, in `solo` still `warn`.
+- [ ] The checks table's footnote says why (this ticket); server-4's Early targets row no longer warns on the vendor or
+  butcher alone.
