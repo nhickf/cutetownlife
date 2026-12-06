@@ -891,3 +891,27 @@ design; the doc's answer is the early harvest on a warning and insurance.
 - [ ] Diagnosis in the PR.
 - [ ] `solo`, `server-4`: "not back in 7 d" 0 (median of seeds), the farmer's storms ≤ 2.0 good days; other checks no
   more than 10% worse.
+
+## CTL-838: Mining pays too much: miners above the 60–90% band (balance)
+
+Simulation 47611968711 (after CTL-833) reads **Mining pays 113% (miner-farmer: mining ₱908/h, roles ₱792/h) and 164%
+(miner-worker: ₱2,187/h, roles ₱1,299/h)** against the band 60–90% (`checks.json` `mining_pay`, Design Review F2). The
+careful miner-worker reads ₱6,894 a day (Roles even 316% off), the miner-farmer ₱4,243 (160% off), and No runaway
+4.5× / 6.2×. CTL-704 back-solved `mining.mineKgPercent` 2,350 to 81% before CTL-803 gave clay, silver ore, quartz and
+amethyst buyers and CTL-804 put the backpack on sale; the extra buyers pushed it out.
+
+- Diagnose first: the careful miners' mining income by buyer (fund, Hardware Store, junkshop, smelting) and by good,
+  per trip and per hour, before/after; say which buyer carries the excess.
+- Fix: back-solve `mining.mineKgPercent` (`--solve mining.mineKgPercent --for "mining_pay" --in 600..2350`, both
+  scenarios) to put **both** miner scenarios inside 60–90%, aiming at 75%. If one value can't hold both (the carry cap
+  makes income non-linear), take the value that puts miner-worker at ≤ 90% and report miner-farmer; don't change the
+  fund's or the junkshop's prices in this ticket (ask the PO in the PR if the diagnosis says a buyer is the problem).
+- Update the KDoc on `mineKgPercent`, CLAUDE.md's "(2,350, back-solved, CTL-704)" and `docs/plan/fishing-mining.md`
+  with the new value.
+
+**Acceptance criteria**
+- [ ] The diagnosis table in the PR.
+- [ ] `miner-farmer` and `miner-worker`: Mining pays inside 60–90% (median of 5 seeds), or the PR says why not.
+- [ ] Heeding warnings is safe and Ignoring warnings costs little still pass; Roles even in the non-mining scenarios
+  unchanged.
+- [ ] Tests that pin the old value updated; `:tools:sim-bots:test` and `desktopTest` green.
