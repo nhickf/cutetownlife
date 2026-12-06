@@ -12,23 +12,26 @@ import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The round 2 findings run's extra measures (CTL-409) for one scenario: [runs] as the scenario says, [eventsOff] the
- * same seeds with every economy event off (rolled, scheduled and the calendar's) and [boardOff] with no brain posting
- * on the marketplace board (`brainOrderDays` and `brainContractDays` 0). Pooled over the seeds unless a line says per
- * seed.
+ * same seeds with every economy event off (rolled, scheduled and the calendar's), [boardOff] with no brain posting
+ * on the marketplace board (`brainOrderDays` and `brainContractDays` 0) and [stormsOff] with no storm rolled
+ * (CTL-837). Pooled over the seeds unless a line says per seed.
  */
 class Findings(
     val runs: List<WorldRun>,
     val eventsOff: List<WorldRun>,
     val boardOff: List<WorldRun>,
     private val book: CheckBook,
+    val stormsOff: List<WorldRun> = emptyList(),
 ) {
-    private val on = runs.map(SeedTables::of)
+    private val on = SeedTables.of(runs, stormsOff.ifEmpty { null })
     private val off = eventsOff.map(SeedTables::of)
     private val noBoard = boardOff.map(SeedTables::of)
+    private val noStorms = stormsOff.map(SeedTables::of)
 
     /**
      * Per role: nights played, nights it paid stall rent with nothing listed, and seasons ended in debt with one; the
@@ -356,6 +359,7 @@ class Findings(
             appendLine("  $id on:  " + perSeed(id, on).joinToString(" | ") + " | median " + median(id, on))
             appendLine("  $id off: " + perSeed(id, noBoard).joinToString(" | ") + " | median " + median(id, noBoard))
         }
+        appendStorms()
         appendLine()
         appendLine("Trade: per good over the run, every seed (units)")
         val overlap = overlap()
@@ -371,6 +375,55 @@ class Findings(
                     "(per good, the smaller of the two); goods vendors sold that no farmer grew: " +
                     overlap.filter { it.vendorsSold > 0 && it.farmersGrew == 0L }.joinToString { it.good }
                         .ifEmpty { "none" },
+            )
+        }
+    }
+
+    /**
+     * Storms on and off (CTL-837): each role's storm cost against the same seed with no storms ([stormCosts]), its
+     * income a day by season both ways, and Bad luck read on the storms-off run at the storm run's landfall days
+     * ([withLandfalls]): what the check reads where no storm hit.
+     */
+    private fun StringBuilder.appendStorms() {
+        if (noStorms.isEmpty()) return
+        appendLine()
+        appendLine(
+            "Storms on and off (CTL-837, Bad luck's measure): careful players' 7 days from each landfall less the " +
+                "same days with no storms (same seed and seat), in good days (the storms-off run's mean of the 28 " +
+                "days before); storms and super the mean per actor, median of actors and seeds; day 7 that day's " +
+                "mean shortfall, median of seeds",
+        )
+        val recover = book.checks.firstOrNull { it.id == "bad_luck" }?.let { Band(it.band).num("recoverDays").toInt() }
+            ?: STORM_WINDOW_DAYS
+        table(
+            listOf("Role", "Windows", "Storms", "Super", "Day 7"),
+            stormCosts(on, noStorms, recover).map { cost ->
+                listOf(
+                    cost.role.lowercase(),
+                    "${cost.windows}",
+                    cost.storms?.let { fmt(it, 1) } ?: "n/a",
+                    cost.superTyphoon?.let { fmt(it, 1) } ?: "n/a",
+                    cost.lastDay?.let { fmt(it, 2) } ?: "n/a",
+                )
+            },
+        )
+        appendLine()
+        appendLine("Operating income a day before upkeep by season, careful players, storms on / off (from year 2)")
+        table(
+            listOf("Role") + Season.entries.map { it.name.lowercase() },
+            seasonIncome(on, noStorms).map { (role, bySeason) ->
+                listOf(role.lowercase()) + Season.entries.map { season ->
+                    val (stormy, calm) = bySeason[season] ?: return@map "n/a"
+                    peso(Math.round(stormy)) + " / " + peso(Math.round(calm))
+                }
+            },
+        )
+        appendLine()
+        appendLine("Bad luck with storms and with none at the same landfall days (no storm hit), per seed")
+        listOf("storms:  " to on, "no storm:" to withLandfalls(noStorms, on)).forEach { (label, seeds) ->
+            appendLine(
+                "  bad_luck $label " + perSeed("bad_luck", seeds).joinToString(" | ") + " | median " +
+                    median("bad_luck", seeds),
             )
         }
     }
@@ -455,6 +508,63 @@ class Findings(
         const val IDLE_LIMIT_PERCENT = 5.0
         const val CORN_LIMIT_PERCENT = 5.0
 
+        /** Bad luck's window (`recoverDays`) when checks.json has none. */
+        const val STORM_WINDOW_DAYS = 7
+
+        /** The storm odds a run with no storm uses: none in any season. */
+        val NO_STORMS: JsonElement = JsonObject(emptyMap())
+
+        /** [overrides] with no storm rolled in any season (CTL-837). */
+        fun stormsOff(overrides: Map<String, JsonElement>) = overrides + ("stormTenthsPerSeason" to NO_STORMS)
+
+        /** Each role's storm cost in [on] against the same seeds in [off] (no storms): Bad luck's measure. */
+        fun stormCosts(on: List<SeedTables>, off: List<SeedTables>, recover: Int): List<CheckRules.BadLuck.RoleCost> =
+            CheckRules.BadLuck.roleCosts(on.zip(off).map { (seed, twin) -> seed.withTwin(twin) }, recover)
+
+        /** These tables with [twin] as their storms-off run. */
+        private fun SeedTables.withTwin(twin: SeedTables?) =
+            SeedTables(days, actors, town, goods, daily, milestones, events, prices, twin)
+
+        /**
+         * Per role, careful players' mean [stormWindowIncome] a day by season in [on] and in [off] (storms, none),
+         * from year 2 (the first year is the start-up).
+         */
+        fun seasonIncome(on: List<SeedTables>, off: List<SeedTables>): Map<String, Map<Season, Pair<Double, Double>>> {
+            fun means(seeds: List<SeedTables>) = seeds.flatMap { it.daily }
+                .filter { it.careful && it.dayNumber > GameDate.DAYS_PER_YEAR }
+                .groupBy { it.getValue("role") to seasonOf(it.dayNumber).second }
+                .mapValues { (_, rows) -> rows.map { it.stormWindowIncome() }.average() }
+            val stormy = means(on)
+            val calm = means(off)
+            return stormy.keys.groupBy({ it.first }, { it.second }).toSortedMap().mapValues { (role, seasons) ->
+                seasons.sorted().associateWith { stormy.getValue(role to it) to (calm[role to it] ?: 0.0) }
+            }
+        }
+
+        /**
+         * [off]'s tables with each daily row's `landfall` taken from the same seed, actor and day in [on], and [off]
+         * itself as the twin: Bad luck where no storm hit.
+         */
+        fun withLandfalls(off: List<SeedTables>, on: List<SeedTables>): List<SeedTables> =
+            off.zip(on).map { (calm, stormy) ->
+                val landfalls = stormy.daily.associate { (it.getValue("actor") to it.dayNumber) to it["landfall"] }
+                SeedTables(
+                    days = calm.days,
+                    actors = calm.actors,
+                    town = calm.town,
+                    goods = calm.goods,
+                    daily = calm.daily.map {
+                        it + ("landfall" to landfalls[it.getValue("actor") to it.dayNumber].orEmpty())
+                    },
+                    milestones = calm.milestones,
+                    events = calm.events,
+                    prices = calm.prices,
+                    twin = calm,
+                )
+            }
+
+        private const val SUPER_TYPHOON = "SUPER_TYPHOON"
+
         /** The year (from 1) and season of [day]. */
         fun seasonOf(day: Int): Pair<Int, Season> {
             val inYear = (day - 1) % GameDate.DAYS_PER_YEAR
@@ -469,7 +579,7 @@ class Findings(
         fun boardOff(overrides: Map<String, JsonElement>) =
             overrides + ("brainOrderDays" to JsonPrimitive(0)) + ("brainContractDays" to JsonPrimitive(0))
 
-        /** Plays [scenario] three ways and returns its findings. */
+        /** Plays [scenario] four ways (the storms-off [twins] given or played) and returns its findings. */
         fun of(
             scenario: Scenario,
             seeds: Int,
@@ -477,11 +587,13 @@ class Findings(
             overrides: Map<String, JsonElement>,
             book: CheckBook,
             runs: List<WorldRun> = runWorld(scenario, seeds, years, overrides = overrides),
+            twins: List<WorldRun> = stormTwins(scenario, seeds, years, overrides),
         ): Findings = Findings(
             runs = runs,
             eventsOff = runWorld(scenario.copy(events = emptyList()), seeds, years, overrides = eventsOff(overrides)),
             boardOff = runWorld(scenario, seeds, years, overrides = boardOff(overrides)),
             book = book,
+            stormsOff = twins,
         )
     }
 }

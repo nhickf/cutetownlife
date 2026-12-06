@@ -69,9 +69,12 @@ Hard rules:
                                                   # --sweep name=from..to:step (writes sweep.csv, one row a value)
                                                   # back-solve: --solve tunable[.key] --for "check[: measure]"
                                                   # [--in from..to] (repeatable; writes solve.csv, changes no default)
+                                                  # every world run also plays a storms-off twin (Bad luck, CTL-837)
                                                   # --findings: also plays each scenario with events off and board
                                                   # posting off and prints CTL-409's findings (idle stall rent, corn,
-                                                  # events per kind and role, on/off per seed, trade per good)
+                                                  # events per kind and role, on/off per seed, trade per good;
+                                                  # CTL-837: and with storms off: each role's storm cost against
+                                                  # that twin, income by season, Bad luck at the same landfall days)
 ./gradlew :tools:sim-bots:run --args="payback"    # the stall display's payback for a vendor alone
 ./gradlew :tools:atlas:run --args="build --packs <dir> --our-art <png> --out <dir>"   # sprite atlas from the packs
                                                   # (out stays outside the repo; prints the manifest SHA-256 to pin)
@@ -139,6 +142,9 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            names it) and New Year inflation from the calendar; announced in NightSummary.news;
                            paydays (15, 28) put the day's demand multiplier at Tunables.calendar.paydayDemandPercent
                            (130, CalendarTunables), multiplied with storm and festival and capped,
+                           the early harvest (Design Review B8, Farm.kt): EarlyHarvest while a typhoon is announced,
+                           60% of the yield, from earlyHarvestMinGrowth(): 50% grown, 25% while a super typhoon is
+                           (superEarlyHarvestMinGrowthPercent, CTL-837); FarmerBrain, the field and stormAdvice read it,
                            things to spend on (Design Review E2, Upgrades.kt): watering can and hoe with condition
                            (worn below 50: +20% stamina; RepairTool 10% of the tier price), tier 2 tools (-25% stamina),
                            HOUSE_UPGRADE_1 (+10 max stamina, goods keep a day longer), land tax each season's last
@@ -168,7 +174,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (22, CTL-836) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (21, CTL-837) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -618,11 +624,19 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            quarry_pass (actors.csv, days.csv): the pass is an asset, out of operating income (PO, #181)
                            Bad luck (CTL-829): on operating income before scheduled upkeep (land tax, repairs, and
                            days.csv's plot_rent, a season's first night), the 7 days' shortfall below good days netted;
-                           CTL-831: a good day is the 28 days' mean (≤ ₱0 skipped), an actor reads p90 of its storm
-                           windows less p90 of its calm ones (floored at 0), median over actors and seeds; the detail
-                           prints it per role. Income in every event reads the same income
+                           CTL-837 (PO on #232): each storm against its storms-off twin (SeedTables.twin: every world
+                           run plays the same seeds with stormTenthsPerSeason empty, stormTwins; run time doubles;
+                           --solve only when bad_luck is a target, sweeps never: n/a there): the 7 days from landfall,
+                           twin less storm run, in the twin's good days (28 days' mean, ≤ ₱0 skipped); storms ≤ 2.0 and
+                           super ≤ 3.0 every role (median over actors and seeds), the 7th day's mean shortfall ≤ 0.33
+                           (maxLastDay) every role (median of seeds), not back = roles above it. CTL-831's calm-window
+                           reading (p90 storm less p90 calm) prints in the detail, report only. Income in every event
+                           reads the same income
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
+                           Storms on and off (CTL-837, Findings.stormCosts = BadLuck.roleCosts): the findings print each
+                           role's storm cost against the twin, income by season both ways, and Bad luck on the twin
+                           at the storm run's landfall days
                            Feed corn chain (CTL-807, CornWatch): days.csv's corn_* / feed_* chain columns (orders,
                            contracts, plantings, fills, deliveries, feed stock, the corn price at feeding); the
                            findings print it per season (links 1-4: butchers' orders, farmers' corn, trades, feed stock)

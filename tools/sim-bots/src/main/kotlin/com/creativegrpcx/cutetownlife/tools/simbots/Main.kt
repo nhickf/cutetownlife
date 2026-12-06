@@ -293,12 +293,14 @@ data class WorldCommand(
                 println("Tries: " + writeSolve(result, overrides, simOutputDir(scenario.name)).path)
             } else if (sweep == null) {
                 val runs = runWorld(scenario, seeds, years, daily, overrides)
+                // Bad luck reads each storm against the same seeds with no storm (CTL-837).
+                val twins = stormTwins(scenario, seeds, years, overrides)
                 print(worldReport(runs))
                 println()
-                print(checksReport(runChecks(runs.map(SeedTables::of), book)))
+                print(checksReport(runChecks(SeedTables.of(runs, twins), book)))
                 if (findings) {
                     println()
-                    print(Findings.of(scenario, seeds, years, overrides, book, runs).report())
+                    print(Findings.of(scenario, seeds, years, overrides, book, runs, twins).report())
                 }
                 println("CSVs: " + writeCsvs(runs, simOutputDir(scenario.name)).joinToString { it.path })
             } else {

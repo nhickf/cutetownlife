@@ -74,6 +74,7 @@ class FindingsTest {
         val findings = Findings.of(scenario, seeds = 1, years = 1, overrides = emptyMap(), book = CheckBooks.load())
         val report = findings.report()
         listOf("Idle stall rent", "Corn", "Events:", "Events on and off", "Board posting on and off", "Trade:")
+            .plus(listOf("Storms on and off", "storms on / off", "bad_luck no storm"))
             .forEach { assertTrue(it in report, "$it in\n$report") }
         assertEquals(listOf("BUTCHER", "FARMER", "FISHER", "VENDOR", "WORKER"), findings.idleStall().map { it.role })
         // Board posting off: no brain posts, so nothing is traded between players.
@@ -81,6 +82,77 @@ class FindingsTest {
         // Events off: no event at all, the calendar's included.
         assertTrue(findings.eventsOff.all { it.recorder.events.rows.isEmpty() })
         assertTrue(findings.runs.single().recorder.events.rows.isNotEmpty())
+        // Storms off (CTL-837): no landfall all year, while the scenario as it is has some.
+        assertTrue(findings.stormsOff.single().recorder.days.column("landfall").all { it.isEmpty() })
+        assertTrue(findings.runs.single().recorder.days.column("landfall").any { it.isNotEmpty() })
+    }
+
+    /** An actor's daily rows: [income] a day, a landfall of [kind] on [landfall]. */
+    private fun days(role: String, income: (Int) -> Int, landfall: Int? = null, kind: String = "TYPHOON") =
+        (1..60).map { day ->
+            mapOf(
+                "day" to "$day",
+                "actor" to "p1",
+                "role" to role,
+                "style" to "CAREFUL",
+                "income" to "${income(day)}",
+                "landfall" to if (day == landfall) kind else "",
+            )
+        }
+
+    @Test
+    fun aStormCostsWhatTheSameSeedEarnedWithoutIt() {
+        // CTL-837: ₱100 a day without storms. With a typhoon on day 40 the farmer earns 0 for two days and ₱50 on the
+        // 7th: 2.5 good days, the 7th day short by half a good day.
+        val off = SeedTables(60, daily = days("FARMER", { 100 }))
+        val on = SeedTables(
+            60,
+            daily = days("FARMER", { day ->
+                if (day in 40..41) {
+                    0
+                } else if (day == 46) {
+                    50
+                } else {
+                    100
+                }
+            }, landfall = 40),
+        )
+        val cost = Findings.stormCosts(listOf(on), listOf(off), recover = 7).single()
+        assertEquals("FARMER", cost.role)
+        assertEquals(1, cost.windows)
+        assertEquals(2.5, cost.storms!!, 1e-9)
+        assertNull(cost.superTyphoon)
+        assertEquals(0.5, cost.lastDay!!, 1e-9)
+        // A super typhoon counts apart; a season that is lean both ways costs nothing.
+        val lean = { day: Int -> if (day >= 38) 40 else 100 }
+        val superCost = Findings.stormCosts(
+            listOf(SeedTables(60, daily = days("FARMER", lean, landfall = 40, kind = "SUPER_TYPHOON"))),
+            listOf(SeedTables(60, daily = days("FARMER", lean))),
+            recover = 7,
+        ).single()
+        assertNull(superCost.storms)
+        assertEquals(0.0, superCost.superTyphoon!!, 1e-9)
+    }
+
+    @Test
+    fun theStormsOffRunReadsTheLandfallDaysOfTheStormRun() {
+        // A lean week that comes with the season reads as storm harm in Bad luck though no storm hit (CTL-837).
+        val lean = { day: Int -> if (day in 40..46) 20 else 100 }
+        val on = SeedTables(60, daily = days("VENDOR", lean, landfall = 40))
+        val off = SeedTables(60, daily = days("VENDOR", lean))
+        val moved = Findings.withLandfalls(listOf(off), listOf(on)).single()
+        assertEquals("TYPHOON", moved.daily.single { it.dayNumber == 40 }["landfall"])
+        assertEquals(listOf("TYPHOON"), moved.daily.map { it["landfall"] }.filter { !it.isNullOrEmpty() })
+        val cost = Findings.stormCosts(listOf(on), listOf(off), recover = 7).single()
+        assertEquals(0.0, cost.storms!!, 1e-9)
+        val windows = CheckRules.BadLuck.windows(moved, recoverDays = 7).single()
+        assertTrue(windows.excess(superTyphoon = false)!! > 0, "the check reads the lean week as harm")
+    }
+
+    @Test
+    fun noStormsIsAnEmptyOddsTable() {
+        val tunables = Balance.DEFAULT.withOverrides(Findings.stormsOff(emptyMap()))
+        assertTrue(tunables.stormTenthsPerSeason.values.all { it.isEmpty() })
     }
 
     @Test

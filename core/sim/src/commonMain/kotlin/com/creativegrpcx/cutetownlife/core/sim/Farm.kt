@@ -162,19 +162,30 @@ internal fun GameState.leasePlot(actor: String): Outcome {
 }
 
 /**
+ * The share of a crop's days that must be grown before it may be picked early today ([earlyHarvest]): while a super
+ * typhoon is announced [Tunables.superEarlyHarvestMinGrowthPercent] (CTL-837), while only a typhoon is
+ * [Tunables.earlyHarvestMinGrowthPercent]; null while neither is announced (no early harvest).
+ */
+fun GameState.earlyHarvestMinGrowth(): Int? {
+    val strengths = stormWarnings.map { it.strength }
+    return when {
+        StormStrength.SUPER_TYPHOON in strengths -> tunables.superEarlyHarvestMinGrowthPercent
+        StormStrength.TYPHOON in strengths -> tunables.earlyHarvestMinGrowthPercent
+        else -> null
+    }
+}
+
+/**
  * Harvests the growing crop on [plot] before a typhoon (Design Review B8): only while a typhoon or super typhoon is
- * announced, and only once [Tunables.earlyHarvestMinGrowthPercent] of its days are grown. It gives
+ * announced, and only once [earlyHarvestMinGrowth] of its days are grown (25% before a super typhoon, CTL-837). It gives
  * [Tunables.earlyHarvestYieldPercent] of the yield (rounded half up), costs what a harvest costs and clears the plot.
  */
 internal fun GameState.earlyHarvest(actor: String, plot: Int): Outcome {
     val current = player(actor).plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current !is Plot.Growing) return reject(Rejection.NotGrowing(plot))
-    val warned = stormWarnings.any {
-        it.strength == StormStrength.TYPHOON || it.strength == StormStrength.SUPER_TYPHOON
-    }
-    if (!warned) return reject(Rejection.NoTyphoonWarning)
+    val floor = earlyHarvestMinGrowth() ?: return reject(Rejection.NoTyphoonWarning)
     val grown = current.daysGrown * 100 / current.daysNeeded
-    if (grown < tunables.earlyHarvestMinGrowthPercent) return reject(Rejection.TooEarly(plot, grown))
+    if (grown < floor) return reject(Rejection.TooEarly(plot, grown))
     val units = droughtHarvest(current.cropId, (current.yieldUnits * tunables.earlyHarvestYieldPercent + 50) / 100)
     return spend(toolCost(player(actor), tunables.harvestCost, Tool.HOE), actor) { player ->
         player.copy(inventory = player.inventory.add(current.cropId, units, on = date))

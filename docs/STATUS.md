@@ -142,7 +142,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-834 | The fisher's own Early targets (checks) | 830 | done (PR #225) |
 | CTL-835 | The farmer's wet-season XP: rain pays half the watering XP (balance) | 832 | done (PR #227) |
 | CTL-836 | The vendor's days 24–30 below its Early target (balance) | 830 | done (PR #228) |
-| CTL-837 | Bad luck: actors not back within 7 days of a storm (balance) | 831 | in review (PR #232; PO decided Q1–Q2 2026-12-06: fix run applies them) |
+| CTL-837 | Bad luck: actors not back within 7 days of a storm (balance) | 831 | in review (PR #232; PO decision applied: storms and not back pass, the farmer's super 3.6 / 4.4 > 3.0 reported) |
 | CTL-838 | Mining pays too much: miners above the 60–90% band (balance) | — | done (PR #226) |
 | CTL-839 | The miner-worker: deep floors pay far more an hour than the rest (balance) | 838 | done (PR #229) |
 | CTL-840 | The vendor's own Early targets (checks) | 836 | done (PR #230) |

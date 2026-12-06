@@ -125,9 +125,14 @@ fun solve(
 ): SolveResult {
     val base = Balance.DEFAULT.withOverrides(overrides)
     val tables = mutableMapOf<Map<String, JsonElement>, List<SeedTables>>()
+    // The storms-off twins (CTL-837) only when Bad luck is a target: they double each run.
+    val twins = targets.any { findCheck(book, it.check).first.id == "bad_luck" }
     fun tablesFor(values: Map<String, Long>): List<SeedTables> {
         val all = values.entries.fold(overrides) { acc, (tunable, value) -> acc + override(base, acc, tunable, value) }
-        return tables.getOrPut(all) { runWorld(scenario, seeds, years, overrides = all).map(SeedTables::of) }
+        return tables.getOrPut(all) {
+            val runs = runWorld(scenario, seeds, years, overrides = all)
+            SeedTables.of(runs, if (twins) stormTwins(scenario, seeds, years, all) else null)
+        }
     }
     val tries = mutableListOf<SolveTry>()
     val values = linkedMapOf<String, Long>()

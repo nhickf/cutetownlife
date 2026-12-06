@@ -217,4 +217,42 @@ class FarmTest {
         assertTrue(state.player.mustChooseWake)
         assertEquals(tired.date.next(), state.date)
     }
+
+    @Test
+    fun aSuperTyphoonWarningLowersTheEarlyPickFloorTo25Percent() {
+        // CTL-837 (PO decision on PR #232): picking early needs 25% of the crop's days grown before a super typhoon,
+        // 50% before a typhoon; the 60% yield is the same.
+        fun warned(strength: StormStrength, daysGrown: Int): GameState = farmer.copy(
+            date = GameDate(57),
+            storms = listOf(Storm(strength, landsOn = GameDate(59), announcedOn = GameDate(56), cropLossPercent = 70)),
+            tunables = farmer.tunables.copy(stormTenthsPerSeason = emptyMap()),
+            players = listOf(
+                farmer.player.copy(
+                    plots = listOf(
+                        Plot.Growing(
+                            ItemIds.PUMPKIN,
+                            daysGrown = daysGrown,
+                            wateredToday = false,
+                            daysNeeded = 100,
+                            yieldUnits = 10,
+                            regrowsLeft = 0,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(25, Balance.DEFAULT.superEarlyHarvestMinGrowthPercent)
+        assertEquals(50, Balance.DEFAULT.earlyHarvestMinGrowthPercent)
+        assertEquals(25, warned(StormStrength.SUPER_TYPHOON, 0).earlyHarvestMinGrowth())
+        assertEquals(50, warned(StormStrength.TYPHOON, 0).earlyHarvestMinGrowth())
+        assertEquals(null, warned(StormStrength.STORM, 0).earlyHarvestMinGrowth())
+        val tooYoung = warned(StormStrength.SUPER_TYPHOON, daysGrown = 24)
+        assertEquals(Rejection.TooEarly(0, 24), reduce(tooYoung, Action.EarlyHarvest(0)).rejection)
+        val picked = warned(StormStrength.SUPER_TYPHOON, daysGrown = 25).act(Action.EarlyHarvest(0))
+        assertEquals(6, picked.player.inventory.count(ItemIds.PUMPKIN))
+        assertEquals(Plot.Empty, picked.player.plots.single())
+        val typhoon = warned(StormStrength.TYPHOON, daysGrown = 49)
+        assertEquals(Rejection.TooEarly(0, 49), reduce(typhoon, Action.EarlyHarvest(0)).rejection)
+        warned(StormStrength.TYPHOON, daysGrown = 50).act(Action.EarlyHarvest(0))
+    }
 }
