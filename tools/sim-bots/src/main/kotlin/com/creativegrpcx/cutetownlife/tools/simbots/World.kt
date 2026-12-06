@@ -86,7 +86,10 @@ class World(
     /** The state the last night started from: every stall as it was listed, every inventory before spoilage. */
     val evening: GameState? get() = watched.evening
 
-    /** What [playerId]'s held inputs were paid (CTL-515): feed, and a butcher's corn; 0 before it first acts. */
+    /**
+     * What [playerId]'s held inputs were paid (CTL-515): feed, a butcher's corn and a vendor's stock (CTL-842); 0
+     * before it is first watched.
+     */
     fun heldInputs(playerId: String): Long = watched.inputs[playerId]?.value ?: 0
 
     /** What [playerId] did today that the night summary doesn't show; the next call starts a new day. */
@@ -297,12 +300,8 @@ class WatchedTable(private val table: Table) : GameTable {
         if (outcome.rejection != null) return outcome
         val was = before.players.firstOrNull { it.id == action.playerId } ?: return outcome
         val now = outcome.state.players.first { it.id == action.playerId }
-        inputs.getOrPut(action.playerId) { HeldInputs(was, before.tunables) }.byDay(
-            was,
-            now,
-            fed =
-                action.action == Action.FeedAnimals,
-        )
+        held(before, action.playerId).byDay(was, now, fed = action.action == Action.FeedAnimals)
+        vendorsStock(before, outcome.state)
         val day = watch.getOrPut(action.playerId) { DayWatch() }
         if (action.action.isMining) {
             day.miningMinutes += now.clock.minutes - was.clock.minutes
@@ -333,6 +332,23 @@ class WatchedTable(private val table: Table) : GameTable {
             else -> Unit
         }
         return outcome
+    }
+
+    /** [playerId]'s held inputs, watched from [before] on when they are new (a vendor's stock as it stands then). */
+    private fun held(before: GameState, playerId: String): HeldInputs = inputs.getOrPut(playerId) {
+        HeldInputs(before.players.first { it.id == playerId }, before.tunables, before.vendorStock(playerId))
+    }
+
+    /**
+     * Every vendor's stock over one action, whoever acted (CTL-842): another player filling a vendor's buy order
+     * hands it goods.
+     */
+    private fun vendorsStock(before: GameState, after: GameState) {
+        before.players.filter { it.role == Role.VENDOR }.forEach { was ->
+            val now = after.players.firstOrNull { it.id == was.id } ?: return@forEach
+            held(before, was.id)
+                .stockByDay(before.vendorStock(was.id), after.vendorStock(was.id), HeldInputs.stockPaid(was, now))
+        }
     }
 
     /** [action]'s part in the feed corn chain (CTL-807), the player going from [was] to [now]; [before]: the world. */
@@ -407,7 +423,10 @@ class WatchedTable(private val table: Table) : GameTable {
             }
     }
 
-    /** The night from [evening] to [morning] for every player's held inputs: spoilage, then contract deliveries. */
+    /**
+     * The night from [evening] to [morning] for every player's held inputs: spoilage (and a vendor's stall sales,
+     * CTL-842), then contract deliveries.
+     */
     private fun night(evening: GameState, morning: GameState) {
         watchCornNight(evening, morning)
         val summary = morning.lastNight ?: return
@@ -418,6 +437,9 @@ class WatchedTable(private val table: Table) : GameTable {
             val purchases = (day.flows[MoneyFlow.BOARD_PURCHASES] ?: 0) -
                 (was.flowsToday[MoneyFlow.BOARD_PURCHASES] ?: 0)
             held.byNight(was, now, spoiledCorn = day.spoiled[ItemIds.CORN] ?: 0, boardPurchases = purchases)
+            if (was.role == Role.VENDOR) {
+                held.stockByNight(evening.vendorStock(id), morning.vendorStock(id), day, paid = -purchases)
+            }
         }
     }
 }

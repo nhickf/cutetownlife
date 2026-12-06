@@ -84,7 +84,7 @@ class CsvTable(val header: List<String>) {
  * season, `days.csv` per actor a day and `prices.csv` per good a day (both kept for the checks; written only when
  * [daily]), `milestones.csv` per milestone and `events.csv` per economy event that ended (CTL-406). [begin] sees the world on day 1, [afterNight] after every night; a season's rows are written on the
  * next season's first morning, from the players' `lastSeasonFlows`. `inputs_held` is what an actor's held inputs were
- * paid ([World.heldInputs], CTL-515) and `inputs_kept` its change over the day (days.csv) or season (actors.csv).
+ * paid ([World.heldInputs], CTL-515; a vendor's stock too, CTL-842) and `inputs_kept` its change over the day (days.csv) or season (actors.csv).
  * actors.csv's mining columns (CTL-704): `miner` (the sub-role), the hours and money of its mining actions
  * ([DayWatch]), its trips, injuries and good mining days lost to them. `quarry_pass` (actors.csv and days.csv) is what
  * the quarry pass cost (money out), which operating income leaves out as an asset. `plot_rent` (days.csv, CTL-829) is the

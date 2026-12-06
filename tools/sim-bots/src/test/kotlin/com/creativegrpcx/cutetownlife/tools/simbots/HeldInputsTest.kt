@@ -11,7 +11,12 @@ import com.creativegrpcx.cutetownlife.core.sim.Inventory
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
+import com.creativegrpcx.cutetownlife.core.sim.PlayerNight
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Stall
+import com.creativegrpcx.cutetownlife.core.sim.StallListing
+import com.creativegrpcx.cutetownlife.core.sim.StallSale
+import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,12 +90,114 @@ class HeldInputsTest {
     }
 
     @Test
-    fun anyoneElsesCornIsGoodsNotAnInput() {
-        val vendor = GameState.newVendor(seed = 1).players.single().copy(flowsToday = emptyMap())
-        val held = HeldInputs(vendor)
-        val bought = vendor.paid(MoneyFlow.WHOLESALE_BUY, 120).copy(inventory = Inventory.of(ItemIds.CORN to 4L))
-        held.byDay(vendor, bought, fed = false)
+    fun aFarmersCornIsGoodsNotAnInput() {
+        val farmer = GameState.newFarmer(
+            seed = 1,
+        ).players.single().copy(flowsToday = emptyMap(), inventory = Inventory.of())
+        val held = HeldInputs(farmer, startStock = mapOf(ItemIds.CORN to 4L))
+        val bought = farmer.paid(MoneyFlow.WHOLESALE_BUY, 120).copy(inventory = Inventory.of(ItemIds.CORN to 4L))
+        held.byDay(farmer, bought, fed = false)
         assertEquals(0, held.value)
+        assertTrue(held.stock.isEmpty(), "only a vendor's goods are stock")
+    }
+
+    private val vendor: Player = GameState.newVendor(seed = 1).players.single()
+        .copy(inventory = Inventory.of(), flowsToday = emptyMap())
+
+    private fun night(sold: Long = 0, spoiled: Long = 0) = PlayerNight(
+        playerId = vendor.id,
+        sales = if (sold > 0) {
+            listOf(StallSale(vendor.id, ItemIds.TOMATO, Tier.FAIR, stocked = sold, sold = sold, income = 0, tax = 0))
+        } else {
+            emptyList()
+        },
+        rent = 0,
+        spoiled = if (spoiled > 0) mapOf(ItemIds.TOMATO to spoiled) else emptyMap(),
+    )
+
+    @Test
+    fun aVendorsStockIsSpentWhenItIsSoldNotWhenBought() {
+        // CTL-842: 20 units bought on day 1 for ₱600, 10 sold on the night of day 2 and 10 on the night of day 3.
+        val held = HeldInputs(vendor)
+        var before = held.value
+        held.stockByDay(emptyMap(), mapOf(ItemIds.TOMATO to 20L), paid = 600)
+        val day1 = day(income = -600, kept = held.value - before).operatingIncome()
+        assertEquals(0.0, day1, "day 1: the purchase is held, not spent")
+
+        before = held.value
+        held.stockByNight(mapOf(ItemIds.TOMATO to 20L), mapOf(ItemIds.TOMATO to 10L), night(sold = 10), paid = 0)
+        assertEquals(-300.0, day(income = 0, kept = held.value - before).operatingIncome(), "day 2: half the cost")
+
+        before = held.value
+        held.stockByNight(mapOf(ItemIds.TOMATO to 10L), emptyMap(), night(sold = 10), paid = 0)
+        assertEquals(-300.0, day(income = 0, kept = held.value - before).operatingIncome(), "day 3: the other half")
+        assertEquals(0, held.value)
+    }
+
+    @Test
+    fun aVendorsNightSellsAndSpoilsTheOldestThenHoldsWhatIsDelivered() {
+        // 10 at ₱20 held; the night sells 6, 2 spoil, and a contract delivers 5 for ₱150 (₱30 each).
+        val held = HeldInputs(vendor)
+        held.stockByDay(emptyMap(), mapOf(ItemIds.TOMATO to 10L), paid = 200)
+        held.stockByNight(
+            mapOf(ItemIds.TOMATO to 10L),
+            mapOf(ItemIds.TOMATO to 7L),
+            night(sold = 6, spoiled = 2),
+            paid = 150,
+        )
+        assertEquals(2 * 20 + 150L, held.value)
+    }
+
+    @Test
+    fun aVendorsStockMovingToItsStallOrTheBoardChangesNothing() {
+        val start = GameState.newVendor(seed = 1)
+        val id = start.players.single().id
+        val bag = start.copy(
+            players = start.players.map { it.copy(inventory = Inventory.of(ItemIds.TOMATO to 8L)) },
+        )
+        val listed = start.copy(
+            players = start.players.map {
+                it.copy(
+                    inventory = Inventory.of(ItemIds.TOMATO to 3L),
+                    stall = Stall(
+                        listOf(
+                            StallListing(
+                                ItemIds.TOMATO,
+                                Inventory.of(ItemIds.TOMATO to 5L).batches.getValue(ItemIds.TOMATO),
+                                Tier.FAIR,
+                                Clock.at(6, 0),
+                            ),
+                        ),
+                    ),
+                )
+            },
+        )
+        assertEquals(mapOf(ItemIds.TOMATO to 8L), bag.vendorStock(id))
+        assertEquals(mapOf(ItemIds.TOMATO to 8L), listed.vendorStock(id))
+    }
+
+    @Test
+    fun theWatchedTableHoldsAVendorsWholesaleBuyOnTheRealEngine() {
+        val start = GameState.newVendor(seed = 1).let { state ->
+            state.copy(players = state.players.map { it.copy(clock = Clock.at(6, 0)) })
+        }
+        val id = start.players.single().id
+        val watched = WatchedTable(Table(start))
+        assertNull(watched.apply(PlayerAction(id, Action.BuyWholesale(ItemIds.TOMATO, 10))).rejection)
+        val paid = -(watched.state.players.single().flowsToday[MoneyFlow.WHOLESALE_BUY] ?: 0)
+        assertTrue(paid > 0)
+        assertEquals(paid, watched.inputs.getValue(id).value)
+    }
+
+    @Test
+    fun aVendorsDaysCarryItsStockUntilSold() {
+        val world = World(listOf(ActorSpec(Kind.HUMAN, Role.VENDOR)), seed = 1)
+        val recorder = Recorder("t", 1, daily = true)
+        recorder.begin(world)
+        world.play(10, recorder::afterNight)
+        val days = recorder.days.records()
+        assertEquals(world.heldInputs("p1").toDouble(), days.sumOf { it.num("inputs_kept") })
+        assertTrue(days.any { it.num("inputs_kept") != 0.0 }, "a vendor buys stock and sells it over the days")
     }
 
     @Test

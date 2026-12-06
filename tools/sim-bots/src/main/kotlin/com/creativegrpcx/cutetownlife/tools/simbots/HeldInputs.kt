@@ -3,8 +3,10 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 import com.creativegrpcx.cutetownlife.core.sim.Animal
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.PlayerNight
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
@@ -56,16 +58,76 @@ class InputLots {
  * (CTL-520): part of the animal's value, like its price. A hen lays from the day it is grown, so from then on its
  * feed is spent as it is eaten; what it ate while growing stays with it. When an animal is butchered or sold, its
  * counted feed leaves with it (spent that day, against its meat or its sale).
+ *
+ * A vendor's goods bought to sell are held too, in [stock] (CTL-842): per good, what it holds in its bag, on its stall
+ * and in its sell orders on the board ([vendorStock]), bought at what was paid ([MoneyFlow.WHOLESALE_BUY],
+ * [MoneyFlow.BOARD_PURCHASES]); they leave, first in first out, when they are sold, spoil or are thrown away. [startStock]
+ * is the vendor's stock when watching starts (held at no cost); nobody else's goods are inputs.
  */
-class HeldInputs(start: Player, private val tunables: Tunables = Balance.DEFAULT) {
+class HeldInputs(
+    start: Player,
+    private val tunables: Tunables = Balance.DEFAULT,
+    startStock: Map<String, Long> = emptyMap(),
+) {
     val feed = InputLots().apply { add(start.feedGrams, 0) }
     val corn = InputLots().apply { if (start.feedsCorn) add(start.inventory.count(ItemIds.CORN), 0) }
+
+    /** A vendor's goods per item id at what was paid for them (CTL-842); empty for every other role. */
+    val stock = mutableMapOf<String, InputLots>().apply {
+        if (start.role ==
+            Role.VENDOR
+        ) {
+            startStock.forEach { (itemId, units) -> getOrPut(itemId) { InputLots() }.add(units, 0) }
+        }
+    }
 
     /** Per animal id, what the feed it ate before producing cost (CTL-520). */
     val growing = mutableMapOf<Int, Long>()
 
-    /** What the inputs held were paid, the feed in growing animals included. */
-    val value: Long get() = feed.value + corn.value + growing.values.sum()
+    /** What the inputs held were paid, the feed in growing animals and a vendor's stock included. */
+    val value: Long get() = feed.value + corn.value + growing.values.sum() + stock.values.sumOf { it.value }
+
+    /**
+     * A vendor's stock went [was] → [now] (units per good, [vendorStock]) in one action, anyone's: what went out
+     * leaves oldest first; what came in is held at [paid], the action's purchases, shared by the units each good got.
+     */
+    fun stockByDay(was: Map<String, Long>, now: Map<String, Long>, paid: Long) {
+        val moved = (was.keys + now.keys).associateWith { (now[it] ?: 0) - (was[it] ?: 0) }
+        moved.filterValues { it < 0 }.forEach { (itemId, by) -> stock[itemId]?.take(-by) }
+        receive(moved.filterValues { it > 0 }, paid)
+    }
+
+    /**
+     * A vendor's night (CTL-842), [was] → [now] ([vendorStock]): first what [night] sold at its stall and what spoiled
+     * leave, oldest first; then what came in (supply-contract deliveries) is held at [paid], the night's board
+     * purchases.
+     */
+    fun stockByNight(was: Map<String, Long>, now: Map<String, Long>, night: PlayerNight, paid: Long) {
+        val out = night.sales.groupBy { it.itemId }.mapValues { (_, sales) -> sales.sumOf { it.sold } }
+            .let { sold ->
+                (sold.keys + night.spoiled.keys).associateWith { (sold[it] ?: 0) + (night.spoiled[it] ?: 0) }
+            }
+        val goods = was.keys + now.keys + out.keys
+        // What else came in or went out than the sales and spoilage: the deliveries, or (never expected) more out.
+        val rest = goods.associateWith { (now[it] ?: 0) - (was[it] ?: 0) + (out[it] ?: 0) }
+        goods.forEach { itemId ->
+            val gone = (out[itemId] ?: 0) - minOf(0, rest.getValue(itemId))
+            if (gone > 0) stock[itemId]?.take(gone)
+        }
+        receive(rest.filterValues { it > 0 }, paid)
+    }
+
+    /** [units] per good came in for [paid] in all, shared by units (the last good takes what rounding leaves). */
+    private fun receive(units: Map<String, Long>, paid: Long) {
+        val total = units.values.sum()
+        if (total <= 0) return
+        var left = paid
+        units.entries.forEachIndexed { i, (itemId, quantity) ->
+            val cost = if (i == units.size - 1) left else paid * quantity / total
+            left -= cost
+            stock.getOrPut(itemId) { InputLots() }.add(quantity, cost)
+        }
+    }
 
     /**
      * One action by day, [was] → [now]: what came in at the price paid (the action's [MoneyFlow.FEED_AND_SEED] for
@@ -138,10 +200,28 @@ class HeldInputs(start: Player, private val tunables: Tunables = Balance.DEFAULT
     private fun Player.paidSince(was: Player, kind: MoneyFlow): Long =
         (flowsToday[kind] ?: 0) - (was.flowsToday[kind] ?: 0)
 
-    private companion object {
-        const val GRAMS_PER_KG = 1_000L
+    companion object {
+        private const val GRAMS_PER_KG = 1_000L
 
-        /** Corn a butcher holds is feed; anyone else's is goods to sell, in net worth already. */
-        val Player.feedsCorn: Boolean get() = role == Role.BUTCHER
+        /** What a vendor paid in [now]'s flows since [was]: wholesale buys and board purchases (CTL-842), as a cost. */
+        fun stockPaid(was: Player, now: Player): Long = listOf(MoneyFlow.WHOLESALE_BUY, MoneyFlow.BOARD_PURCHASES)
+            .sumOf { -((now.flowsToday[it] ?: 0) - (was.flowsToday[it] ?: 0)) }
+
+        /** Corn a butcher holds is feed; anyone else's is goods to sell (a vendor's held as stock, CTL-842). */
+        private val Player.feedsCorn: Boolean get() = role == Role.BUTCHER
     }
+}
+
+/**
+ * A vendor's goods in this state (CTL-842), units per item id: in its bag, on its stall and in its sell orders on the
+ * board. Moving them between those places changes nothing; buying, selling, spoiling or throwing them away does.
+ */
+fun GameState.vendorStock(playerId: String): Map<String, Long> {
+    val player = players.firstOrNull { it.id == playerId } ?: return emptyMap()
+    val units = player.inventory.totals.toMutableMap()
+    player.stall?.listings.orEmpty().forEach { units.merge(it.itemId, it.quantity, Long::plus) }
+    board.filter { it.playerId == playerId }.forEach { order ->
+        order.goods.sumOf { it.quantity }.takeIf { it > 0 }?.let { units.merge(order.itemId, it, Long::plus) }
+    }
+    return units.filterValues { it > 0 }
 }
