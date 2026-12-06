@@ -46,6 +46,7 @@ release files).
 | Balance: the butcher's days 24–30 above ₱2,800 in server-4 / server-8 (₱3,130–3,182) | Simulation 47649237252 | S | yes | report; after CTL-845 |
 | Balance after CTL-844: the worker's week 1 ₱862 passes its own band (₱700–1,200) everywhere; nothing else moved (solo's butcher days 24–30 ₱1,926 just under ₱2,000, as before) | Simulation 47656261037 | — | — | read 2026-12-06; no new ticket |
 | Balance after CTL-843 (crop insurance): solo, server-4, server-8, la-nina pass Bad luck (farmer super 1.6 / 2.8 / 1.3 / 1.9 good days) and Roles even (16–20%); events-all warns at the edge: Roles even 21% off (band 20%), farmer's day 7 short 0.34 (≤ 0.33), Income in every event −₱203 (festival boom, animal disease: butcher) | Simulation 47670272654 | S | yes | read 2026-12-07; events-all goes with CTL-845 (event harm); re-read after it, no new ticket |
+| Balance after CTL-846: solo vendor ₱1,054 / ₱1,217 passes (thin); server-4 ₱1,719 / ₱1,835 and server-8 ₱1,969 / ₱1,988 above (demand per stall); events-all and Income in every event as before (CTL-845 in review) | Simulation 47676496772 | S | yes | read 2026-12-07; CTL-848, CTL-849 |
 
 ## Earlier rounds
 
