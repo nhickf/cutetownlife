@@ -199,7 +199,9 @@ class LedgerTest {
             // feed, P7,075 more from town buyers), so the money supply is P10,355 higher.
             // CTL-832: the farmer's and the fisher's levels come later: P2,544 less sold wholesale, P1,500 less on
             // upgrades, so the money supply is P1,569 lower.
-            "solo,1,1,DRY,142967,0,120,1.00,100,1000,275099,150132,0,212536,31251,31312,0,0,-84657,-4244," +
+            // CTL-833: the butcher keeps its fresh eggs for pork days and shows them with the pork: P160 more from
+            // town buyers, P70 less sold wholesale, so the money supply is P86 higher.
+            "solo,1,1,DRY,143053,0,120,1.00,100,1000,275189,150136,0,212696,31181,31312,0,0,-84657,-4248," +
                 "-7100,-250,-7720,-8075,-34900,0,0,0,26000,0,0,0,-1306,-800,-26000,-1080,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(

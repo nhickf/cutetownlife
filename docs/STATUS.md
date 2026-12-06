@@ -25,7 +25,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
   D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
   gamepad library pin: Nhick).
-- **Next ticket for the CLI:** CTL-833; then CTL-834, then CTL-822.
+- **Next ticket for the CLI:** CTL-834; then CTL-822.
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -138,7 +138,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-830 | Roles even: lift the butcher and the worker (balance) | 829 | done (PR #220) |
 | CTL-831 | Bad luck reads the storm's harm, not lumpy income (measure) | 830 | done (PR #221) |
 | CTL-832 | Focused XP: the farmer and the fisher back in 110–130 a day (balance) | 830 | done (PR #222) |
-| CTL-833 | The butcher holds its eggs for pork days (brain) | 830 | todo |
+| CTL-833 | The butcher holds its eggs for pork days (brain) | 830 | in review |
 | CTL-834 | The fisher's own Early targets (checks) | 830 | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
