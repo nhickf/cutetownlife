@@ -25,7 +25,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
   D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
   gamepad library pin: Nhick).
-- **Next ticket for the CLI:** CTL-833 (in review); then CTL-834, CTL-835, CTL-836, CTL-837, then CTL-822.
+- **Next ticket for the CLI:** CTL-833 (in review; PO decision 2026-12-06: hold eggs only after the first animal butchered); then CTL-834, CTL-835, CTL-836, CTL-837, then CTL-822.
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.

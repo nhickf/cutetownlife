@@ -814,6 +814,13 @@ because its stall doesn't pay for eggs alone (`butcherStallPays`). Eggs keep 14 
 - [ ] `solo`, `server-4`: butcher ₱/day before/after (expect about +₱25), eggs spoiled per season (must not rise by
   more than 10% of eggs laid).
 
+**PO decision (2026-12-06, PR #223 Q1–Q2):** the butcher holds eggs only once it has butchered its first animal
+(`Player.tally`'s animals butchered ≥ 1); before that its eggs go as before the ticket, so its first two weeks (Early
+targets, days 8–14 ≥ −₱10) are what they were. The missing +₱25 a day is the finding: no egg price or display
+change chases it (Roles even passes). Rewrap the `eggsHeldForPork` KDoc to 120 columns.
+- [ ] `solo`, `server-4`: Butcher days 8–14 back at or above −₱10 (before/after in the PR); ₱/day and eggs spoiled
+  reported again.
+
 ## CTL-834: The fisher's own Early targets
 
 The fisher's Early targets were copied from the farmer's (week 1 ₱300–500, days 24–30 ₱1,800–2,500) and print
