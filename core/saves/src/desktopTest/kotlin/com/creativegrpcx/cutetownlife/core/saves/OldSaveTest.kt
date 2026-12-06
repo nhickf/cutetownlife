@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GoalKind
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.XpAction
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
@@ -82,6 +83,12 @@ class OldSaveTest {
         ),
     )
 
+    /**
+     * The drop multiplier as a save written before CTL-838 has it (v11 to v13 carry the mining tunables): every find
+     * 2,350% of the units rolled. Older saves get the mining tunables at today's defaults from their migration.
+     */
+    private fun Tunables.beforeMineKgResolve() = copy(mining = mining.copy(mineKgPercent = 2_350))
+
     private fun load(fixture: String): LoadResult.Loaded {
         val text = checkNotNull(javaClass.getResource("/saves/$fixture")).readText()
         val fs = FakeFileSystem()
@@ -100,7 +107,7 @@ class OldSaveTest {
         assertEquals(GameDate(2), loaded.state.date)
         // The v13 -> 14 migration (CTL-821): `festivalDays` is dropped (the festivals are core:model's calendar), and
         // the paydays' demand loads at its default.
-        assertEquals(beforeRolesEven, loaded.state.tunables)
+        assertEquals(beforeRolesEven.beforeMineKgResolve(), loaded.state.tunables)
         assertTrue("festivalDays" !in SaveCodec.encode(loaded.state))
         // A new save of it round-trips.
         val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
@@ -112,7 +119,7 @@ class OldSaveTest {
         val loaded = load("world-v12.json")
         assertEquals(12, loaded.fromVersion)
         assertEquals(GameDate(2), loaded.state.date)
-        assertEquals(beforeRolesEven, loaded.state.tunables)
+        assertEquals(beforeRolesEven.beforeMineKgResolve(), loaded.state.tunables)
         assertEquals(20, loaded.state.players.first().inventory.count(ItemIds.TOMATO))
         // The v12 -> 13 migration (CTL-819): no yesterday's middles yet, so the first Village Daily shows no change;
         // the next night records them.
@@ -132,7 +139,7 @@ class OldSaveTest {
         assertEquals(5, loaded.state.players.size)
         // The v11 -> 12 migration (CTL-708): the fisher's goals at their defaults, every fish tally at 0 (the fisher
         // landed 7 kg of tilapia before the tally counted fish).
-        assertEquals(beforeMinedBuyers, loaded.state.tunables)
+        assertEquals(beforeMinedBuyers.beforeMineKgResolve(), loaded.state.tunables)
         val fisher = loaded.state.players.first()
         assertEquals(Role.FISHER, fisher.role)
         assertEquals(7, fisher.inventory.count(ItemIds.TILAPIA))

@@ -57,3 +57,9 @@ point; the simulator back-solves them against the checks named here (Design Revi
 - Buyers: the Hardware Store also buys clay; the junkshop buys silver ore, quartz and amethyst at 60% of the
   wholesale formula until the jeweler opens (CTL-803). The backpack (+10 kg carry) costs ₱800 (CTL-804).
 
+
+## Changes after sprint 8 (2026-12-06)
+
+- Every find is `mining.mineKgPercent` **1,564** of the units rolled (CTL-838; CTL-704 had 2,350, before CTL-803's
+  buyers): the miner-farmer reads Mining pays 75%. The miner-worker stays above 60–90%: a worker mines only when a
+  trip beats its shift, so no drop multiplier puts it in the band (below ~1,108 it nearly stops mining).

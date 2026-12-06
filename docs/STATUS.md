@@ -25,7 +25,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
   D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
   gamepad library pin: Nhick).
-- **Next ticket for the CLI:** CTL-838; then CTL-835, CTL-836, CTL-837, then CTL-822.
+- **Next ticket for the CLI:** CTL-835; then CTL-836, CTL-837, then CTL-822.
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -143,7 +143,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-835 | The farmer's wet-season XP: rain pays half the watering XP (balance) | 832 | todo |
 | CTL-836 | The vendor's days 24–30 below its Early target (balance) | 830 | todo |
 | CTL-837 | Bad luck: actors not back within 7 days of a storm (balance) | 831 | todo |
-| CTL-838 | Mining pays too much: miners above the 60–90% band (balance) | — | todo |
+| CTL-838 | Mining pays too much: miners above the 60–90% band (balance) | — | in review |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 

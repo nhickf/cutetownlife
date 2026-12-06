@@ -274,6 +274,7 @@ class WorldTest {
         // CTL-832: PLANT, WATER, HARVEST 8 XP and CATCH 10: the farmer's and the fisher's levels come later.
         // CTL-833: from its first animal butchered, the butcher keeps fresh eggs for its pork days: its egg sales
         // (stall and wholesale) move after that.
-        const val SOLO_SEED_1_DAY_112 = "5cfed97ac703e6d11d3ae288727fb0c683cae01a2a098190374e3eab660b2593"
+        // CTL-838: only mineKgPercent (1,564) in the save's mining tunables; nobody mines in solo.
+        const val SOLO_SEED_1_DAY_112 = "dc215b261c44cbcb9d117597bd0a8b7a3b377c7723411689595b5834f60386ea"
     }
 }
