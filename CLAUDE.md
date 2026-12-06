@@ -219,7 +219,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            fees), Smelt (4 ore + 1 kg coal + ₱30 → a bar the next morning, MoneyFlow.SMELTING),
                            BuyBackpack (CTL-804, Hardware Store, Tunables.mining.backpackPrice ₱800, +10 kg carry);
                            BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only;
-                           every find (node or rock) is mineKgPercent (2,350, back-solved, CTL-704) of the units rolled,
+                           every find (node or rock) is mineKgPercent (1,564, back-solved, CTL-704; re-solved CTL-838) of the units rolled,
                            every mined good has a buyer (CTL-803): clay at the Hardware Store; silver ore, quartz and
                            amethyst at the junkshop at junkshopPricePercent (60) of the wholesale formula (coal only smelts),
                            SetCaveDanger(danger) (CTL-817): the world's Tunables.mining.danger, no clock or stamina, humans

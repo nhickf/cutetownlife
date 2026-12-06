@@ -48,8 +48,9 @@ data class FloorBand(val fromFloor: Int, val finds: List<MiningFind>)
  * [smeltOre] ore + [smeltCoalKg] kg coal + [smeltPrice] → one of [bars] overnight.
  *
  * Every find, a node's or a rock's, is [mineKgPercent] of the units rolled (CTL-704: one drop multiplier, back-solved
- * so mining pays 60–90% of the median core role an active hour: 2,350 puts both the miner-worker and the
- * miner-farmer scenarios in that band); a part unit is one more at its share of a roll. The backpack
+ * so mining pays 60–90% of the median core role an active hour; CTL-838 re-solved it to 1,564 after CTL-803's buyers:
+ * the miner-farmer scenario at 75%, the miner-worker above the band, since a worker mines only when a trip beats its
+ * shift); a part unit is one more at its share of a roll. The backpack
  * (CTL-804, Hardware Store) costs [backpackPrice] (the doc's band is ₱300–2,000).
  */
 @Serializable
@@ -136,7 +137,7 @@ data class MiningTunables(
         ItemIds.IRON_ORE to ItemIds.IRON_BAR,
         ItemIds.SILVER_ORE to ItemIds.SILVER_BAR,
     ),
-    val mineKgPercent: Int = 2_350,
+    val mineKgPercent: Int = 1_564,
     val backpackPrice: Long = 800,
 )
 
