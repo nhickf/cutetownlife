@@ -168,7 +168,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (23, CTL-812) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (22, CTL-836) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -317,6 +317,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            no wholesale or buy-order sale and they don't take the stall alone; on the pork day the
                            stall shows them with the pork, oldest first. Older eggs go as before, and so do all eggs until
                            its first animal is butchered (tally.animalsButchered ≥ 1; PO on #223: Early targets)
+                           CTL-836: the vendor lists Tunables.vendorGoodsPerDay goods a day (2, as before; a what-if
+                           lever: 3 lifts its days 24–30 but its whole year too, see PR)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
