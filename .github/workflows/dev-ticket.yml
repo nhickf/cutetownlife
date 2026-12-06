@@ -75,6 +75,9 @@ jobs:
           pushed=$(gh pr view "$pr" --repo "$REPO" --json commits -q '.commits | last | .committedDate')
           review=$(gh api "repos/$REPO/issues/$pr/comments" --paginate \
             -q "[.[] | select(.created_at >= \"$pushed\") | select(.body | startswith(\"## PO review\"))] | last | .body // \"\"" | head -n 1)
+          # A `## PO decision` posted after the last push (the PO check-in settling a blocked PR) starts a fix run too.
+          decision=$(gh api "repos/$REPO/issues/$pr/comments" --paginate \
+            -q "[.[] | select(.created_at >= \"$pushed\") | select(.body | startswith(\"## PO decision\"))] | last | .id // \"\"" | tail -n 1)
           rounds=$(gh api "repos/$REPO/issues/$pr/comments" --paginate \
             -q '[.[] | select(.body | startswith("## PO review")) | select(.body | split("\n")[0] | test("Changes requested"))] | length' | paste -sd+ | bc)
           failed=$(gh pr checks "$pr" --repo "$REPO" --json name,bucket \
@@ -86,7 +89,7 @@ jobs:
           elif [ "$(gh api "repos/$REPO/pulls/$pr" -q .mergeable_state)" = dirty ]; then
             # Conflicts with develop (often STATUS.md after a PO commit): the fix run merges develop in.
             echo "do=fix" >> "$GITHUB_OUTPUT"
-          elif printf '%s' "$review" | grep -q 'Changes requested' || [ "${failed:-0}" -gt 0 ]; then
+          elif printf '%s' "$review" | grep -q 'Changes requested' || [ -n "$decision" ] || [ "${failed:-0}" -gt 0 ]; then
             echo "do=fix" >> "$GITHUB_OUTPUT"
           else
             echo "do=wait" >> "$GITHUB_OUTPUT"
