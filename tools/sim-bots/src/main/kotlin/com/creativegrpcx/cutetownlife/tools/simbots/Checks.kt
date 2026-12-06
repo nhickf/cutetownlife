@@ -272,11 +272,13 @@ private const val QUARRY_PASS_COLUMN = "quarry_pass"
 
 private val ANIMALS_COLUMN = "flow_" + MoneyFlow.ANIMALS.name.lowercase()
 
-private val UPKEEP_COLUMNS = listOf(MoneyFlow.LAND_TAX, MoneyFlow.REPAIRS).map { "flow_" + it.name.lowercase() }
+private val UPKEEP_COLUMNS = listOf(MoneyFlow.LAND_TAX, MoneyFlow.REPAIRS, MoneyFlow.INSURANCE_PREMIUM)
+    .map { "flow_" + it.name.lowercase() }
 
 /**
- * A day's operating income ([operatingIncome]) before scheduled upkeep: land tax, tool repairs and plot rent (`plot_rent`,
- * a season's first night) added back. Bad luck measures a storm on it (CTL-829): feed and animals bought in bulk, the
+ * A day's operating income ([operatingIncome]) before scheduled upkeep: land tax, tool repairs, crop insurance's
+ * premium (CTL-843, bought on a season's first days like a bill) and plot rent (`plot_rent`, a season's first night)
+ * added back; the insurance payout stays in, as income. Bad luck measures a storm on it (CTL-829): feed and animals bought in bulk, the
  * season's plot rent or a land tax bill falling in the days after landfall are no harm from the storm. Income in every
  * event reads it too (CTL-831): a bill due on a known night isn't harm from an event (PO decision, CTL-407).
  */

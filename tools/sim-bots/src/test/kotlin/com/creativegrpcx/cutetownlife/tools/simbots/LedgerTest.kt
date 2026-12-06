@@ -138,7 +138,8 @@ class LedgerTest {
                 "flow_loan_interest,flow_loan_repay," +
                 "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
                 "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals,flow_goal_gift," +
-                "flow_fares,flow_shop_sales,flow_fund_sales,flow_smelting",
+                "flow_fares,flow_shop_sales,flow_fund_sales,flow_smelting,flow_insurance_premium,flow_insurance_payout",
+            // CTL-843: crop insurance columns (no policy in the Dry season: 0).
             // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
             // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
             // CTL-511: the neighbors' supply contracts move what the farmer sells where (none of its own yet).
@@ -164,7 +165,7 @@ class LedgerTest {
             "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,20820,0,0,0,42601,40101,18320,35.17,520.95,8," +
                 "4,1,1,1,1,1,1,1,1,1,1,13,3310,12566,0,0,0.00,0,0,0,0,0," +
                 "0,30964,0,0,0,0,0,-1100,0,0,-2100,-34100,0,0,0,25690,0,0,0," +
-                "-466,-400,0,-168,0,0,0,0,0,0,0",
+                "-466,-400,0,-168,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -173,7 +174,7 @@ class LedgerTest {
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee," +
                 "flow_contract_penalty,flow_meals,flow_goal_gift,flow_fares,flow_shop_sales,flow_fund_sales," +
-                "flow_smelting",
+                "flow_smelting,flow_insurance_premium,flow_insurance_payout",
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
             // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
             // CTL-501: buy orders put far more through the board, at the middle price, and less through wholesale.
@@ -199,8 +200,9 @@ class LedgerTest {
             // feed, P7,075 more from town buyers), so the money supply is P10,355 higher.
             // CTL-832: the farmer's and the fisher's levels come later: P2,544 less sold wholesale, P1,500 less on
             // upgrades, so the money supply is P1,569 lower.
+            // CTL-843: crop insurance columns (0 in the Dry season).
             "solo,1,1,DRY,142967,0,120,1.00,100,1000,275099,150132,0,212536,31251,31312,0,0,-84657,-4244," +
-                "-7100,-250,-7720,-8075,-34900,0,0,0,26000,0,0,0,-1306,-800,-26000,-1080,0,0,0,0,0,0,0",
+                "-7100,-250,-7720,-8075,-34900,0,0,0,26000,0,0,0,-1306,-800,-26000,-1080,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

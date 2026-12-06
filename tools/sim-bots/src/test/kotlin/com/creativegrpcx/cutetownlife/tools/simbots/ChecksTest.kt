@@ -636,6 +636,16 @@ class ChecksTest {
     }
 
     @Test
+    fun cropInsuranceIsUpkeepItsPayoutIsIncome() {
+        // CTL-843: the premium is a bill on a known day, out of the window income; the payout counts as income.
+        val header = "day,actor,style,income,flow_land_tax,flow_repairs,flow_insurance_premium,flow_insurance_payout"
+        val rows = daily(header, "1,p1,CAREFUL,-260,0,0,-360,0", "2,p1,CAREFUL,900,0,0,0,800")
+        assertEquals(100.0, rows[0].stormWindowIncome())
+        assertEquals(900.0, rows[1].stormWindowIncome())
+        assertEquals(-260.0, rows[0].operatingIncome())
+    }
+
+    @Test
     fun aStormReadsOnlyWhatItCostsBeyondOrdinarySwings() {
         // CTL-831: a farmer whose income repeats every 28 days (₱0 one day, ₱200 fourteen days on, ₱100 the rest), so
         // every good day (the 28 days' mean) is ₱100 and a calm week holding the ₱0 day loses 1.0 good day: 8 of its

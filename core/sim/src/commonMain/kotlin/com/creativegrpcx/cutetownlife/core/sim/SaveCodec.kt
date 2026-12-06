@@ -34,7 +34,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 15
+    const val CURRENT_VERSION = 16
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -52,7 +52,19 @@ object SaveCodec {
         12 to ::yesterdayMiddles,
         13 to ::festivalCalendar,
         14 to ::deepFinds,
+        15 to ::cropInsurance,
     )
+
+    /**
+     * Version 15 → 16: crop insurance (CTL-843). A world saved before gets [InsuranceTunables] at their defaults (a
+     * table that has them keeps its own); its players hold no policy and no claim (`insuredSeason` null).
+     */
+    internal fun cropInsurance(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        if ("insurance" in tunables) return state
+        val insurance = json.encodeToJsonElement(InsuranceTunables())
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("insurance" to insurance))))
+    }
 
     /**
      * Version 14 → 15: the deep floors' own find multiplier (CTL-839, [MiningTunables.deepFindPercent]). A world saved
