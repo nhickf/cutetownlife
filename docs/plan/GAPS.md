@@ -26,12 +26,15 @@ release files).
 | The app on atlas `our-art-v19.json` and `village-v2.tmj` | D-1701, D-1702 | S | yes, once D-1701/D-1702 merge | later |
 | A device pass of one played year | CTL-608 | M | no (Nhick) | CTL-608 |
 | Balance: Bad luck ~68 good days a storm (band ≤ 2.0); after CTL-829 5.5 (worst storm vs 14-day median) | Simulation 2026-12-05 / 47583348630, `bad_luck` | M | yes | CTL-829 done; measure CTL-831 |
-| Balance: Focused XP farmer 223 / fisher 148 (110–130); Skill pace L8 day 146 (150–185) | Simulation 47583348630, `focused_xp`, `skill_pace` | S | yes | CTL-832 |
+| Balance: Focused XP farmer 223 / fisher 148 (110–130); Skill pace L8 day 146 (150–185) | Simulation 47583348630, `focused_xp`, `skill_pace` | S | yes | CTL-832 done: farmer 118, fisher 115, L8 day 170 (Simulation 47597012571) |
+| Balance: farmer wet XP 57–68% (≥ 80%): rain waters, so no WATER XP | Simulation 47597012571, `skill_pace` | S | yes | CTL-835 |
+| Balance: vendor days 24–30 ₱1,447–1,586 (₱2,000–2,800), week 1 ₱932 above band | Simulation 47597012571, `early_targets` | M | yes | CTL-836 |
+| Balance: Bad luck not back in 7 d 2–3 (0); farmer 3.9–4.4 good days a storm | Simulation 47597012571 (CTL-831's measure), `bad_luck` | M | yes | CTL-837 |
 | Balance: butcher eggs sold wholesale below their feed | PR #220 follow-up | S | yes | CTL-833 |
 | Balance: the fisher's Early targets pending PO | `early_targets` | S | yes | CTL-834 |
 | Balance: Roles even 39% off (butcher ₱925/d, worker ₱1,126/d vs median ₱1,515/d) | Simulation 2026-12-05, `roles_even` | M | yes | CTL-830 done: 14% off in the village (Simulation 47591716155) |
 | Balance: Things to spend on 1–2% (band ≥ 40% from year 2); Tycoon pace not reached | `wants_upkeep`, Tycoon pace | L | yes | after furniture (batch 4) and CTL-828: re-measure, then a ticket |
-| Balance: Jobs vs business 12% (25–45%), Inputs from players 12.0% (≥ 40%), Something to look forward to (21 d, ≤ 14) | advisory checks; re-read after CTL-830 (Simulation 47591716155): unchanged | M | yes | a ticket once CTL-831's run (47594237452) is read and CTL-832–834 are in |
+| Balance: Jobs vs business 12% (25–45%), Inputs from players 12.0% (≥ 40%), Something to look forward to (21 d, ≤ 14) | advisory checks; re-read after CTL-830 (Simulation 47591716155): unchanged | M | yes | re-read after CTL-831/832 (Simulation 47597012571): unchanged; a ticket once CTL-833–837 are in |
 
 ## Earlier rounds
 

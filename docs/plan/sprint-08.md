@@ -828,3 +828,59 @@ of its own, tied to Roles even rather than to the farmer's start.
 **Acceptance criteria**
 - [ ] `ChecksTest` (or `ChecksJsonTest`) reads the new FISHER bands; the report no longer prints "pending PO".
 - [ ] `solo`, `server-4`: the fisher's Early targets before/after.
+
+## CTL-835: The farmer's wet-season XP: rain waters, so rain pays half the watering XP (balance)
+
+Simulation 47597012571 (after CTL-832) reads Skill pace "farmer wet XP" **68% (solo), 58% (server-4), 57%
+(village-only)** against the doc's ≥ 80% of Dry; it was 57–68% in every run since 2026-12-05 and CTL-832 (a ratio) can't
+move it. Likely cause: `Farm.kt` sets `wateredToday = weather == Weather.RAIN`, so on rain days the farmer gets no
+WATER XP, a third of its farming XP. The doc already says automated work pays 50% of the XP of the actions it replaces.
+
+PO decision (DECISIONS 2026-12-06): rain is the village's sprinkler. At night, each growing plot the rain watered pays
+its owner 50% of `xpPerAction.WATER` (4 XP at today's 8; whole XP, rounded down per night's total), as Farming XP
+through the normal XP path (core-role +25% applies; the anti-grind counter doesn't count it). No other number changes.
+
+- First confirm the cause: print the careful farmer's Farming XP by action (PLANT, WATER, HARVEST, rain) for Dry,
+  Rainy and Typhoon, seeds 1–5, `solo`, before the change; put the table in the PR.
+- If WATER isn't the gap (the ratio stays below 75% with the rain XP), say what is and ask the PO; don't tune other XP.
+- The night summary's XP line counts the rain XP (no new UI).
+
+**Acceptance criteria**
+- [ ] `core:sim` test: a rain night pays 50% of WATER XP per rain-watered growing plot; a clear night pays nothing extra.
+- [ ] `solo`, `server-4`: farmer wet XP ≥ 80%; Focused XP (days 1–28) and Skill pace L5 / L8 still in band (before/after).
+
+## CTL-836: The vendor's days 24–30 below its Early target (balance)
+
+Simulation 47597012571 reads the vendor's days 24–30 at **₱1,586 (solo), ₱1,447 (server-4)** and **₱893
+(vendor-only)** against the doc's ₱2,000–2,800, while its week 1 is above band (₱932 against ₱400–700). The vendor
+peaks early and falls back, so a vendor's first season feels like a slide. Bands stay as they are (never lower a target
+to pass).
+
+- Diagnose first: the careful vendor's day-by-day income, units sold, regulars, display room and the buyer waves, days
+  1–35 (`--daily`, seeds 1–5, `solo` and the vendor-only scenario); say what limits days 24–30 (stock it can buy, display
+  room, demand share, prices).
+- Then the smallest fix in the vendor's brain (`core:ai`) if the brain leaves money on the table (e.g. stall
+  upgrades it can afford, crops it under-buys). A tunable change only if the brain is already right; then name the
+  tunable, back-solve it, and keep Roles even within ±20%.
+- Report every role's Early targets and Roles even before/after; none may get worse by more than 10%.
+
+**Acceptance criteria**
+- [ ] The diagnosis table in the PR.
+- [ ] `solo`, `server-4`: vendor days 24–30 ≥ ₱2,000 (median of 5 seeds), or the PR names why it can't and asks the PO.
+- [ ] A unit test for any brain rule added.
+
+## CTL-837: Bad luck: actors not back within 7 days of a storm (balance)
+
+After CTL-831's measure, storms read 0.1–0.3 good days (pass) but "not back in 7 d" is **2 (solo), 3 (server-4)**
+against 0, and the farmer alone reads 3.9–4.4 good days a storm (vendor 1.7–2.2). The farmer is the role a storm hits by
+design; the doc's answer is the early harvest on a warning and insurance.
+
+- Diagnose: for each actor not back, its role, the storm, what it lost (crops flattened, hens, stall days) and whether
+  the brain picked early (`FarmerBrain`'s `earlyHarvestMinGrowthPercent`) on the warning.
+- Smallest fix in the brains first (pick early more often when the loss beats the early-harvest penalty; replant the
+  day after); no change to storm damage numbers unless the brain is right, and then ask the PO in the PR.
+
+**Acceptance criteria**
+- [ ] Diagnosis in the PR.
+- [ ] `solo`, `server-4`: "not back in 7 d" 0 (median of seeds), the farmer's storms ≤ 2.0 good days; other checks no
+  more than 10% worse.
