@@ -145,7 +145,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-837 | Bad luck: actors not back within 7 days of a storm (balance) | 831 | todo |
 | CTL-838 | Mining pays too much: miners above the 60–90% band (balance) | — | done (PR #226) |
 | CTL-839 | The miner-worker: deep floors pay far more an hour than the rest (balance) | 838 | done (PR #229) |
-| CTL-840 | The vendor's own Early targets (checks) | 836 | in review |
+| CTL-840 | The vendor's own Early targets (checks) | 836 | done (PR #230) |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 
