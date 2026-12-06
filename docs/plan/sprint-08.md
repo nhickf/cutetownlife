@@ -1310,6 +1310,19 @@ events-all's median role moves to the butcher (₱1,852 a day) and the careful w
 - [ ] Every check that passed on develop still passes; Jobs vs business reported before and after.
 - [ ] Existing job pay tests updated to the new perk, each saying why it moved.
 
+**PO decision (2026-12-07, claude.ai check-in, on the back-solve in DECISIONS.md):** no perk value passes both
+criteria because the worker's days 24–30 band (₱938–1,206) is the old wage band scaled ×1.34 (CTL-830), not a target
+of its own. Like the vendor and the fisher (CTL-834, CTL-840), the worker earns from day 1 with no setup, so its days
+24–30 band becomes theirs: **₱1,200–1,800** (±20% of the long-run median role); week 1 stays ₱700–1,200. Then:
+- Set `workerPayBonusPercent` to **18** (the back-solve's smallest value passing Roles even in events-all; solo and
+  la-nina pass 15..35). No solve needed again; run `solo`, `server-4`, `events-all`, `la-nina` and report.
+- `tools/sim-bots/checks.json`: WORKER `lastWeek` [1200, 1800]; extend the note ("its days 24–30 at the vendor's and
+  fisher's band, CTL-851"). Update `ShiftStackerTest`'s side-job days 24–30 target only if it now fails, saying why.
+- **Server-4 is out of this ticket:** its miss is the farmer above the median (₱2,052 vs ₱1,679), not the worker. It
+  is noted in GAPS.md; the PO reads it again after CTL-852 and CTL-853.
+- Acceptance as above, with criterion 1 read for `solo`, `events-all` and `la-nina`, and criterion 2 read with the new
+  band. The design doc already says ×1.18 and the new band (rev 330).
+
 ## CTL-852: Jobs vs business: one way to count a working day (measure)
 
 Written 2026-12-07 by the PO check-in. Jobs vs business (Design Review M2, CTL-507) reads 11–15% in every scenario
