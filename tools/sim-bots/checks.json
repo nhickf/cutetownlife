@@ -26,14 +26,14 @@
       "id": "early_targets", "group": "Balanced", "name": "Early targets",
       "band": {
         "roles": {
-          "FARMER": { "week1": [300, 500], "lastWeek": [1800, 2500] },
+          "FARMER": { "week1": [600, 900], "lastWeek": [1800, 2500], "climbMin": 2.5 },
           "VENDOR": { "week1": [700, 1200], "lastWeek": [1200, 1800] },
           "BUTCHER": { "week1": [-100, 1000000000], "days8to14": [-10, 1000000000], "lastWeek": [2000, 2800] },
           "WORKER": { "week1": [469, 670], "lastWeek": [938, 1206] },
           "FISHER": { "week1": [700, 1200], "lastWeek": [1200, 1800] }
         }
       },
-      "note": "operating income; a growing animal's feed counts with the animal until its first product (CTL-520); the butcher, a patient role, has week 1 at -P100 a day or more and days 8-14 at -P10 a day or more; the fisher, earning from day 1 with its rod, license and bangka, has bands of its own, ±20% of the long-run median role a day (P1,515; CTL-834); so has the vendor, at its steady state from week 2 (its best good fills the stall cap, plus one more good), the same bands (CTL-840)"
+      "note": "operating income; a growing animal's feed counts with the animal until its first product (CTL-520); the butcher, a patient role, has week 1 at -P100 a day or more and days 8-14 at -P10 a day or more; the fisher, earning from day 1 with its rod, license and bangka, has bands of its own, ±20% of the long-run median role a day (P1,515; CTL-834); so has the vendor, at its steady state from week 2 (its best good fills the stall cap, plus one more good), the same bands (CTL-840); the farmer, whose 4 starting plots earn from day 4, has week 1 at P600-900 and a climb: its days 24-30 at least climbMin (2.5) times its week 1, each the median of seeds (CTL-841)"
     },
     {
       "id": "skill_pace", "group": "Balanced", "name": "Skill pace",
