@@ -101,7 +101,9 @@ class ButcherBrain(
      * ([morningMid]): the butcher posts after the vendors have bought, when today's midpoint is above the next
      * morning's quote, and an order no vendor fills keeps the meat off the stall for most of its shelf life. The stall
      * is used only when what it would show today earns more than the night's rent ([butcherStallPays], CTL-509): a
-     * few eggs go wholesale instead, and the empty stall is given up at the end of the day.
+     * few eggs go wholesale instead, and the empty stall is given up at the end of the day. Eggs that keep until the
+     * next pork day stay home for it ([eggsHeldForPork], CTL-833): no buy order and no wholesale sale takes them, and
+     * on the pork day the stall shows them with the pork, oldest first, up to its display room.
      */
     private fun sell(open: Boolean) {
         val t = state.tunables
@@ -112,7 +114,7 @@ class ButcherBrain(
             // Its supply contracts' units stay home for their deliveries (CTL-519).
             val kept = state.contractKeep(playerId, itemId)
             if (itemId in Wholesale.goods(t)) {
-                val surplus = state.butcherSurplus(playerId, itemId)
+                val surplus = state.butcherSurplus(playerId, itemId, holdEggs = !sellLive)
                 if (surplus > 0) sellToBuyOrders(itemId, surplus) { price -> price > wholesaleSellQuote(itemId) }
             }
             if (t.butcherPostsSellOrders && itemId in Wholesale.goods(t)) {
@@ -121,12 +123,14 @@ class ButcherBrain(
             }
             val units = player.inventory.count(itemId) - kept
             if (!open || units <= 0L) return@forEach
+            // Eggs for the next pork day stay home (CTL-833); on the pork day the stall shows them, oldest first.
+            val held = if (itemId == ItemIds.EGG && !sellLive) state.eggsHeldForPork(playerId) else 0L
             when {
                 stall && itemId in t.villageDemand && !player.stallSuspended(t) ->
                     act(Action.StockStall(itemId, units, Tier.FAIR))
 
-                itemId in Wholesale.goods(t) && Wholesale.isOpen(t, player.clock) ->
-                    act(Action.SellWholesale(itemId, units))
+                itemId in Wholesale.goods(t) && Wholesale.isOpen(t, player.clock) && units - held > 0L ->
+                    act(Action.SellWholesale(itemId, units - held))
             }
         }
     }
@@ -413,14 +417,18 @@ class ButcherBrain(
  * what is left beyond tomorrow's room too (as much as today's limit; the stall shows the oldest first). Tomorrow's new
  * eggs and meat are left out, so it errs on the stall's side. A vendor posts a meat or egg buy order only while a
  * butcher has some. All of it, too, on a day the stall doesn't pay its rent ([butcherStallPays], CTL-509). What its
- * supply contracts need ([contractKeep], CTL-519) is never surplus.
+ * supply contracts need ([contractKeep], CTL-519) is never surplus, nor are the eggs kept for the next pork day
+ * ([eggsHeldForPork], CTL-833; [holdEggs] false for a butcher that sells its pigs live).
  */
-internal fun GameState.butcherSurplus(playerId: String, itemId: String): Long {
+internal fun GameState.butcherSurplus(playerId: String, itemId: String, holdEggs: Boolean = true): Long {
     val t = tunables
     val player = players.first { it.id == playerId }
     val held = player.inventory.count(itemId) - contractKeep(playerId, itemId) // a contract's units stay (CTL-519)
     if (held <= 0L || salesBlocked(playerId, itemId)) return 0
-    if (itemId !in t.villageDemand || player.stallSuspended(t) || !butcherStallPays(playerId)) return held
+    if (itemId !in t.villageDemand || player.stallSuspended(t) || !butcherStallPays(playerId)) {
+        val forPork = if (itemId == ItemIds.EGG && holdEggs) eggsHeldForPork(playerId) else 0L
+        return (held - forPork).coerceAtLeast(0)
+    }
     val today = stallRoom(playerId, itemId)
     val tomorrow = t.displayLimit(itemId, player.soldYesterday[itemId] ?: 0)
     val spoils = spoilsTonight(player, itemId)
@@ -431,12 +439,16 @@ internal fun GameState.butcherSurplus(playerId: String, itemId: String): Long {
 /**
  * Whether butcher [playerId]'s stall pays today (CTL-509): what it would show of its eggs and meat ([stallRoom], the
  * goods it may sell) earns more after sales tax at the day's reference price ([StallSales.referencePrice]) than the
- * night's [Tunables.stallRent]. A few eggs don't: they go wholesale and the stall stays given up.
+ * night's [Tunables.stallRent]. A few eggs don't: they go wholesale and the stall stays given up. The eggs held for a
+ * pork day ([eggsHeldForPork], CTL-833) count only with the pork: on the days between they don't take the stall.
  */
 internal fun GameState.butcherStallPays(playerId: String): Boolean {
     val player = players.first { it.id == playerId }
-    val shown = BUTCHER_PRODUCTS.filter { !salesBlocked(playerId, it) }
-        .associateWith { minOf(player.inventory.count(it) - contractKeep(playerId, it), stallRoom(playerId, it)) }
+    val forPork = eggsHeldForPork(playerId) // only with the pork (CTL-833): 0 on a pork day
+    val shown = BUTCHER_PRODUCTS.filter { !salesBlocked(playerId, it) }.associateWith {
+        val held = player.inventory.count(it) - contractKeep(playerId, it) - if (it == ItemIds.EGG) forPork else 0
+        minOf(held, stallRoom(playerId, it))
+    }
     return stallEarnings(shown) > tunables.stallRent
 }
 
@@ -452,15 +464,58 @@ internal fun GameState.stallEarnings(shown: Map<String, Long>): Double {
     } * (100 - t.salesTaxPercent) / 100
 }
 
+/**
+ * The eggs butcher [playerId] keeps home for its next pork day (CTL-833): its stall doesn't pay for eggs alone
+ * ([eggsPay]), so they wait for the pork rather than go wholesale below a hen's feed. Only once the butcher has
+ * butchered its first animal (`Player.tally.animalsButchered` ≥ 1, PO on PR #223): before that its eggs go as before,
+ * so its first weeks (Early targets) are what they were. The next pork day is the first morning after today a pig is
+ * ready to butcher, counting today's feeding (fed days rise at night); without a pig none are kept. An egg batch waits
+ * while it keeps at least [EGG_HOLD_MIN_DAYS] days on every day before the pork day, so it is still good on the day
+ * and never drops below [EGG_HOLD_MIN_DAYS] days while held; eggs with less go as before (buy orders, contracts,
+ * wholesale). None while the stall can't show eggs or pork (suspended, a sales ban), and none on a pork day (pork
+ * held): the stall pays then ([butcherStallPays]) and shows them with it. On the days between, this keeps them off
+ * the wholesale market and buy orders, and from taking the stall on their own. At most what its supply contracts
+ * ([contractKeep]) leave, and at most what the pork day's stall shows ([displayLimit] with no eggs sold the day
+ * before): the market sells the oldest first, so the freshest wait.
+ */
+internal fun GameState.eggsHeldForPork(playerId: String): Long {
+    val t = tunables
+    val player = players.first { it.id == playerId }
+    if (player.tally.animalsButchered < 1) return 0 // the first pork day comes as before (PO, PR #223)
+    if (player.stallSuspended(t) || ItemIds.EGG !in t.villageDemand || ItemIds.PORK !in t.villageDemand) return 0
+    if (salesBlocked(playerId, ItemIds.EGG) || salesBlocked(playerId, ItemIds.PORK)) return 0
+    if (player.inventory.count(ItemIds.PORK) > 0) return 0 // a pork day: the stall shows them with it
+    val porkIn = player.animals.filter { it.kind == AnimalKind.PIG }
+        .minOfOrNull { (t.livestock.pigReadyFedDays - it.fedDays).coerceAtLeast(1) } ?: return 0
+    val shelf = shelfWith(player, ItemIds.EGG) ?: return 0
+    val waiting = player.inventory.batches[ItemIds.EGG].orEmpty().filter { batch ->
+        val left = shelf - (date.day - batch.acquiredOn.day) // mornings it still keeps, today included
+        // The morning before the pork day it still has EGG_HOLD_MIN_DAYS left.
+        left - (porkIn - 1) >= EGG_HOLD_MIN_DAYS
+    }.sumOf { it.quantity }
+    // No more than the pork day's stall shows (no eggs sold the day before): the rest would go wholesale in one lot.
+    val room = t.displayLimit(ItemIds.EGG, 0)
+    return minOf(waiting, room, player.inventory.count(ItemIds.EGG) - contractKeep(playerId, ItemIds.EGG))
+        .coerceAtLeast(0)
+}
+
+/** Eggs with fewer days of shelf left than this go as before (CTL-833): buy orders, contracts, wholesale. */
+internal const val EGG_HOLD_MIN_DAYS = 3
+
 private val BUTCHER_PRODUCTS = listOf(ItemIds.EGG, ItemIds.CHICKEN_MEAT, ItemIds.PORK)
+
+/** [itemId]'s shelf days for [player]: the catalog's plus the ice box and house upgrade days; null if it keeps. */
+private fun GameState.shelfWith(player: Player, itemId: String): Int? {
+    val shelf = Catalog.item(itemId).shelfDays ?: return null
+    return shelf + (if (player.iceBox) tunables.iceBoxExtraDays else 0) +
+        if (player.houseUpgrade1) tunables.houseUpgrade1ExtraDays else 0
+}
 
 /** Units of [itemId] [player] holds that age out tonight (shelf life plus the ice box and house upgrade days). */
 private fun GameState.spoilsTonight(player: Player, itemId: String): Long {
-    val shelf = Catalog.item(itemId).shelfDays ?: return 0
-    val extra = (if (player.iceBox) tunables.iceBoxExtraDays else 0) +
-        if (player.houseUpgrade1) tunables.houseUpgrade1ExtraDays else 0
+    val shelf = shelfWith(player, itemId) ?: return 0
     return player.inventory.batches[itemId].orEmpty()
-        .filter { date.day - it.acquiredOn.day + 1 >= shelf + extra }.sumOf { it.quantity }
+        .filter { date.day - it.acquiredOn.day + 1 >= shelf }.sumOf { it.quantity }
 }
 
 /** What [playerId]'s stall can still show of [itemId] today ([displayRoom]); none while closed or suspended. */

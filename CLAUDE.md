@@ -311,6 +311,11 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            pass skips a shift that costs its trip more than it pays (Miner.ratherMine, PO on #181)
                            CTL-807: a butcher's corn contract starts at most contractMaxStartDays (28) nights on while
                            corn grows in that (cornContractLead; off-season 27 + 2 slack had dropped every offer)
+                           CTL-833 (eggsHeldForPork): a butcher keeps fresh eggs home for its next pork day (a pig ready
+                           to butcher) while they keep ≥ 3 days up to the day before it, at most one egg display (20);
+                           no wholesale or buy-order sale and they don't take the stall alone; on the pork day the
+                           stall shows them with the pork, oldest first. Older eggs go as before, and so do all eggs until
+                           its first animal is butchered (tally.animalsButchered ≥ 1; PO on #223: Early targets)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,

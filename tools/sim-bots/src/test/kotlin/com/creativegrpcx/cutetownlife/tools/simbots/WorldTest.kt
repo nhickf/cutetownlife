@@ -272,6 +272,8 @@ class WorldTest {
         // CTL-830: shifts +34%, pens for 4 pigs, the butcher's FEED and BUTCHER XP 5 and 40: the worker's wages and
         // the butcher's herd, sales and Livestock XP move.
         // CTL-832: PLANT, WATER, HARVEST 8 XP and CATCH 10: the farmer's and the fisher's levels come later.
-        const val SOLO_SEED_1_DAY_112 = "b4397804176bbab9ee08c455f81ea87de3d078f4d491bd6fe0d8cffe7059818b"
+        // CTL-833: from its first animal butchered, the butcher keeps fresh eggs for its pork days: its egg sales
+        // (stall and wholesale) move after that.
+        const val SOLO_SEED_1_DAY_112 = "5cfed97ac703e6d11d3ae288727fb0c683cae01a2a098190374e3eab660b2593"
     }
 }

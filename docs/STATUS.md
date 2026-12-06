@@ -138,7 +138,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-830 | Roles even: lift the butcher and the worker (balance) | 829 | done (PR #220) |
 | CTL-831 | Bad luck reads the storm's harm, not lumpy income (measure) | 830 | done (PR #221) |
 | CTL-832 | Focused XP: the farmer and the fisher back in 110–130 a day (balance) | 830 | done (PR #222) |
-| CTL-833 | The butcher holds its eggs for pork days (brain) | 830 | todo |
+| CTL-833 | The butcher holds its eggs for pork days (brain) | 830 | in review |
 | CTL-834 | The fisher's own Early targets (checks) | 830 | todo |
 | CTL-835 | The farmer's wet-season XP: rain pays half the watering XP (balance) | 832 | todo |
 | CTL-836 | The vendor's days 24–30 below its Early target (balance) | 830 | todo |
