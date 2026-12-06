@@ -166,7 +166,10 @@ class AnimalContractsTest {
     fun theSameSeedGivesTheSameContracts() {
         val first = play(days = 30)
         assertEquals(first, play(days = 30))
-        assertTrue(first.contracts.any { it.itemId == ItemIds.EGG && it.signed }, "${first.contracts}")
+        // Signed on day 8 for 14 nights from day 11. CTL-848: it isn't renewed, as the vendor didn't list eggs in the
+        // week before its end (their eggs would spoil at home), so look while it runs.
+        val running = play(days = 15)
+        assertTrue(running.contracts.any { it.itemId == ItemIds.EGG && it.signed }, "${running.contracts}")
         assertEquals(emptyList(), play(days = 30, tunables = t.copy(brainContractDays = 0)).contracts)
     }
 }

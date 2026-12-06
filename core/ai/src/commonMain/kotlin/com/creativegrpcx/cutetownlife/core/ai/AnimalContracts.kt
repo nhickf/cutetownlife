@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.shelfExtraDays
 
 /*
  * Meat and egg supply contracts (CTL-519): what a butcher's herd can deliver night by night, the test a butcher signs
@@ -24,12 +25,13 @@ internal fun isAnimalProduct(itemId: String): Boolean = Catalog.item(itemId).cat
 /** [units] of a good dated [acquired], deliverable on the nights [from]..[until]; [held] when the butcher has it now. */
 private class Lot(val acquired: Int, val from: Int, val until: Int, var units: Long, val held: Boolean)
 
-/** The last night [player]'s [itemId] dated [acquired] can be delivered: its shelf days, the ice box and house days. */
+/**
+ * The last night [player]'s [itemId] dated [acquired] can be delivered: the night before it spoils with its shelf days,
+ * the ice box and house days (CTL-848: a delivery takes only units that keep another night).
+ */
 private fun GameState.lastNight(player: Player, itemId: String, acquired: Int): Int {
     val shelf = Catalog.item(itemId).shelfDays ?: return Int.MAX_VALUE
-    val extra = (if (player.iceBox) tunables.iceBoxExtraDays else 0) +
-        if (player.houseUpgrade1) tunables.houseUpgrade1ExtraDays else 0
-    return acquired + shelf + extra - 1
+    return acquired + shelf + player.shelfExtraDays(tunables) - 2
 }
 
 /**

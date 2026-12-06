@@ -18,6 +18,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.boardOrders
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.contractFee
@@ -34,6 +35,7 @@ import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.plotCap
 import com.creativegrpcx.cutetownlife.core.sim.seedPrice
+import com.creativegrpcx.cutetownlife.core.sim.shelfExtraDays
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
 import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
@@ -135,6 +137,7 @@ class FarmerBrain(
             // The supply contracts' kg until the next harvest stay home for their deliveries (CTL-511).
             val kept = contractKeep(itemId)
             fun spare() = (player.inventory.count(itemId) - kept).coerceAtLeast(0)
+            if (open) sellSpoiling(itemId, spare())
             val filled = sellToBuyOrders(itemId, most = spare()) { price -> price > wholesaleSellQuote(itemId) }
             val older = player.inventory.batches[itemId].orEmpty().filter { it.acquiredOn != state.date }
             val olderUnits = minOf(older.sumOf { it.quantity }, spare())
@@ -144,6 +147,21 @@ class FarmerBrain(
             val left = spare()
             if (open && left > 0) act(Action.SellWholesale(itemId, left))
         }
+    }
+
+    /**
+     * Sells wholesale, up to [most], the units of [itemId] that would spoil tonight at the buyer of another player's
+     * buy order for it (the fewest extra shelf days among them), before it fills those orders (CTL-848): the buyer
+     * gets goods that keep, as a supply contract's delivery does, and these go to the market as they would later.
+     */
+    private fun sellSpoiling(itemId: String, most: Long) {
+        val buyers = state.boardOrders(itemId, OrderSide.BUY).filter { it.playerId != playerId }
+            .map { order -> state.players.first { it.id == order.playerId } }
+        if (buyers.isEmpty()) return
+        val extra = buyers.minOf { it.shelfExtraDays(state.tunables) }
+        val spoiling = player.inventory.count(itemId) - player.inventory.keeping(itemId, state.date, extra)
+        val units = minOf(spoiling, most)
+        if (units > 0) act(Action.SellWholesale(itemId, units))
     }
 
     /**

@@ -153,7 +153,9 @@ internal fun GameState.cancelContract(actor: String, contractId: Int): Outcome {
 
 /**
  * The contracts' night (in [NightStep.CASH_FLOWS]), oldest first. Each signed contract due tonight moves up to its
- * [Contract.kgPerDay] from the seller's inventory (oldest first) to the buyer's, paid at its price as a board trade
+ * [Contract.kgPerDay] from the seller's inventory to the buyer's, only units that keep past tonight at both (CTL-848:
+ * [Inventory.keeping] with the fewer of their [shelfExtraDays]; the rest stay and spoil with the seller), the oldest of
+ * those first, paid at its price as a board trade
  * ([MoneyFlow.PLAYER_TO_PLAYER] in, [MoneyFlow.BOARD_PURCHASES] out); what the buyer's cash can't cover becomes debt.
  * A short delivery pays the buyer [Tunables.contractPenaltyPercent] of the missing value
  * ([MoneyFlow.CONTRACT_PENALTY]; debt too when the seller's cash is short). A seller an animal disease keeps from
@@ -172,8 +174,11 @@ internal fun GameState.contractsOvernight(night: GameDate): Pair<GameState, Map<
         val after = if (state.salesBlocked(seller, contract.itemId)) {
             contract
         } else {
-            val units = minOf(contract.kgPerDay, state.player(seller).inventory.count(contract.itemId))
-            val (left, taken) = state.player(seller).inventory.take(contract.itemId, units)
+            // Only units that keep tonight both where they are and where they go (CTL-848).
+            val extra = minOf(state.player(seller).shelfExtraDays(t), state.player(buyer).shelfExtraDays(t))
+            val stock = state.player(seller).inventory
+            val units = minOf(contract.kgPerDay, stock.keeping(contract.itemId, night, extra))
+            val (left, taken) = stock.takeKeeping(contract.itemId, units, night, extra)
             val pesos = units * contract.price
             val missing = contract.kgPerDay - units
             val penalty = roundDiv(missing * contract.price * t.contractPenaltyPercent, 100)

@@ -81,6 +81,10 @@ class HeldInputs(
         }
     }
 
+    /** What a vendor's stock that spoiled has cost so far, at what was paid for it (CTL-848's report). */
+    var stockSpoiled: Long = 0
+        private set
+
     /** Per animal id, what the feed it ate before producing cost (CTL-520). */
     val growing = mutableMapOf<Int, Long>()
 
@@ -114,8 +118,12 @@ class HeldInputs(
         val rest = goods.associateWith { (now[it] ?: 0) - (was[it] ?: 0) + (out[it] ?: 0) }
         receive(rest.filterValues { it > 0 }, paid)
         goods.forEach { itemId ->
-            val gone = (out[itemId] ?: 0) - minOf(0, rest.getValue(itemId))
-            if (gone > 0) stock[itemId]?.take(gone)
+            val lots = stock[itemId] ?: return@forEach
+            // Sales before spoilage, as the night runs them; both leave oldest first.
+            val spoiled = night.spoiled[itemId] ?: 0
+            val gone = (out[itemId] ?: 0) - spoiled - minOf(0, rest.getValue(itemId))
+            if (gone > 0) lots.take(gone)
+            if (spoiled > 0) stockSpoiled += lots.take(spoiled)
         }
     }
 

@@ -707,13 +707,14 @@ abstract class Brain(
      * units so far (CTL-511), once it is within [lead] days of its end (what a new offer for the good would give the
      * farmer to plant): the same amount to the same seller, starting the night after it ends, unless that seller
      * already brings that good after it (a renewal signed) or an offer for it waits for that seller (a renewal or an
-     * open offer). Each part of an offer signed in parts (CTL-513) renews on its own.
+     * open offer). Each part of an offer signed in parts (CTL-513) renews on its own. Only goods [renewable] says
+     * (CTL-848: a vendor's, those it listed last week).
      */
-    protected fun renewContracts(keep: Long, lead: (String) -> Int) {
+    protected fun renewContracts(keep: Long, lead: (String) -> Int, renewable: (String) -> Boolean = { true }) {
         val t = state.tunables
         val today = state.date.day
         val mine = state.contractsOf(playerId, OrderSide.BUY)
-        mine.filter { it.signed && it.lastDay - today < lead(it.itemId) }.forEach { ending ->
+        mine.filter { it.signed && renewable(it.itemId) && it.lastDay - today < lead(it.itemId) }.forEach { ending ->
             val due = ending.delivered + ending.missed
             if (due == 0L || ending.delivered * 100 < due * t.brainContractRenewPercent) return@forEach
             val follows = mine.any {

@@ -92,6 +92,9 @@ class World(
      */
     fun heldInputs(playerId: String): Long = watched.inputs[playerId]?.value ?: 0
 
+    /** What [playerId]'s stock that spoiled has cost so far (a vendor's, [HeldInputs.stockSpoiled]; CTL-848). */
+    fun stockSpoiled(playerId: String): Long = watched.inputs[playerId]?.stockSpoiled ?: 0
+
     /** What [playerId] did today that the night summary doesn't show; the next call starts a new day. */
     fun takeDayWatch(playerId: String): DayWatch = watched.watch.remove(playerId) ?: DayWatch()
 
