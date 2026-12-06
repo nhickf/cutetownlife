@@ -945,3 +945,20 @@ a miner earning 3–4× everyone, is fixed at its source: the deep floors.
 - [ ] `mining_pay` skips WORKER-core miners; its detail prints the worker-miner's reading; a sim-bots test pins it.
 - [ ] Heeding warnings is safe and Ignoring warnings costs little still pass; the non-mining scenarios' CSVs unchanged.
 - [ ] `:tools:sim-bots:test` and `desktopTest` green.
+
+## CTL-840: The vendor's own Early targets (checks)
+
+PR #228 Q1, decided by the PO (DECISIONS 2026-12-06). CTL-836's diagnosis: from week 2 the vendor is at its steady
+state (its best good fills `stallCap` 35, plus one more good), so its days 24–30 equal its year (solo ₱1,467 vs ₱1,446 a
+day; server-4 ₱1,895 vs ₱1,732). The farmer-shaped band ₱2,000–2,800 would put it 30–85% above the long-run median
+role, which Roles even (±20%) forbids; Roles even is the higher rule. Like the fisher (CTL-834), the vendor gets bands
+of its own, ±20% of the long-run median role a day (₱1,515).
+
+- `checks.json` VENDOR: week 1 **[700, 1200]**, days 24–30 **[1200, 1800]**; add the vendor to the check's note.
+- No tunable changes; `vendorGoodsPerDay` stays 2. If a scenario's vendor stays outside the new bands (server-4 read
+  ₱1,410 / ₱1,895 at CTL-836), report it; don't tune in this ticket.
+- Not a ticket: the dead `noteGain(DISPLAY, …)` path (PR #228 follow-up) waits until the display matters.
+
+**Acceptance criteria**
+- [ ] `ChecksTest` (or `ChecksJsonTest`) reads the new VENDOR bands.
+- [ ] `solo`, `server-4`: the vendor's Early targets before/after in the PR.

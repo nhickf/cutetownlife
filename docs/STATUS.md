@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-06 by the PO check-in (Simulation after CTL-835 and CTL-838 read: wet XP 86–96% passes, miner-farmer Mining pays 75%; PR #226 Q1 decided → CTL-839). Before: 2026-12-06 by the PO check-in (Simulation after CTL-834 read: the fisher's Early targets pass, ₱1,078 week 1, ₱1,343 days 24–30; GitHub Actions stalled since 06:46 UTC: PR #226's CI hung, no scheduled dev runs). Before: 2026-12-06 by the PO check-in (Simulation after CTL-833 read: butcher Early targets pass; balance CTL-838). Before: 2026-12-06 by the PO check-in (Simulation after CTL-832 read; balance CTL-835 to CTL-837). Before: 2026-12-06 by the PO check-in (PR #220 Q1–Q3 and PR #219 Q1–Q2 decided; balance batch 2: CTL-831 to CTL-834). Before: 2026-12-06 by the PO check-in (balance: CTL-829, CTL-830 first). Before: 2026-12-06 by the PO check-in (D-1704 complete; sprint 8 part B batch 3: CTL-821 to CTL-828). Before: 2026-12-05 by the PO check-in (D-1704 Settings, Phone, pause menu; sprint 8 part B batch 2: CTL-814 to CTL-820). Before: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
+Last updated: 2026-12-06 by the PO check-in (PR #228 Q1–Q2 decided: the vendor's own bands → CTL-840, design doc Balancing table updated for the vendor and the fisher; Simulation 47626704950 after CTL-836 read: unchanged, as the PR said). Before: 2026-12-06 by the PO check-in (Simulation after CTL-835 and CTL-838 read: wet XP 86–96% passes, miner-farmer Mining pays 75%; PR #226 Q1 decided → CTL-839). Before: 2026-12-06 by the PO check-in (Simulation after CTL-834 read: the fisher's Early targets pass, ₱1,078 week 1, ₱1,343 days 24–30; GitHub Actions stalled since 06:46 UTC: PR #226's CI hung, no scheduled dev runs). Before: 2026-12-06 by the PO check-in (Simulation after CTL-833 read: butcher Early targets pass; balance CTL-838). Before: 2026-12-06 by the PO check-in (Simulation after CTL-832 read; balance CTL-835 to CTL-837). Before: 2026-12-06 by the PO check-in (PR #220 Q1–Q3 and PR #219 Q1–Q2 decided; balance batch 2: CTL-831 to CTL-834). Before: 2026-12-06 by the PO check-in (balance: CTL-829, CTL-830 first). Before: 2026-12-06 by the PO check-in (D-1704 complete; sprint 8 part B batch 3: CTL-821 to CTL-828). Before: 2026-12-05 by the PO check-in (D-1704 Settings, Phone, pause menu; sprint 8 part B batch 2: CTL-814 to CTL-820). Before: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
 cloud loop (sprint 8 part A complete, nothing to build). Before: 2026-12-04 by the PO
 daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
@@ -25,7 +25,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
   D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
   gamepad library pin: Nhick).
-- **Next ticket for the CLI:** CTL-839; then CTL-837, then CTL-822.
+- **Next ticket for the CLI:** CTL-839; then CTL-840, CTL-837, then CTL-822.
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -145,6 +145,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-837 | Bad luck: actors not back within 7 days of a storm (balance) | 831 | todo |
 | CTL-838 | Mining pays too much: miners above the 60–90% band (balance) | — | done (PR #226) |
 | CTL-839 | The miner-worker: deep floors pay far more an hour than the rest (balance) | 838 | todo |
+| CTL-840 | The vendor's own Early targets (checks) | 836 | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 
