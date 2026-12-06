@@ -159,10 +159,12 @@ class LedgerTest {
             // sales to the vendor grow (P12,910 through contracts).
             // CTL-821: the doc's festival days and paydays at 130%: the farmer's first season sells a little more
             // at the stall and on the board (P185 more income).
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,22001,0,0,0,43786,41286,19501,36.58,533.06,9," +
-                "5,1,1,1,1,1,1,1,1,1,1,15,6481,12910,0,0,0.00,0,0,0,0,0," +
-                "0,33508,0,0,0,0,0,-1100,0,0,-2220,-35600,0,0,0,25905,0,0,0," +
-                "-466,-400,0,-126,0,0,0,0,0,0,0",
+            // CTL-832: PLANT, WATER and HARVEST 15 -> 8 XP: the farmer ends the season at Farming 4 (core XP 3,310),
+            // so its level-5 seeds come later: fewer plots and upgrades (8), P1,181 less income.
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,20820,0,0,0,42601,40101,18320,35.17,520.95,8," +
+                "4,1,1,1,1,1,1,1,1,1,1,13,3310,12566,0,0,0.00,0,0,0,0,0," +
+                "0,30964,0,0,0,0,0,-1100,0,0,-2100,-34100,0,0,0,25690,0,0,0," +
+                "-466,-400,0,-168,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -195,8 +197,10 @@ class LedgerTest {
             // more wholesale to sell it (P4,977), so the money supply is P3,565 lower.
             // CTL-830: shifts +34% (P7,898 more salary) and pens for 4 pigs (P3,000 more on piglets, P892 more
             // feed, P7,075 more from town buyers), so the money supply is P10,355 higher.
-            "solo,1,1,DRY,144536,0,120,1.00,100,1000,278270,151734,0,213163,33795,31312,0,0,-84666,-4257," +
-                "-7100,-250,-7720,-8195,-36400,0,0,0,26215,0,0,0,-1306,-800,-26215,-1040,0,0,0,0,0,0,0",
+            // CTL-832: the farmer's and the fisher's levels come later: P2,544 less sold wholesale, P1,500 less on
+            // upgrades, so the money supply is P1,569 lower.
+            "solo,1,1,DRY,142967,0,120,1.00,100,1000,275099,150132,0,212536,31251,31312,0,0,-84657,-4244," +
+                "-7100,-250,-7720,-8075,-34900,0,0,0,26000,0,0,0,-1306,-800,-26000,-1080,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

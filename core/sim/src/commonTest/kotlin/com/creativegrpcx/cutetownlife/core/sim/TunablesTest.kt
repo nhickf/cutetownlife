@@ -53,6 +53,16 @@ class TunablesTest {
     }
 
     @Test
+    fun focusedXpPutsTheFarmerAndTheFisherBackInBand() {
+        // CTL-832 (Focused XP, 110–130 a day): PLANT, WATER and HARVEST 15 → 8 together (farmer 223 → 118 a day),
+        // CATCH 13 → 10 (fisher 148 → 115); CAST stays 1.
+        val xp = Balance.DEFAULT.xpPerAction
+        listOf(XpAction.PLANT, XpAction.WATER, XpAction.HARVEST).forEach { assertEquals(8, xp[it], it.name) }
+        assertEquals(10, xp[XpAction.CATCH])
+        assertEquals(1, xp[XpAction.CAST])
+    }
+
+    @Test
     fun overridesChangeOnlyTheNamedNumbers() {
         val tunables = set("stallRent" to 250, "villageDemand" to """{"rice":10}""")
         assertEquals(250, tunables.stallRent)

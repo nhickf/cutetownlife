@@ -463,9 +463,10 @@ data class Tunables(
     val xpPerAction: Map<XpAction, Long> = mapOf(
         // Back-solved (CTL-318, Design Review B5) so a focused careful actor of each core role earns 110–130 XP a
         // day in its core skill over days 1–28; one value per skill's actions, the ticket's fixed ones kept.
-        XpAction.PLANT to 15,
-        XpAction.WATER to 15,
-        XpAction.HARVEST to 15,
+        // Re-solved in CTL-832: the farmer read 223 XP a day at 15; 8 (all three kept equal) reads 118.
+        XpAction.PLANT to 8,
+        XpAction.WATER to 8,
+        XpAction.HARVEST to 8,
         // Re-solved in CTL-308: with sellable products the butcher keeps feeding and collecting all season.
         // Re-solved in CTL-830: the pen for 4 pigs put the butcher at 138 XP a day (145 on the starter kit); FEED
         // 6 → 5 and BUTCHER 60 → 40 put it back at 122 (127), a pig cycle still 160 XP against 2 x 60 before.
@@ -481,8 +482,9 @@ data class Tunables(
         XpAction.SHIFT to 47,
         // Fishing (CTL-701): a cast that nothing bit pays 1 (F1); a fish 13, so 12 casts at 60% bites come to about
         // 120 XP a day with the core bonus. CTL-702 back-solves it with the fisher brain.
+        // Re-solved in CTL-832: the fisher read 148 XP a day at 13; 10 reads 115 (11 would read 126).
         XpAction.CAST to 1,
-        XpAction.CATCH to 13,
+        XpAction.CATCH to 10,
         // Mining (CTL-703): per swing; 15 swings come to about 120 XP. CTL-704 back-solves it with the miner brain.
         XpAction.MINE to 8,
     ),

@@ -41,17 +41,30 @@ import okio.fakefilesystem.FakeFileSystem
 class OldSaveTest {
     /**
      * The default numbers as every fixture has them: written before CTL-830, with ₱280 shifts, the ₱400 foreman, pens
-     * for 2 pigs and the butcher's XP at 6 a feeding and 60 a butchering. A save keeps the numbers it was created with.
+     * for 2 pigs and the butcher's XP at 6 a feeding and 60 a butchering; and before CTL-832, with 15 XP a plot
+     * planted, watered or harvested and 13 a fish landed. A save keeps the numbers it was created with.
      */
     private val beforeRolesEven = Balance.DEFAULT.copy(
         shiftRate = 280,
         foremanRate = 400,
         livestock = Balance.DEFAULT.livestock.copy(penCapacity = 2),
-        xpPerAction = Balance.DEFAULT.xpPerAction + mapOf(XpAction.FEED to 6L, XpAction.BUTCHER to 60L),
+        xpPerAction = Balance.DEFAULT.xpPerAction + mapOf(
+            XpAction.FEED to 6L,
+            XpAction.BUTCHER to 60L,
+            XpAction.PLANT to 15L,
+            XpAction.WATER to 15L,
+            XpAction.HARVEST to 15L,
+            XpAction.CATCH to 13L,
+        ),
     )
 
-    /** The default numbers as a save from before CTL-701 has them: no fish in the demand, the ₱415 budget. */
+    /**
+     * The default numbers as a save from before CTL-701 has them: no fish in the demand, the ₱415 budget; the v9 -> 10
+     * migration gives its XP table the fishing actions at today's defaults.
+     */
     private val beforeFishing = beforeRolesEven.copy(
+        xpPerAction =
+            beforeRolesEven.xpPerAction + (XpAction.CATCH to Balance.DEFAULT.xpPerAction.getValue(XpAction.CATCH)),
         villageDemand = Balance.DEFAULT.villageDemand.filterKeys { Catalog.item(it).category != ItemCategory.FISH },
         householdSpendPerResident = 415,
     )

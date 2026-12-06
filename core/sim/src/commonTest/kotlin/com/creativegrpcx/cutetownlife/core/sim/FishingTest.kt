@@ -117,7 +117,7 @@ class FishingTest {
             miss.player.skillMilliXp.getValue(Skill.FISHING) - missStart.player.skillMilliXp.getValue(Skill.FISHING),
         )
         assertEquals(
-            13 * 1_250L,
+            10 * 1_250L,
             bite.player.skillMilliXp.getValue(Skill.FISHING) - biteStart.player.skillMilliXp.getValue(Skill.FISHING),
         )
     }

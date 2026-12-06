@@ -271,6 +271,7 @@ class WorldTest {
         // demand: every season's stall sales move. Save version 14 drops festivalDays.
         // CTL-830: shifts +34%, pens for 4 pigs, the butcher's FEED and BUTCHER XP 5 and 40: the worker's wages and
         // the butcher's herd, sales and Livestock XP move.
-        const val SOLO_SEED_1_DAY_112 = "ef80af48d4f9e4d7bf23ab61f6673eaadbbe7733dd4b68e0fc6ec5e6345e3010"
+        // CTL-832: PLANT, WATER, HARVEST 8 XP and CATCH 10: the farmer's and the fisher's levels come later.
+        const val SOLO_SEED_1_DAY_112 = "b4397804176bbab9ee08c455f81ea87de3d078f4d491bd6fe0d8cffe7059818b"
     }
 }
