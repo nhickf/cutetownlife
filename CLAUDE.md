@@ -593,8 +593,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            butcher's feed corn) count when used, first in first out at cost (HeldInputs, CTL-515;
                            days.csv inputs_held / inputs_kept, actors.csv inputs_kept); feed eaten by an animal that
                            hasn't produced (a chick, a pig) stays held with it and leaves when it is butchered or sold
-                           (CTL-520); the butcher's Early targets: week 1 ≥ −₱100, days 8–14 ≥ −₱10; the fisher's its own
-                           (CTL-834): week 1 ₱700–1,200, days 24–30 ₱1,200–1,800
+                           (CTL-520); the butcher's Early targets: week 1 ≥ −₱100, days 8–14 ≥ −₱10; the fisher's and the
+                           vendor's their own (CTL-834, CTL-840): week 1 ₱700–1,200, days 24–30 ₱1,200–1,800
                            The 30-day bot report (`run`, BalanceGateTest) averages each day's cash change less
                            MoneyFlow.UPGRADES too (DayReport.operatingNet, CTL-834)
                            `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone, bought

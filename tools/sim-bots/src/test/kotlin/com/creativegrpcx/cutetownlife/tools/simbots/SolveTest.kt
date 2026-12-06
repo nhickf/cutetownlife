@@ -30,10 +30,21 @@ class SolveTest {
     // 10 to 20 on this seed, so a wider range isn't monotone; the answer lies well inside.
     private val vendorWeek1 = SolveTarget("displayAllowance", "early_targets: vendor week 1", 0L..3L)
 
+    /**
+     * checks.json with the vendor's week 1 band as it was before CTL-840 (P400–P700), the solver's fixture: the real
+     * band's middle (P950) sits on the measure's plateau (P943 at 5, P954 above), so no range crosses it cleanly.
+     * These tests check the solver, not the vendor's band.
+     */
+    private val fixtureBook = CheckBooks.FILE.readText().let { text ->
+        val vendor = "\"VENDOR\": { \"week1\": [700, 1200],"
+        check(vendor in text) { "checks.json's vendor band moved; update SolveTest's fixture" }
+        CheckBooks.parse("solve-fixture.json", text.replace(vendor, "\"VENDOR\": { \"week1\": [400, 700],"))
+    }
+
     /** The vendor's days 24–30 measure in [run]'s checks. */
     private fun measureVendor(overrides: Map<String, JsonElement>): Measure {
         val runs = runWorld(starter, seeds = 1, years = 1, overrides = starter.overrides + overrides)
-        val spec = CheckBooks.load().checks.single { it.id == "early_targets" }
+        val spec = fixtureBook.checks.single { it.id == "early_targets" }
         return CheckRules.EarlyTargets.measures(runs.map(SeedTables::of), Band(spec.band))
             .single { it.name == "vendor week 1" }
     }
@@ -78,7 +89,7 @@ class SolveTest {
 
     @Test
     fun aRealSolveConvergesAndItsValueIsInBandWithSet() {
-        val result = solve(starter, listOf(vendorWeek1), seeds = 1, years = 1)
+        val result = solve(starter, listOf(vendorWeek1), seeds = 1, years = 1, book = fixtureBook)
         val answer = result.answers.single()
         val value = assertNotNull(answer.value, answer.line)
         assertTrue(value in 1L..5L, answer.line)
@@ -108,8 +119,8 @@ class SolveTest {
 
     @Test
     fun twoSolvesWithTheSameInputsGiveTheSameValue() {
-        val first = solve(solo, listOf(vendorWeek1), seeds = 1, years = 1)
-        val second = solve(solo, listOf(vendorWeek1), seeds = 1, years = 1)
+        val first = solve(solo, listOf(vendorWeek1), seeds = 1, years = 1, book = fixtureBook)
+        val second = solve(solo, listOf(vendorWeek1), seeds = 1, years = 1, book = fixtureBook)
         assertEquals(first.found, second.found)
         assertEquals(first.tries, second.tries)
     }
@@ -124,7 +135,7 @@ class SolveTest {
         val vendor = vendorWeek1
         // On [starter] (CTL-702): in solo with the purchase rule the fisher neighbor took the stand-in farmer's seat,
         // and the vendor's week 1 tops out at P521 over 0..10, short of the band's middle.
-        val result = solve(starter, listOf(vendor, worker), seeds = 1, years = 1)
+        val result = solve(starter, listOf(vendor, worker), seeds = 1, years = 1, book = fixtureBook)
         assertEquals(listOf("displayAllowance", "foremanRate"), result.answers.map { it.target.tunable })
         assertTrue(result.answers.none { it.stopped }, result.answers.joinToString { it.line })
         // The earlier target was solved a second time, with the worker's pay set.
