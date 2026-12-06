@@ -37,6 +37,22 @@ class TunablesTest {
     }
 
     @Test
+    fun rolesEvenLiftsTheWorkerAndTheButcher() {
+        // CTL-830: shift and foreman rates +34% (280 → 375, 400 → 535), the pen 2 → 4 pigs; the coop and the
+        // butcher's feed discount stay.
+        assertEquals(375, Balance.DEFAULT.shiftRate)
+        assertEquals(535, Balance.DEFAULT.foremanRate)
+        assertEquals(4, Balance.DEFAULT.livestock.penCapacity)
+        assertEquals(8, Balance.DEFAULT.livestock.coopCapacity)
+        assertEquals(15, Balance.DEFAULT.livestock.butcherFeedDiscountPercent)
+        assertEquals(4, GameState.newButcher(seed = 1).players.single().penCapacity)
+        // The butcher's Livestock XP re-solved for the bigger pen (Focused XP, 110–130 a day).
+        assertEquals(5, Balance.DEFAULT.xpPerAction[XpAction.FEED])
+        assertEquals(40, Balance.DEFAULT.xpPerAction[XpAction.BUTCHER])
+        assertEquals(6, Balance.DEFAULT.xpPerAction[XpAction.COLLECT])
+    }
+
+    @Test
     fun overridesChangeOnlyTheNamedNumbers() {
         val tunables = set("stallRent" to 250, "villageDemand" to """{"rice":10}""")
         assertEquals(250, tunables.stallRent)

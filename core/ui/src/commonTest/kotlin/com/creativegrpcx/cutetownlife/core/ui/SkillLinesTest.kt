@@ -23,7 +23,7 @@ class SkillLinesTest {
         assertEquals(
             listOf(
                 SkillUnlock(t.laborStaminaLevel, "Shifts now cost 10% less stamina"),
-                SkillUnlock(t.foremanLaborLevel, "Foreman rate: ₱400 a shift"),
+                SkillUnlock(t.foremanLaborLevel, "Foreman rate: ₱535 a shift"),
             ),
             t.skillUnlocks(Skill.LABOR),
         )

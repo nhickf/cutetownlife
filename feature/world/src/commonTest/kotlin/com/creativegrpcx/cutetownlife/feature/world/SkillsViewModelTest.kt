@@ -72,7 +72,7 @@ class SkillsViewModelTest {
         assertEquals("Lv 2", labor.level)
         assertEquals("112 / ${Balance.XP_FOR_LEVEL[2]} XP to Lv 3", labor.progress)
         assertEquals("Got: Shifts now cost 10% less stamina", labor.got)
-        assertEquals("Next Lv 4: Foreman rate: ₱400 a shift", labor.next)
+        assertEquals("Next Lv 4: Foreman rate: ₱535 a shift", labor.next)
         assertEquals(listOf(Skill.LABOR), panel.rows.filter { it.core }.map { it.skill })
     }
 
@@ -125,7 +125,7 @@ class SkillsViewModelTest {
         assertEquals(
             listOf(
                 UnlockLine("Lv 2: Shifts now cost 10% less stamina", reached = true),
-                UnlockLine("Lv 4: Foreman rate: ₱400 a shift", reached = false),
+                UnlockLine("Lv 4: Foreman rate: ₱535 a shift", reached = false),
             ),
             detail.unlocks,
         )

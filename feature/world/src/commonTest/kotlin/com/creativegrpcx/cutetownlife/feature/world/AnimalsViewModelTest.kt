@@ -256,7 +256,7 @@ class AnimalsViewModelTest {
         assertEquals("₱120", rows[0].price, "the engine charges chicks as listed")
         assertEquals("Coop 2 of 8", rows[0].room, "a new butcher has 2 hens")
         assertEquals("₱1,000", rows[1].price)
-        assertEquals("Pen 0 of 2", rows[1].room)
+        assertEquals("Pen 0 of 4", rows[1].room)
         assertEquals("Needs Livestock 2", rows[1].needs)
         assertEquals("Livestock permit · held", sheet.animals.permit?.title, "a butcher starts with the permit")
 

@@ -269,6 +269,8 @@ class WorldTest {
         // version 12) the save hashes to CTL-813's 53cf1dca…edadeb, so no play changed.
         // CTL-821: the doc's festival days (two a season, by name) instead of 14 and 28, and paydays (15, 28) at 130%
         // demand: every season's stall sales move. Save version 14 drops festivalDays.
-        const val SOLO_SEED_1_DAY_112 = "ed2e0c284ca24a0a5b73078022f1fd5143b36e50f8d087a8d0c1111ad651cdf6"
+        // CTL-830: shifts +34%, pens for 4 pigs, the butcher's FEED and BUTCHER XP 5 and 40: the worker's wages and
+        // the butcher's herd, sales and Livestock XP move.
+        const val SOLO_SEED_1_DAY_112 = "ef80af48d4f9e4d7bf23ab61f6673eaadbbe7733dd4b68e0fc6ec5e6345e3010"
     }
 }

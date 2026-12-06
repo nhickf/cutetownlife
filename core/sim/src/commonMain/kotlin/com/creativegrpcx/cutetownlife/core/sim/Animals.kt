@@ -14,8 +14,11 @@ data class LivestockTunables(
     val butcherStartingHens: Int = 2,
     /** Chickens a leased coop holds. */
     val coopCapacity: Int = 8,
-    /** Pigs a leased pen holds (bigger pens come in sprint 3). */
-    val penCapacity: Int = 2,
+    /**
+     * Pigs a leased pen holds. CTL-830: 2 → 4, the butcher's pork is its income and 2 pigs a ~22-day batch held it at
+     * ₱924 a day against Roles even's ₱1,212–1,818 (more hens or cheaper feed don't reach it).
+     */
+    val penCapacity: Int = 4,
     /** The livestock permit, needed to buy animals; a new butcher starts holding it ([withRolePermit]). */
     val livestockPermitPrice: Long = 2_500,
     /** Renewing the livestock permit: charged on the last night of every season, for the next one. */

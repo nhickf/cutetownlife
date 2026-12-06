@@ -45,7 +45,7 @@ class AnimalsTest {
         assertEquals(9_000, player.cash)
         assertEquals(Role.BUTCHER, player.role)
         assertEquals(8, player.coopCapacity)
-        assertEquals(2, player.penCapacity)
+        assertEquals(4, player.penCapacity)
         assertEquals(Stall(), player.stall)
         assertTrue(player.livestockPermit)
         assertEquals(0, player.permitsBought)

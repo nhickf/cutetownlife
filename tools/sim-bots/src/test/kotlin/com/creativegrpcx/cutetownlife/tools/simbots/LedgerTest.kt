@@ -193,8 +193,10 @@ class LedgerTest {
             // CTL-802: fishKgPercent 110: the fisher lands less, the town's money supply is lower.
             // CTL-821: the doc's festival days and paydays at 130%: more from town buyers (P1,303), and the vendors buy
             // more wholesale to sell it (P4,977), so the money supply is P3,565 lower.
-            "solo,1,1,DRY,134181,0,120,1.00,100,1000,263327,147146,0,206088,33825,23414,0,0,-84211,-4116," +
-                "-7000,-250,-4720,-7303,-36400,0,0,0,26215,0,0,0,-1306,-800,-26215,-1040,0,0,0,0,0,0,0",
+            // CTL-830: shifts +34% (P7,898 more salary) and pens for 4 pigs (P3,000 more on piglets, P892 more
+            // feed, P7,075 more from town buyers), so the money supply is P10,355 higher.
+            "solo,1,1,DRY,144536,0,120,1.00,100,1000,278270,151734,0,213163,33795,31312,0,0,-84666,-4257," +
+                "-7100,-250,-7720,-8195,-36400,0,0,0,26215,0,0,0,-1306,-800,-26215,-1040,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

@@ -248,7 +248,8 @@ class ChecksTest {
                     ).toTypedArray(),
             ),
         )
-        assertPassAndWarn("early_targets", seed(400, 800), seed(400, 1_000))
+        // The worker's bands at the CTL-830 rates (x1.34, PO decision on PR #220 Q2): week 1 469..670, days 24-30 938..1206.
+        assertPassAndWarn("early_targets", seed(550, 1_000), seed(550, 1_300))
     }
 
     @Test
