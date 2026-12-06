@@ -38,6 +38,8 @@ import okio.fakefilesystem.FakeFileSystem
  * commit before CTL-819): a one-player world (`GameState.new`, seed 6), 20 kg of tomato bought wholesale on day 1,
  * asleep, now day 2. `saves/world-v13.json` was written at version 13 (the commit before CTL-821): a one-player world
  * (`GameState.new`, seed 6), asleep through day 1, now day 2; its tunables still carry `festivalDays` [14, 28].
+ * `saves/world-v14.json` was written at version 14 (the commit before CTL-839) the same way: its mining tunables have
+ * no `deepFindPercent` and `mineKgPercent` 1,564.
  */
 class OldSaveTest {
     /**
@@ -85,9 +87,12 @@ class OldSaveTest {
 
     /**
      * The drop multiplier as a save written before CTL-838 has it (v11 to v13 carry the mining tunables): every find
-     * 2,350% of the units rolled. Older saves get the mining tunables at today's defaults from their migration.
+     * 2,350% of the units rolled; and, written before CTL-839, no deep floors' multiplier: the v14 -> 15 migration
+     * gives it 100 (the deep floors find as they did). Older saves get the mining tunables at today's defaults from
+     * their migration.
      */
-    private fun Tunables.beforeMineKgResolve() = copy(mining = mining.copy(mineKgPercent = 2_350))
+    private fun Tunables.beforeMineKgResolve() =
+        copy(mining = mining.copy(mineKgPercent = 2_350, deepFindPercent = 100))
 
     private fun load(fixture: String): LoadResult.Loaded {
         val text = checkNotNull(javaClass.getResource("/saves/$fixture")).readText()
@@ -100,10 +105,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v14.json")
+        assertEquals(14, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(15, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v14 -> 15 migration (CTL-839): the deep floors find as they did (deepFindPercent 100), and the drop
+        // multiplier stays the 1,564 it was saved with.
+        val mining = Balance.DEFAULT.mining.copy(mineKgPercent = 1_564, deepFindPercent = 100)
+        assertEquals(Balance.DEFAULT.copy(mining = mining), loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion13SaveLoads() {
         val loaded = load("world-v13.json")
         assertEquals(13, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(14, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v13 -> 14 migration (CTL-821): `festivalDays` is dropped (the festivals are core:model's calendar), and
         // the paydays' demand loads at its default.

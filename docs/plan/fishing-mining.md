@@ -64,3 +64,8 @@ point; the simulator back-solves them against the checks named here (Design Revi
   buyers): the miner-farmer reads Mining pays 75%. The miner-worker stays above 60–90%: a worker mines only when a
   trip beats its shift, so no drop multiplier puts it in the band (below ~1,108 it nearly stops mining). PO 2026-12-06 (CTL-839): Mining pays reads non-WORKER miners only; the
   deep floors (11+) get their own `mining.deepFindPercent`, back-solved for No runaway ≤ 3.0× in both miner scenarios.
+- CTL-839: a rock from floor 11 down finds `mining.deepFindPercent` **38** of that again (the deep floors' iron and
+  silver carried two thirds of the miners' income), and `mining.mineKgPercent` is re-solved to **2,150** for the
+  miner-farmer's Mining pays (73%). Both miner scenarios read No runaway 2.5× (was 4.3× / 3.1×). Mining pays judges
+  miners whose core role isn't WORKER; the worker-miner's reading (74%) prints in its detail. Saves before version 15
+  keep their deep floors as they were (`deepFindPercent` 100).

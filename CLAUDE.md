@@ -220,7 +220,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            fees), Smelt (4 ore + 1 kg coal + ₱30 → a bar the next morning, MoneyFlow.SMELTING),
                            BuyBackpack (CTL-804, Hardware Store, Tunables.mining.backpackPrice ₱800, +10 kg carry);
                            BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only;
-                           every find (node or rock) is mineKgPercent (1,564, back-solved, CTL-704; re-solved CTL-838) of the units rolled,
+                           every find (node or rock) is mineKgPercent (2,150, back-solved, CTL-704; re-solved CTL-838, CTL-839) of the units rolled,
+                           a rock from floor 11 down deepFindPercent (38, CTL-839; findPercent(floor)) of that again,
                            every mined good has a buyer (CTL-803): clay at the Hardware Store; silver ore, quartz and
                            amethyst at the junkshop at junkshopPricePercent (60) of the wholesale formula (coal only smelts),
                            SetCaveDanger(danger) (CTL-817): the world's Tunables.mining.danger, no clock or stamina, humans
@@ -233,7 +234,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            version 13: GameState.yesterdayMiddles, CTL-819: each wholesale good's middle
                            (wholesaleMiddle: the board midpoint as the market opens) kept each night before the restock,
                            for the Village Daily's "vs yesterday"; older saves start empty; version 14: CTL-821, the
-                           saved festivalDays dropped, the festivals are code)
+                           saved festivalDays dropped, the festivals are code; version 15:
+                           CTL-839, older mining tunables get deepFindPercent 100, their deep floors as they were)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
@@ -611,7 +613,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            mining_hours, mining_income (the mining actions' clock time and money), mining_trips,
                            mining_injuries, mining_days_lost; checks Heeding warnings is safe (careful injured < 1% of
                            trips), Ignoring warnings costs little (greedy ≤ 2 days lost an injury), Mining pays (careful
-                           mining an hour 60–90% of the median non-miner role); Jobs vs business leaves mining hours out;
+                           mining an hour 60–90% of the median non-miner role; CTL-839: non-WORKER miners only, the
+                           worker-miner's reading in the detail); Jobs vs business leaves mining hours out;
                            quarry_pass (actors.csv, days.csv): the pass is an asset, out of operating income (PO, #181)
                            Bad luck (CTL-829): on operating income before scheduled upkeep (land tax, repairs, and
                            days.csv's plot_rent, a season's first night), the 7 days' shortfall below good days netted;

@@ -48,7 +48,8 @@ class MinerTest {
     @Test
     fun theWorkerMinesAfterItsShiftsWithTheStaminaLeft() {
         // At the doc's drops (100%) a shift pays more than the swings its stamina would bring.
-        val brain = miner(pass = true, tunables = t.copy(mining = t.mining.copy(mineKgPercent = 100)))
+        val brain =
+            miner(pass = true, tunables = t.copy(mining = t.mining.copy(mineKgPercent = 100, deepFindPercent = 100)))
         brain.play(14)
         assertEquals(emptyList(), brain.rejections)
         (1..14).forEach { day ->
