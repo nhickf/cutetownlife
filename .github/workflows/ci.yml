@@ -169,14 +169,16 @@ jobs:
       # Merges the PR into develop when this run's review says Approved (Nhick's call, 2026-11-29). Held for a
       # human: PRs that touch workflows, release, signing or version pins, PRs labelled `hold`, and any PR whose
       # head moved after the review started. Merging with GITHUB_TOKEN starts no new workflow run on develop.
+      # A docs-only push skips the review but still merges when the PR's last review said Approved: an approved
+      # PR whose merge hit a STATUS.md conflict gets a docs-only merge of develop and would otherwise wait for
+      # Nhick for good (CTL-833's #223, 2026-12-06).
       - name: Auto-merge when the PO approves
-        if: steps.docsonly.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
-          SINCE: ${{ steps.start.outputs.at }}
+          SINCE: ${{ steps.docsonly.outputs.skip == 'true' && '1970-01-01T00:00:00Z' || steps.start.outputs.at }}
         run: |
           set -euo pipefail
           review=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
