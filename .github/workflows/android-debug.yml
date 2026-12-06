@@ -1,0 +1,70 @@
+name: Android debug APK
+
+# Builds a debug APK on demand: Actions -> Android debug APK -> Run workflow (any branch, default develop).
+# With "real art" on, the pinned sprite atlas (gradle/atlas.properties) comes from the private assets repo, so the
+# APK shows the real pack art; it's only uploaded as a private artifact of this private repo, never published.
+# Secret: CTL_ASSETS_TOKEN (same as Build atlas). No Claude step runs here.
+on:
+  workflow_dispatch:
+    inputs:
+      real_art:
+        description: Include the real sprite atlas (off = placeholder sprites)
+        type: boolean
+        default: true
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        if: inputs.real_art
+        with:
+          repository: nhickf/cutetownlife-assets
+          token: ${{ secrets.CTL_ASSETS_TOKEN }}
+          path: .assets
+          sparse-checkout: atlas
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Fetch the pinned atlas
+        if: inputs.real_art
+        run: ./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR="$GITHUB_WORKSPACE/.assets/atlas" --stacktrace
+
+      - name: Build the debug APK
+        run: ./gradlew :composeApp:assembleDebug --stacktrace
+
+      - name: Name it
+        id: name
+        run: |
+          atlas=$(sed -n 's/^atlas.version=//p' gradle/atlas.properties)
+          art=$([ "${{ inputs.real_art }}" = true ] && echo "atlas-v$atlas" || echo placeholders)
+          name="cutetownlife-debug-${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}-$art"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Debug APK: \`$name\`"
+            echo "Branch \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA::7}\`, art: $art."
+            echo "Download it from the artifacts below, then install with \`adb install -r <apk>\` or open it on the phone."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: composeApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
