@@ -641,7 +641,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            spoiled or thrown away (CTL-842; a night's deliveries held before its sales and spoilage, CTL-846); the butcher's Early targets: week 1 ≥ −₱100, days 8–14 ≥ −₱10; the fisher's and the
                            vendor's their own (CTL-834, CTL-840): week 1 ₱700–1,200, days 24–30 ₱1,200–1,800; the worker's
                            week 1 the same ₱700–1,200 (CTL-844: side jobs from day 1), days 24–30 ₱938–1,206; the farmer's week 1
-                           ₱600–900 and a climb, days 24–30 ≥ climbMin (2.5) × week 1 (CTL-841)
+                           ₱600–900 and a climb, days 24–30 ≥ climbMin (2.5) × week 1 (CTL-841); the vendor's and the butcher's
+                           readings are report only in the servers their `reportOnlyIn` lists (server-4, server-4-live, server-8,
+                           idle-server, latejoin), printed with demand per stall (CTL-849; SeedTables.scenario, Measure.reportOnly)
                            The 30-day bot report (`run`, BalanceGateTest) averages each day's cash change less
                            MoneyFlow.UPGRADES too (DayReport.operatingNet, CTL-834)
                            `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone, bought

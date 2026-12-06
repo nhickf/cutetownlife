@@ -54,7 +54,8 @@ data class CheckResult(val spec: CheckSpec, val measured: String, val band: Stri
  * A check reads only the columns it needs, so a hand-made table can hold just those. [twin] is the same seed played
  * with no storm rolled (CTL-837, [stormTwins]): Bad luck reads each storm against it; null when the run had none.
  * [eventTwin] is the same seed played with every economy event off (CTL-845, [eventTwins]): Income in every event
- * reads each event's window against it; null when the run had none.
+ * reads each event's window against it; null when the run had none. [scenario] is the scenario's name (a check may
+ * read a band only in some scenarios: Early targets' `reportOnlyIn`, CTL-849); empty for a hand-made table.
  */
 class SeedTables(
     val days: Int,
@@ -67,6 +68,7 @@ class SeedTables(
     val prices: List<Map<String, String>> = emptyList(),
     val twin: SeedTables? = null,
     val eventTwin: SeedTables? = null,
+    val scenario: String = "",
 ) {
     companion object {
         fun of(run: WorldRun, twin: WorldRun? = null, eventTwin: WorldRun? = null): SeedTables = SeedTables(
@@ -80,6 +82,7 @@ class SeedTables(
             prices = run.recorder.prices.records(),
             twin = twin?.let { of(it) },
             eventTwin = eventTwin?.let { of(it) },
+            scenario = run.scenario.name,
         )
 
         /**
@@ -176,13 +179,16 @@ abstract class CheckRule {
  * One number a check measures: its [name] within the check (empty for a check with one number), the [value] (null
  * when the run can't tell: too short, or no actor to measure), and the [band] it must be in. A one-sided band is open
  * on the other side. [show] formats the value for the table. A measure that isn't [judged] only informs (and can
- * still be solved for): it never decides the verdict.
+ * still be solved for): it never decides the verdict. A [reportOnly] one isn't judged either, but it is a reading the
+ * check would judge elsewhere (CTL-849: Early targets in a server): measured with no judged one beside it, the check's
+ * verdict is `report`, and the text marks it (report) instead of ✗.
  */
 class Measure(
     val name: String,
     val value: Double?,
     val band: ClosedFloatingPointRange<Double>,
     val judged: Boolean = true,
+    val reportOnly: Boolean = false,
     val show: (Double) -> String = { fmt(it) },
 ) {
     val inBand: Boolean? get() = value?.let { it in band }
@@ -192,18 +198,27 @@ class Measure(
 
 /**
  * A check made of [Measure]s: `n/a` when none can be measured, pass when every measured one is in its band, and the
- * measured text lists them (an out-of-band one marked ✗), then [detail].
+ * measured text lists them (an out-of-band one marked ✗, a [Measure.reportOnly] one (report)), then [detail]. With
+ * only report-only measures measured the verdict is `report`.
  */
 abstract class MeasuredRule : CheckRule() {
     open fun detail(seeds: List<SeedTables>, band: Band): String = ""
 
     override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
         val measures = measures(seeds, band)
-        val measured = measures.filter { it.judged && it.value != null }
-        if (measured.isEmpty()) return Verdict.NA to "n/a"
-        val text = measures.joinToString { "$it" + if (it.inBand == false) " ✗" else "" }
+        val measured = measures.filter { it.judged && !it.reportOnly && it.value != null }
+        val reported = measures.any { it.reportOnly && it.value != null }
+        if (measured.isEmpty() && !reported) return Verdict.NA to "n/a"
+        val text = measures.joinToString {
+            "$it" + when {
+                it.reportOnly && it.value != null -> " (report)"
+                it.inBand == false -> " ✗"
+                else -> ""
+            }
+        }
         val detail = detail(seeds, band)
-        return verdict(measured.all { it.inBand == true }) to text + if (detail.isEmpty()) "" else "; $detail"
+        val verdict = if (measured.isEmpty()) Verdict.REPORT else verdict(measured.all { it.inBand == true })
+        return verdict to text + if (detail.isEmpty()) "" else "; $detail"
     }
 }
 
@@ -1052,7 +1067,9 @@ object CheckRules {
      * Careful actors' week 1 and days 24–30 daily net as operating income ([operatingIncome] on `net_flow`, CTL-509:
      * tools, upgrades, the house and animals bought left out), per role, in the doc's ranges (`roles`). A role may add
      * days 8–14 (`days8to14`; the butcher, CTL-520) and a climb (`climbMin`; the farmer, CTL-841): days 24–30 at least
-     * that many times week 1.
+     * that many times week 1. CTL-849 (PO on #241): the bands describe a new player's first month in the starting
+     * village, so a role's `reportOnlyIn` lists the scenarios (servers) where its readings are report only
+     * ([Measure.reportOnly]); the detail prints each such role's demand per stall there.
      */
     object EarlyTargets : MeasuredRule() {
         override fun bandText(band: Band) = "per role, week 1, days 8–14 and days 24–30 (checks.json)"
@@ -1082,28 +1099,55 @@ object CheckRules {
                 fun open(range: ClosedFloatingPointRange<Double>) =
                     if (range.endInclusive >= NO_TOP) atLeast(range.start) else range
                 val name = role.lowercase()
+                val reportOnly = reportOnly(seeds, target)
                 val windows = WINDOWS.filter { (key) -> key in target }.map { (key, label, days) ->
                     Measure(
                         "$name $label",
                         seeds.medianOf { average(it, days) },
                         open(band.ranges(target, key)),
+                        reportOnly = reportOnly,
                         show = ::peso,
                     )
                 }
-                windows + listOfNotNull(climb(name, target, windows))
+                windows + listOfNotNull(climb(name, target, windows, reportOnly))
             }.filter { it.value != null }
+        }
+
+        /** Whether [seeds]' scenario is in the role's `reportOnlyIn` list (CTL-849). */
+        private fun reportOnly(seeds: List<SeedTables>, target: JsonObject): Boolean {
+            val scenarios = (target["reportOnlyIn"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
+            return seeds.isNotEmpty() && seeds.first().scenario in scenarios
+        }
+
+        /**
+         * Each report-only role's demand per stall (CTL-849): the first season's size factor (town.csv) over the
+         * role's actors, any style (its stalls), median of seeds.
+         */
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val roles = band.obj("roles")
+            val lines = roles.keys.filter { reportOnly(seeds, roles.getValue(it).jsonObject) }.mapNotNull { role ->
+                val perStall = seeds.medianOf { seed ->
+                    val size = seed.town.firstOrNull()?.get("size_factor")?.toDoubleOrNull() ?: return@medianOf null
+                    val stalls = (seed.daily + seed.actors).filter { it["role"] == role }
+                        .map { it.getValue("actor") }.distinct().size
+                    if (stalls == 0) null else size / stalls
+                } ?: return@mapNotNull null
+                "${role.lowercase()} ${fmt(perStall)}"
+            }
+            if (lines.isEmpty()) return ""
+            return "report only in ${seeds.first().scenario} (CTL-849), demand per stall: " + lines.joinToString()
         }
 
         /**
          * The climb (CTL-841): days 24–30 over week 1, each the median of seeds, at least the role's `climbMin`. Only a
          * role with `climbMin` has it; n/a while either window is unmeasured or week 1 isn't above ₱0.
          */
-        private fun climb(name: String, target: JsonObject, windows: List<Measure>): Measure? {
+        private fun climb(name: String, target: JsonObject, windows: List<Measure>, reportOnly: Boolean): Measure? {
             val min = target["climbMin"]?.jsonPrimitive?.double ?: return null
             val week1 = windows.firstOrNull { it.name == "$name week 1" }?.value
             val last = windows.firstOrNull { it.name == "$name days 24–30" }?.value
             val ratio = if (week1 == null || last == null || week1 <= 0) null else last / week1
-            return Measure("$name climb", ratio, atLeast(min)) { fmt(it) + "×" }
+            return Measure("$name climb", ratio, atLeast(min), reportOnly = reportOnly) { fmt(it) + "×" }
         }
     }
 

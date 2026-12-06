@@ -335,6 +335,68 @@ class ChecksTest {
     }
 
     @Test
+    fun theVendorAndButcherAreReportOnlyInServers() {
+        // CTL-849 (PO on #241): the bands describe the starting village; in server scenarios the vendor's and the
+        // butcher's readings are report only, with demand per stall beside them. Simulation 47676496772's server-4
+        // vendor (P1,719 / P1,835) is above both bands.
+        val header = "day,actor,role,style,net_flow"
+        fun seed(scenario: String, role: String, week1: Int, lastWeek: Int, size: String = "2.0") = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..14).map { "$it,p1,$role,CAREFUL,$week1" } +
+                        (24..30).map { "$it,p1,$role,CAREFUL,$lastWeek" }
+                    ).toTypedArray(),
+            ),
+            town = rows("year,season,size_factor\n1,DRY,$size"),
+            scenario = scenario,
+        )
+        assertEquals(Verdict.REPORT, verdict("early_targets", seed("server-4", "VENDOR", 1_719, 1_835)))
+        assertEquals(Verdict.WARN, verdict("early_targets", seed("solo", "VENDOR", 1_719, 1_835)), "solo still judged")
+        assertEquals(Verdict.REPORT, verdict("early_targets", seed("server-8", "BUTCHER", 500, 3_130)))
+        assertEquals(Verdict.WARN, verdict("early_targets", seed("solo", "BUTCHER", 500, 3_130)), "solo still judged")
+        listOf("server-4", "server-4-live", "server-8", "idle-server", "latejoin").forEach {
+            assertEquals(Verdict.REPORT, verdict("early_targets", seed(it, "VENDOR", 1_719, 1_835)), it)
+        }
+        val text = measured("early_targets", seed("server-4", "VENDOR", 1_719, 1_835))
+        assertTrue("vendor week 1 P1,719 (report)" in text, text)
+        assertTrue("report only in server-4 (CTL-849), demand per stall: vendor 2.00" in text, text)
+        assertTrue("✗" !in text, text)
+    }
+
+    @Test
+    fun aServersOtherRolesAreStillJudged() {
+        // CTL-849: only the vendor and the butcher are report only; a farmer out of band in server-4 still warns, and
+        // the vendor in band beside it doesn't change that.
+        val header = "day,actor,role,style,net_flow"
+        val seed = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..7).map { "$it,p1,FARMER,CAREFUL,300" } + (24..30).map { "$it,p1,FARMER,CAREFUL,2000" } +
+                        (1..7).map { "$it,p2,VENDOR,CAREFUL,1719" } + (24..30).map { "$it,p2,VENDOR,CAREFUL,1835" }
+                    ).toTypedArray(),
+            ),
+            scenario = "server-4",
+        )
+        assertEquals(Verdict.WARN, verdict("early_targets", seed))
+        val passing = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..7).map { "$it,p1,FARMER,CAREFUL,750" } + (24..30).map { "$it,p1,FARMER,CAREFUL,2259" } +
+                        (1..7).map { "$it,p2,VENDOR,CAREFUL,1719" } + (24..30).map { "$it,p2,VENDOR,CAREFUL,1835" }
+                    ).toTypedArray(),
+            ),
+            scenario = "server-4",
+        )
+        assertEquals(Verdict.PASS, verdict("early_targets", passing), "the vendor alone no longer warns in server-4")
+    }
+
+    @Test
     fun aRoleWithoutClimbMinHasNoClimb() {
         val header = "day,actor,role,style,net_flow"
         val vendor = SeedTables(
