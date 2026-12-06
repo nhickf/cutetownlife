@@ -300,11 +300,11 @@ class VendorBrain(
         return (GameDate.DAYS_PER_SEASON - first.dayOfSeason + 1).takeIf { it >= t.contractMinDays }
     }
 
-    /** Today's plans within [budget]: the most profitable good, then the next, up to [GOODS_BY_SIX]. */
+    /** Today's plans within [budget]: the most profitable good, then the next, up to [Tunables.vendorGoodsPerDay]. */
     private fun choose(budget: Long): List<Plan> {
         val chosen = mutableListOf<Plan>()
         var left = budget
-        repeat(GOODS_BY_SIX) {
+        repeat(state.tunables.vendorGoodsPerDay.coerceAtLeast(1)) {
             val best = (Wholesale.goods(state.tunables) - chosen.map { it.itemId }.toSet())
                 .mapNotNull { plan(it, left) }
                 .filter { it.profit > 0 }
@@ -436,9 +436,6 @@ class VendorBrain(
          * wave starts and counts toward what the NPC vendors leave it (Design Review B2: they top up at a wave's start).
          */
         val RESTOCK_AT: Clock = Clock.at(14, 45)
-
-        /** A buy (10 min) and a stocking (15 min) per good: two goods fit between 05:00 and 06:00. */
-        const val GOODS_BY_SIX = 2
 
         /**
          * A listing counts as sold out at the restock once this share is gone: buyers split by remaining stock, so

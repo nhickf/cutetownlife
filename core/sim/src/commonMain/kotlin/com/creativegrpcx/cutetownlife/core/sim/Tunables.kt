@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonObject
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
- * The constructor has 24 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * The constructor has 22 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
  * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining],
  * [calendar]), which take one slot each.
  */
@@ -616,6 +616,12 @@ data class Tunables(
      */
     val brainContractTopUpPercent: Int = 100,
     /**
+     * A vendor brain lists this many goods a day, the most profitable first (CTL-836; at least 1). 2: a buy (10 min)
+     * and a stocking (15 min) each fit between 05:00 and 06:00. A what-if lever for the vendor's income, not the
+     * stall's rule: the engine lets a player list any number of goods.
+     */
+    val vendorGoodsPerDay: Int = 2,
+    /**
      * A brain gives its stall up when it knows nothing will be listed on it for this many nights, tonight included
      * (CTL-412), and takes it again when it has stock to list. 1: every night the stall would stand empty, since
      * taking it back costs only an errand and each idle night costs the stall rent.
@@ -680,7 +686,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 23
+        const val CONSTRUCTOR_SLOTS_LEFT = 22
 
         private val JSON = Json { encodeDefaults = true }
 
