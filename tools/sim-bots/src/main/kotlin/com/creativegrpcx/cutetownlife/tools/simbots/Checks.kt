@@ -9,6 +9,8 @@ import com.creativegrpcx.cutetownlife.core.sim.Role
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -208,6 +210,15 @@ fun median(values: List<Double>): Double? {
     return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
 }
 
+/** The [p]th percentile of [values], linear between the nearest two (p 50 is the median); null when empty. */
+fun percentile(values: List<Double>, p: Double): Double? {
+    if (values.isEmpty()) return null
+    val sorted = values.sorted()
+    val at = p / 100 * (sorted.size - 1)
+    val below = sorted[floor(at).toInt()]
+    return below + (sorted[ceil(at).toInt()] - below) * (at - floor(at))
+}
+
 /** The median over seeds of what [measure] gives each one (seeds that give null are left out). */
 private fun List<SeedTables>.medianOf(measure: (SeedTables) -> Double?): Double? = median(mapNotNull(measure))
 
@@ -253,20 +264,13 @@ private const val QUARRY_PASS_COLUMN = "quarry_pass"
 
 private val ANIMALS_COLUMN = "flow_" + MoneyFlow.ANIMALS.name.lowercase()
 
-/**
- * A day's `income` before wants and scheduled upkeep: [beforeWants] with land tax and tool repairs added back too. The
- * window checks (Bad luck, Income in every event) use it, as a bill due on a known night isn't harm from a storm or
- * an event (PO decision, CTL-407). Season-long checks keep upkeep in.
- */
-internal fun Map<String, String>.beforeUpkeep(): Double =
-    beforeWants() - UPKEEP_COLUMNS.sumOf { this[it]?.toDoubleOrNull() ?: 0.0 }
-
 private val UPKEEP_COLUMNS = listOf(MoneyFlow.LAND_TAX, MoneyFlow.REPAIRS).map { "flow_" + it.name.lowercase() }
 
 /**
  * A day's operating income ([operatingIncome]) before scheduled upkeep: land tax, tool repairs and plot rent (`plot_rent`,
  * a season's first night) added back. Bad luck measures a storm on it (CTL-829): feed and animals bought in bulk, the
- * season's plot rent or a land tax bill falling in the days after landfall are no harm from the storm.
+ * season's plot rent or a land tax bill falling in the days after landfall are no harm from the storm. Income in every
+ * event reads it too (CTL-831): a bill due on a known night isn't harm from an event (PO decision, CTL-407).
  */
 internal fun Map<String, String>.stormWindowIncome(): Double = operatingIncome() -
     (UPKEEP_COLUMNS + PLOT_RENT_COLUMN).sumOf { this[it]?.toDoubleOrNull() ?: 0.0 }
@@ -463,7 +467,7 @@ object CheckRules {
                 .map { (actor, rows) ->
                     val hit = actor in affected
                     val what = "${event.getValue("kind")} ${rows.first()["role"]}" + if (hit) " (affected)" else ""
-                    Net(rows.sumOf { it.beforeUpkeep() }, what, hit)
+                    Net(rows.sumOf { it.stormWindowIncome() }, what, hit)
                 }
         }
 
@@ -1181,50 +1185,141 @@ object CheckRules {
         }
     }
 
-    /** A storm's lost income (before wants and upkeep) ÷ a good day (the median daily income of the 14 days before), and the days to recover. */
+    /**
+     * A storm's harm beyond an actor's ordinary swings (CTL-831): per careful actor, the p90 of its storm windows' loss
+     * less the p90 of its calm windows' loss, in good days, and whether it is back to an ordinary day by the last day.
+     */
     object BadLuck : MeasuredRule() {
-        override fun bandText(band: Band) = "loss ≤ ${fmt(band.num("maxDays"), 1)} good days " +
+        override fun bandText(band: Band) = "excess loss ≤ ${fmt(band.num("maxDays"), 1)} good days " +
             "(${fmt(band.num("maxDaysSuper"), 1)} super), back within ${band.num("recoverDays").toInt()} d"
 
+        /** One window of [recoverDays] from a start day: its loss in good days, and its last day's shortfall (full windows). */
+        class Window(val loss: Double, val lastDayShort: Double?)
+
         /**
-         * Per landfall a careful actor lived through: (strength, loss in good days, recovered in time). A good day is
-         * the median of the [GOOD_DAY_SPAN] days before on [stormWindowIncome]; the loss is what the [recoverDays] from
-         * landfall earned below that many good days, netted (CTL-829): a harvest or a sale on day 4 makes up the days
-         * it was grown or stocked in, as it does in a week without a storm.
+         * One careful actor's windows in one seed: [storms] by landfall kind, [calm] (no landfall in the window or the
+         * days before it), and the storm windows [skipped] because the good day before them was ≤ ₱0.
          */
-        fun losses(seed: SeedTables, recoverDays: Int): List<Triple<String, Double, Boolean>> =
-            seed.daily.filter { it.careful }.groupBy { it.getValue("actor") }.flatMap { (_, rows) ->
-                val byDay = rows.sortedBy { it.dayNumber }
-                byDay.indices.filter { byDay[it].getValue("landfall").isNotEmpty() && it >= GOOD_DAY_SPAN }
-                    .mapNotNull { i ->
-                        val good = median(byDay.subList(i - GOOD_DAY_SPAN, i).map { it.stormWindowIncome() })!!
-                        if (good <= 0) return@mapNotNull null
-                        val after = byDay.subList(i, minOf(byDay.size, i + recoverDays)).map { it.stormWindowIncome() }
-                        val loss = maxOf(0.0, good * after.size - after.sum())
-                        Triple(byDay[i].getValue("landfall"), loss / good, after.any { it >= good })
-                    }
+        class ActorWindows(
+            val role: String,
+            val storms: Map<String, List<Window>>,
+            val calm: List<Window>,
+            val skipped: Int,
+        ) {
+            /** The storm's loss beyond ordinary swings for [superTyphoon] landfalls, floored at 0; null with none. */
+            fun excess(superTyphoon: Boolean): Double? =
+                excessOf(kind(superTyphoon).map { it.loss }, calm.map { it.loss })
+
+            /** Still below an ordinary day on the window's last day: the p90 of that day's shortfall above calm's. */
+            fun notBack(): Boolean? {
+                val lastDays = storms.values.flatten().mapNotNull { it.lastDayShort }
+                if (lastDays.isEmpty()) return null
+                return excessOf(lastDays, calm.mapNotNull { it.lastDayShort })!! > 0
             }
 
-        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
-            val recover = band.num("recoverDays").toInt()
-            val all = seeds.map { losses(it, recover) }
-            if (all.all { it.isEmpty() }) return emptyList()
-            fun worst(superTyphoon: Boolean) = median(
-                all.mapNotNull { storms ->
-                    storms.filter { (it.first == "SUPER_TYPHOON") == superTyphoon }.maxOfOrNull { it.second }
-                },
-            )
+            private fun kind(superTyphoon: Boolean) =
+                storms.filterKeys { (it == SUPER_TYPHOON) == superTyphoon }.values.flatten()
+        }
+
+        /** p90 of [storm] less p90 of [calm] (0 with no calm window), floored at 0; null when [storm] is empty. */
+        fun excessOf(storm: List<Double>, calm: List<Double>): Double? {
+            val top = percentile(storm, 90.0) ?: return null
+            return maxOf(0.0, top - (percentile(calm, 90.0) ?: 0.0))
+        }
+
+        /**
+         * Every careful actor's windows in [seed]. A window starts on each day with [GOOD_DAY_SPAN] days before it: a
+         * good day is their mean on [stormWindowIncome], and the loss is what the [recoverDays] from the start earned
+         * below that many good days, netted (CTL-829). A storm window starts on a landfall (cut short by the run's
+         * end); a calm one is full and has no landfall in it or the [recoverDays] before it.
+         */
+        fun windows(seed: SeedTables, recoverDays: Int): List<ActorWindows> =
+            seed.daily.filter { it.careful }.groupBy { it.getValue("actor") }.values.map { rows ->
+                val byDay = rows.sortedBy { it.dayNumber }
+                val income = byDay.map { it.stormWindowIncome() }
+                val landfall = byDay.map { it["landfall"].orEmpty() }
+                val storms = mutableMapOf<String, MutableList<Window>>()
+                val calm = mutableListOf<Window>()
+                var skipped = 0
+                for (i in GOOD_DAY_SPAN until byDay.size) {
+                    val storm = landfall[i].isNotEmpty()
+                    val end = i + recoverDays
+                    val isCalm = !storm && end <= byDay.size &&
+                        (maxOf(0, i - recoverDays) until end).all { landfall[it].isEmpty() }
+                    if (!storm && !isCalm) continue
+                    val good = income.subList(i - GOOD_DAY_SPAN, i).average()
+                    if (good <= 0) {
+                        if (storm) skipped++
+                        continue
+                    }
+                    val after = income.subList(i, minOf(byDay.size, end))
+                    val window = Window(
+                        loss = maxOf(0.0, good * after.size - after.sum()) / good,
+                        lastDayShort = if (after.size == recoverDays) maxOf(0.0, good - after.last()) / good else null,
+                    )
+                    if (storm) storms.getOrPut(landfall[i]) { mutableListOf() } += window else calm += window
+                }
+                ActorWindows(byDay.first()["role"].orEmpty(), storms, calm, skipped)
+            }
+
+        private fun measured(seeds: List<SeedTables>, band: Band) =
+            seeds.map { windows(it, band.num("recoverDays").toInt()) }
+
+        /** The median over actors and seeds of the excess, and over seeds of the actors not back. */
+        private fun read(all: List<List<ActorWindows>>, recover: Int, band: Band?): List<Measure> {
             val goodDays = { v: Double -> fmt(v, 1) + " good days" }
+            fun excess(superTyphoon: Boolean) = median(all.flatten().mapNotNull { it.excess(superTyphoon) })
+            val notBack = median(
+                all.filter { seed -> seed.any { it.notBack() != null } }
+                    .map { seed -> seed.count { it.notBack() == true }.toDouble() },
+            )
             return listOf(
-                Measure("storms", worst(superTyphoon = false), atMost(band.num("maxDays")), show = goodDays),
-                Measure("super", worst(superTyphoon = true), atMost(band.num("maxDaysSuper")), show = goodDays),
-                Measure("not back in $recover d", median(all.map { s -> s.count { !it.third }.toDouble() }), 0.0..0.0) {
-                    fmt(it, 0)
-                },
+                Measure(
+                    "storms",
+                    excess(superTyphoon = false),
+                    band?.let {
+                        atMost(it.num("maxDays"))
+                    } ?: ANY,
+                    show = goodDays,
+                ),
+                Measure(
+                    "super",
+                    excess(superTyphoon = true),
+                    band?.let {
+                        atMost(it.num("maxDaysSuper"))
+                    } ?: ANY,
+                    show = goodDays,
+                ),
+                Measure("not back in $recover d", notBack, 0.0..0.0) { fmt(it, 0) },
             )
         }
 
-        const val GOOD_DAY_SPAN = 14
+        override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            val all = measured(seeds, band)
+            if (all.all { seed -> seed.all { it.storms.isEmpty() } }) return emptyList()
+            return read(all, band.num("recoverDays").toInt(), band)
+        }
+
+        /** Per role: storms, super and not back as the check reads them; then the storm windows skipped. */
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val recover = band.num("recoverDays").toInt()
+            val all = measured(seeds, band)
+            val roles = all.flatten().filter { it.storms.isNotEmpty() }.map { it.role }.distinct().sorted()
+            val byRole = roles.joinToString { role ->
+                val (storms, sup, back) = read(all.map { seed -> seed.filter { it.role == role } }, recover, null)
+                "${role.lowercase()} ${storms.value?.let { fmt(it, 1) } ?: "n/a"}" +
+                    " / ${sup.value?.let { fmt(it, 1) } ?: "n/a"} / ${back.value?.let { fmt(it, 0) } ?: "n/a"}"
+            }
+            val skipped = all.sumOf { seed -> seed.sumOf { it.skipped } }
+            return listOfNotNull(
+                if (byRole.isEmpty()) null else "storms / super / not back by role: $byRole",
+                "$skipped skipped",
+            ).joinToString("; ")
+        }
+
+        const val GOOD_DAY_SPAN = 28
+
+        private const val SUPER_TYPHOON = "SUPER_TYPHOON"
     }
 
     /** Casual net worth after year 1 at least `minPercent` of careful (same role). */

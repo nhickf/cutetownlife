@@ -53,7 +53,7 @@
     {
       "id": "bad_luck", "group": "Satisfying", "name": "Bad luck hurts, doesn't ruin",
       "band": { "maxDays": 2.0, "maxDaysSuper": 3.0, "recoverDays": 7 },
-      "note": "CTL-829: on operating income (feed held, animals and the quarry pass bought out, as the role checks) before scheduled upkeep (land tax, repairs, plot rent); the loss is the window's shortfall below its good days, netted over the 7 days"
+      "note": "CTL-831: the storm's harm beyond the actor's ordinary swings. Per careful actor, every 7-day window's loss (its shortfall below 7 good days, netted; a good day is the mean of the 28 days before, and an actor whose mean is <= P0 is skipped) on operating income before scheduled upkeep (CTL-829); the actor reads p90 of its storm windows less p90 of its calm windows (no landfall in them or the 7 days before), floored at 0; storms and super are the median over actors and seeds; not back counts actors still below an ordinary day on the 7th day (p90 of that day's shortfall above calm's), median of seeds"
     },
     { "id": "casual_welcome", "group": "Satisfying", "name": "Casual welcome", "band": { "minPercent": 50 } },
     {
@@ -66,7 +66,10 @@
     },
     { "id": "town_pace", "group": "Satisfying", "name": "Town pace", "band": { "townDays": [190, 260], "cityDays": [560, 672] } },
     { "id": "phone_sessions", "group": "Satisfying", "name": "Phone-sized sessions", "band": { "maxActions": 150 } },
-    { "id": "event_income", "group": "Events", "name": "Income in every event", "band": { "minIncome": 0, "afterDays": 7 } },
+    {
+      "id": "event_income", "group": "Events", "name": "Income in every event", "band": { "minIncome": 0, "afterDays": 7 },
+      "note": "CTL-831: on operating income before scheduled upkeep, as Bad luck"
+    },
     {
       "id": "event_recovery", "group": "Events", "name": "Prices recover after events",
       "band": { "min": 0.7, "max": 1.4, "withinDays": 14 }
