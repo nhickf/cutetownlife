@@ -97,13 +97,13 @@ val TARGETS: Map<String, Target> = mapOf(
         pendingPo = "2 shifts a day at P280 (P400 as foreman from Labor 4) x 1.15 (Design Review M1) earn P644 in " +
             "week 1 and P920 by days 24-30: inside the doc's side-job targets (P450-650 / P700-950), above these",
     ),
-    // The farmer's targets (CTL-702, Design Review F1).
+    // The fisher's own bands (CTL-834, PO 2026-12-06): +/-20% of the long-run median role a day (P1,515).
     "Fisher" to Target(
-        week1 = 300L..500L,
-        lastWeek = 1_800L..2_500L,
-        pendingPo = "the catch sizes (fishing.fishKgPercent 110, CTL-802) are back-solved for Roles even per day; " +
-            "a fisher's week 1 is still about P1,000 (it casts all day from day 1, a farmer's 4 plots earn P300-500) " +
-            "and days 24-30 swing P1,000-P2,600 by seed, so the farmer's bands wait for the PO",
+        week1 = 700L..1_200L,
+        lastWeek = 1_200L..1_800L,
+        pendingPo = "this report is cash: in most seeds the fisher buys house upgrade 1 (P25,000) on day 29 or " +
+            "30, so its days 24-30 read about -P2,100 against about P1,400 without it (the world runner's Early " +
+            "targets count operating income, upgrades left out, and the fisher is inside both bands there)",
     ),
 )
 
