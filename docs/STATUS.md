@@ -4,7 +4,7 @@
 specs stay in the sprint files under [plan/](plan/). Status values: `todo` → `in progress` → `in review` → `done`,
 or `blocked (why)`.
 
-Last updated: 2026-12-06 by the PO check-in (PR #220 Q1–Q3 and PR #219 Q1–Q2 decided; balance batch 2: CTL-831 to CTL-834). Before: 2026-12-06 by the PO check-in (balance: CTL-829, CTL-830 first). Before: 2026-12-06 by the PO check-in (D-1704 complete; sprint 8 part B batch 3: CTL-821 to CTL-828). Before: 2026-12-05 by the PO check-in (D-1704 Settings, Phone, pause menu; sprint 8 part B batch 2: CTL-814 to CTL-820). Before: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
+Last updated: 2026-12-06 by the PO check-in (Simulation after CTL-832 read; balance CTL-835 to CTL-837). Before: 2026-12-06 by the PO check-in (PR #220 Q1–Q3 and PR #219 Q1–Q2 decided; balance batch 2: CTL-831 to CTL-834). Before: 2026-12-06 by the PO check-in (balance: CTL-829, CTL-830 first). Before: 2026-12-06 by the PO check-in (D-1704 complete; sprint 8 part B batch 3: CTL-821 to CTL-828). Before: 2026-12-05 by the PO check-in (D-1704 Settings, Phone, pause menu; sprint 8 part B batch 2: CTL-814 to CTL-820). Before: 2026-12-05 by the PO daily check-in (D-1704 Weather + Nights; CTL-813). Before: 2026-12-05 by the PO check-in (sprint 8 part B, batch 1: CTL-808 to CTL-812). Before: 2026-12-05 by the
 cloud loop (sprint 8 part A complete, nothing to build). Before: 2026-12-04 by the PO
 daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
@@ -25,7 +25,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   the marketplace board and supply contracts on screen, the phone's Market board and Bank apps, house upgrade 2), from
   D-1704's last checks. Batch 4: furniture and Decorate (D-805), Messages (needs NPC threads), the controller (needs a
   gamepad library pin: Nhick).
-- **Next ticket for the CLI:** CTL-833; then CTL-834, then CTL-822.
+- **Next ticket for the CLI:** CTL-833 (in review); then CTL-834, CTL-835, CTL-836, CTL-837, then CTL-822.
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -140,6 +140,9 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-832 | Focused XP: the farmer and the fisher back in 110–130 a day (balance) | 830 | done (PR #222) |
 | CTL-833 | The butcher holds its eggs for pork days (brain) | 830 | todo |
 | CTL-834 | The fisher's own Early targets (checks) | 830 | todo |
+| CTL-835 | The farmer's wet-season XP: rain pays half the watering XP (balance) | 832 | todo |
+| CTL-836 | The vendor's days 24–30 below its Early target (balance) | 830 | todo |
+| CTL-837 | Bad luck: actors not back within 7 days of a storm (balance) | 831 | todo |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 
