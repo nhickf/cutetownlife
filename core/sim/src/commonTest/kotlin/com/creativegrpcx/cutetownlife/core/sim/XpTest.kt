@@ -96,4 +96,54 @@ class XpTest {
         assertEquals(emptyMap(), GameState.new(seed = 1).player.skillMilliXp) // no role, no core skill
         assertEquals(GameDate.FIRST, GameState.newFarmer(seed = 1).date)
     }
+
+    /** CTL-835: rain is the sprinkler; the plots it watered pay half the watering XP at night. */
+    private fun field(weather: Weather): GameState = GameState.newFarmer(seed = 1).copy(
+        weather = weather,
+        tunables = t.copy(stormTenthsPerSeason = emptyMap()),
+    ).withPlayer {
+        val growing = Plot.Growing(ItemIds.TOMATO, daysGrown = 0, wateredToday = true, daysNeeded = 9, 10, 0)
+        it.copy(
+            plots = listOf(
+                growing,
+                growing,
+                growing,
+                growing.copy(wateredToday = false),
+                Plot.Ready(ItemIds.TOMATO, daysNeeded = 9, yieldUnits = 10, regrowsLeft = 0),
+                Plot.Empty,
+            ),
+        )
+    }
+
+    @Test
+    fun aRainNightPaysHalfTheWateringXpPerRainWateredGrowingPlot() {
+        val evening = field(Weather.RAIN)
+        val before = evening.player.milli(Skill.FARMING)
+        val night = evening.act(Action.Sleep).player
+        // 3 rain-watered growing plots x 50% of WATER's 8 XP = 12 XP, +25% in the farmer's core skill = 15 XP.
+        val perPlot = t.xpPerAction.getValue(XpAction.WATER) * t.automatedXpPercent / 100
+        assertEquals(4, perPlot)
+        assertEquals(
+            3L * perPlot * 1_000 * (100 + t.coreSkillXpBonusPercent) / 100,
+            night.milli(Skill.FARMING) - before,
+        )
+        assertEquals(15_000L, night.milli(Skill.FARMING) - before)
+    }
+
+    @Test
+    fun aClearNightPaysNoRainXp() {
+        val evening = field(Weather.CLEAR)
+        val before = evening.player.milli(Skill.FARMING)
+        assertEquals(before, evening.act(Action.Sleep).player.milli(Skill.FARMING))
+    }
+
+    @Test
+    fun rainXpIsNotCountedAsARepeat() {
+        val rained = GameState.newFarmer(seed = 1).copy(weather = Weather.RAIN).withPlayer {
+            it.copy(plots = List(3) { Plot.Growing(ItemIds.TOMATO, 0, wateredToday = true, 9, 10, 0) })
+        }.player
+        val paid = rained.rainXp(t)
+        assertEquals(rained.actionsToday, paid.actionsToday)
+        assertEquals(15_000L, paid.milli(Skill.FARMING) - rained.milli(Skill.FARMING))
+    }
 }
