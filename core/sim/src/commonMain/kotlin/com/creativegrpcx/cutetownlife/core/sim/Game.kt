@@ -629,6 +629,12 @@ sealed interface Rejection {
     /** The player holds only [available] units of [itemId]. */
     data class NotEnoughGoods(val itemId: String, val available: Long) : Rejection
 
+    /**
+     * A board fill asked for more units of [itemId] than the [keeping] that keep at least one more night at the
+     * buyer (CTL-853); the rest spoil tonight where they are.
+     */
+    data class NotEnoughFresh(val itemId: String, val keeping: Long) : Rejection
+
     /** The player has no stall lease. */
     data object NoStall : Rejection
 

@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.keepingForFill
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
@@ -133,6 +134,9 @@ fun GameState.boardSheet(player: Player, view: BoardView): BoardSheet {
     }
 }
 
+/** Why a sell order's card can't be bought: all it still holds spoils tonight (CTL-853). */
+internal const val SPOILS_TONIGHT = "What's left spoils tonight."
+
 /** "kg" for goods sold by weight, "pc" for the rest. */
 private fun unitOf(itemId: String): String = if (Catalog.item(itemId).unit == ItemUnit.KG) "kg" else "pc"
 
@@ -146,10 +150,13 @@ private fun GameState.leftLine(order: BoardOrder): String {
     return if (left <= 1) "last day" else "$left days left"
 }
 
-/** The most [player] can fill of [order]: what is left, and what their cash (buying) or bag (selling) covers. */
+/**
+ * The most [player] can fill of [order]: what is left that keeps at least one more night at the buyer (the engine's
+ * [keepingForFill], CTL-853), and what their cash (buying) or bag (selling) covers.
+ */
 internal fun GameState.fillMax(player: Player, order: BoardOrder): Long = when (order.side) {
-    OrderSide.SELL -> minOf(order.quantity, player.cash / order.price.coerceAtLeast(1))
-    OrderSide.BUY -> minOf(order.quantity, player.inventory.count(order.itemId))
+    OrderSide.SELL -> minOf(keepingForFill(player.id, order), player.cash / order.price.coerceAtLeast(1))
+    OrderSide.BUY -> minOf(keepingForFill(player.id, order), player.inventory.count(order.itemId))
 }
 
 private fun GameState.orderCard(player: Player, order: BoardOrder, chosen: Long?): OrderCard {
@@ -168,8 +175,14 @@ private fun GameState.orderCard(player: Player, order: BoardOrder, chosen: Long?
     }
     val why = when {
         blocked -> "${itemName(order.itemId)} can't be sold while the disease lasts."
+
         max > 0 -> null
+
+        keepingForFill(player.id, order) == 0L && (selling || player.inventory.count(order.itemId) > 0) ->
+            if (selling) SPOILS_TONIGHT else "Your $item would spoil tonight; the buyer needs it fresh."
+
         selling -> "You need ${pesos(order.price)} for one $unit; you have ${pesos(player.cash)}."
+
         else -> "You have no $item to sell."
     }
     return OrderCard(

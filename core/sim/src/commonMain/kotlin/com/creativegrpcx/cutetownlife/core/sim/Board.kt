@@ -109,9 +109,35 @@ internal fun GameState.postOrder(
 }
 
 /**
+ * The shelf days past an item's shelf life that goods changing hands on [order] keep, for [filler] (CTL-853): the
+ * fewer of where they are and where they go, as a supply contract's delivery ([shelfExtraDays], CTL-848). A sell
+ * order's goods are on the board, which ages them with none ([boardOvernight]); a buy order's are in the filler's
+ * inventory and go to the poster's.
+ */
+private fun GameState.fillExtraDays(filler: String, order: BoardOrder): Int = when (order.side) {
+    OrderSide.SELL -> 0
+    OrderSide.BUY -> minOf(player(filler).shelfExtraDays(tunables), player(order.playerId).shelfExtraDays(tunables))
+}
+
+/**
+ * The units of [order] that [filler] may fill today because they keep at least one more night at the buyer
+ * (CTL-853): a sell order's goods that don't spoil tonight, or, for a buy order, the filler's units of the good that
+ * don't, at most what the order still wants. Units that spoil tonight stay where they are and spoil there.
+ */
+fun GameState.keepingForFill(filler: String, order: BoardOrder): Long {
+    val extra = fillExtraDays(filler, order)
+    return when (order.side) {
+        OrderSide.SELL -> Inventory(mapOf(order.itemId to order.goods)).keeping(order.itemId, date, extra)
+        OrderSide.BUY -> player(filler).inventory.keeping(order.itemId, date, extra)
+    }.coerceAtMost(order.quantity)
+}
+
+/**
  * [Action.FillOrder]: [quantity] units of order [orderId] change hands once. Filling a sell order pays the poster
  * and takes its goods from the board; filling a buy order hands the filler's goods to the poster and pays the filler
- * from the money the board holds. The poster may be away (or asleep): the board does it for them.
+ * from the money the board holds. The poster may be away (or asleep): the board does it for them. Only units that
+ * keep at least one more night at the buyer change hands, the oldest of those first ([keepingForFill], CTL-853);
+ * asking for more is [Rejection.NotEnoughFresh].
  */
 internal fun GameState.fillOrder(actor: String, orderId: Int, quantity: Long): Outcome {
     val order = board.firstOrNull { it.id == orderId } ?: return reject(Rejection.NoSuchOrder(orderId))
@@ -126,9 +152,12 @@ internal fun GameState.fillOrder(actor: String, orderId: Int, quantity: Long): O
     return when (order.side) {
         OrderSide.SELL -> {
             if (salesBlocked(order.playerId, order.itemId)) return reject(Rejection.SalesBlocked(order.itemId))
+            val fresh = keepingForFill(actor, order)
+            if (quantity > fresh) return reject(Rejection.NotEnoughFresh(order.itemId, keeping = fresh))
             if (filler.cash < pesos) return reject(Rejection.NotEnoughCash(needed = pesos, available = filler.cash))
-            val (kept, taken) = splitOldest(order.goods, quantity)
-            withOrder(left.copy(goods = kept))
+            val (kept, taken) = Inventory(mapOf(order.itemId to order.goods))
+                .takeKeeping(order.itemId, quantity, date, fillExtraDays(actor, order))
+            withOrder(left.copy(goods = kept.batches[order.itemId].orEmpty()))
                 .updatePlayer(order.playerId) { it.earn(pesos).flow(MoneyFlow.PLAYER_TO_PLAYER, pesos) }
                 .spend(tunables.errandCost, actor) {
                     it.copy(cash = it.cash - pesos, inventory = it.inventory.addAll(order.itemId, taken))
@@ -141,7 +170,10 @@ internal fun GameState.fillOrder(actor: String, orderId: Int, quantity: Long): O
             if (salesBlocked(actor, order.itemId)) return reject(Rejection.SalesBlocked(order.itemId))
             val count = filler.inventory.count(order.itemId)
             if (count < quantity) return reject(Rejection.NotEnoughGoods(order.itemId, available = count))
-            val (inventory, taken) = filler.inventory.take(order.itemId, quantity)
+            val fresh = keepingForFill(actor, order)
+            if (quantity > fresh) return reject(Rejection.NotEnoughFresh(order.itemId, keeping = fresh))
+            val (inventory, taken) =
+                filler.inventory.takeKeeping(order.itemId, quantity, date, fillExtraDays(actor, order))
             withOrder(left)
                 .updatePlayer(order.playerId) {
                     it.copy(boardCash = it.boardCash - pesos, inventory = it.inventory.addAll(order.itemId, taken))

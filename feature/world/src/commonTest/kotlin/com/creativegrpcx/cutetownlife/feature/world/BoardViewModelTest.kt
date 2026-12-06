@@ -3,8 +3,10 @@ package com.creativegrpcx.cutetownlife.feature.world
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.NewGame
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Batch
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
@@ -198,6 +200,38 @@ class BoardViewModelTest {
         assertEquals(fisherCash + price * 5, state.players.first { it.id == fisher }.cash, "the poster is paid")
         assertEquals("Bought 5 kg tilapia from ${nameOf(fisher)} for ${pesos(price * 5)}.", world.ui.toast?.message)
         assertEquals(15, world.ui.board?.orders?.single()?.amount, "the stepper starts over at the most")
+    }
+
+    @Test
+    fun theStepperStopsAtTheUnitsThatKeepPastTonight() = runTest {
+        // 4 kg of tilapia from day 1 (it keeps 2 days: they spoil tonight, day 2) and 6 kg caught today (CTL-853).
+        val id = neighborPosts(idOf(Role.FISHER), OrderSide.SELL, ItemIds.TILAPIA, 4)
+        fake.update { s ->
+            s.copy(
+                date = GameDate(2),
+                board = s.board.map {
+                    if (it.id != id) it else it.copy(quantity = 10, goods = it.goods + Batch(6, GameDate(2)))
+                },
+            )
+        }
+        human(100_000)
+        val world = world()
+        val card = world.openBoard().orders.single()
+        assertEquals("Sells 10 kg tilapia", card.title)
+        assertEquals(6, card.max, "only the 6 kg that keep")
+        assertEquals(6, card.amount)
+        world.onAction(WorldAction.SetOrderAmount(id, 9))
+        assertEquals(6, world.ui.board?.orders?.single()?.amount, "the stepper can't go past them")
+
+        world.onAction(WorldAction.FillBoardOrder(id))
+
+        assertEquals(listOf<Action>(Action.FillOrder(id, 6)), game.sent)
+        assertEquals(listOf(Batch(6, GameDate(2))), player.inventory.batches[ItemIds.TILAPIA])
+        val spoiling = world.ui.board!!.orders.single()
+        assertEquals("Sells 4 kg tilapia", spoiling.title)
+        assertEquals(0, spoiling.max)
+        assertFalse(spoiling.enabled)
+        assertEquals(SPOILS_TONIGHT, spoiling.why)
     }
 
     @Test

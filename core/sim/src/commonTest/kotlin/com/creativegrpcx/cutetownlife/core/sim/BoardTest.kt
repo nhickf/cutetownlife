@@ -212,4 +212,72 @@ class BoardTest {
         assertEquals(6, loaded.fromVersion)
         assertEquals(world, loaded.state)
     }
+
+    /** [world] on day 3: p1 holds 10 tomatoes from day 1 (tomato keeps 3 days: they spoil tonight) and 10 from today. */
+    private val spoilingDay: GameState = world.copy(date = GameDate(3)).let { state ->
+        val mixed = Inventory().add(TOMATO, 10, GameDate(1)).add(TOMATO, 10, GameDate(3))
+        state.copy(players = state.players.map { if (it.id == "p1") it.copy(inventory = mixed) else it })
+    }
+
+    @Test
+    fun aSellOrderFillsFromTheUnitsThatKeepOnlyTheSpoilingOnesStayAndSpoilOnTheBoard() {
+        val posted = spoilingDay.act("p1", Action.PostOrder(TOMATO, quantity = 20, price = 80, days = 3))
+        val order = posted.board.single()
+        assertEquals(10, posted.keepingForFill("p2", order))
+        assertEquals(
+            Rejection.NotEnoughFresh(TOMATO, keeping = 10),
+            posted.refused("p2", Action.FillOrder(order.id, 11)),
+        )
+
+        val filled = posted.act("p2", Action.FillOrder(order.id, 10))
+        assertEquals(
+            listOf(Batch(10, GameDate(3))),
+            filled.p("p2").inventory.batches.getValue(TOMATO),
+            "the fresh ones",
+        )
+        assertEquals(listOf(Batch(10, GameDate(1))), filled.board.single().goods, "the spoiling ones stay")
+        assertEquals(0, filled.keepingForFill("p2", filled.board.single()))
+        assertEquals(
+            Rejection.NotEnoughFresh(TOMATO, keeping = 0),
+            filled.refused("p2", Action.FillOrder(order.id, 1)),
+        )
+
+        val night = filled.sleepAll()
+        assertTrue(night.board.isEmpty(), "they spoiled on the board")
+        assertEquals(mapOf(TOMATO to 10L), night.lastNight!!.players.first { it.playerId == "p1" }.spoiled)
+        assertEquals(10, night.p("p2").inventory.count(TOMATO), "the buyer's tomatoes kept")
+    }
+
+    @Test
+    fun aBuyOrderTakesOnlyTheFillersUnitsThatKeepAtTheBuyerOldestOfThoseFirst() {
+        val wanted = spoilingDay.act("p2", Action.PostOrder(TOMATO, 15, 70, days = 3, side = OrderSide.BUY))
+        val order = wanted.board.single()
+        assertEquals(10, wanted.keepingForFill("p1", order))
+        assertEquals(Rejection.NotEnoughFresh(TOMATO, keeping = 10), wanted.refused("p1", Action.FillOrder(1, 15)))
+
+        val filled = wanted.act("p1", Action.FillOrder(1, 6))
+        assertEquals(listOf(Batch(6, GameDate(3))), filled.p("p2").inventory.batches.getValue(TOMATO))
+        assertEquals(
+            listOf(Batch(10, GameDate(1)), Batch(4, GameDate(3))),
+            filled.p("p1").inventory.batches.getValue(TOMATO),
+            "the spoiling units stay with the filler",
+        )
+    }
+
+    @Test
+    fun aBuyOrderFilledWithSpoilingUnitsOnlyIsRefusedEvenWhenTheFillerKeepsThemLonger() {
+        // p1 has an ice box (its tomatoes keep 2 more days at home) but the buyer hasn't: the fewer days count.
+        val old = spoilingDay.copy(
+            players = spoilingDay.players.map {
+                if (it.id == "p1") it.copy(iceBox = true, inventory = Inventory().add(TOMATO, 10, GameDate(1))) else it
+            },
+        )
+        val wanted = old.act("p2", Action.PostOrder(TOMATO, 5, 70, days = 3, side = OrderSide.BUY))
+        assertEquals(Rejection.NotEnoughFresh(TOMATO, keeping = 0), wanted.refused("p1", Action.FillOrder(1, 5)))
+
+        // With an ice box at both ends they keep, and the fill goes through.
+        val both = wanted.copy(players = wanted.players.map { it.copy(iceBox = true) })
+        assertEquals(5, both.keepingForFill("p1", both.board.single()))
+        assertEquals(5, both.act("p1", Action.FillOrder(1, 5)).p("p2").inventory.count(TOMATO))
+    }
 }
