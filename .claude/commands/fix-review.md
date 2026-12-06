@@ -15,7 +15,11 @@ You are the dev on Cute Town Life, running unattended inside `scripts/sprint-loo
    branch has the current ticket text (resolve conflicts in `docs/STATUS.md` by keeping both sides' rows).
 3. Fix every must-fix item, nothing else. Run `./gradlew spotlessApply desktopTest :tools:sim-bots:test` (and the
    iOS link task on macOS when shared code changed) until green.
-4. Commit `CTL-<id>: address PO review` and push. CI and the PO review run again by themselves.
+4. Commit `CTL-<id>: address PO review` and push, once, after the merge of step 2: never push while the branch
+   still conflicts with develop. GitHub runs no CI on a conflicting PR, and the docs-only merge pushed after it
+   skips the PO review, so the fix is never reviewed (PR #239 stalled the loop this way). Check with
+   `gh api repos/{owner}/{repo}/pulls/$ARGUMENTS -q .mergeable_state` after pushing: `dirty` means merge
+   origin/develop again and push. CI and the PO review run again by themselves.
 5. If an item can't be fixed without a decision from Nhick or the PO (and no `## PO decision` settles it), reply on
    the PR with `gh pr comment` saying which and why, and end with `LOOP: BLOCKED <why in one line>`. Otherwise end
    with `LOOP: PUSHED`.

@@ -47,4 +47,6 @@ Differences from the Mac loop, which win over those files:
 - A fix run on a PR that conflicts with develop (GitHub shows it as not mergeable, often after an approved
   review whose auto-merge failed): merge origin/develop into the branch, resolve the conflicts (STATUS.md,
   DECISIONS.md, sprint files: keep both sides' rows, the newest status per ticket), run spotlessApply and the
-  module tests, push. CI reviews it again and merges it when approved.
+  module tests, push. CI reviews it again and merges it when approved. In any fix run, merge origin/develop
+  before the first push, and push code fixes and the merge together: a code commit pushed while the PR
+  conflicts gets no CI run, and the docs-only push after it skips the review (PR #239, 2026-12-06).
