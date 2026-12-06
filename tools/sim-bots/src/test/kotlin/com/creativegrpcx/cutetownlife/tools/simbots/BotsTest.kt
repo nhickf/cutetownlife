@@ -12,7 +12,9 @@ import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
+import com.creativegrpcx.cutetownlife.core.sim.PlayerNight
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tier
@@ -115,5 +117,24 @@ class BotsTest {
         val text = report(listOf(BotRun("Vendor", seed = 9, days = days, rejections = 0)))
         assertTrue("-P50  NEGATIVE" in text, text)
         assertTrue("Vendor seed 9" in text, text)
+    }
+
+    @Test
+    fun aDayWithAnUpgradeCountsItsNetWithoutThePurchase() {
+        // CTL-834: the cash report leaves upgrades out (operating income), so a P25,000 house doesn't sink the week.
+        val flows = mapOf(MoneyFlow.TOWN_BUYERS to 1_500L, MoneyFlow.UPGRADES to -25_000L)
+        val night =
+            NightSummary(
+                GameDate(1),
+                listOf(PlayerNight("p", emptyList(), 0, emptyMap(), flows = flows)),
+                Weather.CLEAR,
+            )
+        val day = DayReport(GameDate(1), cashBefore = 30_000, cashAfter = 6_500, Weather.CLEAR, night)
+        assertEquals(-23_500, day.net)
+        assertEquals(1_500, day.operatingNet)
+        val quiet =
+            DayReport(GameDate(2), 6_500, 8_000, Weather.CLEAR, NightSummary(GameDate(2), emptyList(), Weather.CLEAR))
+        val run = BotRun("Fisher", seed = 1, days = List(30) { if (it == 0) day else quiet }, rejections = 0)
+        assertEquals(1_500, run.week1Average)
     }
 }

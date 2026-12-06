@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import java.io.File
 import kotlinx.serialization.SerializationException
@@ -19,7 +20,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
- * A bot's Balancing targets from the design doc: 7-day averages of daily net in pesos, for week 1 (days 1–7),
+ * A bot's Balancing targets from the design doc: 7-day averages of daily net in pesos (the cash change less what
+ * went to upgrades, [MoneyFlow.UPGRADES]: operating income's rule, CTL-834), for week 1 (days 1–7),
  * days 8–14 when the role has one ([days8to14], the butcher's, CTL-520) and days 24–30. [pendingPo] names the rule
  * that keeps a target out of reach by tuning alone; the gate then reports the bot without failing, instead of the
  * range being loosened.
@@ -31,7 +33,10 @@ data class Target(
     val days8to14: LongRange? = null,
 )
 
-/** One bot on one seed, summed up for the report. */
+/**
+ * One bot on one seed, summed up for the report. Its averages are of [operatingNet]: each day's cash change with
+ * the money spent on upgrades ([MoneyFlow.UPGRADES]: tools, the house, plots, the stall display) left out.
+ */
 data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val rejections: Int) {
     /** The average net of days 1–7. */
     val week1Average: Long get() = average(0 until 7)
@@ -45,8 +50,16 @@ data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val
     val cashDay30: Long get() = days[29].cashAfter
     val lowestCash: Long get() = days.minOf { it.cashAfter }
 
-    private fun average(range: IntRange): Long = range.map { days[it].net }.average().toLong()
+    private fun average(range: IntRange): Long = range.map { days[it].operatingNet }.average().toLong()
 }
+
+/**
+ * The day's cash change less what went to upgrades ([MoneyFlow.UPGRADES], negative when spent): the operating income
+ * the world runner's checks use (income less upgrades). A bot plays alone at its table, so the night's players are
+ * its own.
+ */
+val DayReport.operatingNet: Long
+    get() = net - night.players.sumOf { it.flows[MoneyFlow.UPGRADES] ?: 0L }
 
 /** One bot's result over every seed: the median of the seeds' 7-day averages, and whether each is in its range. */
 data class GateResult(
@@ -97,13 +110,10 @@ val TARGETS: Map<String, Target> = mapOf(
         pendingPo = "2 shifts a day at P280 (P400 as foreman from Labor 4) x 1.15 (Design Review M1) earn P644 in " +
             "week 1 and P920 by days 24-30: inside the doc's side-job targets (P450-650 / P700-950), above these",
     ),
-    // The farmer's targets (CTL-702, Design Review F1).
+    // The fisher's own bands (CTL-834, PO 2026-12-06): +/-20% of the long-run median role a day (P1,515).
     "Fisher" to Target(
-        week1 = 300L..500L,
-        lastWeek = 1_800L..2_500L,
-        pendingPo = "the catch sizes (fishing.fishKgPercent 110, CTL-802) are back-solved for Roles even per day; " +
-            "a fisher's week 1 is still about P1,000 (it casts all day from day 1, a farmer's 4 plots earn P300-500) " +
-            "and days 24-30 swing P1,000-P2,600 by seed, so the farmer's bands wait for the PO",
+        week1 = 700L..1_200L,
+        lastWeek = 1_200L..1_800L,
     ),
 )
 
@@ -134,7 +144,10 @@ fun gate(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): List<GateR
 
 /** The report as text: one row per bot and seed, then the gate per bot, and flags for negative cash and refusals. */
 fun report(runs: List<BotRun>, targets: Map<String, Target> = TARGETS): String = buildString {
-    appendLine("Balance report: 7-day averages of daily net (cash change, night included) vs the design doc's targets")
+    appendLine(
+        "Balance report: 7-day averages of daily net (cash change, night included, upgrades left out) vs the " +
+            "design doc's targets",
+    )
     appendLine("The gate (:tools:sim-bots:test) checks each bot's median over ${SEEDS.size} seeds.")
     appendLine()
     val header = listOf("Bot", "Seed", "Week 1", "Days 24-30", "Cash day 30", "Lowest cash")

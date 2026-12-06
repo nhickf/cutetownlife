@@ -253,6 +253,26 @@ class ChecksTest {
     }
 
     @Test
+    fun theFisherHasEarlyTargetsOfItsOwn() {
+        val header = "day,actor,role,style,net_flow"
+        fun seed(week1: Int, lastWeek: Int) = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..7).map { "$it,p1,FISHER,CAREFUL,$week1" } +
+                        (24..30).map { "$it,p1,FISHER,CAREFUL,$lastWeek" }
+                    ).toTypedArray(),
+            ),
+        )
+        // CTL-834 (PO 2026-12-06): week 1 700..1200, days 24-30 1200..1800, ±20% of the median role a day (P1,515).
+        assertPassAndWarn("early_targets", seed(1_078, 1_343), seed(400, 1_343))
+        assertEquals(Verdict.PASS, verdict("early_targets", seed(700, 1_800)), "the bands' ends are inside")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(1_078, 2_000)), "the farmer's band no longer applies")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(1_201, 1_343)), "above week 1's top")
+    }
+
+    @Test
     fun skillPace() {
         val actors = "actor,role,style,year,season,core_xp"
         val farmer =
