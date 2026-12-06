@@ -94,7 +94,7 @@
     },
     {
       "id": "mining_pay", "group": "Mining", "name": "Mining pays", "band": { "minPercent": 60, "maxPercent": 90 },
-      "note": "Design Review F2 (CTL-704): careful miners' mining (money and clock time of the mining actions) per hour vs the median core role's operating income per active hour (careful, no sub-role), after season 1; finds no one buys count P0 (PO, #180)"
+      "note": "Design Review F2 (CTL-704): careful miners' mining (money and clock time of the mining actions) per hour vs the median core role's operating income per active hour (careful, no sub-role), after season 1; finds no one buys count P0 (PO, #180); CTL-839 (PO, 2026-12-06): only miners whose core role isn't WORKER are judged (a worker mines only when a trip beats its shift); the worker-miner's reading prints in the detail, and No runaway takes its case"
     }
   ]
 }

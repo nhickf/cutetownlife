@@ -34,7 +34,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 14
+    const val CURRENT_VERSION = 15
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -51,7 +51,20 @@ object SaveCodec {
         11 to ::fisherGoals,
         12 to ::yesterdayMiddles,
         13 to ::festivalCalendar,
+        14 to ::deepFinds,
     )
+
+    /**
+     * Version 14 → 15: the deep floors' own find multiplier (CTL-839, [MiningTunables.deepFindPercent]). A world saved
+     * before keeps the finds it had: 100 (no change) in its mining tunables; one with none gets them at the defaults.
+     */
+    internal fun deepFinds(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val mining = tunables["mining"] as? JsonObject ?: return state
+        if ("deepFindPercent" in mining) return state
+        val kept = JsonObject(mining + ("deepFindPercent" to JsonPrimitive(100)))
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("mining" to kept))))
+    }
 
     /**
      * Version 13 → 14: the festivals come from core:model's calendar (CTL-821), so the saved `festivalDays` is

@@ -57,7 +57,8 @@ class MiningTest {
     ) = asRolled.copy(mining = change(asRolled.mining.copy(danger = danger)))
 
     /** The doc's finds as written: units found as rolled (the default finds [MiningTunables.mineKgPercent] of them). */
-    private val asRolled = Balance.DEFAULT.copy(mining = Balance.DEFAULT.mining.copy(mineKgPercent = 100))
+    private val asRolled =
+        Balance.DEFAULT.copy(mining = Balance.DEFAULT.mining.copy(mineKgPercent = 100, deepFindPercent = 100))
 
     /** A worker with the pass and the road built, at 06:00 in the village, with stamina to spare. */
     private fun villager(seed: Int = 1, tunables: Tunables = asRolled): GameState =
@@ -203,7 +204,7 @@ class MiningTest {
 
     @Test
     fun mineKgPercentScalesEveryFind() {
-        assertEquals(1_564, Balance.DEFAULT.mining.mineKgPercent)
+        assertEquals(2_150, Balance.DEFAULT.mining.mineKgPercent)
         val triple = asRolled.copy(mining = asRolled.mining.copy(mineKgPercent = 300))
         // A whole multiple: every rock finds exactly that many times what was rolled, ladders where they were.
         (1..40).forEach { seed ->
@@ -225,6 +226,40 @@ class MiningTest {
         val random = SeededRandom(9)
         assertEquals(4, asRolled.mining.scaled(4, random))
         assertEquals(SeededRandom(9).nextInt(0, 1_000), random.nextInt(0, 1_000))
+    }
+
+    @Test
+    fun deepFloorsFindDeepFindPercentMore() {
+        assertEquals(38, Balance.DEFAULT.mining.deepFindPercent)
+        assertEquals(11, DEEP_FIND_FLOOR)
+        // CTL-839: from floor 11 down a rock finds deepFindPercent of mineKgPercent; above it, and at the nodes, as before.
+        val m = Balance.DEFAULT.mining
+        assertEquals(2_150, m.findPercent(0))
+        assertEquals(2_150, m.findPercent(10))
+        assertEquals(817, m.findPercent(11))
+        assertEquals(817, m.findPercent(20))
+        val tripled = asRolled.copy(mining = asRolled.mining.copy(mineKgPercent = 300))
+        val deepThird = tripled.copy(mining = tripled.mining.copy(deepFindPercent = 200))
+        (1..40).forEach { seed ->
+            // A whole multiple again: floor 11's rocks find 2 x 3 times what was rolled, floor 10's 3 times.
+            val rolled11 = villager(seed).caveFloor(SOLO_PLAYER_ID, 11)
+            assertEquals(
+                rolled11.map {
+                    it.copy(units = it.units * 6)
+                },
+                villager(seed, deepThird).caveFloor(SOLO_PLAYER_ID, 11),
+            )
+            val rolled10 = villager(seed).caveFloor(SOLO_PLAYER_ID, 10)
+            assertEquals(
+                rolled10.map {
+                    it.copy(units = it.units * 3)
+                },
+                villager(seed, deepThird).caveFloor(SOLO_PLAYER_ID, 10),
+            )
+        }
+        // At 100 the deep floors find exactly what mineKgPercent alone would.
+        val plain = Balance.DEFAULT.copy(mining = Balance.DEFAULT.mining.copy(deepFindPercent = 100))
+        assertEquals(plain.mining.mineKgPercent, plain.mining.findPercent(15))
     }
 
     @Test

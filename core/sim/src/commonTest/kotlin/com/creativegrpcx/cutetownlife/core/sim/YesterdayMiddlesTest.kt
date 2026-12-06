@@ -55,6 +55,6 @@ class YesterdayMiddlesTest {
         assertIs<DecodeResult.Ok>(result)
         assertEquals(12, result.fromVersion)
         assertEquals(played.copy(yesterdayMiddles = emptyMap()), result.state)
-        assertEquals(14, SaveCodec.CURRENT_VERSION)
+        assertEquals(15, SaveCodec.CURRENT_VERSION)
     }
 }

@@ -872,18 +872,23 @@ object CheckRules {
      * Design Review F2: the careful miners' mining (the money and clock time of their mining actions, actors.csv
      * `mining_income` and `mining_hours`) per active hour as a share of the median core role's operating income per
      * active hour (Roles even's measure, careful actors without the sub-role), after season 1, in
-     * `minPercent`..`maxPercent`.
+     * `minPercent`..`maxPercent`. CTL-839 (PO, 2026-12-06): only miners whose core role isn't WORKER are judged (the
+     * band says what a side activity pays beside a business; a worker mines only when a trip beats its shift, so it
+     * can't read below its shift); the worker-miner's reading prints in the detail, and No runaway takes its case.
      */
     object MiningPay : MeasuredRule() {
         override fun bandText(band: Band) =
-            "mining an hour ${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% of the median role's"
+            "mining an hour ${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% of the median " +
+                "role's (worker-miners in the detail)"
 
-        private fun rates(seed: SeedTables): Pair<Double?, Double?> {
+        /** The careful miners' mining an hour (WORKER-core ones when [workers], else the rest) and the roles'. */
+        private fun rates(seed: SeedTables, workers: Boolean = false): Pair<Double?, Double?> {
             val careful = RolesEven.careful(seed)
-            val mining = careful.filter { it["miner"] == "1" }.let { rows ->
-                val hours = rows.sumOf { it.num("mining_hours") }
-                if (hours <= 0) null else rows.sumOf { it.num("mining_income") } / hours
-            }
+            val mining = careful.filter { it["miner"] == "1" && (it["role"] == Role.WORKER.name) == workers }
+                .let { rows ->
+                    val hours = rows.sumOf { it.num("mining_hours") }
+                    if (hours <= 0) null else rows.sumOf { it.num("mining_income") } / hours
+                }
             val roles = careful.filter {
                 it["miner"] != "1"
             }.groupBy { it.getValue("role") }.values.mapNotNull { rows ->
@@ -893,17 +898,35 @@ object CheckRules {
             return mining to median(roles)
         }
 
+        private fun share(seeds: List<SeedTables>, workers: Boolean): Double? = seeds.medianOf { seed ->
+            val (mining, roles) = rates(seed, workers)
+            if (mining == null || roles == null || roles <= 0) null else mining / roles * 100
+        }
+
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
-            val share = seeds.medianOf { seed ->
-                val (mining, roles) = rates(seed)
-                if (mining == null || roles == null || roles <= 0) null else mining / roles * 100
-            }
             val hourly = { v: Double -> peso(v) + "/h" }
             return listOf(
-                Measure("", share, band.num("minPercent")..band.num("maxPercent")) { fmt(it, 0) + "%" },
+                Measure("", share(seeds, workers = false), band.num("minPercent")..band.num("maxPercent")) {
+                    fmt(it, 0) + "%"
+                },
                 Measure("mining", seeds.medianOf { rates(it).first }, ANY, judged = false, show = hourly),
                 Measure("roles", seeds.medianOf { rates(it).second }, ANY, judged = false, show = hourly),
             )
+        }
+
+        /** The worker-miners' reading (not judged), when the run has one. */
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val share = share(seeds, workers = true) ?: return ""
+            val hourly = seeds.medianOf { rates(it, workers = true).first }
+            return "worker-miner ${fmt(share, 0)}%" + (hourly?.let { " (mining ${peso(it)}/h, not judged)" } ?: "")
+        }
+
+        /** As every measured rule, but a run of worker-miners alone still prints their reading after its `n/a`. */
+        override fun judge(seeds: List<SeedTables>, band: Band): Pair<Verdict, String> {
+            val judged = super.judge(seeds, band)
+            if (judged.first != Verdict.NA) return judged
+            val detail = detail(seeds, band)
+            return Verdict.NA to if (detail.isEmpty()) "n/a" else "n/a; $detail"
         }
     }
 

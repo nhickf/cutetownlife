@@ -149,20 +149,36 @@ class ChecksTest {
     @Test
     fun miningPay() {
         val header = "actor,role,style,miner,year,season,income,active_hours,mining_income,mining_hours"
-        fun seed(miningIncome: Int) = SeedTables(
+        // The median core role, without the miners' own rows and season 1: ₱100 an hour.
+        val roles = "p2,FARMER,CAREFUL,0,1,DRY,99999,1,0,0\np2,FARMER,CAREFUL,0,1,RAINY,800,10,0,0\n" +
+            "p3,VENDOR,CAREFUL,0,1,RAINY,1000,10,0,0\np4,FISHER,CAREFUL,0,1,RAINY,1200,10,0,0\n"
+        fun seed(miningIncome: Int, workerMining: Int? = null) = SeedTables(
             224,
             actors = rows(
-                "$header\n" +
-                    // The median core role, without the miner's own row and season 1: ₱100 an hour.
-                    "p2,FARMER,CAREFUL,0,1,DRY,99999,1,0,0\np2,FARMER,CAREFUL,0,1,RAINY,800,10,0,0\n" +
-                    "p3,VENDOR,CAREFUL,0,1,RAINY,1000,10,0,0\np4,FISHER,CAREFUL,0,1,RAINY,1200,10,0,0\n" +
-                    "p1,WORKER,CAREFUL,1,1,RAINY,5000,20,$miningIncome,10",
+                "$header\n$roles" +
+                    "p1,FARMER,CAREFUL,1,1,RAINY,5000,20,$miningIncome,10" +
+                    (workerMining?.let { "\np5,WORKER,CAREFUL,1,1,RAINY,5000,20,$it,10" } ?: ""),
             ),
         )
         assertPassAndWarn("mining_pay", seed(miningIncome = 750), seed(miningIncome = 950))
-        val text = runChecks(listOf(seed(750)), CheckBook(listOf(book.checks.single { it.id == "mining_pay" })))
-            .single().measured
-        assertEquals("75%, mining P75/h, roles P100/h", text)
+        val only = CheckBook(listOf(book.checks.single { it.id == "mining_pay" }))
+        assertEquals("75%, mining P75/h, roles P100/h", runChecks(listOf(seed(750)), only).single().measured)
+        // CTL-839: a WORKER-core miner isn't judged (it mines only when a trip beats its shift): far above the band, it
+        // leaves the verdict and the farmer-miner's reading alone and prints in the detail.
+        val withWorker = runChecks(listOf(seed(750, workerMining = 1_450)), only).single()
+        assertEquals(Verdict.PASS, withWorker.verdict)
+        assertEquals(
+            "75%, mining P75/h, roles P100/h; worker-miner 145% (mining P145/h, not judged)",
+            withWorker.measured,
+        )
+        // A run whose only miners are workers: n/a, with their reading.
+        val workersOnly = SeedTables(
+            224,
+            actors = rows("$header\n$roles" + "p5,WORKER,CAREFUL,1,1,RAINY,5000,20,1450,10"),
+        )
+        val alone = runChecks(listOf(workersOnly), only).single()
+        assertEquals(Verdict.NA, alone.verdict)
+        assertEquals("n/a; worker-miner 145% (mining P145/h, not judged)", alone.measured)
     }
 
     @Test

@@ -15,6 +15,7 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.caveFloor
 import com.creativegrpcx.cutetownlife.core.sim.deliveryPrice
+import com.creativegrpcx.cutetownlife.core.sim.findPercent
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.junkshopOpen
@@ -65,16 +66,19 @@ internal class Miner(
         return (t.shopPrice(bar) - state.inflated(m.smeltPrice)) / m.smeltOre
     }
 
-    /** What a swing at [finds] brings on average, [MiningTunables.mineKgPercent] included. */
-    private fun swingValue(finds: List<MiningFind>): Double {
+    /**
+     * What a swing at [finds] on [floor] (0: the open quarry) brings on average, [MiningTunables.findPercent] included
+     * (the drop multiplier, and the deep floors' own, CTL-839).
+     */
+    private fun swingValue(finds: List<MiningFind>, floor: Int): Double {
         val total = finds.sumOf { it.weight }.toDouble()
         return finds.sumOf { it.weight / total * (it.min + it.max) / 2.0 * unitValue(it.itemId) } *
-            m.mineKgPercent / 100.0
+            m.findPercent(floor) / 100.0
     }
 
-    private fun nodeValue(): Double = swingValue(m.nodeFinds)
+    private fun nodeValue(): Double = swingValue(m.nodeFinds, 0)
 
-    private fun rockValue(floor: Int): Double = swingValue(m.floorBands.last { it.fromFloor <= floor }.finds)
+    private fun rockValue(floor: Int): Double = swingValue(m.floorBands.last { it.fromFloor <= floor }.finds, floor)
 
     private fun perStamina(floor: Int): Double = rockValue(floor) / t.swingCost(floor).stamina
 

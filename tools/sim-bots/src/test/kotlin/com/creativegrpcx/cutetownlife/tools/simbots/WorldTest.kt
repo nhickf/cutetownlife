@@ -278,6 +278,8 @@ class WorldTest {
         // CTL-835: a rain night pays half the watering XP per rain-watered growing plot: Farming XP moves, and with
         // it the farmer's levels and what it unlocks.
         // CTL-836: only vendorGoodsPerDay (2, the vendor's goods a day as before) in the save's tunables.
-        const val SOLO_SEED_1_DAY_112 = "976283a55050f30aade560d8baab1391ffaf8e71d6c7e31edab21757c4003042"
+        // CTL-839: only mineKgPercent (2,150) and the new deepFindPercent (38) in the save's mining tunables; nobody
+        // mines in solo (its CSVs are byte-identical).
+        const val SOLO_SEED_1_DAY_112 = "9524a38c9b2751597cc09927b463ad79573ff59b0475b672a4d9f077c159e240"
     }
 }

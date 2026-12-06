@@ -48,9 +48,12 @@ data class FloorBand(val fromFloor: Int, val finds: List<MiningFind>)
  * [smeltOre] ore + [smeltCoalKg] kg coal + [smeltPrice] → one of [bars] overnight.
  *
  * Every find, a node's or a rock's, is [mineKgPercent] of the units rolled (CTL-704: one drop multiplier, back-solved
- * so mining pays 60–90% of the median core role an active hour; CTL-838 re-solved it to 1,564 after CTL-803's buyers:
- * the miner-farmer scenario at 75%, the miner-worker above the band, since a worker mines only when a trip beats its
- * shift); a part unit is one more at its share of a roll. The backpack
+ * so mining pays 60–90% of the median core role an active hour; CTL-838 re-solved it to 1,564 after CTL-803's
+ * buyers); a part unit is one more at its share of a roll. A rock from floor [DEEP_FIND_FLOOR] (11) down finds
+ * [deepFindPercent] of that again ([findPercent], CTL-839: the deep floors' iron and silver had miners earning 3–4×
+ * everyone; 100 is no change). CTL-839 solved the pair: [deepFindPercent] 38 for No runaway ≈ 2.5× in the
+ * miner-worker scenario, then [mineKgPercent] 2,150 for the miner-farmer's Mining pays (73%), both scenarios at 2.5×.
+ * The backpack
  * (CTL-804, Hardware Store) costs [backpackPrice] (the doc's band is ₱300–2,000).
  */
 @Serializable
@@ -137,9 +140,20 @@ data class MiningTunables(
         ItemIds.IRON_ORE to ItemIds.IRON_BAR,
         ItemIds.SILVER_ORE to ItemIds.SILVER_BAR,
     ),
-    val mineKgPercent: Int = 1_564,
+    val mineKgPercent: Int = 2_150,
     val backpackPrice: Long = 800,
+    val deepFindPercent: Int = 38,
 )
+
+/** The first cave floor whose rocks find [MiningTunables.deepFindPercent] more (CTL-839): floors 11 and below. */
+const val DEEP_FIND_FLOOR: Int = 11
+
+/**
+ * The share of the units rolled that a swing on [floor] (0: the open quarry) finds, in percent: [mineKgPercent], and
+ * from [DEEP_FIND_FLOOR] down [deepFindPercent] of it (CTL-839).
+ */
+fun MiningTunables.findPercent(floor: Int): Int =
+    if (floor >= DEEP_FIND_FLOOR) mineKgPercent * deepFindPercent / 100 else mineKgPercent
 
 /** The safety gear the Hardware Store sells for the cave, at its catalog price; a hard hat and a lamp are kept. */
 val MINING_GEAR: List<String> = listOf(ItemIds.SUPPORT_BEAM, ItemIds.HARD_HAT, ItemIds.LAMP)
@@ -184,7 +198,7 @@ fun GameState.caveFloor(playerId: String, floor: Int): List<CaveRock> {
     val finds = m.floorBands.last { it.fromFloor <= floor }.finds
     return List(random.nextInt(m.minRocks, m.maxRocks + 1)) {
         val find = pick(finds, random)
-        val units = m.scaled(roll(find, random), random)
+        val units = m.scaled(roll(find, random), random, m.findPercent(floor))
         CaveRock(find.itemId, units, ladder = random.nextInt(0, 100) < m.ladderPercent)
     }
 }
@@ -700,11 +714,12 @@ private fun roll(find: MiningFind, random: SeededRandom): Long =
     find.min + random.nextInt(0, (find.max - find.min).toInt() + 1)
 
 /**
- * [units] rolled, as found: [MiningTunables.mineKgPercent] of them, the part unit one more at its share of a roll from
- * [random] (no roll when there is no part, so 100% finds exactly what was rolled).
+ * [units] rolled, as found: [percent] of them ([MiningTunables.mineKgPercent] unless a deep floor's
+ * [MiningTunables.findPercent] says otherwise), the part unit one more at its share of a roll from [random] (no roll
+ * when there is no part, so 100% finds exactly what was rolled).
  */
-internal fun MiningTunables.scaled(units: Long, random: SeededRandom): Long {
-    val hundredths = units * mineKgPercent
+internal fun MiningTunables.scaled(units: Long, random: SeededRandom, percent: Int = mineKgPercent): Long {
+    val hundredths = units * percent
     val part = (hundredths % 100).toInt()
     return hundredths / 100 + if (part > 0 && random.nextInt(0, 100) < part) 1 else 0
 }
