@@ -427,6 +427,17 @@ fun WorldScreen(
             state.fund?.let { FundSheetView(it, onAction) }
             state.animals?.let { AnimalsSheetView(it, onAction) }
             state.jobs?.let { JobsSheet(it, onAction) }
+            state.board?.let { BoardSheetView(it, onAction) }
+            state.takeDown?.let {
+                ConfirmDialog(
+                    title = it.title,
+                    message = it.message,
+                    confirmLabel = "Take down",
+                    onConfirm = { onAction(WorldAction.ConfirmTakeDown(takeDown = true)) },
+                    onDismiss = { onAction(WorldAction.ConfirmTakeDown(takeDown = false)) },
+                    dismissLabel = "Keep it up",
+                )
+            }
             state.shift?.let { ShiftOverlay(it, onAction) }
             state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center)) }
             state.caveIn?.let { CaveInPrompt(it, onAction) }

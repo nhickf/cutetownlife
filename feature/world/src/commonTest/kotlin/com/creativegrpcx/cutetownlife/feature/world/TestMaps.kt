@@ -9,7 +9,8 @@ package com.creativegrpcx.cutetownlife.feature.world
  * at (14..15, 0) (stand at (14, 1); CTL-808), the jobs board at (16..17, 0) (stand at (16, 1); CTL-810). Places for
  * the phone's Map (CTL-820): Market (2..3, 0), Cooperative (9, 0), Plaza (7..8, 4), Your farm (12..17, 2). The ore row (12 x 4, CTL-806; in the game the forge and the junkshop
  * stand by the jeep stop and the fund is in the Village Hall): Ramon's forge at (1..2, 0), the junkshop at (5..6, 0),
- * the Village Fund at (9..10, 0), the arrival spawn at (1, 2) and the door back at (1, 3). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
+ * the Village Fund at (9..10, 0), the market board at (10..11, 3) (in the game it is in the Village Hall; stand at
+ * (11, 2); CTL-823), the arrival spawn at (1, 2) and the door back at (1, 3). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
  * (3, 5). The market, the Hardware Store, the eatery and the cooperative (6 x 6 each): the counter at (2..3, 2), the
  * clerk at (2, 1) (the cooperative's `clerk-animals`), the door spawn at (2, 3) beside the counter, the door at (2, 5).
  */
@@ -77,6 +78,7 @@ object TestMaps : WorldResources {
                 use(3, "Blacksmith", "blacksmith", 16, 0),
                 use(4, "Junkshop", "junkshop", 80, 0),
                 use(5, "Village Fund", "fund", 144, 0),
+                use(6, "Market board", "board", 160, 48),
             ),
         ),
         "house-1" to map(

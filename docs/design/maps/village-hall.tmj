@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 52,
+ "nextobjectid": 54,
  "tilesets": [
   {
    "firstgid": 1,
@@ -714,6 +714,29 @@
        "value": "fund"
       }
      ]
+    },
+    {
+     "id": 52,
+     "name": "Market board",
+     "type": "sprite",
+     "x": 16,
+     "y": 64,
+     "width": 16,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "board/notice"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "board"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1009,6 +1032,17 @@
      "y": 32,
      "width": 25,
      "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 53,
+     "name": "",
+     "type": "blocked",
+     "x": 16,
+     "y": 64,
+     "width": 16,
+     "height": 32,
      "rotation": 0,
      "visible": true
     }

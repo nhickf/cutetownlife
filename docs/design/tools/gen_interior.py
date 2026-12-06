@@ -234,6 +234,8 @@ def village_hall():  # D-1401/D-1402: the Chief's desk at the back, the council 
     r.put('interior/plant', 1, 3, dx=0, label='plant'); r.put('interior/plant', 12, 3, dx=0, label='plant')
     # CTL-806: the records shelf is the Village Fund's (D-1104: Sell and Donate tabs).
     r.put('interior/cabinet-wall', 10, 2, dx=4, use='fund', label='records shelf')
+    # CTL-823: the marketplace board on the west wall comes from gen_board.py (placeholder art the pack lacks):
+    # run it after this script.
     link(r, 'village-v1', 'hall-door'); return r
 
 if __name__ == '__main__':

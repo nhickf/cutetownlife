@@ -94,6 +94,20 @@ class TiledMapTest {
     }
 
     @Test
+    fun the_village_hall_has_the_market_board_on_its_west_wall() {
+        // CTL-823 (gen_board.py): the board is a `use: board` interactable, solid, read from the floor east of it.
+        val hall = maps.getValue("village-hall")
+        val board = hall.interactables.single { it.kind == "board" }
+        assertEquals("Market board", board.name)
+        assertEquals(PixelRect(16, 64, 16, 32), board.rect)
+        val grid = CollisionGrid.of(hall)
+        assertFalse(grid.isWalkable(Tile(1, 4)))
+        assertFalse(grid.isWalkable(Tile(1, 5)))
+        assertTrue(grid.isWalkable(Tile(2, 4)))
+        assertTrue(grid.isWalkable(Tile(2, 5)))
+    }
+
+    @Test
     fun every_door_leads_to_a_map_and_spawn_that_exist() {
         for ((id, map) in maps) {
             for (door in map.doors) {
