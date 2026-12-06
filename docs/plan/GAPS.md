@@ -44,6 +44,7 @@ release files).
 | Balance: Income in every event lowest −₱213 (solo) / −₱411 (server-4), butcher and farmer across festival booms | Simulation 47649237252 | M | yes | CTL-845 |
 | Balance: vendor solo days 24–30 ₱1,188 (₱1,200–1,800) after CTL-842; server-4 ₱1,719 / ₱1,966 above | Simulation 47649237252, `early_targets` | S | yes | CTL-846 |
 | Balance: the butcher's days 24–30 above ₱2,800 in server-4 / server-8 (₱3,130–3,182) | Simulation 47649237252 | S | yes | report; after CTL-845 |
+| Balance after CTL-844: the worker's week 1 ₱862 passes its own band (₱700–1,200) everywhere; nothing else moved (solo's butcher days 24–30 ₱1,926 just under ₱2,000, as before) | Simulation 47656261037 | — | — | read 2026-12-06; no new ticket |
 
 ## Earlier rounds
 
