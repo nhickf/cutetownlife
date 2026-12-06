@@ -37,7 +37,7 @@ release files).
 | Balance: the fisher's Early targets pending PO | `early_targets` | S | yes | CTL-834 |
 | Balance: Roles even 39% off (butcher ₱925/d, worker ₱1,126/d vs median ₱1,515/d) | Simulation 2026-12-05, `roles_even` | M | yes | CTL-830 done: 14% off in the village (Simulation 47591716155) |
 | Balance: Things to spend on 1–2% (band ≥ 40% from year 2); Tycoon pace not reached | `wants_upkeep`, Tycoon pace | L | yes | after furniture (batch 4) and CTL-828: re-measure, then a ticket |
-| Balance: Jobs vs business 12% (25–45%), Inputs from players 12.0% (≥ 40%), Something to look forward to (21 d, ≤ 14) | advisory checks; re-read after CTL-830 (Simulation 47591716155): unchanged | M | yes | unchanged in Simulation 47649237252 (after CTL-837/841/842); a ticket after CTL-843–846 |
+| Balance: Jobs vs business 12% (25–45%), Inputs from players 12.0% (≥ 40%), Something to look forward to (21 d, ≤ 14) | advisory checks; re-read after CTL-830 (Simulation 47591716155): unchanged | M | yes | unchanged in Simulation 47693256336 (after CTL-850); Jobs vs business → CTL-852 (measure first); Inputs from players and Something to look forward to after it |
 
 | Balance: the farmer's super typhoon 3.6–4.5 good days (≤ 3.0) with the 25% early-pick floor | Simulation 47649237252, `bad_luck` | M | yes | CTL-843 (crop insurance), screen CTL-847 |
 | Balance: the worker's week 1 ₱862 (₱469–670) | Simulation 47649237252, `early_targets` | S | yes | CTL-844 in review: worker week 1 band ₱700–1,200, ₱862 passes in solo and server-4 |
@@ -47,6 +47,7 @@ release files).
 | Balance after CTL-844: the worker's week 1 ₱862 passes its own band (₱700–1,200) everywhere; nothing else moved (solo's butcher days 24–30 ₱1,926 just under ₱2,000, as before) | Simulation 47656261037 | — | — | read 2026-12-06; no new ticket |
 | Balance after CTL-843 (crop insurance): solo, server-4, server-8, la-nina pass Bad luck (farmer super 1.6 / 2.8 / 1.3 / 1.9 good days) and Roles even (16–20%); events-all warns at the edge: Roles even 21% off (band 20%), farmer's day 7 short 0.34 (≤ 0.33), Income in every event −₱203 (festival boom, animal disease: butcher) | Simulation 47670272654 | S | yes | read 2026-12-07; events-all goes with CTL-845 (event harm); re-read after it, no new ticket |
 | Balance after CTL-846: solo vendor ₱1,054 / ₱1,217 passes (thin); server-4 ₱1,719 / ₱1,835 and server-8 ₱1,969 / ₱1,988 above (demand per stall); events-all and Income in every event as before (CTL-845 in review) | Simulation 47676496772 | S | yes | read 2026-12-07; CTL-848, CTL-849 |
+| Balance after CTL-850 (weather from the world seed): solo vendor days 24–30 ₱1,185 (CTL-848 in review: ₱1,498); events-all Roles even 20% at the edge, 22% with CTL-848 (worker ₱1,433); Jobs vs business 11–15% everywhere | Simulation 47693256336, PR #244 | S | yes | read 2026-12-07; CTL-851 (worker perk), CTL-852 (measure), CTL-853 (board fills keep, #244 Q4) |
 
 ## Earlier rounds
 
