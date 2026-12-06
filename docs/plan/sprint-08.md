@@ -1288,3 +1288,69 @@ needs the same, or no brain change can be judged on storm checks.
 - [ ] Existing storm, rain and save tests pass (update expected weather where a test pinned a specific roll, saying so).
 - [ ] PR body: the checks table before and after for `solo` and `server-4`.
 
+
+## CTL-851: Roles even: the worker back within 20% after CTL-848 (balance)
+
+Written 2026-12-07 by the PO check-in from PR #244's question 1. After CTL-848 the vendor no longer wastes its stock, so
+events-all's median role moves to the butcher (₱1,852 a day) and the careful worker (₱1,433) is 22% below it (band
+20%). On develop the worker sat at the edge already (events-all 20%, solo 15%).
+
+- Back-solve `Tunables.workerPayBonusPercent` (15, the worker's core perk on shift pay) with `--solve
+  workerPayBonusPercent --for "roles_even" --in 15..35` over `solo`, `server-4`, `events-all` and `la-nina` (seeds as
+  CI); take the smallest value that passes Roles even in all four (expected about 20). Leave `shiftRate`,
+  `foremanRate` and every band as they are (they pay business players' shifts too).
+- Update the KDoc on `workerPayBonusPercent` and `Jobs.kt` (the "× 1.15 for the worker" line) with the new number.
+  The PO check-in updates the design doc's worker perk after merge (the PR names the value).
+- Depends on CTL-848 (merged), since the median it is measured against moves with it.
+
+**Acceptance criteria**
+- [ ] `solve.csv` (or the PR body) shows the back-solve; the chosen value passes Roles even in the four scenarios.
+- [ ] The worker's Early targets (week 1 ₱700–1,200, days 24–30 ₱938–1,206) still pass in `solo`; if days 24–30
+  would go above, say so in the PR and stop at the largest value that passes both (the PO decides).
+- [ ] Every check that passed on develop still passes; Jobs vs business reported before and after.
+- [ ] Existing job pay tests updated to the new perk, each saying why it moved.
+
+## CTL-852: Jobs vs business: one way to count a working day (measure)
+
+Written 2026-12-07 by the PO check-in. Jobs vs business (Design Review M2, CTL-507) reads 11–15% in every scenario
+(band 25–45%): jobs ₱142–175 an active hour, business ₱982–1,656 an active hour. A business role's ~₱1,850 a day over
+₱1,390 an hour is about 1.3 active hours a day: its time at the stall, tending animals between actions and waiting for
+the market isn't counted, while the worker's 4-hour shift is. Roles even moved to per day for the same reason
+(CTL-802).
+
+- Diagnose first: print, per role, the active hours a day as counted now and the working day (clock from the first
+  action to going to bed, less sleep and pass-out time: the careful bot's whole day, as CTL-802), median of seeds,
+  for `solo` and `server-4`.
+- Change `jobs_vs_business` to count both sides by the same working day: the worker's shift pay per working hour of a
+  shift (4 h) vs the median business role's operating income per working hour. Keep the band (25–45%); the old
+  reading prints in the detail line, report only.
+- No tunable or band changes; if the new reading is still outside the band, the PR says by how much and why, and the
+  PO decides (a band question for the design doc's M2, not this ticket).
+
+**Acceptance criteria**
+- [ ] ChecksTest: a business actor that waits 3 h at its stall counts those hours in the new reading, not in the old.
+- [ ] The PR body: per role, active hours and working hours a day, and Jobs vs business both ways, for `solo` and
+  `server-4`.
+- [ ] checks.json's note says how hours are counted (this ticket).
+
+## CTL-853: Board fills hand over goods that keep (engine)
+
+Written 2026-12-07 by the PO check-in from PR #244's question 4 (DECISIONS 2026-12-07). CTL-848 made supply contract
+deliveries take only units that keep at least one more night; the board's `FillOrder` of a sell order still hands
+over whatever the order holds, so a buyer can pay for goods that spoil that night.
+
+- **Engine (core:sim, Board.kt):** filling a sell order takes only the order's units that keep at least one more
+  night at the buyer (the same test as CTL-848's `Inventory.keeping` / `shelfExtraDays`, the fewer extra days of
+  seller and buyer), oldest of those first. The rest stay on the board and spoil there as now. `FillOrder` asking for
+  more than the keeping units is refused with a new reason `NotEnoughFresh(keeping)`; the world screen's board sheet
+  (`fillMax`) caps the stepper at the keeping units. Buy orders (the filler hands over goods) follow the same rule on
+  the filler's side.
+- **Brain (core:ai):** fills ask only for keeping units (use the same helper). `FarmerBrain.sellSpoiling` stays.
+- Design doc updated (Supply contracts and the board, rev 328; economy-round-2.md too). No save migration (no new state).
+
+**Acceptance criteria**
+- [ ] Engine tests: a sell order holding a batch that spoils tonight and a fresh batch fills from the fresh one only;
+  asking for more is `NotEnoughFresh`; a buy order filled with spoiling units only is refused the same way.
+- [ ] feature:world test: the board card's stepper stops at the keeping units.
+- [ ] `solo` and `server-4`: every check that passed on develop still passes; Trade between players and Inputs from
+  players reported before and after.
