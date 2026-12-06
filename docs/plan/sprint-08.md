@@ -1013,6 +1013,52 @@ to pass).
 - [ ] Farmer days 24–30 stays in ₱1,800–2,500; a unit test for any brain rule added; `:tools:sim-bots:test` and
   `desktopTest` green.
 
+**Findings (2026-12-06, cloud loop; blocked for a PO decision).** Develop at ec98d10, `world <scenario> --seeds 5
+--years 1 --daily`, careful farmer, days 1–7, median of seeds 1–5, pesos a day:
+
+| Source | solo | server-4 |
+|---|---|---|
+| Wholesale crop sales (tomato) | +880 | +931 |
+| Board (sell orders to the vendor) | +82 | +117 |
+| Stall, contracts, side-job shifts, goal gift | 0 | 0 |
+| Plot rent (the season's ₱1,100 for 4 plots, night 1) | −157 | −157 |
+| Seeds | −51 | −51 |
+| Board fee | −4 | −4 |
+| **Operating income (Early targets)** | **+750** | **+871** |
+| (left out: upgrades, the tier 2 tools ₱800 on days 1 and 7) | (−229) | (−229) |
+
+The excess is **crop income**, not shifts: the farmer works no shift in week 1 (20–100 active minutes a day). Its
+4 plots plant tomato on day 1 (Dry's best crop, 4 days × the farmer's 90%, rounded down = 3 days, 25 kg a plot) and
+sell 100 kg wholesale at ~₱34/kg on day 4 and again on day 7: ~₱840 a plot-harvest, 8 in the week. Nothing in that
+is beyond a careful new farmer (the seeds, the price and the wholesale counter are open to anyone on day 1), so no
+brain change. With 4 starting plots, ₱450 needs ~₱570 a plot-harvest (−32%), and any rule that cuts a plot's take
+cuts days 24–30 too (the farmer has 8 plots by day 12).
+
+Every single tunable fails a constraint (solo, 5 seeds; before → after):
+
+| Tunable | Farmer week 1 | Farmer days 24–30 | Farmer Focused XP | Roles even | Bad luck super (farmer) |
+|---|---|---|---|---|---|
+| baseline | ₱750 ✗ | ₱2,259 | 118 | 41% off | 1.7 |
+| `farmerStartingPlots` 3 | ₱555 ✗ | ₱1,787 ✗ | 93 ✗ | 30% | 4.3 ✗ |
+| `farmerStartingPlots` 2 | ₱407 | ₱2,266 | 90 ✗ (−24%) | 30% | 5.3 ✗ |
+| `cropYieldPercent` 90 | ₱679 ✗ | ₱2,091 | 115 | 32% | – |
+| `cropYieldPercent` 80 | ₱566 ✗ | ₱1,594 ✗ | 105 ✗ | 12% | – |
+| `cropYieldPercent` 70 | ₱491 | ₱897 ✗ | 68 ✗ | 60% | – |
+| `plotRentPerSeason` 575 | ₱578 ✗ | ₱1,813 | 109 ✗ | 27% | – |
+| `plotRentPerSeason` 875 | ₱407 | ₱1,393 ✗ | 94 ✗ | 24% | – |
+| plots 2 + `xpPerAction` PLANT/WATER/HARVEST 11 | ₱407 | ₱2,266 | 124 | 35% | 4.9 ✗ |
+
+Server-4 with plots 2 + XP 11: week 1 ₱440, but days 24–30 ₱1,086 ✗, Focused XP 76 ✗, Bad luck storms 2.1 ✗. (Sweeps
+play no storms twin, so their Bad luck reads n/a: "–".) Other roles move by under 10% in every row. Server-4 baseline:
+week 1 ₱871, days 24–30 ₱2,299, Focused XP 121, Roles even 29%, Bad luck super 5.2 ✗ (already above 3.0 before any
+change).
+
+**Question for the PO:** with 4 starting plots at the back-solved yields (CTL-310: a plot pays its ₱1,500 lease back in
+5–10 days, so it nets ₱150–300 a day), week 1 can't be ₱300–500 unless the first week alone is cut. Which one?
+(a) read the farmer's week 1 band as ₱600–900, as the fisher and the vendor got bands of their own (CTL-834, CTL-840);
+(b) 2 starting plots plus farmer XP re-solved, with the farmer's super typhoon cost (4.9–5.3) and server-4's days
+24–30 as follow-ups; (c) a first-week rule (e.g. a starting seed or lease rule) the doc names. No tunable was changed.
+
 ## CTL-842: The vendor's stock counted when it is sold (checks)
 
 PR #232 follow-up, written 2026-12-06 by the PO check-in. The vendor's operating income expenses wholesale and board
