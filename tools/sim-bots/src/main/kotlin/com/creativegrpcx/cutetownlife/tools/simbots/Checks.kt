@@ -257,7 +257,8 @@ private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
  * added back, the price ladder ([MoneyFlow.UPGRADES]: tools, upgrades, the house) and animals bought
  * ([MoneyFlow.ANIMALS]), and the quarry pass (`quarry_pass`, an asset: the PO's answer on #181), as M3's milestones
  * leave purchases out. Upkeep, rent, feed, seeds and taxes stay in, but
- * held inputs count when they are used (CTL-515): `inputs_kept`, the change in what the feed and feed corn still held
+ * held inputs count when they are used (CTL-515): `inputs_kept`, the change in what the feed and feed corn (and a
+ * vendor's stock, CTL-842: sold, spoiled or thrown away) still held
  * were paid, is added. The role checks (No losing role, Roles even, Steady progress) use it, and Early targets on a
  * day's `net_flow` (CTL-509).
  */
