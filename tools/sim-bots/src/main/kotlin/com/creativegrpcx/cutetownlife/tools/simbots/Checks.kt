@@ -53,6 +53,8 @@ data class CheckResult(val spec: CheckSpec, val measured: String, val band: Stri
  * One seed's CSV tables, as the report reads them (rows as column name → value); [days] is how long the run was.
  * A check reads only the columns it needs, so a hand-made table can hold just those. [twin] is the same seed played
  * with no storm rolled (CTL-837, [stormTwins]): Bad luck reads each storm against it; null when the run had none.
+ * [eventTwin] is the same seed played with every economy event off (CTL-845, [eventTwins]): Income in every event
+ * reads each event's window against it; null when the run had none.
  */
 class SeedTables(
     val days: Int,
@@ -64,9 +66,10 @@ class SeedTables(
     val events: List<Map<String, String>> = emptyList(),
     val prices: List<Map<String, String>> = emptyList(),
     val twin: SeedTables? = null,
+    val eventTwin: SeedTables? = null,
 ) {
     companion object {
-        fun of(run: WorldRun, twin: WorldRun? = null): SeedTables = SeedTables(
+        fun of(run: WorldRun, twin: WorldRun? = null, eventTwin: WorldRun? = null): SeedTables = SeedTables(
             days = run.days,
             actors = run.recorder.actors.records(),
             town = run.recorder.town.records(),
@@ -76,11 +79,15 @@ class SeedTables(
             events = run.recorder.events.records(),
             prices = run.recorder.prices.records(),
             twin = twin?.let { of(it) },
+            eventTwin = eventTwin?.let { of(it) },
         )
 
-        /** [runs] as tables, each with its seed's storms-off [twins] (CTL-837) when given. */
-        fun of(runs: List<WorldRun>, twins: List<WorldRun>?): List<SeedTables> =
-            runs.mapIndexed { i, run -> of(run, twins?.getOrNull(i)) }
+        /**
+         * [runs] as tables, each with its seed's storms-off [twins] (CTL-837) and events-off [eventTwins] (CTL-845)
+         * when given.
+         */
+        fun of(runs: List<WorldRun>, twins: List<WorldRun>?, eventTwins: List<WorldRun>? = null): List<SeedTables> =
+            runs.mapIndexed { i, run -> of(run, twins?.getOrNull(i), eventTwins?.getOrNull(i)) }
     }
 }
 
@@ -455,59 +462,94 @@ object CheckRules {
     }
 
     /**
-     * Economy events (CTL-406): every careful actor's net income before wants and upkeep (`income`) summed over each event's days plus the
-     * `afterDays` after it stays above `minIncome`: the lowest, median of seeds. Only actors who played every day of
-     * the window count. The settled rule makes an animal disease's affected players unable to sell that meat, so
-     * the second measure, "unaffected", leaves those players out of that disease: it shows whether anyone else loses.
-     * Both must pass, so the check is as strict as the ticket's wording.
+     * Economy events (CTL-406): every careful actor's net income before wants and upkeep ([stormWindowIncome]) summed
+     * over each event's days plus the `afterDays` after it stays above `minIncome`: the lowest, median of seeds. Only
+     * actors who played every day of the window count. CTL-845 (PO decision): each window is read against the same
+     * days of the same seed played with every economy event off ([SeedTables.eventTwin]); a window the twin also
+     * loses (its net ≤ `minIncome`) is the role's rhythm (pork days, harvest days), not the event's harm: it prints
+     * in the detail and is not judged, so a judged window that loses is below its twin. The settled rule makes an
+     * animal disease's affected players unable to sell that meat, so the second measure, "unaffected", leaves those
+     * players out of that disease: it shows whether anyone else loses. Both must pass. n/a without a twin.
      */
     object EventIncome : MeasuredRule() {
         override fun bandText(band: Band) =
-            "careful net over each event + ${band.num("afterDays").toInt()} d > ${peso(band.num("minIncome"))}"
+            "careful net over each event + ${band.num("afterDays").toInt()} d > ${peso(band.num("minIncome"))}" +
+                " (or the events-off twin loses too)"
 
-        /** One careful actor's net over one event's window: what it was (kind and role) and if the disease hit it. */
-        private class Net(val income: Double, val what: String, val affected: Boolean)
+        /**
+         * One careful actor's net over one event's window ([income]) and the twin's over the same days ([twin], null
+         * when the twin doesn't have every day): what it was (kind and role), if the disease hit it, and where.
+         */
+        class Net(
+            val income: Double,
+            val twin: Double?,
+            val what: String,
+            val affected: Boolean,
+            val actor: String = "",
+            val days: IntRange = IntRange.EMPTY,
+        )
 
-        private fun nets(seed: SeedTables, band: Band): List<Net> = seed.events.flatMap { event ->
-            val days = event.getValue("start_day").toInt()..event.getValue("end_day").toInt() +
-                band.num("afterDays").toInt()
-            val affected = event["affected"].orEmpty().split(" ").filter { it.isNotEmpty() }.toSet()
-            seed.daily.filter { it.careful && it.dayNumber in days }.groupBy { it.getValue("actor") }
-                .filterValues { rows -> rows.size == days.count() }
-                .map { (actor, rows) ->
-                    val hit = actor in affected
-                    val what = "${event.getValue("kind")} ${rows.first()["role"]}" + if (hit) " (affected)" else ""
-                    Net(rows.sumOf { it.stormWindowIncome() }, what, hit)
-                }
+        /**
+         * Every careful actor's window in [seed] against [SeedTables.eventTwin] (empty without one). With [phaseDays]
+         * above 0 (a report-only reading for the PO, CTL-845) the twin's net is its lowest over windows of the same
+         * length starting up to that many days earlier or later: a role whose batches drift a few days from the
+         * twin's (the butcher's pork) reads as the rhythm it is.
+         */
+        fun nets(seed: SeedTables, band: Band, phaseDays: Int = 0): List<Net> {
+            val twin = seed.eventTwin ?: return emptyList()
+            val twinRows = twin.daily.filter { it.careful }.groupBy { it.getValue("actor") }
+            return seed.events.flatMap { event ->
+                val days = event.getValue("start_day").toInt()..event.getValue("end_day").toInt() +
+                    band.num("afterDays").toInt()
+                val affected = event["affected"].orEmpty().split(" ").filter { it.isNotEmpty() }.toSet()
+                seed.daily.filter { it.careful && it.dayNumber in days }.groupBy { it.getValue("actor") }
+                    .filterValues { rows -> rows.size == days.count() }
+                    .map { (actor, rows) ->
+                        val hit = actor in affected
+                        val what = "${event.getValue("kind")} ${rows.first()["role"]}" + if (hit) " (affected)" else ""
+                        val byDay = twinRows[actor].orEmpty().associate { it.dayNumber to it.stormWindowIncome() }
+                        val twinNet = (-phaseDays..phaseDays).mapNotNull { shift ->
+                            val shifted = days.map { it + shift }
+                            if (shifted.all { it in byDay }) shifted.sumOf { byDay.getValue(it) } else null
+                        }.minOrNull()
+                        Net(rows.sumOf { it.stormWindowIncome() }, twinNet, what, hit, actor, days)
+                    }
+            }
+        }
+
+        /**
+         * The lowest net of [seed]'s windows that [include] picks, among those judged (the twin earned more than
+         * `minIncome` over the same days); infinite when every such window's twin lost too (nothing the event
+         * harmed), null when the seed has no window to read.
+         */
+        fun lowest(seed: SeedTables, band: Band, phaseDays: Int = 0, include: (Net) -> Boolean = { true }): Double? {
+            val read = nets(seed, band, phaseDays).filter { it.twin != null && include(it) }
+            if (read.isEmpty()) return null
+            return read.filter { it.twin!! > band.num("minIncome") }.minOfOrNull { it.income }
+                ?: Double.POSITIVE_INFINITY
         }
 
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
+            if (seeds.none { it.eventTwin != null }) return emptyList()
             val above = Math.nextUp(band.num("minIncome"))..Double.POSITIVE_INFINITY
+            val show = { v: Double -> if (v.isInfinite()) "none below the twin" else peso(v) }
             return listOf(
-                Measure(
-                    "lowest",
-                    seeds.medianOf { s ->
-                        nets(s, band).minOfOrNull { it.income }
-                    },
-                    above,
-                    show = ::peso,
-                ),
-                Measure(
-                    "unaffected",
-                    seeds.medianOf { s -> nets(s, band).filter { !it.affected }.minOfOrNull { it.income } },
-                    above,
-                    show = ::peso,
-                ),
+                Measure("lowest", seeds.medianOf { lowest(it, band) }, above, show = show),
+                Measure("unaffected", seeds.medianOf { lowest(it, band) { net -> !net.affected } }, above, show = show),
             )
         }
 
         override fun detail(seeds: List<SeedTables>, band: Band): String {
-            val losing = seeds.flatMap { nets(it, band) }.filter { it.income <= band.num("minIncome") }
-                .map { it.what.lowercase() }.distinct().sorted()
+            val min = band.num("minIncome")
+            val all = seeds.flatMap { nets(it, band) }.filter { it.twin != null }
+            fun names(nets: List<Net>) = nets.map { it.what.lowercase() }.distinct().sorted()
+            val losing = names(all.filter { it.twin!! > min && it.income <= min })
+            val rhythm = names(all.filter { it.twin!! <= min && it.income <= min })
             val events = seeds.medianOf { seed -> seed.events.size.toDouble() }
             return listOfNotNull(
                 events?.let { "${fmt(it, 0)} events" },
                 if (losing.isEmpty()) null else "losing: " + losing.joinToString(),
+                if (rhythm.isEmpty()) null else "the twin loses too (report only): " + rhythm.joinToString(),
             ).joinToString("; ")
         }
     }

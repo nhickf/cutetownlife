@@ -1,13 +1,17 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEvent
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.EventFrequency
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.growDays
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -57,15 +61,33 @@ class EventReactionsTest {
         assertTrue(ItemIds.CHICKEN_MEAT in stocked(emptyList()))
     }
 
-    @Test
-    fun aFarmerPlantsRiceOnHalfItsPlotsInAConflict() {
+    /** What a new farmer plants on day 1 with a conflict overseas from day 3 that lasts [days]. */
+    private fun plantedInConflict(days: Int): List<String> {
         val conflict =
-            EconomyEvent(EconomyEventKind.CONFLICT_OVERSEAS, startDay = 3, days = 21, strength = 15, announcedOn = 0)
+            EconomyEvent(EconomyEventKind.CONFLICT_OVERSEAS, startDay = 3, days = days, strength = 15, announcedOn = 0)
         val start = GameState.newFarmer(seed = 1, t).copy(economyEvents = listOf(conflict))
         val brain = FarmerBrain(Table(start), SOLO_PLAYER_ID)
         brain.play(1)
-        val planted = brain.log.mapNotNull { (it.action as? Action.Plant)?.cropId }
+        return brain.log.mapNotNull { (it.action as? Action.Plant)?.cropId }
+    }
+
+    /** The nights rice planted on day 1 (Dry, off-season for rice) needs for a farmer. */
+    private val riceNights = t.growDays(Catalog.crops.single { it.id == ItemIds.RICE }, Season.DRY, Role.FARMER)
+
+    @Test
+    fun aFarmerPlantsRiceOnHalfItsPlotsInAConflict() {
+        // The conflict runs past the day rice planted today is ready (day 1 + riceNights ≤ its last day, 2 + days).
+        val planted = plantedInConflict(days = riceNights)
         assertEquals(2, planted.count { it == ItemIds.RICE })
         assertEquals(2, planted.count { it != ItemIds.RICE })
+    }
+
+    @Test
+    fun aFarmerPlantsNoRiceThatRipensAfterTheConflict() {
+        // CTL-845: a conflict that ends the day before rice planted today is ready: rice would sell at normal
+        // demand, so the farmer plants its best crop on every plot.
+        val planted = plantedInConflict(days = riceNights - 2)
+        assertEquals(4, planted.size)
+        assertEquals(0, planted.count { it == ItemIds.RICE })
     }
 }
