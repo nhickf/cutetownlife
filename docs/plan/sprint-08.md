@@ -962,3 +962,33 @@ of its own, ±20% of the long-run median role a day (₱1,515).
 **Acceptance criteria**
 - [ ] `ChecksTest` (or `ChecksJsonTest`) reads the new VENDOR bands.
 - [ ] `solo`, `server-4`: the vendor's Early targets before/after in the PR.
+
+## CTL-841: The farmer's week 1 above its Early target (balance)
+
+Written 2026-12-06 by the PO check-in from Simulation 47634161265 (develop at CTL-840). The farmer's week 1 reads
+**₱750 a day (solo, server-4), ₱867 (server-8), ₱705–871 in the other village scenarios** against the doc's
+₱300–500, in every run since at least 47611968711; its days 24–30 pass (₱2,259). The farmer is the role whose first
+season should feel like a climb from little to a living (doc, Balancing: Early targets). Not an allowed exception
+(the worker's week 1 and the butcher's days 24–30 are, DECISIONS 2026-12-06 #220); the band stays (never lower a target
+to pass).
+
+- Diagnose first: the careful farmer's operating income days 1–7 by source (crop sales by crop and channel: stall,
+  wholesale, board, contracts; side-job shifts; goal gift; other MoneyFlow kinds) and its spending on inputs (seeds,
+  plot lease, rent), `--daily`, seeds 1–5, `solo` and `server-4`. Say which source carries the excess over ₱500.
+- Then, by what the diagnosis finds:
+  - **Side-job shifts** (the farmer works while its first crops grow, since CTL-802's full day): that is the design
+    (Design Review M1: side jobs are for every role). Don't tune; report the farmer's week 1 with and without shifts and
+    ask the PO in the PR whether the band reads crops only.
+  - **Crop income** (a fast crop's first harvest, the starting seeds, early prices): the smallest change in the
+    farmer's brain first if it does something a careful new farmer couldn't (e.g. sells at prices a first-week stall
+    can't reach); a tunable only if the brain is right: name it, back-solve it for week 1 ≈ ₱450, and keep days 24–30
+    in ₱1,800–2,500 and Roles even within ±20%.
+  - **Anything else** (a gift, a faucet counted wrong): fix the measure or the rule, smallest first.
+- Report every role's Early targets, Roles even and Focused XP before/after; none may get worse by more than 10%.
+
+**Acceptance criteria**
+- [ ] The diagnosis table in the PR.
+- [ ] `solo`, `server-4`: farmer week 1 in ₱300–500 (median of 5 seeds), or the PR names why not and asks the PO (the
+  side-job branch above).
+- [ ] Farmer days 24–30 stays in ₱1,800–2,500; a unit test for any brain rule added; `:tools:sim-bots:test` and
+  `desktopTest` green.
