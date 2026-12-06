@@ -69,8 +69,8 @@ class AnimalProductsTest {
     }
 
     @Test
-    fun butcheringPaysSixtyXpPerAnimal() {
-        // Two grown animals, one butchering each: 60 Livestock XP per animal (no core bonus without a role).
+    fun butcheringPaysFortyXpPerAnimal() {
+        // Two grown animals, one butchering each: 40 Livestock XP per animal (no core bonus without a role; CTL-830).
         val barn = GameState.new(seed = 1).withPlayer {
             it.copy(
                 animals = listOf(
@@ -80,10 +80,10 @@ class AnimalProductsTest {
             )
         }
         val one = barn.act(Action.Butcher(1))
-        assertEquals(60_000L, one.player.skillMilliXp[Skill.LIVESTOCK])
+        assertEquals(40_000L, one.player.skillMilliXp[Skill.LIVESTOCK])
         val two = one.act(Action.Butcher(2))
-        assertEquals(120_000L, two.player.skillMilliXp[Skill.LIVESTOCK])
-        assertEquals(60, t.xpPerAction.getValue(XpAction.BUTCHER))
+        assertEquals(80_000L, two.player.skillMilliXp[Skill.LIVESTOCK])
+        assertEquals(40, t.xpPerAction.getValue(XpAction.BUTCHER)) // CTL-830 (was 60)
         assertEquals(t.livestock.porkYield, two.player.inventory.count(ItemIds.PORK))
     }
 

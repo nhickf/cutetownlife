@@ -429,10 +429,13 @@ data class Tunables(
     val unfedDayHappiness: Int = -20,
     /** A new worker's cash. */
     val workerStartingCash: Long = 1_500,
-    /** A 4-hour side-job shift's rate below [foremanLaborLevel] (Design Review M1), before the wage index. */
-    val shiftRate: Long = 280,
-    /** The foreman's rate, from [foremanLaborLevel]; no other Labor level raises the rate. */
-    val foremanRate: Long = 400,
+    /**
+     * A 4-hour side-job shift's rate below [foremanLaborLevel] (Design Review M1), before the wage index. CTL-830:
+     * 280 → 375 (+34%), so the careful worker's day lands in Roles even's band (it read ₱1,126 against ₱1,515).
+     */
+    val shiftRate: Long = 375,
+    /** The foreman's rate, from [foremanLaborLevel]; no other Labor level raises the rate. CTL-830: 400 → 535 (+34%). */
+    val foremanRate: Long = 535,
     /** The Labor level from which a player works as foreman. */
     val foremanLaborLevel: Int = 4,
     /** At most this many side-job shifts a day per player (Design Review M1). */
@@ -464,9 +467,11 @@ data class Tunables(
         XpAction.WATER to 15,
         XpAction.HARVEST to 15,
         // Re-solved in CTL-308: with sellable products the butcher keeps feeding and collecting all season.
-        XpAction.FEED to 6,
+        // Re-solved in CTL-830: the pen for 4 pigs put the butcher at 138 XP a day (145 on the starter kit); FEED
+        // 6 → 5 and BUTCHER 60 → 40 put it back at 122 (127), a pig cycle still 160 XP against 2 x 60 before.
+        XpAction.FEED to 5,
         XpAction.COLLECT to 6,
-        XpAction.BUTCHER to 60,
+        XpAction.BUTCHER to 40,
         // Re-solved in CTL-402: the stall cap of 35 shows fewer units, so the vendor's 11 fell to 106 XP a day.
         // Re-solved in CTL-604: haggles now pay HAGGLE (149 XP a day at 14); 8 puts the vendor back at 121.
         XpAction.STOCK_STALL to 8,

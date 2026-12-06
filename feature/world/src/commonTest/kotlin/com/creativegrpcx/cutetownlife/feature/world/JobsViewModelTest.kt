@@ -187,8 +187,8 @@ class JobsViewModelTest {
         vm.openBoard()
         vm.onAction(WorldAction.WorkJob(Job.PORTER))
         assertEquals("+${pesos(expectedPay())} tonight", assertNotNull(vm.ui.shift).pay)
-        // The worker's 15%: 280 x 1.15 = 322 at the base index.
-        assertEquals(322L, expectedPay())
+        // The worker's 15%: 375 x 1.15 = 431 at the base index.
+        assertEquals(431L, expectedPay())
 
         fake.update { it.copy(wageIndexPermille = 1_100) }
         vm.onAction(WorldAction.DismissShift)
@@ -198,7 +198,7 @@ class JobsViewModelTest {
         val card = assertNotNull(vm.ui.shift)
         assertEquals(engine.tunables.shiftPay(1, Role.WORKER, 1_100), expectedPay())
         assertEquals("+${pesos(expectedPay())} tonight", card.pay)
-        assertTrue(expectedPay() > 322L)
+        assertTrue(expectedPay() > 431L)
     }
 
     @Test

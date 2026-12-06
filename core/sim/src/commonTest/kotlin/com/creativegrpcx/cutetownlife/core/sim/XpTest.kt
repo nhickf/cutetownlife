@@ -60,7 +60,7 @@ class XpTest {
         assertEquals((10L + 5L * sale.haggles) * 1_000, night.player.milli(Skill.BUSINESS) - stocked)
         assertEquals(1, t.xpPerAction.getValue(XpAction.SELL))
         assertEquals(5, t.xpPerAction.getValue(XpAction.HAGGLE))
-        assertEquals(60, t.xpPerAction.getValue(XpAction.BUTCHER))
+        assertEquals(40, t.xpPerAction.getValue(XpAction.BUTCHER)) // CTL-830 (was 60)
     }
 
     @Test

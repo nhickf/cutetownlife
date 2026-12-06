@@ -39,14 +39,25 @@ import okio.fakefilesystem.FakeFileSystem
  * (`GameState.new`, seed 6), asleep through day 1, now day 2; its tunables still carry `festivalDays` [14, 28].
  */
 class OldSaveTest {
+    /**
+     * The default numbers as every fixture has them: written before CTL-830, with ₱280 shifts, the ₱400 foreman, pens
+     * for 2 pigs and the butcher's XP at 6 a feeding and 60 a butchering. A save keeps the numbers it was created with.
+     */
+    private val beforeRolesEven = Balance.DEFAULT.copy(
+        shiftRate = 280,
+        foremanRate = 400,
+        livestock = Balance.DEFAULT.livestock.copy(penCapacity = 2),
+        xpPerAction = Balance.DEFAULT.xpPerAction + mapOf(XpAction.FEED to 6L, XpAction.BUTCHER to 60L),
+    )
+
     /** The default numbers as a save from before CTL-701 has them: no fish in the demand, the ₱415 budget. */
-    private val beforeFishing = Balance.DEFAULT.copy(
+    private val beforeFishing = beforeRolesEven.copy(
         villageDemand = Balance.DEFAULT.villageDemand.filterKeys { Catalog.item(it).category != ItemCategory.FISH },
         householdSpendPerResident = 415,
     )
 
     /** The default numbers as a fishing world saved before CTL-802 has them: catches land 4x the rolled grams. */
-    private val beforeFishKgPercent = Balance.DEFAULT.copy(fishing = Balance.DEFAULT.fishing.copy(fishKgPercent = 400))
+    private val beforeFishKgPercent = beforeRolesEven.copy(fishing = Balance.DEFAULT.fishing.copy(fishKgPercent = 400))
 
     /** The numbers of a v11 save, written before CTL-803: no buyer for clay, silver ore, quartz or amethyst. */
     private val beforeMinedBuyers = beforeFishKgPercent.copy(
@@ -76,7 +87,7 @@ class OldSaveTest {
         assertEquals(GameDate(2), loaded.state.date)
         // The v13 -> 14 migration (CTL-821): `festivalDays` is dropped (the festivals are core:model's calendar), and
         // the paydays' demand loads at its default.
-        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(beforeRolesEven, loaded.state.tunables)
         assertTrue("festivalDays" !in SaveCodec.encode(loaded.state))
         // A new save of it round-trips.
         val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
@@ -88,7 +99,7 @@ class OldSaveTest {
         val loaded = load("world-v12.json")
         assertEquals(12, loaded.fromVersion)
         assertEquals(GameDate(2), loaded.state.date)
-        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(beforeRolesEven, loaded.state.tunables)
         assertEquals(20, loaded.state.players.first().inventory.count(ItemIds.TOMATO))
         // The v12 -> 13 migration (CTL-819): no yesterday's middles yet, so the first Village Daily shows no change;
         // the next night records them.
@@ -162,7 +173,7 @@ class OldSaveTest {
         val loaded = load("world-v8.json")
         assertEquals(8, loaded.fromVersion)
         // The v8 -> 9 migration (CTL-609): the livestock numbers it was created with, now nested; goals at defaults.
-        val livestock = Balance.DEFAULT.livestock.copy(chickPrice = 150, porkYield = 30, coopCapacity = 10)
+        val livestock = beforeRolesEven.livestock.copy(chickPrice = 150, porkYield = 30, coopCapacity = 10)
         assertEquals(beforeFishing.copy(livestock = livestock), loaded.state.tunables)
         assertEquals(10, loaded.state.players.single { it.role == Role.BUTCHER }.coopCapacity)
     }
