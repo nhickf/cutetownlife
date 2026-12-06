@@ -98,9 +98,11 @@ class HeldInputs(
     }
 
     /**
-     * A vendor's night (CTL-842), [was] → [now] ([vendorStock]): first what [night] sold at its stall and what spoiled
-     * leave, oldest first; then what came in (supply-contract deliveries) is held at [paid], the night's board
-     * purchases.
+     * A vendor's night (CTL-842), [was] → [now] ([vendorStock]): what came in (supply-contract deliveries) is held at
+     * [paid], the night's board purchases; then what [night] sold at its stall and what spoiled leave, oldest first.
+     * Deliveries come in before the goods spoil ([com.creativegrpcx.cutetownlife.core.sim.NightStep.CASH_FLOWS] is
+     * before SPOILAGE), so a delivered unit can spoil the same night: it is held first, then spent (CTL-846; taken
+     * before it was held, it stayed in the lots for good).
      */
     fun stockByNight(was: Map<String, Long>, now: Map<String, Long>, night: PlayerNight, paid: Long) {
         val out = night.sales.groupBy { it.itemId }.mapValues { (_, sales) -> sales.sumOf { it.sold } }
@@ -110,11 +112,11 @@ class HeldInputs(
         val goods = was.keys + now.keys + out.keys
         // What else came in or went out than the sales and spoilage: the deliveries, or (never expected) more out.
         val rest = goods.associateWith { (now[it] ?: 0) - (was[it] ?: 0) + (out[it] ?: 0) }
+        receive(rest.filterValues { it > 0 }, paid)
         goods.forEach { itemId ->
             val gone = (out[itemId] ?: 0) - minOf(0, rest.getValue(itemId))
             if (gone > 0) stock[itemId]?.take(gone)
         }
-        receive(rest.filterValues { it > 0 }, paid)
     }
 
     /** [units] per good came in for [paid] in all, shared by units (the last good takes what rounding leaves). */

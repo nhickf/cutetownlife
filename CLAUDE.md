@@ -630,7 +630,7 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            days.csv inputs_held / inputs_kept, actors.csv inputs_kept); feed eaten by an animal that
                            hasn't produced (a chick, a pig) stays held with it and leaves when it is butchered or sold
                            (CTL-520); a vendor's stock (bag, stall, its sell orders) is held the same way, spent when sold,
-                           spoiled or thrown away (CTL-842); the butcher's Early targets: week 1 ≥ −₱100, days 8–14 ≥ −₱10; the fisher's and the
+                           spoiled or thrown away (CTL-842; a night's deliveries held before its sales and spoilage, CTL-846); the butcher's Early targets: week 1 ≥ −₱100, days 8–14 ≥ −₱10; the fisher's and the
                            vendor's their own (CTL-834, CTL-840): week 1 ₱700–1,200, days 24–30 ₱1,200–1,800; the worker's
                            week 1 the same ₱700–1,200 (CTL-844: side jobs from day 1), days 24–30 ₱938–1,206; the farmer's week 1
                            ₱600–900 and a climb, days 24–30 ≥ climbMin (2.5) × week 1 (CTL-841)

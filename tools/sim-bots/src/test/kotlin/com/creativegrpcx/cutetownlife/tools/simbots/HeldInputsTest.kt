@@ -149,6 +149,22 @@ class HeldInputsTest {
     }
 
     @Test
+    fun aDeliveryThatSpoilsTheSameNightLeavesNoStockBehind() {
+        // CTL-846: 35 listed sell, a contract delivers 34 for ₱1,452 and 34 spoil; the vendor holds nothing in the
+        // morning, so nothing is held at cost (before, the 34 delivered stayed in the lots for good).
+        val held = HeldInputs(vendor)
+        held.stockByDay(emptyMap(), mapOf(ItemIds.TOMATO to 35L), paid = 1_050)
+        held.stockByNight(
+            mapOf(ItemIds.TOMATO to 35L),
+            emptyMap(),
+            night(sold = 35, spoiled = 34),
+            paid = 1_452,
+        )
+        assertEquals(0, held.value)
+        assertEquals(0, held.stock.getValue(ItemIds.TOMATO).quantity)
+    }
+
+    @Test
     fun aVendorsStockMovingToItsStallOrTheBoardChangesNothing() {
         val start = GameState.newVendor(seed = 1)
         val id = start.players.single().id
