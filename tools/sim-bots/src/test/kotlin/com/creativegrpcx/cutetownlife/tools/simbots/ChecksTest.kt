@@ -742,26 +742,38 @@ class ChecksTest {
         )
     }
 
+    /** [header]'s farmer p1 (careful) at [perDay] every day of 40, as the events-off twin of an event test. */
+    private fun eventTwin(header: String, perDay: Int, extra: String = "") = SeedTables(
+        40,
+        daily = daily(header, *(1..40).map { "$it,p1,FARMER,CAREFUL,$perDay$extra" }.toTypedArray()),
+    )
+
     @Test
     fun eventIncome() {
         // A 14-day drought from day 5: each careful actor's net over days 5..25 (its days and the 7 after it).
         val drought = rows("kind,start_day,end_day,strength,item,affected\nDROUGHT,5,18,20,,")
         val header = "day,actor,role,style,income"
-        fun seed(lastDays: Int, events: List<Map<String, String>> = drought) = SeedTables(
-            40,
-            daily = daily(
-                header,
-                *(
-                    (1..40).map { "$it,p1,FARMER,CAREFUL,${if (it > 18) lastDays else -10}" } +
-                        (1..40).map { "$it,p2,WORKER,CASUAL,-1000" }
-                    ).toTypedArray(),
-            ),
-            events = events,
-        )
+        // The events-off twin earns +10 a day: +210 over the window, so every window here is judged (CTL-845).
+        val twin = eventTwin(header, 10)
+        fun seed(lastDays: Int, events: List<Map<String, String>> = drought, eventTwin: SeedTables? = twin) =
+            SeedTables(
+                40,
+                daily = daily(
+                    header,
+                    *(
+                        (1..40).map { "$it,p1,FARMER,CAREFUL,${if (it > 18) lastDays else -10}" } +
+                            (1..40).map { "$it,p2,WORKER,CASUAL,-1000" }
+                        ).toTypedArray(),
+                ),
+                events = events,
+                eventTwin = eventTwin,
+            )
         // 14 days at -10 then 7 at +30 is +70: a pass; at +10 it is -70: a warning. The casual worker doesn't count,
         // nor do the days after the window (26..40 at -10 would sink it).
         assertPassAndWarn("event_income", seed(30), seed(10))
-        assertEquals(Verdict.NA, verdict("event_income", SeedTables(40, daily = seed(30).daily)))
+        assertEquals(Verdict.NA, verdict("event_income", SeedTables(40, daily = seed(30).daily, eventTwin = twin)))
+        // No events-off twin: nothing to read the event against (a sweep), n/a.
+        assertEquals(Verdict.NA, verdict("event_income", seed(10, eventTwin = null)))
         // A player a disease affects can't sell its meat: the check stays strict (a warning), and the "unaffected"
         // measure and the detail show it is only that player.
         val affected = seed(10, rows("kind,start_day,end_day,strength,item,affected\nANIMAL_DISEASE,5,18,40,pork,p1"))
@@ -769,6 +781,58 @@ class ChecksTest {
         val spec = book.checks.single { it.id == "event_income" }
         val measured = runChecks(listOf(affected), CheckBook(listOf(spec))).single().measured
         assertTrue("(affected)" in measured, measured)
+    }
+
+    @Test
+    fun eventIncomeReadsTheEventsOffTwin() {
+        // CTL-845 (PO decision): a festival boom on day 5, its window days 5..12. The butcher sells pork on day 13,
+        // so its window nets -80 (8 days at -10) in the event run, and in the twin when the twin has the same rhythm.
+        val boom = rows("kind,start_day,end_day,strength,item,affected\nFESTIVAL_BOOM,5,5,30,,")
+        val header = "day,actor,role,style,income"
+        fun butcher(perDay: Int) = daily(header, *(1..40).map { "$it,p1,BUTCHER,CAREFUL,$perDay" }.toTypedArray())
+        fun seed(twinPerDay: Int) = SeedTables(
+            40,
+            daily = butcher(-10),
+            events = boom,
+            eventTwin = SeedTables(40, daily = butcher(twinPerDay)),
+        )
+        // The twin loses the same days too (-80, or worse): the role's rhythm, not the event's harm: a pass, and the
+        // detail names it as report only.
+        assertEquals(Verdict.PASS, verdict("event_income", seed(-10)))
+        assertEquals(Verdict.PASS, verdict("event_income", seed(-20)))
+        val spec = book.checks.single { it.id == "event_income" }
+        val measured = runChecks(listOf(seed(-10)), CheckBook(listOf(spec))).single().measured
+        assertTrue("the twin loses too (report only): festival_boom butcher" in measured, measured)
+        // Only the event run loses (the twin earns +5 a day, +40): the event's harm, a warning naming it.
+        assertEquals(Verdict.WARN, verdict("event_income", seed(5)))
+        val harmed = runChecks(listOf(seed(5)), CheckBook(listOf(spec))).single().measured
+        assertTrue("losing: festival_boom butcher" in harmed, harmed)
+        // The twin at exactly ₱0 over the window also loses (the band is "> ₱0"): rhythm, a pass.
+        assertEquals(Verdict.PASS, verdict("event_income", seed(0)))
+    }
+
+    @Test
+    fun eventIncomeReadsTheTwinTwoDaysEitherWay() {
+        // PO decision on PR #242: the twin is read ±2 days. A festival boom on day 5, its window days 5..12. The
+        // butcher sells a pork batch (+200) on day 13 in the event run, just after the window, so its window nets -80.
+        // In the twin the same batch comes earlier, inside the window: 2 days earlier is the role's rhythm (the twin's
+        // window 3..10 misses it and loses too), 3 days earlier is the event's harm (every window 3..10 to 7..14 has it).
+        val boom = rows("kind,start_day,end_day,strength,item,affected\nFESTIVAL_BOOM,5,5,30,,")
+        val header = "day,actor,role,style,income"
+        fun butcher(porkDay: Int) = daily(
+            header,
+            *(1..40).map { "$it,p1,BUTCHER,CAREFUL,${if (it == porkDay) 200 else -10}" }.toTypedArray(),
+        )
+        fun seed(twinPorkDay: Int) = SeedTables(
+            40,
+            daily = butcher(13),
+            events = boom,
+            eventTwin = SeedTables(40, daily = butcher(twinPorkDay)),
+        )
+        assertEquals(Verdict.PASS, verdict("event_income", seed(13)))
+        assertEquals(Verdict.PASS, verdict("event_income", seed(12)))
+        assertEquals(Verdict.PASS, verdict("event_income", seed(11)))
+        assertEquals(Verdict.WARN, verdict("event_income", seed(10)))
     }
 
     @Test
@@ -790,6 +854,7 @@ class ChecksTest {
                 }.toTypedArray(),
             ),
             events = drought,
+            eventTwin = eventTwin("day,actor,role,style,income,flow_land_tax,flow_repairs", 10, ",0,0"),
         )
         assertEquals(Verdict.PASS, verdict("event_income", seed(landTax = -600, repairs = -60)))
         assertEquals(Verdict.WARN, verdict("event_income", seed(landTax = 0, repairs = 0)))

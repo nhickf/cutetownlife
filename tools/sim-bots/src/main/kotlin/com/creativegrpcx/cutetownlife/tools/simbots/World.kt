@@ -493,6 +493,19 @@ fun stormTwins(
     overrides: Map<String, JsonElement> = scenario.overrides,
 ): List<WorldRun> = runWorld(scenario, seeds, years, overrides = Findings.stormsOff(overrides))
 
+/**
+ * The events-off twins of a run (CTL-845): [scenario] on the same seeds, years and [overrides] with every economy
+ * event off (rolled, scheduled and the calendar's: [Findings.eventsOff]). Income in every event reads each event's
+ * window against them ([SeedTables.eventTwin]); the findings' events-off run is the same.
+ */
+fun eventTwins(
+    scenario: Scenario,
+    seeds: Int = scenario.seeds,
+    years: Int = scenario.years,
+    overrides: Map<String, JsonElement> = scenario.overrides,
+): List<WorldRun> =
+    runWorld(scenario.copy(events = emptyList()), seeds, years, overrides = Findings.eventsOff(overrides))
+
 /** [overrides] as one line of JSON (`{}` for none): what a run's report and CSVs start with, to reproduce it. */
 fun overridesLine(overrides: Map<String, JsonElement>): String = JsonObject(overrides).toString()
 

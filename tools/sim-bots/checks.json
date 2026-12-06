@@ -68,7 +68,7 @@
     { "id": "phone_sessions", "group": "Satisfying", "name": "Phone-sized sessions", "band": { "maxActions": 150 } },
     {
       "id": "event_income", "group": "Events", "name": "Income in every event", "band": { "minIncome": 0, "afterDays": 7 },
-      "note": "CTL-831: on operating income before scheduled upkeep, as Bad luck"
+      "note": "CTL-831: on operating income before scheduled upkeep, as Bad luck; CTL-845: against the events-off twin (same seed and days), a window the twin also loses is report only; PR #242: the twin read ±2 days (its lowest net), so a batch a day or two off is rhythm; a twin at ≤ ₱0 passes whatever the event run lost"
     },
     {
       "id": "event_recovery", "group": "Events", "name": "Prices recover after events",

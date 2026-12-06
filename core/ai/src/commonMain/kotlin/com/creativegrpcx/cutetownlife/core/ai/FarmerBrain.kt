@@ -44,9 +44,10 @@ import com.creativegrpcx.cutetownlife.core.sim.yieldUnits
  * waters every plot the rain hasn't. When a typhoon or super typhoon is announced for tomorrow, a careful or greedy
  * farmer first harvests early every crop far enough along (Design Review B8). Economy events (Design Review E3): in
  * its one rule: while a conflict overseas is announced or running it plants rice on half its empty plots (rounded
- * up), when it may plant rice. The marketplace board (Design Review E4, CTL-408): part of today's harvest goes up as
- * a sell order at the middle of the wholesale quotes ([wholesaleMidPrice]) for [Tunables.brainOrderDays] days, as
- * much as the vendors sold of it yesterday ([sellHarvest]); what comes back unsold is sold wholesale the next morning.
+ * up), when it may plant rice and rice planted today is ready by the conflict's last day (CTL-845). The
+ * marketplace board (Design Review E4, CTL-408): part of today's harvest goes up as a sell order at the middle of the
+ * wholesale quotes ([wholesaleMidPrice]) for [Tunables.brainOrderDays] days, as much as the vendors sold of it
+ * yesterday ([sellHarvest]); what comes back unsold is sold wholesale the next morning.
  * With [Tunables.brainOrderDays] 0 it posts nothing (CTL-409: the board switched off for a run). Before any of that
  * it fills the vendors' and butchers' buy orders (CTL-501), which pay the board's middle price. Supply contracts
  * (CTL-511): after the harvest it signs the offers it can grow for ([acceptContracts]), plants their crops first
@@ -335,11 +336,18 @@ class FarmerBrain(
         }
     }
 
-    /** The one rule for a conflict overseas: rice while one is announced or running, if rice may be planted. */
+    /**
+     * The one rule for a conflict overseas: rice while one is announced or running, if rice may be planted and rice
+     * planted today is ready by the conflict's last day (CTL-845: rice that ripens after it sells at normal demand,
+     * and off-season it held 9 of 10 plots for 35 nights, the farmer's worst event window).
+     */
     private fun preferRice(): Boolean {
-        val conflict = (state.eventsToday + state.eventsAhead).any { it.kind == EconomyEventKind.CONFLICT_OVERSEAS }
-        val rice = Catalog.crops.firstOrNull { it.id == ItemIds.RICE }?.crop ?: return false
-        return conflict && rice.farmingLevel <= player.level(Skill.FARMING)
+        val rice = Catalog.crops.firstOrNull { it.id == ItemIds.RICE } ?: return false
+        if (rice.crop!!.farmingLevel > player.level(Skill.FARMING)) return false
+        val ready = state.date.day + state.tunables.growDays(rice, state.date.season, player.role)
+        return (state.eventsToday + state.eventsAhead).any {
+            it.kind == EconomyEventKind.CONFLICT_OVERSEAS && ready <= it.endDay
+        }
     }
 
     /** One more plot while under the cap and a day's stamina still covers it, plus the ice box. */

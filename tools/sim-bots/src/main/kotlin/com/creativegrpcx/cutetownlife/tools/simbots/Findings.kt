@@ -28,7 +28,7 @@ class Findings(
     private val book: CheckBook,
     val stormsOff: List<WorldRun> = emptyList(),
 ) {
-    private val on = SeedTables.of(runs, stormsOff.ifEmpty { null })
+    private val on = SeedTables.of(runs, stormsOff.ifEmpty { null }, eventsOff)
     private val off = eventsOff.map(SeedTables::of)
     private val noBoard = boardOff.map(SeedTables::of)
     private val noStorms = stormsOff.map(SeedTables::of)
@@ -204,6 +204,62 @@ class Findings(
         val where: String,
     )
 
+    /**
+     * Income in every event against its events-off twin (CTL-845): per event and role, the careful windows that lost
+     * (net ≤ `minIncome`), how many of those the twin lost too (the role's rhythm, report only) and how many only the
+     * event run lost (the event's harm, judged), how many only the twin lost (as many as "the event's harm" when the
+     * two runs' rhythms just fall on other days), and the worst judged window with its twin's net over the same days.
+     */
+    private fun StringBuilder.appendEventWindows() {
+        val spec = book.checks.firstOrNull { it.id == "event_income" } ?: return
+        val band = Band(spec.band)
+        val min = band.num("minIncome")
+        val bySeed = runs.zip(on).map { (run, seed) ->
+            run.seed to CheckRules.EventIncome.nets(seed, band).filter { it.twin != null }
+        }
+        val nets = bySeed.flatMap { it.second }
+        if (nets.isEmpty()) return
+        appendLine()
+        appendLine("Event windows against the events-off twin (event + ${band.num("afterDays").toInt()} d, CTL-845)")
+        table(
+            listOf("Event and role", "Windows", "Losing", "Twin loses too", "Event's harm", "Only twin loses") +
+                listOf("Worst harm", "Its twin"),
+            nets.groupBy { it.what.lowercase() }.toSortedMap().map { (what, list) ->
+                val losing = list.filter { it.income <= min }
+                val harm = losing.filter { it.twin!! > min }
+                val worst = harm.minByOrNull { it.income }
+                listOf(
+                    what,
+                    "${list.size}",
+                    "${losing.size}",
+                    "${losing.size - harm.size}",
+                    "${harm.size}",
+                    "${list.count { it.income > min && it.twin!! <= min }}",
+                    worst?.let { peso(it.income.toLong()) } ?: "-",
+                    worst?.let { peso(it.twin!!.toLong()) } ?: "-",
+                )
+            },
+        )
+        val harmed = bySeed.flatMap { (seed, list) ->
+            list.filter { it.income <= min && it.twin!! > min }.map { seed to it }
+        }
+        if (harmed.isNotEmpty()) {
+            appendLine("  Windows only the event run lost (judged):")
+            harmed.forEach { (seed, net) ->
+                appendLine(
+                    "  - seed $seed ${net.actor} ${net.what.lowercase()} days ${net.days.first}-${net.days.last}: " +
+                        "${peso(net.income.toLong())} (twin ${peso(net.twin!!.toLong())})",
+                )
+            }
+        }
+        // Report only (CTL-845, a question for the PO): the twin read up to N days earlier or later.
+        val tolerant = (1..PHASE_DAYS).joinToString { days ->
+            val lowest = median(on.mapNotNull { CheckRules.EventIncome.lowest(it, band, days) })
+            "±$days d " + (lowest?.let { if (it.isInfinite()) "none below the twin" else peso(it.toLong()) } ?: "n/a")
+        }
+        appendLine("  Lowest (median of seeds) with the twin's windows shifted up to N days, report only: $tolerant")
+    }
+
     fun eventCases(): List<EventCase> {
         val afterDays = book.checks.firstOrNull { it.id == "event_income" }
             ?.let { Band(it.band).num("afterDays").toInt() } ?: 7
@@ -347,6 +403,7 @@ class Findings(
                 )
             }
         }
+        appendEventWindows()
         appendLine()
         appendLine("Events on and off, per seed (median of seeds last)")
         listOf("no_losing_role", "steady_progress").forEach { id ->
@@ -508,6 +565,9 @@ class Findings(
         const val IDLE_LIMIT_PERCENT = 5.0
         const val CORN_LIMIT_PERCENT = 5.0
 
+        /** The widest phase tolerance the event windows' report-only reading shows (CTL-845). */
+        const val PHASE_DAYS = 3
+
         /** Bad luck's window (`recoverDays`) when checks.json has none. */
         const val STORM_WINDOW_DAYS = 7
 
@@ -523,7 +583,7 @@ class Findings(
 
         /** These tables with [twin] as their storms-off run. */
         private fun SeedTables.withTwin(twin: SeedTables?) =
-            SeedTables(days, actors, town, goods, daily, milestones, events, prices, twin)
+            SeedTables(days, actors, town, goods, daily, milestones, events, prices, twin, eventTwin)
 
         /**
          * Per role, careful players' mean [stormWindowIncome] a day by season in [on] and in [off] (storms, none),
@@ -588,9 +648,10 @@ class Findings(
             book: CheckBook,
             runs: List<WorldRun> = runWorld(scenario, seeds, years, overrides = overrides),
             twins: List<WorldRun> = stormTwins(scenario, seeds, years, overrides),
+            eventRuns: List<WorldRun> = eventTwins(scenario, seeds, years, overrides),
         ): Findings = Findings(
             runs = runs,
-            eventsOff = runWorld(scenario.copy(events = emptyList()), seeds, years, overrides = eventsOff(overrides)),
+            eventsOff = eventRuns,
             boardOff = runWorld(scenario, seeds, years, overrides = boardOff(overrides)),
             book = book,
             stormsOff = twins,

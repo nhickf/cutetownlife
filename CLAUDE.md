@@ -336,6 +336,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            its first animal is butchered (tally.animalsButchered ≥ 1; PO on #223: Early targets)
                            CTL-836: the vendor lists Tunables.vendorGoodsPerDay goods a day (2, as before; a what-if
                            lever: 3 lifts its days 24–30 but its whole year too, see PR)
+                           CTL-845: the farmer's conflict rice only when rice planted today is ready by the
+                           conflict's last day (off-season rice had held 9 of 10 plots 35 nights past it)
                            CTL-843: the farmer buys crop insurance at the bank window (waits for 08:00) on the first of
                            a season's buy days in a season with a typhoon or super typhoon chance (stormTenthsPerSeason),
                            when the premium leaves the purchase rule's reserve in cash; never in a Rainy (storms only) or
@@ -666,6 +668,11 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            (maxLastDay) every role (median of seeds), not back = roles above it. CTL-831's calm-window
                            reading (p90 storm less p90 calm) prints in the detail, report only. Income in every event
                            reads the same income
+                           Income in every event (CTL-845): each event's window (event + 7 d) against the
+                           events-off twin (eventTwins, SeedTables.eventTwin: every world run plays the same seeds with
+                           economy events off, the findings' events-off run too; --solve only when event_income is a
+                           target, sweeps never: n/a there); a window the twin also loses (≤ ₱0) is the role's rhythm,
+                           report only; the findings print each window against the twin and a ±1..3 d phase reading
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
                            Storms on and off (CTL-837, Findings.stormCosts = BadLuck.roleCosts): the findings print each
