@@ -287,6 +287,9 @@ class WorldTest {
         // Typhoon ₱700) and none in the Rainy season (auto-PO on PR #239).
         // CTL-850: the weather and the storms roll from the world seed and the day (no longer the game's stream), so
         // seed 1 has other rain days and storms, and the game's stream is no longer advanced by the night's weather.
-        const val SOLO_SEED_1_DAY_112 = "acc185c8300708037347ae7aa15b00190ff705fb54802e74f9c5ea7ddf9983ff"
+        // CTL-848: contract deliveries only of goods that keep another night; vendors offer and renew only for goods
+        // listed last week and buy no reserve tonight's delivery covers; farmers sell what would spoil at a buyer
+        // wholesale before filling buy orders.
+        const val SOLO_SEED_1_DAY_112 = "006d9fe75ac23a303a92ec83924570928b2bba0b77d473a556d44d6cf22c9cd9"
     }
 }

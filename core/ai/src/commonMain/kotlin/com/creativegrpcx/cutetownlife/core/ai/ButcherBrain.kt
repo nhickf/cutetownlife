@@ -298,7 +298,7 @@ class ButcherBrain(
             return
         }
         val lead = cornContractLead(t, state.date.season)
-        renewContracts(keep = CASH_BUFFER) { lead }
+        renewContracts(keep = CASH_BUFFER, lead = { lead })
         if (state.contractsOf(playerId, OrderSide.BUY).any { it.itemId == ItemIds.CORN }) return
         offerContract(ItemIds.CORN, daily * t.brainContractSharePercent / 100 / 1_000, lead, keep = CASH_BUFFER)
     }

@@ -88,7 +88,8 @@ class CsvTable(val header: List<String>) {
  * actors.csv's mining columns (CTL-704): `miner` (the sub-role), the hours and money of its mining actions
  * ([DayWatch]), its trips, injuries and good mining days lost to them. `quarry_pass` (actors.csv and days.csv) is what
  * the quarry pass cost (money out), which operating income leaves out as an asset. `plot_rent` (days.csv, CTL-829) is the
- * plot rent charged that night (money out, a season's first night only; also in `flow_rent`).
+ * plot rent charged that night (money out, a season's first night only; also in `flow_rent`). `stock_spoiled`
+ * (days.csv, CTL-848) is what a vendor's stock that spoiled that night cost ([World.stockSpoiled]).
  */
 class Recorder(private val scenario: String, private val seed: Int, val daily: Boolean) {
     val actors = CsvTable(ACTORS_HEADER)
@@ -125,6 +126,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
 
     /** What each actor's held inputs were paid (CTL-515) on the last morning recorded, and on the season's first. */
     private val inputsHeld = mutableMapOf<String, Long>()
+    private val stockSpoiled = mutableMapOf<String, Long>()
     private val inputsSeasonStart = mutableMapOf<String, Long>()
 
     /** Per role and good over the run (CTL-409): what that role grew, sold at its stalls and bought off the board. */
@@ -189,6 +191,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             val held = world.heldInputs(id)
             val kept = held - (inputsHeld[id] ?: 0)
             inputsHeld[id] = held
+            val spoiledStock = world.stockSpoiled(id) - (stockSpoiled[id] ?: 0)
+            stockSpoiled[id] = world.stockSpoiled(id)
             days.add(
                 where + listOf(date.day, year(date), date.season.name) + actor.columns() +
                     listOf(player.cash, player.savings, player.loanLeft, player.debt, day.flows.values.sum()) +
@@ -196,7 +200,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(day.flows.filterKeys { !it.isLoanPrincipal }.values.sum(), actions, landfall?.name ?: "") +
                     listOf(if (idleStall) 1 else 0, if ((evening?.feedGrams ?: 0) > 0) 1 else 0, watch.cornIn) +
                     listOf(watch.cornFed, watch.cornFeedings, day.spoiled[ItemIds.CORN] ?: 0, held, kept) +
-                    listOf(watch.quarryPass, plotRent) + watch.corn.columns() +
+                    listOf(watch.quarryPass, plotRent, spoiledStock) + watch.corn.columns() +
                     MoneyFlow.entries.map { day.flows[it] ?: 0 },
             )
             val role = actor.spec.role.name
@@ -391,7 +395,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             listOf("cash", "savings", "loans", "debt", "net_flow", "active_minutes", "net_worth", "gained_net_worth") +
             listOf("income", "actions", "landfall") +
             listOf("idle_stall", "feed_held", "corn_in", "corn_fed", "corn_feedings", "corn_spoiled") +
-            listOf("inputs_held", "inputs_kept", "quarry_pass", "plot_rent") + CORN_CHAIN_COLUMNS + FLOW_COLUMNS
+            listOf("inputs_held", "inputs_kept", "quarry_pass", "plot_rent", "stock_spoiled") + CORN_CHAIN_COLUMNS +
+            FLOW_COLUMNS
 
         val MILESTONES_HEADER = listOf("scenario", "seed", "day", "actor", "kind", "what")
 

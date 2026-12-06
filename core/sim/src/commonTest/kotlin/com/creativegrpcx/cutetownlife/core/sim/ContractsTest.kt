@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.RICE
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.TOMATO
 import kotlin.test.Test
@@ -108,7 +109,13 @@ class ContractsTest {
 
     @Test
     fun aShortDeliveryPaysTheBuyerThePenalty() {
-        val day3 = signed(kgPerDay = 15).sleepAll().sleepAll()
+        // Tomatoes from day 2, so the last 5 kg still keep on night 3 (CTL-848: day 1's would spoil that night).
+        val fresh = world.copy(
+            players = world.players.map {
+                if (it.id == "p1") it.copy(inventory = Inventory.of(TOMATO to 20L, on = GameDate(2))) else it
+            },
+        )
+        val day3 = signed(kgPerDay = 15, from = fresh).sleepAll().sleepAll()
         assertEquals(15, day3.p("p2").inventory.count(TOMATO))
         // Night 3: 5 kg left of the 15 due, 10 missing at 20% of their value.
         val day4 = day3.sleepAll()
@@ -120,6 +127,61 @@ class ContractsTest {
         // Between the two of them, the contract's money nets to zero.
         val kinds = listOf(MoneyFlow.PLAYER_TO_PLAYER, MoneyFlow.BOARD_PURCHASES, MoneyFlow.CONTRACT_PENALTY)
         assertEquals(0L, day4.lastNight!!.players.sumOf { p -> kinds.sumOf { p.flows[it] ?: 0L } })
+    }
+
+    /**
+     * Day 3, a contract for 10 kg of tomato a night from tonight; the farmer holds [batches] (tomato keeps 3 nights: a
+     * batch from day 1 spoils tonight).
+     */
+    private fun deliveringTonight(vararg batches: Batch): GameState {
+        val day3 = GameDate(3)
+        val contract = Contract(1, "p2", OrderSide.BUY, TOMATO, 10, price, 7, 1, 2, signedBy = "p1", firstDay = 3)
+        val farmer = world.p("p1").copy(inventory = Inventory().addAll(TOMATO, batches.toList()))
+        return world.copy(
+            date = day3,
+            players = listOf(farmer, world.p("p2")),
+            contracts = listOf(contract),
+            nextContractId = 2,
+        )
+    }
+
+    @Test
+    fun aDeliveryTakesOnlyUnitsThatKeepAnotherNightAndTheSpoilingOnesStayWithTheSeller() {
+        val old = Batch(10, GameDate(1))
+        val fresh = Batch(10, GameDate(3))
+        val day4 = deliveringTonight(old, fresh).sleepAll()
+        // The fresh batch goes; the old one would spoil tonight, so it stays and spoils at the farmer's (CTL-848).
+        assertEquals(listOf(Batch(10, GameDate(3))), day4.p("p2").inventory.batches[TOMATO])
+        assertEquals(10L, day4.night("p1").spoiled[TOMATO])
+        assertNull(day4.night("p2").spoiled[TOMATO], "the vendor paid for tomatoes that keep")
+        assertEquals(0, day4.p("p1").inventory.count(TOMATO))
+        assertNull(day4.night("p1").flows[MoneyFlow.CONTRACT_PENALTY], "a full delivery owes nothing")
+        assertEquals(10L to 0L, day4.contracts.single().let { it.delivered to it.missed })
+    }
+
+    @Test
+    fun holdingOnlyUnitsThatSpoilTonightIsAShortDeliveryWithThePenalty() {
+        val day4 = deliveringTonight(Batch(10, GameDate(1))).sleepAll()
+        val penalty = (10 * price * 20 + 50) / 100
+        assertEquals(0, day4.p("p2").inventory.count(TOMATO))
+        assertEquals(10L, day4.night("p1").spoiled[TOMATO])
+        assertNull(day4.night("p1").flows[MoneyFlow.PLAYER_TO_PLAYER])
+        assertEquals(-penalty, day4.night("p1").flows[MoneyFlow.CONTRACT_PENALTY])
+        assertEquals(penalty, day4.night("p2").flows[MoneyFlow.CONTRACT_PENALTY])
+        assertEquals(0L to 10L, day4.contracts.single().let { it.delivered to it.missed })
+    }
+
+    @Test
+    fun aUnitThatKeepsAtTheSellerButSpoilsAtTheBuyerStays() {
+        // The farmer's house upgrade keeps its day-1 tomatoes a night longer; the vendor's home doesn't (CTL-848: they
+        // must keep at both ends).
+        val upgraded = deliveringTonight(Batch(10, GameDate(1))).let { s ->
+            s.copy(players = s.players.map { if (it.id == "p1") it.copy(houseUpgrade1 = true) else it })
+        }
+        val day4 = upgraded.sleepAll()
+        assertEquals(0, day4.p("p2").inventory.count(TOMATO))
+        assertEquals(10, day4.p("p1").inventory.count(TOMATO), "kept at the farmer's")
+        assertEquals(10L, day4.contracts.single().missed)
     }
 
     @Test

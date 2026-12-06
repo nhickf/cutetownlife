@@ -185,6 +185,9 @@ class ContractBrainsTest {
         assertTrue(brain.log.none { it.action is Action.AcceptContract })
     }
 
+    /** The vendor listed tomato at its stall yesterday: what a renewal needs (CTL-848). */
+    private fun VendorBrain.listedTomato(start: GameState) = noteListed(start.date.day - 1, setOf(ItemIds.TOMATO))
+
     @Test
     fun aVendorRenewsAContractThatDeliveredWellToTheSameFarmerFromTheNightAfterItEnds() {
         val price = world(farmer(), vendor()).wholesaleMidPrice("p2", ItemIds.TOMATO)
@@ -192,11 +195,47 @@ class ContractBrainsTest {
         val ending = Contract(1, "p2", OrderSide.BUY, ItemIds.TOMATO, 5, price, 7, 1, 1, signedBy = "p1", firstDay = -3)
             .copy(delivered = 20)
         val start = world(farmer(), vendor(), contracts = listOf(ending)).copy(nextContractId = 2)
-        val brain = VendorBrain(Table(start), "p2").apply { playDay() }
+        val brain = VendorBrain(Table(start), "p2").apply {
+            listedTomato(start)
+            playDay()
+        }
         val renewal = brain.state.contracts.single { it.id == 2 }
         assertEquals("p1", renewal.to)
         assertEquals(ending.lastDay + 1 - start.date.day, renewal.startsIn)
         assertEquals(5, renewal.kgPerDay)
+    }
+
+    @Test
+    fun aVendorDoesntRenewForAGoodItHasntListedInTheLastWeek() {
+        val price = world(farmer(), vendor()).wholesaleMidPrice("p2", ItemIds.TOMATO)
+        val ending = Contract(1, "p2", OrderSide.BUY, ItemIds.TOMATO, 5, price, 7, 1, 1, signedBy = "p1", firstDay = 6)
+            .copy(delivered = 20) // its last night is day 12
+        val start = world(farmer(), vendor(), contracts = listOf(ending)).copy(date = GameDate(10), nextContractId = 2)
+        fun renewed(listedOn: Int?): Boolean {
+            val brain = VendorBrain(Table(start), "p2").apply {
+                if (listedOn != null) noteListed(listedOn, setOf(ItemIds.TOMATO))
+                playDay()
+            }
+            return brain.state.contracts.any { it.id == 2 }
+        }
+        // CTL-848: listed 7 days ago it renews; 8 days ago, or never (its eggs or tomatoes would spoil at home), no.
+        assertTrue(renewed(listedOn = 3))
+        assertTrue(!renewed(listedOn = 2))
+        assertTrue(!renewed(listedOn = null))
+    }
+
+    @Test
+    fun aVendorOffersOnlyForGoodsItListedInTheWeekBefore() {
+        val vendor = play(days = 40)
+        val stocked = vendor.log.filter { it.action is Action.StockStall }
+            .map { it.date.day to (it.action as Action.StockStall).itemId }
+        val offers = vendor.log.filter { it.action is Action.OfferContract }
+        assertTrue(offers.isNotEmpty())
+        offers.forEach { offer ->
+            val itemId = (offer.action as Action.OfferContract).itemId
+            val day = offer.date.day
+            assertTrue(stocked.any { (on, id) -> id == itemId && on in day - 7 until day }, "$itemId on day $day")
+        }
     }
 
     /** What the vendor would offer 10 kg of tomato a night for on [day], starting when a farmer can deliver. */
@@ -237,7 +276,10 @@ class ContractBrainsTest {
         val ending = Contract(1, "p2", OrderSide.BUY, ItemIds.TOMATO, 5, price, 7, 1, 1, signedBy = "p1", firstDay = 11)
             .copy(delivered = 20)
         val start = world(farmer(), vendor(), contracts = listOf(ending)).copy(date = GameDate(15), nextContractId = 2)
-        val brain = VendorBrain(Table(start), "p2").apply { playDay() }
+        val brain = VendorBrain(Table(start), "p2").apply {
+            listedTomato(start)
+            playDay()
+        }
         val renewal = brain.state.contracts.single { it.id == 2 }
         assertEquals(3, renewal.startsIn)
         assertEquals(11, renewal.days)
@@ -252,7 +294,10 @@ class ContractBrainsTest {
         fun open(kgPerDay: Long) = Contract(2, "p2", OrderSide.BUY, ItemIds.CABBAGE, kgPerDay, 30, 14, 9, 1)
         fun play(open: Contract): VendorBrain {
             val start = world(farmer(), vendor(), contracts = listOf(ending, open)).copy(nextContractId = 3)
-            return VendorBrain(Table(start), "p2").apply { playDay() }
+            return VendorBrain(Table(start), "p2").apply {
+                listedTomato(start)
+                playDay()
+            }
         }
         val split = 2 * t.contractMinPartKg
         // 4 kg a night can be split into two parts of 2: the third slot stays free for a part, so no renewal.

@@ -81,6 +81,7 @@ class VendorBrain(
             if (plan.toBuy > fromBoard) act(Action.BuyWholesale(plan.itemId, plan.toBuy - fromBoard))
         }
         chosen.forEach { act(Action.StockStall(it.itemId, it.morning, Tier.FAIR)) }
+        noteListed(state.date.day, player.stall?.listings.orEmpty().map { it.itemId }.toSet())
         postBuyOrders()
 
         if (chosen.none { it.reserve > 0 } || player.clock >= RESTOCK_AT) return
@@ -142,6 +143,22 @@ class VendorBrain(
         while (week.size > WEEK) week.removeFirst()
     }
 
+    /** The goods on its stall on each of the last days it listed: (day, item ids), oldest first ([noteListed]). */
+    private val listings = ArrayDeque<Pair<Int, Set<String>>>()
+
+    /** Remembers the goods [itemIds] it listed at its stall on [day] (CTL-848). */
+    internal fun noteListed(day: Int, itemIds: Set<String>) {
+        if (itemIds.isEmpty()) return
+        listings.addLast(day to itemIds)
+        while (listings.first().first < day - WEEK) listings.removeFirst()
+    }
+
+    /** The goods it listed at its stall on the last [WEEK] days, today's left out (CTL-848). */
+    internal fun listedLastWeek(): Set<String> {
+        val today = state.date.day
+        return listings.filter { (day, _) -> day in today - WEEK until today }.flatMap { it.second }.toSet()
+    }
+
     /**
      * Supply contracts (CTL-511, Design Review E4 choice a): it renews one ending tonight that delivered well
      * ([renewContracts]); then, with a week of sales remembered and a farmer in the world, it offers on the board
@@ -149,16 +166,18 @@ class VendorBrain(
      * topped up when what it signed covers too little ([toOffer], CTL-518), starting when a farmer who plants it the
      * day it signs can deliver, plus [Tunables.brainContractSlackDays]. Only crops a farmer would grow for it in each
      * season it runs in ([offerNights]), and with a slot left for a part while an open offer can be split
-     * ([offerSlots], CTL-516).
+     * ([offerSlots], CTL-516). CTL-848: it offers and renews only for goods it listed at its stall in the last [WEEK]
+     * days ([listedLastWeek]); a good it no longer shows would spoil at home.
      */
     private fun offerContracts() {
         noteSales()
         if (state.tunables.brainContractDays <= 0) return
-        renewContracts(keep = CASH_BUFFER, lead = ::lead)
+        val listed = listedLastWeek()
+        renewContracts(keep = CASH_BUFFER, lead = ::lead) { it in listed }
         if (week.size < WEEK) return
         val weekSold = week.flatMap {
             it.entries
-        }.groupBy({ it.key }, { it.value }).mapValues { (_, sold) -> sold.sum() }
+        }.groupBy({ it.key }, { it.value }).mapValues { (_, sold) -> sold.sum() }.filterKeys { it in listed }
         offerCrops(weekSold)
         offerAnimalProducts(weekSold)
     }
@@ -353,8 +372,16 @@ class VendorBrain(
         val factor = state.wholesaleBuyFactor(itemId)
         val quote = Wholesale.buyPrice(state.tunables, state.population, itemId, stock, player.clock, factor)
 
-        fun candidate(morning: Long, reserve: Long): Plan? {
-            val toBuy = (morning + reserve - held).coerceAtLeast(0)
+        // Tonight's contract deliveries restock it tomorrow (CTL-848): a reserve it buys and doesn't put out (the
+        // morning listing didn't sell out by 14:45) would wait beside them, so it buys a reserve only past them; held
+        // units still go out first.
+        val tonight = contractIncoming(itemId, 1)
+
+        fun candidate(morning: Long, wanted: Long): Plan? {
+            val spareHeld = (held - morning).coerceAtLeast(0)
+            val reserveBought = (wanted - spareHeld - tonight).coerceAtLeast(0)
+            val reserve = minOf(wanted, spareHeld + reserveBought)
+            val toBuy = (morning - held).coerceAtLeast(0) + reserveBought
             // Other players' cheaper sell orders on the board first (CTL-408), the rest at the wholesale market.
             val (fromBoard, boardCost) = boardOffer(itemId, toBuy, quote)
             val rest = toBuy - fromBoard

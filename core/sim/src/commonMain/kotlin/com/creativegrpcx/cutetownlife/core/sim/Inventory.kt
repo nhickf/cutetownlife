@@ -59,10 +59,8 @@ data class Inventory(val batches: Map<String, List<Batch>> = emptyMap()) {
     internal fun spoil(night: GameDate, extraDays: Int): Pair<Inventory, Map<String, Long>> {
         val spoiled = mutableMapOf<String, Long>()
         val kept = batches.mapValues { (itemId, list) ->
-            val shelf = Catalog.item(itemId).shelfDays ?: return@mapValues list
             list.filter { batch ->
-                val nights = night.day - batch.acquiredOn.day + 1
-                val gone = nights >= shelf + extraDays
+                val gone = spoilsOn(itemId, batch, night, extraDays)
                 if (gone) spoiled[itemId] = (spoiled[itemId] ?: 0L) + batch.quantity
                 !gone
             }
@@ -70,10 +68,40 @@ data class Inventory(val batches: Map<String, List<Batch>> = emptyMap()) {
         return Inventory(kept) to spoiled
     }
 
+    /**
+     * Units of [itemId] that keep past [night] with [extraDays] more shelf days: all but the batches that spoil that
+     * night (CTL-848, what a supply contract may deliver).
+     */
+    fun keeping(itemId: String, night: GameDate, extraDays: Int): Long =
+        batches[itemId].orEmpty().filterNot { spoilsOn(itemId, it, night, extraDays) }.sumOf { it.quantity }
+
+    /**
+     * Takes [quantity] units of [itemId] that keep past [night] ([keeping]), oldest of those first; the batches that
+     * spoil that night stay. The inventory left and the batches taken.
+     */
+    internal fun takeKeeping(
+        itemId: String,
+        quantity: Long,
+        night: GameDate,
+        extraDays: Int,
+    ): Pair<Inventory, List<Batch>> {
+        require(quantity <= keeping(itemId, night, extraDays)) { "only ${keeping(itemId, night, extraDays)} keep" }
+        val (spoiling, keeps) = batches[itemId].orEmpty().partition { spoilsOn(itemId, it, night, extraDays) }
+        val (left, taken) = splitOldest(keeps, quantity)
+        // Spoiling depends only on the date, so the spoiling batches are the oldest: the order stays oldest first.
+        return withItem(itemId, spoiling + left) to taken
+    }
+
     private fun withItem(itemId: String, list: List<Batch>): Inventory =
         Inventory(if (list.isEmpty()) batches - itemId else batches + (itemId to list))
 
     companion object {
+        /** Whether [batch] of [itemId] spoils on [night]: it has aged its shelf life plus [extraDays] by then. */
+        private fun spoilsOn(itemId: String, batch: Batch, night: GameDate, extraDays: Int): Boolean {
+            val shelf = Catalog.item(itemId).shelfDays ?: return false
+            return night.day - batch.acquiredOn.day + 1 >= shelf + extraDays
+        }
+
         /** An inventory of single batches that all arrived on [on]; handy for tests and new games. */
         fun of(vararg items: Pair<String, Long>, on: GameDate = GameDate.FIRST): Inventory =
             items.fold(Inventory()) { inventory, (itemId, quantity) -> inventory.add(itemId, quantity, on) }
@@ -103,3 +131,7 @@ internal fun splitOldest(batches: List<Batch>, quantity: Long): Pair<List<Batch>
     }
     return left to taken
 }
+
+/** Days past an item's shelf life this player's goods keep at home: the ice box and house upgrade 1. */
+fun Player.shelfExtraDays(t: Tunables): Int =
+    (if (iceBox) t.iceBoxExtraDays else 0) + if (houseUpgrade1) t.houseUpgrade1ExtraDays else 0

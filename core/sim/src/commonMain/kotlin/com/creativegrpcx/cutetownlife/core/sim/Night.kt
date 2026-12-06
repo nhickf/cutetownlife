@@ -209,9 +209,7 @@ private class Night(private val evening: GameState) {
                 players { evening ->
                     // Part kilos in the creel join the bag first, so they age with the day's catch (CTL-701).
                     val player = evening.creelEmptied(date)
-                    val extra = (if (player.iceBox) t.iceBoxExtraDays else 0) +
-                        if (player.houseUpgrade1) t.houseUpgrade1ExtraDays else 0
-                    val (kept, gone) = player.inventory.spoil(date, extra)
+                    val (kept, gone) = player.inventory.spoil(date, player.shelfExtraDays(t))
                     spoiled[player.id] = gone
                     player.copy(inventory = kept)
                 }

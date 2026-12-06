@@ -161,7 +161,9 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            supply contracts (CTL-511, Contracts.kt): OfferContract (to a player or open; kg a night,
                            price, 7..28 nights, startsIn), AcceptContract (the buyer pays the 3% board fee; or a part of
                            ≥ contractMinPartKg (2) kg a night, its own contract, the rest left open, CTL-513), CancelContract
-                           (before the first delivery day); deliveries in the night's CASH_FLOWS step as board trades, a
+                           (before the first delivery day); deliveries in the night's CASH_FLOWS step as board trades
+                           (CTL-848: only units that keep past that night at both ends, Inventory.keeping with the fewer
+                           of their shelfExtraDays, oldest of those first; the rest stay and spoil with the seller), a
                            short one pays contractPenaltyPercent (20) of the missing value (MoneyFlow.CONTRACT_PENALTY, a
                            transfer), the buyer's shortfall becomes debt; at most maxContractsPerPlayer (3) a side,
                            passing out (Design Review M4, CTL-507): REST wakes with 70, HEALER with 90 for 1% of net
@@ -337,6 +339,9 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            its first animal is butchered (tally.animalsButchered ≥ 1; PO on #223: Early targets)
                            CTL-836: the vendor lists Tunables.vendorGoodsPerDay goods a day (2, as before; a what-if
                            lever: 3 lifts its days 24–30 but its whole year too, see PR)
+                           CTL-848: a vendor offers and renews contracts only for goods it listed at its stall in the
+                           last 7 days (noteListed / listedLastWeek; renewContracts' renewable); a butcher's herd
+                           model delivers a unit until the night before it spoils
                            CTL-845: the farmer's conflict rice only when rice planted today is ready by the
                            conflict's last day (off-season rice had held 9 of 10 plots 35 nights past it)
                            CTL-843: the farmer buys crop insurance at the bank window (waits for 08:00) on the first of
@@ -623,7 +628,7 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Play styles per actor ("style"): CAREFUL, CASUAL, GREEDY, IDLE, WAIT_AT_DAWN, layered on each
                            role's brain in core:ai; their numbers are Tunables (casual*, idle*), their rolls the actor's own
                            CSV export: actors.csv, town.csv, goods.csv, milestones.csv, events.csv (+ days.csv and
-                           prices.csv with --daily)
+                           prices.csv with --daily; days.csv stock_spoiled: what a vendor's stock that spoiled cost, CTL-848)
                            Checks: every world run prints a checks table (median of seeds, advisory), bands in
                            tools/sim-bots/checks.json (read at run time, no rebuild); sweep.csv gets check_<id> columns;
                            a check marked "reportOnly" is measured but gets verdict "report" (Money supply, CTL-407)

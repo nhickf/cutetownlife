@@ -164,10 +164,13 @@ class LedgerTest {
             // so its level-5 seeds come later: fewer plots and upgrades (8), P1,181 less income.
             // CTL-850: the weather rolls from the world seed and the day, so the Dry season's rain falls on other
             // days: the farmer earns P9 less, with 110 core XP less from watering (rain watered other days).
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,20811,0,0,0,42592,40092,18311,33.33,549.33,8," +
-                "4,1,1,1,1,1,1,1,1,1,1,13,3200,12566,0,0,0.00,0,0,0,0,0," +
-                "0,30955,0,0,0,0,0,-1100,0,0,-2100,-34100,0,0,0,25690,0,0,0," +
-                "-466,-400,0,-168,0,0,0,0,0,0,0,0,0",
+            // CTL-848: deliveries take only tomatoes that keep another night, and spoiling ones go wholesale before a
+            // buy order is filled: more through the board and contracts (P2,176 more), P3,897 less wholesale, one
+            // upgrade more (P4,000).
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,15074,0,0,0,39554,37054,12574,34.00,369.82,9," +
+                "4,1,1,1,1,1,1,1,1,1,1,14,3200,12910,0,0,0.00,0,0,0,0,0," +
+                "0,27058,0,0,0,0,0,-1100,0,0,-2100,-38100,0,0,0,27866,0,0,0," +
+                "-506,-400,0,-144,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -205,8 +208,11 @@ class LedgerTest {
             // CTL-843: crop insurance columns (0 in the Dry season).
             // CTL-850: the weather from the world seed and the day: rain on other days, P400 more from town buyers,
             // P9 less sold wholesale, P8 more tax, so the money supply is P383 higher.
-            "solo,1,1,DRY,143350,0,120,1.00,100,1000,275490,150140,0,212936,31242,31312,0,0,-84657,-4252," +
-                "-7100,-250,-7720,-8075,-34900,0,0,0,26000,0,0,0,-1306,-800,-26000,-1080,0,0,0,0,0,0,0,0,0",
+            // CTL-848: fresher goods through contracts and the board (P2,176 more) and no reserve that tonight's
+            // delivery covers: P6,055 less bought wholesale, P1,486 more from town buyers, P4,000 more on upgrades,
+            // so the money supply is P432 lower.
+            "solo,1,1,DRY,142918,0,120,1.00,100,1000,273079,148161,0,214422,27345,31312,0,0,-78602,-4282,-7100," +
+                "-250,-7720,-8075,-38900,0,0,0,28176,0,0,0,-1346,-800,-28176,-1086,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +
