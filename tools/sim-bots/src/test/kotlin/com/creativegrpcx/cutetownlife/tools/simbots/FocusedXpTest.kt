@@ -6,8 +6,6 @@ import com.creativegrpcx.cutetownlife.core.sim.level
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /** Design Review B5's targets, on the solved table. */
 class FocusedXpTest {
@@ -29,15 +27,11 @@ class FocusedXpTest {
 
     @Test
     fun eachCoreRoleEarns110To130XpAFocusedDay() {
-        // The careful bots of solo, days 1–28, the median of the 5 seeds, on the starter kit the XP table was solved
-        // for (CTL-318): with the purchase rule (CTL-312) the farmer leases plots and earns XP on each (PR findings).
-        // The butcher's 2 starting hens (CTL-507) came after that kit: with them its line reads 130 (just over); the
-        // default world's checks table measures the game as played (129 with them).
-        val starter = mapOf(
-            "brainPurchaseRule" to JsonPrimitive(false),
-            "livestock" to JsonObject(mapOf("butcherStartingHens" to JsonPrimitive(0))),
-        )
-        val runs = runWorld(Scenarios.named("solo"), seeds = 5, years = 1, overrides = starter)
+        // The careful bots of solo, days 1–28, the median of the 5 seeds, in the game as played. CTL-318 solved the
+        // table on a starter kit (no purchase rule, no starting hens); with the purchase rule the farmer leases plots
+        // and read 223 a day, so CTL-832 re-solved PLANT, WATER, HARVEST (8) and CATCH (10) on the default world,
+        // the one the checks table measures.
+        val runs = runWorld(Scenarios.named("solo"), seeds = 5, years = 1)
         val spec = CheckBooks.load().checks.single { it.id == "focused_xp" }
         val measures = CheckRules.FocusedXp.measures(runs.map(SeedTables::of), Band(spec.band))
         assertEquals(listOf("butcher", "farmer", "fisher", "vendor", "worker"), measures.map { it.name })

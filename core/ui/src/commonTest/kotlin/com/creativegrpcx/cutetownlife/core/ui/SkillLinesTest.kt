@@ -111,6 +111,9 @@ class SkillLinesTest {
             listOf("Side-job shift: 50 XP, +30% as your core skill"),
             changed.xpSources(Skill.LABOR, core = true),
         )
+        // CTL-832's numbers: the farming actions 8 XP each, a catch 10.
+        t.xpSources(Skill.FARMING, core = false).forEach { assertTrue(it.endsWith(": 8 XP"), it) }
+        assertTrue("A fish landed: 10 XP" in t.xpSources(Skill.FISHING, core = false))
         val mining = t.xpSources(Skill.MINING, core = false)
         assertEquals(listOf("A swing at a rock: ${t.xpPerAction.getValue(XpAction.MINE)} XP"), mining)
         XpAction.entries.forEach { action ->
