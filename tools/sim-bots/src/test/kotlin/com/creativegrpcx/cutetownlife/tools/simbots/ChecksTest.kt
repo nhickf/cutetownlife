@@ -376,20 +376,20 @@ class ChecksTest {
     fun badLuck() {
         val header = "day,actor,style,income,landfall"
 
-        // 14 good days at P100, then a storm, then [after].
+        // 28 good days at P100, then a storm, then [after]. No calm window: the storm's loss is all excess.
         fun seed(vararg after: Int) = SeedTables(
-            30,
+            40,
             daily = daily(
                 header,
                 *(
-                    (1..14).map { "$it,p1,CAREFUL,100," } +
-                        after.mapIndexed { i, income -> "${15 + i},p1,CAREFUL,$income,${if (i == 0) "STORM" else ""}" }
+                    (1..28).map { "$it,p1,CAREFUL,100," } +
+                        after.mapIndexed { i, income -> "${29 + i},p1,CAREFUL,$income,${if (i == 0) "STORM" else ""}" }
                     )
                     .toTypedArray(),
             ),
         )
         assertPassAndWarn("bad_luck", seed(0, 50, 100, 100), seed(0, 0, 0, 50, 100))
-        // Never back to a good day within 7 days warns too.
+        // Still below a good day on the 7th day warns too.
         assertEquals(Verdict.WARN, verdict("bad_luck", seed(90, 90, 90, 90, 90, 90, 90, 100)))
     }
 
@@ -401,31 +401,31 @@ class ChecksTest {
         // ₱4,750 of cash out that raw income counted as 47.5 good days lost.
         val header = "day,actor,style,income,landfall,flow_feed_and_seed,inputs_kept,flow_animals,plot_rent,flow_rent"
         val seed = SeedTables(
-            30,
+            40,
             daily = daily(
                 header,
                 *(
-                    (1..14).map { "$it,p1,CAREFUL,100,,0,0,0,0,0" } +
+                    (1..28).map { "$it,p1,CAREFUL,100,,0,0,0,0,0" } +
                         listOf(
-                            "15,p1,CAREFUL,0,TYPHOON,0,0,0,0,0",
-                            "16,p1,CAREFUL,50,,0,0,0,0,0",
-                            "17,p1,CAREFUL,-900,,-1000,1000,0,0,0",
-                            "18,p1,CAREFUL,-900,,0,0,-1000,0,0",
-                            "19,p1,CAREFUL,-2650,,0,0,0,-2750,-2750",
-                            "20,p1,CAREFUL,200,,0,0,0,0,0",
-                            "21,p1,CAREFUL,100,,0,0,0,0,0",
+                            "29,p1,CAREFUL,0,TYPHOON,0,0,0,0,0",
+                            "30,p1,CAREFUL,50,,0,0,0,0,0",
+                            "31,p1,CAREFUL,-900,,-1000,1000,0,0,0",
+                            "32,p1,CAREFUL,-900,,0,0,-1000,0,0",
+                            "33,p1,CAREFUL,-2650,,0,0,0,-2750,-2750",
+                            "34,p1,CAREFUL,200,,0,0,0,0,0",
+                            "35,p1,CAREFUL,100,,0,0,0,0,0",
                         )
                     ).toTypedArray(),
             ),
         )
-        val loss = CheckRules.BadLuck.losses(seed, recoverDays = 7).single()
-        assertEquals("TYPHOON", loss.first)
-        assertEquals(0.5, loss.second, 1e-9)
-        assertTrue(loss.third)
+        val actor = CheckRules.BadLuck.windows(seed, recoverDays = 7).single()
+        assertEquals(0.5, actor.storms.getValue("TYPHOON").single().loss, 1e-9)
+        assertEquals(0.5, actor.excess(superTyphoon = false)!!, 1e-9)
+        assertEquals(false, actor.notBack())
         assertEquals(Verdict.PASS, verdict("bad_luck", seed))
         // A day below the good day is made up by a better one in the window: 0 then 200 is no loss.
-        assertEquals(200.0, seed.daily.single { it.dayNumber == 20 }.stormWindowIncome())
-        assertEquals(100.0, seed.daily.single { it.dayNumber == 19 }.stormWindowIncome())
+        assertEquals(200.0, seed.daily.single { it.dayNumber == 34 }.stormWindowIncome())
+        assertEquals(100.0, seed.daily.single { it.dayNumber == 33 }.stormWindowIncome())
     }
 
     @Test
@@ -434,16 +434,16 @@ class ChecksTest {
         // after landfall are a known bill, not storm harm. Before upkeep that day earns ₱100, so the loss is 1.5 days.
         val header = "day,actor,style,income,flow_land_tax,flow_repairs,landfall"
         fun seed(landTax: Int, repairs: Int) = SeedTables(
-            30,
+            40,
             daily = daily(
                 header,
                 *(
-                    (1..14).map { "$it,p1,CAREFUL,100,0,0," } +
+                    (1..28).map { "$it,p1,CAREFUL,100,0,0," } +
                         listOf(
-                            "15,p1,CAREFUL,0,0,0,STORM",
-                            "16,p1,CAREFUL,50,0,0,",
-                            "17,p1,CAREFUL,-560,$landTax,$repairs,",
-                            "18,p1,CAREFUL,100,0,0,",
+                            "29,p1,CAREFUL,0,0,0,STORM",
+                            "30,p1,CAREFUL,50,0,0,",
+                            "31,p1,CAREFUL,-560,$landTax,$repairs,",
+                            "32,p1,CAREFUL,100,0,0,",
                         )
                     ).toTypedArray(),
             ),
@@ -451,6 +451,67 @@ class ChecksTest {
         assertEquals(Verdict.PASS, verdict("bad_luck", seed(landTax = -600, repairs = -60)))
         // The same ₱560 loss that isn't a bill is storm loss and still warns.
         assertEquals(Verdict.WARN, verdict("bad_luck", seed(landTax = 0, repairs = 0)))
+    }
+
+    @Test
+    fun aStormReadsOnlyWhatItCostsBeyondOrdinarySwings() {
+        // CTL-831: a farmer whose income repeats every 28 days (₱0 one day, ₱200 fourteen days on, ₱100 the rest), so
+        // every good day (the 28 days' mean) is ₱100 and a calm week holding the ₱0 day loses 1.0 good day: 8 of its
+        // 43 calm weeks, so their p90 is 1.0. A storm on day 78 earns 0, 0, 50, 100, 100, 100, 100 (2.5 good days
+        // short): the farmer reads 2.5 − 1.0 = 1.5.
+        val header = "day,actor,role,style,income,landfall"
+        fun pattern(day: Int) = when ((day - 1) % 28) {
+            0 -> 0
+            14 -> 200
+            else -> 100
+        }
+        val storm = listOf(0, 0, 50, 100, 100, 100, 100)
+        val farmer = SeedTables(
+            84,
+            daily = daily(
+                header,
+                *(1..84).map { day ->
+                    val income = if (day >= 78) storm[day - 78] else pattern(day)
+                    "$day,p1,FARMER,CAREFUL,$income,${if (day == 78) "TYPHOON" else ""}"
+                }.toTypedArray(),
+            ),
+        )
+        val actor = CheckRules.BadLuck.windows(farmer, recoverDays = 7).single()
+        assertEquals(43, actor.calm.size)
+        assertEquals(1.0, percentile(actor.calm.map { it.loss }, 90.0)!!, 1e-9)
+        assertEquals(2.5, actor.storms.getValue("TYPHOON").single().loss, 1e-9)
+        assertEquals(1.5, actor.excess(superTyphoon = false)!!, 1e-9)
+        assertEquals(null, actor.excess(superTyphoon = true))
+        assertEquals(1.5, CheckRules.BadLuck.excessOf(listOf(2.5), List(9) { 0.0 } + listOf(1.0, 1.0)))
+    }
+
+    @Test
+    fun aGapBetweenBatchesIsNotStormLoss() {
+        // CTL-831 (PR #220 Q3): a butcher selling ₱50 of eggs a day and ₱2,200 of pork every 22 days. 15 of every 22
+        // weeks hold no pork day; that is its ordinary swing, so a storm in a gap between batches costs nothing.
+        val header = "day,actor,role,style,income,landfall"
+        fun butcher(landfall: Int?, harm: (Int) -> Int?) = SeedTables(
+            200,
+            daily = daily(
+                header,
+                *(1..200).map { day ->
+                    val income = harm(day) ?: (50 + if (day % 22 == 0) 2_200 else 0)
+                    "$day,p1,BUTCHER,CAREFUL,$income,${if (day == landfall) "TYPHOON" else ""}"
+                }.toTypedArray(),
+            ),
+        )
+        // No storm: nothing to read.
+        val calm = butcher(landfall = null) { null }
+        assertEquals(null, CheckRules.BadLuck.windows(calm, recoverDays = 7).single().excess(superTyphoon = false))
+        assertEquals(Verdict.NA, verdict("bad_luck", calm))
+        // A storm on day 157, between the pork days 154 and 176, that harms nothing reads 0.
+        val gap = CheckRules.BadLuck.windows(butcher(landfall = 157) { null }, recoverDays = 7).single()
+        assertEquals(0.0, gap.excess(superTyphoon = false)!!, 1e-9)
+        // A storm on day 154 that kills the pig ready that day (no pork) and upsets the hens (no eggs that day and the
+        // three after) reads more than the butcher's ordinary weeks.
+        val killed = butcher(landfall = 154) { day -> if (day in 154..157) 0 else null }
+        val pig = CheckRules.BadLuck.windows(killed, recoverDays = 7).single()
+        assertTrue(pig.excess(superTyphoon = false)!! > 0.0)
     }
 
     @Test

@@ -224,7 +224,7 @@ class Findings(
                         seasonOff = offSeed.actors.firstOrNull {
                             it["actor"] == actor && it["year"] == "$year" && it["season"] == season.name
                         }?.beforeWants(),
-                        window = if (days.size == window.count()) days.sumOf { it.beforeUpkeep() } else null,
+                        window = if (days.size == window.count()) days.sumOf { it.stormWindowIncome() } else null,
                     )
                 }
             }

@@ -603,7 +603,10 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            mining an hour 60–90% of the median non-miner role); Jobs vs business leaves mining hours out;
                            quarry_pass (actors.csv, days.csv): the pass is an asset, out of operating income (PO, #181)
                            Bad luck (CTL-829): on operating income before scheduled upkeep (land tax, repairs, and
-                           days.csv's plot_rent, a season's first night), the 7 days' shortfall below good days netted
+                           days.csv's plot_rent, a season's first night), the 7 days' shortfall below good days netted;
+                           CTL-831: a good day is the 28 days' mean (≤ ₱0 skipped), an actor reads p90 of its storm
+                           windows less p90 of its calm ones (floored at 0), median over actors and seeds; the detail
+                           prints it per role. Income in every event reads the same income
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
                            Feed corn chain (CTL-807, CornWatch): days.csv's corn_* / feed_* chain columns (orders,
