@@ -71,7 +71,9 @@ Hard rules:
                                                   # [--in from..to] (repeatable; writes solve.csv, changes no default)
                                                   # --findings: also plays each scenario with events off and board
                                                   # posting off and prints CTL-409's findings (idle stall rent, corn,
-                                                  # events per kind and role, on/off per seed, trade per good)
+                                                  # events per kind and role, on/off per seed, trade per good;
+                                                  # CTL-837: and with storms off: each role's storm cost against
+                                                  # that twin, income by season, Bad luck at the same landfall days)
 ./gradlew :tools:sim-bots:run --args="payback"    # the stall display's payback for a vendor alone
 ./gradlew :tools:atlas:run --args="build --packs <dir> --our-art <png> --out <dir>"   # sprite atlas from the packs
                                                   # (out stays outside the repo; prints the manifest SHA-256 to pin)
@@ -623,6 +625,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            prints it per role. Income in every event reads the same income
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
+                           Storms on and off (CTL-837, Findings.stormCosts): the findings also play each scenario with
+                           no storm rolled (stormTenthsPerSeason empty) and print each role's 7 days from a landfall
+                           less the same days storms-off, in good days (report only)
                            Feed corn chain (CTL-807, CornWatch): days.csv's corn_* / feed_* chain columns (orders,
                            contracts, plantings, fills, deliveries, feed stock, the corn price at feeding); the
                            findings print it per season (links 1-4: butchers' orders, farmers' corn, trades, feed stock)
