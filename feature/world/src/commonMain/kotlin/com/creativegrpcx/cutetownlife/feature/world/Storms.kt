@@ -9,11 +9,14 @@ import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Storm
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.insurancePayout
 import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.pesos
 
 /**
  * The landfall card (D-206, CTL-813): on the morning a storm lands, before the morning card. [title] names the
- * storm; [field] is each crop still in the field and what the storm took ("Nothing was in the field" when none);
+ * storm; [field] is each crop still in the field and what the storm took ("Nothing was in the field" when none),
+ * then what crop insurance pays tonight for it (CTL-843);
  * [animals] what it does to the player's animals (empty without animals); [village] what changes in the village.
  */
 data class LandfallCard(val title: String, val field: List<String>, val animals: List<String>, val village: String)
@@ -34,7 +37,7 @@ internal fun landfallCard(storm: Storm, morning: RunningGame): LandfallCard {
             Plot.Empty -> null
         }
     }
-    val field = if (crops.isEmpty()) {
+    val hit = if (crops.isEmpty()) {
         listOf("Nothing was in the field")
     } else {
         crops.groupingBy { it }.eachCount().map { (cropId, plots) ->
@@ -42,6 +45,9 @@ internal fun landfallCard(storm: Storm, morning: RunningGame): LandfallCard {
             "${itemName(cropId)} · $count · yield −${storm.cropLossPercent}%"
         }
     }
+    // Crop insurance (CTL-843): the engine pays the claim tonight, at tonight's middles (this morning's shown).
+    val claim = if (player.insuranceClaim.isEmpty()) null else morning.state.insurancePayout(player)
+    val field = hit + listOfNotNull(claim?.let { "Insurance pays ${pesos(it)} tonight" })
     val animals = buildList {
         if (player.animals.isEmpty()) return@buildList
         if (!layOn(strength) && player.animals.any { it.kind == AnimalKind.CHICKEN }) add("Hens won't lay tonight")
