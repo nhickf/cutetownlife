@@ -143,7 +143,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-835 | The farmer's wet-season XP: rain pays half the watering XP (balance) | 832 | todo |
 | CTL-836 | The vendor's days 24–30 below its Early target (balance) | 830 | todo |
 | CTL-837 | Bad luck: actors not back within 7 days of a storm (balance) | 831 | todo |
-| CTL-838 | Mining pays too much: miners above the 60–90% band (balance) | — | in review |
+| CTL-838 | Mining pays too much: miners above the 60–90% band (balance) | — | done (PR #226) |
 
 ## Sprint 7 tickets → [plan/sprint-07.md](plan/sprint-07.md)
 
