@@ -39,7 +39,8 @@ import okio.fakefilesystem.FakeFileSystem
  * asleep, now day 2. `saves/world-v13.json` was written at version 13 (the commit before CTL-821): a one-player world
  * (`GameState.new`, seed 6), asleep through day 1, now day 2; its tunables still carry `festivalDays` [14, 28].
  * `saves/world-v14.json` was written at version 14 (the commit before CTL-839) the same way: its mining tunables have
- * no `deepFindPercent` and `mineKgPercent` 1,564.
+ * no `deepFindPercent` and `mineKgPercent` 1,564. `saves/world-v15.json` was written at version 15 (the commit before
+ * CTL-843) the same way: no insurance tunables, and its player has no `insuredSeason` or `insuranceClaim`.
  */
 class OldSaveTest {
     /**
@@ -105,10 +106,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v15.json")
+        assertEquals(15, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(16, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v15 -> 16 migration (CTL-843): crop insurance's numbers at their defaults, nobody insured.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.players.all { it.insuredSeason == null && it.insuranceClaim.isEmpty() })
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion14SaveLoads() {
         val loaded = load("world-v14.json")
         assertEquals(14, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(15, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v14 -> 15 migration (CTL-839): the deep floors find as they did (deepFindPercent 100), and the drop
         // multiplier stays the 1,564 it was saved with.
