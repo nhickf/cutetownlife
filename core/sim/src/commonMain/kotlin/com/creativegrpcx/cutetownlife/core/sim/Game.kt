@@ -704,6 +704,9 @@ sealed interface Rejection {
     /** No leased plots: there is no field to insure. */
     data object NothingToInsure : Rejection
 
+    /** This season has no crop insurance: no premium for it in [InsuranceTunables.premiumPerPlot] (no storm risk). */
+    data object NoStormRisk : Rejection
+
     /** The loan of [amount] is over the player's [limit] (halved by a low credit score). */
     data class OverLoanLimit(val amount: Long, val limit: Long) : Rejection
 

@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,12 +39,12 @@ class InsuranceTest {
     )
 
     @Test
-    fun thePremiumIs120ALeasedPlotAndCoversTheSeason() {
+    fun thePremiumIs180ARainyPlotAndCoversTheSeason() {
         val bought = farm(dayOfSeason = 3).act(Action.BuyCropInsurance)
 
-        assertEquals(360, Balance.DEFAULT.insurance.premiumPerPlot * 3)
-        assertEquals(5_000 - 360, bought.player.cash)
-        assertEquals(-360, bought.player.flowsToday[MoneyFlow.INSURANCE_PREMIUM])
+        assertEquals(540, Balance.DEFAULT.insurance.premiumPerPlot.getValue(Season.RAINY) * 3)
+        assertEquals(5_000 - 540, bought.player.cash)
+        assertEquals(-540, bought.player.flowsToday[MoneyFlow.INSURANCE_PREMIUM])
         assertEquals(FlowClass.SINK, MoneyFlow.INSURANCE_PREMIUM.flowClass)
         assertEquals(GameDate(29), bought.player.insuredSeason)
         assertTrue(bought.player.insuredOn(GameDate(56)))
@@ -53,7 +54,20 @@ class InsuranceTest {
     @Test
     fun inflationRaisesThePremium() {
         val state = farm().copy(priceIndexPermille = 1_100)
-        assertEquals(132L * 3, state.insurancePremium(state.player))
+        assertEquals(198L * 3, state.insurancePremium(state.player))
+    }
+
+    @Test
+    fun thePremiumFollowsTheSeasonsStormRisk() {
+        // Priced by the season's storm risk (auto-PO on PR #239): ₱700 a plot in the Typhoon season.
+        val typhoon = farm().copy(date = GameDate(57))
+        assertEquals(2_100, typhoon.insurancePremium(typhoon.player))
+        // The Dry and Cool seasons have no policy.
+        for (day in listOf(1, 85)) {
+            val calm = farm().copy(date = GameDate(day))
+            assertEquals(0, calm.insurancePremium(calm.player))
+            assertEquals(Rejection.NoStormRisk, reduce(calm, Action.BuyCropInsurance).rejection)
+        }
     }
 
     @Test
@@ -64,12 +78,12 @@ class InsuranceTest {
         assertEquals(Rejection.AlreadyInsured, reduce(bought, Action.BuyCropInsurance).rejection)
 
         assertEquals(
-            Rejection.NotEnoughCash(needed = 360, available = 359),
-            reduce(farm(cash = 359), Action.BuyCropInsurance).rejection,
+            Rejection.NotEnoughCash(needed = 540, available = 539),
+            reduce(farm(cash = 539), Action.BuyCropInsurance).rejection,
         )
         // No debt: a player in debt with no cash is refused too.
         val broke = farm(cash = 0).withPlayer { it.copy(debt = 500) }
-        assertEquals(Rejection.NotEnoughCash(360, 0), reduce(broke, Action.BuyCropInsurance).rejection)
+        assertEquals(Rejection.NotEnoughCash(540, 0), reduce(broke, Action.BuyCropInsurance).rejection)
 
         assertEquals(Rejection.CooperativeClosed, reduce(farm().at(Clock.at(7, 0)), Action.BuyCropInsurance).rejection)
         val noField = farm().withPlayer { it.copy(plots = emptyList()) }

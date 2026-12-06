@@ -102,15 +102,17 @@ class FarmerBrain(
     }
 
     /**
-     * Crop insurance (CTL-843): in a season with a storm chance ([Tunables.stormTenthsPerSeason] above 0), on its
-     * first day (or the next days of the buy window while cash was short), at the bank window once it opens, when
-     * the premium leaves the purchase rule's [reserve] in cash. Never in a season with no storm chance.
+     * Crop insurance (CTL-843): in a season with a typhoon or super typhoon chance ([Tunables.stormTenthsPerSeason]),
+     * on its first day (or the next days of the buy window while cash was short), at the bank window once it opens,
+     * when the premium leaves the purchase rule's [reserve] in cash. Never in a season with only storms (a Rainy
+     * season's 10–15% loss passes Bad luck uninsured; auto-PO on PR #239) or none.
      */
     private fun insureCrops() {
         val t = state.tunables
         if (player.bedtime != null || player.insuredOn(state.date)) return
         if (state.date.dayOfSeason > t.insurance.buyByDay) return
-        if (t.stormTenthsPerSeason[state.date.season].orEmpty().values.none { it > 0 }) return
+        val odds = t.stormTenthsPerSeason[state.date.season].orEmpty()
+        if (INSURED_STRENGTHS.none { (odds[it] ?: 0) > 0 }) return
         if (player.cash - state.insurancePremium(player) < reserve()) return
         if (state.insuranceRefusal(player) != null) return
         if (player.clock < t.cooperativeOpens) act(Action.Wait(t.cooperativeOpens.minutes - player.clock.minutes))
@@ -373,6 +375,9 @@ class FarmerBrain(
 
         /** Wholesale sales a farmer's day allows for in [plotsByStamina]. */
         private const val SALES_A_DAY = 4
+
+        /** The storms whose chance in a season makes the farmer insure its crops (auto-PO on PR #239). */
+        private val INSURED_STRENGTHS = listOf(StormStrength.TYPHOON, StormStrength.SUPER_TYPHOON)
 
         /**
          * The crop with the most wholesale pesos per plot-day in [season]: yield at the normal-stock sell price,

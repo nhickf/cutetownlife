@@ -282,8 +282,9 @@ class WorldTest {
         // mines in solo (its CSVs are byte-identical).
         // CTL-837: the new superEarlyHarvestMinGrowthPercent (25) in the save's tunables, and the farmer picks every
         // plot a quarter grown on a super typhoon warning (the engine's lower floor).
-        // CTL-843: crop insurance: the new insurance tunables in the save, and the farmer buys a policy on the Rainy
-        // and Typhoon seasons' first days (premium out, a payout on each landfall night).
-        const val SOLO_SEED_1_DAY_112 = "579b1e5c208fd68bfb55061dcc81793b306cc9a31841ccd59659ac7551311e14"
+        // CTL-843: crop insurance: the new insurance tunables in the save, and the farmer buys a policy on the
+        // Typhoon season's first day (premium out, a payout on each landfall night); priced by season (Rainy ₱180,
+        // Typhoon ₱700) and none in the Rainy season (auto-PO on PR #239).
+        const val SOLO_SEED_1_DAY_112 = "0705dab8508f149c2cfeacd038782eeb7c979e848588a9fd1eff5a3c528ab290"
     }
 }

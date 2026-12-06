@@ -1,15 +1,23 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Season
 import kotlinx.serialization.Serializable
 
 /**
  * Crop insurance's numbers (CTL-843, the design doc's storm paragraph): bought at the cooperative's bank window on a
- * season's days 1–[buyByDay] for [premiumPerPlot] a leased plot (after inflation); a storm's landfall pays back
- * [payoutPercent] of the harvest it took, at the wholesale middle. Nested in [Tunables.insurance].
+ * season's days 1–[buyByDay] for that season's [premiumPerPlot] a leased plot (after inflation); a storm's landfall pays
+ * back [payoutPercent] of the harvest it took, at the wholesale middle. Nested in [Tunables.insurance].
+ *
+ * The premium is priced by the season's storm risk (auto-PO on PR #239): about break-even at 50%, so the policy smooths
+ * a storm without being a faucet. A season without an entry has no policy ([Rejection.NoStormRisk]).
  */
 @Serializable
-data class InsuranceTunables(val premiumPerPlot: Long = 120, val payoutPercent: Int = 50, val buyByDay: Int = 3)
+data class InsuranceTunables(
+    val premiumPerPlot: Map<Season, Long> = mapOf(Season.RAINY to 180, Season.TYPHOON to 700),
+    val payoutPercent: Int = 50,
+    val buyByDay: Int = 3,
+)
 
 /** The first day of [date]'s season: what [Player.insuredSeason] holds for the season it covers. */
 fun seasonStart(date: GameDate): GameDate = GameDate(date.day - date.dayOfSeason + 1)
@@ -17,17 +25,23 @@ fun seasonStart(date: GameDate): GameDate = GameDate(date.day - date.dayOfSeason
 /** True when [player] holds crop insurance for the season of [date]. */
 fun Player.insuredOn(date: GameDate): Boolean = insuredSeason == seasonStart(date)
 
-/** What crop insurance costs [player] today: [InsuranceTunables.premiumPerPlot] after inflation × the plots leased. */
-fun GameState.insurancePremium(player: Player): Long = inflated(tunables.insurance.premiumPerPlot) * player.plots.size
+/**
+ * What crop insurance costs [player] today: this season's [InsuranceTunables.premiumPerPlot] after inflation × the
+ * plots leased; 0 in a season without a policy.
+ */
+fun GameState.insurancePremium(player: Player): Long =
+    inflated(tunables.insurance.premiumPerPlot[date.season] ?: 0L) * player.plots.size
 
 /**
- * Why [player] can't buy crop insurance today (null: they can), before the cooperative's hours: one policy a season,
- * only on the season's first [InsuranceTunables.buyByDay] days, a field to insure and the premium in cash (no debt).
+ * Why [player] can't buy crop insurance today (null: they can), before the cooperative's hours: a season with a policy
+ * (a premium in [InsuranceTunables.premiumPerPlot]), one policy a season, only on the season's first
+ * [InsuranceTunables.buyByDay] days, a field to insure and the premium in cash (no debt).
  */
 fun GameState.insuranceRefusal(player: Player): Rejection? {
     val premium = insurancePremium(player)
     return when {
         player.insuredOn(date) -> Rejection.AlreadyInsured
+        date.season !in tunables.insurance.premiumPerPlot -> Rejection.NoStormRisk
         date.dayOfSeason > tunables.insurance.buyByDay -> Rejection.TooLateToInsure(tunables.insurance.buyByDay)
         player.plots.isEmpty() -> Rejection.NothingToInsure
         player.cash < premium -> Rejection.NotEnoughCash(needed = premium, available = player.cash)

@@ -237,8 +237,9 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            raises the credit score by loanRepaidCreditBonus (1, up to 10; CTL-812),
                            crop insurance (CTL-843, Insurance.kt; Tunables.insurance, InsuranceTunables): BuyCropInsurance
                            at the bank window in the cooperative's hours on a season's days 1..buyByDay (3), premiumPerPlot
-                           (₱120) × the plots leased, inflated (MoneyFlow.INSURANCE_PREMIUM, a sink); one a season
-                           (AlreadyInsured, TooLateToInsure, NothingToInsure, no debt); Player.insuredSeason (the season's
+                           by the season's storm risk (Rainy ₱180, Typhoon ₱700; auto-PO on #239) × the plots leased,
+                           inflated (MoneyFlow.INSURANCE_PREMIUM, a sink); one a season (AlreadyInsured, TooLateToInsure,
+                           NothingToInsure, NoStormRisk: no premium for the season, no debt); Player.insuredSeason (the season's
                            first day); on landfall an insured player's lost kg per crop become Player.insuranceClaim, paid
                            that same night first in CASH_FLOWS: payoutPercent (50) of kg × wholesale middle
                            (MoneyFlow.INSURANCE_PAYOUT, a faucet; PlayerNight.insurancePayout),
@@ -336,8 +337,9 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            CTL-836: the vendor lists Tunables.vendorGoodsPerDay goods a day (2, as before; a what-if
                            lever: 3 lifts its days 24–30 but its whole year too, see PR)
                            CTL-843: the farmer buys crop insurance at the bank window (waits for 08:00) on the first of
-                           a season's buy days in a season with a storm chance (stormTenthsPerSeason), when the premium
-                           leaves the purchase rule's reserve in cash; never in a season with no storm chance
+                           a season's buy days in a season with a typhoon or super typhoon chance (stormTenthsPerSeason),
+                           when the premium leaves the purchase rule's reserve in cash; never in a Rainy (storms only) or
+                           calm season
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,

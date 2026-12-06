@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Season
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -42,7 +43,9 @@ class InsuranceSaveTest {
     fun aPolicyAndItsOwnNumbersSurviveASave() {
         val played = reduce(GameState.newFarmer(seed = 3), Action.Sleep).state
         val custom = played.copy(
-            tunables = played.tunables.copy(insurance = InsuranceTunables(premiumPerPlot = 90, payoutPercent = 60)),
+            tunables = played.tunables.copy(
+                insurance = InsuranceTunables(premiumPerPlot = mapOf(Season.TYPHOON to 90), payoutPercent = 60),
+            ),
             players = played.players.map {
                 it.copy(insuredSeason = GameDate(1), insuranceClaim = mapOf("rice" to 12L))
             },
