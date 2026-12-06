@@ -30,7 +30,8 @@ release files).
 | Balance: farmer wet XP 57–68% (≥ 80%): rain waters, so no WATER XP | Simulation 47597012571, `skill_pace` | S | yes | CTL-835 |
 | Balance: vendor days 24–30 ₱1,447–1,586 (₱2,000–2,800), week 1 ₱932 above band | Simulation 47597012571, `early_targets` | M | yes | CTL-836 |
 | Balance: Bad luck not back in 7 d 2–3 (0); farmer 3.9–4.4 good days a storm | Simulation 47597012571 (CTL-831's measure), `bad_luck` | M | yes | CTL-837 |
-| Balance: butcher eggs sold wholesale below their feed | PR #220 follow-up | S | yes | CTL-833 |
+| Balance: butcher eggs sold wholesale below their feed | PR #220 follow-up | S | yes | CTL-833 done: butcher week 1 −₱3, days 8–14 −₱7/−₱8 (pass, Simulation 47611968711) |
+| Balance: Mining pays 113% / 164% (60–90%); miner-worker Roles even 316% off, No runaway 6.2× | Simulation 47611968711, `mining_pay` (miner-farmer, miner-worker) | S | yes | CTL-838 |
 | Balance: the fisher's Early targets pending PO | `early_targets` | S | yes | CTL-834 |
 | Balance: Roles even 39% off (butcher ₱925/d, worker ₱1,126/d vs median ₱1,515/d) | Simulation 2026-12-05, `roles_even` | M | yes | CTL-830 done: 14% off in the village (Simulation 47591716155) |
 | Balance: Things to spend on 1–2% (band ≥ 40% from year 2); Tycoon pace not reached | `wants_upkeep`, Tycoon pace | L | yes | after furniture (batch 4) and CTL-828: re-measure, then a ticket |
