@@ -1059,6 +1059,27 @@ change).
 (b) 2 starting plots plus farmer XP re-solved, with the farmer's super typhoon cost (4.9–5.3) and server-4's days
 24–30 as follow-ups; (c) a first-week rule (e.g. a starting seed or lease rule) the doc names. No tunable was changed.
 
+**Decision (2026-12-06, PO check-in): option (a), with the climb kept as a measure.** The diagnosis shows the excess is
+4 back-solved plots doing what any careful new farmer can do on day 1; every lever that cuts week 1 breaks days 24–30,
+Focused XP or Bad luck. What the ₱300–500 band was there to say is "a climb from little to a living", and the farmer
+climbs ~3× (solo ₱750 → ₱2,259, server-4 ₱871 → ₱2,299). So, as for the fisher (CTL-834) and the vendor (CTL-840), the
+farmer gets a week 1 band that fits its start, and the climb becomes its own condition so the target still measures
+what it claims:
+
+- `checks.json` FARMER: week 1 **[600, 900]**, days 24–30 **[1800, 2500]** (unchanged), and a new `climbMin` **2.5**:
+  the farmer's days 24–30 median over its week 1 median (median of seeds) must be ≥ 2.5. The check reads `climbMin`
+  for any role that has it (only the farmer for now); a role without it is unchanged. Add the farmer and the climb to
+  the check's note.
+- No tunable or brain changes. Server-4's farmer Bad luck super (5.2 before CTL-837's measure) is read from the next
+  Simulation run, not here.
+- Design doc Balancing table updated (Farmer week 1 ₱600–900, days 24–30 ≥ 2.5× week 1).
+
+**Acceptance criteria (replace the ones above)**
+- [ ] `ChecksTest` / `ChecksJsonTest` read FARMER's new bands and `climbMin`; a unit test where a farmer at ₱800 → ₱1,900
+  fails the climb (2.4×) and ₱750 → ₱2,259 passes.
+- [ ] `solo`, `server-4`: every role's Early targets before/after in the PR (no other role's verdict changes).
+- [ ] `:tools:sim-bots:test` and `desktopTest` green.
+
 ## CTL-842: The vendor's stock counted when it is sold (checks)
 
 PR #232 follow-up, written 2026-12-06 by the PO check-in. The vendor's operating income expenses wholesale and board
