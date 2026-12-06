@@ -1181,6 +1181,14 @@ days), the same trap CTL-831 and CTL-837 fixed for Bad luck.
 - [ ] A ChecksTest pins the twin rule (a window the twin also loses passes; one only the event run loses fails).
 - [ ] `solo`, `server-4`: Income in every event passes; other checks no more than 10% worse.
 
+**Amended 2026-12-07 (PO check-in, PR #242):** (1) the twin is read **±2 days** (`phaseDays = 2`): a window passes
+when the twin's net over the same window shifted by up to 2 days in either direction is also ≤ ₱0 or not above the
+event run's; ChecksTest pins it (a twin batch 2 days off passes, 3 days off fails). An event costing a day or two of a
+batch's timing is rhythm, as Bad luck accepted. checks.json's note names the gap the review noted (a twin at ≤ ₱0
+passes whatever the event run lost). (2) Solo Bad luck super 1.6 → 2.4 is **accepted** for this ticket: it stays in
+its band, the same storms cost the same, and the change is which storms land, because the weather draws on the
+game's shared stream; CTL-850 seeds the weather from the world seed and the day.
+
 ## CTL-846: The vendor's Early targets after CTL-842 (balance)
 
 Written 2026-12-06 by the PO check-in from Simulation 47649237252. Counting the vendor's stock when sold (CTL-842)
@@ -1254,3 +1262,29 @@ the starting (solo) village. Roles even and No runaway still judge servers (serv
 - [ ] Test: a vendor reading above band in a `reportOnlyIn` scenario gives `report`, in `solo` still `warn`.
 - [ ] The checks table's footnote says why (this ticket); server-4's Early targets row no longer warns on the vendor or
   butcher alone.
+
+## CTL-850: The weather and storms from the world seed and the day (determinism for balance comparisons)
+
+Written 2026-12-07 by the PO check-in from PR #242 (CTL-845). The fix run showed that `NightStep.WEATHER_QUEUE`
+(`Night.kt`) rolls rain and `rollStorm` from the game's shared `SeededRandom`, which the brains' choices also advance:
+CTL-845's rice fix moved *which* super typhoons land in solo seeds 1, 2 and 4 (seed 4: 2 landfalls → 5), so Bad luck
+super went 1.6 → 2.4 with the farmer no worse at the same storms. CTL-517 fixed this for economy events; the weather
+needs the same, or no brain change can be judged on storm checks.
+
+- `WEATHER_QUEUE` rolls each new forecast day `on` from its own stream: `SeededRandom(mix(mix(worldSeed,
+  WEATHER_STREAM), on.day))` (a new stream constant beside `EVENT_STREAM`), rain then `rollStorm` from it, in that
+  order. The game's shared stream is no longer advanced by the weather.
+- No save version: forecasts and storms already rolled stay in the save; days rolled from tonight on use the new
+  stream. Keep KDoc on `Night.kt`'s step saying so (as Game.kt says for CTL-517).
+- No tunable or band changes. This moves every scenario's weather once, so the PR prints the before/after checks table
+  for `solo` and `server-4` (seeds as CI) and lists anything that moves more than 10%; a check that newly fails gets a
+  note, not a fix, in this ticket (the PO reads the next Simulation run).
+
+**Acceptance criteria**
+- [ ] Test (core:sim): two games with the same world seed whose players act differently (one plants, one waits) get the
+  same forecast and the same storms for the next 60 days.
+- [ ] Test: the weather for a day doesn't depend on which night rolled it (a forecast rolled `weatherDaysAhead` early
+  equals one rolled the night before).
+- [ ] Existing storm, rain and save tests pass (update expected weather where a test pinned a specific roll, saying so).
+- [ ] PR body: the checks table before and after for `solo` and `server-4`.
+
