@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +27,9 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
 
 internal const val PHONE_SHEET_TAG = "phone:sheet"
 
@@ -35,15 +38,22 @@ internal fun phoneTileTag(app: PhoneApp) = "phone:tile:${app.name}"
 
 /**
  * The phone (CTL-819, D-202): its home (the date and time, six app tiles, "Today") or the Village Daily, in an
- * [AdaptiveSheet] (a bottom sheet in portrait, the right side panel in landscape and on desktop).
+ * [AdaptiveSheet] (a bottom sheet in portrait, the right side panel in landscape and on desktop; [layout] forces one,
+ * for the headless screenshots).
  */
 @Composable
-internal fun PhoneSheetView(sheet: PhoneSheet, onAction: (WorldAction) -> Unit) {
+internal fun PhoneSheetView(
+    sheet: PhoneSheet,
+    atlas: Atlas = Atlas.Placeholder,
+    layout: SheetLayout? = null,
+    onAction: (WorldAction) -> Unit,
+) {
     when (sheet) {
         is PhoneSheet.Home -> AdaptiveSheet(
             title = "Phone",
             onDismiss = { onAction(WorldAction.CloseSheet) },
             modifier = Modifier.testTag(PHONE_SHEET_TAG),
+            layout = layout,
         ) {
             PhoneHomeView(sheet.home, onAction)
         }
@@ -52,6 +62,7 @@ internal fun PhoneSheetView(sheet: PhoneSheet, onAction: (WorldAction) -> Unit) 
             title = "Village Daily",
             onDismiss = { onAction(WorldAction.CloseSheet) },
             modifier = Modifier.testTag(PHONE_SHEET_TAG),
+            layout = layout,
             tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
         ) {
             VillageDailyView(sheet.paper)
@@ -61,9 +72,21 @@ internal fun PhoneSheetView(sheet: PhoneSheet, onAction: (WorldAction) -> Unit) 
             title = "Map",
             onDismiss = { onAction(WorldAction.CloseSheet) },
             modifier = Modifier.testTag(PHONE_SHEET_TAG),
+            layout = layout,
             tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
         ) {
             PhoneMapView(sheet.map, onAction)
+        }
+
+        is PhoneSheet.CalendarApp -> AdaptiveSheet(
+            title = "Calendar",
+            onDismiss = { onAction(WorldAction.CloseSheet) },
+            modifier = Modifier.testTag(PHONE_SHEET_TAG),
+            layout = layout,
+            sideWidth = CALENDAR_SIDE_WIDTH,
+            tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
+        ) {
+            PhoneCalendarView(sheet.calendar, atlas, onAction)
         }
     }
 }
@@ -82,6 +105,8 @@ private fun PhoneHomeView(home: PhoneHome, onAction: (WorldAction) -> Unit) {
             row.forEach { tile ->
                 AppTile(tile, Modifier.weight(1f).fillMaxHeight()) { onAction(WorldAction.OpenPhoneApp(tile.app)) }
             }
+            // A short last row keeps the 3 x 3 grid: empty cells, not wider tiles (CTL-822).
+            repeat(TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
     PixelText("Today", style = CuteTown.type.label, color = colors.textSecondary)
@@ -95,7 +120,11 @@ private fun AppTile(tile: PhoneTile, modifier: Modifier, onClick: () -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     val tone = if (tile.muted) colors.textDisabled else colors.textPrimary
-    val description = tile.app.label + if (tile.badge != null) ", new" else ""
+    val description = tile.app.label + when {
+        tile.badge == null -> ""
+        tile.app == PhoneApp.Calendar -> ", ${tile.badge} today"
+        else -> ", new"
+    }
     Box(
         modifier
             .testTag(phoneTileTag(tile.app))
@@ -186,6 +215,7 @@ private const val TILES_PER_ROW = 3
 
 private fun PhoneApp.icon(): List<String> = when (this) {
     PhoneApp.VillageDaily -> NEWSPAPER
+    PhoneApp.Calendar -> CALENDAR
     PhoneApp.MarketBoard -> BOARD
     PhoneApp.Bank -> COIN
     PhoneApp.Map -> MAP
@@ -206,6 +236,19 @@ private val NEWSPAPER = listOf(
     "#..........#",
     "#.########.#",
     "#..........#",
+    "############",
+)
+
+private val CALENDAR = listOf(
+    "..#....#....",
+    "############",
+    "#..........#",
+    "############",
+    "#..........#",
+    "#.#.#.#.#..#",
+    "#..........#",
+    "#.#.#.#.##.#",
+    "#.......##.#",
     "############",
 )
 

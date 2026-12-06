@@ -358,7 +358,7 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            Components drawn in art px from the tokens: PixelPanel (Panel, Inset), PixelButton,
                            PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,
                            PixelToast + ToastState/ToastHost, ConfirmDialog (D-201, reusable), AdaptiveSheet (bottom in portrait, 180 px side panel in
-                           landscape and on desktop; an optional pinned footer, CTL-808), SegmentedChoice (CTL-815: two-or-more chips,
+                           landscape and on desktop; an optional pinned footer, CTL-808; sideWidth widens the panel, CTL-822), SegmentedChoice (CTL-815: two-or-more chips,
                            one selected; the settings' toggles), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run (every mode side by side).
                            The pixel fonts (Jersey 10, Micro 5, SIL OFL; PixelFonts.bundled(), CuteTownTheme's default):
                            syncDesignResources copies docs/design/fonts into the module's resources at build time as
@@ -560,6 +560,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            · opens 8:00 [tomorrow]" from the counters' hours (Market, Hardware Store, Eatery, Cooperative;
                            other places the name only), "N min walk" (findPath to a door in the place, else its nearest
                            walkable tile, at TILES_PER_WALK_MINUTE), the plaza's "N stalls open now" during buyer waves
+                           The Calendar app (CTL-822, D-301; PhoneCalendar.kt, PhoneCalendarViews.kt; PhoneSheet.CalendarApp):
+                           the home's second tile (3 x 3 grid, empty cells after the seventh; its badge counts today's
+                           entries); `<` season `>` from this season to three on (PageCalendar), Mo–Su, 28 cells with up to
+                           two markers (Mark/Festival, Mark/Payday, Mark/Storm from the atlas, glyphs without it; festivals
+                           only with economy events on), past shaded, today outlined, SelectCalendarDay's detail: festival,
+                           payday, storm warning, land tax on day 28 (landTax now), the player's board orders' and signed
+                           contracts' last days and the loan's last payment; "Next payday: …". Wide (the side panel at
+                           CALENDAR_SIDE_WIDTH, AdaptiveSheet's sideWidth): grid left, detail right. No birthdays or school
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

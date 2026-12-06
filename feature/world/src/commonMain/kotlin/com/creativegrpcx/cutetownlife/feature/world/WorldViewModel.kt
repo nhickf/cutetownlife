@@ -402,6 +402,12 @@ sealed interface WorldAction {
     /** A place tapped on the phone's Map (its name in the map's `places`), or null to clear it (CTL-820). */
     data class SelectMapPlace(val place: String?) : WorldAction
 
+    /** The Calendar's `<` ([delta] −1) and `>` (+1): another season, this one to three on (CTL-822). */
+    data class PageCalendar(val delta: Int) : WorldAction
+
+    /** A day tapped on the Calendar (its absolute day number): its detail (CTL-822). */
+    data class SelectCalendarDay(val day: Int) : WorldAction
+
     /** The Back button of a phone app: to the phone's home. */
     data object PhoneBackToHome : WorldAction
 
@@ -566,6 +572,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     val you = youOnVillage(village, ui.map, ui.tile)
                     PhoneSheet.MapApp(world.phoneMap(player, village, grid, you, phoneAt.selected))
                 }
+
+                is PhoneScreen.Calendar ->
+                    PhoneSheet.CalendarApp(world.phoneCalendar(player, phoneAt.page, phoneAt.selected))
 
                 null -> null
             },
@@ -913,8 +922,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         }
                     }
 
+                    PhoneApp.Calendar -> game.game.value?.state?.date?.day?.let { today ->
+                        phoneScreen.value = PhoneScreen.Calendar(page = 0, selected = today)
+                    }
+
                     else -> toast(PHONE_COMING_SOON)
                 }
+            }
+
+            is WorldAction.PageCalendar -> (phoneScreen.value as? PhoneScreen.Calendar)?.let { at ->
+                val today = game.game.value?.state?.date ?: return@let
+                val page = (at.page + action.delta).coerceIn(0, CALENDAR_LAST_PAGE)
+                if (page != at.page) {
+                    // This season opens on today; another on its first day.
+                    val selected = if (page == 0) today.day else calendarPageStart(today, page)
+                    phoneScreen.value = PhoneScreen.Calendar(page, selected)
+                }
+            }
+
+            is WorldAction.SelectCalendarDay -> (phoneScreen.value as? PhoneScreen.Calendar)?.let {
+                phoneScreen.value = it.copy(selected = action.day)
             }
 
             is WorldAction.SelectMapPlace -> if (phoneScreen.value is PhoneScreen.Map) {
@@ -1011,7 +1038,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.goalsOpen -> onAction(WorldAction.CloseGoals)
 
-            ui.phone is PhoneSheet.Paper || ui.phone is PhoneSheet.MapApp -> onAction(WorldAction.PhoneBackToHome)
+            ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
             ui.sheetOpen -> onAction(WorldAction.CloseSheet)
 
@@ -1989,6 +2016,9 @@ private sealed interface PhoneScreen {
     data object Paper : PhoneScreen
 
     data class Map(val selected: String?) : PhoneScreen
+
+    /** The Calendar on [page] seasons from this one, [selected] the absolute day detailed (CTL-822). */
+    data class Calendar(val page: Int, val selected: Int?) : PhoneScreen
 }
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */

@@ -1,0 +1,266 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
+import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.Primitives
+import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.Sprite
+
+/** Test tag of a day cell on the Calendar (its absolute day). */
+internal fun calendarDayTag(day: Int) = "phone:calendar:day:$day"
+
+internal const val CALENDAR_DETAIL_TAG = "phone:calendar:detail"
+
+/** The side panel's width for the Calendar (art px): the grid and the day detail side by side (D-301 landscape). */
+internal const val CALENDAR_SIDE_WIDTH = 340
+
+/** From this width (art px) the grid and the detail sit side by side. */
+private const val TWO_COLUMNS_FROM = 300
+
+private const val CELL_HEIGHT = 18
+private const val MARK_SIZE = 7
+
+/**
+ * The Calendar app (CTL-822, D-301): `<` the season `>`, the Mo–Su header, 4 rows of 7 day cells (number and up to
+ * two markers; past days shaded, today outlined in `selected/border`, the selected day in `selected/fill`), the
+ * legend, then the selected day's detail and the next payday. Wide (the landscape and desktop side panel): grid
+ * left, detail right.
+ */
+@Composable
+internal fun PhoneCalendarView(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = maxWidth >= scale.dp(TWO_COLUMNS_FROM)
+        if (wide) {
+            Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                    SeasonGrid(calendar, atlas, onAction)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                    DayDetail(calendar, atlas)
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                SeasonGrid(calendar, atlas, onAction)
+                DayDetail(calendar, atlas)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        PixelButton(
+            "<",
+            { onAction(WorldAction.PageCalendar(-1)) },
+            enabled = calendar.canPrevious,
+            contentDescription = "Previous season",
+        )
+        PixelText(
+            calendar.title,
+            Modifier.weight(1f).padding(horizontal = scale.dp(Spacing.Space1)),
+            style = CuteTown.type.body.copy(textAlign = TextAlign.Center),
+        )
+        PixelButton(
+            ">",
+            { onAction(WorldAction.PageCalendar(1)) },
+            enabled = calendar.canNext,
+            contentDescription = "Next season",
+        )
+    }
+    Row(Modifier.fillMaxWidth()) {
+        calendar.weekdays.forEach {
+            PixelText(
+                it,
+                Modifier.weight(1f),
+                style = CuteTown.type.label.copy(textAlign = TextAlign.Center),
+                color = colors.textSecondary,
+            )
+        }
+    }
+    calendar.days.chunked(DAYS_PER_WEEK).forEach { week ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(scale.dp(1))) {
+            week.forEach { day ->
+                DayCell(day, atlas, Modifier.weight(1f)) { onAction(WorldAction.SelectCalendarDay(day.day)) }
+            }
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(top = scale.dp(1)),
+        horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        calendar.legend.forEach { mark ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(scale.dp(1)),
+            ) {
+                Marker(mark, atlas)
+                PixelText(mark.label, style = CuteTown.type.label, color = colors.textSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(day: CalendarDayUi, atlas: Atlas, modifier: Modifier, onClick: () -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    val fill = when {
+        day.selected -> colors.selectedFill
+        day.past -> colors.insetFillShade
+        else -> colors.insetFill
+    }
+    val border = if (day.today) {
+        Modifier.border(
+            scale.dp(2),
+            colors.selectedBorder,
+        )
+    } else {
+        Modifier.border(scale.dp(1), colors.insetBorder)
+    }
+    val description = buildString {
+        append("Day ${day.number}")
+        if (day.today) append(", today")
+        day.marks.forEach { append(", ${it.label}") }
+    }
+    Box(
+        modifier
+            .height(scale.dp(CELL_HEIGHT))
+            .background(fill)
+            .then(border)
+            .testTag(calendarDayTag(day.day))
+            .clickable(onClickLabel = "Day ${day.number}", role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(scale.dp(2)),
+    ) {
+        PixelText(
+            day.number.toString(),
+            Modifier.align(Alignment.TopStart),
+            style = CuteTown.type.label,
+            color = if (day.past) colors.textDisabled else colors.textPrimary,
+            maxLines = 1,
+        )
+        Row(Modifier.align(Alignment.BottomEnd), horizontalArrangement = Arrangement.spacedBy(scale.dp(1))) {
+            day.marks.forEach { Marker(it, atlas) }
+        }
+    }
+}
+
+@Composable
+private fun DayDetail(calendar: PhoneCalendar, atlas: Atlas) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    calendar.detail?.let { detail ->
+        PixelPanel(Modifier.fillMaxWidth().testTag(CALENDAR_DETAIL_TAG), style = PanelStyle.Inset) {
+            Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                PixelText(detail.header, style = CuteTown.type.label, color = colors.textSecondary)
+                detail.entries.forEach { entry ->
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+                    ) {
+                        val mark = entry.kind.mark
+                        if (mark != null) {
+                            Box(Modifier.padding(top = scale.dp(1))) { Marker(mark, atlas) }
+                        } else {
+                            Box(Modifier.size(scale.dp(MARK_SIZE)))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            PixelText(entry.title, color = entry.kind.color())
+                            entry.detail?.let {
+                                PixelText(it, style = CuteTown.type.label, color = colors.textSecondary)
+                            }
+                        }
+                    }
+                }
+                detail.empty?.let { PixelText(it, color = colors.textSecondary) }
+            }
+        }
+    }
+    PixelText(calendar.nextPayday, style = CuteTown.type.label, color = colors.textSecondary)
+}
+
+@Composable
+private fun CalendarEntryKind.color(): Color = when (this) {
+    CalendarEntryKind.Storm -> CuteTown.colors.statusWarning
+    CalendarEntryKind.LandTax, CalendarEntryKind.Loan -> CuteTown.colors.statusDanger
+    else -> CuteTown.colors.textPrimary
+}
+
+/** A 7 x 7 marker: the atlas's `Mark/` sprites (our art), or a small glyph in its colour while the atlas lacks it. */
+@Composable
+private fun Marker(mark: CalendarMark, atlas: Atlas) {
+    val scale = CuteTown.scale
+    if (mark.sprite in atlas.sprites) {
+        Sprite(atlas, mark.sprite, Modifier.size(scale.dp(MARK_SIZE)))
+    } else {
+        val (rows, color) = when (mark) {
+            CalendarMark.Festival -> FLAG to Primitives.Gold500
+            CalendarMark.Payday -> COIN_MARK to CuteTown.colors.statusPositive
+            CalendarMark.Storm -> BOLT to CuteTown.colors.statusInfo
+        }
+        Glyph(rows, color)
+    }
+}
+
+private const val DAYS_PER_WEEK = 7
+
+private val FLAG = listOf(
+    "#......",
+    "#####..",
+    "######.",
+    "#####..",
+    "#......",
+    "#......",
+    "#......",
+)
+
+private val COIN_MARK = listOf(
+    "..###..",
+    ".#...#.",
+    "#..#..#",
+    "#.###.#",
+    "#..#..#",
+    ".#...#.",
+    "..###..",
+)
+
+private val BOLT = listOf(
+    "...###.",
+    "..###..",
+    ".###...",
+    "######.",
+    "...##..",
+    "..##...",
+    ".#.....",
+)
