@@ -119,7 +119,15 @@ jobs:
         run: |
           reviewed=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments?per_page=100" \
             -q '[.[] | select(.body | startswith("## PO review"))] | length')
-          if [ "${{ github.event.action }}" = "synchronize" ] && [ "${reviewed:-0}" != "0" ] && \
+          # Code commits made after the last review still need one, even when this push is docs-only: a fix pushed
+          # while the PR conflicted with develop gets no CI run, and the docs-only merge of develop that follows
+          # would skip the review for good (CTL-843's #239, 2026-12-06).
+          last=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments?per_page=100" \
+            -q '[.[] | select(.body | startswith("## PO review"))] | last | .created_at // ""')
+          unreviewed=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/commits?per_page=100" \
+            -q "[.[] | select(.commit.committer.date > \"$last\") | select((.parents | length) == 1) | .sha] | .[]" \
+            | while read -r sha; do git diff --name-only "$sha^" "$sha" | grep -v '^docs/' || true; done)
+          if [ "${{ github.event.action }}" = "synchronize" ] && [ "${reviewed:-0}" != "0" ] && [ -z "$unreviewed" ] && \
              [ -z "$(git diff --name-only ${{ github.event.before }} ${{ github.event.after }} | grep -v '^docs/')" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
