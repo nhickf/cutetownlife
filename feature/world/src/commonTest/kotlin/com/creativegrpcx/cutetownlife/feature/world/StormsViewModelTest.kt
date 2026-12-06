@@ -188,6 +188,18 @@ class StormsViewModelTest {
     }
 
     @Test
+    fun aSuperTyphoonWarningAdvisesTheLowerFloor() = runTest {
+        // CTL-837: before a super typhoon the engine lets a quarter-grown crop be picked early.
+        val world = world()
+        stormIn(StormStrength.SUPER_TYPHOON, lossPercent = 70, inDays = 3)
+        game.act(Action.Sleep)
+        assertEquals(
+            "Harvest ripe crops, or pick early (25% grown or more) for 60% of the yield.",
+            world.ui.night?.stormAdvice,
+        )
+    }
+
+    @Test
     fun aCalmNightHasNoAdvice() = runTest {
         val world = world()
         game.update { s -> s.copy(storms = emptyList(), tunables = s.tunables.copy(stormTenthsPerSeason = emptyMap())) }

@@ -280,6 +280,8 @@ class WorldTest {
         // CTL-836: only vendorGoodsPerDay (2, the vendor's goods a day as before) in the save's tunables.
         // CTL-839: only mineKgPercent (2,150) and the new deepFindPercent (38) in the save's mining tunables; nobody
         // mines in solo (its CSVs are byte-identical).
-        const val SOLO_SEED_1_DAY_112 = "9524a38c9b2751597cc09927b463ad79573ff59b0475b672a4d9f077c159e240"
+        // CTL-837: the new superEarlyHarvestMinGrowthPercent (25) in the save's tunables, and the farmer picks every
+        // plot a quarter grown on a super typhoon warning (the engine's lower floor).
+        const val SOLO_SEED_1_DAY_112 = "9a2dc460f8240a27976662883c0eae98005b79e9eafec88d39118a27e05d63ba"
     }
 }

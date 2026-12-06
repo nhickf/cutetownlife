@@ -432,25 +432,82 @@ class ChecksTest {
         assertEquals(Verdict.NA, verdict("choices_matter", seed(112, 10_000, "GREEDY", 1)))
     }
 
+    /** [seed]'s tables with a storms-off twin earning ₱[perDay] every day of [days] (CTL-837). */
+    private fun withSteadyTwin(seed: SeedTables, days: Int, perDay: Int = 100, actor: String = "p1") = SeedTables(
+        seed.days,
+        daily = seed.daily,
+        twin = SeedTables(
+            seed.days,
+            daily = daily("day,actor,style,income", *(1..days).map { "$it,$actor,CAREFUL,$perDay" }.toTypedArray()),
+        ),
+    )
+
     @Test
     fun badLuck() {
         val header = "day,actor,style,income,landfall"
 
-        // 28 good days at P100, then a storm, then [after]. No calm window: the storm's loss is all excess.
-        fun seed(vararg after: Int) = SeedTables(
-            40,
+        // 28 good days at P100, then a storm, then [after]; the same seed with no storm earns P100 every day.
+        fun seed(vararg after: Int) = withSteadyTwin(
+            SeedTables(
+                40,
+                daily = daily(
+                    header,
+                    *(
+                        (1..28).map { "$it,p1,CAREFUL,100," } +
+                            after.mapIndexed { i, income ->
+                                "${29 + i},p1,CAREFUL,$income,${if (i == 0) "STORM" else ""}"
+                            }
+                        )
+                        .toTypedArray(),
+                ),
+            ),
+            days = 28 + after.size,
+        )
+        // 1.5 good days lost passes; 3.5 warns (≤ 2.0).
+        assertPassAndWarn("bad_luck", seed(0, 50, 100, 100), seed(0, 0, 0, 50, 100))
+        // Back within a week (CTL-837): the 7th day short by 0.30 of a good day passes, by 0.50 warns (≤ 0.33).
+        assertPassAndWarn(
+            "bad_luck",
+            seed(100, 100, 100, 100, 100, 100, 70, 100),
+            seed(100, 100, 100, 100, 100, 100, 50, 100),
+        )
+        val short = CheckRules.BadLuck.roleCosts(listOf(seed(100, 100, 100, 100, 100, 100, 50, 100)), 7).single()
+        assertEquals(0.5, short.lastDay!!, 1e-9)
+        assertEquals(0.5, short.storms!!, 1e-9)
+        // Without a storms-off twin there is nothing to read the storm against.
+        assertEquals(Verdict.NA, verdict("bad_luck", SeedTables(40, daily = seed(0, 0, 0, 50, 100).daily)))
+    }
+
+    @Test
+    fun aStormReadsAgainstTheSameSeedWithNoStorm() {
+        // CTL-837 (PO decision on PR #232): a farmer's lean season comes both ways (₱40 a day from day 40). The storm
+        // run's typhoon on day 40 costs nothing the twin didn't lose too: 0, though CTL-831's calm weeks (the 28
+        // days before were ₱100) read the lean week as harm. The worst role is what the check reads.
+        val header = "day,actor,role,style,income,landfall"
+        fun lean(day: Int) = if (day >= 40) 40 else 100
+        fun farmer(landfall: Int?, income: (Int) -> Int) = SeedTables(
+            50,
             daily = daily(
                 header,
-                *(
-                    (1..28).map { "$it,p1,CAREFUL,100," } +
-                        after.mapIndexed { i, income -> "${29 + i},p1,CAREFUL,$income,${if (i == 0) "STORM" else ""}" }
-                    )
-                    .toTypedArray(),
+                *(1..50).map { day ->
+                    "$day,p1,FARMER,CAREFUL,${income(day)},${if (day == landfall) "SUPER_TYPHOON" else ""}"
+                }.toTypedArray(),
             ),
         )
-        assertPassAndWarn("bad_luck", seed(0, 50, 100, 100), seed(0, 0, 0, 50, 100))
-        // Still below a good day on the 7th day warns too.
-        assertEquals(Verdict.WARN, verdict("bad_luck", seed(90, 90, 90, 90, 90, 90, 90, 100)))
+        val storm = farmer(landfall = 40, ::lean)
+        val seed = SeedTables(50, daily = storm.daily, twin = farmer(landfall = null, ::lean))
+        val cost = CheckRules.BadLuck.roleCosts(listOf(seed), recoverDays = 7).single()
+        assertEquals("FARMER", cost.role)
+        assertEquals(1, cost.windows)
+        assertEquals(0.0, cost.superTyphoon!!, 1e-9)
+        assertEquals(null, cost.storms)
+        assertEquals(0.0, cost.lastDay!!, 1e-9)
+        assertEquals(Verdict.PASS, verdict("bad_luck", seed))
+        assertTrue(CheckRules.BadLuck.windows(storm, recoverDays = 7).single().excess(superTyphoon = true)!! > 3.0)
+        // The same storm that also takes the field (₱0 for four days) costs 4 of the twin's good days (₱100): warns.
+        val flattened = farmer(landfall = 40) { day -> if (day in 40..43) 0 else lean(day) }
+        val hit = SeedTables(50, daily = flattened.daily, twin = seed.twin)
+        assertEquals(1.6, CheckRules.BadLuck.roleCosts(listOf(hit), recoverDays = 7).single().superTyphoon!!, 1e-9)
     }
 
     @Test
@@ -482,7 +539,10 @@ class ChecksTest {
         assertEquals(0.5, actor.storms.getValue("TYPHOON").single().loss, 1e-9)
         assertEquals(0.5, actor.excess(superTyphoon = false)!!, 1e-9)
         assertEquals(false, actor.notBack())
-        assertEquals(Verdict.PASS, verdict("bad_luck", seed))
+        // Against a twin earning ₱100 a day (CTL-837) it reads the same 0.5.
+        val twinned = withSteadyTwin(seed, days = 35)
+        assertEquals(0.5, CheckRules.BadLuck.roleCosts(listOf(twinned), recoverDays = 7).single().storms!!, 1e-9)
+        assertEquals(Verdict.PASS, verdict("bad_luck", twinned))
         // A day below the good day is made up by a better one in the window: 0 then 200 is no loss.
         assertEquals(200.0, seed.daily.single { it.dayNumber == 34 }.stormWindowIncome())
         assertEquals(100.0, seed.daily.single { it.dayNumber == 33 }.stormWindowIncome())
@@ -508,9 +568,9 @@ class ChecksTest {
                     ).toTypedArray(),
             ),
         )
-        assertEquals(Verdict.PASS, verdict("bad_luck", seed(landTax = -600, repairs = -60)))
+        assertEquals(Verdict.PASS, verdict("bad_luck", withSteadyTwin(seed(landTax = -600, repairs = -60), days = 32)))
         // The same ₱560 loss that isn't a bill is storm loss and still warns.
-        assertEquals(Verdict.WARN, verdict("bad_luck", seed(landTax = 0, repairs = 0)))
+        assertEquals(Verdict.WARN, verdict("bad_luck", withSteadyTwin(seed(landTax = 0, repairs = 0), days = 32)))
     }
 
     @Test

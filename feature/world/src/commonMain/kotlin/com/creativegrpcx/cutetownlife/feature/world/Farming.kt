@@ -11,14 +11,13 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Skill
-import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.earlyHarvestMinGrowth
 import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.holdsRod
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.seedPrice
-import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.withTool
 import com.creativegrpcx.cutetownlife.core.sim.worn
@@ -175,12 +174,13 @@ private fun readyIn(plot: Plot.Growing): String {
     return if (nights <= 1) "Ready tomorrow." else "Ready in $nights days."
 }
 
-/** The engine's early-harvest rule (Design Review B8): a typhoon announced and enough of the crop's days grown. */
+/**
+ * The engine's early-harvest rule (Design Review B8): a typhoon announced and enough of the crop's days grown (the
+ * engine's [earlyHarvestMinGrowth]: 25% before a super typhoon, CTL-837).
+ */
 private fun earlyHarvestAllowed(state: GameState, plot: Plot.Growing): Boolean {
-    val warned = state.stormWarnings.any {
-        it.strength == StormStrength.TYPHOON || it.strength == StormStrength.SUPER_TYPHOON
-    }
-    return warned && plot.daysGrown * 100 / plot.daysNeeded >= state.tunables.earlyHarvestMinGrowthPercent
+    val floor = state.earlyHarvestMinGrowth() ?: return false
+    return plot.daysGrown * 100 / plot.daysNeeded >= floor
 }
 
 /**

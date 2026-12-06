@@ -161,7 +161,11 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
         tomorrow = "${tomorrow.dayWeekLabel} · ${summary.weatherTomorrow.word()}",
         wake = wake,
         livestock = livestock,
-        stormAdvice = stormAdvice(t).takeIf { storms.isNotEmpty() },
+        stormAdvice = stormAdvice(
+            t,
+            superTyphoon = (listOfNotNull(summary.landfall) + summary.stormWarnings)
+                .any { it.strength == StormStrength.SUPER_TYPHOON },
+        ).takeIf { storms.isNotEmpty() },
     )
 }
 

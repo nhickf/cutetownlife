@@ -36,7 +36,7 @@ class SweepResult(val sweep: Sweep, val runs: Map<Long, List<WorldRun>>, val tab
  * run up in one `sweep.csv` row: the value, the money supply at the end and the run's flow totals (town.csv's
  * columns), and per actor the end net worth, the run's income and active hours, and income per hour (actors.csv's
  * columns), every number the mean over the seeds; then each check of [book]: `check_<id>` (pass, warn or n/a) and
- * `check_<id>_measured`.
+ * `check_<id>_measured`. No storms-off twin is played (CTL-837), so Bad luck reads n/a in a sweep.
  */
 fun runSweep(
     scenario: Scenario,

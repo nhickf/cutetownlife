@@ -28,7 +28,7 @@ class Findings(
     private val book: CheckBook,
     val stormsOff: List<WorldRun> = emptyList(),
 ) {
-    private val on = runs.map(SeedTables::of)
+    private val on = SeedTables.of(runs, stormsOff.ifEmpty { null })
     private val off = eventsOff.map(SeedTables::of)
     private val noBoard = boardOff.map(SeedTables::of)
     private val noStorms = stormsOff.map(SeedTables::of)
@@ -388,9 +388,10 @@ class Findings(
         if (noStorms.isEmpty()) return
         appendLine()
         appendLine(
-            "Storms on and off (CTL-837): careful players' 7 days from each landfall less the same days with no " +
-                "storms (same seed and seat), in good days (the storms-off run's mean of the 28 days before); day 7 " +
-                "is that day's shortfall; mean per actor, median of actors and seeds",
+            "Storms on and off (CTL-837, Bad luck's measure): careful players' 7 days from each landfall less the " +
+                "same days with no storms (same seed and seat), in good days (the storms-off run's mean of the 28 " +
+                "days before); storms and super the mean per actor, median of actors and seeds; day 7 that day's " +
+                "mean shortfall, median of seeds",
         )
         val recover = book.checks.firstOrNull { it.id == "bad_luck" }?.let { Band(it.band).num("recoverDays").toInt() }
             ?: STORM_WINDOW_DAYS
@@ -503,19 +504,6 @@ class Findings(
         )
     }
 
-    /**
-     * One role's storm cost (CTL-837) against the storms-off run: [windows] landfalls measured; [storms] (storm and
-     * typhoon) and [superTyphoon] the 7 days' shortfall in good days, [lastDay] the 7th day's; each the mean of an
-     * actor's windows, then the median of actors and seeds; null without such a window.
-     */
-    data class StormCost(
-        val role: String,
-        val windows: Int,
-        val storms: Double?,
-        val superTyphoon: Double?,
-        val lastDay: Double?,
-    )
-
     companion object {
         const val IDLE_LIMIT_PERCENT = 5.0
         const val CORN_LIMIT_PERCENT = 5.0
@@ -529,66 +517,13 @@ class Findings(
         /** [overrides] with no storm rolled in any season (CTL-837). */
         fun stormsOff(overrides: Map<String, JsonElement>) = overrides + ("stormTenthsPerSeason" to NO_STORMS)
 
-        /**
-         * Each careful actor's storm cost in [on] against the same seed and seat in [off] (no storms): for every
-         * landfall with [CheckRules.BadLuck.GOOD_DAY_SPAN] days before it, a good day is [off]'s mean
-         * [stormWindowIncome] over those days (≤ ₱0: skipped), and the cost is what [off] earned over the [recover]
-         * days from landfall less what [on] earned, over the good day (the last day alone for [StormCost.lastDay],
-         * full windows only). Per role.
-         */
-        fun stormCosts(on: List<SeedTables>, off: List<SeedTables>, recover: Int): List<StormCost> {
-            val actors = on.zip(off).flatMap { (seed, offSeed) ->
-                val offRows = offSeed.daily.groupBy { it.getValue("actor") }
-                seed.daily.filter { it.careful }.groupBy { it.getValue("actor") }.mapNotNull { (actor, rows) ->
-                    ActorCost.of(rows, offRows[actor].orEmpty(), recover)
-                }
-            }
-            return actors.groupBy { it.role }.toSortedMap().map { (role, list) ->
-                fun of(pick: (ActorCost) -> List<Double>) =
-                    median(list.mapNotNull { actor -> pick(actor).takeIf { it.isNotEmpty() }?.average() })
-                StormCost(
-                    role = role,
-                    windows = list.sumOf { it.storms.size + it.superTyphoon.size },
-                    storms = of { it.storms },
-                    superTyphoon = of { it.superTyphoon },
-                    lastDay = of { it.last },
-                )
-            }
-        }
+        /** Each role's storm cost in [on] against the same seeds in [off] (no storms): Bad luck's measure. */
+        fun stormCosts(on: List<SeedTables>, off: List<SeedTables>, recover: Int): List<CheckRules.BadLuck.RoleCost> =
+            CheckRules.BadLuck.roleCosts(on.zip(off).map { (seed, twin) -> seed.withTwin(twin) }, recover)
 
-        /** One actor's storm windows against the storms-off run ([stormCosts]). */
-        private class ActorCost(
-            val role: String,
-            val storms: List<Double>,
-            val superTyphoon: List<Double>,
-            val last: List<Double>,
-        ) {
-            companion object {
-                /** [rows] with storms, [offRows] the same actor without; null when no landfall could be measured. */
-                fun of(rows: List<Map<String, String>>, offRows: List<Map<String, String>>, recover: Int): ActorCost? {
-                    val stormy = rows.associate { it.dayNumber to it.stormWindowIncome() }
-                    val calm = offRows.associate { it.dayNumber to it.stormWindowIncome() }
-                    val end = rows.maxOf { it.dayNumber }
-                    val span = CheckRules.BadLuck.GOOD_DAY_SPAN
-                    fun sum(of: Map<Int, Double>, days: IntRange): Double? = days.sumOf { of[it] ?: return null }
-                    val storms = mutableListOf<Double>()
-                    val superTyphoon = mutableListOf<Double>()
-                    val last = mutableListOf<Double>()
-                    rows.filter { it["landfall"].orEmpty().isNotEmpty() && it.dayNumber > span }.forEach { row ->
-                        val day = row.dayNumber
-                        val good = (sum(calm, day - span until day) ?: return@forEach) / span
-                        if (good <= 0) return@forEach
-                        val window = day..minOf(day + recover - 1, end)
-                        val cost = ((sum(calm, window) ?: return@forEach) - (sum(stormy, window) ?: return@forEach))
-                        if (row["landfall"] == SUPER_TYPHOON) superTyphoon += cost / good else storms += cost / good
-                        val lastDay = day + recover - 1
-                        if (window.last == lastDay) last += (calm.getValue(lastDay) - stormy.getValue(lastDay)) / good
-                    }
-                    if (storms.isEmpty() && superTyphoon.isEmpty()) return null
-                    return ActorCost(rows.first()["role"].orEmpty(), storms, superTyphoon, last)
-                }
-            }
-        }
+        /** These tables with [twin] as their storms-off run. */
+        private fun SeedTables.withTwin(twin: SeedTables?) =
+            SeedTables(days, actors, town, goods, daily, milestones, events, prices, twin)
 
         /**
          * Per role, careful players' mean [stormWindowIncome] a day by season in [on] and in [off] (storms, none),
@@ -606,7 +541,10 @@ class Findings(
             }
         }
 
-        /** [off]'s tables with each daily row's `landfall` taken from the same seed, actor and day in [on]. */
+        /**
+         * [off]'s tables with each daily row's `landfall` taken from the same seed, actor and day in [on], and [off]
+         * itself as the twin: Bad luck where no storm hit.
+         */
         fun withLandfalls(off: List<SeedTables>, on: List<SeedTables>): List<SeedTables> =
             off.zip(on).map { (calm, stormy) ->
                 val landfalls = stormy.daily.associate { (it.getValue("actor") to it.dayNumber) to it["landfall"] }
@@ -621,6 +559,7 @@ class Findings(
                     milestones = calm.milestones,
                     events = calm.events,
                     prices = calm.prices,
+                    twin = calm,
                 )
             }
 
@@ -640,7 +579,7 @@ class Findings(
         fun boardOff(overrides: Map<String, JsonElement>) =
             overrides + ("brainOrderDays" to JsonPrimitive(0)) + ("brainContractDays" to JsonPrimitive(0))
 
-        /** Plays [scenario] four ways and returns its findings. */
+        /** Plays [scenario] four ways (the storms-off [twins] given or played) and returns its findings. */
         fun of(
             scenario: Scenario,
             seeds: Int,
@@ -648,12 +587,13 @@ class Findings(
             overrides: Map<String, JsonElement>,
             book: CheckBook,
             runs: List<WorldRun> = runWorld(scenario, seeds, years, overrides = overrides),
+            twins: List<WorldRun> = stormTwins(scenario, seeds, years, overrides),
         ): Findings = Findings(
             runs = runs,
             eventsOff = runWorld(scenario.copy(events = emptyList()), seeds, years, overrides = eventsOff(overrides)),
             boardOff = runWorld(scenario, seeds, years, overrides = boardOff(overrides)),
             book = book,
-            stormsOff = runWorld(scenario, seeds, years, overrides = stormsOff(overrides)),
+            stormsOff = twins,
         )
     }
 }

@@ -52,8 +52,8 @@
     { "id": "choices_matter", "group": "Satisfying", "name": "Choices matter", "band": { "years": 3, "maxGapPercent": 30 } },
     {
       "id": "bad_luck", "group": "Satisfying", "name": "Bad luck hurts, doesn't ruin",
-      "band": { "maxDays": 2.0, "maxDaysSuper": 3.0, "recoverDays": 7 },
-      "note": "CTL-831: the storm's harm beyond the actor's ordinary swings. Per careful actor, every 7-day window's loss (its shortfall below 7 good days, netted; a good day is the mean of the 28 days before, and an actor whose mean is <= P0 is skipped) on operating income before scheduled upkeep (CTL-829); the actor reads p90 of its storm windows less p90 of its calm windows (no landfall in them or the 7 days before), floored at 0; storms and super are the median over actors and seeds; not back counts actors still below an ordinary day on the 7th day (p90 of that day's shortfall above calm's), median of seeds"
+      "band": { "maxDays": 2.0, "maxDaysSuper": 3.0, "recoverDays": 7, "maxLastDay": 0.33 },
+      "note": "CTL-837 (PO decision on PR #232): each storm against the same seed played with no storm (the twin). Per careful actor, the 7 days from each landfall: what the twin earned less what the storm run earned, on operating income before scheduled upkeep (CTL-829), in the twin's good days (the mean of the 28 days before; <= P0 skipped); storms and super are each role's median over actors and seeds of an actor's mean, the worst role read; back within a week: a role's mean shortfall on the 7th day (median of seeds) <= maxLastDay, not back counts the roles above it. The detail prints each role, and CTL-831's calm-window reading (report only). Sweeps play no twin (n/a)"
     },
     { "id": "casual_welcome", "group": "Satisfying", "name": "Casual welcome", "band": { "minPercent": 50 } },
     {

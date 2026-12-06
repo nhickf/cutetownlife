@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonObject
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
- * The constructor has 22 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * The constructor has 21 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
  * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining],
  * [calendar]), which take one slot each.
  */
@@ -104,6 +104,11 @@ data class Tunables(
     val goldPricePercent: Int = 150,
     /** An early harvest (only while a typhoon or super typhoon is announced) needs this much of the growth done. */
     val earlyHarvestMinGrowthPercent: Int = 50,
+    /**
+     * ...or this much while a super typhoon is announced (CTL-837, the PO's decision on PR #232): the super typhoon
+     * takes 70%, so a younger crop is worth picking at the same 60% yield.
+     */
+    val superEarlyHarvestMinGrowthPercent: Int = 25,
     /** ...and gives this percent of the crop's yield, rounded half up (Design Review B8). */
     val earlyHarvestYieldPercent: Int = 60,
     /**
@@ -686,7 +691,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 22
+        const val CONSTRUCTOR_SLOTS_LEFT = 21
 
         private val JSON = Json { encodeDefaults = true }
 

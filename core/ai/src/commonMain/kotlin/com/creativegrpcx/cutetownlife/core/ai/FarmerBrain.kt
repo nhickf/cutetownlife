@@ -22,6 +22,7 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.contractFee
 import com.creativegrpcx.cutetownlife.core.sim.contractsOf
+import com.creativegrpcx.cutetownlife.core.sim.earlyHarvestMinGrowth
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.growDays
@@ -62,9 +63,10 @@ class FarmerBrain(
         noteYesterdaysPlotProfit()
         player.plots.forEachIndexed { i, plot -> if (plot is Plot.Ready) act(Action.Harvest(i)) }
         if (typhoonTomorrow() && (style == Style.CAREFUL || style == Style.GREEDY)) {
-            val t = state.tunables
+            // The engine's floor: 25% before a super typhoon, 50% before a typhoon (CTL-837).
+            val floor = state.earlyHarvestMinGrowth() ?: 100
             player.plots.forEachIndexed { i, plot ->
-                if (plot is Plot.Growing && plot.daysGrown * 100 / plot.daysNeeded >= t.earlyHarvestMinGrowthPercent) {
+                if (plot is Plot.Growing && plot.daysGrown * 100 / plot.daysNeeded >= floor) {
                     act(Action.EarlyHarvest(i))
                 }
             }

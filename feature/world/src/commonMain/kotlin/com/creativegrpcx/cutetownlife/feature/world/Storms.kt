@@ -68,11 +68,14 @@ private fun layOn(strength: StormStrength): Boolean =
     strength != StormStrength.TYPHOON && strength != StormStrength.SUPER_TYPHOON
 
 /**
- * The night summary's advice under a storm warning (D-206), with the engine's early-harvest numbers.
+ * The night summary's advice under a storm warning (D-206), with the engine's early-harvest numbers: the floor is
+ * [Tunables.superEarlyHarvestMinGrowthPercent] when a [superTyphoon] is on the way (CTL-837).
  */
-internal fun stormAdvice(t: Tunables): String =
-    "Harvest ripe crops, or pick early (${growthWords(t.earlyHarvestMinGrowthPercent)} or more) for " +
+internal fun stormAdvice(t: Tunables, superTyphoon: Boolean = false): String {
+    val floor = if (superTyphoon) t.superEarlyHarvestMinGrowthPercent else t.earlyHarvestMinGrowthPercent
+    return "Harvest ripe crops, or pick early (${growthWords(floor)} or more) for " +
         "${t.earlyHarvestYieldPercent}% of the yield."
+}
 
 /** "half grown" at 50%, else "N% grown". */
 private fun growthWords(percent: Int): String = if (percent == 50) "half grown" else "$percent% grown"
