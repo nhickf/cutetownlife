@@ -1123,15 +1123,23 @@ the engine and the farmer's brain. The screen is CTL-847.
 - **FarmerBrain:** buys on day 1 of a season whose `stormTenthsPerSeason` is above 0, when the purchase rule's
   reserve stays in cash; never in a season with no storm chance.
 - If 50% leaves the farmer's super above 3.0 in solo or server-4, back-solve `payoutPercent` within 50..75 with
-  `--solve insurance.payoutPercent --for "bad_luck"`; above 75 report it in the PR (the PO decides). The premium
-  stays ₱120.
+  `--solve insurance.payoutPercent --for "bad_luck"`; above 75 report it in the PR (the PO decides).
+- **Premium by the season's storm risk (auto-PO on PR #239, 2026-12-06):** at a flat ₱120 the farmer got back 3.8–4.4×
+  its premiums (Rainy ~1.5×, Typhoon ~6.6×), a steady faucet that put server-4's Roles even at 23%. `premiumPerPlot`
+  becomes a map by season, `{RAINY: 180, TYPHOON: 700}` (about break-even at 50% from PR #239's numbers; inflation
+  still applies); a season without an entry has no policy (refused, `NoStormRisk`). FarmerBrain buys only in a season
+  with a typhoon or super typhoon chance (`stormTenthsPerSeason` TYPHOON or SUPER_TYPHOON above 0): a Rainy season's
+  storms take 10–15% and pass Bad luck uninsured. If `bad_luck`, Roles even or the farmer's climb miss with 700,
+  back-solve `insurance.premiumPerPlot.TYPHOON` within 500..900 and report it.
 
 **Acceptance criteria**
 - [ ] `InsuranceTest`: buy on day 3, refused day 4, refused twice, refused without cash; payout = 50% of the
   flattened kg × middle on a landfall night; no payout uninsured or with no crops; the next season isn't covered.
 - [ ] Save migration test (15 → 16).
 - [ ] `solo`, `server-4`: `bad_luck` passes (the farmer's super ≤ 3.0); the farmer's operating income per season with
-  storms off no more than 3% lower; Roles even, Early targets, Focused XP no more than 10% worse; before/after in the PR.
+  storms off no more than 3% lower; Roles even, Early targets, Focused XP no more than 10% worse, and none that passed
+  on develop fails (server-4's Roles even ≤ 20%, the farmer's climb ≥ 2.5); the farmer's payouts ÷ premiums over 5
+  seeds × 5 years reported (aim 0.8–1.5); before/after in the PR.
 - [ ] CLAUDE.md's module map (core:sim, core:ai) and the design doc's numbers stay in step (the PO updated the doc
   2026-12-06).
 
