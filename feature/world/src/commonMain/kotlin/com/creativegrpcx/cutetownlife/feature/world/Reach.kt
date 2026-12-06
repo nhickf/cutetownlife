@@ -68,6 +68,9 @@ enum class Verb(val label: String) {
 
     /** The jobs board beside the Village Hall: the side jobs' sheet (D-204). */
     Jobs("Jobs"),
+
+    /** The marketplace board in the Village Hall: other players' orders and your own (D-302). */
+    Board("Board"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -139,6 +142,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     JUNKSHOP -> Verb.Sell
     FUND -> Verb.Fund
     JOBS -> Verb.Jobs
+    MARKET_BOARD -> Verb.Board
     COOP, PEN -> Verb.FeedAll
     else -> Verb.Use
 }

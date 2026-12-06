@@ -23,6 +23,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Job
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
@@ -112,6 +113,8 @@ data class HudUi(
  * three tabs ([coop]), and a butcher's coop or pen sheet ([animals], open for [animalsPlace]). Per-frame values (the
  * exact position, the camera, the timing bar's marker) stay in Compose state. Side jobs (CTL-810, D-204): the jobs
  * [jobs] board while [jobsOpen], and the [shift] card of the shift just worked (its working animation is Compose state).
+ * The marketplace board (CTL-823, D-302): its [board] sheet while [boardView] is set (tab, filter, steppers), and
+ * [takeDown] asking before an own order comes down.
  * The skills panel (CTL-811, D-204): the bag's Skills tab ([bag]'s tab) shows [skills], with a skill's detail open.
  * Storms (CTL-813, D-206): the [landfall] card on the morning a storm lands (after the summary, before the morning
  * card), and the weather [fx] over the world (outdoors only; its animation is Compose state).
@@ -183,6 +186,9 @@ data class WorldUiState(
     val jobs: JobsBoard? = null,
     val jobsOpen: Boolean = false,
     val shift: ShiftCard? = null,
+    val board: BoardSheet? = null,
+    val boardView: BoardView? = null,
+    val takeDown: TakeDownUi? = null,
     val toast: ToastMessage? = null,
     val pause: PauseMenu? = null,
     val left: Boolean = false,
@@ -198,7 +204,8 @@ data class WorldUiState(
             eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
-            fund != null || animals != null || jobs != null || casting != null || catchCard != null
+            fund != null || animals != null || jobs != null || board != null || casting != null ||
+            catchCard != null
 }
 
 sealed interface WorldAction {
@@ -380,6 +387,24 @@ sealed interface WorldAction {
 
     /** The Village Fund's tab. */
     data class ChooseFundTab(val tab: FundTab) : WorldAction
+
+    /** The marketplace board's tab (CTL-823). */
+    data class ChooseBoardTab(val tab: BoardTab) : WorldAction
+
+    /** The Orders tab's filter chip: all, sell orders, buy orders. */
+    data class ChooseBoardFilter(val filter: BoardFilter) : WorldAction
+
+    /** An order card's stepper: how much of order [orderId] to buy or sell. */
+    data class SetOrderAmount(val orderId: Int, val amount: Long) : WorldAction
+
+    /** An order card's Buy or Sell: fills the stepper's amount of order [orderId]. */
+    data class FillBoardOrder(val orderId: Int) : WorldAction
+
+    /** Take down on one of your orders: asks first ([WorldUiState.takeDown]). */
+    data class TakeDownOrder(val orderId: Int) : WorldAction
+
+    /** The answer to [WorldUiState.takeDown]: take the order down, or keep it up. */
+    data class ConfirmTakeDown(val takeDown: Boolean) : WorldAction
 
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
@@ -604,6 +629,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
             jobs = world.jobsBoard(player).takeIf { ui.jobsOpen },
+            board = ui.boardView?.let { world.boardSheet(player, it) },
             pause = menu?.let {
                 PauseMenu(
                     saved = savedLine(running.saved),
@@ -738,6 +764,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         orePlace = null,
                         animalsPlace = null,
                         jobsOpen = false,
+                        boardView = null,
+                        takeDown = null,
                     )
                 }
             }
@@ -800,6 +828,37 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.SellOre -> sellOre(action.buyer, action.itemId)
 
             is WorldAction.ChooseFundTab -> local.update { it.copy(fundTab = action.tab) }
+
+            is WorldAction.ChooseBoardTab -> local.update { ui ->
+                ui.copy(boardView = ui.boardView?.copy(tab = action.tab))
+            }
+
+            is WorldAction.ChooseBoardFilter -> local.update { ui ->
+                ui.copy(boardView = ui.boardView?.copy(filter = action.filter))
+            }
+
+            is WorldAction.SetOrderAmount -> local.update { ui ->
+                ui.copy(
+                    boardView = ui.boardView?.let { it.copy(amounts = it.amounts + (action.orderId to action.amount)) },
+                )
+            }
+
+            is WorldAction.FillBoardOrder -> fillBoardOrder(action.orderId)
+
+            is WorldAction.TakeDownOrder -> {
+                val running = game.game.value
+                val order = running?.state?.board?.firstOrNull {
+                    it.id == action.orderId &&
+                        it.playerId == running.player.id
+                }
+                if (order != null) local.update { it.copy(takeDown = running.state.takeDownUi(order)) }
+            }
+
+            is WorldAction.ConfirmTakeDown -> {
+                val ask = state.value.takeDown
+                local.update { it.copy(takeDown = null) }
+                if (action.takeDown && ask != null) takeDownOrder(ask.orderId)
+            }
 
             WorldAction.Shop -> shop.update { it?.copy(talking = false) }
 
@@ -1034,6 +1093,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.skipConfirm -> onAction(WorldAction.ConfirmSkip(skip = false))
 
+            ui.takeDown != null -> onAction(WorldAction.ConfirmTakeDown(takeDown = false))
+
             ui.shift != null -> onAction(WorldAction.DismissShift)
 
             ui.goalsOpen -> onAction(WorldAction.CloseGoals)
@@ -1148,6 +1209,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell) }
             Verb.FeedAll -> feedAll()
             Verb.Jobs -> local.update { it.copy(jobsOpen = true) }
+            Verb.Board -> local.update { it.copy(boardView = BoardView()) }
             else -> toast("${target.verb.label}: coming soon")
         }
     }
@@ -1498,6 +1560,41 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     /**
+     * Fills the stepper's amount of board order [orderId] (CTL-823, D-302): buys from a sell order or sells into a buy
+     * order through the engine's [Action.FillOrder]; a refusal toasts the engine's reason. The card's stepper starts
+     * over afterwards.
+     */
+    private fun fillBoardOrder(orderId: Int) {
+        val card = state.value.board?.orders?.firstOrNull { it.orderId == orderId } ?: return
+        if (!card.enabled) {
+            card.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val amount = card.amount
+        val what = amountOf(card.itemId, amount)
+        shopAct(Action.FillOrder(orderId, amount), ::boardRefusal) { before, after ->
+            local.update { ui -> ui.copy(boardView = ui.boardView?.let { it.copy(amounts = it.amounts - orderId) }) }
+            if (card.side == OrderSide.SELL) {
+                "Bought $what from ${card.who} for ${pesos(before.player.cash - after.player.cash)}."
+            } else {
+                "Sold $what to ${card.who} for ${pesos(after.player.cash - before.player.cash)}."
+            }
+        }
+    }
+
+    /** Takes the player's own order [orderId] down ([Action.CancelOrder]): goods or money back, the fee kept. */
+    private fun takeDownOrder(orderId: Int) {
+        val order = game.game.value?.state?.board?.firstOrNull { it.id == orderId } ?: return
+        shopAct(Action.CancelOrder(orderId), ::boardRefusal) { _, _ ->
+            if (order.side == OrderSide.SELL) {
+                "Order down: ${amountOf(order.itemId, order.quantity)} back in your bag."
+            } else {
+                "Order down: ${pesos(order.quantity * order.price)} back in your wallet."
+            }
+        }
+    }
+
+    /**
      * Sells all of [itemId] in the bag to [buyer] (D-1104) at the engine's price; a refusal (closed, the fund can't
      * pay) toasts the engine's reason and nothing changes hands.
      */
@@ -1744,6 +1841,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 orePlace = null,
                 animalsPlace = null,
                 jobsOpen = false,
+                boardView = null,
+                takeDown = null,
             )
         }
     }
@@ -2029,3 +2128,12 @@ private data class Side(
     val phone: PhoneScreen?,
     val paperRead: Int?,
 )
+
+/** The board's refusals: an order gone or filled, and the rest as everywhere else. */
+private fun boardRefusal(rejection: Rejection): String = when (rejection) {
+    is Rejection.NoSuchOrder -> "That order is gone: filled or taken down."
+    is Rejection.OwnOrder -> "That's your own order."
+    is Rejection.NotYourOrder -> "That isn't your order."
+    is Rejection.NotEnoughStock -> "The order has only ${rejection.available} left."
+    else -> rejection.message()
+}
