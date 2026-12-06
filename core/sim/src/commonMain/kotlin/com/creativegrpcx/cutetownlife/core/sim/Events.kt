@@ -223,6 +223,9 @@ fun GameState.livestockPermitRenewal(): Long = inflated(tunables.livestock.lives
 /** Salt for the events' own random stream, so rolling them never moves the weather's. */
 private const val EVENT_STREAM = 0x4E3E_5EED
 
+/** Salt for the weather's own random stream (CTL-850), so the players' rolls never move the rain or the storms. */
+private const val WEATHER_STREAM = 0x0057_0A11
+
 /** Salt for the stream that picks an animal disease's affected players. */
 private const val DISEASE_STREAM = 0x0D15_EA5E
 
@@ -240,6 +243,12 @@ internal fun mix(a: Int, b: Int): Int {
  */
 internal fun GameState.eventSeed(firstDay: GameDate): Int =
     mix(mix(worldSeed, EVENT_STREAM), (firstDay.day - 1) / GameDate.DAYS_PER_SEASON)
+
+/**
+ * The seed of the weather rolled for [on] (its rain, then its storm): from [GameState.worldSeed] and the day only
+ * (CTL-850), so the same world has the same weather whatever the players do and whichever night rolls it.
+ */
+internal fun GameState.weatherSeed(on: GameDate): Int = mix(mix(worldSeed, WEATHER_STREAM), on.day)
 
 /**
  * The seed of [event]'s own rolls on its first morning (an animal disease's affected players): from

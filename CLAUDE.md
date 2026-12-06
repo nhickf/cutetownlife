@@ -138,7 +138,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            harvest, animal disease, each rolled per season at its own chance (Low halves, Off none), at
                            most one running, rolled from GameState.worldSeed and the season alone (CTL-517: the weather
                            never moves, nor do they when brains change), none in a player's
-                           first season; festival booms on core:model's Calendar.festivals (CTL-821; EventNews.festival
+                           first season; the weather (rain, then storms) from GameState.worldSeed and the day alone
+                           (weatherSeed, CTL-850), never the game's shared stream; festival booms on core:model's Calendar.festivals (CTL-821; EventNews.festival
                            names it) and New Year inflation from the calendar; announced in NightSummary.news;
                            paydays (15, 28) put the day's demand multiplier at Tunables.calendar.paydayDemandPercent
                            (130, CalendarTunables), multiplied with storm and festival and capped,
