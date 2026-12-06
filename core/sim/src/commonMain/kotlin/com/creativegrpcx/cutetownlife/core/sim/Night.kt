@@ -21,7 +21,8 @@ enum class Weather {
  * land tax charged then (CTL-407). [flows] are
  * the day's money totals by [MoneyFlow] (the night's included) and [activeMinutes] the clock time spent on actions.
  * [contractSales] is what the player's supply-contract deliveries earned tonight (CTL-511; in [flows] as
- * [MoneyFlow.PLAYER_TO_PLAYER] with the board's sales).
+ * [MoneyFlow.PLAYER_TO_PLAYER] with the board's sales). [insurancePayout] is what crop insurance paid tonight for the
+ * storm that landed this morning (CTL-843; in [flows] as [MoneyFlow.INSURANCE_PAYOUT]).
  */
 @Serializable
 data class PlayerNight(
@@ -36,6 +37,7 @@ data class PlayerNight(
     val flows: Map<MoneyFlow, Long> = emptyMap(),
     val activeMinutes: Int = 0,
     val contractSales: Long = 0,
+    val insurancePayout: Long = 0,
 )
 
 /**
@@ -72,7 +74,8 @@ enum class NightStep {
     STALL_SALES,
 
     /**
-     * Wages for the day's shifts (debt first), then stall rent and, on a season's first night, plot rent, on its last
+     * Crop insurance pays for this morning's landfall (CTL-843), then wages for the day's shifts (debt first), then
+     * stall rent and, on a season's first night, plot rent, on its last
      * night land tax, then loan payments; then supply contracts deliver ([contractsOvernight], CTL-511), so the goods
      * are at the buyer's before the market opens.
      */
@@ -142,6 +145,7 @@ private class Night(private val evening: GameState) {
     private val interest = mutableMapOf<String, Long>()
     private val spoiled = mutableMapOf<String, Map<String, Long>>()
     private var contractSales: Map<String, Long> = emptyMap()
+    private val insurancePayout = mutableMapOf<String, Long>()
 
     fun run(step: NightStep) {
         when (step) {
@@ -161,6 +165,12 @@ private class Night(private val evening: GameState) {
             }
 
             NightStep.CASH_FLOWS -> {
+                // Crop insurance pays for this morning's landfall at tonight's middles, before the bills (CTL-843).
+                val claims = state
+                players { claimant ->
+                    insurancePayout[claimant.id] = claims.insurancePayout(claimant)
+                    claims.insurancePaid(claimant)
+                }
                 players { player ->
                     val due = if (player.stall != null) t.stallRent else 0L
                     // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
@@ -293,6 +303,7 @@ private class Night(private val evening: GameState) {
                     flows = player.flowsToday,
                     activeMinutes = player.activeMinutesToday,
                     contractSales = contractSales[player.id] ?: 0L,
+                    insurancePayout = insurancePayout[player.id] ?: 0L,
                 )
             },
             weatherTomorrow = weather,

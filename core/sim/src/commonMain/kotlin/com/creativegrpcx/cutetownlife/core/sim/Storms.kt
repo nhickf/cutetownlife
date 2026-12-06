@@ -62,7 +62,8 @@ internal fun rollStorm(t: Tunables, random: SeededRandom, landsOn: GameDate, ann
 }
 
 /**
- * Landfall of [storm] on the morning it lands: crops still in the field lose yield (or are destroyed), animals
+ * Landfall of [storm] on the morning it lands: crops still in the field lose yield (or are destroyed; an insured
+ * player's lost kg become a claim, [stormClaim]), animals
  * lose happiness, and a typhoon takes 30% of the wholesale market's vegetable stock. Today's buyers and the market's
  * hours follow from [GameState.stormToday].
  */
@@ -82,8 +83,12 @@ internal fun GameState.landfall(storm: Storm): GameState {
     return copy(
         wholesaleStock = stock,
         players = players.map { player ->
+            val plots = player.plots.map { it.hitBy(storm.cropLossPercent) }
+            // An insured player's lost kg wait for tonight's payout (CTL-843).
+            val claim = player.stormClaim(storm, plots)
             player.copy(
-                plots = player.plots.map { it.hitBy(storm.cropLossPercent) },
+                plots = plots,
+                insuranceClaim = if (claim.isEmpty()) player.insuranceClaim else claim,
                 animals = player.animals.map {
                     it.copy(happiness = (it.happiness + happiness).coerceIn(0, Balance.MAX_HAPPINESS))
                 },

@@ -22,10 +22,14 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.contractFee
 import com.creativegrpcx.cutetownlife.core.sim.contractsOf
+import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.earlyHarvestMinGrowth
 import com.creativegrpcx.cutetownlife.core.sim.eventsAhead
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.growDays
+import com.creativegrpcx.cutetownlife.core.sim.insurancePremium
+import com.creativegrpcx.cutetownlife.core.sim.insuranceRefusal
+import com.creativegrpcx.cutetownlife.core.sim.insuredOn
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.plotCap
@@ -94,6 +98,25 @@ class FarmerBrain(
         player.plots.forEachIndexed { i, plot ->
             if (plot is Plot.Growing && !plot.wateredToday) act(Action.Water(i))
         }
+        insureCrops()
+    }
+
+    /**
+     * Crop insurance (CTL-843): in a season with a typhoon or super typhoon chance ([Tunables.stormTenthsPerSeason]),
+     * on its first day (or the next days of the buy window while cash was short), at the bank window once it opens,
+     * when the premium leaves the purchase rule's [reserve] in cash. Never in a season with only storms (a Rainy
+     * season's 10–15% loss passes Bad luck uninsured; auto-PO on PR #239) or none.
+     */
+    private fun insureCrops() {
+        val t = state.tunables
+        if (player.bedtime != null || player.insuredOn(state.date)) return
+        if (state.date.dayOfSeason > t.insurance.buyByDay) return
+        val odds = t.stormTenthsPerSeason[state.date.season].orEmpty()
+        if (INSURED_STRENGTHS.none { (odds[it] ?: 0) > 0 }) return
+        if (player.cash - state.insurancePremium(player) < reserve()) return
+        if (state.insuranceRefusal(player) != null) return
+        if (player.clock < t.cooperativeOpens) act(Action.Wait(t.cooperativeOpens.minutes - player.clock.minutes))
+        if (player.bedtime == null && t.cooperativeOpen(player.clock)) act(Action.BuyCropInsurance)
     }
 
     /**
@@ -352,6 +375,9 @@ class FarmerBrain(
 
         /** Wholesale sales a farmer's day allows for in [plotsByStamina]. */
         private const val SALES_A_DAY = 4
+
+        /** The storms whose chance in a season makes the farmer insure its crops (auto-PO on PR #239). */
+        private val INSURED_STRENGTHS = listOf(StormStrength.TYPHOON, StormStrength.SUPER_TYPHOON)
 
         /**
          * The crop with the most wholesale pesos per plot-day in [season]: yield at the normal-stock sell price,

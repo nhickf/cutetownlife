@@ -10,7 +10,10 @@ import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Storm
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.insurancePayout
+import com.creativegrpcx.cutetownlife.core.sim.seasonStart
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
+import com.creativegrpcx.cutetownlife.core.ui.pesos
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -89,6 +92,26 @@ class StormsViewModelTest {
         assertEquals("The wholesale market has 30% fewer vegetables today", card.village)
         assertEquals(WeatherIcon.Storm, world.ui.hud?.weather)
         assertEquals(WeatherIcon.Storm, world.ui.morning?.weather)
+    }
+
+    @Test
+    fun anInsuredFieldShowsTonightsPayout() = runTest {
+        // CTL-843: an insured player's card adds what crop insurance pays tonight for the kg the storm took.
+        val world = world()
+        val covered = seasonStart(game.game.value!!.state.date.next())
+        human {
+            it.copy(plots = listOf(growing(ItemIds.TOMATO), growing(ItemIds.TOMATO)), insuredSeason = covered)
+        }
+        stormIn(StormStrength.TYPHOON, lossPercent = 40)
+        game.act(Action.Sleep)
+
+        val card = assertNotNull(world.ui.landfall)
+        val morning = game.game.value!!.state
+        val player = morning.players.single { it.human }
+        assertEquals(mapOf(ItemIds.TOMATO to 16L), player.insuranceClaim) // 2 × (20 − 12)
+        val payout = morning.insurancePayout(player)
+        assertTrue(payout > 0)
+        assertEquals(listOf("Tomato · 2 plots · yield −40%", "Insurance pays ${pesos(payout)} tonight"), card.field)
     }
 
     @Test

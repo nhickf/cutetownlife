@@ -19,8 +19,11 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.skia.Bitmap
 
-/** Frames rendered at each time before a pixel is read (see `drawn`). */
-private const val SETTLE_FRAMES = 3
+/**
+ * Frames rendered at each time before a pixel is read (see `drawn`). 3 let a slow CI runner launch the map's clock
+ * on the timed frame (PR #239: the unpinned walk drew frame 0); 10 gives a late launch room.
+ */
+private const val SETTLE_FRAMES = 10
 
 @OptIn(ExperimentalResourceApi::class)
 class CharacterTest {

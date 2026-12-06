@@ -235,13 +235,22 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            the cooperative (Cooperative.kt): Deposit / Withdraw / TakeLoan (one loan, 28 nightly
                            payments; a short one is debt and −1 credit, Loan.missedAny); a loan paid off with no miss
                            raises the credit score by loanRepaidCreditBonus (1, up to 10; CTL-812),
+                           crop insurance (CTL-843, Insurance.kt; Tunables.insurance, InsuranceTunables): BuyCropInsurance
+                           at the bank window in the cooperative's hours on a season's days 1..buyByDay (3), premiumPerPlot
+                           by the season's storm risk (Rainy ₱180, Typhoon ₱700; auto-PO on #239) × the plots leased,
+                           inflated (MoneyFlow.INSURANCE_PREMIUM, a sink); one a season (AlreadyInsured, TooLateToInsure,
+                           NothingToInsure, NoStormRisk: no premium for the season, no debt); Player.insuredSeason (the season's
+                           first day); on landfall an insured player's lost kg per crop become Player.insuranceClaim, paid
+                           that same night first in CASH_FLOWS: payoutPercent (50) of kg × wholesale middle
+                           (MoneyFlow.INSURANCE_PAYOUT, a faucet; PlayerNight.insurancePayout),
                            SaveCodec (GameState <-> versioned JSON, migrations; version 10: fishing, older worlds keep
                            their markets; version 11: mining; version 12: the fisher's goals, the fish tally at 0;
                            version 13: GameState.yesterdayMiddles, CTL-819: each wholesale good's middle
                            (wholesaleMiddle: the board midpoint as the market opens) kept each night before the restock,
                            for the Village Daily's "vs yesterday"; older saves start empty; version 14: CTL-821, the
                            saved festivalDays dropped, the festivals are code; version 15:
-                           CTL-839, older mining tunables get deepFindPercent 100, their deep floors as they were)
+                           CTL-839, older mining tunables get deepFindPercent 100, their deep floors as they were; version 16: CTL-843,
+                           insurance tunables at their defaults, nobody insured)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
@@ -327,6 +336,10 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            its first animal is butchered (tally.animalsButchered ≥ 1; PO on #223: Early targets)
                            CTL-836: the vendor lists Tunables.vendorGoodsPerDay goods a day (2, as before; a what-if
                            lever: 3 lifts its days 24–30 but its whole year too, see PR)
+                           CTL-843: the farmer buys crop insurance at the bank window (waits for 08:00) on the first of
+                           a season's buy days in a season with a typhoon or super typhoon chance (stormTenthsPerSeason),
+                           when the premium leaves the purchase rule's reserve in cash; never in a Rainy (storms only) or
+                           calm season
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -642,7 +655,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            mining an hour 60–90% of the median non-miner role; CTL-839: non-WORKER miners only, the
                            worker-miner's reading in the detail); Jobs vs business leaves mining hours out;
                            quarry_pass (actors.csv, days.csv): the pass is an asset, out of operating income (PO, #181)
-                           Bad luck (CTL-829): on operating income before scheduled upkeep (land tax, repairs, and
+                           Bad luck (CTL-829): on operating income before scheduled upkeep (land tax, repairs, crop
+                           insurance's premium (CTL-843; its payout is income), and
                            days.csv's plot_rent, a season's first night), the 7 days' shortfall below good days netted;
                            CTL-837 (PO on #232): each storm against its storms-off twin (SeedTables.twin: every world
                            run plays the same seeds with stormTenthsPerSeason empty, stormTwins; run time doubles;

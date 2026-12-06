@@ -272,6 +272,13 @@ data class Player(
     val fishing: FishingGear = FishingGear(),
     /** The player's mining: the quarry pass, where they are at the quarry or in the cave, carry and storage (CTL-703). */
     val mining: MiningGear = MiningGear(),
+    /** The first day of the season the player's crop insurance covers (CTL-843, [insuredOn]); null: never bought. */
+    val insuredSeason: GameDate? = null,
+    /**
+     * Kg per crop a storm took this morning from an insured player's field ([stormClaim]); paid tonight at the
+     * wholesale middle ([insurancePayout]) and cleared.
+     */
+    val insuranceClaim: Map<String, Long> = emptyMap(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -400,6 +407,12 @@ sealed interface Action {
 
     /** Borrow [amount] pesos from the cooperative, repaid at night by [loanDailyPayment] for [Tunables.loanDays] nights. */
     data class TakeLoan(val amount: Long) : Action
+
+    /**
+     * Buy crop insurance at the cooperative's bank window (CTL-843) for this season: on its first
+     * [InsuranceTunables.buyByDay] days, [insurancePremium] in cash.
+     */
+    data object BuyCropInsurance : Action
 
     /**
      * Post an order on the marketplace board: sell (or, [side] BUY, want) [quantity] units of [itemId] at [price]
@@ -681,6 +694,18 @@ sealed interface Rejection {
 
     /** One loan at a time: [loan] is still being repaid. */
     data class LoanOutstanding(val loan: Loan) : Rejection
+
+    /** The player's crop insurance already covers this season (CTL-843). */
+    data object AlreadyInsured : Rejection
+
+    /** Crop insurance is sold only on a season's first [buyByDay] days. */
+    data class TooLateToInsure(val buyByDay: Int) : Rejection
+
+    /** No leased plots: there is no field to insure. */
+    data object NothingToInsure : Rejection
+
+    /** This season has no crop insurance: no premium for it in [InsuranceTunables.premiumPerPlot] (no storm risk). */
+    data object NoStormRisk : Rejection
 
     /** The loan of [amount] is over the player's [limit] (halved by a low credit score). */
     data class OverLoanLimit(val amount: Long, val limit: Long) : Rejection
@@ -980,6 +1005,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.Withdraw -> state.withdraw(actor, action.amount)
 
         is Action.TakeLoan -> state.takeLoan(actor, action.amount)
+
+        Action.BuyCropInsurance -> state.buyCropInsurance(actor)
 
         is Action.PostOrder ->
             state.postOrder(actor, action.itemId, action.quantity, action.price, action.days, action.side)
