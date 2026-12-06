@@ -812,6 +812,30 @@ class ChecksTest {
     }
 
     @Test
+    fun eventIncomeReadsTheTwinTwoDaysEitherWay() {
+        // PO decision on PR #242: the twin is read ±2 days. A festival boom on day 5, its window days 5..12. The
+        // butcher sells a pork batch (+200) on day 13 in the event run, just after the window, so its window nets -80.
+        // In the twin the same batch comes earlier, inside the window: 2 days earlier is the role's rhythm (the twin's
+        // window 3..10 misses it and loses too), 3 days earlier is the event's harm (every window 3..10 to 7..14 has it).
+        val boom = rows("kind,start_day,end_day,strength,item,affected\nFESTIVAL_BOOM,5,5,30,,")
+        val header = "day,actor,role,style,income"
+        fun butcher(porkDay: Int) = daily(
+            header,
+            *(1..40).map { "$it,p1,BUTCHER,CAREFUL,${if (it == porkDay) 200 else -10}" }.toTypedArray(),
+        )
+        fun seed(twinPorkDay: Int) = SeedTables(
+            40,
+            daily = butcher(13),
+            events = boom,
+            eventTwin = SeedTables(40, daily = butcher(twinPorkDay)),
+        )
+        assertEquals(Verdict.PASS, verdict("event_income", seed(13)))
+        assertEquals(Verdict.PASS, verdict("event_income", seed(12)))
+        assertEquals(Verdict.PASS, verdict("event_income", seed(11)))
+        assertEquals(Verdict.WARN, verdict("event_income", seed(10)))
+    }
+
+    @Test
     fun aBillInAnEventWindowIsNotEventLoss() {
         // The drought of [eventIncome], with the season's land tax and a repair (₱660) on day 20, inside its window.
         // Before upkeep the window nets +70 as before: a pass. The same ₱660 that isn't a bill sinks it to -590.

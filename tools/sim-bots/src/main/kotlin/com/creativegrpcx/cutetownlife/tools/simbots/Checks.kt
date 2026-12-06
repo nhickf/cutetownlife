@@ -465,7 +465,8 @@ object CheckRules {
      * Economy events (CTL-406): every careful actor's net income before wants and upkeep ([stormWindowIncome]) summed
      * over each event's days plus the `afterDays` after it stays above `minIncome`: the lowest, median of seeds. Only
      * actors who played every day of the window count. CTL-845 (PO decision): each window is read against the same
-     * days of the same seed played with every economy event off ([SeedTables.eventTwin]); a window the twin also
+     * days of the same seed played with every economy event off ([SeedTables.eventTwin]), the twin's window shifted up to
+     * [PHASE_DAYS] either way and its lowest net taken (PO on PR #242); a window the twin also
      * loses (its net ≤ `minIncome`) is the role's rhythm (pork days, harvest days), not the event's harm: it prints
      * in the detail and is not judged, so a judged window that loses is below its twin. The settled rule makes an
      * animal disease's affected players unable to sell that meat, so the second measure, "unaffected", leaves those
@@ -534,14 +535,19 @@ object CheckRules {
             val above = Math.nextUp(band.num("minIncome"))..Double.POSITIVE_INFINITY
             val show = { v: Double -> if (v.isInfinite()) "none below the twin" else peso(v) }
             return listOf(
-                Measure("lowest", seeds.medianOf { lowest(it, band) }, above, show = show),
-                Measure("unaffected", seeds.medianOf { lowest(it, band) { net -> !net.affected } }, above, show = show),
+                Measure("lowest", seeds.medianOf { lowest(it, band, PHASE_DAYS) }, above, show = show),
+                Measure(
+                    "unaffected",
+                    seeds.medianOf { lowest(it, band, PHASE_DAYS) { net -> !net.affected } },
+                    above,
+                    show = show,
+                ),
             )
         }
 
         override fun detail(seeds: List<SeedTables>, band: Band): String {
             val min = band.num("minIncome")
-            val all = seeds.flatMap { nets(it, band) }.filter { it.twin != null }
+            val all = seeds.flatMap { nets(it, band, PHASE_DAYS) }.filter { it.twin != null }
             fun names(nets: List<Net>) = nets.map { it.what.lowercase() }.distinct().sorted()
             val losing = names(all.filter { it.twin!! > min && it.income <= min })
             val rhythm = names(all.filter { it.twin!! <= min && it.income <= min })
@@ -552,6 +558,13 @@ object CheckRules {
                 if (rhythm.isEmpty()) null else "the twin loses too (report only): " + rhythm.joinToString(),
             ).joinToString("; ")
         }
+
+        /**
+         * How far the twin's window may drift (PO decision on PR #242, 2026-12-07): the twin is read over windows
+         * starting up to this many days earlier or later and its lowest net counts, so a lumpy batch (the butcher's
+         * pork) a day or two off the twin's is the role's rhythm, not the event's harm.
+         */
+        const val PHASE_DAYS = 2
     }
 
     /**
