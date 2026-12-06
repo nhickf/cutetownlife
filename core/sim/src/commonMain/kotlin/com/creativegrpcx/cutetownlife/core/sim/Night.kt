@@ -104,7 +104,9 @@ enum class NightStep {
 
     /**
      * The weather for [Tunables.weatherDaysAhead] days ahead is rolled (rain, then a storm, which is announced at
-     * once); tomorrow's forecast is confirmed.
+     * once); tomorrow's forecast is confirmed. Each new day rolls from its own stream, [weatherSeed]: the world seed
+     * and that day only (CTL-850), so what the players do never moves the weather, nor does the night that rolls it.
+     * No save version: forecasts and storms already rolled stay as saved; days rolled from tonight on use the stream.
      */
     WEATHER_QUEUE,
 
@@ -244,9 +246,11 @@ private class Night(private val evening: GameState) {
                 for (day in tomorrow.day..date.day + t.weatherDaysAhead) {
                     val on = GameDate(day)
                     if (forecast.any { it.date == on }) continue
-                    val rain = random.nextDouble() * 100 < t.rainChancePercent.getValue(on.season)
+                    // The day's own stream (CTL-850): rain, then the storm, never the game's shared stream.
+                    val weatherRandom = SeededRandom(state.weatherSeed(on))
+                    val rain = weatherRandom.nextDouble() * 100 < t.rainChancePercent.getValue(on.season)
                     forecast = forecast + Forecast(on, if (rain) Weather.RAIN else Weather.CLEAR)
-                    val storm = rollStorm(t, random, landsOn = on, announcedOn = date)
+                    val storm = rollStorm(t, weatherRandom, landsOn = on, announcedOn = date)
                     if (storm != null && storms.none { it.landsOn == on }) storms = storms + storm
                 }
                 state =

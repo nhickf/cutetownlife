@@ -199,7 +199,9 @@ class SaveCodecTest {
         assertEquals(played.copy(worldSeed = played.rngState), result.state)
         val loaded = reduce(result.state, Action.Sleep).state
         assertEquals(played.rngState, loaded.worldSeed)
-        assertTrue(loaded.rngState != loaded.worldSeed)
+        // CTL-850: the night's weather rolls from the world seed and the day, so an idle night leaves the game's
+        // stream where it was (it used to move it, which this test checked); the world seed stays fixed either way.
+        assertEquals(result.state.rngState, loaded.rngState)
     }
 
     @Test

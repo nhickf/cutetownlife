@@ -285,6 +285,8 @@ class WorldTest {
         // CTL-843: crop insurance: the new insurance tunables in the save, and the farmer buys a policy on the
         // Typhoon season's first day (premium out, a payout on each landfall night); priced by season (Rainy ₱180,
         // Typhoon ₱700) and none in the Rainy season (auto-PO on PR #239).
-        const val SOLO_SEED_1_DAY_112 = "0705dab8508f149c2cfeacd038782eeb7c979e848588a9fd1eff5a3c528ab290"
+        // CTL-850: the weather and the storms roll from the world seed and the day (no longer the game's stream), so
+        // seed 1 has other rain days and storms, and the game's stream is no longer advanced by the night's weather.
+        const val SOLO_SEED_1_DAY_112 = "acc185c8300708037347ae7aa15b00190ff705fb54802e74f9c5ea7ddf9983ff"
     }
 }

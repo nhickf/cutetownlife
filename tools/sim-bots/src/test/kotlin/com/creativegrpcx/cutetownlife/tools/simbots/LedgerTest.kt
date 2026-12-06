@@ -162,9 +162,11 @@ class LedgerTest {
             // at the stall and on the board (P185 more income).
             // CTL-832: PLANT, WATER and HARVEST 15 -> 8 XP: the farmer ends the season at Farming 4 (core XP 3,310),
             // so its level-5 seeds come later: fewer plots and upgrades (8), P1,181 less income.
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,20820,0,0,0,42601,40101,18320,35.17,520.95,8," +
-                "4,1,1,1,1,1,1,1,1,1,1,13,3310,12566,0,0,0.00,0,0,0,0,0," +
-                "0,30964,0,0,0,0,0,-1100,0,0,-2100,-34100,0,0,0,25690,0,0,0," +
+            // CTL-850: the weather rolls from the world seed and the day, so the Dry season's rain falls on other
+            // days: the farmer earns P9 less, with 110 core XP less from watering (rain watered other days).
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,20811,0,0,0,42592,40092,18311,33.33,549.33,8," +
+                "4,1,1,1,1,1,1,1,1,1,1,13,3200,12566,0,0,0.00,0,0,0,0,0," +
+                "0,30955,0,0,0,0,0,-1100,0,0,-2100,-34100,0,0,0,25690,0,0,0," +
                 "-466,-400,0,-168,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
@@ -201,7 +203,9 @@ class LedgerTest {
             // CTL-832: the farmer's and the fisher's levels come later: P2,544 less sold wholesale, P1,500 less on
             // upgrades, so the money supply is P1,569 lower.
             // CTL-843: crop insurance columns (0 in the Dry season).
-            "solo,1,1,DRY,142967,0,120,1.00,100,1000,275099,150132,0,212536,31251,31312,0,0,-84657,-4244," +
+            // CTL-850: the weather from the world seed and the day: rain on other days, P400 more from town buyers,
+            // P9 less sold wholesale, P8 more tax, so the money supply is P383 higher.
+            "solo,1,1,DRY,143350,0,120,1.00,100,1000,275490,150140,0,212936,31242,31312,0,0,-84657,-4252," +
                 "-7100,-250,-7720,-8075,-34900,0,0,0,26000,0,0,0,-1306,-800,-26000,-1080,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
