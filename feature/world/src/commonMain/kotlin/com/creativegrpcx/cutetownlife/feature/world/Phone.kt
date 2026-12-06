@@ -20,9 +20,13 @@ import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
-/** The phone's apps (CTL-819, D-202): the six tiles of its home. [VillageDaily] and [Map] (CTL-820) open so far. */
+/**
+ * The phone's apps (CTL-819, D-202): the tiles of its home, a 3 x 3 grid. [VillageDaily], [Calendar] (CTL-822) and
+ * [Map] (CTL-820) open so far.
+ */
 enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageDaily("Village Daily", opens = true),
+    Calendar("Calendar", opens = true),
     MarketBoard("Market board"),
     Bank("Bank"),
     Map("Map", opens = true),
@@ -30,7 +34,10 @@ enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageGuide("Village Guide"),
 }
 
-/** An app's tile: a [badge] ("NEW") while there is something to read, [muted] while the app doesn't open yet. */
+/**
+ * An app's tile: a [badge] ("NEW" on the paper while unread; the Calendar's count of today's entries), [muted] while
+ * the app doesn't open yet.
+ */
 data class PhoneTile(val app: PhoneApp, val badge: String?, val muted: Boolean)
 
 /** A storm warning as the home and the paper print it: [title] "Storm warning · level 2", then what to do. */
@@ -78,6 +85,9 @@ sealed interface PhoneSheet {
 
     /** The Map app (CTL-820). */
     data class MapApp(val map: PhoneMap) : PhoneSheet
+
+    /** The Calendar app (CTL-822). */
+    data class CalendarApp(val calendar: PhoneCalendar) : PhoneSheet
 }
 
 internal const val PHONE_EMPTY_TODAY = "Nothing new today."
@@ -110,7 +120,12 @@ internal fun GameState.phoneHome(player: Player, unread: Boolean): PhoneHome {
     return PhoneHome(
         title = phoneTitle(player),
         tiles = PhoneApp.entries.map {
-            PhoneTile(it, badge = if (it == PhoneApp.VillageDaily && unread) "NEW" else null, muted = !it.opens)
+            val badge = when (it) {
+                PhoneApp.VillageDaily -> "NEW".takeIf { unread }
+                PhoneApp.Calendar -> calendarBadge(player)
+                else -> null
+            }
+            PhoneTile(it, badge = badge, muted = !it.opens)
         },
         storms = storms,
         news = news,

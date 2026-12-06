@@ -415,7 +415,7 @@ fun WorldScreen(
             state.eatery?.let { EaterySheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
-            state.phone?.let { PhoneSheetView(it, onAction) }
+            state.phone?.let { PhoneSheetView(it, atlas, onAction = onAction) }
             state.bag?.let { BagSheetView(it, state.skills, onAction) }
             state.traps?.let { TrapsSheetView(it, onAction) }
             state.travel?.let { TravelSheetView(it, onAction) }

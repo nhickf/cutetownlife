@@ -52,17 +52,17 @@ class PhoneViewModelTest {
     private fun state(change: (GameState) -> GameState) = game.update(change)
 
     @Test
-    fun theButtonOpensTheHomeWithSixTiles() = runTest {
+    fun theButtonOpensTheHomeWithSevenTilesCalendarSecond() = runTest {
         val world = world()
         assertNull(world.ui.phone)
         world.onAction(WorldAction.OpenPhone)
 
         assertEquals(PhoneApp.entries, world.home.tiles.map { it.app })
         assertEquals(
-            listOf("Village Daily", "Market board", "Bank", "Map", "Messages", "Village Guide"),
+            listOf("Village Daily", "Calendar", "Market board", "Bank", "Map", "Messages", "Village Guide"),
             world.home.tiles.map { it.app.label },
         )
-        assertEquals(listOf(false, true, true, false, true, true), world.home.tiles.map { it.muted })
+        assertEquals(listOf(false, false, true, true, false, true, true), world.home.tiles.map { it.muted })
         assertTrue(world.ui.sheetOpen)
         assertNull(world.ui.toast)
         // The title: the season and day, the year, the clock without a leading zero.
@@ -73,10 +73,13 @@ class PhoneViewModelTest {
     }
 
     @Test
-    fun onlyTheVillageDailyAndTheMapOpen() = runTest {
+    fun onlyTheVillageDailyTheCalendarAndTheMapOpen() = runTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
-        assertEquals(listOf(PhoneApp.VillageDaily, PhoneApp.Map), PhoneApp.entries.filter { it.opens })
+        assertEquals(
+            listOf(PhoneApp.VillageDaily, PhoneApp.Calendar, PhoneApp.Map),
+            PhoneApp.entries.filter { it.opens },
+        )
         for (app in PhoneApp.entries.filter { !it.opens }) {
             world.onAction(WorldAction.OpenPhoneApp(app))
             assertEquals("Coming soon", world.ui.toast?.message, app.label)

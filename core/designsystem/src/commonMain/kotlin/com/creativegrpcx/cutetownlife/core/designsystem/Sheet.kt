@@ -64,7 +64,8 @@ internal const val SHEET_MAX_HEIGHT_FRACTION = 0.7f
  * height, content scrolls, a tap on the scrim closes it), or as the 180 art px side panel docked right in landscape
  * and on desktop (no scrim: the map stays walkable). Title and close on top, then the optional [tabs], then
  * [content], then the optional [footer], pinned below the scrolling content (CTL-808: a sheet's main action stays
- * in view). [layout] overrides the choice from the size.
+ * in view). [layout] overrides the choice from the size. [sideWidth] widens the side panel (art px, never past the
+ * screen) for a sheet that lays out two columns there (CTL-822: the Calendar's grid and day detail).
  */
 @Composable
 fun AdaptiveSheet(
@@ -72,6 +73,7 @@ fun AdaptiveSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     layout: SheetLayout? = null,
+    sideWidth: Int = SIDE_PANEL_ART_PX,
     tabs: (@Composable () -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -107,7 +109,7 @@ fun AdaptiveSheet(
                 Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
-                    .width(scale.dp(SIDE_PANEL_ART_PX))
+                    .width(minOf(scale.dp(sideWidth), maxWidth))
                     .testTag("sheet:side")
         }
         PixelPanel(
