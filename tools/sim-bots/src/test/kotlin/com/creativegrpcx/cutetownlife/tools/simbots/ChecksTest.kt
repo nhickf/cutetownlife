@@ -289,6 +289,30 @@ class ChecksTest {
     }
 
     @Test
+    fun theVendorHasEarlyTargetsOfItsOwn() {
+        val header = "day,actor,role,style,net_flow"
+        fun seed(week1: Int, lastWeek: Int) = SeedTables(
+            30,
+            daily = daily(
+                header,
+                *(
+                    (1..7).map { "$it,p1,VENDOR,CAREFUL,$week1" } +
+                        (24..30).map { "$it,p1,VENDOR,CAREFUL,$lastWeek" }
+                    ).toTypedArray(),
+            ),
+        )
+        // CTL-840 (PO on PR #228 Q1): week 1 700..1200, days 24-30 1200..1800, ±20% of the median role a day (P1,515).
+        // CTL-836's solo vendor (P932, P1,467) failed the farmer-shaped bands and passes these.
+        assertPassAndWarn("early_targets", seed(932, 1_467), seed(932, 2_000))
+        assertEquals(Verdict.PASS, verdict("early_targets", seed(700, 1_800)), "the bands' ends are inside")
+        assertEquals(Verdict.PASS, verdict("early_targets", seed(1_200, 1_200)), "the bands' other ends are inside")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(699, 1_467)), "below week 1's bottom")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(1_201, 1_467)), "above week 1's top")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(932, 1_199)), "below days 24-30's bottom")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(932, 1_801)), "above days 24-30's top")
+    }
+
+    @Test
     fun skillPace() {
         val actors = "actor,role,style,year,season,core_xp"
         val farmer =
