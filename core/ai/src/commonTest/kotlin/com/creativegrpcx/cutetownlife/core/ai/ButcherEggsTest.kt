@@ -21,8 +21,11 @@ class ButcherEggsTest {
     private val ready = t.livestock.pigReadyFedDays
     private val today = GameDate(20)
 
-    /** A butcher on [today] with its two hens, one pig [porkIn] fed days from ready and [eggs] as (laid on, units). */
-    private fun butcher(porkIn: Int?, vararg eggs: Pair<Int, Long>): GameState {
+    /**
+     * A butcher on [today] with its two hens, one pig [porkIn] fed days from ready and [eggs] as (laid on, units).
+     * It has butchered [butchered] animals before (eggs are held only from the first, PO on PR #223).
+     */
+    private fun butcher(porkIn: Int?, vararg eggs: Pair<Int, Long>, butchered: Int = 1): GameState {
         val start = GameState.newButcher(seed = 1, t)
         val player = start.players.single()
         val hens = player.animals.map { it.copy(fedDays = t.livestock.chickenAdultFedDays) }
@@ -34,6 +37,7 @@ class ButcherEggsTest {
             stall = Stall(),
             livestockPermit = true,
             feedGrams = 100_000,
+            tally = player.tally.copy(animalsButchered = butchered),
         )
         return start.copy(date = today, players = listOf(butcher))
     }
@@ -112,6 +116,20 @@ class ButcherEggsTest {
         val eggs = stocked.filter { it.itemId == ItemIds.EGG }.sumOf { it.quantity }
         assertTrue(eggs >= 6, "the held eggs (and the hens' since) go on the stall with the pork: ${brain.actions()}")
         assertEquals(0, brain.wholesaleEggs(), "${brain.actions()}")
+        assertEquals(emptyList(), brain.rejections)
+    }
+
+    @Test
+    fun beforeTheFirstAnimalIsButcheredTheEggsGoAsBefore() {
+        // A pig is coming, but the butcher hasn't butchered anything yet: its eggs aren't held.
+        val start = butcher(porkIn = 2, 19 to 6L, butchered = 0)
+        val id = start.players.single().id
+        assertEquals(0, start.eggsHeldForPork(id))
+        assertEquals(6, start.butcherSurplus(id, ItemIds.EGG), "the eggs are a vendor's surplus as before")
+
+        val brain = ButcherBrain(Table(start), id)
+        brain.playDay()
+        assertEquals(6, brain.wholesaleEggs(), "${brain.actions()}")
         assertEquals(emptyList(), brain.rejections)
     }
 }

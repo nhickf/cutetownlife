@@ -102,8 +102,8 @@ class ButcherBrain(
      * morning's quote, and an order no vendor fills keeps the meat off the stall for most of its shelf life. The stall
      * is used only when what it would show today earns more than the night's rent ([butcherStallPays], CTL-509): a
      * few eggs go wholesale instead, and the empty stall is given up at the end of the day. Eggs that keep until the
-     * next pork day stay home for it ([eggsHeldForPork], CTL-833): no buy order and no wholesale sale takes them, and on
-     * the pork day the stall shows them with the pork, oldest first, up to its display room.
+     * next pork day stay home for it ([eggsHeldForPork], CTL-833): no buy order and no wholesale sale takes them, and
+     * on the pork day the stall shows them with the pork, oldest first, up to its display room.
      */
     private fun sell(open: Boolean) {
         val t = state.tunables
@@ -466,19 +466,22 @@ internal fun GameState.stallEarnings(shown: Map<String, Long>): Double {
 
 /**
  * The eggs butcher [playerId] keeps home for its next pork day (CTL-833): its stall doesn't pay for eggs alone
- * ([eggsPay]), so they wait for the pork rather than go wholesale below a hen's feed. The next pork day is the first
- * morning after today a pig is ready to butcher, counting today's feeding (fed days rise at night); without a pig
- * none are kept. An egg batch waits while it keeps at least [EGG_HOLD_MIN_DAYS] days on every day before the pork day,
- * so it is still good on the day and never drops below [EGG_HOLD_MIN_DAYS] days while held; eggs with less go as
- * before (buy orders, contracts, wholesale). None while the stall can't show eggs or pork (suspended, a sales ban),
- * and none on a pork day (pork held): the stall pays then ([butcherStallPays]) and shows them with it. On the days
- * between, this keeps them off the wholesale market and buy orders, and from taking the stall on their own. At most what its supply contracts ([contractKeep]) leave, and at most what the
- * pork day's stall shows ([displayLimit] with no eggs sold the day before): the market sells the oldest first, so the
- * freshest wait.
+ * ([eggsPay]), so they wait for the pork rather than go wholesale below a hen's feed. Only once the butcher has
+ * butchered its first animal (`Player.tally.animalsButchered` ≥ 1, PO on PR #223): before that its eggs go as before,
+ * so its first weeks (Early targets) are what they were. The next pork day is the first morning after today a pig is
+ * ready to butcher, counting today's feeding (fed days rise at night); without a pig none are kept. An egg batch waits
+ * while it keeps at least [EGG_HOLD_MIN_DAYS] days on every day before the pork day, so it is still good on the day
+ * and never drops below [EGG_HOLD_MIN_DAYS] days while held; eggs with less go as before (buy orders, contracts,
+ * wholesale). None while the stall can't show eggs or pork (suspended, a sales ban), and none on a pork day (pork
+ * held): the stall pays then ([butcherStallPays]) and shows them with it. On the days between, this keeps them off
+ * the wholesale market and buy orders, and from taking the stall on their own. At most what its supply contracts
+ * ([contractKeep]) leave, and at most what the pork day's stall shows ([displayLimit] with no eggs sold the day
+ * before): the market sells the oldest first, so the freshest wait.
  */
 internal fun GameState.eggsHeldForPork(playerId: String): Long {
     val t = tunables
     val player = players.first { it.id == playerId }
+    if (player.tally.animalsButchered < 1) return 0 // the first pork day comes as before (PO, PR #223)
     if (player.stallSuspended(t) || ItemIds.EGG !in t.villageDemand || ItemIds.PORK !in t.villageDemand) return 0
     if (salesBlocked(playerId, ItemIds.EGG) || salesBlocked(playerId, ItemIds.PORK)) return 0
     if (player.inventory.count(ItemIds.PORK) > 0) return 0 // a pork day: the stall shows them with it
