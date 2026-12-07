@@ -16,9 +16,9 @@ import kotlinx.serialization.json.jsonObject
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
- * The constructor has 17 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * The constructor has 16 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
  * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining],
- * [calendar], [insurance], [house], [furniture]), which take one slot each.
+ * [calendar], [insurance], [house], [furniture], [friendship], [boardBrains]), which take one slot each.
  */
 @Serializable
 data class Tunables(
@@ -607,6 +607,8 @@ data class Tunables(
      * it cost the butcher 16–19% of its pay per hour for under a point of trade between players.
      */
     val butcherPostsSellOrders: Boolean = false,
+    /** How brains use the marketplace board beyond the numbers above (CTL-883). Nested, as [haggling]. */
+    val boardBrains: BoardBrainTunables = BoardBrainTunables(),
     /**
      * Vendor and butcher brains offer supply contracts this many nights long (CTL-511) for what they used most last
      * week; 0: no brain offers one (a run without contracts).
@@ -699,7 +701,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 17
+        const val CONSTRUCTOR_SLOTS_LEFT = 16
 
         private val JSON = Json { encodeDefaults = true }
 

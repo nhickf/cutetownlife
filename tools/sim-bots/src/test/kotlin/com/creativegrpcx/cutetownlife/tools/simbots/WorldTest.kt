@@ -11,9 +11,13 @@ import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 class WorldTest {
     private val farmer = ActorSpec(Kind.HUMAN, Role.FARMER)
@@ -70,6 +74,22 @@ class WorldTest {
         assertEquals(save, SaveCodec.encode(endOfYear1()))
         // Pinned: solo, seed 1, after day 112's night. An engine or brain change that moves this must say so.
         assertEquals(SOLO_SEED_1_DAY_112, sha256(save))
+    }
+
+    @Test
+    fun theVendorsAfternoonRunOffPlaysTheWorldAsBefore() {
+        // CTL-883: off by default, so solo plays exactly as before it; only the new tunable is in the save. Without it
+        // the save is byte for byte CTL-882's (the pin before this ticket).
+        assertFalse(Balance.DEFAULT.boardBrains.vendorAfternoonBoard)
+        val save = SaveCodec.encode(
+            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+        )
+        val root = Json.parseToJsonElement(save).jsonObject
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val withoutIt = JsonObject(state + ("tunables" to JsonObject(tunables - "boardBrains")))
+        val before = JsonObject(root + ("state" to withoutIt))
+        assertEquals(BEFORE_CTL_883, sha256(before.toString()))
     }
 
     @Test
@@ -311,6 +331,11 @@ class WorldTest {
         // corn (wholesale, the board, contracts) instead of feed; save version 22.
         // CTL-882: the play moves: a vendor's offer shortened to the season's end counts from the farmer's signing
         // day (tomorrow), and the fisher posts no fish a vendor can't fill (none: they spoil before the next fill).
-        const val SOLO_SEED_1_DAY_112 = "5e06d5a636ba27ab887524e2f1d46e7844f66d0ddbff6ee1753b7d979a668f0e"
+        // CTL-883: boardBrains (vendorAfternoonBoard, off) in the save; the play is unchanged
+        // (theVendorsAfternoonRunOffPlaysTheWorldAsBefore: without it the save hashes to CTL-882's).
+        const val SOLO_SEED_1_DAY_112 = "15890bf8a7fd73999c55f64718e27b9ae98bbd2a95fb2f2509adcc05dabd0af3"
+
+        /** The pin after CTL-882, before CTL-883's tunable joined the save. */
+        const val BEFORE_CTL_883 = "5e06d5a636ba27ab887524e2f1d46e7844f66d0ddbff6ee1753b7d979a668f0e"
     }
 }
