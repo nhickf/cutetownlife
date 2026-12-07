@@ -902,6 +902,16 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            (contestResultsCard from NightSummary.contest, ribbons) after the night summary, before the
                            landfall and morning cards. core:ui FestivalTexts (festivalVenue, the contest named in the
                            Calendar's detail and the festival-tomorrow notice)
+                           Cooking (CTL-887, Cooking.kt, CookingViews.kt): a placed kitchen counter has `use: cook`
+                           (Furniture.kt; one in the box doesn't), Verb.Cook (Icon/Restaurant; cookVerb: Too tired, Too
+                           late) opens the Kitchen sheet (WorldUiState.cook from cookSheet(player, cookBatches)): "Cooking
+                           N · next recipe at N+1", a CookRow a recipe, cheapest dish first (dishSprite, "+25 stamina · 4
+                           portions", have / need lines, an any-of line naming the oldest fish held; locked rows dimmed with
+                           "Cooking 3"), a stepper up to maxBatches (ingredients, stamina, clock), Cook · 30 min ->
+                           Action.Cook; floats and "Cooked 4 vegetable stew · +40 Cooking XP". The bag's Food tab has a row
+                           per food and quality (QualityStar; gold stamina from mealValue) and Eat sends the quality. The
+                           Hardware Store's counter row notes "Cook at home". Art: Dish/Braised pork (our-art v24,
+                           docs/design/tools/gen_braised_pork.py)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

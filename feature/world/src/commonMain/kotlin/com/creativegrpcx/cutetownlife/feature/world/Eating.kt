@@ -2,7 +2,9 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.foodStamina
 import com.creativegrpcx.cutetownlife.core.sim.isFood
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.mealPrice
@@ -31,8 +33,17 @@ data class EaterySheet(
     val canTakeAway: Boolean,
 )
 
-/** One food in the bag (D-1301's Food tab): its [name], how many are held ([count]) and its [stamina] now. */
-data class FoodRow(val itemId: String, val name: String, val count: String, val stamina: String)
+/**
+ * One food of one [quality] in the bag (D-1301's Food tab, CTL-887): its [name], how many are held ([count]) and its
+ * [stamina] now.
+ */
+data class FoodRow(
+    val itemId: String,
+    val name: String,
+    val count: String,
+    val stamina: String,
+    val quality: Quality = Quality.NORMAL,
+)
 
 /**
  * The bag's Food tab (D-1301): the [meals] count, the food held, the [selected] one, and Eat ([eat] is "Eat", or
@@ -47,6 +58,7 @@ data class BagSheet(
     val canEat: Boolean,
     val empty: String?,
     val tab: BagTab = BagTab.Food,
+    val selectedQuality: Quality = Quality.NORMAL,
 )
 
 /** The fourth meal asks first (D-1301): its [message], then Not now / Eat anyway. */
@@ -102,19 +114,33 @@ fun GameState.eaterySheet(player: Player, selected: String?): EaterySheet {
     )
 }
 
-/** The bag's Food tab for [player], with [selected] as they chose it (null: the first food held). */
-fun GameState.bagSheet(player: Player, selected: String?): BagSheet {
-    val food = Catalog.all.map { it.id }.filter { isFood(it) && player.inventory.count(it) > 0 }
-    val rows = food.map { FoodRow(it, itemName(it), "×${player.inventory.count(it)}", staminaLabel(player, it)) }
-    val chosen = selected?.takeIf { it in food } ?: food.firstOrNull()
+/**
+ * The bag's Food tab for [player], with [selected] of [quality] as they chose it (null or not held: the first row):
+ * one row for each food and quality held (CTL-887), its stamina by [mealValue] (a gold dish gives more).
+ */
+fun GameState.bagSheet(player: Player, selected: String?, quality: Quality = Quality.NORMAL): BagSheet {
+    val rows = Catalog.all.map { it.id }.filter { isFood(it) && player.inventory.count(it) > 0 }.flatMap { id ->
+        val held = player.inventory.batches[id].orEmpty().filter { it.quantity > 0 }
+        held.map { it.quality }.distinct().sortedBy { it.ordinal }.map { q ->
+            FoodRow(
+                id,
+                itemName(id),
+                "×${held.filter { it.quality == q }.sumOf { it.quantity }}",
+                "+${tunables.mealValue(player, id, q)} stamina",
+                q,
+            )
+        }
+    }
+    val chosen = rows.firstOrNull { it.itemId == selected && it.quality == quality } ?: rows.firstOrNull()
     val full = player.isFull(this)
     return BagSheet(
         meals = mealsLine(player),
         rows = rows,
-        selected = chosen,
+        selected = chosen?.itemId,
         eat = if (full) "Stamina is full" else "Eat",
         canEat = chosen != null && !full,
-        empty = if (food.isEmpty()) "No food in the bag. Mel's eatery sells meals to take away." else null,
+        empty = if (rows.isEmpty()) "No food in the bag. Mel's eatery sells meals to take away." else null,
+        selectedQuality = chosen?.quality ?: Quality.NORMAL,
     )
 }
 
@@ -122,12 +148,10 @@ fun GameState.bagSheet(player: Player, selected: String?): BagSheet {
  * The question before a meal past the day's full ones (D-1301), or null when it gives its full value: "Already had
  * 3 meals today. This one gives +6 stamina, not +25."
  */
-internal fun GameState.mealConfirm(player: Player, itemId: String): MealConfirmUi? {
+internal fun GameState.mealConfirm(player: Player, itemId: String, quality: Quality = Quality.NORMAL): MealConfirmUi? {
     val e = tunables.eating
     if (player.mealsToday < e.fullMealsPerDay) return null
-    val full = Catalog.item(itemId).stamina ?: 0
-    return MealConfirmUi(
-        "Already had ${e.fullMealsPerDay} meals today. This one gives +${tunables.mealValue(player, itemId)} " +
-            "stamina, not +$full.",
-    )
+    val full = tunables.foodStamina(itemId, quality)
+    val now = tunables.mealValue(player, itemId, quality)
+    return MealConfirmUi("Already had ${e.fullMealsPerDay} meals today. This one gives +$now stamina, not +$full.")
 }
