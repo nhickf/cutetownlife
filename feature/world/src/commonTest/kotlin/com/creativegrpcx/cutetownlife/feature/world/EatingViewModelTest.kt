@@ -63,7 +63,7 @@ class EatingViewModelTest {
     private fun WorldViewModel.openMenu() {
         onAction(WorldAction.Moved(EATERY_DOOR))
         assertEquals("eatery", ui.map?.id)
-        assertEquals(Verb.Shop, ui.inReach?.verb)
+        assertEquals(Verb.Talk, ui.inReach?.verb)
         onAction(WorldAction.Use)
         val talk = assertNotNull(ui.talk)
         assertEquals("Mel", talk.name)

@@ -4,7 +4,7 @@ package com.creativegrpcx.cutetownlife.feature.world
  * Tiny maps with the real ids. The village (20 x 6): the start at (1, 2), your house's door at (6, 2) with its
  * spawn at (5, 3), the market's door at (2, 0), the Hardware Store's at (4, 0), the eatery's at (8, 0) and the
  * cooperative's at (9, 0) (their spawns on row 1), a wall at column 10 rows 0..4, plots 0..5 at (12..17, 2) (a new farmer leases 0..3), your stall at
- * (7..8, 4), the jeep stop at (13..14, 5) with its spawn at (13, 4), the pond at (18..19, 4..5), the river at (0, 5) and the crab traps beside it at (1, 5), the door to the
+ * (7..8, 4), the standing villagers' spawns (Pilar (3, 3), Ramon (4, 4), Joel (6, 4); CTL-863), the jeep stop at (13..14, 5) with its spawn at (13, 4), the pond at (18..19, 4..5), the river at (0, 5) and the crab traps beside it at (1, 5), the door to the
  * ore row at (11, 0) with its spawn at (11, 1), the butcher's coop door at (9..10, 5) (stand at (10, 4)) and pen gate
  * at (14..15, 0) (stand at (14, 1); CTL-808), the jobs board at (16..17, 0) (stand at (16, 1); CTL-810). Places for
  * the phone's Map (CTL-820): Market (2..3, 0), Cooperative (9, 0), Plaza (7..8, 4), Your farm (12..17, 2). The ore row (12 x 4, CTL-806; in the game the forge and the junkshop
@@ -28,6 +28,10 @@ object TestMaps : WorldResources {
                 spawn("coop-door", 152, 24),
                 spawn("stop-door", 216, 72),
                 spawn("ore-door", 184, 24),
+                // The standing villagers (CTL-863): Pilar at (3, 3), Ramon at (4, 4), Joel at (6, 4).
+                spawn("pilar", 48, 48),
+                spawn("ramon", 64, 64),
+                spawn("joel", 96, 64),
             ),
             doors = listOf(
                 door(1, "Your house", 96, 32, "house-1", "door"),

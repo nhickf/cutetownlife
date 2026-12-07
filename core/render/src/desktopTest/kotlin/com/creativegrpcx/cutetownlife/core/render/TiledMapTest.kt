@@ -72,9 +72,14 @@ class TiledMapTest {
                 "eatery-door",
                 "hall-door",
                 "stop-door",
+                // Where Grandma Pilar, Ramon and Joel stand (CTL-863, gen_villagers.py).
+                "pilar",
+                "ramon",
+                "joel",
             ),
             village.spawns.keys,
         )
+        assertEquals(PixelPoint(480, 264), village.spawns["pilar"])
         assertEquals(PixelPoint(88, 264), village.spawns["player-start"])
     }
 

@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
+import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.Door
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
@@ -31,6 +32,7 @@ import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Placement
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
+import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Skill
@@ -42,6 +44,7 @@ import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.houseLevel
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
@@ -106,7 +109,7 @@ data class HudUi(
  * stepped. [inReach] is what the context button offers there; [plots] are the player's plots on this map (planted
  * ones block walking). [seedPicker] is the plot sheet while it is open; [feedback] is the last action's floats and
  * effect, until the screen has shown it. [clerk] is the shopkeeper behind an open counter on this map; [talk] is
- * their talk box, then [market] or [store] the counter's sheet (CTL-603). [stall] is your stall's sheet and [haggle]
+ * their talk box (CTL-863: any villager's, with the [gift] picker over it), then [market] or [store] the counter's sheet (CTL-603). [stall] is your stall's sheet and [haggle]
  * the haggler waiting there for an answer (CTL-604). After a night: the pass-out screen ([wake]), the night summary
  * ([night]), then the [morning] card; [lateSleep] asks before going to bed after midnight (CTL-605). Eating (CTL-606):
  * Mel's menu ([eatery]), the bag's food ([bag]), and [mealConfirm] before a meal past the day's full ones. The
@@ -154,6 +157,7 @@ data class WorldUiState(
     val lateSleep: LateSleepUi? = null,
     val clerks: List<ClerkUi> = emptyList(),
     val talk: TalkUi? = null,
+    val gift: GiftPicker? = null,
     val market: MarketSheet? = null,
     val store: StoreSheet? = null,
     val stall: StallSheet? = null,
@@ -247,6 +251,21 @@ sealed interface WorldAction {
 
     /** Shop in the talk box: the counter's sheet opens. */
     data object Shop : WorldAction
+
+    /** Gift in the talk box (D-703): the gift picker opens over it. */
+    data object OpenGift : WorldAction
+
+    /** Back in the gift picker: the talk box again. */
+    data object CloseGift : WorldAction
+
+    /** A tab of the gift picker. */
+    data class ChooseGiftTab(val tab: GiftTab) : WorldAction
+
+    /** A cell of the gift picker: [itemId] of [quality]. */
+    data class SelectGift(val itemId: String, val quality: Quality) : WorldAction
+
+    /** Give the selected gift. */
+    data object GiveSelectedGift : WorldAction
 
     /** The wholesale sheet's tab. */
     data class ChooseMarketTab(val tab: MarketTab) : WorldAction
@@ -638,6 +657,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private var arrivals = 0
     private var feedbacks = 0
     private var casts = 0
+    private var reactions = 0
     private var shifts = 0
 
     /** Where the last catch was landed: Cast again casts there. */
@@ -689,7 +709,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { seedPicker(running.state, player, it) },
             wake = if (player.mustChooseWake) wakeOf(running) else null,
             clerks = ui.map?.let { world.clerksOn(it, player.clock) }.orEmpty(),
-            talk = visit?.takeIf { it.talking }?.let { world.talk(it.counter, player.clock) },
+            talk = visit?.takeIf { it.talking }
+                ?.let { world.talkUi(player, it.villagerId, it.counter, it.reaction) },
+            gift = visit?.takeIf { it.talking }?.let { v ->
+                v.gift?.let { world.giftPicker(player, v.villagerId, it.tab, it.selected) }
+            },
             market = visit?.takeIf { !it.talking && it.counter == Counter.WHOLESALE_MARKET }
                 ?.let { world.marketSheet(player, it.marketTab, it.selected, it.quantity) },
             store = visit?.takeIf { !it.talking && it.counter == Counter.HARDWARE_STORE }
@@ -1028,7 +1052,24 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.CancelBoardContract -> cancelBoardContract(action.contractId)
 
-            WorldAction.Shop -> shop.update { it?.copy(talking = false) }
+            WorldAction.Shop -> shop.update { visit ->
+                visit?.takeIf { it.counter != null }?.copy(talking = false)
+                    ?: visit
+            }
+
+            WorldAction.OpenGift -> shop.update { visit ->
+                visit?.takeIf { it.talking && it.reaction == null }?.copy(gift = GiftVisit()) ?: visit
+            }
+
+            WorldAction.CloseGift -> shop.update { it?.copy(gift = null) }
+
+            is WorldAction.ChooseGiftTab -> shop.update { it?.copy(gift = GiftVisit(tab = action.tab)) }
+
+            is WorldAction.SelectGift -> shop.update { visit ->
+                visit?.copy(gift = visit.gift?.copy(selected = action.itemId to action.quality))
+            }
+
+            WorldAction.GiveSelectedGift -> giveGift()
 
             is WorldAction.ChooseMarketTab -> shop.update {
                 it?.copy(marketTab = action.tab, selected = null, quantity = null)
@@ -1331,6 +1372,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
+            // The gift picker goes back to the talk box first (CTL-863).
+            ui.gift != null -> onAction(WorldAction.CloseGift)
+
             ui.sheetOpen -> onAction(WorldAction.CloseSheet)
 
             else -> paused.value = Paused()
@@ -1381,7 +1425,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
     private fun target(running: RunningGame, map: TiledMap, tile: Tile, facing: Facing, held: Tool?): InReach? {
         val player = running.player
-        inReach(map, tile, player.clock) { it.minedOut(player) }?.let { near ->
+        val people = map.villagerThings(running.state.clerksOn(map, player.clock))
+        inReach(map, tile, player.clock, { it.minedOut(player) }, people)?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
             }
@@ -1404,7 +1449,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
             // A counter is Closed outside its owner's hours (D-702).
             val counter = near.interactable?.counter ?: return near
-            return near.copy(blocked = running.state.closed(counter, player.clock))
+            // An open counter's owner is there to talk to (the box offers Shop); a closed one stays Closed.
+            val closed = running.state.closed(counter, player.clock)
+            return if (closed == null) near.copy(verb = Verb.Talk) else near.copy(blocked = closed)
         }
         return plotInReach(map, tile, facing, player.plots.size)?.let { thing ->
             plotVerb(running.state, player, checkNotNull(thing.plotIndex), held).copy(interactable = thing)
@@ -1419,27 +1466,53 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val plot = target.plot
         when (target.verb) {
             Verb.Sleep -> sleep()
+
             Verb.Enter -> target.door?.let(::goThrough)
-            Verb.Shop -> target.interactable?.counter?.let { shop.value = ShopVisit(it) }
+
+            Verb.Shop, Verb.Talk -> target.interactable?.let { thing ->
+                val counter = thing.counter
+                val who = counter?.let { shopkeeper(it).villagerId } ?: thing.villagerId
+                if (who != null) startTalk(who, counter)
+            }
+
             Verb.Stall -> stallVisit.value = StallVisit()
+
             Verb.Plant -> pickerPlot.value = plot
+
             Verb.Water -> if (plot != null) farm(target, Action.Water(plot))
+
             Verb.Harvest -> if (plot != null) farm(target, Action.Harvest(plot))
+
             Verb.PickEarly -> if (plot != null) farm(target, Action.EarlyHarvest(plot))
+
             Verb.Fish -> target.interactable?.fishingSpot?.let(::startCast)
+
             Verb.Traps -> local.update { it.copy(trapsOpen = true) }
+
             Verb.Travel -> local.update { it.copy(quarrySheet = QuarrySheet.Travel) }
+
             Verb.Pass -> local.update { it.copy(quarrySheet = QuarrySheet.Pass) }
+
             Verb.Cart -> local.update { it.copy(quarrySheet = QuarrySheet.Cart) }
+
             Verb.Break -> if (game.game.value?.player?.mining?.floor != null) caveSwing() else swing(target)
+
             Verb.Cave -> local.update { it.copy(quarrySheet = QuarrySheet.Cave) }
+
             Verb.Down -> caveAct(Action.DescendLadder, ladder = true)
+
             Verb.Smelt -> local.update { it.copy(orePlace = OrePlace.Blacksmith) }
+
             Verb.Sell -> local.update { it.copy(orePlace = OrePlace.Junkshop) }
+
             Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell) }
+
             Verb.FeedAll -> feedAll()
+
             Verb.Jobs -> local.update { it.copy(jobsOpen = true) }
+
             Verb.Board -> local.update { it.copy(boardView = BoardView()) }
+
             else -> toast("${target.verb.label}: coming soon")
         }
     }
@@ -1641,6 +1714,46 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         if (blocked != null) toast(blocked.detail, ToastType.Warning) else startCast(spot)
     }
 
+    /**
+     * Opens the talk box with [villagerId] ([counter]: the one whose owner they are, null standing on the map). The
+     * day's first talk sends [Action.Talk] (the heart); later ones the same day send nothing (D-701).
+     */
+    private fun startTalk(villagerId: String, counter: Counter?) {
+        shop.value = ShopVisit(villagerId, counter)
+        val running = game.game.value ?: return
+        if (running.player.friendshipWith(villagerId).talkedOn == running.state.date.day) return
+        viewModelScope.launch {
+            game.act(Action.Talk(villagerId))?.rejection?.let { toast(it.message(), ToastType.Warning) }
+        }
+    }
+
+    /**
+     * Gives the picker's selected gift ([Action.GiveGift]): a refusal toasts the engine's reason and keeps the picker;
+     * an accepted gift returns to the talk box with their [ReactionUi] (the emote, the hearts, their line).
+     */
+    private fun giveGift() {
+        val visit = shop.value ?: return
+        val picker = state.value.gift ?: return
+        val cell = picker.selected?.takeIf { it.enabled } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.GiveGift(visit.villagerId, cell.itemId, cell.quality)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val gift = outcome.gift ?: return@launch
+            val per = outcome.state.tunables.friendship.pointsPerHeart
+            val reaction = ReactionUi(
+                reaction = gift.reaction,
+                emote = gift.reaction.emote(),
+                serial = ++reactions,
+                heartsChange = heartsChangeText(gift.pointsChange, per),
+                gain = gift.pointsChange > 0,
+            )
+            shop.update { it?.copy(gift = null, reaction = reaction) }
+        }
+    }
+
     /** A tap on a plot next to the player: they turn to it and act on it, as the button would (D-603). */
     private fun useAt(tile: Tile) {
         val ui = state.value
@@ -1648,6 +1761,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val here = ui.tile ?: return
         val running = game.game.value ?: return
         if (tile == here || abs(tile.x - here.x) > 1 || abs(tile.y - here.y) > 1) return
+        // A villager standing beside you: a tap talks to them (CTL-863).
+        map.villagerAt(ui.clerks, tile)?.let { person ->
+            local.update { it.copy(facing = Facing.of(here, tile) ?: it.facing) }
+            startTalk(person.villagerId, counter = null)
+            return
+        }
         val thing = map.interactables.firstOrNull {
             val index = it.plotIndex
             index != null && index < running.player.plots.size && it.rect.intersects(map.rectOf(tile))
@@ -2369,12 +2488,17 @@ private val EMPTY_HOTBAR = listOf(
 ) + List(3) { HotbarSlot("Empty slot", "") }
 
 /**
- * A visit to a counter (CTL-603): the talk box while [talking], then its sheet with the wholesale [marketTab],
- * [selected] good and [quantity] (null: the sheet's default) and the Hardware Store's [storeTab].
+ * A visit to a villager (CTL-603, CTL-863): [villagerId], at a [counter] or standing on the map. The talk box while
+ * [talking] (with the [gift] picker over it, and the [reaction] to a gift just given), then the counter's sheet with
+ * the wholesale [marketTab], [selected] good and [quantity] (null: the sheet's default) and the Hardware Store's
+ * [storeTab].
  */
 private data class ShopVisit(
-    val counter: Counter,
+    val villagerId: String,
+    val counter: Counter?,
     val talking: Boolean = true,
+    val gift: GiftVisit? = null,
+    val reaction: ReactionUi? = null,
     val marketTab: MarketTab = MarketTab.Buy,
     val selected: String? = null,
     val quantity: Long? = null,
@@ -2382,6 +2506,9 @@ private data class ShopVisit(
     val coopTab: CoopTab = CoopTab.Animals,
     val bankTab: BankTab = BankTab.Save,
 )
+
+/** The gift picker's [tab] and [selected] (item id, quality; null: the first giftable). */
+private data class GiftVisit(val tab: GiftTab = GiftTab.Goods, val selected: Pair<String, Quality>? = null)
 
 /** At your stall (CTL-604): the sheet's [selected] good and [quantity] (null: its defaults) at [tier]. */
 private data class StallVisit(val selected: String? = null, val quantity: Long? = null, val tier: Tier = Tier.FAIR)
@@ -2560,10 +2687,20 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.NeedYourChest -> "Your things live here."
 
+    is Rejection.NotHere -> "${villagerName(villagerId)} isn't here."
+
+    is Rejection.AlreadyGifted -> "${villagerName(villagerId)} already had a gift today."
+
+    is Rejection.CantGive -> "Tools can't be gifts."
+
+    is Rejection.NotInBag -> "${itemName(itemId)} isn't in your bag."
+
     is Rejection.NotAStartTime -> "No ${job.name.lowercase().replace('_', ' ')} shift starts at $at."
 
     else -> "You can't do that now."
 }
+
+private fun villagerName(villagerId: String): String = Roster.byId(villagerId)?.name ?: "They"
 
 /** The bank window's refusals: a short deposit says what the wallet holds, as the sheet's amount reads. */
 private fun bankRefusal(rejection: Rejection): String = when (rejection) {

@@ -1,0 +1,51 @@
+package com.creativegrpcx.cutetownlife.core.ui
+
+import com.creativegrpcx.cutetownlife.core.model.Villagers
+import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class VillagerLinesTest {
+    @Test
+    fun everyPresentVillagerHasLines() {
+        for (villager in Villagers.present) {
+            assertNotNull(villagerLines(villager.id), "${villager.name} has no lines")
+        }
+        assertEquals(Villagers.present.map { it.id }.toSet(), VILLAGERS_WITH_LINES.toSet())
+    }
+
+    @Test
+    fun absentVillagersHaveNone() {
+        assertNull(villagerLines("rosa"))
+        assertNull(villagerLines("nobody"))
+    }
+
+    @Test
+    fun everyLineIsShortAndNotBlank() {
+        for (id in VILLAGERS_WITH_LINES) {
+            val lines = checkNotNull(villagerLines(id))
+            for (line in lines.all) {
+                assertTrue(line.isNotBlank(), "$id has a blank line")
+                assertTrue(line.length <= VillagerLines.MAX_LINE, "$id: '$line' is ${line.length} characters")
+            }
+        }
+    }
+
+    @Test
+    fun possessivesMatchTheRoster() {
+        val her = setOf("pilar", "carmen", "mel")
+        for (id in VILLAGERS_WITH_LINES) {
+            assertEquals(if (id in her) "Her" else "His", checkNotNull(villagerLines(id)).possessive, id)
+        }
+    }
+
+    @Test
+    fun eachReactionHasItsOwnLine() {
+        val pilar = checkNotNull(villagerLines("pilar"))
+        assertEquals("Oh, my favourite! You remembered, dear.", pilar.reaction(GiftReaction.LOVED))
+        assertEquals(4, GiftReaction.entries.map { pilar.reaction(it) }.toSet().size)
+    }
+}

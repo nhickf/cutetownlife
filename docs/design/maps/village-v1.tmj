@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 227,
+ "nextobjectid": 230,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5940,6 +5940,33 @@
      "name": "stop-door",
      "x": 496,
      "y": 320,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 227,
+     "name": "pilar",
+     "x": 480,
+     "y": 264,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 228,
+     "name": "ramon",
+     "x": 448,
+     "y": 328,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 229,
+     "name": "joel",
+     "x": 544,
+     "y": 328,
      "width": 0,
      "height": 0,
      "point": true

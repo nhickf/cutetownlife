@@ -1,0 +1,202 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
+import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.cantGive
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
+import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
+import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.villagerLines
+
+/**
+ * What a gift just did, as the talk box shows it (D-703): their [reaction], the [emote] sprite that pops over their
+ * head (the screen shows it for 1.5 s, once per [serial]; nothing when the atlas lacks it), and the hearts line:
+ * [heartsChange] ("+0.8", "−1"; null when the gift changed nothing), green when [gain], else red.
+ */
+data class ReactionUi(
+    val reaction: GiftReaction,
+    val emote: String,
+    val serial: Int,
+    val heartsChange: String?,
+    val gain: Boolean,
+)
+
+/** The emote sprite for a [GiftReaction] (our art: the speech bubbles of CTL-863). */
+internal fun GiftReaction.emote(): String = when (this) {
+    GiftReaction.LOVED -> "Emote/Love"
+    GiftReaction.LIKED -> "Emote/Smile"
+    GiftReaction.NEUTRAL -> "Emote/Flat"
+    GiftReaction.DISLIKED -> "Emote/Frown"
+}
+
+/**
+ * A change of [points] as a share of a heart (each [pointsPerHeart] points), one decimal, ".0" dropped, with a sign:
+ * "+0.8", "+1", "−1" (the real minus sign). Null for no change.
+ */
+internal fun heartsChangeText(points: Int, pointsPerHeart: Int): String? {
+    if (points == 0) return null
+    val tenths = (kotlin.math.abs(points) * 10 + pointsPerHeart / 2) / pointsPerHeart
+    val whole = tenths / 10
+    val text = if (tenths % 10 == 0) "$whole" else "$whole.${tenths % 10}"
+    return (if (points > 0) "+" else "−") + text
+}
+
+/**
+ * The talk box (D-701) for any present villager: their [villagerId], [name], [role] and named [look] (the portrait),
+ * the [hearts] ("2 of 10") with [heartProgress] to the next heart (0f..1f, full at the top), the [line], whether
+ * [gift] is offered (not after today's gift), and the [shop] button's label ("Shop", Mel's "Menu") at a counter's
+ * [counter], else null. After a gift, [reaction] says what happened. While the gift picker is open ([WorldUiState.gift])
+ * the talk box stays set and the screen shows the picker over it.
+ */
+data class TalkUi(
+    val villagerId: String,
+    val name: String,
+    val role: String,
+    val look: String,
+    val counter: Counter?,
+    val hearts: String,
+    val heartProgress: Float,
+    val line: String,
+    val gift: Boolean,
+    val shop: String?,
+    val reaction: ReactionUi? = null,
+)
+
+/**
+ * The talk box for [villagerId] as [player] meets them, or null for a villager with no lines. The line is, in order:
+ * the thank-you for the gift just given ([reaction]), the birthday greeting, "again" after today's gift, at a
+ * [counter] in its last [CLOSING_SOON_MINUTES] "We close at ...", a storm warning, a rainy day, else the clear greeting.
+ */
+internal fun GameState.talkUi(player: Player, villagerId: String, counter: Counter?, reaction: ReactionUi?): TalkUi? {
+    val villager = Roster.byId(villagerId) ?: return null
+    val lines = villagerLines(villagerId) ?: return null
+    val friend = player.friendshipWith(villagerId)
+    val per = tunables.friendship.pointsPerHeart
+    val closesIn = counter?.let { lastCall(it).minutes - player.clock.minutes }
+    val line = when {
+        reaction != null -> lines.reaction(reaction.reaction)
+
+        villager.birthday.matches(date) -> lines.birthday
+
+        friend.giftedOn == date.day -> lines.again
+
+        closesIn != null && closesIn in 1..CLOSING_SOON_MINUTES ->
+            "We close at ${lastCall(checkNotNull(counter))}. Quick, what do you need?"
+
+        stormWarnings.any { it.landsOn > date } -> lines.storm
+
+        weather == Weather.RAIN -> lines.rainy
+
+        else -> lines.clear
+    }
+    val max = tunables.friendship.maxPoints
+    return TalkUi(
+        villagerId = villagerId,
+        name = villager.name,
+        role = villager.role,
+        look = villager.id,
+        counter = counter,
+        hearts = "${friend.hearts(tunables)} of ${max / per}",
+        heartProgress = if (friend.points >= max) 1f else (friend.points % per).toFloat() / per,
+        line = line,
+        gift = friend.giftedOn != date.day,
+        shop = counter?.let { if (it == Counter.EATERY) "Menu" else "Shop" },
+        reaction = reaction,
+    )
+}
+
+/** The gift picker's tabs (D-703: the bag's, as the grid sorts what is held). */
+enum class GiftTab(val label: String) {
+    /** Crops, eggs, meat and fish (and any crafted good or ready-made gift). */
+    Goods("Goods"),
+
+    /** Mel's dishes. */
+    Food("Food"),
+
+    /** What the quarry gives: stone, ores, bars, gems. */
+    Mining("Mining"),
+
+    /** Tools, bait and mining gear: shown, never given. */
+    Tools("Tools"),
+    ;
+
+    internal fun holds(category: ItemCategory): Boolean = when (category) {
+        ItemCategory.DISH -> this == Food
+        ItemCategory.MINED -> this == Mining
+        ItemCategory.TOOL -> this == Tools
+        else -> this == Goods
+    }
+}
+
+/** One item of one [quality] the bag holds ([count]), a cell in the picker; [enabled] false for what can't be given. */
+data class GiftCell(val itemId: String, val quality: Quality, val name: String, val count: Long, val enabled: Boolean)
+
+/**
+ * The gift picker (D-703), "A gift for <name>": the [tab]'s [cells], the [selected] one (null when the tab is empty
+ * or holds nothing giftable), the birthday [banner] ("Her birthday today: a gift counts double"), the [seen] line for
+ * the selected item ("Loved last time"; null when never seen), and why the tab is [empty].
+ */
+data class GiftPicker(
+    val villagerId: String,
+    val title: String,
+    val tab: GiftTab,
+    val cells: List<GiftCell>,
+    val selected: GiftCell?,
+    val banner: String?,
+    val seen: String?,
+    val empty: String?,
+) {
+    /** Give works on a selected cell that can be given. */
+    val canGive: Boolean get() = selected?.enabled == true
+}
+
+/** What a reaction seen before reads as under the selected cell. */
+internal fun GiftReaction.seenLine(): String = when (this) {
+    GiftReaction.LOVED -> "Loved last time"
+    GiftReaction.LIKED -> "Liked last time"
+    GiftReaction.NEUTRAL -> "Just a thank-you last time"
+    GiftReaction.DISLIKED -> "Disliked last time"
+}
+
+/**
+ * The picker for [villagerId] on [tab], with the item [selected] as (item id, quality) as the player chose it (null,
+ * or not in this tab: the first giftable cell). Null for a villager with no lines.
+ */
+internal fun GameState.giftPicker(
+    player: Player,
+    villagerId: String,
+    tab: GiftTab,
+    selected: Pair<String, Quality>?,
+): GiftPicker? {
+    val villager = Roster.byId(villagerId) ?: return null
+    val lines = villagerLines(villagerId) ?: return null
+    val cells = Catalog.all.filter { tab.holds(it.category) }.flatMap { item ->
+        val held = player.inventory.batches[item.id].orEmpty()
+        Quality.entries.mapNotNull { quality ->
+            val count = held.filter { it.quality == quality }.sumOf { it.quantity }
+            if (count > 0) GiftCell(item.id, quality, itemName(item.id), count, enabled = !cantGive(item.id)) else null
+        }
+    }
+    val chosen = cells.firstOrNull { it.itemId == selected?.first && it.quality == selected.second }
+        ?: cells.firstOrNull { it.enabled }
+    return GiftPicker(
+        villagerId = villagerId,
+        title = "A gift for ${villager.name}",
+        tab = tab,
+        cells = cells,
+        selected = chosen,
+        banner = if (villager.birthday.matches(date)) {
+            "${lines.possessive} birthday today: a gift counts double"
+        } else {
+            null
+        },
+        seen = chosen?.let { player.friendshipWith(villagerId).seen[it.itemId]?.seenLine() },
+        empty = if (cells.isEmpty()) "Nothing here in your bag." else null,
+    )
+}

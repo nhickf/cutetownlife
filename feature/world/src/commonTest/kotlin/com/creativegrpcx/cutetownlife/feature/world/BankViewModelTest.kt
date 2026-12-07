@@ -77,13 +77,13 @@ class BankViewModelTest {
         onAction(WorldAction.Moved(COOP_DOOR))
         assertEquals("cooperative", ui.map?.id)
         onAction(WorldAction.Moved(AT_THE_BANK))
-        assertEquals(Verb.Shop, ui.inReach?.verb)
+        assertEquals(Verb.Talk, ui.inReach?.verb)
         assertNull(ui.inReach?.blocked)
         onAction(WorldAction.Use)
         val talk = assertNotNull(ui.talk)
         assertEquals(Counter.COOP_BANK, talk.counter)
         assertEquals("Carmen", talk.name)
-        assertEquals("Savings or a loan? Let's look at your money.", talk.line)
+        assertEquals("A good day starts with a plan. What's yours?", talk.line)
         onAction(WorldAction.Shop)
         return assertNotNull(ui.bank)
     }
@@ -98,7 +98,7 @@ class BankViewModelTest {
 
         world.onAction(WorldAction.Deposit)
 
-        assertEquals(listOf<Action>(Action.Deposit(5_000)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.Deposit(5_000)), game.sent)
         assertEquals("You have ₱3,000 in cash; a deposit of ₱5,000 is more.", world.ui.toast?.message)
         assertEquals(ToastType.Warning, world.ui.toast?.type)
         assertEquals(3_000, player.cash)
@@ -144,7 +144,7 @@ class BankViewModelTest {
         assertEquals("Savings after ₱1,500", chosen.savingsAfter)
         world.onAction(WorldAction.Deposit)
 
-        assertEquals(listOf<Action>(Action.Deposit(1_500)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.Deposit(1_500)), game.sent)
         assertEquals(1_500, player.cash)
         assertEquals(1_500, player.savings)
         assertEquals("Deposited ₱1,500. Savings: ₱1,500.", world.ui.toast?.message)
@@ -228,7 +228,7 @@ class BankViewModelTest {
         assertEquals("Borrow ₱1,000", world.ui.bank?.loan?.offer?.button)
         world.onAction(WorldAction.TakeLoan)
 
-        assertEquals(listOf<Action>(Action.TakeLoan(1_000)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.TakeLoan(1_000)), game.sent)
         assertEquals(4_000, player.cash)
         assertEquals(28, player.loan?.paymentsLeft)
         assertNotNull(world.ui.bank?.loan?.running)

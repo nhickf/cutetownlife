@@ -100,6 +100,8 @@
   "carmen": ["body/3", "eyes/4", "clothes/skirt-0", "clothes/suit-1", "clothes/shoes-0", "hair/bob-2"],
   "rudy": ["body/7", "eyes/4", "clothes/pants-3", "clothes/stripe-8", "clothes/shoes-3", "hair/curly-0"],
   "mel": ["body/4", "eyes/5", "clothes/skirt-9", "clothes/basic-6", "clothes/shoes-9", "hair/spacebuns-4"],
+  "ramon": ["body/7", "eyes/4", "clothes/pants-3", "clothes/basic-4", "clothes/overalls-1", "clothes/shoes-3", "hair/buzzcut-0"],
+  "joel": ["body/5", "eyes/4", "clothes/pants-1", "clothes/stripe-2", "clothes/shoes-0", "hair/curly-3"],
   "marco": ["body/6", "eyes/4", "clothes/pants-1", "clothes/stripe-2", "clothes/shoes-3", "hair/buzzcut-0"],
   "lena": ["body/5", "eyes/5", "clothes/basic-9", "clothes/overalls-4", "clothes/shoes-3", "hair/ponytail-2"],
   "dante": ["body/6", "eyes/4", "clothes/pants-3", "clothes/basic-4", "clothes/shoes-3", "hair/gentleman-0", "acc/beard-0"],
