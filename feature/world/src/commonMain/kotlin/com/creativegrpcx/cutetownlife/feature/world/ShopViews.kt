@@ -4,14 +4,18 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +35,8 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.QuantityStepper
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.Sprite
 
 /**
  * The talk box (D-701) with a shopkeeper at their counter: the name, the role, the line, then **Shop** and **Bye**.
@@ -156,11 +162,12 @@ internal fun MarketSheetView(sheet: MarketSheet, onAction: (WorldAction) -> Unit
 }
 
 /**
- * The Hardware Store sheet (D-401): tabs Tools / Stall / House, the hours line, then one row per item: its name,
- * what it does, a tool's condition bar, the price, the days of income it costs (D-402), and the action.
+ * The Hardware Store sheet (D-401): tabs Tools / Stall / House / Furniture / Sell, the hours line, then one row per
+ * item: a furniture row's picture from [atlas] (CTL-855), its name, what it does, a tool's condition bar, the price,
+ * the days of income it costs (D-402), and the action.
  */
 @Composable
-internal fun StoreSheetView(sheet: StoreSheet, onAction: (WorldAction) -> Unit) {
+internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder, onAction: (WorldAction) -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     AdaptiveSheet(
@@ -168,10 +175,16 @@ internal fun StoreSheetView(sheet: StoreSheet, onAction: (WorldAction) -> Unit) 
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(STORE_SHEET_TAG),
         tabs = {
+            // Five tabs are wider than a phone's sheet (CTL-855): the row scrolls, and shows the chosen one.
+            val scroll = rememberScrollState()
+            LaunchedEffect(sheet.tab) {
+                scroll.scrollTo(if (sheet.tab.ordinal >= StoreTab.Furniture.ordinal) scroll.maxValue else 0)
+            }
             PixelTabs(
                 StoreTab.entries.map { it.label },
                 sheet.tab.ordinal,
                 { onAction(WorldAction.ChooseStoreTab(StoreTab.entries[it])) },
+                Modifier.horizontalScroll(scroll),
             )
         },
     ) {
@@ -188,7 +201,11 @@ internal fun StoreSheetView(sheet: StoreSheet, onAction: (WorldAction) -> Unit) 
                     .padding(scale.dp(Spacing.Space1)),
                 verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+                ) {
+                    row.sprite?.let { FurnitureIcon(atlas, it) }
                     PixelText(row.name, Modifier.weight(1f))
                     PixelText(row.price)
                 }
@@ -216,6 +233,28 @@ internal fun StoreSheetView(sheet: StoreSheet, onAction: (WorldAction) -> Unit) 
         }
     }
 }
+
+/**
+ * A piece of furniture's picture in a [FURNITURE_ICON] art px square: the atlas sprite at 1 art px a pixel (smaller
+ * when it doesn't fit, keeping its shape), or its placeholder box while the atlas lacks it.
+ */
+@Composable
+private fun FurnitureIcon(atlas: Atlas, name: String) {
+    val scale = CuteTown.scale
+    val source = atlas.sprites[name]
+    val (w, h) = if (source == null || atlas.image == null) {
+        FURNITURE_ICON.toFloat() to FURNITURE_ICON.toFloat()
+    } else {
+        val fit = minOf(1f, FURNITURE_ICON.toFloat() / maxOf(source.frameWidth, source.h))
+        source.frameWidth * fit to source.h * fit
+    }
+    Box(Modifier.size(scale.dp(FURNITURE_ICON)), contentAlignment = Alignment.BottomCenter) {
+        Sprite(atlas, name, Modifier.size(scale.dp(w), scale.dp(h)))
+    }
+}
+
+/** The furniture picture's square, art px. */
+private const val FURNITURE_ICON = 24
 
 /** D-104's Trend glyph: a 5 x 3 art px triangle, pointing up or down, in whole art px. */
 @Composable

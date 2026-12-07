@@ -1,0 +1,171 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
+import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.Interactable
+import com.creativegrpcx.cutetownlife.core.render.MapSprite
+import com.creativegrpcx.cutetownlife.core.render.PixelPoint
+import com.creativegrpcx.cutetownlife.core.render.PixelRect
+import com.creativegrpcx.cutetownlife.core.render.Tile
+import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Placement
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.furniturePrice
+import com.creativegrpcx.cutetownlife.core.ui.pesos
+
+/** What a piece of furniture is called on screen (D-805). */
+val FurnitureKind.label: String
+    get() = when (this) {
+        FurnitureKind.BED -> "Bed"
+        FurnitureKind.CHEST -> "Storage chest"
+        FurnitureKind.CHAIR -> "Chair"
+        FurnitureKind.SMALL_PLANT -> "Small plant"
+        FurnitureKind.PLANT -> "Plant"
+        FurnitureKind.TABLE -> "Table"
+        FurnitureKind.WARDROBE -> "Wardrobe"
+        FurnitureKind.KITCHEN_COUNTER -> "Kitchen counter"
+    }
+
+/** "2 × 1": a piece's footprint in tiles, wide × deep. */
+val FurnitureKind.footprintLabel: String get() = "$width × $depth"
+
+/**
+ * The map `use` a placed piece keeps from the map's starter objects (D-804): the bed sleeps, a chest is storage.
+ * Other pieces have none yet (decorative until their engine tickets).
+ */
+internal val FurnitureKind.use: String?
+    get() = when (this) {
+        FurnitureKind.BED -> "sleep"
+        FurnitureKind.CHEST -> "storage"
+        else -> null
+    }
+
+/**
+ * The Furniture tab's rows (CTL-855, D-805): every kind the Hardware Store sells, cheapest first, with its footprint,
+ * what the player owns and what waits in the box ([StoreRow.note]: "In your box" until placed).
+ */
+internal fun GameState.furnitureRows(
+    player: Player,
+    row: (item: StoreItem, name: String, line: String, price: Long, verb: String) -> StoreRow,
+): List<StoreRow> = FurnitureKind.entries
+    .mapNotNull { kind -> furniturePrice(kind)?.let { kind to it } }
+    .sortedBy { (_, price) -> price }
+    .map { (kind, price) ->
+        val owned = player.furniture.owned(kind)
+        val boxed = player.furniture.box[kind] ?: 0
+        row(
+            StoreItem.Furniture(kind),
+            kind.label,
+            "${kind.footprintLabel} · Owned $owned",
+            price,
+            "Buy · ${pesos(price)}",
+        )
+            .copy(
+                sprite = kind.sprite,
+                note = when {
+                    boxed == 1 && owned == 1 -> FURNITURE_IN_BOX
+                    boxed > 0 -> "$FURNITURE_IN_BOX: $boxed"
+                    else -> null
+                },
+            )
+    }
+
+/** The row's line while a bought piece waits to be placed. */
+internal const val FURNITURE_IN_BOX = "In your box"
+
+/**
+ * Your house drawn from [placed] (CTL-855, D-805): the map's movable objects (`movable: true`, the starter bed and
+ * chest) give way to the player's pieces, each its own `interior/` sprite on its footprint (feet on the footprint's
+ * bottom centre, mirrored when flipped), the footprint blocking walking, and the bed's `sleep` and a chest's `storage`
+ * where they stand. The `wake` spawn follows the bed: the first free tile beside it.
+ */
+internal fun TiledMap.withFurniture(placed: List<Placement>): TiledMap {
+    val movable = sprites.filter { it.isMovable }
+    // A movable object's collider spans its sprite's width and ends on its bottom edge (gen_interior.py).
+    val colliders = collision.filterNot { r ->
+        movable.any { s -> r.x == s.rect.x && r.w == s.rect.w && r.bottom == s.rect.bottom }
+    }
+    val pieces = placed.mapIndexed { index, piece ->
+        MapSprite(
+            id = FURNITURE_ID_BASE + index,
+            name = piece.kind.label,
+            sprite = piece.kind.sprite,
+            rect = footprintRect(piece),
+            properties = mapOf(MOVABLE to "true"),
+            flipped = piece.flipped,
+        )
+    }
+    val uses = placed.mapIndexedNotNull { index, piece ->
+        piece.kind.use?.let { use ->
+            Interactable(FURNITURE_ID_BASE + index, piece.kind.label, use, footprintRect(piece), mapOf("use" to use))
+        }
+    }
+    val furnished = TiledMap(
+        id = id,
+        width = width,
+        height = height,
+        tileWidth = tileWidth,
+        tileHeight = tileHeight,
+        properties = properties,
+        tilesets = tilesets,
+        layers = layers,
+        sprites = sprites.filterNot { it.isMovable } + pieces,
+        collision = colliders + placed.map(::footprintRect),
+        doors = doors,
+        interactables = interactables.filterNot { it.properties[MOVABLE] == "true" } + uses,
+        spawns = spawns,
+        places = places,
+    )
+    val wake = placed.firstOrNull { it.kind == FurnitureKind.BED }?.let { furnished.besideBed(it) }
+    return if (wake == null) furnished else furnished.withSpawn(WorldViewModel.WAKE_SPAWN, wake)
+}
+
+private val MapSprite.isMovable: Boolean get() = properties[MOVABLE] == "true"
+
+/** [piece]'s footprint in map pixels. */
+private fun TiledMap.footprintRect(piece: Placement) = PixelRect(
+    piece.tileX * tileWidth,
+    piece.tileY * tileHeight,
+    piece.kind.width * tileWidth,
+    piece.kind.depth * tileHeight,
+)
+
+/**
+ * The first walkable tile beside [bed]'s footprint, its bottom row's sides first, then below it, then its top row's
+ * sides; the spawn at its centre. Null when none is free (the engine's KeepBedPath keeps one).
+ */
+private fun TiledMap.besideBed(bed: Placement): PixelPoint? {
+    val grid = CollisionGrid.of(this)
+    val left = bed.tileX - 1
+    val right = bed.tileX + bed.kind.width
+    val bottom = bed.tileY + bed.kind.depth - 1
+    val candidates = listOf(Tile(left, bottom), Tile(right, bottom)) +
+        (bed.tileX until right).map { Tile(it, bottom + 1) } +
+        (bed.tileY until bottom).flatMap { listOf(Tile(left, it), Tile(right, it)) }
+    val free = candidates.firstOrNull { grid.isWalkable(it) && grid.doorAt(it) == null } ?: return null
+    return PixelPoint(free.x * tileWidth + tileWidth / 2, free.y * tileHeight + tileHeight / 2)
+}
+
+private fun TiledMap.withSpawn(name: String, at: PixelPoint) = TiledMap(
+    id = id,
+    width = width,
+    height = height,
+    tileWidth = tileWidth,
+    tileHeight = tileHeight,
+    properties = properties,
+    tilesets = tilesets,
+    layers = layers,
+    sprites = sprites,
+    collision = collision,
+    doors = doors,
+    interactables = interactables,
+    spawns = spawns + (name to at),
+    places = places,
+)
+
+/** A map object's `movable` property: the starter furniture the player's placements replace (D-804). */
+private const val MOVABLE = "movable"
+
+/** Placed pieces' sprite and interactable ids, clear of the maps' own object ids. */
+private const val FURNITURE_ID_BASE = 100_000

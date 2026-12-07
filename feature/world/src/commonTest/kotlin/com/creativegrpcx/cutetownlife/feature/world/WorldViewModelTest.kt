@@ -119,7 +119,7 @@ class WorldViewModelTest {
         val card = assertNotNull(world.ui.night)
         assertEquals("Dry 1 is done", card.title)
         assertEquals("house-1", world.ui.map?.id)
-        assertEquals(Tile(2, 2), world.ui.tile, "woken at the house's wake spawn")
+        assertEquals(Tile(4, 3), world.ui.tile, "woken at the wake spawn, beside the bed (CTL-855)")
         assertEquals("05:00", world.ui.hud?.time)
 
         world.onAction(WorldAction.DismissNight)

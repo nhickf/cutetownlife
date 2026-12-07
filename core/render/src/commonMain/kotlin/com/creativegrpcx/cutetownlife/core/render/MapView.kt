@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -112,15 +113,34 @@ private fun stillItems(map: TiledMap): List<Item> {
 
 /** Draws in map pixels, [unit] screen pixels each, seen from [origin]. Never smoothed. */
 private class MapPainter(private val scope: DrawScope, private val unit: Int, private val origin: PixelPoint) {
-    fun image(image: ImageBitmap, srcX: Int, srcY: Int, w: Int, h: Int, mapX: Int, mapY: Int) {
-        scope.drawImage(
-            image = image,
-            srcOffset = IntOffset(srcX, srcY),
-            srcSize = IntSize(w, h),
-            dstOffset = IntOffset((mapX - origin.x) * unit, (mapY - origin.y) * unit),
-            dstSize = IntSize(w * unit, h * unit),
-            filterQuality = FilterQuality.None,
-        )
+    fun image(
+        image: ImageBitmap,
+        srcX: Int,
+        srcY: Int,
+        w: Int,
+        h: Int,
+        mapX: Int,
+        mapY: Int,
+        flipped: Boolean = false,
+    ) {
+        val dst = IntOffset((mapX - origin.x) * unit, (mapY - origin.y) * unit)
+        val draw: DrawScope.() -> Unit = {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset(srcX, srcY),
+                srcSize = IntSize(w, h),
+                dstOffset = dst,
+                dstSize = IntSize(w * unit, h * unit),
+                filterQuality = FilterQuality.None,
+            )
+        }
+        if (flipped) {
+            // Mirrored about the image's own centre, so it stays where it stands.
+            val pivot = Offset(dst.x + w * unit / 2f, dst.y + h * unit / 2f)
+            scope.scale(scaleX = -1f, scaleY = 1f, pivot = pivot) { draw() }
+        } else {
+            scope.draw()
+        }
     }
 
     fun box(color: Color, mapX: Int, mapY: Int, w: Int, h: Int) {
@@ -145,7 +165,7 @@ private class MapPainter(private val scope: DrawScope, private val unit: Int, pr
         val frameX = sprite.x + frame * sprite.frameWidth
         val x = r.x + (r.w - sprite.frameWidth) / 2
         val y = r.bottom - sprite.h
-        image(image, frameX, sprite.y, sprite.frameWidth, sprite.h, x, y)
+        image(image, frameX, sprite.y, sprite.frameWidth, sprite.h, x, y, placed.flipped)
     }
 
     fun tile(map: TiledMap, atlas: Atlas, tile: PlacedTile, wet: Boolean) {

@@ -51,6 +51,6 @@ class PathsTest {
     fun theBedIsInReachBesideIt() = runTest {
         val house = load("house-1")
         assertEquals(Verb.Sleep, inReach(house, Tile(5, 3), Clock(0))?.verb)
-        assertNull(inReach(house, Tile(1, 1), Clock(0)))
+        assertNull(inReach(house, Tile(1, 5), Clock(0)))
     }
 }

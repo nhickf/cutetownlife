@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.render.Interactable
@@ -438,6 +439,9 @@ enum class StoreTab(val label: String) {
     Stall("Stall"),
     House("House"),
 
+    /** Furniture for your house (CTL-855, D-805): bought pieces go to the box. */
+    Furniture("Furniture"),
+
     /** Stone, gravel, clay and bars (D-1104), at today's price. */
     Sell("Sell"),
 }
@@ -453,6 +457,9 @@ sealed interface StoreItem {
     /** The backpack: +10 kg to carry on a quarry trip (CTL-804). */
     data object Backpack : StoreItem
 
+    /** A piece of furniture (CTL-855, D-805): into the furniture box. */
+    data class Furniture(val kind: FurnitureKind) : StoreItem
+
     /** The mansion (D-804's third step, the design doc's legacy goal): shown as "Later", not for sale in v1. */
     data object Mansion : StoreItem
 }
@@ -460,7 +467,8 @@ sealed interface StoreItem {
 /**
  * One Hardware Store row (D-401): the [name], what it does in one [line], its [price], the button's [action]
  * ("Upgrade", "Repair", "Buy", "Owned", "Need ₱N more") and whether it is [enabled]; [income] is the price in days
- * of the player's income (D-402), [condition] a tool's bar (amber when [worn]) and [note] the land tax it brings.
+ * of the player's income (D-402), [condition] a tool's bar (amber when [worn]), [note] the land tax it brings (or
+ * furniture waiting in the box) and [sprite] the atlas picture a furniture row shows (CTL-855).
  */
 data class StoreRow(
     val item: StoreItem,
@@ -473,6 +481,7 @@ data class StoreRow(
     val condition: Int? = null,
     val worn: Boolean = false,
     val note: String? = null,
+    val sprite: String? = null,
 )
 
 /**
@@ -648,6 +657,10 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
                     enabled = false,
                 ),
             )
+        }
+
+        StoreTab.Furniture -> furnitureRows(player) { item, name, line, price, verb ->
+            row(item, name, line, price, verb, owned = false)
         }
 
         StoreTab.Sell -> emptyList()
