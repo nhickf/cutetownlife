@@ -278,6 +278,35 @@ class ChecksTest {
     }
 
     @Test
+    fun jobsVsBusinessIsReportOnlyInTheServers() {
+        // CTL-860: the band describes the starting village. In a scenario its reportOnlyIn names (a server) the reading
+        // is report only; elsewhere the same tables pass or warn. The detail names the median business role.
+        val header = "actor,role,style,year,season,income,active_hours,flow_salary,working_hours,shift_hours"
+        fun seed(workerPay: Int, scenario: String) = SeedTables(
+            224,
+            actors = rows(
+                "$header\np1,FARMER,CAREFUL,1,RAINY,1000,4,0,10,0\np2,VENDOR,CAREFUL,1,RAINY,1500,5,0,12,0\n" +
+                    "p4,BUTCHER,CAREFUL,1,RAINY,1500,5,0,10,0\np3,WORKER,CAREFUL,1,RAINY,-5000,12,$workerPay,12,10",
+            ),
+            scenario = scenario,
+        )
+        for (server in listOf("server-4", "server-4-live", "server-8", "idle-server", "latejoin")) {
+            assertEquals(Verdict.REPORT, verdict("jobs_vs_business", seed(600, server)), server)
+            assertEquals(Verdict.REPORT, verdict("jobs_vs_business", seed(350, server)), server)
+        }
+        assertEquals(Verdict.PASS, verdict("jobs_vs_business", seed(350, "solo")))
+        assertEquals(Verdict.WARN, verdict("jobs_vs_business", seed(600, "solo")))
+        // A working hour: farmer ₱100, vendor ₱125, butcher ₱150; the median is the vendor's.
+        val text = measured("jobs_vs_business", seed(600, "server-8"))
+        assertTrue(text.startsWith("48% (report), jobs P60/h, business P125/h"), text)
+        assertTrue("report only in server-8" in text, text)
+        assertTrue("median business role vendor;" in text, text)
+        val solo = measured("jobs_vs_business", seed(350, "solo"), seed(350, "solo"))
+        assertTrue("(2 of 2 seeds)" in solo, solo)
+        assertTrue("report only" !in solo, solo)
+    }
+
+    @Test
     fun earlyTargets() {
         val header = "day,actor,role,style,net_flow"
         fun seed(week1: Int, lastWeek: Int) = SeedTables(

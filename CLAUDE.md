@@ -763,7 +763,9 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Jobs vs business (Design Review M2, CTL-507; CTL-852): the worker's side-job pay per shift
                            hour (actors.csv shift_hours) over the median business role's operating income per working
                            hour (working_hours: first action to bed, waiting included), 25–45% in the Village
-                           (advisory); the old per-active-hour reading and each role's hours a day in the detail
+                           (advisory); the old per-active-hour reading and each role's hours a day in the detail;
+                           CTL-860: report only in the servers its band's reportOnlyIn lists (as Early targets'), the
+                           detail names the median business role
                            Trade between players (CTL-408): board sales over goods sold from season 3 (report only
                            since CTL-521); its detail shows the share through supply contracts (actors.csv
                            contract_sales, CTL-511), split into crops and meat and eggs (the butchers' deliveries, CTL-519)
