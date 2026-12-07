@@ -62,7 +62,7 @@ class PhoneViewModelTest {
             listOf("Village Daily", "Calendar", "Market board", "Bank", "Map", "Messages", "Village Guide"),
             world.home.tiles.map { it.app.label },
         )
-        assertEquals(listOf(false, false, true, true, false, true, true), world.home.tiles.map { it.muted })
+        assertEquals(listOf(false, false, false, true, false, true, true), world.home.tiles.map { it.muted })
         assertTrue(world.ui.sheetOpen)
         assertNull(world.ui.toast)
         // The title: the season and day, the year, the clock without a leading zero.
@@ -73,11 +73,11 @@ class PhoneViewModelTest {
     }
 
     @Test
-    fun onlyTheVillageDailyTheCalendarAndTheMapOpen() = runTest {
+    fun onlyTheDailyTheCalendarTheMarketBoardAndTheMapOpen() = runTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
         assertEquals(
-            listOf(PhoneApp.VillageDaily, PhoneApp.Calendar, PhoneApp.Map),
+            listOf(PhoneApp.VillageDaily, PhoneApp.Calendar, PhoneApp.MarketBoard, PhoneApp.Map),
             PhoneApp.entries.filter { it.opens },
         )
         for (app in PhoneApp.entries.filter { !it.opens }) {
@@ -189,10 +189,10 @@ class PhoneViewModelTest {
         val rice = s.wholesaleMiddle(ItemIds.RICE)
         state {
             it.copy(
-                yesterdayMiddles = mapOf(
-                    ItemIds.TOMATO to tomato - 2,
-                    ItemIds.CABBAGE to cabbage + 3,
-                    ItemIds.RICE to rice,
+                middleHistory = mapOf(
+                    ItemIds.TOMATO to listOf(tomato - 2, tomato),
+                    ItemIds.CABBAGE to listOf(cabbage + 3, cabbage),
+                    ItemIds.RICE to listOf(rice, rice),
                 ),
             )
         }

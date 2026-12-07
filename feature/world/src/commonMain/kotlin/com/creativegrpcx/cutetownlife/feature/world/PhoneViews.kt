@@ -88,6 +88,8 @@ internal fun PhoneSheetView(
         ) {
             PhoneCalendarView(sheet.calendar, atlas, onAction)
         }
+
+        is PhoneSheet.MarketApp -> PhoneMarketSheetView(sheet.market, layout, onAction)
     }
 }
 

@@ -16,18 +16,19 @@ import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
+import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
 /**
- * The phone's apps (CTL-819, D-202): the tiles of its home, a 3 x 3 grid. [VillageDaily], [Calendar] (CTL-822) and
- * [Map] (CTL-820) open so far.
+ * The phone's apps (CTL-819, D-202): the tiles of its home, a 3 x 3 grid. [VillageDaily], [Calendar] (CTL-822),
+ * [Map] (CTL-820) and [MarketBoard] (CTL-825) open so far.
  */
 enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageDaily("Village Daily", opens = true),
     Calendar("Calendar", opens = true),
-    MarketBoard("Market board"),
+    MarketBoard("Market board", opens = true),
     Bank("Bank"),
     Map("Map", opens = true),
     Messages("Messages"),
@@ -88,6 +89,9 @@ sealed interface PhoneSheet {
 
     /** The Calendar app (CTL-822). */
     data class CalendarApp(val calendar: PhoneCalendar) : PhoneSheet
+
+    /** The Market board app (CTL-825). */
+    data class MarketApp(val market: PhoneMarket) : PhoneSheet
 }
 
 internal const val PHONE_EMPTY_TODAY = "Nothing new today."
@@ -158,25 +162,31 @@ internal fun GameState.marketRows(): List<MarketRowUi> {
     val traded = Wholesale.goods(tunables)
     return Catalog.all.filter { it.id in traded && it.category == ItemCategory.CROP }.map { item ->
         val price = wholesaleMiddle(item.id)
-        val diff = yesterdayMiddles[item.id]?.let { price - it }
+        val diff = yesterdayMiddle(item.id)?.let { price - it }
         MarketRowUi(
             itemId = item.id,
             name = itemName(item.id),
             price = pesos(price),
-            change = diff?.let {
-                when {
-                    it > 0 -> "+${pesos(it)}"
-                    it < 0 -> "−${pesos(-it)}"
-                    else -> "±₱0"
-                }
-            },
-            move = when {
-                diff == null || diff == 0L -> PriceMove.Flat
-                diff > 0 -> PriceMove.Up
-                else -> PriceMove.Down
-            },
+            change = changeLine(diff),
+            move = moveOf(diff),
         )
     }
+}
+
+/** A price change as the phone writes it: "+₱3", "−₱2", "±₱0", or null when there is no yesterday. */
+internal fun changeLine(diff: Long?): String? = diff?.let {
+    when {
+        it > 0 -> "+${pesos(it)}"
+        it < 0 -> "−${pesos(-it)}"
+        else -> "±₱0"
+    }
+}
+
+/** How a price moved: no yesterday and no change are [PriceMove.Flat]. */
+internal fun moveOf(diff: Long?): PriceMove = when {
+    diff == null || diff == 0L -> PriceMove.Flat
+    diff > 0 -> PriceMove.Up
+    else -> PriceMove.Down
 }
 
 /** The night's event news, then the festival day: today's, or the next one this season. */

@@ -38,9 +38,32 @@ fun GameState.wholesaleMidPrice(playerId: String, itemId: String): Long = midPri
 
 /**
  * The wholesale market's middle price for [itemId] as it opens (05:00, before the hour's surcharge), rounded half up:
- * the price the Village Daily prints, and what [GameState.yesterdayMiddles] keeps each night (CTL-819).
+ * the price the Village Daily prints, and what [GameState.middleHistory] keeps each night (CTL-819, CTL-825).
  */
 fun GameState.wholesaleMiddle(itemId: String): Long = midPriceAt(itemId, Clock.DAY_START)
+
+/** How many days of wholesale middles [GameState.middleHistory] keeps, today's included (CTL-825). */
+const val MIDDLE_HISTORY_DAYS = 7
+
+/**
+ * [itemId]'s wholesale middles as the market opened, oldest first and today's last, at most [MIDDLE_HISTORY_DAYS]
+ * (CTL-825): the Market board app's chart. A world before its first night has today's only.
+ */
+fun GameState.middleHistory(itemId: String): List<Long> =
+    middleHistory[itemId]?.takeIf { it.isNotEmpty() } ?: listOf(wholesaleMiddle(itemId))
+
+/** [itemId]'s middle as yesterday's market opened: the history's second-to-last (null before a world's first night). */
+fun GameState.yesterdayMiddle(itemId: String): Long? = middleHistory(itemId).let { it.getOrNull(it.size - 2) }
+
+/**
+ * This state with each wholesale good's middle now ([wholesaleMiddle]) added as today's to [GameState.middleHistory],
+ * the oldest dropped past [MIDDLE_HISTORY_DAYS]: the last thing a night does, so it is the price the market opens at.
+ */
+internal fun GameState.withTodayInHistory(): GameState = copy(
+    middleHistory = Wholesale.goods(tunables).associateWith {
+        (middleHistory[it].orEmpty() + wholesaleMiddle(it)).takeLast(MIDDLE_HISTORY_DAYS)
+    },
+)
 
 private fun GameState.midPriceAt(itemId: String, clock: Clock): Long {
     val stock = wholesaleStock.getValue(itemId)

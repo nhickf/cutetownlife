@@ -58,8 +58,9 @@ class PhoneScreenshotTest {
         val rows = base.marketRows()
         val offsets = listOf(2L, -1L, 0L, 1L, -2L)
         return base.copy(
-            yesterdayMiddles = rows.mapIndexed { i, row ->
-                row.itemId to base.wholesaleMiddle(row.itemId) - offsets[i % offsets.size]
+            middleHistory = rows.mapIndexed { i, row ->
+                val today = base.wholesaleMiddle(row.itemId)
+                row.itemId to listOf(today - offsets[i % offsets.size], today)
             }.toMap(),
         )
     }

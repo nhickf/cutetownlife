@@ -451,6 +451,12 @@ sealed interface WorldAction {
     /** A day tapped on the Calendar (its absolute day number): its detail (CTL-822). */
     data class SelectCalendarDay(val day: Int) : WorldAction
 
+    /** A tab of the Market board app: Prices or Orders (CTL-825). */
+    data class SelectMarketTab(val tab: PhoneMarketTab) : WorldAction
+
+    /** A good tapped on the Market board's Prices (its large chart), or null to go back to the list (CTL-825). */
+    data class SelectMarketGood(val itemId: String?) : WorldAction
+
     /** The Back button of a phone app: to the phone's home. */
     data object PhoneBackToHome : WorldAction
 
@@ -618,6 +624,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                 is PhoneScreen.Calendar ->
                     PhoneSheet.CalendarApp(world.phoneCalendar(player, phoneAt.page, phoneAt.selected))
+
+                is PhoneScreen.Market ->
+                    PhoneSheet.MarketApp(world.phoneMarket(player, phoneAt.tab, phoneAt.selected))
 
                 null -> null
             },
@@ -1015,8 +1024,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         phoneScreen.value = PhoneScreen.Calendar(page = 0, selected = today)
                     }
 
+                    PhoneApp.MarketBoard -> phoneScreen.value = PhoneScreen.Market(PhoneMarketTab.Prices, null)
+
                     else -> toast(PHONE_COMING_SOON)
                 }
+            }
+
+            is WorldAction.SelectMarketTab -> if (phoneScreen.value is PhoneScreen.Market) {
+                phoneScreen.value = PhoneScreen.Market(action.tab, selected = null)
+            }
+
+            is WorldAction.SelectMarketGood -> (phoneScreen.value as? PhoneScreen.Market)?.let {
+                phoneScreen.value = it.copy(selected = action.itemId)
             }
 
             is WorldAction.PageCalendar -> (phoneScreen.value as? PhoneScreen.Calendar)?.let { at ->
@@ -1128,6 +1147,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             ui.shift != null -> onAction(WorldAction.DismissShift)
 
             ui.goalsOpen -> onAction(WorldAction.CloseGoals)
+
+            // A good's large chart goes back to the Prices list first (CTL-825), then the app to the home.
+            ui.phone is PhoneSheet.MarketApp && ui.phone.market.selected != null ->
+                onAction(WorldAction.SelectMarketGood(null))
 
             ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
@@ -2179,6 +2202,9 @@ private sealed interface PhoneScreen {
 
     /** The Calendar on [page] seasons from this one, [selected] the absolute day detailed (CTL-822). */
     data class Calendar(val page: Int, val selected: Int?) : PhoneScreen
+
+    /** The Market board on [tab], [selected] the good whose large chart shows (CTL-825). */
+    data class Market(val tab: PhoneMarketTab, val selected: String?) : PhoneScreen
 }
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */

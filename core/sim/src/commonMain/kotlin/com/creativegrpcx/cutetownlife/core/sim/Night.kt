@@ -128,7 +128,7 @@ enum class NightStep {
 internal fun GameState.endDay(): GameState {
     val night = Night(this)
     NightStep.entries.forEach(night::run)
-    return night.morning()
+    return night.morning().withTodayInHistory()
 }
 
 /** One night in progress: [run] does a step on [state]; what the summary needs is kept as the steps run. */
@@ -229,8 +229,6 @@ private class Night(private val evening: GameState) {
             NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
 
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
-                // Tonight's middles, before the prices move: tomorrow's Village Daily compares with them (CTL-819).
-                yesterdayMiddles = Wholesale.goods(t).associateWith { state.wholesaleMiddle(it) },
                 wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
                     val sold = state.wholesaleSoldToday[id] ?: 0
                     Wholesale.drifted(t, state.population, id, stock, sold, state.bumperStockPercent(id))
