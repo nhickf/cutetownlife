@@ -117,6 +117,15 @@ fun WorldRoute(
 }
 
 /**
+ * The one lock on walking (CTL-869): the night cards' overlays (pass-out, summary, late-sleep notice), the talk box, a
+ * haggler, a cast or its catch card, the shift card, the cave (its floor and a cave-in) and the pause menu. Each is a
+ * field of the state, so the lock goes when the last of them closes; nothing else holds the joystick.
+ */
+internal val WorldUiState.holdsWalking: Boolean
+    get() = night != null || wake != null || lateSleep != null || talk != null || haggle != null ||
+        casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null
+
+/**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
  * area. Touch: a floating joystick where the thumb lands in the left half, a tap on the ground walks there. Desktop:
  * WASD or the arrows, a click walks there, E acts, 1-5 and B pick a slot, Esc closes what is open or opens the pause
@@ -145,13 +154,11 @@ fun WorldScreen(
     var keyboard by remember { mutableStateOf(false) }
     // The pass-out screen, the night summary and the late-sleep notice stop the world; the morning card doesn't.
     val overlay = state.night != null || state.wake != null || state.lateSleep != null
-    // A haggler waits for an answer: walking waits too (CTL-604).
-    val haggling = state.haggle != null && !overlay
+    // Walking waits for a haggler, a cast or its catch card and the rest of [holdsWalking] (CTL-604, D-1101).
     // While the talk box is open the joystick, hotbar and context button hide; the HUD stays (D-701).
     val talking = state.talk != null && !overlay
-    // A cast under way or its catch card: walking waits (D-1101). The bar's marker lives here, in Compose state.
+    // A cast under way: the bar's marker lives here, in Compose state.
     val casting = state.casting?.takeIf { !overlay }
-    val fishing = casting != null || (state.catchCard != null && !overlay)
     val bar = remember(casting?.serial) { TimingBarState() }
     val actions by rememberUpdatedState(onAction)
     LaunchedEffect(casting?.serial) {
@@ -221,9 +228,7 @@ fun WorldScreen(
                 map = map,
                 atlas = atlas,
                 arrival = arrival,
-                frozen =
-                    overlay || talking || haggling || fishing || state.shift != null || state.caveIn != null ||
-                        state.cave != null || state.pause != null,
+                frozen = state.holdsWalking,
                 onAction = worldAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.wet == true,
@@ -597,7 +602,9 @@ private fun Walker(
                     else -> false
                 }
             }
-            .pointerInput(map, unit) {
+            // Keyed on [walk] too (CTL-869): every arrival makes a new WalkState, also on the same map (waking at home
+            // after sleeping at home), and a gesture loop kept from before would steer the old one.
+            .pointerInput(map, unit, walk) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     onInput(false)
