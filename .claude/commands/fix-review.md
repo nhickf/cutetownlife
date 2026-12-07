@@ -24,8 +24,6 @@ You are the dev on Cute Town Life, running unattended inside `scripts/sprint-loo
    the PR with `gh pr comment` saying which and why, and end with `LOOP: BLOCKED <why in one line>`. Otherwise end
    with `LOOP: PUSHED`.
 6. When a `## PO decision` waives every must-fix and only docs (or nothing) change, still do steps 2 and 4 so the PR
-   gets a push after the decision. Until PR #245 (ci.yml) is merged, CI skips the review on a docs-only push, so say
-   in your PR comment "docs-only after the PO decision: review skipped" and end with
-   `LOOP: BLOCKED review skipped after a PO decision`; the PO check-in re-triggers the review.
+   gets a push after the decision: CI reviews it again after a PO decision even when the push is docs-only (#245).
 
 Never: merge or approve, push to `main`, run fastlane, `gh release` or `gh workflow run`, or weaken a test.
