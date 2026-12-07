@@ -23,13 +23,13 @@ import com.creativegrpcx.cutetownlife.core.ui.pesos
 
 /**
  * The phone's apps (CTL-819, D-202): the tiles of its home, a 3 x 3 grid. [VillageDaily], [Calendar] (CTL-822),
- * [Map] (CTL-820) and [MarketBoard] (CTL-825) open so far.
+ * [Map] (CTL-820), [MarketBoard] (CTL-825) and [Bank] (CTL-827) open so far.
  */
 enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageDaily("Village Daily", opens = true),
     Calendar("Calendar", opens = true),
     MarketBoard("Market board", opens = true),
-    Bank("Bank"),
+    Bank("Bank", opens = true),
     Map("Map", opens = true),
     Messages("Messages"),
     VillageGuide("Village Guide"),
@@ -92,6 +92,9 @@ sealed interface PhoneSheet {
 
     /** The Market board app (CTL-825). */
     data class MarketApp(val market: PhoneMarket) : PhoneSheet
+
+    /** The Bank app (CTL-827). */
+    data class BankApp(val bank: PhoneBank) : PhoneSheet
 }
 
 internal const val PHONE_EMPTY_TODAY = "Nothing new today."

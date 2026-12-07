@@ -588,6 +588,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** The bars in Ramon's furnace as last seen today (D-1104): the morning card says they are in the bag. */
     private var furnace: Map<String, Long> = emptyMap()
 
+    /** Last night's missed loan payment (CTL-827): the Bank app's red card on that morning. Not saved. */
+    private var missedPayment: MissedPayment? = null
+
     /** The (day, tool) pairs whose worn-tool toast was shown: once a day per tool (D-401). */
     private val wornToasted = mutableSetOf<Pair<Int, Tool>>()
 
@@ -646,6 +649,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                 is PhoneScreen.Market ->
                     PhoneSheet.MarketApp(world.phoneMarket(player, phoneAt.tab, phoneAt.selected))
+
+                PhoneScreen.Bank -> PhoneSheet.BankApp(world.phoneBank(player, missedPayment))
 
                 null -> null
             },
@@ -728,6 +733,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 val missed = morning.player.creditScore < start.creditScore ||
                     (morning.player.loan?.missedAny == true && start.loan?.missedAny != true)
                 furnace = emptyMap()
+                missedPayment = if (missed && due > 0) {
+                    MissedPayment(morning.state.date.day, due, start.creditScore)
+                } else {
+                    null
+                }
                 dayStart = morning.player
                 local.update {
                     it.copy(
@@ -1058,6 +1068,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     }
 
                     PhoneApp.MarketBoard -> phoneScreen.value = PhoneScreen.Market(PhoneMarketTab.Prices, null)
+
+                    PhoneApp.Bank -> phoneScreen.value = PhoneScreen.Bank
 
                     else -> toast(PHONE_COMING_SOON)
                 }
@@ -2307,6 +2319,9 @@ private sealed interface PhoneScreen {
 
     /** The Market board on [tab], [selected] the good whose large chart shows (CTL-825). */
     data class Market(val tab: PhoneMarketTab, val selected: String?) : PhoneScreen
+
+    /** The Bank app (CTL-827). */
+    data object Bank : PhoneScreen
 }
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */

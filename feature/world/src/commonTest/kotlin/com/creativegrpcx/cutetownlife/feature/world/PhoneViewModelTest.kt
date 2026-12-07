@@ -62,7 +62,7 @@ class PhoneViewModelTest {
             listOf("Village Daily", "Calendar", "Market board", "Bank", "Map", "Messages", "Village Guide"),
             world.home.tiles.map { it.app.label },
         )
-        assertEquals(listOf(false, false, false, true, false, true, true), world.home.tiles.map { it.muted })
+        assertEquals(listOf(false, false, false, false, false, true, true), world.home.tiles.map { it.muted })
         assertTrue(world.ui.sheetOpen)
         assertNull(world.ui.toast)
         // The title: the season and day, the year, the clock without a leading zero.
@@ -73,11 +73,11 @@ class PhoneViewModelTest {
     }
 
     @Test
-    fun onlyTheDailyTheCalendarTheMarketBoardAndTheMapOpen() = runTest {
+    fun onlyTheDailyTheCalendarTheMarketBoardTheBankAndTheMapOpen() = runTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
         assertEquals(
-            listOf(PhoneApp.VillageDaily, PhoneApp.Calendar, PhoneApp.MarketBoard, PhoneApp.Map),
+            listOf(PhoneApp.VillageDaily, PhoneApp.Calendar, PhoneApp.MarketBoard, PhoneApp.Bank, PhoneApp.Map),
             PhoneApp.entries.filter { it.opens },
         )
         for (app in PhoneApp.entries.filter { !it.opens }) {
