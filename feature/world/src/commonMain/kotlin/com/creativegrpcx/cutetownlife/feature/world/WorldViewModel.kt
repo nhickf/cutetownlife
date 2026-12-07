@@ -516,6 +516,12 @@ sealed interface WorldAction {
     /** A good tapped on the Market board's Prices (its large chart), or null to go back to the list (CTL-825). */
     data class SelectMarketGood(val itemId: String?) : WorldAction
 
+    /**
+     * A row of the phone's Village Guide (CTL-857): opens that play [day]'s tips and marks it read (a locked day does
+     * nothing); null goes back to the guide's list.
+     */
+    data class OpenGuideDay(val day: Int?) : WorldAction
+
     /** The Back button of a phone app: to the phone's home. */
     data object PhoneBackToHome : WorldAction
 
@@ -689,7 +695,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             bank = visit?.takeIf { !it.talking && it.counter == Counter.COOP_BANK }
                 ?.let { world.bankSheet(player, it.bankTab, it.quantity) },
             phone = when (phoneAt) {
-                PhoneScreen.Home -> PhoneSheet.Home(world.phoneHome(player, unread = read != world.date.day))
+                PhoneScreen.Home -> PhoneSheet.Home(
+                    world.phoneHome(player, unread = read != world.date.day, guideUnread = running.guideUnread()),
+                )
 
                 PhoneScreen.Paper -> PhoneSheet.Paper(world.villageDaily())
 
@@ -705,6 +713,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     PhoneSheet.MarketApp(world.phoneMarket(player, phoneAt.tab, phoneAt.selected))
 
                 PhoneScreen.Bank -> PhoneSheet.BankApp(world.phoneBank(player, missedPayment))
+
+                is PhoneScreen.Guide -> PhoneSheet.GuideApp(phoneGuide(running, phoneAt.open))
 
                 null -> null
             },
@@ -1141,6 +1151,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                     PhoneApp.Bank -> phoneScreen.value = PhoneScreen.Bank
 
+                    PhoneApp.VillageGuide -> phoneScreen.value = PhoneScreen.Guide(open = null)
+
                     else -> toast(PHONE_COMING_SOON)
                 }
             }
@@ -1172,6 +1184,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             WorldAction.PhoneBackToHome -> if (phoneScreen.value != null) phoneScreen.value = PhoneScreen.Home
+
+            is WorldAction.OpenGuideDay -> openGuideDay(action.day)
 
             WorldAction.ShowStamina -> state.value.hud?.let { toast("Stamina ${it.stamina} / ${it.maxStamina}") }
 
@@ -1291,6 +1305,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // A good's large chart goes back to the Prices list first (CTL-825), then the app to the home.
             ui.phone is PhoneSheet.MarketApp && ui.phone.market.selected != null ->
                 onAction(WorldAction.SelectMarketGood(null))
+
+            // An opened guide day goes back to the guide's list first (CTL-857), then the app to the home.
+            ui.phone is PhoneSheet.GuideApp && ui.phone.guide.open != null -> onAction(WorldAction.OpenGuideDay(null))
 
             ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
@@ -2174,6 +2191,23 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         return shown
     }
 
+    /** Opens a reached guide [day] (and saves it read), or back to the guide's list with null (CTL-857). */
+    private fun openGuideDay(day: Int?) {
+        if (phoneScreen.value !is PhoneScreen.Guide) return
+        if (day == null) {
+            phoneScreen.value = PhoneScreen.Guide(open = null)
+            return
+        }
+        val running = game.game.value ?: return
+        if (day !in GUIDE_DAYS || !running.guideReached(day)) return
+        phoneScreen.value = PhoneScreen.Guide(open = day)
+        if (day !in running.tutorial.guideRead) {
+            viewModelScope.launch {
+                game.updateTutorial(running.tutorial.copy(guideRead = running.tutorial.guideRead + day))
+            }
+        }
+    }
+
     /** The phone button or Tab: opens the home, or closes the phone when it is open (CTL-819). Not over the night's cards. */
     private fun openPhone() {
         val ui = state.value
@@ -2566,6 +2600,9 @@ private sealed interface PhoneScreen {
 
     /** The Bank app (CTL-827). */
     data object Bank : PhoneScreen
+
+    /** The Village Guide, with the play day [open] over its list (CTL-857). */
+    data class Guide(val open: Int?) : PhoneScreen
 }
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */

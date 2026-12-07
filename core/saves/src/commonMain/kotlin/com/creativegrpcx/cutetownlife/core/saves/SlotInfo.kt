@@ -8,7 +8,8 @@ import kotlinx.serialization.Serializable
 /**
  * A slot's card (`slot.json`, the D-201 save slot): who plays, where and when, read without decoding the world.
  * [portraitLayers] are the character's atlas layer ids (its look, from character creation; empty before CTL-607).
- * [tutorialSeen] and [tutorialSkipped] are Grandma Pilar's tips shown so far (CTL-607).
+ * [tutorialSeen] and [tutorialSkipped] are Grandma Pilar's tips shown so far (CTL-607); [guideRead] the play days
+ * opened in the phone's Village Guide (CTL-857; older cards have none).
  */
 @Serializable
 data class SlotInfo(
@@ -22,6 +23,7 @@ data class SlotInfo(
     val portraitLayers: List<String> = emptyList(),
     val tutorialSeen: List<String> = emptyList(),
     val tutorialSkipped: Boolean = false,
+    val guideRead: List<Int> = emptyList(),
 ) {
     companion object {
         /** The card for [state]: its first human player (or its first player), with what the world doesn't hold. */
@@ -38,6 +40,7 @@ data class SlotInfo(
                 portraitLayers = meta.portraitLayers,
                 tutorialSeen = meta.tutorialSeen,
                 tutorialSkipped = meta.tutorialSkipped,
+                guideRead = meta.guideRead,
             )
         }
     }
@@ -50,4 +53,5 @@ data class SaveMeta(
     val portraitLayers: List<String> = emptyList(),
     val tutorialSeen: List<String> = emptyList(),
     val tutorialSkipped: Boolean = false,
+    val guideRead: List<Int> = emptyList(),
 )

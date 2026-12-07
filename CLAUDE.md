@@ -391,7 +391,7 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            after each night; newGame (until sprint 6: farmer "Juan" in "Bagong Nayon"), open, save,
                            close. RunningGame.saved (SavedAt: date and clock of what the slot holds, CTL-814). SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete; exportFile / readSaveFile / importFile (CTL-816: a save file as bytes; never imports over the game in play).
                            CTL-607: newGame(slot, NewGame(name, village, role, look)); RunningGame.look (layer ids) and
-                           .tutorial (TutorialProgress: tips seen, skipped), kept in slot.json with the portrait layers;
+                           .tutorial (TutorialProgress: tips seen, skipped, the guide's read days, CTL-857), kept in slot.json with the portrait layers;
                            updateTutorial saves it
                            SettingsRepository (CTL-815): settings as a StateFlow<DeviceSettings>, update { } stores them
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
@@ -682,6 +682,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            only PlaceFurniture / MoveFurniture / StoreFurniture reach the engine. Done (CloseDecorate; Esc and
                            Back first) drops a piece in hand and redraws the room (a piece on the player sends them to `wake`).
                            The morning card's first line when the night boxed furniture (FURNITURE_BOXED_LINE)
+                           The Village Guide app (CTL-857, D-106; PhoneGuide.kt, PhoneGuideViews.kt; PhoneSheet.GuideApp):
+                           a row per tutorial day (TutorialStep's days, GUIDE_DAYS): "Day 1 · Getting around" New / Read,
+                           or "Day 4" Locked until that play day (a skipped tutorial fills it too); OpenGuideDay(day)
+                           shows the day's tips (tipLines, Pilar's portrait) and saves it read in
+                           TutorialProgress.guideRead (slot.json guideRead); Back / Esc to the list first, then home; the
+                           tile's NEW while a reached day is unread
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

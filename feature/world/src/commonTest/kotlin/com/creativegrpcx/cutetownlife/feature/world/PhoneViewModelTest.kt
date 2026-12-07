@@ -62,7 +62,7 @@ class PhoneViewModelTest {
             listOf("Village Daily", "Calendar", "Market board", "Bank", "Map", "Messages", "Village Guide"),
             world.home.tiles.map { it.app.label },
         )
-        assertEquals(listOf(false, false, false, false, false, true, true), world.home.tiles.map { it.muted })
+        assertEquals(listOf(false, false, false, false, false, true, false), world.home.tiles.map { it.muted })
         assertTrue(world.ui.sheetOpen)
         assertNull(world.ui.toast)
         // The title: the season and day, the year, the clock without a leading zero.
@@ -73,12 +73,12 @@ class PhoneViewModelTest {
     }
 
     @Test
-    fun onlyTheDailyTheCalendarTheMarketBoardTheBankAndTheMapOpen() = runTest {
+    fun everyAppButMessagesOpens() = runTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
         assertEquals(
-            listOf(PhoneApp.VillageDaily, PhoneApp.Calendar, PhoneApp.MarketBoard, PhoneApp.Bank, PhoneApp.Map),
-            PhoneApp.entries.filter { it.opens },
+            listOf(PhoneApp.Messages),
+            PhoneApp.entries.filter { !it.opens },
         )
         for (app in PhoneApp.entries.filter { !it.opens }) {
             world.onAction(WorldAction.OpenPhoneApp(app))
@@ -235,7 +235,12 @@ class PhoneViewModelTest {
         assertTrue(world.ui.phoneGlow)
         world.onAction(WorldAction.OpenPhone)
         assertEquals("NEW", world.home.tiles.first().badge)
-        assertNull(world.home.tiles.drop(1).firstNotNullOfOrNull { it.badge })
+        // The Village Guide has its own NEW for day 1's unread tips (CTL-857); no other tile has a badge.
+        assertNull(
+            world.home.tiles.drop(1).filter {
+                it.app != PhoneApp.VillageGuide
+            }.firstNotNullOfOrNull { it.badge },
+        )
 
         world.onAction(WorldAction.OpenPhoneApp(PhoneApp.VillageDaily))
         assertEquals(false, world.ui.phoneGlow)

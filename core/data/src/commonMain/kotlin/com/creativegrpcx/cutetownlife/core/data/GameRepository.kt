@@ -40,8 +40,15 @@ data class NewGame(
     val look: List<String> = emptyList(),
 )
 
-/** Grandma Pilar's tips (CTL-607): the ids shown so far, or [skipped] all of them. Saved with the slot. */
-data class TutorialProgress(val seen: Set<String> = emptySet(), val skipped: Boolean = false)
+/**
+ * Grandma Pilar's tips (CTL-607): the ids shown so far, or [skipped] all of them, and the play days opened in the
+ * phone's Village Guide ([guideRead], CTL-857). Saved with the slot.
+ */
+data class TutorialProgress(
+    val seen: Set<String> = emptySet(),
+    val skipped: Boolean = false,
+    val guideRead: Set<Int> = emptySet(),
+)
 
 /** What opening a slot did. */
 sealed interface OpenResult {

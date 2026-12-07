@@ -23,7 +23,7 @@ import com.creativegrpcx.cutetownlife.core.ui.pesos
 
 /**
  * The phone's apps (CTL-819, D-202): the tiles of its home, a 3 x 3 grid. [VillageDaily], [Calendar] (CTL-822),
- * [Map] (CTL-820), [MarketBoard] (CTL-825) and [Bank] (CTL-827) open so far.
+ * [Map] (CTL-820), [MarketBoard] (CTL-825), [Bank] (CTL-827) and [VillageGuide] (CTL-857) open so far.
  */
 enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageDaily("Village Daily", opens = true),
@@ -32,11 +32,12 @@ enum class PhoneApp(val label: String, val opens: Boolean = false) {
     Bank("Bank", opens = true),
     Map("Map", opens = true),
     Messages("Messages"),
-    VillageGuide("Village Guide"),
+    VillageGuide("Village Guide", opens = true),
 }
 
 /**
- * An app's tile: a [badge] ("NEW" on the paper while unread; the Calendar's count of today's entries), [muted] while
+ * An app's tile: a [badge] ("NEW" on the paper while unread, and on the Village Guide while a reached day is unread;
+ * the Calendar's count of today's entries), [muted] while
  * the app doesn't open yet.
  */
 data class PhoneTile(val app: PhoneApp, val badge: String?, val muted: Boolean)
@@ -95,6 +96,9 @@ sealed interface PhoneSheet {
 
     /** The Bank app (CTL-827). */
     data class BankApp(val bank: PhoneBank) : PhoneSheet
+
+    /** The Village Guide (CTL-857). */
+    data class GuideApp(val guide: PhoneGuide) : PhoneSheet
 }
 
 internal const val PHONE_EMPTY_TODAY = "Nothing new today."
@@ -120,8 +124,11 @@ internal fun GameState.phoneTitle(player: Player): String {
     return "${date.dayLabel} · Year ${date.year} · ${clock.hour}:${clock.minute.toString().padStart(2, '0')}"
 }
 
-/** The phone's home for [player] ([unread]: today's paper hasn't been opened). */
-internal fun GameState.phoneHome(player: Player, unread: Boolean): PhoneHome {
+/**
+ * The phone's home for [player] ([unread]: today's paper hasn't been opened; [guideUnread]: a reached tutorial day
+ * isn't opened in the Village Guide yet).
+ */
+internal fun GameState.phoneHome(player: Player, unread: Boolean, guideUnread: Boolean = false): PhoneHome {
     val storms = stormLines()
     val news = eventChip()
     return PhoneHome(
@@ -130,6 +137,7 @@ internal fun GameState.phoneHome(player: Player, unread: Boolean): PhoneHome {
             val badge = when (it) {
                 PhoneApp.VillageDaily -> "NEW".takeIf { unread }
                 PhoneApp.Calendar -> calendarBadge(player)
+                PhoneApp.VillageGuide -> "NEW".takeIf { guideUnread }
                 else -> null
             }
             PhoneTile(it, badge = badge, muted = !it.opens)
