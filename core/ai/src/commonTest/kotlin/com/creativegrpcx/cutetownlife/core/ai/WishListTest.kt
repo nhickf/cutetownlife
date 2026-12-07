@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
@@ -19,10 +20,14 @@ class WishListTest {
     private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
 
     /** A farmer whose day is only the shared purchases, repairs and wants. */
-    private class Shopper(table: GameTable, style: Style) : Brain(table, SOLO_PLAYER_ID, style) {
+    private class Shopper(table: GameTable, style: Style, private val busyUntil: Clock?) :
+        Brain(table, SOLO_PLAYER_ID, style) {
         override val name = "Shopper"
 
-        override fun planDay() = Unit
+        override fun planDay() {
+            val until = busyUntil ?: return
+            act(Action.Wait(until.minutes - state.players.single().clock.minutes))
+        }
 
         override fun purchaseOptions(): List<Purchase> = emptyList()
     }
@@ -32,15 +37,23 @@ class WishListTest {
         style: Style = Style.CAREFUL,
         tools: Map<Tool, HeldTool> = emptyMap(),
         house: Int = 0,
+        savings: Long = 0,
+        busyUntil: Clock? = null,
     ): Shopper {
         val start = GameState.newFarmer(seed = 1, t).let { state ->
             state.copy(
                 players = state.players.map {
-                    it.copy(cash = cash, tools = tools, houseUpgrade1 = house >= 1, houseUpgrade2 = house >= 2)
+                    it.copy(
+                        cash = cash,
+                        savings = savings,
+                        tools = tools,
+                        houseUpgrade1 = house >= 1,
+                        houseUpgrade2 = house >= 2,
+                    )
                 },
             )
         }
-        return Shopper(Table(start), style)
+        return Shopper(Table(start), style, busyUntil)
     }
 
     private val tier2 = mapOf(Tool.WATERING_CAN to HeldTool(tier = 2), Tool.HOE to HeldTool(tier = 2))
@@ -176,5 +189,62 @@ class WishListTest {
         )
         val brain = shopper(cash = needed + 300, tools = tier2, house = 2).apply { play(1) }
         assertEquals(listOf(FurnitureKind.TABLE), brain.furnitureBought()) // the chair's cash is there; one a day
+    }
+
+    private fun Shopper.withdrawals(): List<Long> = log.mapNotNull { (it.action as? Action.Withdraw)?.amount }
+
+    @Test
+    fun savingsPayForAWantAtTheCooperative() {
+        // CTL-884: ₱6,000 cash can't pay ₱25,000; the brain withdraws what the house and the reserve need, then buys.
+        val brain = shopper(cash = 6_000, savings = 200_000, tools = tier2)
+        val needed = brain.covering(t.houseUpgrade1Price) // before the house raises the land tax
+        brain.play(1)
+        assertEquals(listOf(Upgrade.HOUSE_UPGRADE_1), brain.bought())
+        assertEquals(listOf(needed - 6_000), brain.withdrawals())
+        val player = brain.state.players.single()
+        assertEquals(200_000 - (needed - 6_000), player.savings)
+        val withdrew = brain.log.indexOfFirst { it.action is Action.Withdraw }
+        val bought = brain.log.indexOfFirst { it.action is Action.BuyUpgrade }
+        assertTrue(withdrew in 0 until bought, "withdraws before buying")
+        assertTrue(brain.log[withdrew].at >= t.cooperativeOpens)
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+    }
+
+    @Test
+    fun noWithdrawalOutsideTheCooperativesHours() {
+        // At 17:00 the cooperative is closed (the Hardware Store isn't): no withdrawal, no house.
+        val late = shopper(cash = 6_000, savings = 200_000, tools = tier2, busyUntil = Clock.at(17, 0)).apply {
+            play(1)
+        }
+        assertEquals(emptyList(), late.withdrawals())
+        assertEquals(emptyList(), late.bought())
+        assertTrue(late.rejections.isEmpty(), "${late.rejections}")
+        // Busy until 16:00, it still goes.
+        val inTime = shopper(cash = 6_000, savings = 200_000, tools = tier2, busyUntil = Clock.at(16, 0))
+            .apply { play(1) }
+        assertEquals(listOf(Upgrade.HOUSE_UPGRADE_1), inTime.bought())
+    }
+
+    @Test
+    fun theCarefulTestCountsSavings() {
+        // ₱6,000 + ₱25,000 covers ₱25,000 and the reserve, not the careful ₱37,500; ₱6,000 + ₱32,000 does.
+        val careful = shopper(cash = 6_000, savings = 25_000, tools = tier2).apply { play(1) }
+        assertEquals(emptyList(), careful.bought())
+        assertEquals(emptyList(), careful.withdrawals())
+        val greedy = shopper(cash = 6_000, savings = 25_000, style = Style.GREEDY, tools = tier2).apply { play(1) }
+        assertEquals(listOf(Upgrade.HOUSE_UPGRADE_1), greedy.bought())
+        val richer = shopper(cash = 6_000, savings = 32_000, tools = tier2).apply { play(1) }
+        assertEquals(listOf(Upgrade.HOUSE_UPGRADE_1), richer.bought())
+    }
+
+    @Test
+    fun aBrainWithoutSavingsIsUnchanged() {
+        val brain = shopper(cash = 6_000, tools = tier2).apply { play(3) }
+        assertEquals(emptyList(), brain.bought())
+        assertEquals(emptyList(), brain.withdrawals())
+        // Cash that covers it alone: no errand to the cooperative.
+        val rich = shopper(cash = 50_000, savings = 200_000, tools = tier2).apply { play(1) }
+        assertEquals(listOf(Upgrade.HOUSE_UPGRADE_1), rich.bought())
+        assertEquals(emptyList(), rich.withdrawals())
     }
 }

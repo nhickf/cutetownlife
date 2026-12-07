@@ -333,9 +333,14 @@ class WorldTest {
         // day (tomorrow), and the fisher posts no fish a vendor can't fill (none: they spoil before the next fill).
         // CTL-883: boardBrains (vendorAfternoonBoard, off) in the save; the play is unchanged
         // (theVendorsAfternoonRunOffPlaysTheWorldAsBefore: without it the save hashes to CTL-882's).
-        const val SOLO_SEED_1_DAY_112 = "15890bf8a7fd73999c55f64718e27b9ae98bbd2a95fb2f2509adcc05dabd0af3"
+        // CTL-884: the play moves: a want can draw on savings (the brain withdraws at the cooperative), so the solo
+        // neighbors that save buy their house upgrades and furniture. Both pins move with it.
+        const val SOLO_SEED_1_DAY_112 = "6fa0ea728e72b17cf66a40b024d3a34183ce9a8c13efde685371cecdbad496cb"
 
-        /** The pin after CTL-882, before CTL-883's tunable joined the save. */
-        const val BEFORE_CTL_883 = "5e06d5a636ba27ab887524e2f1d46e7844f66d0ddbff6ee1753b7d979a668f0e"
+        /**
+         * The pin with CTL-883's tunable left out of the save: CTL-882's until CTL-884 moved the play (5e06d5a6…8f0e
+         * then).
+         */
+        const val BEFORE_CTL_883 = "4dd576335f20fd5626ec30533818d05b690917dc47fc9bef7ad9a7539ad6acf7"
     }
 }
