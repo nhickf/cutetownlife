@@ -20,7 +20,7 @@ only one open.
 | Balance: Things to spend on 1–2% (≥ 40% from year 2); Tycoon pace not reached / 4.0 y (2.5–3.5) | Simulation 47720414995 | M | yes | CTL-859 (brains buy upgrade 2 and furniture; report, then a PO decision) |
 | Balance (Simulation 47744653139, after CTL-828): Jobs vs business passes in the village (28–31%), warns in servers (14–22%) | CTL-852 measure | S | yes | CTL-860 (judged in the village) |
 | Balance: Inputs from players 13% village, 2% servers (≥ 40%); butcher 0% | CTL-521 | M | yes | CTL-861 (findings, then fix) |
-| Balance: Something to look forward to 21 d (≤ 14), longest ~260 d; Steady progress 13–43 drops; server-4 Roles even 22% (farmer) | Simulation 47744653139 | M | yes | re-read after CTL-859 (new wants and their milestones), then tickets |
+| Balance: Something to look forward to 21 d (≤ 14), longest ~260 d; Steady progress 13–43 drops; server-4 Roles even 22% (farmer) | Simulation 47744653139; 47750268739 after CTL-854 identical (brains buy no furniture yet) | M | yes | re-read after CTL-859 (new wants and their milestones), then tickets |
 | Villagers' message threads, quick replies, hearts | D-302, D-13xx | L | yes, after an NPC engine | M3 |
 | Storage chests, the wardrobe, cooking at the kitchen counter | D-805, D-1301 | M | yes | M3 |
 | Controller (glyphs, focus, rebinding) | D-803 | L | no: a gamepad library pin (Nhick) | Nhick |
