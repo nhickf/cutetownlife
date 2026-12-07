@@ -50,7 +50,8 @@ import okio.fakefilesystem.FakeFileSystem
  * before CTL-828) the same way: no house tunables, and its player has no `houseUpgrade2`. `saves/world-v18.json` is
  * version 18's (the commit before CTL-854) the same way: no furniture tunables, and its player has no `furniture`.
  * `saves/world-v23.json` is version 23's (the commit before CTL-880) the same way: no `daily` tunables, and its player
- * has no `daily` goals.
+ * has no `daily` goals. `saves/world-v25.json` is version 25's (CTL-867's codec, written before CTL-886) the same way:
+ * no `cooking` tunables.
  */
 class OldSaveTest {
     /**
@@ -122,10 +123,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v25.json")
+        assertEquals(25, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(26, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v25 -> 26 migration (CTL-886): the cooking numbers at the defaults.
+        assertEquals(Balance.DEFAULT.cooking, loaded.state.tunables.cooking)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion24SaveLoads() {
         val loaded = load("world-v24.json")
         assertEquals(24, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(25, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v24 -> 25 migration (CTL-867): no contest entries, no ribbons, the contest numbers at the defaults.
         assertTrue(loaded.state.contestEntries.isEmpty())

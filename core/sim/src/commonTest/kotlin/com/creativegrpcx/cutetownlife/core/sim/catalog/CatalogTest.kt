@@ -66,6 +66,8 @@ class CatalogTest {
         Item("fruit_shake", DISH, PIECE, 70, 0.4, 2, stamina = 20),
         Item("grilled_fish", DISH, PIECE, 180, 0.4, 2, stamina = 30),
         Item("chicken_soup", DISH, PIECE, 260, 0.6, 2, stamina = 35),
+        // Sprint 10 (CTL-886): cooked at home only (not on Mel's menu); ₱420, +40 stamina.
+        Item("braised_pork", DISH, PIECE, 420, 0.6, 2, stamina = 40),
     )
 
     @Test

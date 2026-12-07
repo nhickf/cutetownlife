@@ -101,12 +101,15 @@ class SkillsViewModelTest {
         // Even with XP (from a later ticket, a gift or an old save), Trades and the rest have no unlock to name.
         fresh(Role.FARMER, mapOf(Skill.TRADES to 500, Skill.COOKING to 10, Skill.FARMING to 120))
         val panel = world().openSkills()
-        listOf(Skill.TRADES, Skill.COOKING).forEach { skill ->
+        listOf(Skill.TRADES).forEach { skill ->
             val row = panel.rows.single { it.skill == skill }
             assertTrue(row.started)
             assertNull(row.next, skill.name)
             assertNull(row.got, skill.name)
         }
+        // Cooking has recipes since CTL-886: the next level's are named.
+        val cooking = panel.rows.single { it.skill == Skill.COOKING }
+        assertEquals("Next Lv 2: Recipes: Vegetable stew and grilled fish", cooking.next)
         val farming = panel.rows.single { it.skill == Skill.FARMING }
         assertTrue(farming.core)
         assertEquals("Got: Carrot and pumpkin seeds", farming.got)

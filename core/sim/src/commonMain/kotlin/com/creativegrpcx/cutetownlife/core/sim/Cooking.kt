@@ -1,0 +1,145 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlinx.serialization.Serializable
+
+/**
+ * One line of a [Recipe]: [units] of any one of [anyOf] (one item for most lines; grilled fish takes any of three
+ * fish), taken oldest first across them, any quality.
+ */
+@Serializable
+data class Ingredient(val anyOf: List<String>, val units: Long) {
+    /** Units of this line [inventory] holds, every kind of [anyOf] together. */
+    fun held(inventory: Inventory): Long = anyOf.sumOf { inventory.count(it) }
+}
+
+/**
+ * A recipe cooked at the kitchen counter (CTL-886, design doc "Cooking (decided)"): one batch takes [ingredients]
+ * and makes [portions] of [dish]; it needs Cooking [level].
+ */
+@Serializable
+data class Recipe(val dish: String, val ingredients: List<Ingredient>, val portions: Int, val level: Int)
+
+/**
+ * Cooking's numbers ([Tunables.cooking], CTL-886; DECISIONS 2026-12-08): a batch takes [minutes] and [stamina] (worn
+ * tools don't matter), each portion pays [xpPerPortion] Cooking XP ([XpAction.COOK]); a GOLD dish restores
+ * [goldStaminaPercent] of its stamina when eaten. [recipes] by id; portions set so a batch is about 1.6× its
+ * ingredients at base prices. Stand-ins until the doc's items exist: cabbage for potato, carrot with it.
+ */
+@Serializable
+data class CookingTunables(
+    val minutes: Int = 30,
+    val stamina: Int = 5,
+    val xpPerPortion: Long = 10,
+    val goldStaminaPercent: Int = 120,
+    val recipes: Map<String, Recipe> = DEFAULT_RECIPES,
+) {
+    companion object {
+        private fun one(item: String, units: Long) = Ingredient(listOf(item), units)
+
+        /** The sprint 10 table: fried egg rice, vegetable stew, grilled fish, chicken soup, braised pork. */
+        val DEFAULT_RECIPES: Map<String, Recipe> = mapOf(
+            ItemIds.FRIED_EGG_RICE to Recipe(
+                ItemIds.FRIED_EGG_RICE,
+                listOf(one(ItemIds.RICE, 1), one(ItemIds.EGG, 4)),
+                portions = 3,
+                level = 1,
+            ),
+            ItemIds.VEGETABLE_STEW to Recipe(
+                ItemIds.VEGETABLE_STEW,
+                listOf(one(ItemIds.EGGPLANT, 1), one(ItemIds.PUMPKIN, 1), one(ItemIds.TOMATO, 1)),
+                portions = 4,
+                level = 2,
+            ),
+            ItemIds.GRILLED_FISH to Recipe(
+                ItemIds.GRILLED_FISH,
+                listOf(Ingredient(listOf(ItemIds.TILAPIA, ItemIds.MILKFISH, ItemIds.ROUND_SCAD), 1)),
+                portions = 1,
+                level = 2,
+            ),
+            ItemIds.CHICKEN_SOUP to Recipe(
+                ItemIds.CHICKEN_SOUP,
+                listOf(one(ItemIds.CHICKEN_MEAT, 1), one(ItemIds.CARROT, 1), one(ItemIds.CABBAGE, 1)),
+                portions = 2,
+                level = 3,
+            ),
+            ItemIds.BRAISED_PORK to Recipe(
+                ItemIds.BRAISED_PORK,
+                listOf(one(ItemIds.PORK, 2), one(ItemIds.CARROT, 1)),
+                portions = 3,
+                level = 4,
+            ),
+        )
+    }
+}
+
+/** True when [Player] has a kitchen counter placed in the house (one in the box doesn't count). */
+fun Player.hasKitchen(): Boolean = furniture.placed.any { it.kind == FurnitureKind.KITCHEN_COUNTER }
+
+/** How many batches of [recipe] [player]'s bag holds the ingredients for. */
+fun batchesHeld(player: Player, recipe: Recipe): Long =
+    recipe.ingredients.minOfOrNull { it.held(player.inventory) / it.units } ?: 0L
+
+/** Why [Action.Cook] of [batches] of [recipeId] would be refused for [player] now, or null when it goes through. */
+fun Tunables.cookRefusal(player: Player, recipeId: String, batches: Int): Rejection? {
+    val recipe = cooking.recipes[recipeId]
+    val stamina = cooking.stamina * batches
+    val endsAt = player.clock.minutes + cooking.minutes * batches
+    return when {
+        recipe == null -> Rejection.UnknownRecipe(recipeId)
+        batches < 1 -> Rejection.InvalidQuantity(batches.toLong())
+        !player.hasKitchen() -> Rejection.NoKitchen
+        player.level(Skill.COOKING) < recipe.level -> Rejection.RecipeLocked(recipe.level)
+        batchesHeld(player, recipe) < batches -> Rejection.MissingIngredients(recipeId)
+        stamina > player.stamina -> Rejection.TooTired(stamina, player.stamina)
+        endsAt > Clock.DAY_LENGTH -> Rejection.TooLate(endsAt)
+        else -> null
+    }
+}
+
+/**
+ * [Action.Cook]: [batches] of [recipeId] at the player's placed kitchen counter. Each batch takes its ingredients
+ * oldest first (any quality; an any-of line from the kind whose oldest unit is oldest) and makes the recipe's portions
+ * of the dish, fresh today, of the lowest quality among that batch's ingredients. [CookingTunables.minutes] and
+ * [CookingTunables.stamina] a batch; [CookingTunables.xpPerPortion] Cooking XP a portion.
+ */
+internal fun GameState.cook(actor: String, recipeId: String, batches: Int): Outcome {
+    tunables.cookRefusal(player(actor), recipeId, batches)?.let { return reject(it) }
+    val recipe = tunables.cooking.recipes.getValue(recipeId)
+    val cost = Cost(tunables.cooking.minutes * batches, tunables.cooking.stamina * batches)
+    return spend(cost, actor) { player ->
+        var inventory = player.inventory
+        repeat(batches) {
+            var quality = Quality.GOLD
+            recipe.ingredients.forEach { line ->
+                val (left, taken) = inventory.takeAnyOf(line)
+                inventory = left
+                taken.forEach { if (it.quality.ordinal < quality.ordinal) quality = it.quality }
+            }
+            inventory = inventory.add(recipe.dish, recipe.portions.toLong(), date, quality)
+        }
+        player.copy(inventory = inventory).gainXp(tunables, XpAction.COOK, recipe.portions * batches)
+    }
+}
+
+/**
+ * Takes [line]'s units oldest first across its kinds (a tie goes to the kind listed first): the inventory left and
+ * the batches taken.
+ */
+private fun Inventory.takeAnyOf(line: Ingredient): Pair<Inventory, List<Batch>> {
+    var inventory = this
+    val taken = mutableListOf<Batch>()
+    repeat(line.units.toInt()) {
+        val kind = checkNotNull(nextOfAnyOf(inventory, line)) { "no ${line.anyOf} held" }
+        val (left, batch) = inventory.take(kind, 1)
+        inventory = left
+        taken += batch
+    }
+    return inventory to taken
+}
+
+/** The kind of [line] the next unit comes from in [inventory] (oldest first, the listed order on a tie), or null. */
+fun nextOfAnyOf(inventory: Inventory, line: Ingredient): String? = line.anyOf.filter { inventory.count(it) > 0 }
+    .minByOrNull { id -> inventory.batches.getValue(id).first().acquiredOn.day }

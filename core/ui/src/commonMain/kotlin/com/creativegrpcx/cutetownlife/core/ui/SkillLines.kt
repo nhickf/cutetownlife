@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.XpAction
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.xpFor
 
 /**
  * What a skill's [level] unlocks (D-204, CTL-811): [text] as the skills panel and the level-up lines write it ("Shifts
@@ -23,8 +24,9 @@ val Skill.title: String get() = name.lowercase().replace('_', ' ').replaceFirstC
  * take them from): Farming's seeds by the catalog's `farmingLevel` and gold harvests from [Tunables.goldFromLevel];
  * Livestock's piglets ([com.creativegrpcx.cutetownlife.core.sim.LivestockTunables.pigletLivestockLevel]); Business's
  * wholesale discount ([Tunables.haggleBusinessLevel]) and the haggle counter's chance a level; Fishing's spots, catch
- * rows and crab traps; Labor's stamina ([Tunables.laborStaminaLevel]) and foreman rate ([Tunables.foremanLaborLevel]).
- * Mining and the skills nothing levels yet have none.
+ * rows and crab traps; Labor's stamina ([Tunables.laborStaminaLevel]) and foreman rate ([Tunables.foremanLaborLevel]);
+ * Cooking's recipes by level ([com.creativegrpcx.cutetownlife.core.sim.CookingTunables.recipes], CTL-886). Mining and
+ * the skills nothing levels yet have none.
  */
 fun Tunables.skillUnlocks(skill: Skill): List<SkillUnlock> = when (skill) {
     Skill.FARMING -> Catalog.crops.mapNotNull { item ->
@@ -46,7 +48,10 @@ fun Tunables.skillUnlocks(skill: Skill): List<SkillUnlock> = when (skill) {
         SkillUnlock(foremanLaborLevel, "Foreman rate: ${pesos(foremanRate)} a shift"),
     )
 
-    Skill.MINING, Skill.TRADES, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH, Skill.COOKING -> emptyList()
+    Skill.COOKING -> cooking.recipes.values.groupBy { it.level }
+        .map { (level, recipes) -> SkillUnlock(level, "Recipes: ${andList(recipes.map { itemName(it.dish) })}") }
+
+    Skill.MINING, Skill.TRADES, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH -> emptyList()
 }.sortedBy { it.level }
 
 /** The haggle counter's chance at each level where it rises (level 1 included), up to its cap. */
@@ -105,6 +110,7 @@ val XpAction.title: String
         XpAction.CAST -> "A cast with no bite"
         XpAction.CATCH -> "A fish landed"
         XpAction.MINE -> "A swing at a rock"
+        XpAction.COOK -> "A portion cooked"
     }
 
 /**
@@ -114,7 +120,7 @@ val XpAction.title: String
 fun Tunables.xpSources(skill: Skill, core: Boolean): List<String> = XpAction.entries.filter { it.skill == skill }
     .map { action ->
         val bonus = if (core) ", +$coreSkillXpBonusPercent% as your core skill" else ""
-        "${action.title}: ${xpPerAction.getValue(action)} XP$bonus"
+        "${action.title}: ${xpFor(action)} XP$bonus"
     }
 
 /** The repeats rule under the XP lines: "Past 30 of the same in a day: 50% XP". */

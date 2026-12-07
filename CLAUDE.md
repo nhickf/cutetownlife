@@ -276,7 +276,17 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            1,400 (the old default) becomes 2,000, any other value stays; version 23: CTL-865, no requests, request tunables at
                            their defaults; version 24: CTL-880, no Today's goals (rolled before the first action), daily
                            tunables at their defaults; version 25: CTL-867, no contest entries or ribbons, contest
-                           tunables at their defaults)
+                           tunables at their defaults; version 26: CTL-886, cooking tunables at their defaults)
+                           cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
+                           xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
+                           id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,
+                           vegetable stew, grilled fish (any of tilapia / milkfish / round scad), chicken soup, braised
+                           pork (catalog DISH ₱420, +40)): Action.Cook(recipe, batches) at a placed KITCHEN_COUNTER (the
+                           screen sends it there; NoKitchen with it in the box), cookRefusal: UnknownRecipe,
+                           InvalidQuantity, NoKitchen, RecipeLocked(level), MissingIngredients, TooTired, TooLate; each
+                           batch takes its ingredients oldest first (nextOfAnyOf for an any-of line) and makes a fresh
+                           batch of the lowest quality among them; Eat(itemId, quality?) eats the oldest of that quality,
+                           a GOLD dish restores goldStaminaPercent (foodStamina), the meal cap unchanged. Brains never cook
                            festival contests (CTL-867, D-901, D-902, Contests.kt; Tunables.contest, ContestTunables: 12:00
                            to 18:00, prizes ₱800 / 400 / 200, × fiestaPrizePercent 200 at the Fiesta, reputation 3 / 2 / 1,
                            judged 10 min, played 60 min and 10 stamina, Auto 60, played ≤ 104, neighbours 35..85, judged =
