@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -7,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.HeldTool
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
+import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,14 +27,34 @@ class WishListTest {
         override fun purchaseOptions(): List<Purchase> = emptyList()
     }
 
-    private fun shopper(cash: Long, style: Style = Style.CAREFUL, tools: Map<Tool, HeldTool> = emptyMap()): Shopper {
+    private fun shopper(
+        cash: Long,
+        style: Style = Style.CAREFUL,
+        tools: Map<Tool, HeldTool> = emptyMap(),
+        house: Int = 0,
+    ): Shopper {
         val start = GameState.newFarmer(seed = 1, t).let { state ->
-            state.copy(players = state.players.map { it.copy(cash = cash, tools = tools) })
+            state.copy(
+                players = state.players.map {
+                    it.copy(cash = cash, tools = tools, houseUpgrade1 = house >= 1, houseUpgrade2 = house >= 2)
+                },
+            )
         }
         return Shopper(Table(start), style)
     }
 
+    private val tier2 = mapOf(Tool.WATERING_CAN to HeldTool(tier = 2), Tool.HOE to HeldTool(tier = 2))
+
     private fun Shopper.bought(): List<Upgrade> = log.mapNotNull { (it.action as? Action.BuyUpgrade)?.upgrade }
+
+    private fun Shopper.furnitureBought(): List<FurnitureKind> =
+        log.mapNotNull { (it.action as? Action.BuyFurniture)?.kind }
+
+    /** Cash that covers [price] and the reserve exactly: next season's plot rent and this season's land tax. */
+    private fun Shopper.covering(price: Long): Long {
+        val player = state.players.single()
+        return price + player.plots.size * t.plotRentPerSeason + state.landTax(player)
+    }
 
     @Test
     fun theWishListIsTierTwoToolsThenTheHouseOneADay() {
@@ -75,5 +97,84 @@ class WishListTest {
         )
         assertEquals(100, brain.state.players.single().tool(Tool.HOE).condition)
         assertEquals(50, brain.state.players.single().tool(Tool.WATERING_CAN).condition) // not worn yet
+    }
+
+    @Test
+    fun afterHouseUpgradeOneComeUpgradeTwoThenTheFurnitureOnePieceADay() {
+        val brain = shopper(cash = 1_000_000).apply { play(14) }
+        assertEquals(
+            listOf(Upgrade.WATERING_CAN_2, Upgrade.HOE_2, Upgrade.HOUSE_UPGRADE_1, Upgrade.HOUSE_UPGRADE_2),
+            brain.bought(),
+        )
+        val set = listOf(
+            FurnitureKind.TABLE,
+            FurnitureKind.CHAIR,
+            FurnitureKind.CHAIR,
+            FurnitureKind.PLANT,
+            FurnitureKind.SMALL_PLANT,
+            FurnitureKind.WARDROBE,
+            FurnitureKind.KITCHEN_COUNTER,
+            FurnitureKind.CHEST,
+        )
+        assertEquals(set, brain.furnitureBought())
+        val days = brain.log.filter { it.action is Action.BuyUpgrade || it.action is Action.BuyFurniture }
+        assertEquals((1..12).toList(), days.map { it.date.day }) // one want a day, nothing after the set
+        assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+        // Brains don't decorate: the pieces wait in the box, the starter bed and chest stand alone.
+        val furniture = brain.state.players.single().furniture
+        assertEquals(
+            mapOf(
+                FurnitureKind.TABLE to 1,
+                FurnitureKind.CHAIR to 2,
+                FurnitureKind.PLANT to 1,
+                FurnitureKind.SMALL_PLANT to 1,
+                FurnitureKind.WARDROBE to 1,
+                FurnitureKind.KITCHEN_COUNTER to 1,
+                FurnitureKind.CHEST to 1,
+            ),
+            furniture.box.filterValues { it > 0 },
+        )
+        assertEquals(setOf(FurnitureKind.BED, FurnitureKind.CHEST), furniture.placed.map { it.kind }.toSet())
+    }
+
+    @Test
+    fun houseUpgradeTwoWaitsForTheReserve() {
+        val probe = shopper(cash = 0, style = Style.GREEDY, tools = tier2, house = 1)
+        val needed = probe.covering(t.house.upgrade2Price)
+        val short = shopper(cash = needed - 1, style = Style.GREEDY, tools = tier2, house = 1).apply { play(1) }
+        assertEquals(emptyList(), short.bought())
+        assertEquals(emptyList(), short.furnitureBought()) // the house comes first: no furniture while it waits
+        val enough = shopper(cash = needed, style = Style.GREEDY, tools = tier2, house = 1).apply { play(1) }
+        assertEquals(listOf(Upgrade.HOUSE_UPGRADE_2), enough.bought())
+    }
+
+    @Test
+    fun aCarefulBrainWaitsForOneAndAHalfTimesUpgradeTwo() {
+        // ₱110,000 covers ₱80,000 and the reserve, not the careful ₱120,000.
+        val careful = shopper(cash = 110_000, tools = tier2, house = 1).apply { play(1) }
+        assertEquals(emptyList(), careful.bought())
+        val greedy = shopper(cash = 110_000, style = Style.GREEDY, tools = tier2, house = 1).apply { play(1) }
+        assertEquals(listOf(Upgrade.HOUSE_UPGRADE_2), greedy.bought())
+        assertEquals(
+            listOf(Upgrade.HOUSE_UPGRADE_2),
+            shopper(cash = 120_000, tools = tier2, house = 1).apply {
+                play(1)
+            }.bought(),
+        )
+    }
+
+    @Test
+    fun furnitureNeedsOnlyTheReserveAndComesOneADay() {
+        // A careful brain buys a ₱800 table without waiting for 1.5×: the house rule is for the house alone.
+        val probe = shopper(cash = 0, tools = tier2, house = 2)
+        val needed = probe.covering(t.furniture.prices.getValue(FurnitureKind.TABLE))
+        assertEquals(
+            emptyList(),
+            shopper(cash = needed - 1, tools = tier2, house = 2).apply {
+                play(1)
+            }.furnitureBought(),
+        )
+        val brain = shopper(cash = needed + 300, tools = tier2, house = 2).apply { play(1) }
+        assertEquals(listOf(FurnitureKind.TABLE), brain.furnitureBought()) // the chair's cash is there; one a day
     }
 }

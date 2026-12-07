@@ -294,7 +294,10 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            animal first earns), so a brain never buys an animal it can't feed (CTL-403)
                            The butcher buys wholesale corn as feed when it costs less than the feed store (CTL-404)
                            The wish list (CTL-407): repair worn tools, then tier 2 tools (farmers), then house upgrade
-                           1, one a day, each only when the reserve stays in cash (careful: house at 1.5x its price)
+                           1, one a day, each only when the reserve stays in cash (careful: house at 1.5x its price);
+                           CTL-859: then house upgrade 2 (careful 1.5x too), then FURNITURE_WANTS one piece a day (table,
+                           chair, chair, plant, small plant, wardrobe, kitchen counter, a second chest; kept in the box;
+                           furnitureWants() overridable, the ShiftStacker buys none)
                            The board (CTL-408): farmers post today's normal-quality harvest at the wholesale midpoint
                            for brainOrderDays, up to what vendors sold of it yesterday; vendors (in their plan) and
                            butchers (corn, below feed) fill other players' orders before buying wholesale;

@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.ai.Brain
 import com.creativegrpcx.cutetownlife.core.ai.Style
 import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
@@ -24,6 +25,9 @@ class ShiftStackerBot(table: Table, playerId: String, style: Style = Style.CAREF
 
     /** Nothing from the wish list either (CTL-407): its income stays what side jobs alone pay. */
     override fun wants(): List<Upgrade> = emptyList()
+
+    /** Nor furniture (CTL-859). */
+    override fun furnitureWants(): List<Pair<FurnitureKind, Int>> = emptyList()
 
     override fun planDay() {
         repeat(state.tunables.maxShiftsADay) {
