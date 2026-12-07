@@ -295,6 +295,8 @@ class WorldTest {
         // them, so the play is unchanged, only the saved JSON.
         // CTL-826: the saved night summary's PlayerNight gains `contracts` (each contract's night, for the summary's
         // lines); the play is unchanged (the old hash holds with the field left out of the save).
-        const val SOLO_SEED_1_DAY_112 = "f284dcb338c0a1bb84c0d701751f3c7bf4c09a169598a6627992f8dcd91cf805"
+        // CTL-828: save version 18, the `house` tunables and each player's `houseUpgrade2`; no brain buys upgrade 2,
+        // so the play is unchanged (version 17 and those fields left out, the save hashes to the old f284dcb3…f805).
+        const val SOLO_SEED_1_DAY_112 = "3b7446b61d33d3ff803fa6a1f69e047d043528446f1b2c1409169a570d1912d4"
     }
 }

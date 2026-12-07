@@ -148,8 +148,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            (superEarlyHarvestMinGrowthPercent, CTL-837); FarmerBrain, the field and stormAdvice read it,
                            things to spend on (Design Review E2, Upgrades.kt): watering can and hoe with condition
                            (worn below 50: +20% stamina; RepairTool 10% of the tier price), tier 2 tools (-25% stamina),
-                           HOUSE_UPGRADE_1 (+10 max stamina, goods keep a day longer), land tax each season's last
-                           night (landTaxPermille of the property value: house, upgrades, tools; MoneyFlow.LAND_TAX),
+                           HOUSE_UPGRADE_1 (+10 max stamina, goods keep a day longer), HOUSE_UPGRADE_2 (CTL-828: +10
+                           more, Tunables.house HouseTunables: upgrade2Price ₱80,000, upgrade2Stamina 10; refused
+                           NeedsHouseUpgrade1 without upgrade 1; Player.houseLevel 0..2), land tax each season's last
+                           night (landTaxPermille of the property value: house and its upgrades, tools; MoneyFlow.LAND_TAX),
                            the marketplace board (Design Review E4, Board.kt): PostOrder (sell or buy, 1..7 days) and
                            FillOrder; the board holds a sell order's goods (they age there) and a buy order's money
                            (Player.boardCash), a 3% fee at posting (MoneyFlow.BOARD_FEE, a sink), trades as the
@@ -180,7 +182,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (21, CTL-837) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (19, CTL-828) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -259,7 +261,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            insurance tunables at their defaults, nobody insured; version 17: CTL-825,
                            yesterdayMiddles became GameState.middleHistory, each good's middle as the market opened on the
                            last 7 days, today's last, written at the end of each night (middleHistory(id),
-                           yesterdayMiddle(id)); older saves start from yesterday's)
+                           yesterdayMiddle(id)); older saves start from yesterday's; version 18: CTL-828, house
+                           tunables at their defaults, nobody has upgrade 2)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
@@ -628,6 +631,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            large chart with a weekday and price a bar, Back / Esc to the list first, then home; "Tomorrow's prices
                            · Business 4" is a locked row. Orders: every order on the board as a read-only PhoneOrderCard (no
                            stepper, no button) and "Post and fill orders at the Village Hall board"
+                           The house ladder (CTL-828, D-804; House.kt): the Hardware Store's House tab lists upgrade 1,
+                           upgrade 2 (Buy · ₱80,000, or Disabled "Needs upgrade 1") and the mansion ("Later"); an
+                           upgrade shows from the next morning (builtHouse: the day's start), when the morning card's
+                           first line says "The builders finished overnight. Your house is bigger now."; the village map
+                           (withHouse) swaps the house sprite (upgraded_sprite, _2), re-centres it and its collider, and
+                           moves the door (upgraded_door_x_2); the door leads to house-1 / house-2 / house-3
                            The Bank app (CTL-827, D-205; PhoneBank.kt, PhoneBankViews.kt; PhoneSheet.BankApp): read only:
                            cash, savings, "Interest: 2% of the lowest savings this season, paid on <season> 28" and the
                            amount so far (savingsInterest of the lowest), the loan (amount, nightly payment, a bar of nights

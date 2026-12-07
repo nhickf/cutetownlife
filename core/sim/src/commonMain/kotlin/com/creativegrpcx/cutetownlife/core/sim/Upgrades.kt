@@ -22,7 +22,19 @@ enum class Upgrade {
 
     /** A tier 2 fishing rod (CTL-701): casts bite more often ([FishingTunables.biteChanceByTier]). */
     ROD_2,
+
+    /** House upgrade 2 (CTL-828, D-804): +[HouseTunables.upgrade2Stamina] more max stamina; needs [HOUSE_UPGRADE_1]. */
+    HOUSE_UPGRADE_2,
 }
+
+/** House upgrade 2's numbers (CTL-828, D-804's starting values). Nested in [Tunables.house]. */
+@Serializable
+data class HouseTunables(
+    /** House upgrade 2 at the Hardware Store. */
+    val upgrade2Price: Long = 80_000,
+    /** ...adds this much more max stamina (on top of upgrade 1's). */
+    val upgrade2Stamina: Int = 10,
+)
 
 /** [upgrade]'s price. */
 fun Tunables.price(upgrade: Upgrade): Long = when (upgrade) {
@@ -31,6 +43,7 @@ fun Tunables.price(upgrade: Upgrade): Long = when (upgrade) {
     Upgrade.WATERING_CAN_2, Upgrade.HOE_2 -> toolTier2Price
     Upgrade.HOUSE_UPGRADE_1 -> houseUpgrade1Price
     Upgrade.ROD_2 -> fishing.rodTier2Price
+    Upgrade.HOUSE_UPGRADE_2 -> house.upgrade2Price
 }
 
 /** True while the Hardware Store takes an [Tunables.errandCost]-long visit starting at [clock] (08:00, ending by 18:00). */
@@ -45,6 +58,7 @@ fun Player.owns(upgrade: Upgrade): Boolean = when (upgrade) {
     Upgrade.HOE_2 -> tool(Tool.HOE).tier >= 2
     Upgrade.HOUSE_UPGRADE_1 -> houseUpgrade1
     Upgrade.ROD_2 -> tool(Tool.ROD).tier >= 2
+    Upgrade.HOUSE_UPGRADE_2 -> houseUpgrade2
 }
 
 /** The tool a tier 2 [upgrade] replaces, or null for an upgrade that isn't a tool. */
@@ -53,7 +67,7 @@ val Upgrade.tool: Tool?
         Upgrade.WATERING_CAN_2 -> Tool.WATERING_CAN
         Upgrade.HOE_2 -> Tool.HOE
         Upgrade.ROD_2 -> Tool.ROD
-        Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX, Upgrade.HOUSE_UPGRADE_1 -> null
+        Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX, Upgrade.HOUSE_UPGRADE_1, Upgrade.HOUSE_UPGRADE_2 -> null
     }
 
 /** Buys [upgrade] at the Hardware Store: its price ([MoneyFlow.UPGRADES]), 10 minutes, no stamina. */
@@ -66,6 +80,8 @@ internal fun GameState.buyUpgrade(actor: String, upgrade: Upgrade): Outcome {
         player.owns(upgrade) -> reject(Rejection.AlreadyOwned(upgrade))
 
         upgrade == Upgrade.STALL_DISPLAY && player.stall == null -> reject(Rejection.NoStall)
+
+        upgrade == Upgrade.HOUSE_UPGRADE_2 && !player.houseUpgrade1 -> reject(Rejection.NeedsHouseUpgrade1)
 
         player.cash < price -> reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
 
@@ -81,6 +97,8 @@ internal fun GameState.buyUpgrade(actor: String, upgrade: Upgrade): Outcome {
                 )
 
                 Upgrade.HOUSE_UPGRADE_1 -> it.copy(houseUpgrade1 = true)
+
+                Upgrade.HOUSE_UPGRADE_2 -> it.copy(houseUpgrade2 = true)
             }
             bought.copy(cash = it.cash - price).flow(MoneyFlow.UPGRADES, -price)
         }
@@ -172,17 +190,31 @@ internal fun GameState.repairTool(actor: String, tool: Tool): Outcome {
     }
 }
 
-/** [Player]'s most stamina: [Balance.MAX_STAMINA], plus [Tunables.houseUpgrade1Stamina] with the house upgrade. */
-fun Player.maxStamina(t: Tunables): Int = Balance.MAX_STAMINA + if (houseUpgrade1) t.houseUpgrade1Stamina else 0
+/**
+ * [Player]'s most stamina: [Balance.MAX_STAMINA], plus [Tunables.houseUpgrade1Stamina] with house upgrade 1 and
+ * [HouseTunables.upgrade2Stamina] more with upgrade 2.
+ */
+fun Player.maxStamina(t: Tunables): Int = Balance.MAX_STAMINA + (if (houseUpgrade1) t.houseUpgrade1Stamina else 0) +
+    if (houseUpgrade2) t.house.upgrade2Stamina else 0
+
+/** How far [Player]'s house has grown on D-804's ladder: 0 the starter house, 1 and 2 after each upgrade. */
+val Player.houseLevel: Int get() = if (houseUpgrade2) {
+    2
+} else if (houseUpgrade1) {
+    1
+} else {
+    0
+}
 
 /**
  * What [player]'s property is worth today, for the land tax: the house ([Tunables.starterHouseValue], plus house
- * upgrade 1's price), the stall display and the ice box at their price, and each tool held at its tier's price,
+ * upgrade 1's and upgrade 2's prices), the stall display and the ice box at their price, and each tool held at its tier's price,
  * after inflation. Plot leases and animals aren't property.
  */
 fun GameState.propertyValue(player: Player): Long {
     val t = tunables
-    val house = t.starterHouseValue + if (player.houseUpgrade1) t.houseUpgrade1Price else 0
+    val house = t.starterHouseValue + (if (player.houseUpgrade1) t.houseUpgrade1Price else 0) +
+        if (player.houseUpgrade2) t.house.upgrade2Price else 0
     val upgrades = listOf(Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX).filter { player.owns(it) }.sumOf { t.price(it) }
     // A rod counts only when held: everyone has a watering can and a hoe, not everyone fishes.
     val tools = Tool.entries.filter { it != Tool.ROD || player.holdsRod }.sumOf { t.toolPrice(it, player.tool(it)) }

@@ -198,15 +198,15 @@ class ShopsViewModelTest {
         world.enter(STORE_DOOR)
         world.shop()
         world.onAction(WorldAction.ChooseStoreTab(StoreTab.House))
-        val row = assertNotNull(world.ui.store).rows.single()
-        assertEquals("Buy", row.action)
+        val row = assertNotNull(world.ui.store).rows.first()
+        assertEquals("Buy · ${pesos(engine.tunables.houseUpgrade1Price)}", row.action)
         assertTrue(row.note!!.startsWith("Land tax +"), "the land tax it brings shows before buying")
         val before = assertNotNull(world.ui.hud).maxStamina
 
         world.onAction(WorldAction.BuyAtStore(StoreItem.Buy(Upgrade.HOUSE_UPGRADE_1)))
 
         assertEquals(before + 10, world.ui.hud?.maxStamina)
-        assertEquals("Owned", world.ui.store?.rows?.single()?.action)
+        assertEquals("Owned", world.ui.store?.rows?.first()?.action)
         assertEquals(30_000 - engine.tunables.houseUpgrade1Price, player.cash)
     }
 
@@ -217,7 +217,7 @@ class ShopsViewModelTest {
         world.enter(STORE_DOOR)
         world.shop()
         world.onAction(WorldAction.ChooseStoreTab(StoreTab.House))
-        val row = assertNotNull(world.ui.store).rows.single()
+        val row = assertNotNull(world.ui.store).rows.first()
         assertEquals("Need ${pesos(engine.tunables.houseUpgrade1Price - player.cash)} more", row.action)
         assertEquals(false, row.enabled)
     }
