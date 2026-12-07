@@ -44,11 +44,17 @@ import okio.fakefilesystem.FakeFileSystem
  */
 class OldSaveTest {
     /**
+     * Today's defaults as every fixture has them: all written before CTL-851, with the worker's perk at 15 (now 19). A
+     * save keeps the numbers it was created with.
+     */
+    private val savedDefaults = Balance.DEFAULT.copy(workerPayBonusPercent = 15)
+
+    /**
      * The default numbers as every fixture has them: written before CTL-830, with ₱280 shifts, the ₱400 foreman, pens
      * for 2 pigs and the butcher's XP at 6 a feeding and 60 a butchering; and before CTL-832, with 15 XP a plot
      * planted, watered or harvested and 13 a fish landed. A save keeps the numbers it was created with.
      */
-    private val beforeRolesEven = Balance.DEFAULT.copy(
+    private val beforeRolesEven = savedDefaults.copy(
         shiftRate = 280,
         foremanRate = 400,
         livestock = Balance.DEFAULT.livestock.copy(penCapacity = 2),
@@ -112,7 +118,7 @@ class OldSaveTest {
         assertEquals(16, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v15 -> 16 migration (CTL-843): crop insurance's numbers at their defaults, nobody insured.
-        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(savedDefaults, loaded.state.tunables)
         assertTrue(loaded.state.players.all { it.insuredSeason == null && it.insuranceClaim.isEmpty() })
         // A new save of it round-trips.
         val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
@@ -127,7 +133,7 @@ class OldSaveTest {
         // The v14 -> 15 migration (CTL-839): the deep floors find as they did (deepFindPercent 100), and the drop
         // multiplier stays the 1,564 it was saved with.
         val mining = Balance.DEFAULT.mining.copy(mineKgPercent = 1_564, deepFindPercent = 100)
-        assertEquals(Balance.DEFAULT.copy(mining = mining), loaded.state.tunables)
+        assertEquals(savedDefaults.copy(mining = mining), loaded.state.tunables)
         // A new save of it round-trips.
         val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
         assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)

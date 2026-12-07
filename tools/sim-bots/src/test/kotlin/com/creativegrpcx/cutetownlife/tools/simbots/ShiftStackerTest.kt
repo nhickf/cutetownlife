@@ -40,7 +40,9 @@ class ShiftStackerTest {
     /**
      * The doc's side-job targets at CTL-830's rates (P375 a shift, P535 foreman): Design Review M1's week 1 P450–650
      * and days 24–30 P700–950 scaled with the rates (x1.34, PO decision on PR #220 Q2) to week 1 P603–871 and days
-     * 24–30 P938–1,273 (the medians of 5 seeds).
+     * 24–30 P938–1,273 (the medians of 5 seeds). Those are the targets for side jobs without the worker's perk (the
+     * farmer and the vendor here); the worker's shifts pay 19% more (CTL-851: its week 1 now reads P892, above P871), so
+     * it is held to its own Early targets in checks.json: week 1 P700–1,200, days 24–30 P1,200–1,800 (CTL-844, CTL-851).
      */
     @Test
     fun sideJobsAloneMeetTheDocsSideJobTargets() {
@@ -57,29 +59,36 @@ class ShiftStackerTest {
             median(farmer.map { it.lastWeekAverage + plotRent + farmerTax })!! in LAST_WEEK,
             "farmer days 24-30",
         )
-        listOf<(Int) -> GameState>({ GameState.newWorker(it) }, { GameState.newVendor(it) })
-            .forEach { start ->
-                val runs = run(start)
-                val week1 = median(runs.map { it.week1Average.toDouble() })!!
-                val lastWeek = median(runs.map { it.lastWeekAverage.toDouble() })!! + landTax(start(1))
-                assertTrue(week1 in WEEK_1, "week 1 $week1")
-                assertTrue(lastWeek in LAST_WEEK, "days 24-30 $lastWeek")
-            }
+        listOf<Triple<(Int) -> GameState, ClosedFloatingPointRange<Double>, ClosedFloatingPointRange<Double>>>(
+            Triple({ GameState.newWorker(it) }, WORKER_WEEK_1, WORKER_LAST_WEEK),
+            Triple({ GameState.newVendor(it) }, WEEK_1, LAST_WEEK),
+        ).forEach { (start, week1Band, lastWeekBand) ->
+            val runs = run(start)
+            val week1 = median(runs.map { it.week1Average.toDouble() })!!
+            val lastWeek = median(runs.map { it.lastWeekAverage.toDouble() })!! + landTax(start(1))
+            assertTrue(week1 in week1Band, "week 1 $week1")
+            assertTrue(lastWeek in lastWeekBand, "days 24-30 $lastWeek")
+        }
     }
 
     /** CTL-830's rates: the same days at P375 a shift and the P535 foreman, 34% more. */
     @Test
     fun theDefaultRatesPayAThirdMore() {
-        // The worker: 2 x 431 at Labor 1, 2 x 615 as foreman; from day 29 at the wage index 1012, 2 x 623.
+        // The worker (perk 19, CTL-851): 2 x 446 at Labor 1, 2 x 637 as foreman; from day 29 at the wage index 1012,
+        // 2 x 644.
         val worker = run { GameState.newWorker(it) }
-        assertEquals(862, worker.first().days.first().net)
+        assertEquals(892, worker.first().days.first().net)
         assertEquals(2 * Balance.DEFAULT.shiftPay(4, Role.WORKER, 1_012), worker.first().days[29].net)
-        assertEquals(1_246, worker.first().days[29].net)
+        assertEquals(1_288, worker.first().days[29].net)
     }
 
     private companion object {
         /** Design Review M1's side-job targets x1.34 with the rates (PO decision, PR #220 Q2). */
         val WEEK_1 = 603.0..871.0
         val LAST_WEEK = 938.0..1_273.0
+
+        /** The worker's own Early targets (checks.json; CTL-844, CTL-851 PO 2026-12-07). */
+        val WORKER_WEEK_1 = 700.0..1_200.0
+        val WORKER_LAST_WEEK = 1_200.0..1_800.0
     }
 }

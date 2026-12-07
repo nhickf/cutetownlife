@@ -20,7 +20,7 @@ enum class Job {
 
 /**
  * What a shift pays a player with [role] at Labor [laborLevel] in a town whose wage index is [wageIndexPermille]
- * (Design Review M1): the rate (₱280, ₱400 as foreman from Labor 4) × index ÷ 1000 × 1.15 for the worker ×
+ * (Design Review M1): the rate (₱280, ₱400 as foreman from Labor 4) × index ÷ 1000 × 1.19 for the worker (CTL-851) ×
  * (100 + the mini-game bonus) ÷ 100, in whole numbers and rounded half up once, at the end.
  */
 fun Tunables.shiftPay(laborLevel: Int, role: Role?, wageIndexPermille: Int = GameState.WAGE_INDEX_BASE): Long {

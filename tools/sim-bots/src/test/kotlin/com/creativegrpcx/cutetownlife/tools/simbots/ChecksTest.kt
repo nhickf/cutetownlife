@@ -271,19 +271,20 @@ class ChecksTest {
             ),
         )
         // CTL-844 (PO, 2026-12-06): the worker's week 1 is 700..1200, the band of the other day-1 earners (side jobs pay
-        // from day 1, no setup); days 24-30 stay 938..1206 (the CTL-830 rates). Every scenario's worker read P862.
-        assertPassAndWarn("early_targets", seed(862, 1_000), seed(862, 1_300))
-        assertEquals(Verdict.PASS, verdict("early_targets", seed(700, 938)), "the bands' ends are inside")
-        assertEquals(Verdict.PASS, verdict("early_targets", seed(1_200, 1_206)), "the bands' other ends are inside")
-        assertEquals(Verdict.WARN, verdict("early_targets", seed(699, 1_000)), "below week 1's bottom")
-        assertEquals(Verdict.WARN, verdict("early_targets", seed(1_201, 1_000)), "above week 1's top")
+        // from day 1, no setup). CTL-851 (PO, 2026-12-07): its days 24-30 move from 938..1206 (the wage band x1.34, not
+        // a target) to the vendor's and fisher's 1200..1800; with the perk at 19 a worker's first day reads P892.
+        assertPassAndWarn("early_targets", seed(892, 1_300), seed(892, 1_000))
+        assertEquals(Verdict.PASS, verdict("early_targets", seed(700, 1_200)), "the bands' ends are inside")
+        assertEquals(Verdict.PASS, verdict("early_targets", seed(1_200, 1_800)), "the bands' other ends are inside")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(699, 1_300)), "below week 1's bottom")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(1_201, 1_300)), "above week 1's top")
         assertEquals(
             Verdict.WARN,
-            verdict("early_targets", seed(550, 1_000)),
+            verdict("early_targets", seed(550, 1_300)),
             "the old band (469..670) no longer passes",
         )
-        assertEquals(Verdict.WARN, verdict("early_targets", seed(862, 937)), "below days 24-30's bottom")
-        assertEquals(Verdict.WARN, verdict("early_targets", seed(862, 1_207)), "above days 24-30's top")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(892, 1_199)), "below days 24-30's bottom")
+        assertEquals(Verdict.WARN, verdict("early_targets", seed(892, 1_801)), "above days 24-30's top")
     }
 
     @Test

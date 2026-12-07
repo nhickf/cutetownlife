@@ -290,6 +290,7 @@ class WorldTest {
         // CTL-848: contract deliveries only of goods that keep another night; vendors offer and renew only for goods
         // listed last week and buy no reserve tonight's delivery covers; farmers sell what would spoil at a buyer
         // wholesale before filling buy orders.
-        const val SOLO_SEED_1_DAY_112 = "006d9fe75ac23a303a92ec83924570928b2bba0b77d473a556d44d6cf22c9cd9"
+        // CTL-851: the worker's perk 15 -> 19 (shift pay 446 at Labor 1).
+        const val SOLO_SEED_1_DAY_112 = "c82e1d974ad8f7d7834c2784032ed3c2203ecdb127b487d369ea9b93c830878b"
     }
 }

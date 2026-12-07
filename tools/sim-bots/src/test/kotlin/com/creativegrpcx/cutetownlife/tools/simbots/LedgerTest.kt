@@ -211,7 +211,8 @@ class LedgerTest {
             // CTL-848: fresher goods through contracts and the board (P2,176 more) and no reserve that tonight's
             // delivery covers: P6,055 less bought wholesale, P1,486 more from town buyers, P4,000 more on upgrades,
             // so the money supply is P432 lower.
-            "solo,1,1,DRY,142918,0,120,1.00,100,1000,273079,148161,0,214422,27345,31312,0,0,-78602,-4282,-7100," +
+            // CTL-851: the worker's perk 15 -> 19: P1,113 more salary (faucets and the money supply alike), nothing else.
+            "solo,1,1,DRY,144031,0,120,1.00,100,1000,274192,148161,0,214422,27345,32425,0,0,-78602,-4282,-7100," +
                 "-250,-7720,-8075,-38900,0,0,0,28176,0,0,0,-1346,-800,-28176,-1086,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(

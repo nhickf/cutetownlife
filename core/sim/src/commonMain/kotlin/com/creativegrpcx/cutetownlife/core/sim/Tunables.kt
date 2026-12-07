@@ -451,8 +451,8 @@ data class Tunables(
     val miniGameBonusMaxPercent: Int = 20,
     /** The worker's perk: their first business permit costs this percent of its price (rounded half up). */
     val workerFirstPermitPercent: Int = 50,
-    /** The worker's core perk: shifts pay this many percent more (rounded half up). */
-    val workerPayBonusPercent: Int = 15,
+    /** The worker's core perk: shifts pay this many percent more (rounded half up; 19, the smallest passing Roles even in events-all, CTL-851). */
+    val workerPayBonusPercent: Int = 19,
     /** From this Labor level a shift costs [laborShiftStaminaPercent] of its stamina. */
     val laborStaminaLevel: Int = 2,
     /** A shift's stamina at [laborStaminaLevel] and above, in percent (rounded half up). */

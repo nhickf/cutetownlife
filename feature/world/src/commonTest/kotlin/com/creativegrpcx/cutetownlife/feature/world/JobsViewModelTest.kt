@@ -163,7 +163,7 @@ class JobsViewModelTest {
         vm.openBoard()
         val board = assertNotNull(vm.ui.jobs)
         assertEquals("Shift 1 of 2", board.shifts)
-        assertEquals("+15% pay (worker)", board.perk)
+        assertEquals("+19% pay (worker)", board.perk) // CTL-851: the perk 15 -> 19
         assertEquals("Now 05:00", board.clock)
         assertEquals(pesos(expectedPay()), board.rows.first().pay)
         assertEquals("4 h · 25 stamina · paid tonight", board.rows.first().cost)
@@ -187,8 +187,8 @@ class JobsViewModelTest {
         vm.openBoard()
         vm.onAction(WorldAction.WorkJob(Job.PORTER))
         assertEquals("+${pesos(expectedPay())} tonight", assertNotNull(vm.ui.shift).pay)
-        // The worker's 15%: 375 x 1.15 = 431 at the base index.
-        assertEquals(431L, expectedPay())
+        // The worker's 19% (CTL-851, was 15): 375 x 1.19 = 446.25 -> 446 at the base index.
+        assertEquals(446L, expectedPay())
 
         fake.update { it.copy(wageIndexPermille = 1_100) }
         vm.onAction(WorldAction.DismissShift)

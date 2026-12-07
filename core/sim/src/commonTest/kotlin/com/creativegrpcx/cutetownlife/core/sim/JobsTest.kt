@@ -36,29 +36,30 @@ class JobsTest {
     }
 
     @Test
-    fun theWorkerEarnsFifteenPercentMore() {
+    fun theWorkerEarnsNineteenPercentMore() {
         val worker = GameState.newWorker(seed = 1)
         assertEquals(1_500, worker.player.cash)
         assertEquals(Role.WORKER, worker.player.role)
-        assertEquals(431, worker.act(Action.WorkShift(Job.PORTER)).player.wagesDue) // 375 x 1.15
+        // 375 x 1.19 = 446.25 (CTL-851: the perk 15 -> 19).
+        assertEquals(446, worker.act(Action.WorkShift(Job.PORTER)).player.wagesDue)
     }
 
     @Test
     fun thePayTable() {
         val t = Balance.DEFAULT
         // The ticket's table: Labor 1 worker, Labor 4 worker, Labor 4 farmer, then at a wage index of 1.581.
-        assertEquals(431, t.shiftPay(laborLevel = 1, role = Role.WORKER))
-        assertEquals(615, t.shiftPay(laborLevel = 4, role = Role.WORKER))
+        assertEquals(446, t.shiftPay(laborLevel = 1, role = Role.WORKER)) // CTL-851: the perk 15 -> 19
+        assertEquals(637, t.shiftPay(laborLevel = 4, role = Role.WORKER)) // 535 x 1.19 = 636.65
         assertEquals(535, t.shiftPay(laborLevel = 4, role = Role.FARMER))
-        assertEquals(973, t.shiftPay(laborLevel = 4, role = Role.WORKER, wageIndexPermille = 1_581)) // 972.73
+        assertEquals(1_007, t.shiftPay(laborLevel = 4, role = Role.WORKER, wageIndexPermille = 1_581)) // 1,006.54
         assertEquals(593, t.shiftPay(laborLevel = 1, role = Role.FARMER, wageIndexPermille = 1_581)) // 592.88
         // Only the foreman level raises the rate.
         assertEquals(listOf(375L, 375L, 375L, 535L, 535L), listOf(1, 2, 3, 4, 10).map { t.shiftPay(it, null) })
         // The mini-game bonus (0 until mini-games exist) adds its percent, never more than 20.
         assertEquals(450, t.copy(miniGameBonusPercent = 20).shiftPay(1, null))
         assertEquals(450, t.copy(miniGameBonusPercent = 50).shiftPay(1, null))
-        // Rounded half up once, at the end: 375 x 1.15 x 1.05 = 452.8.
-        assertEquals(453, t.copy(miniGameBonusPercent = 5).shiftPay(1, Role.WORKER))
+        // Rounded half up once, at the end: 375 x 1.19 x 1.05 = 468.6.
+        assertEquals(469, t.copy(miniGameBonusPercent = 5).shiftPay(1, Role.WORKER))
     }
 
     @Test

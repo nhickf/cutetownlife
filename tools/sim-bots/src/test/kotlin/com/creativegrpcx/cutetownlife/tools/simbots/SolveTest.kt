@@ -33,12 +33,19 @@ class SolveTest {
     /**
      * checks.json with the vendor's week 1 band as it was before CTL-840 (P400–P700), the solver's fixture: the real
      * band's middle (P950) sits on the measure's plateau (P943 at 5, P954 above), so no range crosses it cleanly.
-     * These tests check the solver, not the vendor's band.
+     * Likewise the worker's days 24–30 band as it was before CTL-851 (P938–1,206): the real band's middle (P1,500) lies
+     * beyond what foremanRate reaches in 0..600 (P1,389). These tests check the solver, not the bands.
      */
     private val fixtureBook = CheckBooks.FILE.readText().let { text ->
         val vendor = "\"VENDOR\": { \"week1\": [700, 1200],"
+        val worker = "\"WORKER\": { \"week1\": [700, 1200], \"lastWeek\": [1200, 1800] }"
         check(vendor in text) { "checks.json's vendor band moved; update SolveTest's fixture" }
-        CheckBooks.parse("solve-fixture.json", text.replace(vendor, "\"VENDOR\": { \"week1\": [400, 700],"))
+        check(worker in text) { "checks.json's worker band moved; update SolveTest's fixture" }
+        CheckBooks.parse(
+            "solve-fixture.json",
+            text.replace(vendor, "\"VENDOR\": { \"week1\": [400, 700],")
+                .replace(worker, "\"WORKER\": { \"week1\": [700, 1200], \"lastWeek\": [938, 1206] }"),
+        )
     }
 
     /** The vendor's days 24–30 measure in [run]'s checks. */
