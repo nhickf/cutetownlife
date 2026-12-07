@@ -145,18 +145,28 @@ internal fun fxSpots(map: TiledMap, grid: CollisionGrid, seed: Int): FxSpots {
         }
     }
     if (open.isEmpty()) return FxSpots(emptyList(), emptyList(), emptyList())
-    var state = seed.toLong() * 0x9E3779B97F4A7C15uL.toLong() + map.id.hashCode()
-    fun next(): Int {
-        // splitmix64: enough to scatter a few sprites, the same for the same day and map.
+    val hash = SplitMix(seed.toLong() * 0x9E3779B97F4A7C15uL.toLong() + map.id.hashCode())
+    fun pick(n: Int): List<Tile> = List(n) { open[hash.nextIndex(open.size)] }.distinct()
+    return FxSpots(leaves = pick(FX_LEAVES), splashes = pick(FX_SPLASHES), puddles = pick(FX_PUDDLES))
+}
+
+/**
+ * A small splitmix64 hash stream (CTL-879 shares it with the ambient life): enough to scatter a few sprites, the
+ * same for the same [state] to start with. No `kotlin.random`, no clock.
+ */
+internal class SplitMix(private var state: Long) {
+    /** The next 63 bits. */
+    fun nextBits(): Long {
         state += 0x9E3779B97F4A7C15uL.toLong()
         var z = state
         z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
         z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
         z = z xor (z ushr 31)
-        return ((z ushr 1) % open.size).toInt()
+        return z ushr 1
     }
-    fun pick(n: Int): List<Tile> = List(n) { open[next()] }.distinct()
-    return FxSpots(leaves = pick(FX_LEAVES), splashes = pick(FX_SPLASHES), puddles = pick(FX_PUDDLES))
+
+    /** The next index in `0 until size`. */
+    fun nextIndex(size: Int): Int = (nextBits() % size).toInt()
 }
 
 /** How many of each a storm day scatters. */

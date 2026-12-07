@@ -250,6 +250,7 @@ fun WorldScreen(
                 refocus = state.tip?.step,
                 rocks = state.rocks,
                 fx = state.fx,
+                ambient = state.ambient,
                 leftHanded = leftHanded,
             )
         }
@@ -535,6 +536,7 @@ private fun Walker(
     refocus: Any?,
     rocks: List<MapSprite> = emptyList(),
     fx: WeatherFx? = null,
+    ambient: AmbientLife? = null,
     leftHanded: Boolean = false,
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
@@ -708,6 +710,8 @@ private fun Walker(
             decals = soilDecals(map, plots, atlas) + puddleDecals(map, fxSpots, atlas),
         )
         val camera = origin(walk.pos, view, unit, map)
+        // The little life above the map and the actors, drawn only (CTL-879), below the weather.
+        ambient?.let { AmbientLayer(it, map, atlas, camera, unit, feet) }
         // The weather above the actors, below the cursor and the HUD (CTL-813).
         fx?.let { WeatherFxLayer(it, fxSpots, map, atlas, camera, unit) }
         val target = inReach?.interactable?.rect ?: inReach?.door?.rect
