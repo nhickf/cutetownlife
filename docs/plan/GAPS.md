@@ -5,34 +5,35 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-07 (sprint 8 part B, batch 4)
+## Round of 2026-12-07 (second): M3 begins, sprint 9
 
-Batch 3 (CTL-821 to CTL-828) and the balance tickets up to CTL-853 are done; CTL-847 (insurance on screen) is the
-only one open.
+Batch 4 (CTL-854 to CTL-859) and CTL-860 are merged; CTL-861 is the only sprint 8 ticket left. M2's cloud-buildable
+screens are done. Playtest-ready (the roadmap's systems before the first release: v1 in the design doc's Build order,
+M3–M5) is far off: villagers, dating, family, government, transport, multiplayer and the shop are not built. So the
+loop goes on into M3.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Furniture: owning, buying, placing with the reach rule (engine, save) | D-805 | M | yes | CTL-854 |
-| The Hardware Store's Furniture tab; the house drawn from placements | D-805 | S | yes | CTL-855 |
-| Decorate mode screen | D-805 | M | yes | CTL-856 |
-| Village Guide app | D-106, D-202 | S | yes | CTL-857 |
-| Messages: notices from the Village Hall and the Cooperative (engine + screen) | D-302 (M2 slice; DECISIONS) | M | yes | CTL-858 |
-| Balance: Things to spend on 1–2% (≥ 40% from year 2); Tycoon pace not reached / 4.0 y (2.5–3.5) | Simulation 47720414995 | M | yes | CTL-859 (brains buy upgrade 2 and furniture; report, then a PO decision) |
-| Balance (Simulation 47744653139, after CTL-828): Jobs vs business passes in the village (28–31%), warns in servers (14–22%) | CTL-852 measure | S | yes | CTL-860 (judged in the village) |
-| Balance: Inputs from players 13% village, 2% servers (≥ 40%); butcher 0% | CTL-521 | M | yes | CTL-861 (findings, then fix) |
-| Balance: Something to look forward to 21 d (≤ 14), longest ~260 d; Steady progress 13–43 drops; server-4 Roles even 22% (farmer) | Simulation 47744653139; 47750268739 after CTL-854 identical (brains buy no furniture yet) | M | yes | re-read after CTL-859 (new wants and their milestones), then tickets |
-| Villagers' message threads, quick replies, hearts | D-302, D-13xx | L | yes, after an NPC engine | M3 |
-| Storage chests, the wardrobe, cooking at the kitchen counter | D-805, D-1301 | M | yes | M3 |
-| Controller (glyphs, focus, rebinding) | D-803 | L | no: a gamepad library pin (Nhick) | Nhick |
-| Sound and music; the Sound settings tab | D-1703 | M | cue list yes; packs need Nhick | design track |
-| Cloud backup (Play Games, iCloud) | D-207 | M | no (store accounts, device) | Nhick |
-| The app on atlas v3 (`our-art-v19.json`) and `village-v2.tmj` | D-1701, D-1702 | S | atlas build needs Nhick | Nhick |
-| A device pass of one played year | CTL-608 | M | no (Nhick) | CTL-608 |
-
-After batch 4 the M2 screens the cloud can build are done; the next round checks playtest-readiness (PLAYTEST.md)
-against the open balance warns.
+| Villagers (roster, birthdays, tastes) and friendship points; reputation | Design doc Relationships, NPC roster | M | yes | CTL-862 |
+| Talk box with hearts and gifts; Pilar in the world; reaction emotes (our art v21) | D-701, D-702, D-703 | M | yes | CTL-863 |
+| People app; birthdays on the calendar | D-704, D-301 | S | yes | CTL-864 |
+| Requests (Bring) in the engine and on the board | D-903 | M + M | yes | CTL-865, CTL-866 |
+| Festival contests (judged and played), prizes, ribbons; the festival afternoon on screen | D-901, D-902 | L + M | yes | CTL-867, CTL-868 |
+| Balance: Inputs from players 13% / 0–2% (≥ 40%) | CTL-521 | M | yes | CTL-861 |
+| Balance after CTL-859 (Things to spend on, Tycoon pace, Something to look forward to, Steady progress) | Simulation 47772261637 (running at this check-in) | M | yes | next check-in reads it |
+| NPC routines (villagers walking their day), heart events, romance candidates, dating | Design doc NPC schedules, D-704, D13 | L | yes | sprint 9 part B / sprint 10 |
+| Festival extras: festival stalls, food carts and boosts, the jeweler | D-904 | M | yes | sprint 10 |
+| Cooking (recipes, the kitchen counter), Cater requests; storage chests, the wardrobe | D-1301, D-805 | M | yes | sprint 10 |
+| Fix requests, storm repair work | D-903 | S | yes | after routines |
+| Village government, elections, Village Daily reporter | D14 | L | yes | later M3 |
+| Children, school | D13 | L | yes | later M3 |
+| Controller | D-803 | L | no: gamepad library pin (Nhick) | Nhick |
+| Sound and music | D-1703 | M | cue list yes; packs need Nhick | design track |
+| Atlas v3, village-v2; device pass | D-1701, D-1702, CTL-608 | S–M | no (Nhick) | Nhick |
 
 ## Earlier rounds
+
+- 2026-12-07 (first): sprint 8 part B batch 4, CTL-854 to CTL-861 (furniture, Decorate, Village Guide, notices, the brains' wish list, two balance tickets); all done but CTL-861.
 
 - 2026-12-06: sprint 8 part B batch 3, CTL-821 to CTL-828 (festivals, calendar, board, contracts, market and bank apps, house upgrade 2) and balance CTL-829 to CTL-853; all done but CTL-847.
 - 2026-12-05 (second): sprint 8 part B batch 2, CTL-814 to CTL-820 (pause menu, settings, saves, cave danger, high contrast, phone).
