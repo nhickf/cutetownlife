@@ -191,18 +191,32 @@ class FarmerBrain(
         maxOf(supply(contract), supply(contract, GameDate(lastDay).season), compareBy { it.plots })
 
     /**
+     * Why it last left each open buy offer unsigned, by contract id (CTL-861): what the bots' findings read to name
+     * the farmers' declines. Only the offers it looked at on its last [acceptContracts]; nothing in the game reads it.
+     */
+    val declines: Map<Int, ContractDecline> get() = declined
+
+    private val declined = mutableMapOf<Int, ContractDecline>()
+
+    /**
      * Signs the open offers to buy a crop that it can fill (CTL-511), oldest first, up to
      * [Tunables.maxContractsPerPlayer]: all of an offer, or the biggest part of it (at least
      * [Tunables.contractMinPartKg] a night, CTL-513) that it can fill ([canFill]) and whose fee the buyer can pay now.
+     * Each offer it leaves goes into [declines] with the reason (the whole offer's).
      */
     private fun acceptContracts() {
         val t = state.tunables
         if (t.brainContractDays <= 0) return
-        state.contracts.filter {
+        declined.clear()
+        val offers = state.contracts.filter {
             !it.signed && it.side == OrderSide.BUY && it.offeredBy != playerId && (it.to == null || it.to == playerId)
-        }.forEach { offer ->
+        }
+        offers.forEachIndexed { i, offer ->
             if (player.bedtime != null) return
-            if (state.contractsOf(playerId, OrderSide.SELL).size >= t.maxContractsPerPlayer) return
+            if (state.contractsOf(playerId, OrderSide.SELL).size >= t.maxContractsPerPlayer) {
+                offers.drop(i).forEach { declined[it.id] = ContractDecline.SLOTS_FULL }
+                return
+            }
             val buyer = state.players.first { it.id == offer.offeredBy }
             // A part is a contract of the buyer's too, so only while the buyer has room for one more.
             val parts = state.contractsOf(buyer.id, OrderSide.BUY).size < t.maxContractsPerPlayer
@@ -211,36 +225,45 @@ class FarmerBrain(
             val kg = sizes.firstOrNull { kg ->
                 // The buyer pays the fee at signing: a part it can't pay for now waits.
                 buyer.cash >= t.contractFee(kg, offer.price, offer.days) && canFill(offer.copy(kgPerDay = kg))
-            } ?: return@forEach
+            }
+            if (kg == null) {
+                declined[offer.id] = decline(offer) ?: ContractDecline.BUYER_CASH
+                return@forEachIndexed
+            }
             act(Action.AcceptContract(offer.id, kg.takeIf { it < offer.kgPerDay }))
         }
     }
 
+    /** Whether it can fill [offer]: [decline] finds no reason not to. */
+    private fun canFill(offer: Contract): Boolean = decline(offer) == null
+
     /**
-     * Whether it can fill [offer]: a crop it may plant, starting no sooner than a crop planted today is ready (unless
-     * it renews one it already grows for that buyer), that pays more a plot-day than its best crop sold wholesale
-     * ([paysBetter]), with plots for it ([Supply.plots]) not promised to its other contracts over the same nights, the
-     * first group of them free in time. One plot more counts when the [PurchaseRule] would lease it for the contract
-     * ([leasableForContracts], CTL-513). An offer that runs into the next season is grown for the slower of the two,
-     * and must pay better there too, against that season's best crop.
+     * Why it can't fill [offer], or null when it can: a crop it may plant, starting no sooner than a crop planted
+     * today is ready (unless it renews one it already grows for that buyer), that pays more a plot-day than its best
+     * crop sold wholesale ([paysBetter]), with plots for it ([Supply.plots]) not promised to its other contracts over
+     * the same nights, the first group of them free in time. One plot more counts when the [PurchaseRule] would lease
+     * it for the contract ([leasableForContracts], CTL-513). An offer that runs into the next season is grown for the
+     * slower of the two, and must pay better there too, against that season's best crop.
      */
-    private fun canFill(offer: Contract): Boolean {
+    private fun decline(offer: Contract): ContractDecline? {
         val crop = Catalog.item(offer.itemId)
-        val info = crop.crop ?: return false
+        val info = crop.crop ?: return ContractDecline.NOT_A_CROP
         if (info.farmingLevel > player.level(Skill.FARMING) || offer.itemId !in Wholesale.goods(state.tunables)) {
-            return false
+            return ContractDecline.CANT_PLANT
         }
         val supply = supply(offer)
         val mine = signedContracts(OrderSide.SELL)
         val renewal = offer.to == playerId && mine.any { it.itemId == offer.itemId && it.buyer == offer.offeredBy }
-        if (!renewal && offer.startsIn < supply.grow) return false
+        if (!renewal && offer.startsIn < supply.grow) return ContractDecline.TOO_SOON
         val firstDay = state.date.day + offer.startsIn
         val lastDay = firstDay + offer.days - 1
         val next = GameDate(lastDay).season
         // Each season's days must pay better than that season's best crop, at that season's yields and grow days
         // (CTL-513: the days in the next season too); the plots are sized for the slower of the two ([needs]).
-        if (!paysBetter(offer, supply)) return false
-        if (next != state.date.season && !paysBetter(offer, supply(offer, next), next)) return false
+        if (!paysBetter(offer, supply)) return ContractDecline.PAYS_LESS
+        if (next != state.date.season && !paysBetter(offer, supply(offer, next), next)) {
+            return ContractDecline.PAYS_LESS_NEXT_SEASON
+        }
         val needs = needs(offer, lastDay)
         val promised = mine.filter { it.lastDay >= firstDay && it.firstDay <= lastDay }.sumOf { supply(it).plots }
         // A plot leased today is empty tomorrow: in time when the first group may go in a day late.
@@ -255,7 +278,9 @@ class FarmerBrain(
                 }
             } + if (offer.startsIn > supply.grow) leased else 0
         }
-        return inTime - promised >= supply.group && player.plots.size + leased - promised >= needs.plots
+        if (player.plots.size + leased - promised < needs.plots) return ContractDecline.NO_PLOTS
+        if (inTime - promised < supply.group) return ContractDecline.PLOTS_BUSY
+        return null
     }
 
     /** Whether [offer] pays this farmer at least its best crop a plot-day in [season] ([contractPaysBetter]). */

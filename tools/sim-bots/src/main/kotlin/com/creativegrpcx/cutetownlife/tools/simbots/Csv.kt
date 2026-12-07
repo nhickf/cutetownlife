@@ -136,7 +136,10 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     private val stockSpoiled = mutableMapOf<String, Long>()
     private val inputsSeasonStart = mutableMapOf<String, Long>()
 
-    /** Per role and good over the run (CTL-409): what that role grew, sold at its stalls and bought off the board. */
+    /**
+     * Per role and good over the run (CTL-409): what that role grew, sold at its stalls and bought off the board; and
+     * (CTL-861) bought for its work, by channel.
+     */
     val goodTotals = sortedMapOf<String, GoodTotals>()
 
     private fun goodTotals(role: String, itemId: String): GoodTotals = goodTotals.getOrPut("$role $itemId") {
@@ -148,6 +151,9 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
         var grown = 0L
         var stallSold = 0L
         var boardBought = 0L
+
+        /** What the role bought for its work, by channel (CTL-861, [DayWatch.bought]): units and pesos. */
+        val bought = sortedMapOf<String, Bought>()
     }
 
     /** The storm landing on the morning of the next day played, from the last night's summary. */
@@ -215,6 +221,13 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             val role = actor.spec.role.name
             watch.grown.forEach { (itemId, units) -> goodTotals(role, itemId).grown += units }
             watch.boardBought.forEach { (itemId, units) -> goodTotals(role, itemId).boardBought += units }
+            watch.bought.forEach { (key, b) ->
+                val total = goodTotals(role, key.substringAfter(' ')).bought.getOrPut(key.substringBefore(' ')) {
+                    Bought()
+                }
+                total.units += b.units
+                total.pesos += b.pesos
+            }
             day.sales.forEach { sale -> goodTotals(role, sale.itemId).stallSold += sale.sold }
         }
         landfall = night.landfall?.strength

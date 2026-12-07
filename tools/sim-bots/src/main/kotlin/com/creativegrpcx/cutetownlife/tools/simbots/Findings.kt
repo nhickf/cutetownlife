@@ -369,6 +369,8 @@ class Findings(
         appendLine()
         appendCornChain()
         appendLine()
+        appendInputs()
+        appendLine()
         appendLine(
             "Events: careful players' net in the season each event starts in (before wants), the same seasons with " +
                 "events off, and event_income's window (event + 7 d, before wants and upkeep)",
@@ -485,6 +487,127 @@ class Findings(
         }
     }
 
+    /**
+     * Per role and good over the run, every seed (CTL-861): what vendors and butchers bought for their work through
+     * each channel (`wholesale`, `feed`: the feed store, `board`, `contract`; [DayWatch.bought]), units and pesos.
+     * Inputs from players is by value: [playersPesos] over [allPesos].
+     */
+    data class GoodInputs(
+        val role: String,
+        val good: String,
+        val units: Map<String, Long>,
+        val pesos: Map<String, Long>,
+    ) {
+        val allPesos: Long get() = pesos.values.sum()
+        val playersPesos: Long get() = PLAYER_CHANNELS.sumOf { pesos[it] ?: 0L }
+    }
+
+    fun inputs(): List<GoodInputs> = runs.flatMap { it.recorder.goodTotals.entries }
+        .groupBy({ it.key }, { it.value }).toSortedMap()
+        .filterKeys { key -> INPUT_ROLES.any { key.startsWith("${it.name} ") } }
+        .map { (key, totals) ->
+            val bought = totals.flatMap { it.bought.entries }.groupBy({ it.key }, { it.value })
+            GoodInputs(
+                role = key.substringBefore(' ').lowercase(),
+                good = key.substringAfter(' '),
+                units = bought.mapValues { (_, list) -> list.sumOf { it.units } },
+                pesos = bought.mapValues { (_, list) -> list.sumOf { it.pesos } },
+            )
+        }.filter { it.allPesos > 0 }
+
+    /**
+     * The buy offers of one role for one good over the run, every seed (CTL-861): made, renewals among them, kg a night
+     * offered, the median price a unit, signed (in whole or part) and kg a night signed, come down with some of it
+     * unsigned, taken down, still open at the end; and the farmers' reasons for those that came down
+     * ([ContractDecline], as each farmer last saw the offer; "not seen" when none looked at it).
+     */
+    data class GoodOffers(
+        val role: String,
+        val good: String,
+        val offers: Int,
+        val renewals: Int,
+        val kgOffered: Long,
+        val price: Double?,
+        val signed: Int,
+        val kgSigned: Long,
+        val expired: Int,
+        val takenDown: Int,
+        val open: Int,
+        val reasons: Map<String, Int>,
+    )
+
+    fun offers(): List<GoodOffers> = runs.flatMap { it.world.offers.values }
+        .groupBy { it.role.name.lowercase() to it.itemId }.toSortedMap(compareBy({ it.first }, { it.second }))
+        .map { (key, list) ->
+            val gone = list.filter { it.ended == OfferEnd.EXPIRED }
+            GoodOffers(
+                role = key.first,
+                good = key.second,
+                offers = list.size,
+                renewals = list.count { it.toOne },
+                kgOffered = list.sumOf { it.kgPerDay },
+                price = median(list.map { it.price.toDouble() }),
+                signed = list.count { it.signings > 0 },
+                kgSigned = list.sumOf { it.signedKg },
+                expired = gone.size,
+                takenDown = list.count { it.ended == OfferEnd.TAKEN_DOWN },
+                open = list.count { it.ended == null && it.signedKg < it.kgPerDay },
+                reasons = gone.flatMap { offer -> offer.reasons.ifEmpty { listOf(null) } }
+                    .groupingBy { it?.name?.lowercase() ?: "not seen" }.eachCount()
+                    .entries.sortedByDescending { it.value }.associate { it.key to it.value },
+            )
+        }
+
+    /** The inputs and buy offers tables (CTL-861). */
+    private fun StringBuilder.appendInputs() {
+        val inputs = inputs()
+        val all = inputs.sumOf { it.allPesos }
+        appendLine(
+            "Inputs by good (CTL-861): what vendors and butchers bought for their work over the whole run, every " +
+                "seed (units; pesos), from players (board, contract) by value, and each good's share of all the pesos",
+        )
+        table(
+            listOf("Role", "Good") + CHANNELS.map { it.replaceFirstChar(Char::uppercase) } +
+                listOf("Pesos", "From players", "Share of all"),
+            inputs.sortedByDescending { it.allPesos }.map { row ->
+                listOf(row.role, row.good) + CHANNELS.map { "${row.units[it] ?: 0}" } +
+                    listOf(
+                        peso(row.allPesos),
+                        fmt(row.playersPesos * 100.0 / row.allPesos, 0) + "%",
+                        if (all == 0L) "-" else fmt(row.allPesos * 100.0 / all, 1) + "%",
+                    )
+            },
+        )
+        if (all > 0) {
+            appendLine("  From players in all: " + fmt(inputs.sumOf { it.playersPesos } * 100.0 / all, 1) + "%")
+        }
+        appendLine(
+            "Buy offers (CTL-861), every seed: made (renewals to one seller), kg a night offered, median price, " +
+                "signed in whole or part and kg a night signed, came down unsigned (with the farmers' reasons as " +
+                "they last saw them), taken down, open at the end",
+        )
+        table(
+            listOf("Role", "Good", "Offers", "Renewals", "Kg offered", "Price", "Signed", "Kg signed", "Came down") +
+                listOf("Taken down", "Open", "Farmers' reasons"),
+            offers().map {
+                listOf(
+                    it.role,
+                    it.good,
+                    "${it.offers}",
+                    "${it.renewals}",
+                    "${it.kgOffered}",
+                    it.price?.let { p -> peso(Math.round(p)) } ?: "-",
+                    "${it.signed}",
+                    "${it.kgSigned}",
+                    "${it.expired}",
+                    "${it.takenDown}",
+                    "${it.open}",
+                    it.reasons.entries.joinToString { (why, n) -> "$why $n" }.ifEmpty { "-" },
+                )
+            },
+        )
+    }
+
     /** The feed corn chain's tables (CTL-807, [cornChain]), links 1–4, a row a season. */
     private fun StringBuilder.appendCornChain() {
         val chain = cornChain()
@@ -564,6 +687,13 @@ class Findings(
     companion object {
         const val IDLE_LIMIT_PERCENT = 5.0
         const val CORN_LIMIT_PERCENT = 5.0
+
+        /** The roles whose purchases are inputs to their work (Inputs from players' buyers, CTL-521). */
+        val INPUT_ROLES = listOf(Role.VENDOR, Role.BUTCHER)
+
+        /** The channels inputs come through ([DayWatch.bought], CTL-861), and those that are other players. */
+        val CHANNELS = listOf("wholesale", "feed", "board", "contract")
+        val PLAYER_CHANNELS = listOf("board", "contract")
 
         /** The widest phase tolerance the event windows' report-only reading shows (CTL-845). */
         const val PHASE_DAYS = 3

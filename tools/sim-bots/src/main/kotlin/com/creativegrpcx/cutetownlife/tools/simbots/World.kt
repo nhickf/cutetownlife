@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.ai.Brain
 import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
+import com.creativegrpcx.cutetownlife.core.ai.ContractDecline
 import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
 import com.creativegrpcx.cutetownlife.core.ai.GameTable
 import com.creativegrpcx.cutetownlife.core.ai.Style
@@ -70,6 +71,9 @@ class World(
     /** What the brains play on: [table], watched for what the night summary doesn't tell (CTL-409). */
     private val watched = WatchedTable(table)
 
+    /** Every buy offer the brains made and how it went (CTL-861, [WatchedTable.offers]). */
+    val offers: Map<Int, OfferWatch> get() = watched.offers
+
     /** The actors in scenario order, joined or not yet. */
     val seats: List<Actor> = actors.mapIndexed { i, spec ->
         Actor(
@@ -79,6 +83,10 @@ class World(
                     spec.startDelayMinutes
             },
         )
+    }
+
+    init {
+        watched.farmerDeclines = { seats.mapNotNull { (it.bot as? FarmerBrain)?.declines } }
     }
 
     val state: GameState get() = table.state
@@ -219,6 +227,20 @@ class DayWatch {
     var cornFeedings = 0
     val grown = mutableMapOf<String, Long>()
     val boardBought = mutableMapOf<String, Long>()
+
+    /**
+     * What it bought for its work today (CTL-861), by "channel good": `wholesale` (the market), `feed` (the feed store,
+     * good `feed`), `board` (another player's sell order it filled, or its buy order another player filled) and
+     * `contract` (its signed contracts' deliveries tonight).
+     */
+    val bought = mutableMapOf<String, Bought>()
+
+    /** Adds [units] for [pesos] of [itemId] bought through [channel] to [bought]. */
+    fun bought(channel: String, itemId: String, units: Long, pesos: Long) {
+        val entry = bought.getOrPut("$channel $itemId") { Bought() }
+        entry.units += units
+        entry.pesos += pesos
+    }
     var miningMinutes = 0
     var miningPesos = 0L
     var miningTrips = 0
@@ -272,6 +294,35 @@ class CornWatch {
         grown, boardBoughtKg, boardBoughtPesos, boardSoldKg, contractInKg, contractInPesos, contractOutKg, feedFedGrams,
         feedNeed, feedStock, held, feedClock, cornPrice, cornValue,
     )
+}
+
+/** Units and pesos bought through one channel (CTL-861, [DayWatch.bought]). */
+class Bought {
+    var units = 0L
+    var pesos = 0L
+}
+
+/** How a watched buy offer left the board unsigned (CTL-861): its days ran out, or its offerer took it down. */
+enum class OfferEnd { EXPIRED, TAKEN_DOWN }
+
+/**
+ * One buy offer on the board (CTL-861): the offerer's [role], the good, the kg a night offered, the day, whether it
+ * was a renewal to one seller ([toOne]), its [price] a unit; then the kg a night signed over [signings], and, when it came down with some
+ * of it unsigned ([ended]), that [unsignedKg] and the farmers' [reasons] as they last looked at it.
+ */
+class OfferWatch(
+    val role: Role,
+    val itemId: String,
+    val kgPerDay: Long,
+    val day: Int,
+    val toOne: Boolean,
+    val price: Long,
+) {
+    var signedKg = 0L
+    var signings = 0
+    var ended: OfferEnd? = null
+    var unsignedKg = 0L
+    var reasons: List<ContractDecline> = emptyList()
 }
 
 /** A mining action (CTL-704): what the miner's time and money are measured on. */
@@ -349,10 +400,74 @@ class WatchedTable(private val table: Table) : GameTable {
             is Action.FillOrder -> before.board.firstOrNull { it.id == done.orderId && it.side == OrderSide.SELL }
                 ?.let { order -> day.boardBought.merge(order.itemId, done.quantity, Long::plus) }
 
+            is Action.BuyWholesale -> day.bought("wholesale", done.itemId, done.quantity, paid(was, now))
+
+            is Action.BuyFeed -> day.bought("feed", "feed", done.kg, paid(was, now))
+
             else -> Unit
         }
+        (action.action as? Action.FillOrder)?.let { fill ->
+            val order = before.board.firstOrNull { it.id == fill.orderId } ?: return@let
+            val buyer = if (order.side == OrderSide.SELL) action.playerId else order.playerId
+            watch.getOrPut(buyer) { DayWatch() }.bought(
+                "board",
+                order.itemId,
+                fill.quantity,
+                fill.quantity * order.price,
+            )
+        }
+        watchOffers(action.action, before, outcome.state, was.role ?: return outcome)
         return outcome
     }
+
+    /**
+     * Every buy offer for a good, from whom, and how it went (CTL-861), by contract id: an offer signed in parts keeps
+     * its id for the open rest.
+     */
+    val offers = linkedMapOf<Int, OfferWatch>()
+
+    /** The farmer brains' reasons for the offers they left unsigned ([FarmerBrain.declines]); set by the [World]. */
+    var farmerDeclines: () -> List<Map<Int, ContractDecline>> = { emptyList() }
+
+    /** [action]'s part in the buy offers' story (CTL-861): offered, signed (in part), taken down. */
+    private fun watchOffers(action: Action, before: GameState, after: GameState, role: Role) {
+        when (action) {
+            is Action.OfferContract -> if (action.side == OrderSide.BUY) {
+                val known = before.contracts.map { it.id }.toSet()
+                after.contracts.filter { it.id !in known }.forEach {
+                    offers[it.id] =
+                        OfferWatch(role, it.itemId, it.kgPerDay, after.date.day, it.to != null, it.price)
+                }
+            }
+
+            is Action.AcceptContract -> {
+                val offer = offers[action.contractId] ?: return
+                val open = before.contracts.firstOrNull { it.id == action.contractId } ?: return
+                offer.signedKg += action.kgPerDay ?: open.kgPerDay
+                offer.signings++
+            }
+
+            is Action.CancelContract -> offers[action.contractId]?.let { offer ->
+                if (before.contracts.any { it.id == action.contractId && !it.signed }) offer.ended = OfferEnd.TAKEN_DOWN
+            }
+
+            else -> Unit
+        }
+    }
+
+    /** Open offers that came down tonight unsigned, with the farmers' reasons as they last saw them. */
+    private fun watchOffersNight(evening: GameState, morning: GameState) {
+        val still = morning.contracts.map { it.id }.toSet()
+        evening.contracts.filter { !it.signed && it.side == OrderSide.BUY && it.id !in still }.forEach { open ->
+            val offer = offers[open.id] ?: return@forEach
+            offer.ended = OfferEnd.EXPIRED
+            offer.unsignedKg = open.kgPerDay
+            offer.reasons = farmerDeclines().mapNotNull { it[open.id] }
+        }
+    }
+
+    /** The pesos [was] paid over one action, becoming [now]: what its day's money flows fell by. */
+    private fun paid(was: Player, now: Player): Long = was.flowsToday.values.sum() - now.flowsToday.values.sum()
 
     /** [playerId]'s held inputs, watched from [before] on when they are new (a vendor's stock as it stands then). */
     private fun held(before: GameState, playerId: String): HeldInputs = inputs.getOrPut(playerId) {
@@ -443,12 +558,28 @@ class WatchedTable(private val table: Table) : GameTable {
             }
     }
 
+    /** Every good signed contracts brought their buyers tonight (CTL-861), as [watchCornNight] counts corn. */
+    private fun watchContractsIn(evening: GameState, morning: GameState) {
+        val night = evening.date.day
+        evening.contracts.filter { it.signed && night in it.firstDay..it.lastDay }.forEach { contract ->
+            val after = morning.contracts.firstOrNull { it.id == contract.id }
+            val seller = evening.players.firstOrNull { it.id == contract.seller }
+            val kg = after?.let { it.delivered - contract.delivered }
+                ?: minOf(contract.kgPerDay, seller?.inventory?.count(contract.itemId) ?: 0L)
+            if (kg <= 0) return@forEach
+            contract.buyer?.let { watch.getOrPut(it) { DayWatch() } }
+                ?.bought("contract", contract.itemId, kg, kg * contract.price)
+        }
+    }
+
     /**
      * The night from [evening] to [morning] for every player's held inputs: spoilage (and a vendor's stall sales,
      * CTL-842), then contract deliveries.
      */
     private fun night(evening: GameState, morning: GameState) {
         watchCornNight(evening, morning)
+        watchOffersNight(evening, morning)
+        watchContractsIn(evening, morning)
         val summary = morning.lastNight ?: return
         inputs.forEach { (id, held) ->
             val was = evening.players.firstOrNull { it.id == id } ?: return@forEach
