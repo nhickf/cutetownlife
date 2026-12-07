@@ -74,6 +74,14 @@ data class GameState(
      * [yesterdayMiddle]. A save before version 17 starts from yesterday's middle only.
      */
     val middleHistory: Map<String, List<Long>> = emptyMap(),
+    /**
+     * The villagers' requests on the board (CTL-865, D-903), open or taken, oldest first: rolled each night for the
+     * morning ([withRequestsRolled]) in a world with a human player; due ones leave at night. A save before version
+     * 23 starts with none.
+     */
+    val requests: List<Request> = emptyList(),
+    /** The id the next request posted gets. */
+    val nextRequestId: Int = 1,
 ) {
     companion object {
         /**
@@ -590,6 +598,18 @@ sealed interface Action {
      * their reaction's friendship points ([Outcome.gift]). No clock or stamina.
      */
     data class GiveGift(val villagerId: String, val itemId: String, val quality: Quality = Quality.NORMAL) : Action
+
+    /** Takes the open request [requestId] off the board (CTL-865), up to [RequestTunables.maxTaken] at once. No clock. */
+    data class TakeRequest(val requestId: Int) : Action
+
+    /** Puts the player's request [requestId] back on the board for anyone (CTL-865); no penalty. No clock. */
+    data class DropRequest(val requestId: Int) : Action
+
+    /**
+     * Hands over the goods of the player's request [requestId] (CTL-865): paid, friendship with the requester,
+     * reputation and XP ([finishRequest]). No clock or stamina; the screen checks reach.
+     */
+    data class FinishRequest(val requestId: Int) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -983,6 +1003,21 @@ sealed interface Rejection {
 
     /** The bag holds no [itemId] of [quality]. */
     data class NotInBag(val itemId: String, val quality: Quality) : Rejection
+
+    /** No request [requestId] is on the board (finished, or past its due day). */
+    data class RequestGone(val requestId: Int) : Rejection
+
+    /** Request [requestId] is taken already. */
+    data class AlreadyTaken(val requestId: Int) : Rejection
+
+    /** The player holds [max] requests already, the most at once. */
+    data class TooManyRequests(val max: Int) : Rejection
+
+    /** Request [requestId] isn't this player's: take it first. */
+    data class NotYourRequest(val requestId: Int) : Rejection
+
+    /** The request needs [needed] of [itemId] and the bag holds [held]. */
+    data class NeedItems(val itemId: String, val needed: Long, val held: Long) : Rejection
 }
 
 /**
@@ -1196,6 +1231,12 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.Talk -> state.talk(actor, action.villagerId)
 
         is Action.GiveGift -> state.giveGift(actor, action.villagerId, action.itemId, action.quality)
+
+        is Action.TakeRequest -> state.takeRequest(actor, action.requestId)
+
+        is Action.DropRequest -> state.dropRequest(actor, action.requestId)
+
+        is Action.FinishRequest -> state.finishRequest(actor, action.requestId)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

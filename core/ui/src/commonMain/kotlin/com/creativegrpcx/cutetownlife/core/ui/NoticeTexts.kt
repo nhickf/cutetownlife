@@ -34,6 +34,7 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.LOAN_MISSED -> loanMissed(args)
     NoticeKind.INSURANCE_PAID -> insurancePaid(args)
     NoticeKind.BIRTHDAY_TOMORROW -> birthdayTomorrow(args)
+    NoticeKind.REQUEST_EXPIRED -> requestExpired(args)
 }
 
 private fun List<String>.arg(index: Int): String = getOrElse(index) { "" }
@@ -62,6 +63,14 @@ private fun festivalTomorrow(args: List<String>) = "${args.arg(0)} is tomorrow."
 private fun birthdayTomorrow(args: List<String>): String {
     val name = Villagers.byId(args.arg(0))?.name ?: args.arg(0)
     return "$name's birthday is tomorrow."
+}
+
+/** "Mel found her tomatoes elsewhere." (CTL-865; CTL-866 puts it on screen). */
+private fun requestExpired(args: List<String>): String {
+    val id = args.arg(0)
+    val name = Villagers.byId(id)?.name ?: id
+    val their = villagerLines(id)?.possessive?.lowercase() ?: "their"
+    return "$name found $their ${itemName(args.arg(1)).lowercase()} elsewhere."
 }
 
 private fun landTaxDue(args: List<String>) =

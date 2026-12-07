@@ -17,6 +17,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
 class WorldTest {
@@ -77,6 +78,29 @@ class WorldTest {
     }
 
     @Test
+    fun requestsLeaveTheBrainsPlayAsItWas() {
+        // CTL-865: the solo actors are humans, so villagers post requests every morning, but no brain takes one and
+        // they roll on their own stream: without the requests, their tunables and save version 23 the save is byte
+        // for byte CTL-884's.
+        val save = SaveCodec.encode(
+            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+        )
+        val root = Json.parseToJsonElement(save).jsonObject
+        val state = root.getValue("state").jsonObject
+        assertTrue(state.getValue("requests").jsonArray.isNotEmpty())
+        assertEquals(BEFORE_CTL_865, sha256(withoutRequests(root).toString()))
+    }
+
+    /** [root] (a save) as version 22 wrote it: no requests, no request tunables (CTL-865). */
+    private fun withoutRequests(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val before =
+            JsonObject(state - "requests" - "nextRequestId" + ("tunables" to JsonObject(tunables - "requests")))
+        return JsonObject(root + ("version" to JsonPrimitive(22)) + ("state" to before))
+    }
+
+    @Test
     fun theVendorsAfternoonRunOffPlaysTheWorldAsBefore() {
         // CTL-883: off by default, so solo plays exactly as before it; only the new tunable is in the save. Without it
         // the save is byte for byte CTL-882's (the pin before this ticket).
@@ -89,7 +113,7 @@ class WorldTest {
         val tunables = state.getValue("tunables").jsonObject
         val withoutIt = JsonObject(state + ("tunables" to JsonObject(tunables - "boardBrains")))
         val before = JsonObject(root + ("state" to withoutIt))
-        assertEquals(BEFORE_CTL_883, sha256(before.toString()))
+        assertEquals(BEFORE_CTL_883, sha256(withoutRequests(before).toString()))
     }
 
     @Test
@@ -335,7 +359,13 @@ class WorldTest {
         // (theVendorsAfternoonRunOffPlaysTheWorldAsBefore: without it the save hashes to CTL-882's).
         // CTL-884: the play moves: a want can draw on savings (the brain withdraws at the cooperative), so the solo
         // neighbors that save buy their house upgrades and furniture. Both pins move with it.
-        const val SOLO_SEED_1_DAY_112 = "6fa0ea728e72b17cf66a40b024d3a34183ce9a8c13efde685371cecdbad496cb"
+        // CTL-865: save version 23, the `requests` tunables and the villagers' `requests` (the solo actors are humans,
+        // so they are posted); no brain takes one, so the play is unchanged (requestsLeaveTheBrainsPlayAsItWas: without
+        // them the save hashes to CTL-884's, BEFORE_CTL_865).
+        const val SOLO_SEED_1_DAY_112 = "88dbbef288edf951d808225a2fe00ae9b212e03f5b28f71730f907e360a6c7b5"
+
+        /** The pin before CTL-865 (CTL-884's), which the save gives back with the requests left out. */
+        const val BEFORE_CTL_865 = "6fa0ea728e72b17cf66a40b024d3a34183ce9a8c13efde685371cecdbad496cb"
 
         /**
          * The pin with CTL-883's tunable left out of the save: CTL-882's until CTL-884 moved the play (5e06d5a6…8f0e
