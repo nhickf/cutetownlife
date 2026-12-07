@@ -32,6 +32,7 @@ import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
+import com.creativegrpcx.cutetownlife.core.sim.keepingForFill
 import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
@@ -611,14 +612,17 @@ abstract class Brain(
 
     /**
      * Fills other players' buy orders for [itemId] from the inventory (CTL-501), dearest first, while an order pays
-     * more a unit than [worthIt] says the brain's other way to sell gets, at most [most] units. Returns the units sold.
+     * more a unit than [worthIt] says the brain's other way to sell gets, at most [most] units, only units that keep
+     * at the buyer ([keepingForFill], CTL-853). Returns the units sold.
      */
     protected fun sellToBuyOrders(itemId: String, most: Long = Long.MAX_VALUE, worthIt: (Long) -> Boolean): Long {
         var sold = 0L
         for (order in state.boardOrders(itemId, OrderSide.BUY)) {
-            val units = minOf(order.quantity, player.inventory.count(itemId), most - sold)
-            if (units <= 0 || player.bedtime != null) break
+            if (player.inventory.count(itemId) <= 0 || sold >= most || player.bedtime != null) break
             if (order.playerId == playerId || state.salesBlocked(playerId, itemId)) continue
+            // Only units that keep at the buyer change hands (CTL-853).
+            val units = minOf(state.keepingForFill(playerId, order), most - sold)
+            if (units <= 0) continue
             if (!worthIt(order.price)) break
             val before = player.inventory.count(itemId)
             act(Action.FillOrder(order.id, units))
@@ -634,7 +638,8 @@ abstract class Brain(
 
     /**
      * What the cheapest [quantity] units of [itemId] on other players' sell orders cost, counting only orders below
-     * [maxPrice] a unit: the units on offer (up to [quantity]) and their pesos. What [buyFromBoard] would buy.
+     * [maxPrice] a unit: the units on offer that keep past tonight (up to [quantity]; [keepingForFill], CTL-853) and
+     * their pesos. What [buyFromBoard] would buy.
      */
     protected fun boardOffer(itemId: String, quantity: Long, maxPrice: Double): Pair<Long, Long> {
         var units = 0L
@@ -642,7 +647,7 @@ abstract class Brain(
         for (order in state.boardOrders(itemId, OrderSide.SELL)) {
             if (units >= quantity || order.price >= maxPrice) break
             if (order.playerId == playerId || state.salesBlocked(order.playerId, itemId)) continue
-            val take = minOf(quantity - units, order.quantity)
+            val take = minOf(quantity - units, state.keepingForFill(playerId, order))
             units += take
             pesos += take * order.price
         }
@@ -652,14 +657,16 @@ abstract class Brain(
     /**
      * Buys up to [quantity] units of [itemId] from other players' sell orders on the marketplace board (CTL-408),
      * cheapest first, while [worthIt] says a lot (units, pesos) beats the brain's other way to get them and cash
-     * stays at [keep] or more. Returns the units bought.
+     * stays at [keep] or more, only units that keep past tonight ([keepingForFill], CTL-853). Returns the units bought.
      */
     protected fun buyFromBoard(itemId: String, quantity: Long, keep: Long = 0, worthIt: (Long, Long) -> Boolean): Long {
         var left = quantity
         for (order in state.boardOrders(itemId, OrderSide.SELL)) {
             if (left <= 0 || player.bedtime != null) break
             if (order.playerId == playerId || state.salesBlocked(order.playerId, itemId)) continue
-            val units = minOf(left, order.quantity, ((player.cash - keep) / order.price).coerceAtLeast(0))
+            val fresh = state.keepingForFill(playerId, order)
+            if (fresh <= 0) continue
+            val units = minOf(left, fresh, ((player.cash - keep) / order.price).coerceAtLeast(0))
             if (units <= 0 || !worthIt(units, units * order.price)) break
             val before = player.inventory.count(itemId)
             act(Action.FillOrder(order.id, units))

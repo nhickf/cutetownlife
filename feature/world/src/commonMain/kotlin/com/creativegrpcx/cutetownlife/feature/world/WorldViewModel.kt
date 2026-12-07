@@ -2135,5 +2135,6 @@ private fun boardRefusal(rejection: Rejection): String = when (rejection) {
     is Rejection.OwnOrder -> "That's your own order."
     is Rejection.NotYourOrder -> "That isn't your order."
     is Rejection.NotEnoughStock -> "The order has only ${rejection.available} left."
+    is Rejection.NotEnoughFresh -> "Only ${rejection.keeping} of it keeps past tonight."
     else -> rejection.message()
 }

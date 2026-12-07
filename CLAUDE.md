@@ -154,7 +154,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            FillOrder; the board holds a sell order's goods (they age there) and a buy order's money
                            (Player.boardCash), a 3% fee at posting (MoneyFlow.BOARD_FEE, a sink), trades as the
                            transfers PLAYER_TO_PLAYER (in) and BOARD_PURCHASES (out); orders come down on their last night,
-                           or earlier by CancelOrder (the poster only, fee kept); an order's price lies in
+                           or earlier by CancelOrder (the poster only, fee kept); a fill hands over only units that keep one more night
+                           at the buyer, oldest of those first (CTL-853, keepingForFill: a sell order's goods age on the
+                           board with no extra days, a buy order's at the fewer of filler's and poster's; more is
+                           NotEnoughFresh; spoiling units stay and spoil where they are); an order's price lies in
                            boardMinPricePercent..boardMaxPricePercent (50..200) of the wholesale midpoint (CTL-410),
                            GiveUpStall / TakeStall (CTL-412): an errand at the village hall; no stall rent from the
                            night it is given up, listed goods back to the inventory; taken again for the nightly rent; a vendor that starts after the market closes works side jobs,
@@ -595,7 +598,7 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            (WorldUiState.board from boardView: tab, filter, each card's stepper): tabs Orders · Mine (Post
                            CTL-824, Contracts CTL-826); Orders: chips All / Selling / Buying, a card per other player's
                            order (Sells / Wants, who, days left, price, the wholesale quote beside it), the stepper up to
-                           fillMax (what is left and the cash, or the bag) and Buy / Sell -> FillOrder; Mine: own orders,
+                           fillMax (what is left that keeps past tonight, CTL-853, and the cash, or the bag) and Buy / Sell -> FillOrder; Mine: own orders,
                            Take down asks (WorldUiState.takeDown, ConfirmDialog) -> CancelOrder. The night summary's
                            PLAYER_TO_PLAYER and BOARD_PURCHASES lines read "Board sales" and "Board purchases"
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
