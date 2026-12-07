@@ -76,7 +76,13 @@ class NetWorthTest {
     fun everyFlowIsAFaucetASinkOrATransfer() {
         val byClass = MoneyFlow.entries.groupBy { it.flowClass }
         assertEquals(
-            listOf(MoneyFlow.PLAYER_TO_PLAYER, MoneyFlow.BOARD_PURCHASES, MoneyFlow.CONTRACT_PENALTY),
+            listOf(
+                MoneyFlow.PLAYER_TO_PLAYER,
+                MoneyFlow.BOARD_PURCHASES,
+                MoneyFlow.CONTRACT_PENALTY,
+                // Out of the Village Fund (CTL-867: "a transfer", as the ticket says).
+                MoneyFlow.CONTEST_PRIZE,
+            ),
             byClass[FlowClass.TRANSFER],
         )
         assertEquals(FlowClass.SINK, MoneyFlow.BOARD_FEE.flowClass)

@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 24
+    const val CURRENT_VERSION = 25
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -63,7 +63,14 @@ object SaveCodec {
         21 to ::richerCorn,
         22 to ::requests,
         23 to ::dailyGoals,
+        24 to ::contests,
     )
+
+    /**
+     * Version 24 → 25: festival contests (CTL-867). A world saved before has no contest entries, its players no
+     * ribbons, and [ContestTunables] at their defaults; all have defaults, so the JSON passes through unchanged.
+     */
+    internal fun contests(state: JsonObject): JsonObject = state
 
     /**
      * Version 23 → 24: Today's goals (CTL-880). A world saved before has none (they roll the next morning, or before

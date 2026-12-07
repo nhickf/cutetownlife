@@ -35,6 +35,7 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.INSURANCE_PAID -> insurancePaid(args)
     NoticeKind.BIRTHDAY_TOMORROW -> birthdayTomorrow(args)
     NoticeKind.REQUEST_EXPIRED -> requestExpired(args)
+    NoticeKind.CONTEST_RESULTS -> contestResults(args)
 }
 
 private fun List<String>.arg(index: Int): String = getOrElse(index) { "" }
@@ -71,6 +72,24 @@ private fun requestExpired(args: List<String>): String {
     val name = Villagers.byId(id)?.name ?: id
     val their = villagerLines(id)?.possessive?.lowercase() ?: "their"
     return "$name found $their ${itemName(args.arg(1)).lowercase()} elsewhere."
+}
+
+/** "Best fruit: Juan won with 86. You placed 2nd with 72 and won ₱400." (CTL-867; CTL-868 puts it on screen). */
+private fun contestResults(args: List<String>): String {
+    val head = "${args.arg(0)}: ${args.arg(1)} won with ${args.number(2)}."
+    val place = args.number(3)
+    if (place <= 0) return head
+    val prize = args.number(5)
+    val won = if (prize > 0) " and won ${pesos(prize)}" else ""
+    return "$head You placed ${ordinal(place)} with ${args.number(4)}$won."
+}
+
+private fun ordinal(n: Long): String = n.toString() + when {
+    n % 100 in 11..13 -> "th"
+    n % 10 == 1L -> "st"
+    n % 10 == 2L -> "nd"
+    n % 10 == 3L -> "rd"
+    else -> "th"
 }
 
 private fun landTaxDue(args: List<String>) =

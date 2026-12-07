@@ -122,10 +122,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v24.json")
+        assertEquals(24, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(25, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v24 -> 25 migration (CTL-867): no contest entries, no ribbons, the contest numbers at the defaults.
+        assertTrue(loaded.state.contestEntries.isEmpty())
+        assertTrue(loaded.state.players.all { it.ribbons.isEmpty() })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion23SaveLoads() {
         val loaded = load("world-v23.json")
         assertEquals(23, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(24, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v23 -> 24 migration (CTL-880): nobody has Today's goals yet (they roll before the first action), and
         // their numbers are the defaults.

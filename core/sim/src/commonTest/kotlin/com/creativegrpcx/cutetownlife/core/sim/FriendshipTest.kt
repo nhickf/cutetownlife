@@ -236,11 +236,13 @@ class FriendshipTest {
 
     @Test
     fun aVersion20SaveLoadsWithNoFriendships() {
-        assertEquals(24, SaveCodec.CURRENT_VERSION)
+        assertEquals(25, SaveCodec.CURRENT_VERSION)
         val state = farmerOn()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":20")
             .replace(Regex("\"friendship\":\\{[^{}]*(\\{[^{}]*\\}[^{}]*)*\\},?"), "")
             .replace(Regex("\"reputation\":0,?"), "")
+            // A version 20 save has no contest numbers either (CTL-867; they carry a "reputation" of their own).
+            .replace(Regex("\"contest\":\\{[^{}]*(\\{[^{}]*\\}[^{}]*)*\\},?"), "")
             .replace(",}", "}")
         assertFalse("friendship" in text || "reputation" in text, text)
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

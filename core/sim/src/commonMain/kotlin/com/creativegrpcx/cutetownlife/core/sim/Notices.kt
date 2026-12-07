@@ -57,6 +57,12 @@ enum class NoticeKind {
      * villager id, the item id.
      */
     REQUEST_EXPIRED,
+
+    /**
+     * Tonight's festival contest results (CTL-867), to every human player. Args: the contest's name, the winner's name,
+     * the winner's score, the player's place ("0": didn't enter), the player's score, the prize paid to the player.
+     */
+    CONTEST_RESULTS,
 }
 
 /**

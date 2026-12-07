@@ -27,7 +27,8 @@ class NightOrderTest {
     fun theNightRunsTheCanonicalSteps() {
         assertEquals(
             listOf(
-                "AI_AND_HELPERS", "STALL_SALES", "CASH_FLOWS", "PRODUCTION", "AGEING", "OVERNIGHT_JOBS", "INCIDENTS",
+                "AI_AND_HELPERS", "STALL_SALES", "CONTESTS", "CASH_FLOWS", "PRODUCTION", "AGEING", "OVERNIGHT_JOBS",
+                "INCIDENTS",
                 "WHOLESALE_RESTOCK", "WEATHER_QUEUE", "SEASON_END", "YEAR_END",
             ),
             NightStep.entries.map { it.name },
