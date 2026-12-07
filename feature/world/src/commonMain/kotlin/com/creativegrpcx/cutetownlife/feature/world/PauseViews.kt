@@ -95,7 +95,7 @@ private fun PausePanel(menu: PauseMenu, quitToDesktop: Boolean, onAction: (World
             if (quitToDesktop) {
                 PixelButton("Quit to desktop", { onAction(WorldAction.QuitToDesktop) }, wide, enabled = enabled)
             }
-            menu.saved?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+            menu.saved?.let { PixelText(it, color = colors.textSecondary) }
         }
     }
 }
@@ -137,7 +137,7 @@ internal fun ControlsPanel(onBack: () -> Unit) {
 private fun ControlsColumn(title: String, rows: List<ControlRow>, modifier: Modifier = Modifier) {
     val scale = CuteTown.scale
     Column(modifier, verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-        PixelText(title, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+        PixelText(title, color = CuteTown.colors.textSecondary)
         rows.forEach { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),

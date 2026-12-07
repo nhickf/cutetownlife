@@ -37,9 +37,9 @@ internal fun AnimalsSheetView(sheet: AnimalsSheet, onAction: (WorldAction) -> Un
         // D-1704's edit 2: Feed all is the one pinned action, in view however many animals scroll above it.
         footer = {
             sheet.feedAllBlocked?.let {
-                PixelText(it.detail, style = CuteTown.type.label, color = colors.statusWarning)
+                PixelText(it.detail, color = colors.statusWarning)
             }
-            PixelText(sheet.feedAllCost, style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText(sheet.feedAllCost, color = colors.textSecondary)
             PixelButton(
                 if (sheet.feedAllBlocked == null) "Feed all" else "Feed all · ${sheet.feedAllBlocked.label}",
                 { onAction(WorldAction.FeedAll) },
@@ -49,7 +49,7 @@ internal fun AnimalsSheetView(sheet: AnimalsSheet, onAction: (WorldAction) -> Un
         },
     ) {
         sheet.disease?.let { DiseaseCardView(it) }
-        sheet.empty?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        sheet.empty?.let { PixelText(it, color = colors.textSecondary) }
         sheet.rows.forEach { row ->
             Column(
                 Modifier
@@ -66,11 +66,10 @@ internal fun AnimalsSheetView(sheet: AnimalsSheet, onAction: (WorldAction) -> Un
                     PixelText(row.name, Modifier.weight(1f))
                     Hearts(row.hearts)
                 }
-                PixelText(row.age, style = CuteTown.type.label, color = colors.textSecondary)
-                row.readyIn?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+                PixelText(row.age, color = colors.textSecondary)
+                row.readyIn?.let { PixelText(it, color = colors.textSecondary) }
                 PixelText(
                     row.fedLine,
-                    style = CuteTown.type.label,
                     color = if (row.fed) colors.statusPositive else colors.statusWarning,
                 )
                 row.butcher?.let { deal ->
@@ -86,8 +85,8 @@ internal fun AnimalsSheetView(sheet: AnimalsSheet, onAction: (WorldAction) -> Un
             }
         }
         sheet.needs?.let { PixelText(it) }
-        PixelText(sheet.feedHeld, style = CuteTown.type.label, color = colors.textSecondary)
-        sheet.note?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        PixelText(sheet.feedHeld, color = colors.textSecondary)
+        sheet.note?.let { PixelText(it, color = colors.textSecondary) }
     }
 }
 
@@ -119,7 +118,6 @@ private fun DealButton(deal: AnimalDeal, modifier: Modifier, onClick: () -> Unit
     )
     PixelText(
         deal.blocked?.detail ?: deal.cost,
-        style = CuteTown.type.label,
         color = if (deal.blocked != null) colors.statusWarning else colors.textSecondary,
     )
 }
@@ -141,7 +139,7 @@ private fun DiseaseCardView(card: DiseaseCard) {
         verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
     ) {
         PixelText(card.title, color = colors.statusDanger)
-        card.lines.forEach { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        card.lines.forEach { PixelText(it, color = colors.textSecondary) }
     }
 }
 

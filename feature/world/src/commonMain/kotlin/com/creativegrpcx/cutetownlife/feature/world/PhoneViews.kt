@@ -106,7 +106,7 @@ internal fun PhoneSheetView(
 private fun PhoneHomeView(home: PhoneHome, onAction: (WorldAction) -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
-    PixelText(home.title, style = CuteTown.type.label, color = colors.textSecondary)
+    PixelText(home.title, color = colors.textSecondary)
     home.tiles.chunked(TILES_PER_ROW).forEach { row ->
         // Every tile in a row as tall as the tallest (a two-line label), so the grid stays even.
         Row(
@@ -121,16 +121,16 @@ private fun PhoneHomeView(home: PhoneHome, onAction: (WorldAction) -> Unit) {
         }
     }
     if (home.village.isNotEmpty()) {
-        PixelText("Today in the village", style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText("Today in the village", color = colors.textSecondary)
         PixelPanel(Modifier.fillMaxWidth().testTag(PHONE_VILLAGE_TODAY_TAG), style = PanelStyle.Inset) {
             Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-                home.village.forEach { PixelText(it, style = CuteTown.type.label) }
+                home.village.forEach { PixelText(it) }
             }
         }
     }
-    PixelText("Today", style = CuteTown.type.label, color = colors.textSecondary)
+    PixelText("Today", color = colors.textSecondary)
     home.storms.forEach { StormCard(it) }
-    home.news?.let { PixelText(it, style = CuteTown.type.label) }
+    home.news?.let { PixelText(it) }
     home.message?.let { PixelText(it, Modifier.testTag(PHONE_TODAY_MESSAGE_TAG), maxLines = 1) }
     home.empty?.let { PixelText(it, color = colors.textSecondary) }
 }
@@ -160,8 +160,8 @@ private fun AppTile(tile: PhoneTile, modifier: Modifier, onClick: () -> Unit) {
             ) {
                 Glyph(tile.app.icon(), tone)
                 PixelText(
-                    tile.app.label.uppercase(),
-                    style = CuteTown.type.label.copy(textAlign = TextAlign.Center),
+                    tile.app.label,
+                    style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
                     color = tone,
                     maxLines = 2,
                 )
@@ -169,7 +169,7 @@ private fun AppTile(tile: PhoneTile, modifier: Modifier, onClick: () -> Unit) {
         }
         tile.badge?.let {
             PixelPanel(Modifier.align(Alignment.TopEnd).padding(scale.dp(1)), padding = 1) {
-                PixelText(it, style = CuteTown.type.label, color = colors.statusWarning)
+                PixelText(it, color = colors.statusWarning)
             }
         }
     }
@@ -181,7 +181,7 @@ private fun StormCard(storm: StormWarningUi) {
     PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset) {
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             PixelText(storm.title, color = CuteTown.colors.statusWarning)
-            PixelText(storm.detail, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+            PixelText(storm.detail, color = CuteTown.colors.textSecondary)
         }
     }
 }
@@ -190,7 +190,7 @@ private fun StormCard(storm: StormWarningUi) {
 private fun VillageDailyView(paper: VillageDaily) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
-    PixelText(paper.header, style = CuteTown.type.label, color = colors.textSecondary)
+    PixelText(paper.header, color = colors.textSecondary)
     paper.weather?.let { weather ->
         Section("Weather tomorrow")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(scale.dp(2))) {
@@ -210,7 +210,6 @@ private fun VillageDailyView(paper: VillageDaily) {
             PixelText(
                 row.change.orEmpty(),
                 Modifier.padding(start = scale.dp(Spacing.Space1)),
-                style = CuteTown.type.label,
                 color = row.move.color(),
             )
         }
@@ -222,7 +221,7 @@ private fun VillageDailyView(paper: VillageDaily) {
 
 @Composable
 private fun Section(title: String) {
-    PixelText(title, Modifier.padding(top = CuteTown.scale.dp(Spacing.Space1)), style = CuteTown.type.label)
+    PixelText(title, Modifier.padding(top = CuteTown.scale.dp(Spacing.Space1)))
 }
 
 @Composable

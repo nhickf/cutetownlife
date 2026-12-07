@@ -44,7 +44,7 @@ internal fun CoopSheetView(sheet: CoopSheet, atlas: Atlas, onAction: (WorldActio
             )
         },
     ) {
-        PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
+        PixelText(sheet.hours, color = sheet.tone.color())
         when (sheet.tab) {
             CoopTab.Animals -> CoopAnimalsTab(sheet.animals, sheet.canBuy, onAction)
             CoopTab.Feed -> CoopFeedTab(sheet.feed, sheet.canBuy, onAction)
@@ -72,14 +72,14 @@ private fun CoopRow(description: String, content: @Composable () -> Unit) {
 @Composable
 private fun CoopAnimalsTab(animals: CoopAnimals, canBuy: Boolean, onAction: (WorldAction) -> Unit) {
     val colors = CuteTown.colors
-    animals.note?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+    animals.note?.let { PixelText(it, color = colors.textSecondary) }
     animals.permit?.let { permit ->
         CoopRow("${permit.title} ${permit.price} ${permit.note.orEmpty()}") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PixelText(permit.title, Modifier.weight(1f))
                 if (!permit.held) PixelText(permit.price)
             }
-            permit.note?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+            permit.note?.let { PixelText(it, color = colors.textSecondary) }
             if (!permit.held) {
                 PixelButton(
                     "Buy permit",
@@ -96,8 +96,8 @@ private fun CoopAnimalsTab(animals: CoopAnimals, canBuy: Boolean, onAction: (Wor
                 PixelText(row.name, Modifier.weight(1f))
                 PixelText(row.price)
             }
-            PixelText(row.room, style = CuteTown.type.label, color = colors.textSecondary)
-            row.needs?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+            PixelText(row.room, color = colors.textSecondary)
+            row.needs?.let { PixelText(it, color = colors.statusWarning) }
             PixelButton("Buy", { onAction(WorldAction.BuyAnimal(row.kind)) }, Modifier.fillMaxWidth(), enabled = canBuy)
         }
     }
@@ -108,9 +108,9 @@ private fun CoopFeedTab(feed: CoopFeed, canBuy: Boolean, onAction: (WorldAction)
     val colors = CuteTown.colors
     CoopRow("${feed.price}, ${feed.has}") {
         PixelText(feed.price)
-        feed.discount?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusPositive) }
-        PixelText(feed.has, style = CuteTown.type.label, color = colors.textSecondary)
-        PixelText(feed.corn, style = CuteTown.type.label, color = colors.textSecondary)
+        feed.discount?.let { PixelText(it, color = colors.statusPositive) }
+        PixelText(feed.has, color = colors.textSecondary)
+        PixelText(feed.corn, color = colors.textSecondary)
     }
     BuyControls(feed.quantity, feed.maxQuantity, feed.total, feed.cost, canBuy, WorldAction.BuyFeed, onAction)
 }
@@ -134,7 +134,7 @@ private fun CoopBaitTab(bait: CoopBait, canBuy: Boolean, atlas: Atlas, onAction:
         if (bait.icon in atlas.sprites) Sprite(atlas, bait.icon, Modifier.size(scale.dp(BAIT_ICON_SIZE)))
         Column(Modifier.weight(1f)) {
             PixelText(bait.name)
-            PixelText(bait.has, style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText(bait.has, color = colors.textSecondary)
         }
         PixelText(bait.price)
     }
@@ -165,7 +165,7 @@ private fun BuyControls(
             )
             PixelText("Total $total", Modifier.weight(1f).padding(start = scale.dp(Spacing.Space2)))
         }
-        PixelText(cost, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+        PixelText(cost, color = CuteTown.colors.textSecondary)
         PixelButton("Buy", { onAction(buy) }, Modifier.fillMaxWidth(), enabled = canBuy)
     }
 }

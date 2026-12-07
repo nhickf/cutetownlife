@@ -45,11 +45,11 @@ private fun BoardCard(content: @Composable ColumnScope.() -> Unit) {
 
 /** A secondary line on a card. */
 @Composable
-private fun Note(text: String) = PixelText(text, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+private fun Note(text: String) = PixelText(text, color = CuteTown.colors.textSecondary)
 
 /** A warning line on a card. */
 @Composable
-private fun Warn(text: String) = PixelText(text, style = CuteTown.type.label, color = CuteTown.colors.statusWarning)
+private fun Warn(text: String) = PixelText(text, color = CuteTown.colors.statusWarning)
 
 /**
  * The board's Contracts tab (CTL-826): the slots line, **Offer a contract**, and a card per open offer with its Sign

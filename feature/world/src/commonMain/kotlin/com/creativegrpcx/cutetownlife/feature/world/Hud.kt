@@ -58,7 +58,7 @@ internal fun HudClock(hud: HudUi, modifier: Modifier = Modifier) {
                 )
                 WeatherGlyph(hud.weather)
             }
-            PixelText(hud.date, color = CuteTown.colors.textSecondary)
+            PixelText(hud.date, style = CuteTown.type.body, color = CuteTown.colors.textSecondary)
         }
     }
 }

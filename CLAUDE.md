@@ -472,7 +472,11 @@ core/domain                use cases shared by 2+ features (not created yet; the
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light, Dusk and High contrast, CTL-818; Primitives; Spacing; never
                            edit them by hand, TokensTest checks them), ThemeMode.of(timeOfDay, highContrast): the
-                           High-contrast HUD setting wins over the time of day (App passes it to CuteTownTheme), the type scale, PixelScale (2 dp per art px on phones;
+                           High-contrast HUD setting wins over the time of day (App passes it to CuteTownTheme), the type scale (CTL-874: `text`,
+                           Micro 5 at 16.5 art px, sentence case, PixelText's default for every panel, sheet, card and toast,
+                           never below tokens' minTextArtPx; `paragraph` with more line spacing for rules text, PixelParagraph,
+                           at most maxLineArtPx wide; `body` / `label` only for buttons, chips, tabs, keycaps and the HUD:
+                           feature:world's PanelTextStylesTest scans the features), PixelScale (2 dp per art px on phones;
                            desktop max(2, floor(window height / 270))), CuteTownTheme / CuteTown.colors|type|scale.
                            Components drawn in art px from the tokens: PixelPanel (Panel, Inset), PixelButton,
                            PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,

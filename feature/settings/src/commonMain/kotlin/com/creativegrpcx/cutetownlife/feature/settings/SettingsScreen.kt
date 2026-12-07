@@ -228,7 +228,6 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         PixelText(
             title,
             Modifier.semantics { heading() },
-            style = CuteTown.type.label,
             color = CuteTown.colors.textSecondary,
         )
         content()
@@ -319,7 +318,7 @@ private fun OnOff(on: Boolean, description: String, onChange: (Boolean) -> Unit)
 private fun ControlsList(title: String, rows: List<ControlRow>) {
     val scale = CuteTown.scale
     Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-        PixelText(title, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+        PixelText(title, color = CuteTown.colors.textSecondary)
         rows.forEach { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
@@ -334,7 +333,7 @@ private fun ControlsList(title: String, rows: List<ControlRow>) {
 
 @Composable
 private fun VersionLine(version: String) {
-    PixelText("v$version", style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+    PixelText("v$version", color = CuteTown.colors.textSecondary)
 }
 
 private fun scaleLabel(scale: UiScale): String = if (scale == UiScale.AUTO) "Auto" else "x${scale.dpPerArtPx}"

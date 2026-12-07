@@ -141,7 +141,7 @@ private fun ThreadRow(thread: MessageThread, selected: Boolean, onAction: (World
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PixelText(thread.title, Modifier.weight(1f), color = colors.textPrimary)
-                    PixelText(thread.dayLabel, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(thread.dayLabel, color = colors.textSecondary)
                 }
                 PixelText(
                     thread.lastLine,
@@ -150,7 +150,7 @@ private fun ThreadRow(thread: MessageThread, selected: Boolean, onAction: (World
                 )
             }
             if (unread) {
-                PixelText("${thread.unread}", style = CuteTown.type.label, color = colors.statusWarning)
+                PixelText("${thread.unread}", color = colors.statusWarning)
             }
         }
     }
@@ -187,14 +187,14 @@ private fun Conversation(thread: MessageThread) {
             Avatar(thread.initial, thread.from.avatarColor())
             Column {
                 PixelText(thread.title)
-                PixelText(thread.subtitle, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(thread.subtitle, color = colors.textSecondary)
             }
         }
         thread.days.forEach { day ->
             PixelText(
                 day.label,
                 Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space1)),
-                style = CuteTown.type.label.copy(textAlign = TextAlign.Center),
+                style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
                 color = colors.textSecondary,
             )
             day.bubbles.forEach { bubble ->

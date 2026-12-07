@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.IntSize
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Primitives
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
@@ -45,14 +46,14 @@ internal fun LandfallCardPanel(card: LandfallCard, onDismiss: () -> Unit, modifi
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             PixelText(card.title, style = CuteTown.type.title, color = colors.statusDanger)
-            PixelText("Your field", style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText("Your field", color = colors.textSecondary)
             card.field.forEach { PixelText(it) }
             if (card.animals.isNotEmpty()) {
-                PixelText("Animals", style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText("Animals", color = colors.textSecondary)
                 card.animals.forEach { PixelText(it) }
             }
-            PixelText("Village", style = CuteTown.type.label, color = colors.textSecondary)
-            PixelText(card.village)
+            PixelText("Village", color = colors.textSecondary)
+            PixelParagraph(card.village)
             PixelButton("OK", onDismiss, Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space1)))
         }
     }

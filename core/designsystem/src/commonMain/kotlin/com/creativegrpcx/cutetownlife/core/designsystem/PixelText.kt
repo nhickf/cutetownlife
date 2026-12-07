@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.designsystem
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,15 +12,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 
 /**
- * Text in the pixel style: [style] (the theme's body by default) in [color]. With [outline], a 1 art px outline in
- * that colour is drawn under the text (button labels, quantities on slots). Styles marked uppercase in the type
- * scale (label) are upper-cased here.
+ * Text in the pixel style: [style] (the theme's panel text by default, CTL-874) in [color]. With [outline], a 1 art
+ * px outline in that colour is drawn under the text (button labels, quantities on slots). Styles marked uppercase in
+ * the type scale (label) are upper-cased here.
  */
 @Composable
 fun PixelText(
     text: String,
     modifier: Modifier = Modifier,
-    style: TextStyle = CuteTown.type.body,
+    style: TextStyle = CuteTown.type.text,
     color: Color = CuteTown.colors.textPrimary,
     outline: Color? = null,
     maxLines: Int = Int.MAX_VALUE,
@@ -38,4 +39,18 @@ fun PixelText(
         }
         BasicText(shown, style = style.copy(color = color), maxLines = maxLines)
     }
+}
+
+/**
+ * Long rules text (CTL-874): a shop's rules, a villager's line, a card's notes. The panel text size with the
+ * paragraph's line spacing, at most ScaleTokens.MAX_LINE_ART_PX wide so a line stays easy to follow.
+ */
+@Composable
+fun PixelParagraph(text: String, modifier: Modifier = Modifier, color: Color = CuteTown.colors.textPrimary) {
+    PixelText(
+        text,
+        modifier.widthIn(max = CuteTown.scale.dp(ScaleTokens.MAX_LINE_ART_PX)),
+        style = CuteTown.type.paragraph,
+        color = color,
+    )
 }

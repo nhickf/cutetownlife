@@ -83,6 +83,8 @@ val generateTokens = tasks.register("generateTokens") {
         val scale = root.obj("scale")
         val dpPerArtPx = (scale["phoneTabletDpPerArtPx"] as Number).toInt()
         val minTouch = (scale["minTouchArtPx"] as Number).toInt()
+        val minText = (scale["minTextArtPx"] as Number).toFloat()
+        val maxLine = (scale["maxLineArtPx"] as Number).toInt()
 
         val dir = outputDir.get().asFile
         dir.deleteRecursively()
@@ -145,6 +147,8 @@ val generateTokens = tasks.register("generateTokens") {
             |internal object ScaleTokens {
             |    const val PHONE_DP_PER_ART_PX: Int = $dpPerArtPx
             |    const val MIN_TOUCH_ART_PX: Int = $minTouch
+            |    const val MIN_TEXT_ART_PX: Float = ${minText}f
+            |    const val MAX_LINE_ART_PX: Int = $maxLine
             |}
             |
             """.trimMargin(),

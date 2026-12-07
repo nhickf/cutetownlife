@@ -88,7 +88,7 @@ private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAc
         PixelText(
             calendar.title,
             Modifier.weight(1f).padding(horizontal = scale.dp(Spacing.Space1)),
-            style = CuteTown.type.body.copy(textAlign = TextAlign.Center),
+            style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
         )
         PixelButton(
             ">",
@@ -102,7 +102,7 @@ private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAc
             PixelText(
                 it,
                 Modifier.weight(1f),
-                style = CuteTown.type.label.copy(textAlign = TextAlign.Center),
+                style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
                 color = colors.textSecondary,
             )
         }
@@ -125,7 +125,7 @@ private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAc
                 horizontalArrangement = Arrangement.spacedBy(scale.dp(1)),
             ) {
                 Marker(mark, atlas)
-                PixelText(mark.label, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(mark.label, color = colors.textSecondary)
             }
         }
     }
@@ -166,7 +166,6 @@ private fun DayCell(day: CalendarDayUi, atlas: Atlas, modifier: Modifier, onClic
         PixelText(
             day.number.toString(),
             Modifier.align(Alignment.TopStart),
-            style = CuteTown.type.label,
             color = if (day.past) colors.textDisabled else colors.textPrimary,
             maxLines = 1,
         )
@@ -183,7 +182,7 @@ private fun DayDetail(calendar: PhoneCalendar, atlas: Atlas) {
     calendar.detail?.let { detail ->
         PixelPanel(Modifier.fillMaxWidth().testTag(CALENDAR_DETAIL_TAG), style = PanelStyle.Inset) {
             Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-                PixelText(detail.header, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(detail.header, color = colors.textSecondary)
                 detail.entries.forEach { entry ->
                     Row(
                         verticalAlignment = Alignment.Top,
@@ -198,7 +197,7 @@ private fun DayDetail(calendar: PhoneCalendar, atlas: Atlas) {
                         Column(Modifier.weight(1f)) {
                             PixelText(entry.title, color = entry.kind.color())
                             entry.detail?.let {
-                                PixelText(it, style = CuteTown.type.label, color = colors.textSecondary)
+                                PixelText(it, color = colors.textSecondary)
                             }
                         }
                     }
@@ -207,7 +206,7 @@ private fun DayDetail(calendar: PhoneCalendar, atlas: Atlas) {
             }
         }
     }
-    PixelText(calendar.nextPayday, style = CuteTown.type.label, color = colors.textSecondary)
+    PixelText(calendar.nextPayday, color = colors.textSecondary)
 }
 
 @Composable

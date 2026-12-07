@@ -96,7 +96,7 @@ internal fun PhoneMapView(map: PhoneMap, onAction: (WorldAction) -> Unit) {
             }
         }
     }
-    map.hint?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+    map.hint?.let { PixelText(it, color = colors.textSecondary) }
     map.card?.let { PlaceCardView(it) }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
@@ -114,7 +114,7 @@ internal fun PhoneMapView(map: PhoneMap, onAction: (WorldAction) -> Unit) {
                     }
                     .padding(horizontal = scale.dp(2), vertical = scale.dp(1)),
             ) {
-                PixelText(place.name, style = CuteTown.type.label)
+                PixelText(place.name)
             }
         }
     }
@@ -126,8 +126,8 @@ private fun PlaceCardView(card: PlaceCard) {
     PixelPanel(Modifier.fillMaxWidth().testTag("phone:map:card"), style = PanelStyle.Inset) {
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             PixelText(card.title)
-            card.walk?.let { PixelText(it, style = CuteTown.type.label, color = CuteTown.colors.textSecondary) }
-            card.stalls?.let { PixelText(it, style = CuteTown.type.label, color = CuteTown.colors.textSecondary) }
+            card.walk?.let { PixelText(it, color = CuteTown.colors.textSecondary) }
+            card.stalls?.let { PixelText(it, color = CuteTown.colors.textSecondary) }
         }
     }
 }

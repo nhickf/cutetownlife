@@ -35,7 +35,7 @@ internal fun ColumnScope.SkillsContent(panel: SkillsPanel, onAction: (WorldActio
         return
     }
     val colors = CuteTown.colors
-    panel.header?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusPositive) }
+    panel.header?.let { PixelText(it, color = colors.statusPositive) }
     panel.rows.forEach { row -> SkillRowView(row, onAction) }
 }
 
@@ -60,17 +60,16 @@ private fun SkillRowView(row: SkillRow, onAction: (WorldAction) -> Unit) {
             PixelText(name, Modifier.weight(1f))
             PixelText(
                 row.level,
-                style = CuteTown.type.label,
                 color = if (row.started) colors.textPrimary else colors.textDisabled,
             )
         }
         if (!row.started) return@Column
         row.progress?.let {
             PixelProgressBar(row.fraction, it)
-            PixelText(it, style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText(it, color = colors.textSecondary)
         }
-        row.got?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusPositive) }
-        row.next?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        row.got?.let { PixelText(it, color = colors.statusPositive) }
+        row.next?.let { PixelText(it, color = colors.textSecondary) }
     }
 }
 
@@ -88,20 +87,19 @@ private fun SkillDetailView(detail: SkillDetail, onAction: (WorldAction) -> Unit
             PixelText(detail.level)
         }
         PixelProgressBar(detail.fraction, detail.progress)
-        PixelText(detail.progress, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(detail.progress, color = colors.textSecondary)
         PixelText("Earns XP", color = colors.textSecondary)
-        detail.xp.forEach { PixelText(it, style = CuteTown.type.label) }
-        detail.repeats?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
-        detail.noXp?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        detail.xp.forEach { PixelText(it) }
+        detail.repeats?.let { PixelText(it, color = colors.textSecondary) }
+        detail.noXp?.let { PixelText(it, color = colors.textSecondary) }
         PixelText("Unlocks", color = colors.textSecondary)
         detail.unlocks.forEach { line ->
             PixelText(
                 line.text,
-                style = CuteTown.type.label,
                 color = if (line.reached) colors.statusPositive else colors.textPrimary,
             )
         }
-        detail.noUnlocks?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        detail.noUnlocks?.let { PixelText(it, color = colors.textSecondary) }
         PixelButton("Back", { onAction(WorldAction.OpenSkill(null)) }, Modifier.fillMaxWidth())
     }
 }

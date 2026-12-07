@@ -28,7 +28,7 @@ internal fun TodayChip(today: TodayUi, onClick: () -> Unit, modifier: Modifier =
             .semantics { contentDescription = "${today.chip}: today's goals" },
         padding = Spacing.Space1,
     ) {
-        PixelText(today.chip, style = CuteTown.type.label)
+        PixelText(today.chip)
     }
 }
 
@@ -57,9 +57,9 @@ internal fun TodaySheet(today: TodayUi, onDismiss: () -> Unit) {
                         color = if (goal.complete) colors.statusPositive else colors.textSecondary,
                     )
                 }
-                PixelText(goal.where, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(goal.where, color = colors.textSecondary)
                 PixelProgressBar(goal.fraction, contentDescription = "${goal.label}: ${goal.progress}")
-                PixelText("Reward: ${goal.reward}", style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText("Reward: ${goal.reward}", color = colors.textSecondary)
             }
         }
         PixelText(today.bonus, Modifier.testTag("today:bonus"))

@@ -55,7 +55,7 @@ internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) 
         },
     ) {
         PixelText(sheet.cash)
-        PixelText(sheet.cost, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(sheet.cost, color = colors.textSecondary)
         when (sheet.tab) {
             BoardTab.Orders -> {
                 SegmentedChoice(
@@ -75,12 +75,12 @@ internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) 
             BoardTab.Mine -> {
                 sheet.mine.forEach { MyOrderView(it, onAction) }
                 if (sheet.myContracts.isNotEmpty()) {
-                    PixelText("Contracts", style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText("Contracts", color = colors.textSecondary)
                     sheet.myContracts.forEach { MyContractView(it, onAction) }
                 }
             }
         }
-        sheet.empty?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        sheet.empty?.let { PixelText(it, color = colors.textSecondary) }
     }
 }
 
@@ -101,9 +101,9 @@ private fun OrderCardView(card: OrderCard, onAction: (WorldAction) -> Unit) {
             PixelText(card.title, Modifier.weight(1f))
             PixelText(card.price)
         }
-        PixelText("${card.who} · ${card.left}", style = CuteTown.type.label, color = colors.textSecondary)
-        PixelText(card.market, style = CuteTown.type.label, color = colors.textSecondary)
-        card.why?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+        PixelText("${card.who} · ${card.left}", color = colors.textSecondary)
+        PixelText(card.market, color = colors.textSecondary)
+        card.why?.let { PixelText(it, color = colors.statusWarning) }
         QuantityStepper(
             value = card.amount.toInt(),
             onValueChange = { onAction(WorldAction.SetOrderAmount(card.orderId, it.toLong())) },
@@ -160,13 +160,13 @@ private fun PostView(post: PostSheet, onAction: (WorldAction) -> Unit) {
         }
     }
     post.goods.firstOrNull { it.selected }?.let {
-        PixelText("${it.name}: ${it.line}", style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText("${it.name}: ${it.line}", color = colors.textSecondary)
     }
     post.goods.mapNotNull { it.why }.distinct().forEach {
-        PixelText(it, style = CuteTown.type.label, color = colors.statusWarning)
+        PixelText(it, color = colors.statusWarning)
     }
     post.empty?.let {
-        PixelText(it, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(it, color = colors.textSecondary)
         return
     }
     Column(
@@ -198,7 +198,7 @@ private fun PostView(post: PostSheet, onAction: (WorldAction) -> Unit) {
                 label = "Price",
             )
         }
-        PixelText(post.band, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(post.band, color = colors.textSecondary)
         SegmentedChoice(
             options = post.dayOptions,
             selected = post.days,
@@ -207,12 +207,12 @@ private fun PostView(post: PostSheet, onAction: (WorldAction) -> Unit) {
             contentDescription = "Stays up for",
         )
         PixelText(post.result)
-        PixelText(post.fee, style = CuteTown.type.label, color = colors.textSecondary)
-        post.why?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+        PixelText(post.fee, color = colors.textSecondary)
+        post.why?.let { PixelText(it, color = colors.statusWarning) }
         PixelButton(post.button, {
             onAction(WorldAction.PostBoardOrder)
         }, Modifier.fillMaxWidth(), enabled = post.enabled)
-        PixelText(post.note, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(post.note, color = colors.textSecondary)
     }
 }
 
@@ -230,8 +230,8 @@ private fun MyOrderView(card: MyOrderCard, onAction: (WorldAction) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
     ) {
         PixelText(card.title)
-        PixelText(card.holds, style = CuteTown.type.label, color = colors.textSecondary)
-        PixelText(card.left, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(card.holds, color = colors.textSecondary)
+        PixelText(card.left, color = colors.textSecondary)
         PixelButton("Take down", { onAction(WorldAction.TakeDownOrder(card.orderId)) }, Modifier.fillMaxWidth())
     }
 }

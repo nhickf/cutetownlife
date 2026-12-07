@@ -102,7 +102,7 @@ internal fun SlotPickerOverlay(saves: SavesUi, desktop: Boolean, onAction: (Sett
                     PixelButton("Cancel", { onAction(SettingsAction.ClosePicker) }, enabled = !saves.busy)
                 }
                 if (!export && saves.importing.isNotEmpty()) {
-                    PixelText("The file", style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText("The file", color = colors.textSecondary)
                     PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset, padding = Spacing.Space2) {
                         Column(Modifier.semantics(mergeDescendants = true) { }) {
                             saves.importing.forEachIndexed { i, line ->
@@ -148,7 +148,7 @@ private fun SlotCard(slot: SaveSlotUi, enabled: Boolean, onPick: () -> Unit) {
                     }
                     PixelText(line, color = color)
                 }
-                slot.note?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+                slot.note?.let { PixelText(it, color = colors.textSecondary) }
             }
         }
     }

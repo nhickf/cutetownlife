@@ -48,16 +48,16 @@ internal fun PhoneBankView(bank: PhoneBank) {
     bank.missed?.let { MissedCard(it) }
     PixelText(bank.cash)
     PixelText(bank.savings)
-    PixelText(bank.interest, style = CuteTown.type.label, color = colors.textSecondary)
-    PixelText(bank.interestSoFar, style = CuteTown.type.label)
+    PixelText(bank.interest, color = colors.textSecondary)
+    PixelText(bank.interestSoFar)
     PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset) {
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             val loan = bank.loan
             if (loan != null) {
                 PixelText(loan.amount)
-                PixelText(loan.payment, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(loan.payment, color = colors.textSecondary)
                 PixelProgressBar(loan.fraction, loan.paid, Modifier.fillMaxWidth())
-                PixelText(loan.paid, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(loan.paid, color = colors.textSecondary)
                 PixelText(loan.left)
             }
             bank.noLoan?.let { PixelText(it, color = colors.textSecondary) }
@@ -75,7 +75,7 @@ internal fun PhoneBankView(bank: PhoneBank) {
         PixelButton("Deposit", {}, Modifier.weight(1f), enabled = false)
         PixelButton("Withdraw", {}, Modifier.weight(1f), enabled = false)
     }
-    PixelText(bank.counter, style = CuteTown.type.label, color = colors.textSecondary)
+    PixelText(bank.counter, color = colors.textSecondary)
 }
 
 @Composable
@@ -92,7 +92,7 @@ private fun MissedCard(card: MissedPaymentCard) {
         verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
     ) {
         PixelText(card.title, color = colors.statusDanger)
-        card.lines.forEach { PixelText(it, style = CuteTown.type.label) }
-        PixelText(card.note, style = CuteTown.type.label, color = colors.statusDanger)
+        card.lines.forEach { PixelText(it) }
+        PixelText(card.note, color = colors.statusDanger)
     }
 }

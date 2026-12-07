@@ -62,7 +62,7 @@ internal fun NeighbourTalkBox(
                 }
                 Column(Modifier.weight(1f)) {
                     PixelText(talk.name, style = CuteTown.type.title)
-                    PixelText(talk.role, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(talk.role, color = colors.textSecondary)
                 }
             }
             PixelText(talk.line, modifier = Modifier.testTag(NEIGHBOUR_LINE_TAG))

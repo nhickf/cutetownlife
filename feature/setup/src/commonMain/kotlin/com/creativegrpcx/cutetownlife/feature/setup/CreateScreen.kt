@@ -118,7 +118,7 @@ fun CreateScreen(
             }
             PixelPanel(width, padding = Spacing.Space2) {
                 Column(verticalArrangement = gap) {
-                    PixelText("Role", style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText("Role", color = colors.textSecondary)
                     val selected = state.roles.indexOfFirst { it.role == state.role }
                     // Two to a row: six tabs don't fit a phone's width.
                     state.roles.chunked(ROLES_PER_ROW).forEachIndexed { row, roles ->
@@ -155,13 +155,13 @@ fun CreateScreen(
 private fun NameField(label: String, value: String, error: String?, onChange: (String) -> Unit) {
     val colors = CuteTown.colors
     Column(verticalArrangement = Arrangement.spacedBy(CuteTown.scale.dp(Spacing.Space1))) {
-        PixelText(label, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(label, color = colors.textSecondary)
         PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset) {
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = CuteTown.type.body.copy(color = colors.textPrimary),
+                textStyle = CuteTown.type.text.copy(color = colors.textPrimary),
                 cursorBrush = SolidColor(colors.textPrimary),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             )
@@ -175,7 +175,7 @@ private fun NameField(label: String, value: String, error: String?, onChange: (S
 private fun LookRowView(row: LookRow, onAction: (CreateAction) -> Unit) {
     val scale = CuteTown.scale
     Column(verticalArrangement = Arrangement.spacedBy(scale.dp(2))) {
-        PixelText(row.label, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+        PixelText(row.label, color = CuteTown.colors.textSecondary)
         // An option with one style (skin) or one colour shows only what can change.
         if (row.styles > 1) {
             Stepper("${row.label} style", row.style, Modifier.fillMaxWidth()) {
