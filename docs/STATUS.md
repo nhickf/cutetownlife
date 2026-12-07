@@ -32,7 +32,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   message threads and hearts are M3; the controller waits for Nhick's gamepad library pin.
 - **Sprint 9 (started 2026-12-07, M3 village life part 1):** CTL-862 to CTL-868 (villagers and friendship, talk and
   gifts, the People app, requests, festival contests) → [plan/sprint-09.md](plan/sprint-09.md).
-- **Next ticket for the CLI:** CTL-877. Order (PO, 2026-12-07): 869, 870, 871, 873, 881, 882, 883, 884, 877, 878, 863, 865, 866, 880, 872, 874, 875, 876, 879, then 864, 867, 868.
+- **Next ticket for the CLI:** CTL-884 (in review), then CTL-877. Order (PO, 2026-12-07): 877, 878, 865, 866, 880, 872, 874, 875, 876, 879, then 864, 867, 868. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
