@@ -45,6 +45,12 @@ enum class NoticeKind {
 
     /** Crop insurance paid tonight for this morning's landfall. Args: the pesos paid. */
     INSURANCE_PAID,
+
+    /**
+     * A met villager's birthday is tomorrow (CTL-862): written two nights before, so it arrives on the eve. Args: the
+     * villager id ([com.creativegrpcx.cutetownlife.core.model.Villager.id]).
+     */
+    BIRTHDAY_TOMORROW,
 }
 
 /**

@@ -32,4 +32,14 @@ object Calendar {
 
     /** Whether [date] is a payday (the 15th or the 28th). */
     fun isPayday(date: GameDate): Boolean = date.dayOfSeason in paydays
+
+    /** Every villager's birthday (CTL-862, [Villagers.ALL]), in calendar order. */
+    val birthdays: List<Villager> = Villagers.ALL.sortedWith(compareBy({ it.birthday.season }, { it.birthday.day }))
+
+    /** The villagers whose birthday is [day] of [season]. */
+    fun birthdaysOn(season: Season, day: Int): List<Villager> =
+        birthdays.filter { it.birthday.season == season && it.birthday.day == day }
+
+    /** The villagers whose birthday falls on [date]. */
+    fun birthdaysOn(date: GameDate): List<Villager> = birthdaysOn(date.season, date.dayOfSeason)
 }

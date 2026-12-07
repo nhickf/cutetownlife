@@ -120,10 +120,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v20.json")
+        assertEquals(20, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(21, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v20 -> 21 migration (CTL-862): friendship numbers at their defaults, nobody met, reputation 0.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.players.all { it.friendship.isEmpty() && it.reputation == 0 })
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion19SaveLoads() {
         val loaded = load("world-v19.json")
         assertEquals(19, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(20, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v19 -> 20 migration (CTL-858): an empty inbox, no read marks.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

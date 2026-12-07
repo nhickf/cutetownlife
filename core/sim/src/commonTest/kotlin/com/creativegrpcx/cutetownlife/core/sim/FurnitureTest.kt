@@ -262,6 +262,6 @@ class FurnitureTest {
             Furnishings.starter(1),
             assertIs<DecodeResult.Ok>(SaveCodec.decode(asVersion18(one))).state.player.furniture,
         )
-        assertEquals(20, SaveCodec.CURRENT_VERSION)
+        assertEquals(21, SaveCodec.CURRENT_VERSION)
     }
 }

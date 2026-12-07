@@ -304,6 +304,9 @@ class WorldTest {
         // unchanged (version 19 and those fields left out, the save hashes to the old bbc1343a…083d).
         // CTL-859: the play moves: the brains' wish list goes on to house upgrade 2 and a furniture set (one piece a
         // day, kept in the box) through the purchase rule's reserve.
-        const val SOLO_SEED_1_DAY_112 = "a048dabbe2652c130e7994c1d78b12dd52fac30dd46310485d4482f90113d496"
+        // CTL-862: save version 21, the `friendship` tunables and each player's `friendship` and `reputation`; brains
+        // never talk or give gifts, so the play is unchanged (version 20 and those fields left out, the save hashes to
+        // the old a048dabb…d496).
+        const val SOLO_SEED_1_DAY_112 = "c5dd9fd22f47ff1922561521d037ac5c14d120cd1d2c456c2523f2592dfe6f62"
     }
 }
