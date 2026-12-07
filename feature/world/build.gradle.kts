@@ -12,6 +12,8 @@ kotlin {
         val desktopTest by getting {
             dependencies {
                 implementation(compose.desktop.currentOs)
+                // Input tests on the real screen (CTL-869: the joystick after a night).
+                implementation(compose.desktop.uiTestJUnit4)
             }
         }
     }
