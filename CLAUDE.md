@@ -705,7 +705,9 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            only with economy events on), past shaded, today outlined, SelectCalendarDay's detail: festival,
                            payday, storm warning, land tax on day 28 (landTax now), the player's board orders' and signed
                            contracts' last days and the loan's last payment; "Next payday: …". Wide (the side panel at
-                           CALENDAR_SIDE_WIDTH, AdaptiveSheet's sideWidth): grid left, detail right. No birthdays or school
+                           CALENDAR_SIDE_WIDTH, AdaptiveSheet's sideWidth): grid left, detail right. CTL-864: Mark/Birthday
+                           on present villagers' birthdays (met or not), the detail "Mel's birthday" and "Loves …" once
+                           seen. No school yet
                            The marketplace board (CTL-823, D-302; MarketBoard.kt, MarketBoardViews.kt): the map object
                            `use: board` on the Village Hall's west wall (`docs/design/tools/gen_board.py`, run after
                            gen_interior.py; placeholder sprite `board/notice`), no hours, nothing sent to look. The sheet
@@ -798,6 +800,13 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            threads left, the conversation right (the first thread until one is picked). The home's Messages tile
                            badge counts unread notices (null at 0) and "Today" shows the newest notice dated today
                            (PhoneHome.message). Empty: "No messages yet."
+                           The People app (CTL-864, D-704; PhonePeople.kt, PhonePeopleViews.kt; PhoneSheet.PeopleApp): the
+                           home's eighth tile; tabs All · Shops (SHOPKEEPERS) · AI ("AI neighbours come later."); a row per
+                           met villager (portrait, name, role, birthday, "N of 10" and the bar); empty "Talk to people to
+                           meet them." OpenPerson(id) opens the profile (Back / Esc to the list first, then home): gifts
+                           seen (loves / likes / dislikes), "Gift given today", their day from THEIR_DAY_HEARTS (2): each
+                           stop away from home today (scheduleOf, "At the Hardware Store, 8:00 to 12:00"), heart events
+                           2..10 locked "Coming later". The morning card names a met villager's birthday (birthdayLines)
                            Talk and gifts (CTL-863, D-701 to D-703; Talk.kt, TalkViews.kt, Villagers.kt): one talk box for
                            every present villager (TalkUi: portrait look, name, role, "N of 10" hearts and a bar to the
                            next, the line, Gift unless gifted today, Shop / Menu only at a counter, Bye). Counter owners

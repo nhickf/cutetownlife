@@ -583,6 +583,12 @@ sealed interface WorldAction {
     /** Back from an opened thread to the Messages list (CTL-858). */
     data object CloseMessagesThread : WorldAction
 
+    /** A tab of the phone's People app (CTL-864). */
+    data class SelectPeopleTab(val tab: PeopleTab) : WorldAction
+
+    /** A met villager's profile in the People app (CTL-864), or null to go back to the list. */
+    data class OpenPerson(val villagerId: String?) : WorldAction
+
     /** The Back button of a phone app: to the phone's home. */
     data object PhoneBackToHome : WorldAction
 
@@ -821,6 +827,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 is PhoneScreen.Guide -> PhoneSheet.GuideApp(phoneGuide(running, phoneAt.open))
 
                 is PhoneScreen.Messages -> PhoneSheet.MessagesApp(phoneMessages(player, phoneAt.open))
+
+                is PhoneScreen.People -> PhoneSheet.PeopleApp(world.phonePeople(player, phoneAt.tab, phoneAt.open))
 
                 null -> null
             },
@@ -1339,6 +1347,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     PhoneApp.VillageGuide -> phoneScreen.value = PhoneScreen.Guide(open = null)
 
                     PhoneApp.Messages -> phoneScreen.value = PhoneScreen.Messages(open = null)
+
+                    PhoneApp.People -> phoneScreen.value = PhoneScreen.People(PeopleTab.All, open = null)
                 }
             }
 
@@ -1373,6 +1383,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.OpenGuideDay -> openGuideDay(action.day)
 
             is WorldAction.OpenMessagesThread -> openMessagesThread(action.from)
+
+            is WorldAction.SelectPeopleTab -> if (phoneScreen.value is PhoneScreen.People) {
+                phoneScreen.value = PhoneScreen.People(action.tab, open = null)
+            }
+
+            is WorldAction.OpenPerson -> (phoneScreen.value as? PhoneScreen.People)?.let {
+                phoneScreen.value = it.copy(open = action.villagerId)
+            }
 
             WorldAction.CloseMessagesThread -> if (phoneScreen.value is PhoneScreen.Messages) {
                 phoneScreen.value = PhoneScreen.Messages(open = null)
@@ -1503,6 +1521,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // An opened thread goes back to the Messages list first (CTL-858), then the app to the home.
             ui.phone is PhoneSheet.MessagesApp && ui.phone.messages.open != null ->
                 onAction(WorldAction.CloseMessagesThread)
+
+            // An opened profile goes back to the People list first (CTL-864), then the app to the home.
+            ui.phone is PhoneSheet.PeopleApp && ui.phone.people.open != null -> onAction(WorldAction.OpenPerson(null))
 
             ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
@@ -3023,6 +3044,9 @@ private sealed interface PhoneScreen {
 
     /** The Messages app (CTL-858), [open] a sender's thread or the list. */
     data class Messages(val open: NoticeFrom?) : PhoneScreen
+
+    /** The People app (CTL-864) on [tab], [open] a met villager's profile or the list. */
+    data class People(val tab: PeopleTab, val open: String?) : PhoneScreen
 }
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */

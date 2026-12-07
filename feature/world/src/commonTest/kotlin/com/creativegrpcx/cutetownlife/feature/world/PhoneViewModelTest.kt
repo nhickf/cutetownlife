@@ -52,17 +52,17 @@ class PhoneViewModelTest {
     private fun state(change: (GameState) -> GameState) = game.update(change)
 
     @Test
-    fun theButtonOpensTheHomeWithSevenTilesCalendarSecond() = runTest {
+    fun theButtonOpensTheHomeWithEightTilesCalendarSecond() = runTest {
         val world = world()
         assertNull(world.ui.phone)
         world.onAction(WorldAction.OpenPhone)
 
         assertEquals(PhoneApp.entries, world.home.tiles.map { it.app })
         assertEquals(
-            listOf("Village Daily", "Calendar", "Market board", "Bank", "Map", "Messages", "Village Guide"),
+            listOf("Village Daily", "Calendar", "Market board", "Bank", "Map", "Messages", "Village Guide", "People"),
             world.home.tiles.map { it.app.label },
         )
-        assertEquals(listOf(false, false, false, false, false, false, false), world.home.tiles.map { it.muted })
+        assertEquals(List(8) { false }, world.home.tiles.map { it.muted })
         assertTrue(world.ui.sheetOpen)
         assertNull(world.ui.toast)
         // The title: the season and day, the year, the clock without a leading zero.
@@ -226,10 +226,11 @@ class PhoneViewModelTest {
         assertTrue(world.ui.phoneGlow)
         world.onAction(WorldAction.OpenPhone)
         assertEquals("NEW", world.home.tiles.first().badge)
-        // The Village Guide has its own NEW for day 1's unread tips (CTL-857); no other tile has a badge.
+        // The Village Guide has its own NEW for day 1's unread tips (CTL-857), and the Calendar counts Joel's birthday
+        // on Dry 1 (CTL-864); no other tile has a badge.
         assertNull(
             world.home.tiles.drop(1).filter {
-                it.app != PhoneApp.VillageGuide
+                it.app != PhoneApp.VillageGuide && it.app != PhoneApp.Calendar
             }.firstNotNullOfOrNull { it.badge },
         )
 

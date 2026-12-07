@@ -82,7 +82,8 @@ class PhoneCalendarViewModelTest {
         assertEquals(
             mapOf(
                 3 to listOf(CalendarMark.Festival),
-                11 to listOf(CalendarMark.Storm),
+                // Mel's birthday is Rainy 11 too (CTL-864): the storm first.
+                11 to listOf(CalendarMark.Storm, CalendarMark.Birthday),
                 15 to listOf(CalendarMark.Payday),
                 18 to listOf(CalendarMark.Festival),
                 28 to listOf(CalendarMark.Payday),
@@ -104,7 +105,10 @@ class PhoneCalendarViewModelTest {
         val detail = world.calendar.detail!!
         assertEquals("Rainy 11 · Thu · in 2 days", detail.header)
         assertEquals(
-            listOf(CalendarEntryUi(CalendarEntryKind.Storm, "Typhoon · level 2 · harvest before it lands")),
+            listOf(
+                CalendarEntryUi(CalendarEntryKind.Birthday, "Mel's birthday"),
+                CalendarEntryUi(CalendarEntryKind.Storm, "Typhoon · level 2 · harvest before it lands"),
+            ),
             detail.entries,
         )
         assertTrue(world.calendar.days[10].selected)
@@ -183,7 +187,9 @@ class PhoneCalendarViewModelTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
         val badge = { world.home.tiles.first { it.app == PhoneApp.Calendar }.badge }
-        assertNull(badge(), "Dry 1 has nothing on it")
+        assertEquals("1", badge(), "Dry 1 is Joel's birthday (CTL-864)")
+        state { s -> s.copy(date = GameDate(2), storms = emptyList()) }
+        assertNull(badge(), "Dry 2 has nothing on it")
 
         // Dry 28: a payday and the land tax; a board order of the player's ends tonight too.
         state { s ->

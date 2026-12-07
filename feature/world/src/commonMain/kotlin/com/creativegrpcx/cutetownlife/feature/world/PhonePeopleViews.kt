@@ -1,0 +1,225 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
+import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
+import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
+import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.CharacterLook
+import com.creativegrpcx.cutetownlife.core.render.CharacterPortrait
+import com.creativegrpcx.cutetownlife.core.render.Sprite
+import com.creativegrpcx.cutetownlife.core.render.prepare
+
+/** Test tag of a villager's row in the People app. */
+internal fun personRowTag(villagerId: String) = "phone:people:row:$villagerId"
+
+/** Test tag of an opened profile. */
+internal const val PERSON_PROFILE_TAG = "phone:people:profile"
+
+/**
+ * The phone's People app (CTL-864, D-704) in its sheet: tabs All · Shops · AI and a row per met villager, or a
+ * villager's profile (no tabs then). Back goes to the list first, then home. [layout] forces one sheet layout, for the
+ * headless screenshots.
+ */
+@Composable
+internal fun PhonePeopleSheetView(
+    people: PhonePeople,
+    atlas: Atlas = Atlas.Placeholder,
+    layout: SheetLayout? = null,
+    onAction: (WorldAction) -> Unit,
+) {
+    val scale = CuteTown.scale
+    AdaptiveSheet(
+        title = people.open?.row?.name ?: "People",
+        onDismiss = { onAction(WorldAction.CloseSheet) },
+        modifier = Modifier.testTag(PHONE_SHEET_TAG),
+        layout = layout,
+        tabs = {
+            Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                PixelButton(
+                    "Back",
+                    {
+                        onAction(if (people.open != null) WorldAction.OpenPerson(null) else WorldAction.PhoneBackToHome)
+                    },
+                    contentDescription = "Back",
+                )
+                if (people.open == null) {
+                    PixelTabs(
+                        PeopleTab.entries.map { it.label },
+                        people.tab.ordinal,
+                        { onAction(WorldAction.SelectPeopleTab(PeopleTab.entries[it])) },
+                    )
+                }
+            }
+        },
+    ) {
+        PhonePeopleView(people, atlas, onAction)
+    }
+}
+
+/** The app's content, from a pure model: the opened profile, or the tab's list. */
+@Composable
+internal fun PhonePeopleView(people: PhonePeople, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    val open = people.open
+    if (open != null) {
+        ProfileView(open, atlas)
+    } else {
+        people.empty?.let { PixelText(it, color = CuteTown.colors.textSecondary) }
+        people.rows.forEach { row -> PersonRowView(row, atlas) { onAction(WorldAction.OpenPerson(row.villagerId)) } }
+    }
+}
+
+@Composable
+private fun rememberPortrait(atlas: Atlas, look: String) = remember(atlas, look) {
+    atlas.prepare(CharacterLook.named(atlas, look) ?: CharacterLook(listOf("look/$look")))
+}
+
+/** The heart and "4 of 10", as the talk box draws them. */
+@Composable
+private fun HeartsCount(row: PersonRow, atlas: Atlas) {
+    val scale = CuteTown.scale
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = "Hearts ${row.hearts}" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if ("Icon/Heart" in atlas.sprites) {
+            Sprite(atlas, "Icon/Heart", Modifier.size(scale.dp(PEOPLE_HEART_SIZE)))
+            Spacer(Modifier.size(scale.dp(Spacing.Space1)))
+        }
+        PixelText(row.hearts, maxLines = 1)
+    }
+}
+
+/** The bar to the next heart. */
+@Composable
+private fun HeartBar(row: PersonRow) {
+    PixelProgressBar(row.heartProgress, "Next heart", widthArtPx = PEOPLE_HEART_BAR_WIDTH)
+}
+
+/**
+ * A row: the portrait, then the name with the hearts on its right, the role, and the birthday with the bar to the next
+ * heart on its right (so a long role or birthday keeps the full width on a phone).
+ */
+@Composable
+private fun PersonRowView(row: PersonRow, atlas: Atlas, onClick: () -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    val look = rememberPortrait(atlas, row.look)
+    PixelPanel(
+        Modifier
+            .fillMaxWidth()
+            .testTag(personRowTag(row.villagerId))
+            .clickable(onClickLabel = row.name, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "${row.name}, ${row.role}, hearts ${row.hearts}" },
+        style = PanelStyle.Inset,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CharacterPortrait(atlas, look, Modifier.size(scale.dp(PEOPLE_PORTRAIT)))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PixelText(row.name, Modifier.weight(1f), maxLines = 1)
+                    HeartsCount(row, atlas)
+                }
+                PixelText(row.role, color = colors.textSecondary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PixelText(row.birthday, Modifier.weight(1f), color = colors.textSecondary, maxLines = 1)
+                    HeartBar(row)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileSection(title: String) {
+    PixelText(title, Modifier.padding(top = CuteTown.scale.dp(Spacing.Space1)), color = CuteTown.colors.textSecondary)
+}
+
+@Composable
+private fun ProfileView(profile: PersonProfile, atlas: Atlas) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    val row = profile.row
+    val look = rememberPortrait(atlas, row.look)
+    Column(
+        Modifier.fillMaxWidth().testTag(PERSON_PROFILE_TAG),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PixelPanel(style = PanelStyle.Inset, padding = 0) {
+                CharacterPortrait(atlas, look, Modifier.size(scale.dp(TALK_PORTRAIT)))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                PixelText(row.role, color = colors.textSecondary)
+                PixelText("Birthday ${row.birthday}", color = colors.textSecondary)
+                HeartsCount(row, atlas)
+                HeartBar(row)
+            }
+        }
+
+        ProfileSection("Gifts")
+        PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset) {
+            Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                if (profile.loved.isNotEmpty()) {
+                    PixelText("Loves: ${profile.loved.joinToString(", ")}", color = colors.statusPositive)
+                }
+                if (profile.liked.isNotEmpty()) PixelText("Likes: ${profile.liked.joinToString(", ")}")
+                if (profile.disliked.isNotEmpty()) {
+                    PixelText("Dislikes: ${profile.disliked.joinToString(", ")}", color = colors.statusDanger)
+                }
+                profile.giftsEmpty?.let { PixelText(it, color = colors.textSecondary) }
+                PixelText(profile.giftToday, color = colors.textSecondary)
+            }
+        }
+
+        ProfileSection("Their day")
+        PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset) {
+            Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                profile.day.forEach { PixelText(it) }
+                profile.dayLocked?.let { PixelText(it, color = colors.textSecondary) }
+            }
+        }
+
+        ProfileSection("Heart events")
+        profile.heartEvents.forEach { event ->
+            PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PixelText(event.title, Modifier.weight(1f), color = colors.textDisabled)
+                    PixelText(event.status, color = colors.textDisabled)
+                }
+            }
+        }
+    }
+}
+
+private const val PEOPLE_PORTRAIT = 24
+private const val PEOPLE_HEART_SIZE = 10
+private const val PEOPLE_HEART_BAR_WIDTH = 48

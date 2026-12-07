@@ -1,0 +1,161 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.model.SeasonDay
+import com.creativegrpcx.cutetownlife.core.model.Villager
+import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
+import com.creativegrpcx.cutetownlife.core.sim.Friendship
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
+import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.label
+
+/** The People app's tabs (CTL-864, D-704): everyone met, the shopkeepers, and the AI neighbours (later). */
+enum class PeopleTab(val label: String) {
+    All("All"),
+    Shops("Shops"),
+    AI("AI"),
+}
+
+/**
+ * A met villager's row in the People app: the portrait [look], [name], [role], [birthday] ("Rainy 11"), the [hearts]
+ * ("4 of 10", the level) and [heartProgress] to the next heart (0f..1f, full at the top).
+ */
+data class PersonRow(
+    val villagerId: String,
+    val name: String,
+    val role: String,
+    val look: String,
+    val birthday: String,
+    val hearts: String,
+    val heartProgress: Float,
+)
+
+/** A heart event's row on a profile (D-704): at [hearts] hearts, locked until the events exist ("Coming later"). */
+data class HeartEventRow(val hearts: Int, val title: String, val status: String)
+
+/**
+ * A villager's profile (D-704): the [row]'s portrait, role, hearts and birthday; the gifts this player has seen them
+ * take ([loved], [liked], [disliked], item names; [giftsEmpty] while none), [giftToday] ("Gift given today" or "No
+ * gift today"); [day] where they stand and when today ("At the Hardware Store, 8:00 to 12:00") from
+ * [THEIR_DAY_HEARTS] hearts, else [dayLocked]; the [heartEvents], all locked for now.
+ */
+data class PersonProfile(
+    val row: PersonRow,
+    val loved: List<String>,
+    val liked: List<String>,
+    val disliked: List<String>,
+    val giftsEmpty: String?,
+    val giftToday: String,
+    val day: List<String>,
+    val dayLocked: String?,
+    val heartEvents: List<HeartEventRow>,
+)
+
+/** The People app (CTL-864): the [tab]'s [rows] (met villagers only), why it is [empty], or a profile [open] over it. */
+data class PhonePeople(val tab: PeopleTab, val rows: List<PersonRow>, val empty: String?, val open: PersonProfile?)
+
+internal const val PEOPLE_EMPTY = "Talk to people to meet them."
+internal const val PEOPLE_AI_LATER = "AI neighbours come later."
+internal const val THEIR_DAY_LOCKED = "Get to know them better to learn their day."
+internal const val NO_GIFTS_SEEN = "Give them something to learn what they like."
+internal const val GIFT_GIVEN_TODAY = "Gift given today"
+internal const val NO_GIFT_TODAY = "No gift today"
+internal const val HEART_EVENT_LATER = "Coming later"
+
+/** The hearts from which a profile shows the villager's day (D-704). */
+internal const val THEIR_DAY_HEARTS = 2
+
+/** The hearts at which a heart event waits (D-704). */
+internal val HEART_EVENT_HEARTS = listOf(2, 4, 6, 8, 10)
+
+/**
+ * The villagers who keep a shop or a counter, for the Shops tab: the market, the Hardware Store, the cooperative,
+ * the eatery, the forge and the junkshop (Grandma Pilar minds the chapel, not a shop).
+ */
+internal val SHOPKEEPERS = setOf("rudy", "teddy", "carmen", "mel", "ramon", "joel")
+
+/** "Rainy 11": a birthday as the game writes a day. */
+internal val SeasonDay.label: String get() = "${season.label} $day"
+
+/** The hearts line ("4 of 10") and the bar to the next heart, as the talk box shows them. */
+internal fun Friendship.heartsLine(t: Tunables): Pair<String, Float> {
+    val per = t.friendship.pointsPerHeart
+    val max = t.friendship.maxPoints
+    val progress = if (points >= max) 1f else (points % per).toFloat() / per
+    return "${hearts(t)} of ${max / per}" to progress
+}
+
+private fun GameState.personRow(player: Player, villager: Villager): PersonRow {
+    val (hearts, progress) = player.friendshipWith(villager.id).heartsLine(tunables)
+    return PersonRow(
+        villagerId = villager.id,
+        name = villager.name,
+        role = villager.role,
+        look = villager.id,
+        birthday = villager.birthday.label,
+        hearts = hearts,
+        heartProgress = progress,
+    )
+}
+
+/**
+ * Where [villagerId] stands today and when, a line a stop away from home ([scheduleOf] for today's [dayKind]):
+ * "At the Hardware Store, 8:00 to 12:00"; the day's last stop "from 17:00". Empty for one with no schedule.
+ */
+internal fun GameState.theirDay(villagerId: String): List<String> {
+    val stops = scheduleOf(villagerId, dayKind()) ?: return emptyList()
+    return stops.mapIndexedNotNull { index, stop ->
+        if (stop.haunt == Haunt.HOME) return@mapIndexedNotNull null
+        val place = "At ${stop.haunt.dest.label}"
+        val next = stops.getOrNull(index + 1)
+        if (next != null) "$place, ${stop.at.short()} to ${next.at.short()}" else "$place, from ${stop.at.short()}"
+    }
+}
+
+/** [player]'s profile of [villager] (met or not; the list only offers met ones). */
+internal fun GameState.personProfile(player: Player, villager: Villager): PersonProfile {
+    val friend = player.friendshipWith(villager.id)
+    fun seen(reaction: GiftReaction) = friend.seen.filterValues { it == reaction }.keys.map { itemName(it) }.sorted()
+    val loved = seen(GiftReaction.LOVED)
+    val liked = seen(GiftReaction.LIKED)
+    val disliked = seen(GiftReaction.DISLIKED)
+    val knows = friend.hearts(tunables) >= THEIR_DAY_HEARTS
+    return PersonProfile(
+        row = personRow(player, villager),
+        loved = loved,
+        liked = liked,
+        disliked = disliked,
+        giftsEmpty = NO_GIFTS_SEEN.takeIf { loved.isEmpty() && liked.isEmpty() && disliked.isEmpty() },
+        giftToday = if (friend.giftedOn == date.day) GIFT_GIVEN_TODAY else NO_GIFT_TODAY,
+        day = if (knows) theirDay(villager.id) else emptyList(),
+        dayLocked = THEIR_DAY_LOCKED.takeIf { !knows },
+        heartEvents = HEART_EVENT_HEARTS.map { HeartEventRow(it, "$it hearts", HEART_EVENT_LATER) },
+    )
+}
+
+/**
+ * The People app for [player] on [tab], with the met villager [open]'s profile over the list (an unmet or unknown
+ * id shows the list). Rows only for met villagers, in the roster's order; the AI tab is empty until neighbours show.
+ */
+internal fun GameState.phonePeople(player: Player, tab: PeopleTab, open: String?): PhonePeople {
+    val met = Roster.ALL.filter { player.friendshipWith(it.id).met }
+    val shown = when (tab) {
+        PeopleTab.All -> met
+        PeopleTab.Shops -> met.filter { it.id in SHOPKEEPERS }
+        PeopleTab.AI -> emptyList()
+    }
+    val empty = when {
+        tab == PeopleTab.AI -> PEOPLE_AI_LATER
+        shown.isEmpty() -> PEOPLE_EMPTY
+        else -> null
+    }
+    return PhonePeople(
+        tab = tab,
+        rows = shown.map { personRow(player, it) },
+        empty = empty,
+        open = met.firstOrNull { it.id == open }?.let { personProfile(player, it) },
+    )
+}

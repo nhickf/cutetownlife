@@ -6,10 +6,12 @@ import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Weekday
 import com.creativegrpcx.cutetownlife.core.sim.EventFrequency
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
@@ -20,11 +22,12 @@ import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.short
 
 /**
- * A day cell's marker on the Calendar (CTL-822, D-301), drawn from the atlas's `Mark/` sprites (our art). Birthdays and
- * school wait for the engine (DECISIONS 2026-12-06).
+ * A day cell's marker on the Calendar (CTL-822, D-301), drawn from the atlas's `Mark/` sprites (our art). Birthdays of
+ * present villagers since CTL-864; school waits for the engine (DECISIONS 2026-12-06).
  */
 enum class CalendarMark(val sprite: String, val label: String) {
     Festival("Mark/Festival", "Festival"),
+    Birthday("Mark/Birthday", "Birthday"),
     Payday("Mark/Payday", "Payday"),
     Storm("Mark/Storm", "Storm"),
 }
@@ -32,6 +35,7 @@ enum class CalendarMark(val sprite: String, val label: String) {
 /** What a day-detail row is about; [mark] is the marker it shares with the grid (null: the player's own). */
 enum class CalendarEntryKind(val mark: CalendarMark?) {
     Festival(CalendarMark.Festival),
+    Birthday(CalendarMark.Birthday),
     Payday(CalendarMark.Payday),
     Storm(CalendarMark.Storm),
     LandTax(null),
@@ -99,10 +103,14 @@ internal fun calendarPageStart(date: GameDate, page: Int): Int =
 /** Whether the calendar's festivals boom in this world: none with economy events off, as the paper says. */
 private val GameState.festivalsOn: Boolean get() = tunables.economyEvents != EventFrequency.OFF
 
-/** The grid's markers on [date]: a storm first (it is the one to act on), then the festival or the payday. */
+/**
+ * The grid's markers on [date]: a storm first (it is the one to act on), then the festival, a present villager's
+ * birthday (met or not: the village is small; CTL-864) or the payday.
+ */
 internal fun GameState.calendarMarks(date: GameDate): List<CalendarMark> = listOfNotNull(
     CalendarMark.Storm.takeIf { stormWarnings.any { it.landsOn == date } },
     CalendarMark.Festival.takeIf { festivalsOn && Calendar.festivalOn(date) != null },
+    CalendarMark.Birthday.takeIf { Calendar.birthdaysOn(date).any { it.present } },
     CalendarMark.Payday.takeIf { Calendar.isPayday(date) },
 ).take(MARKS_PER_DAY)
 
@@ -121,13 +129,25 @@ private fun amount(itemId: String, quantity: Long): String = if (Catalog.item(it
 }
 
 /**
- * Everything on [date] for [player]: the festival, the payday, a storm warning landing that day, land tax on the
+ * Everything on [date] for [player]: the festival, present villagers' birthdays ("Mel's birthday", and the loved
+ * gifts [player] has seen them take; CTL-864), the payday, a storm warning landing that day, land tax on the
  * season's last night (the engine's amount for the player now), and the player's own deadlines: a board order's
  * last day, a signed contract's last delivery, the loan's last payment.
  */
 internal fun GameState.calendarEntries(player: Player, date: GameDate): List<CalendarEntryUi> = buildList {
     Calendar.festivalOn(date)?.takeIf { festivalsOn }?.let {
         add(CalendarEntryUi(CalendarEntryKind.Festival, it.name, "More shoppers at the stalls"))
+    }
+    Calendar.birthdaysOn(date).filter { it.present }.forEach { villager ->
+        val loved = player.friendshipWith(villager.id).seen.filterValues { it == GiftReaction.LOVED }.keys
+            .map { itemName(it) }.sorted()
+        add(
+            CalendarEntryUi(
+                CalendarEntryKind.Birthday,
+                "${villager.name}'s birthday",
+                loved.takeIf { it.isNotEmpty() }?.let { "Loves ${it.joinToString(", ")}" },
+            ),
+        )
     }
     if (Calendar.isPayday(date)) {
         add(CalendarEntryUi(CalendarEntryKind.Payday, "Payday · more shoppers at the stalls"))

@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
+import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
@@ -17,6 +18,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
+import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.healerFee
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
@@ -220,6 +222,7 @@ internal fun morningCard(summary: NightSummary, morning: RunningGame): MorningCa
             add("${warning.strength.label()} on ${warning.landsOn.dayLabel}, in $days days")
         }
         state.eventsToday.filter { it.kind == EconomyEventKind.FESTIVAL_BOOM }.forEach { add("${it.title()} today") }
+        birthdayLines(morning.player, date).forEach { add(it) }
         if (date.isPayday) add("Payday")
         summary.news.filter { it.what == NewsKind.STARTS && it.event.kind !in CALENDAR_KINDS }
             .forEach { add("${it.event.title()} starts: ${it.event.change()}") }
@@ -279,6 +282,11 @@ internal fun lateSleepOf(running: RunningGame): LateSleepUi {
     val max = running.player.maxStamina(t)
     return LateSleepUi("It's past midnight, so you wake at 05:00 with ${t.lateSleepStamina} stamina instead of $max.")
 }
+
+/** "It's Mel's birthday today.": a line a met, present villager whose birthday is [date] (CTL-864). */
+internal fun birthdayLines(player: Player, date: GameDate): List<String> = Calendar.birthdaysOn(date)
+    .filter { it.present && player.friendshipWith(it.id).met }
+    .map { "It's ${it.name}'s birthday today." }
 
 /** The most lines the morning card shows; the rest stays in the phone (D-604). */
 const val MORNING_LINES = 3
