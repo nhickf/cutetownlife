@@ -20,7 +20,8 @@ loop goes on into M3.
 | Requests (Bring) in the engine and on the board | D-903 | M + M | yes | CTL-865, CTL-866 |
 | Festival contests (judged and played), prizes, ribbons; the festival afternoon on screen | D-901, D-902 | L + M | yes | CTL-867, CTL-868 |
 | Balance: Inputs from players 13% / 0–2% (≥ 40%) | CTL-521 | M | yes | CTL-861 |
-| Balance after CTL-859 (Things to spend on, Tycoon pace, Something to look forward to, Steady progress) | Simulation 47772261637 (running at this check-in) | M | yes | next check-in reads it |
+| Balance after CTL-859/861 (Simulation 47788559533): corn chain closed, contract signing day, meat and fish via the board, wants from savings | PRs #261, #263 | S–M | yes | CTL-881 to CTL-884 |
+| Things to spend on 1–3%, Tycoon pace: a recurring money use (vehicles + fuel) | D-1502, PR #261 Q1 | L | yes | with transport (M3 later batch) |
 | NPC routines (villagers walking their day), heart events, romance candidates, dating | Design doc NPC schedules, D-704, D13 | L | yes | sprint 9 part B / sprint 10 |
 | Festival extras: festival stalls, food carts and boosts, the jeweler | D-904 | M | yes | sprint 10 |
 | Cooking (recipes, the kitchen counter), Cater requests; storage chests, the wardrobe | D-1301, D-805 | M | yes | sprint 10 |

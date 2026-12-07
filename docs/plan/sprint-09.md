@@ -263,3 +263,92 @@ draw a placeholder box if the atlas doesn't have it yet).
   the results card.
 - [ ] Headless screenshots (Light and Dusk, phone and landscape) under `docs/screenshots/CTL-868/`: the plaza on the
   Planting Festival, a judged sheet, the timing bar, the results card.
+
+## Balance after CTL-859 and CTL-861 (PO check-in 2026-12-07, Simulation 47788559533)
+
+Simulation 47788559533 (develop after CTL-862, so CTL-859 and CTL-861 in) still warns on Things to spend on (lowest
+1–2%), Tycoon pace, Something to look forward to and Inputs from players (solo 13.8%, server-4 1.6%). PR #261 (CTL-859)
+and PR #263 (CTL-861) left questions for the PO; the answers are in DECISIONS.md (2026-12-07, PRs #261 and #263) and
+below. These four are engine / brains / sim-bots only: no screens, no art. Build them after CTL-873.
+
+## CTL-881: Feed corn feeds like 2 kg (balance, #263 Q2)
+
+No dependency. PR #263 option A: at `livestock.cornFeedPermille` 1,400 the butcher's corn ceiling is ₱28.88 and a
+farmer's corn contract break-even is ₱34 or more in every season, so the corn chain never closes. At 2,000 (ceiling
+₱41) server-4's butcher took 707 kg of corn by contract, with Roles even and No runaway no worse.
+
+- `Balance.DEFAULT`: `livestock.cornFeedPermille` 1,400 → **2,000** (design doc "Feed corn is richer", updated).
+- Save: the next version; a saved world whose `cornFeedPermille` is 1,400 (the old default) moves to 2,000; any other
+  value (a what-if) stays.
+- Nothing else changes (no brain change: the butcher's corn test and the farmer's contract test read the tunable).
+
+**Acceptance criteria**
+- [ ] core:sim / core:ai tests: a kg of corn feeds 2 kg; the butcher's corn test at the new ceiling; the migration
+  (1,400 → 2,000, a what-if value kept); save round trip.
+- [ ] `:tools:sim-bots:test` green. The PR reports, solo and server-4, 5 seeds × 2 years, before / after: Inputs from
+  players (and the butcher's share), Roles even, No runaway, Early targets (butcher). If No runaway or Roles even
+  turns from pass to warn in solo or server-4, say so in the PR and stop there (no other number moves here).
+
+## CTL-882: The vendor's season shortening counts the farmer's signing day (brain fix, #263 Q3)
+
+No dependency. PR #263: a vendor shortens a crop offer to end on the season's last night *if signed today*, but a
+farmer signs the next morning at the earliest, so the contract runs one night into the next season and the farmer
+declines it (`PAYS_LESS_NEXT_SEASON`). That is a bug in the offer, fixed for clean contracts. The spot-quote vs
+normal-stock difference in `contractPaysBetter` stays as it is (the stricter test cut the kg offered; PO).
+
+- core:ai (ContractFit.kt / the vendor's offer): the last night is counted from the earliest day a farmer can sign
+  (tomorrow), so an offer shortened to the season's end ends on its last night when signed then. Still ≥
+  `contractMinDays`, else not offered.
+- The fisher (PR #263 follow-up): it no longer posts board sell orders for fish no vendor can take (fish that won't
+  keep past the next morning's 05:00 at a buyer: CTL-853's rule); count those posts in the findings before and after.
+
+**Acceptance criteria**
+- [ ] core:ai tests: an offer posted on day 25 of a season, `contractMinDays` 7, ends on day 28 when signed on day 26
+  (none offered when that leaves fewer than 7 nights); `FarmerBrain.declines` no longer reads `PAYS_LESS_NEXT_SEASON`
+  for such an offer; the fisher posts nothing a vendor can't fill.
+- [ ] `:tools:sim-bots:test` green; the PR's table (solo, server-4; 5 seeds × 2 years): offers signed, the farmers'
+  reasons, Inputs from players, Roles even, No runaway, before / after.
+
+## CTL-883: Meat and fish reach vendors through the board: the vendor's afternoon run (brains, #263 Q1)
+
+No dependency (after CTL-882 if both are open: same files). PR #263: meat and fish are 61–87% of what vendors buy
+and come 0% from players: the fisher's and butcher's goods appear after the vendors' 05:00 wholesale buy, and fish and
+meat keep 2 days. The aim (≥ 40%) stays; the rule that gives them a player channel is a brain errand, not an
+engine change: **the vendor checks the board in the afternoon for tomorrow's stall.**
+
+- core:ai, VendorBrain: after its stall closes (and before bed), a vendor fills board sell orders for the meat, eggs
+  and fish it plans to list tomorrow (its own forecast: the best day of its last week, less what it holds), cheapest
+  first, only units that keep through tomorrow's stall (CTL-853's fill rule already refuses the rest). Its 05:00
+  wholesale buy then buys only what is still missing.
+- Butchers post today's meat and eggs for that run: `butcherPostsSellOrders` stays the switch; the brains post as
+  CTL-411 says (up to what vendors sold of each yesterday, at the midpoint). The fisher posts today's catch at the
+  midpoint for 1 day, after selling (it already does; CTL-882 keeps only what can be filled).
+- A new tunable `vendorAfternoonBoard` (Boolean, nested where the board's brain numbers live; not a new constructor
+  slot). Measure both ways with `--set`.
+- **Default:** on (with `butcherPostsSellOrders` on) only if, in solo and server-4 (5 seeds × 2 years), Inputs from
+  players rises and No runaway and Roles even are no worse than develop by more than 2 points / 0.2×. Otherwise the
+  default stays off, the PR shows the table and names which check broke and why (the PO decides).
+
+**Acceptance criteria**
+- [ ] core:ai tests: the afternoon run fills only goods planned for tomorrow, cheapest first, only units that keep
+  through tomorrow; the 05:00 buy takes the rest; off = today's behaviour exactly (a pinned world hash unchanged when off).
+- [ ] `:tools:sim-bots:test` green; the PR's table: Inputs from players (by good: meat, eggs, fish, crops), Trade between
+  players, Roles even, No runaway, Early targets (vendor, butcher, fisher), solo and server-4, off / on.
+
+## CTL-884: A want can draw on savings; Things to spend on read over the whole run too (brains, checks; #261 Q2–Q4)
+
+No dependency. PR #261: Normal neighbours that save (the solo butcher and fisher: ₱6,000 cash, ₱230,000–830,000
+savings) never buy the house, because `buyAWant` looks at cash only. A player would walk to the cooperative.
+
+- core:ai: when a want's price plus the purchase rule's reserve exceeds cash but cash + savings covers it, the brain
+  withdraws the difference at the cooperative (in its hours, an errand like any other) and buys. Careful's 1.5× test
+  for a house upgrade counts savings too. Brains that don't save are unchanged.
+- tools:sim-bots: Things to spend on keeps its year-2 reading (the judged one, band ≥ 40% unchanged) and adds to the
+  detail the whole-run reading (all wants + upkeep over all income) and the year each role bought each house upgrade.
+- Brains keep furniture in the box (#261 Q4: no decorating for bots).
+
+**Acceptance criteria**
+- [ ] core:ai tests: a brain with ₱6,000 cash and ₱200,000 savings withdraws and buys house upgrade 1; none
+  outside the cooperative's hours; careful's 1.5× counts savings; a brain without savings unchanged.
+- [ ] `:tools:sim-bots:test` green; the PR's table (solo, server-4, events-all; 5 seeds × 2 years): Things to spend on
+  (year 2 and whole run) per role, Tycoon pace, Roles even, No runaway, Steady progress, before / after.
