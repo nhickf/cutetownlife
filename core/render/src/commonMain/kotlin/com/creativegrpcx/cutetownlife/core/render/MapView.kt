@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 /**
  * Draws [map] with [atlas]: the flat tile layers (drawn once into a cached image, the terrain's wet sheet when
  * [wet]; just the [wetTiles] from the wet sheet otherwise: watered plots), then the [decals] on the ground (tilled
- * soil; outside the depth sort, so under every actor), then the map's sprites, [actors] (the player, people) and tall
+ * soil; outside the depth sort, so under every actor) and the map's `ground` sprites (a bridge), then the map's sprites, [actors] (the player, people) and tall
  * tiles back to front by foot y, animated by each sprite's `frameMs`. The camera centres on [focus] (map px) and stops at the map's edges.
  *
  * [unitPx] is the screen pixels per art pixel: by default the design system's scale, rounded to a whole number so
@@ -47,6 +47,7 @@ fun MapView(
     val scale = CuteTown.scale
     val ground = remember(map, atlas, wet) { groundImage(map, atlas, wet) }
     val still = remember(map) { stillItems(map) }
+    val flats = remember(map) { map.sprites.filter { it.onGround } }
     val time = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         // An infinite animation: UI tests treat it as idle instead of waiting for it to end.
@@ -74,6 +75,7 @@ fun MapView(
             }
         }
         for (decal in decals) painter.sprite(atlas, decal, frame)
+        for (flat in flats) painter.sprite(atlas, flat, frame)
         val items = depthOrder(still + actors.map(::Item))
         for (item in items) {
             when {
@@ -108,8 +110,14 @@ private fun stillItems(map: TiledMap): List<Item> {
             }
         }
     }
-    return map.sprites.map { Item(sprite = it) } + tall
+    return map.sprites.filterNot { it.onGround }.map { Item(sprite = it) } + tall
 }
+
+/**
+ * A map sprite with the `ground` property (a bridge, a dock; CTL-870): drawn with the ground before the depth sort,
+ * so whoever walks on it stands on top.
+ */
+val MapSprite.onGround: Boolean get() = properties["ground"] == "true"
 
 /** Draws in map pixels, [unit] screen pixels each, seen from [origin]. Never smoothed. */
 private class MapPainter(private val scope: DrawScope, private val unit: Int, private val origin: PixelPoint) {

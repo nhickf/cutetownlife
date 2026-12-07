@@ -93,6 +93,12 @@ data class Interactable(
     val properties: Map<String, String> = emptyMap(),
 )
 
+/**
+ * A bridge or a pier (CTL-870): the `bridges` layer's rectangle whose tiles are walkable over the water under them;
+ * [kind] is the object's type, `bridge` (crosses from bank to bank) or `pier` (runs out from one bank).
+ */
+data class Walkway(val id: Int, val name: String, val kind: String, val rect: PixelRect)
+
 /** A Tiled map (.tmj) as the game reads it: tiles, sprites, collision, doors, interactables, spawns and places. */
 class TiledMap(
     /** The file's name without `.tmj` ("village-v1"), what doors name as their target. */
@@ -110,6 +116,8 @@ class TiledMap(
     val interactables: List<Interactable>,
     val spawns: Map<String, PixelPoint>,
     val places: Map<String, PixelRect>,
+    /** Bridges and piers: their tiles are walkable over water (a tile's `blocked`), never through a collision rect. */
+    val walkways: List<Walkway> = emptyList(),
 ) {
     /** The map's size in art pixels. */
     val pixelWidth: Int get() = width * tileWidth
@@ -183,6 +191,9 @@ class TiledMap(
                 },
                 spawns = objects("spawns").associate { it.string("name") to PixelPoint(it.px("x"), it.px("y")) },
                 places = objects("places").associate { it.string("name") to it.rect() },
+                walkways = objects("bridges").map { o ->
+                    Walkway(o.int("id"), o.string("name"), o.string("type"), o.rect())
+                },
             )
         }
 
