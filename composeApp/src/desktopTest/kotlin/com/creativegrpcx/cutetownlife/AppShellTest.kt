@@ -166,7 +166,8 @@ class AppShellTest {
         // CTL-506: the world screen's HUD on the first morning.
         waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 1 · Mon")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("05:00").assertExists()
-        onNode(hasContentDescription("Goals 0/3", substring = true)).assertExists()
+        // CTL-880: the Today chip (three goals of the day) under the clock, where the first-season goals were.
+        onNode(hasContentDescription("Today 0/3", substring = true)).assertExists()
         val map = onNodeWithTag(WORLD_TAG)
 
         // Day 1's tips: moving, the context button, eating, the goals.

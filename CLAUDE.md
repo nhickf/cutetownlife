@@ -185,7 +185,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (15, CTL-865) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (14, CTL-880) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -270,7 +270,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Player.inbox and noticesReadUpTo, empty for older saves; version 21: CTL-862, no friendships,
                            reputation 0, friendship tunables at their defaults; version 22: CTL-881, a saved cornFeedPermille of
                            1,400 (the old default) becomes 2,000, any other value stays; version 23: CTL-865, no requests, request tunables at
-                           their defaults)
+                           their defaults; version 24: CTL-880, no Today's goals (rolled before the first action), daily
+                           tunables at their defaults)
                            friendship (CTL-862, Friendship.kt; Tunables.friendship, FriendshipTunables: pointsPerHeart
                            100, maxPoints 1,000, talk 20, loved 80 / liked 45 / neutral 20 / disliked -100, birthdayPercent
                            200 on positive gifts only, request 100, contest 100): VillagerTastes (loves / likes / dislikes as
@@ -295,6 +296,17 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            reputation +1, xp in the core skill via gainBonusXp, so +25%); no clock or stamina; the night's
                            INCIDENTS step drops requests whose dueDay is tonight, a taken one writing REQUEST_EXPIRED
                            (requester, item) from VILLAGE_HALL; no hearts lost, nothing charged
+                           Today's goals (CTL-880, DailyGoals.kt; Tunables.daily, DailyGoalTunables: perDay 3, pesos 100,
+                           xp 15 core, villagerPoints 10 with fromVillager pilar, bonusPesos 250, pool kind -> (target,
+                           reward)): Player.daily (DailyGoals(day, goals, bonusClaimed)); each morning after the requests
+                           (withDailyGoalsRolled) and before a human's first action if missing (act), perDay kinds that
+                           fit (dailyGoalFits: water needs plots, target ≤ plots; sell to a villager a stall (a haggle
+                           answered with a sale); fish a rod and license; mining the road and pass; feed animals; a request
+                           one on the board; talk 2, gift, shift, meal always), from the world seed, player and day only;
+                           never for AI neighbors. dailyGoalsOf(id) = today's, rolled if not yet kept. Accepted actions
+                           count (countDaily, in act); ClaimDailyGoal(index) pays once (NoSuchDailyGoal, DailyGoalNotDone,
+                           DailyGoalClaimed): MoneyFlow.DAILY_GOAL (a faucet), core XP, or Pilar's points; the last claim
+                           the bonus too. Only the world screen claims (brains never), so sim worlds play the same
                            village notices (CTL-858, Notices.kt; Night.kt writes them): Player.inbox (Notice(day, from,
                            kind, args), day = the morning they arrive; the newest MAX_NOTICES_KEPT 50 kept), NoticeFrom
                            (VILLAGE_HALL, COOPERATIVE), NoticeKind (STORM_WARNING, FESTIVAL_TOMORROW, LAND_TAX_DUE on day
@@ -752,6 +764,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            only PlaceFurniture / MoveFurniture / StoreFurniture reach the engine. Done (CloseDecorate; Esc and
                            Back first) drops a piece in hand and redraws the room (a piece on the player sends them to `wake`).
                            The morning card's first line when the night boxed furniture (FURNITURE_BOXED_LINE)
+                           Today (CTL-880, Today.kt, TodayViews.kt, PhoneToday.kt): the HUD's Today chip under the clock
+                           ("Today 1/3", "Today ✓"; was the first-season "Goals 1/3") opens the Today sheet (todayFor:
+                           a row per goal: label, where to go, progress bar, reward; the bonus line; in the first season
+                           Pilar's goals and gift under it). The VM claims a finished goal at once (ClaimDailyGoal; not
+                           asleep, before the wake choice or over a cave-in) and toasts it. The phone home's "Today in
+                           the village" card (villageToday: open requests and one due today, birthdays, a festival,
+                           payday, the biggest price rise ≥ 20% vs yesterday, a contract due tonight; at most 5 lines;
+                           "A quiet day in the village.")
                            The Village Guide app (CTL-857, D-106; PhoneGuide.kt, PhoneGuideViews.kt; PhoneSheet.GuideApp):
                            a row per tutorial day (TutorialStep's days, GUIDE_DAYS): "Day 1 · Getting around" New / Read,
                            or "Day 4" Locked until that play day (a skipped tutorial fills it too); OpenGuideDay(day)

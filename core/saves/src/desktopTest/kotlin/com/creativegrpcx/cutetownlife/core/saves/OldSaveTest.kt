@@ -49,6 +49,8 @@ import okio.fakefilesystem.FakeFileSystem
  * 1's middles before the restock), no `middleHistory`. `saves/world-v17.json` was written at version 17 (the commit
  * before CTL-828) the same way: no house tunables, and its player has no `houseUpgrade2`. `saves/world-v18.json` is
  * version 18's (the commit before CTL-854) the same way: no furniture tunables, and its player has no `furniture`.
+ * `saves/world-v23.json` is version 23's (the commit before CTL-880) the same way: no `daily` tunables, and its player
+ * has no `daily` goals.
  */
 class OldSaveTest {
     /**
@@ -120,10 +122,25 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v23.json")
+        assertEquals(23, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(24, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v23 -> 24 migration (CTL-880): nobody has Today's goals yet (they roll before the first action), and
+        // their numbers are the defaults.
+        assertTrue(loaded.state.players.all { it.daily == null })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(3, reduce(loaded.state, Action.Wait(1)).state.players.first().daily?.goals?.size)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion22SaveLoads() {
         val loaded = load("world-v22.json")
         assertEquals(22, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(23, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v22 -> 23 migration (CTL-865): no requests yet, their numbers at the defaults.
         assertTrue(loaded.state.requests.isEmpty())
