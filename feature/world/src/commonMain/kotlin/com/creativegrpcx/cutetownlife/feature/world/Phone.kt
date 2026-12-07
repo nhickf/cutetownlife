@@ -23,7 +23,7 @@ import com.creativegrpcx.cutetownlife.core.ui.pesos
 
 /**
  * The phone's apps (CTL-819, D-202): the tiles of its home, a 3 x 3 grid. [VillageDaily], [Calendar] (CTL-822),
- * [Map] (CTL-820), [MarketBoard] (CTL-825), [Bank] (CTL-827) and [VillageGuide] (CTL-857) open so far.
+ * [Map] (CTL-820), [MarketBoard] (CTL-825), [Bank] (CTL-827), [VillageGuide] (CTL-857) and [Messages] (CTL-858) open so far.
  */
 enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageDaily("Village Daily", opens = true),
@@ -31,7 +31,7 @@ enum class PhoneApp(val label: String, val opens: Boolean = false) {
     MarketBoard("Market board", opens = true),
     Bank("Bank", opens = true),
     Map("Map", opens = true),
-    Messages("Messages"),
+    Messages("Messages", opens = true),
     VillageGuide("Village Guide", opens = true),
 }
 
@@ -52,6 +52,8 @@ data class PhoneHome(
     val storms: List<StormWarningUi>,
     val news: String?,
     val empty: String?,
+    /** Today's newest notice (CTL-858), one line. */
+    val message: String? = null,
 )
 
 /** Tomorrow's weather in the paper: the [icon] and one line on what it means for crops. */
@@ -99,6 +101,9 @@ sealed interface PhoneSheet {
 
     /** The Village Guide (CTL-857). */
     data class GuideApp(val guide: PhoneGuide) : PhoneSheet
+
+    /** The Messages app (CTL-858). */
+    data class MessagesApp(val messages: PhoneMessages) : PhoneSheet
 }
 
 internal const val PHONE_EMPTY_TODAY = "Nothing new today."
@@ -131,6 +136,7 @@ internal fun GameState.phoneTitle(player: Player): String {
 internal fun GameState.phoneHome(player: Player, unread: Boolean, guideUnread: Boolean = false): PhoneHome {
     val storms = stormLines()
     val news = eventChip()
+    val message = player.noticeToday(date)
     return PhoneHome(
         title = phoneTitle(player),
         tiles = PhoneApp.entries.map {
@@ -138,13 +144,15 @@ internal fun GameState.phoneHome(player: Player, unread: Boolean, guideUnread: B
                 PhoneApp.VillageDaily -> "NEW".takeIf { unread }
                 PhoneApp.Calendar -> calendarBadge(player)
                 PhoneApp.VillageGuide -> "NEW".takeIf { guideUnread }
+                PhoneApp.Messages -> player.messagesBadge()
                 else -> null
             }
             PhoneTile(it, badge = badge, muted = !it.opens)
         },
         storms = storms,
         news = news,
-        empty = PHONE_EMPTY_TODAY.takeIf { storms.isEmpty() && news == null },
+        empty = PHONE_EMPTY_TODAY.takeIf { storms.isEmpty() && news == null && message == null },
+        message = message,
     )
 }
 

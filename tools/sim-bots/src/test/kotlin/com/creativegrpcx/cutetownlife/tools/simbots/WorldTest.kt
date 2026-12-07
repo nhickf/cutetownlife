@@ -300,6 +300,8 @@ class WorldTest {
         // CTL-854: save version 19, the `furniture` tunables, each player's `furniture` (the starter bed and chest) and
         // the night summary's `furnitureBoxed`; no brain buys furniture, so the play is unchanged (version 18 and those
         // fields left out, the save hashes to the old 3b7446b6…12d4).
-        const val SOLO_SEED_1_DAY_112 = "bbc1343a0eb7fd3e6e5b36727952c902f1086cf9c79a1692024889107cd1083d"
+        // CTL-858: save version 20 and each player's `inbox` (the night's notices) and `noticesReadUpTo`; the play is
+        // unchanged (version 19 and those fields left out, the save hashes to the old bbc1343a…083d).
+        const val SOLO_SEED_1_DAY_112 = "b72ccb552a4e72b5d0ba8959ac41a9d56517e3f4d39012df6356d9653d54df47"
     }
 }

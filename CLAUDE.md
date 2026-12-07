@@ -264,7 +264,14 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            last 7 days, today's last, written at the end of each night (middleHistory(id),
                            yesterdayMiddle(id)); older saves start from yesterday's; version 18: CTL-828, house
                            tunables at their defaults, nobody has upgrade 2; version 19: CTL-854, furniture tunables at
-                           their defaults, each player the starter bed and chest of its house level)
+                           their defaults, each player the starter bed and chest of its house level; version 20: CTL-858,
+                           Player.inbox and noticesReadUpTo, empty for older saves)
+                           village notices (CTL-858, Notices.kt; Night.kt writes them): Player.inbox (Notice(day, from,
+                           kind, args), day = the morning they arrive; the newest MAX_NOTICES_KEPT 50 kept), NoticeFrom
+                           (VILLAGE_HALL, COOPERATIVE), NoticeKind (STORM_WARNING, FESTIVAL_TOMORROW, LAND_TAX_DUE on day
+                           27's night, CONTRACT_DELIVERED / _SHORT, ORDER_ENDED (not a cancel), LOAN_MISSED,
+                           INSURANCE_PAID; args documented per kind), Action.ReadNotices(from) sets
+                           Player.noticesReadUpTo[from] to today, unreadNotices(from?); no rolls, no clock
                            furniture (CTL-854, D-805, Furniture.kt; prices in Tunables.furniture, FurnitureTunables):
                            Player.furniture (Furnishings: the box, kind -> count, and the placed pieces, Placement(kind,
                            tileX, tileY, flipped) = the footprint's top-left tile, in the room of its houseLevel);
@@ -437,7 +444,9 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            haggle counter's chance a level, fishing spots / rows / traps, Labor's stamina and foreman),
                            xpSources (xpPerAction, "+25% as your core skill"), Skill.title, XpAction.title;
                            the Controls key list (Controls.kt: KEYBOARD_CONTROLS, MOUSE_CONTROLS, REBINDING_LATER; the
-                           pause menu's and desktop Settings')
+                           pause menu's and desktop Settings'); the notice texts (CTL-858,
+                           NoticeTexts.kt: Notice.text() a kind, English, wording shared with the night summary; NoticeFrom.title,
+                           subtitle, initial)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
@@ -688,6 +697,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            shows the day's tips (tipLines, Pilar's portrait) and saves it read in
                            TutorialProgress.guideRead (slot.json guideRead); Back / Esc to the list first, then home; the
                            tile's NEW while a reached day is unread
+                           The Messages app (CTL-858, D-302; PhoneMessages.kt, PhoneMessagesViews.kt; PhoneSheet.MessagesApp): a thread a
+                           sender with notices (NoticeFrom: Village Hall "V", Cooperative "C"; avatar colour from the status tokens),
+                           newest first; the list row: name, the newest notice's day, its text, unread rows in selected/*; a thread:
+                           "Notices from the Village Hall", left-side bubbles under day separators, newest at the bottom, no reply
+                           row. OpenMessagesThread(from) selects it and sends ReadNotices(from) (only when something is unread);
+                           CloseMessagesThread / Back go to the list first, then home. Wide (the side panel at MESSAGES_SIDE_WIDTH):
+                           threads left, the conversation right (the first thread until one is picked). The home's Messages tile
+                           badge counts unread notices (null at 0) and "Today" shows the newest notice dated today
+                           (PhoneHome.message). Empty: "No messages yet."
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
