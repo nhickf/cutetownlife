@@ -50,8 +50,11 @@ enum class SheetLayout {
 /** True on the desktop app, where sheets always open as the side panel. */
 internal expect val platformIsDesktop: Boolean
 
-/** Whether sheets count the platform as desktop; tests set it to check the portrait / landscape switch. */
-internal val LocalDesktopSheets = staticCompositionLocalOf { platformIsDesktop }
+/**
+ * Whether sheets count the platform as desktop (always the side panel). Tests set it to false to lay sheets out as on
+ * a phone, bottom in portrait and side in landscape (CTL-872's rotation test).
+ */
+val LocalDesktopSheets = staticCompositionLocalOf { platformIsDesktop }
 
 /** The side panel's width in art px (D-103). */
 internal const val SIDE_PANEL_ART_PX = 180

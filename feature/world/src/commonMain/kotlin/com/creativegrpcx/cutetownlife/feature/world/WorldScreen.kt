@@ -347,13 +347,28 @@ fun WorldScreen(
                         // Left-handed (CTL-815): the context button takes the bottom-left corner.
                         val actionCorner = if (leftHanded) Alignment.BottomStart else Alignment.BottomEnd
                         // Portrait phones: the hotbar sits in a row above the joystick and the context button.
+                        // Landscape (CTL-872): along the bottom between them; while a side sheet is open on the
+                        // right it moves to the bottom-left corner, clear of the panel.
+                        val hotbarAt = if (!portrait &&
+                            state.sheetOpen
+                        ) {
+                            Alignment.BottomStart
+                        } else {
+                            Alignment.BottomCenter
+                        }
                         Hotbar(
                             slots = state.hotbar,
                             held = state.held,
                             keyHints = keyboard,
                             onHold = { onAction(WorldAction.Hold(it)) },
                             onBag = { onAction(WorldAction.OpenBag) },
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(
+                            modifier = Modifier.align(hotbarAt).padding(
+                                // Left-handed, the context button holds that corner: the hotbar goes beside it.
+                                start = if (hotbarAt == Alignment.BottomStart && leftHanded) {
+                                    scale.dp(CONTEXT_BUTTON + Spacing.Space2)
+                                } else {
+                                    scale.dp(0)
+                                },
                                 bottom = if (portrait) scale.dp(CONTEXT_BUTTON + Spacing.Space2) else scale.dp(0),
                             ),
                         )
@@ -866,6 +881,16 @@ private fun origin(pos: Offset, view: IntSize, unit: Int, map: TiledMap): PixelP
 
 /** The map's node, which holds the keyboard focus (UI tests send keys to it). */
 const val WORLD_TAG = "world-map"
+
+/**
+ * Whether one of the world's sheets is open (an [com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet]: a
+ * bottom sheet in portrait, the side panel on the right in landscape). Landscape moves the hotbar out of its way.
+ */
+internal val WorldUiState.sheetOpen: Boolean
+    get() = (today != null && goalsOpen) || seedPicker != null || market != null || store != null || stall != null ||
+        eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
+        travel != null || pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
+        fund != null || animals != null || jobs != null || board != null || gift != null
 
 /** Walking speed, art px a second (4 tiles). A feel number, not a rule: the clock counts tiles, not seconds. */
 private const val SPEED = 64f

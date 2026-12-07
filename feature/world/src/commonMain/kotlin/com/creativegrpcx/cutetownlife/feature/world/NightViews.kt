@@ -36,26 +36,29 @@ internal fun NightSummaryPanel(sheet: NightSheet, onSleep: () -> Unit, modifier:
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     PixelPanel(modifier.widthIn(max = scale.dp(SUMMARY_WIDTH)).testTag(NIGHT_TAG), padding = Spacing.Space3) {
-        Column(
-            Modifier.heightIn(max = scale.dp(SUMMARY_HEIGHT)).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
-        ) {
-            PixelText(sheet.title, style = CuteTown.type.title)
-            Section("Stall", sheet.stall)
-            Section("Today", sheet.today + sheet.total)
-            Section("Goods", sheet.goods)
-            Section("Growth", sheet.growth)
-            Section("Animals", sheet.livestock)
-            if (sheet.storms.isNotEmpty()) {
-                PixelText("Storm warning", style = CuteTown.type.label, color = colors.statusDanger)
-                sheet.storms.forEach { PixelText(it, color = colors.statusDanger) }
-                sheet.stormAdvice?.let { PixelText(it, color = colors.textSecondary) }
+        // The lines scroll; Sleep stays under them, in view on a landscape phone too (CTL-872).
+        Column(Modifier.heightIn(max = scale.dp(SUMMARY_HEIGHT))) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+            ) {
+                PixelText(sheet.title, style = CuteTown.type.title)
+                Section("Stall", sheet.stall)
+                Section("Today", sheet.today + sheet.total)
+                Section("Goods", sheet.goods)
+                Section("Growth", sheet.growth)
+                Section("Animals", sheet.livestock)
+                if (sheet.storms.isNotEmpty()) {
+                    PixelText("Storm warning", style = CuteTown.type.label, color = colors.statusDanger)
+                    sheet.storms.forEach { PixelText(it, color = colors.statusDanger) }
+                    sheet.stormAdvice?.let { PixelText(it, color = colors.textSecondary) }
+                }
+                Line(sheet.cashNow)
+                sheet.owed?.let { Line(it) }
+                PixelText("Tomorrow: ${sheet.tomorrow}", color = colors.textSecondary)
+                PixelText(sheet.wake, style = CuteTown.type.label, color = colors.textSecondary)
             }
-            Line(sheet.cashNow)
-            sheet.owed?.let { Line(it) }
-            PixelText("Tomorrow: ${sheet.tomorrow}", color = colors.textSecondary)
-            PixelText(sheet.wake, style = CuteTown.type.label, color = colors.textSecondary)
-            PixelButton("Sleep", onSleep, Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space1)))
+            PixelButton("Sleep", onSleep, Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space2)))
         }
     }
 }
