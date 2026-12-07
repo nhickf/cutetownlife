@@ -1525,3 +1525,46 @@ reached / 4.0 y) waited for furniture and upgrade 2.
 **Acceptance criteria**
 - [ ] core:ai tests: the order; upgrade 2 waits for the reserve; one furniture piece a day; careful's 1.5×.
 - [ ] `:tools:sim-bots:test` green; the before/after table in the PR.
+
+## CTL-860: Jobs vs business judged in the starting village (checks)
+
+No dependency. Source: Simulation 47744653139 (after CTL-828), read by the PO check-in 2026-12-07. After CTL-852 the
+check passes in the village scenarios (solo 28%, events-all 28%, la-nina 31%, butcher-low-cash 31%) but warns in the
+servers: server-4 22%, server-8 14%, latejoin 14%. Without a fisher (server-8, latejoin) the median business role a
+working hour is the farmer's or the butcher's short day (farmer 1.4 h, butcher 0.6 h a day: ₱1,412–1,429/h), so the
+reading follows which roles the world holds, not what a shift pays.
+
+- `checks.json`: `jobs_vs_business` gets `"reportOnlyIn": ["server-4", "server-4-live", "server-8", "idle-server",
+  "latejoin"]` (the Early targets list, CTL-849). In those scenarios the verdict is `report`; the band (25–45%) stays.
+  A whole check marked reportOnlyIn reuses `Measure.reportOnly` / `SeedTables.scenario`.
+- The detail line also names the business roles the median came from and their working hours (it prints the hours
+  already; add which role is the median).
+- The note says why: the band describes the starting village; servers are judged by Roles even and No runaway.
+
+**Acceptance criteria**
+- [ ] ChecksTest: `jobs_vs_business` reads `report` in a scenario named in reportOnlyIn and pass/warn elsewhere.
+- [ ] `:tools:sim-bots:test` green; no band changes; the PR quotes solo and server-8 lines from a world run (2 seeds is
+  enough).
+
+## CTL-861: Inputs from players: why the butcher buys nothing from players (findings, then the smallest fix)
+
+No dependency (runs beside batch 4). Source: Simulation 47744653139. Inputs from players reads 12–14% in the village
+scenarios (vendor 13–14%, **butcher 0%**) and 1.6% / 2.0% in server-4 / server-8 (the aim: ≥ 40% from season 3,
+advisory, server-4 and server-8; CTL-521). CTL-801 (1 kg corn feeds like 1.4 kg) and CTL-807 (the corn contract's
+start) were meant to open the butcher's corn path, yet no butcher input comes from a player.
+
+- Run `world solo server-4 --findings --daily --seeds 5 --years 2` and print the feed corn chain per season (CTL-807's
+  links 1–4: the butchers' orders and contract offers, the farmers' corn plantings, the trades, the feed stock), with
+  the corn price at feeding against feed's ₱21.25 ÷ 1.4. Name the first link that stays at zero and why (the
+  brain's test that says no, with its numbers).
+- Same for the vendors in server-4: per crop, what they bought wholesale, on the board and by contract; contract
+  offers made, signed, declined and the reason for each decline (the farmer's plot-day test, no free plot, slots).
+- If the broken link is a brain bug (a test that compares the wrong prices, a reserve that never clears, an order
+  posted when no farmer can fill it), fix it in core:ai with the smallest change and a test, and give the before/after
+  of Inputs from players, Roles even and No runaway in solo and server-4.
+- If it needs a rule or a number (a price, a discount, the 40% aim), change nothing: the PR lists the options with
+  their effect from a `--set` what-if each, for the PO.
+
+**Acceptance criteria**
+- [ ] The findings tables in the PR (both questions).
+- [ ] Any core:ai change has a test; `:tools:sim-bots:test` green; no checks.json band changes.
