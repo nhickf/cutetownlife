@@ -1011,23 +1011,27 @@ object CheckRules {
     }
 
     /**
-     * Design Review M2's measure: the careful worker's side-job pay ([MoneyFlow.SALARY]) per active hour as a share
-     * of the median business role's net income (`income`) per active hour, after season 1. An active hour is clock
-     * time on actions and travel (`active_hours`: not waiting or sleeping); a worker's mining hours (the miner
-     * sub-role, CTL-704: `mining_hours`) aren't side-job hours. The band is the Village's (the Entry band, 35% ± 10%);
-     * every season is a Village's until promotion to Town exists (Town pace). Advisory.
+     * Design Review M2's measure, counted on one working day for both sides (CTL-852): the careful worker's side-job pay
+     * ([MoneyFlow.SALARY]) per hour of its shifts (`shift_hours`: the shifts' clock time, 4 h each) as a share of the
+     * median business role's operating income ([operatingIncome]) per working hour (`working_hours`: each day's clock
+     * from the first action to bed, so waiting at the stall or for the market counts; sleep and the time after passing
+     * out don't), after season 1. The old reading (pay and net income `income` per active hour: actions and travel, not
+     * waiting; a worker's mining hours, CTL-704, left out) prints in the detail, report only, with each role's active
+     * and working hours a day. The band is the Village's (the Entry band, 35% ± 10%); every season is a Village's until
+     * promotion to Town exists (Town pace). Advisory.
      */
     object JobsVsBusiness : MeasuredRule() {
         override fun bandText(band: Band) =
-            "side-job pay an hour ${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% of " +
-                "business (advisory)"
+            "side-job pay a shift hour ${fmt(band.num("minPercent"), 0)}–${fmt(band.num("maxPercent"), 0)}% of " +
+                "business a working hour (advisory)"
 
         private fun perHour(
             rows: List<Map<String, String>>,
-            hours: (Map<String, String>) -> Double = { it.num("active_hours") },
+            hours: (Map<String, String>) -> Double?,
             pay: (Map<String, String>) -> Double,
         ): Double? {
-            val total = rows.sumOf(hours)
+            if (rows.any { hours(it) == null }) return null
+            val total = rows.sumOf { hours(it)!! }
             return if (total <= 0) null else rows.sumOf(pay) / total
         }
 
@@ -1035,30 +1039,83 @@ object CheckRules {
         private fun jobHours(row: Map<String, String>): Double =
             row.num("active_hours") - (row["mining_hours"]?.toDoubleOrNull() ?: 0.0)
 
-        /** The worker's pay an hour and the median business role's net income an hour in [seed]. */
-        private fun rates(seed: SeedTables): Pair<Double?, Double?> {
+        /** A column that older tables may lack: null then. */
+        private fun Map<String, String>.optional(column: String): Double? = this[column]?.toDoubleOrNull()
+
+        /**
+         * The worker's pay an hour and the median business role's income an hour in [seed]: by shift and working hours
+         * (operating income), or the old way ([old]: active hours, net income).
+         */
+        private fun rates(seed: SeedTables, old: Boolean = false): Pair<Double?, Double?> {
             val byRole = RolesEven.careful(seed).groupBy { it.getValue("role") }
-            val jobs = byRole[Role.WORKER.name]?.let { rows -> perHour(rows, ::jobHours) { it.num(SALARY_COLUMN) } }
+            val jobs = byRole[Role.WORKER.name]?.let { rows ->
+                if (old) {
+                    perHour(rows, ::jobHours) { it.num(SALARY_COLUMN) }
+                } else {
+                    perHour(rows, { it.optional(SHIFT_HOURS) }) { it.num(SALARY_COLUMN) }
+                }
+            }
             val business = median(
-                byRole.filterKeys {
-                    it != Role.WORKER.name
-                }.values.mapNotNull { rows -> perHour(rows) { it.num("income") } },
+                byRole.filterKeys { it != Role.WORKER.name }.values.mapNotNull { rows ->
+                    if (old) {
+                        perHour(rows, { it.num("active_hours") }) { it.num("income") }
+                    } else {
+                        perHour(rows, { it.optional(WORKING_HOURS) }) { it.operatingIncome() }
+                    }
+                },
             )
             return jobs to business
         }
 
+        private fun share(seeds: List<SeedTables>, old: Boolean): Double? = seeds.medianOf { seed ->
+            val (jobs, business) = rates(seed, old)
+            if (jobs == null || business == null || business <= 0) null else jobs / business * 100
+        }
+
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
-            val share = seeds.medianOf { seed ->
-                val (jobs, business) = rates(seed)
-                if (jobs == null || business == null || business <= 0) null else jobs / business * 100
-            }
             val hourly = { v: Double -> peso(v) + "/h" }
             return listOf(
-                Measure("", share, band.num("minPercent")..band.num("maxPercent")) { fmt(it, 0) + "%" },
+                Measure("", share(seeds, old = false), band.num("minPercent")..band.num("maxPercent")) {
+                    fmt(it, 0) + "%"
+                },
                 Measure("jobs", seeds.medianOf { rates(it).first }, ANY, judged = false, show = hourly),
                 Measure("business", seeds.medianOf { rates(it).second }, ANY, judged = false, show = hourly),
             )
         }
+
+        /** Each role's careful hours a day in [seed], from a column of season totals. */
+        private fun hoursADay(seed: SeedTables, column: String): Map<String, Double> =
+            RolesEven.careful(seed).groupBy { it.getValue("role") }.mapNotNull { (role, rows) ->
+                if (rows.any { it.optional(column) == null }) {
+                    null
+                } else {
+                    role to rows.sumOf { it.optional(column)!! } / (rows.size * GameDate.DAYS_PER_SEASON)
+                }
+            }.toMap()
+
+        /** The old reading (report only) and each role's active and working hours a day, median of seeds. */
+        override fun detail(seeds: List<SeedTables>, band: Band): String {
+            val old = share(seeds, old = true) ?: return ""
+            val hourly = { v: Double? -> v?.let { peso(it) + "/h" } ?: "n/a" }
+            val roles = seeds.flatMap { hoursADay(it, "active_hours").keys }.distinct().sorted()
+            val days = roles.joinToString(", ") { role ->
+                val active = seeds.medianOf { hoursADay(it, "active_hours")[role] }
+                val working = seeds.medianOf { hoursADay(it, WORKING_HOURS)[role] }
+                role.lowercase() + " " + (active?.let { fmt(it, 1) } ?: "n/a") + " / " +
+                    (working?.let { fmt(it, 1) } ?: "n/a") + " h"
+            }
+            return "old (active hours, report) ${fmt(old, 0)}%: jobs ${hourly(
+                seeds.medianOf {
+                    rates(it, old = true).first
+                },
+            )}" +
+                ", business ${hourly(seeds.medianOf { rates(it, old = true).second })}" +
+                if (days.isEmpty()) "" else "; hours a day active / working: $days"
+        }
+
+        private const val WORKING_HOURS = "working_hours"
+
+        private const val SHIFT_HOURS = "shift_hours"
 
         private val SALARY_COLUMN = "flow_" + MoneyFlow.SALARY.name.lowercase()
     }

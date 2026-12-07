@@ -20,7 +20,7 @@
     },
     {
       "id": "jobs_vs_business", "group": "Balanced", "name": "Jobs vs business", "band": { "minPercent": 25, "maxPercent": 45 },
-      "note": "advisory (Design Review M2, CTL-507): the careful worker's side-job pay per active hour (actions and travel, not waiting or sleeping) vs the median business role's net income per active hour; the Village's Entry band, 35% ± 10% (from Town, licensed jobs against 55-85%)"
+      "note": "advisory (Design Review M2, CTL-507; hours counted as in CTL-852): the careful worker's side-job pay per hour of its shifts (actors.csv shift_hours, 4 h a shift) vs the median business role's operating income per working hour (working_hours: each day's clock from the first action to bed, waiting at the stall or for the market included, sleep and the time after passing out not); the old reading (per active hour: actions and travel, not waiting) prints in the detail, report only; the Village's Entry band, 35% ± 10% (from Town, licensed jobs against 55-85%)"
     },
     {
       "id": "early_targets", "group": "Balanced", "name": "Early targets",

@@ -89,7 +89,10 @@ class CsvTable(val header: List<String>) {
  * ([DayWatch]), its trips, injuries and good mining days lost to them. `quarry_pass` (actors.csv and days.csv) is what
  * the quarry pass cost (money out), which operating income leaves out as an asset. `plot_rent` (days.csv, CTL-829) is the
  * plot rent charged that night (money out, a season's first night only; also in `flow_rent`). `stock_spoiled`
- * (days.csv, CTL-848) is what a vendor's stock that spoiled that night cost ([World.stockSpoiled]).
+ * (days.csv, CTL-848) is what a vendor's stock that spoiled that night cost ([World.stockSpoiled]). actors.csv's
+ * `working_hours` (CTL-852) is the season's working days: each day's clock from the first action to bed, waiting
+ * included, sleep and the time after passing out not ([DayWatch.workingMinutes]); `shift_hours` the clock time of its
+ * side-job shifts.
  */
 class Recorder(private val scenario: String, private val seed: Int, val daily: Boolean) {
     val actors = CsvTable(ACTORS_HEADER)
@@ -101,6 +104,10 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
     val prices = CsvTable(PRICES_HEADER)
 
     private val activeMinutes = mutableMapOf<String, Int>()
+
+    /** Each actor's working day (first action to bed) and side-job shift minutes over the season (CTL-852). */
+    private val workingMinutes = mutableMapOf<String, Int>()
+    private val shiftMinutes = mutableMapOf<String, Int>()
 
     /** Mining over the season per actor (CTL-704), from the [DayWatch]es; [lostDays] runs across seasons. */
     private val mining = mutableMapOf<String, MiningSeason>()
@@ -183,6 +190,8 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             val evening = world.evening?.players?.firstOrNull { it.id == id }
             val watch = world.takeDayWatch(id)
             noteMining(id, watch)
+            workingMinutes.merge(id, watch.workingMinutes, Int::plus)
+            shiftMinutes.merge(id, watch.shiftMinutes, Int::plus)
             // Rent paid for a stall with nothing on it (CTL-409): the stall as it stood when the night began.
             val idleStall = evening?.stall?.listings?.isEmpty() == true && state.tunables.stallRent > 0
             // Plot rent (CTL-829): charged per leased plot on a season's first night, a bill due on a known night.
@@ -296,6 +305,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
                     listOf(held - (inputsSeasonStart[actor.playerId] ?: 0)) +
                     listOf(if (actor.spec.miner) 1 else 0, decimal(mined.minutes / 60.0), mined.pesos) +
                     listOf(mined.trips, mined.injuries, mined.daysLost, mined.pass) +
+                    listOf(hours(workingMinutes[actor.playerId]), hours(shiftMinutes[actor.playerId])) +
                     MoneyFlow.entries.map { flows[it] ?: 0 },
             )
             inputsSeasonStart[actor.playerId] = held
@@ -320,11 +330,15 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             )
         }
         activeMinutes.clear()
+        workingMinutes.clear()
+        shiftMinutes.clear()
         mining.clear()
         contractSales.clear()
         milestonesSeason.clear()
         goodsSeason.clear()
     }
+
+    private fun hours(minutes: Int?): String = decimal((minutes ?: 0) / 60.0)
 
     private fun Actor.columns(): List<Any> =
         listOf(playerId, spec.kind.name, spec.role.name, spec.style.name, spec.difficulty?.name ?: "")
@@ -370,7 +384,7 @@ class Recorder(private val scenario: String, private val seed: Int, val daily: B
             listOf("income_per_hour", "upgrades_bought") + Skill.entries.map { "level_" + it.name.lowercase() } +
             listOf("milestones", "core_xp", "contract_sales", "inputs_kept") +
             listOf("miner", "mining_hours", "mining_income", "mining_trips", "mining_injuries", "mining_days_lost") +
-            listOf("quarry_pass") +
+            listOf("quarry_pass", "working_hours", "shift_hours") +
             FLOW_COLUMNS
 
         val TOWN_HEADER = listOf("scenario", "seed", "year", "season", "money_supply", "debt") +

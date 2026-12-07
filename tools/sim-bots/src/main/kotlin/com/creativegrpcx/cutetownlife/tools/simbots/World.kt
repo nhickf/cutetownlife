@@ -202,9 +202,18 @@ class World(
  * player bought off the board ([boardBought], units per good). Mining (CTL-704): the clock minutes of its mining
  * actions ([isMining]: the pass, the trips, the swings and cave moves, storage, selling mined goods, smelting, gear, the
  * injury's treatment), the money they moved ([miningPesos]), the trips to the quarry and the injuries, and the quarry
- * pass bought ([quarryPass]).
+ * pass bought ([quarryPass]). The working day (CTL-852): the clock when its first accepted action of the day began
+ * ([firstClock], -1 before one) and when its last one ended ([lastClock]: going to bed, or passing out), so waiting at
+ * the stall or for the market counts; and the clock minutes of its side-job shifts ([shiftMinutes]).
  */
 class DayWatch {
+    var firstClock = -1
+    var lastClock = 0
+    var shiftMinutes = 0
+
+    /** The clock from the first action to bed (CTL-852): sleep and the time after passing out aren't in it. */
+    val workingMinutes: Int get() = if (firstClock < 0) 0 else lastClock - firstClock
+
     var cornIn = 0L
     var cornFed = 0L
     var cornFeedings = 0
@@ -296,6 +305,11 @@ class WatchedTable(private val table: Table) : GameTable {
         val before = table.state
         val outcome = table.apply(action)
         if (outcome.state.date != before.date) {
+            // The last one to bed starts the night: its working day ends where its clock stood (CTL-852; one that
+            // passes out doing a last action loses that action's minutes here).
+            before.players.firstOrNull { it.id == action.playerId }?.let { was ->
+                watch[action.playerId]?.let { it.lastClock = maxOf(it.lastClock, was.clock.minutes) }
+            }
             evening = before
             night(before, outcome.state)
             return outcome
@@ -306,6 +320,9 @@ class WatchedTable(private val table: Table) : GameTable {
         held(before, action.playerId).byDay(was, now, fed = action.action == Action.FeedAnimals)
         vendorsStock(before, outcome.state)
         val day = watch.getOrPut(action.playerId) { DayWatch() }
+        if (day.firstClock < 0) day.firstClock = was.clock.minutes
+        day.lastClock = maxOf(day.lastClock, now.clock.minutes)
+        if (action.action is Action.WorkShift) day.shiftMinutes += now.clock.minutes - was.clock.minutes
         if (action.action.isMining) {
             day.miningMinutes += now.clock.minutes - was.clock.minutes
             day.miningPesos += now.flowsToday.values.sum() - was.flowsToday.values.sum()

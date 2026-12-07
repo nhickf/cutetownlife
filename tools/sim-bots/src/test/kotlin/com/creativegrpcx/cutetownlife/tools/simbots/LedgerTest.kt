@@ -132,7 +132,8 @@ class LedgerTest {
                 "gained_net_worth,income,active_hours,income_per_hour,upgrades_bought,level_farming,level_livestock," +
                 "level_business,level_fishing,level_mining,level_labor,level_trades,level_tech,level_public_service," +
                 "level_health,level_cooking,milestones,core_xp,contract_sales,inputs_kept,miner,mining_hours," +
-                "mining_income,mining_trips,mining_injuries,mining_days_lost,quarry_pass,flow_town_buyers," +
+                "mining_income,mining_trips,mining_injuries,mining_days_lost,quarry_pass,working_hours,shift_hours," +
+                "flow_town_buyers," +
                 "flow_wholesale_sell,flow_salary,flow_loan_out,flow_savings_interest,flow_wholesale_buy," +
                 "flow_sales_tax,flow_rent,flow_permits,flow_animals,flow_feed_and_seed,flow_upgrades," +
                 "flow_loan_interest,flow_loan_repay," +
@@ -169,6 +170,8 @@ class LedgerTest {
             // upgrade more (P4,000).
             "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,15074,0,0,0,39554,37054,12574,34.00,369.82,9," +
                 "4,1,1,1,1,1,1,1,1,1,1,14,3200,12910,0,0,0.00,0,0,0,0,0," +
+                // CTL-852: the season's working days (first action to bed) and no side-job shifts.
+                "42.42,0.00," +
                 "0,27058,0,0,0,0,0,-1100,0,0,-2100,-38100,0,0,0,27866,0,0,0," +
                 "-506,-400,0,-144,0,0,0,0,0,0,0,0,0",
         )

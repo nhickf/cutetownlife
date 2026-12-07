@@ -652,8 +652,10 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            `payback`: the stall display (₱1,200) pays back within 28 days for a vendor alone, bought
                            on day 1 and measured over the first season (DisplayPayback.paysBack, the test's verdict
                            too); the year table under it is report only (CTL-510)
-                           Jobs vs business (Design Review M2, CTL-507): the worker's side-job pay per active hour over
-                           the median business role's net income per active hour, 25–45% in the Village (advisory)
+                           Jobs vs business (Design Review M2, CTL-507; CTL-852): the worker's side-job pay per shift
+                           hour (actors.csv shift_hours) over the median business role's operating income per working
+                           hour (working_hours: first action to bed, waiting included), 25–45% in the Village
+                           (advisory); the old per-active-hour reading and each role's hours a day in the detail
                            Trade between players (CTL-408): board sales over goods sold from season 3 (report only
                            since CTL-521); its detail shows the share through supply contracts (actors.csv
                            contract_sales, CTL-511), split into crops and meat and eggs (the butchers' deliveries, CTL-519)
