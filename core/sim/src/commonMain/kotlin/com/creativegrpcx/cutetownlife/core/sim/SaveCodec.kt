@@ -34,7 +34,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 17
+    const val CURRENT_VERSION = 18
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -54,7 +54,19 @@ object SaveCodec {
         14 to ::deepFinds,
         15 to ::cropInsurance,
         16 to ::middleHistory,
+        17 to ::houseLadder,
     )
+
+    /**
+     * Version 17 → 18: house upgrade 2 (CTL-828). A world saved before gets [HouseTunables] at their defaults (a table
+     * that has them keeps its own); its players have no upgrade 2 (`houseUpgrade2` false).
+     */
+    internal fun houseLadder(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        if ("house" in tunables) return state
+        val house = json.encodeToJsonElement(HouseTunables())
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("house" to house))))
+    }
 
     /**
      * Version 16 → 17: the 7-day price history (CTL-825). A world saved before starts from yesterday's middle only

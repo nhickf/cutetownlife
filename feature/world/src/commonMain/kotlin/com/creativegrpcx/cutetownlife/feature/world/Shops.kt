@@ -452,6 +452,9 @@ sealed interface StoreItem {
 
     /** The backpack: +10 kg to carry on a quarry trip (CTL-804). */
     data object Backpack : StoreItem
+
+    /** The mansion (D-804's third step, the design doc's legacy goal): shown as "Later", not for sale in v1. */
+    data object Mansion : StoreItem
 }
 
 /**
@@ -608,17 +611,41 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
             ),
         )
 
+        // D-804's ladder (CTL-828): upgrade 1, upgrade 2 once upgrade 1 is owned, and the mansion "Later".
         StoreTab.House -> {
-            val tax = landTax(player.copy(houseUpgrade1 = true)) - landTax(player)
+            val tax1 = landTax(player.copy(houseUpgrade1 = true)) - landTax(player)
+            val tax2 = landTax(player.copy(houseUpgrade2 = true)) - landTax(player)
+            val price1 = upgradePrice(Upgrade.HOUSE_UPGRADE_1)
+            val price2 = upgradePrice(Upgrade.HOUSE_UPGRADE_2)
             listOf(
                 row(
                     StoreItem.Buy(Upgrade.HOUSE_UPGRADE_1),
                     "House upgrade 1",
                     "+${t.houseUpgrade1Stamina} max stamina, goods keep a day longer at home",
-                    upgradePrice(Upgrade.HOUSE_UPGRADE_1),
-                    "Buy",
+                    price1,
+                    "Buy · ${pesos(price1)}",
                     owned = player.owns(Upgrade.HOUSE_UPGRADE_1),
-                    note = "Land tax +${pesos(tax)} a season. Builders finish overnight.",
+                    note = "Land tax +${pesos(tax1)} a season. Builders finish overnight."
+                        .takeUnless { player.owns(Upgrade.HOUSE_UPGRADE_1) },
+                ),
+                row(
+                    StoreItem.Buy(Upgrade.HOUSE_UPGRADE_2),
+                    "House upgrade 2",
+                    "+${t.house.upgrade2Stamina} more max stamina, one big room",
+                    price2,
+                    "Buy · ${pesos(price2)}",
+                    owned = player.owns(Upgrade.HOUSE_UPGRADE_2),
+                    needs = HOUSE_NEEDS_UPGRADE_1.takeUnless { player.owns(Upgrade.HOUSE_UPGRADE_1) },
+                    note = "Land tax +${pesos(tax2)} a season. Builders finish overnight."
+                        .takeUnless { player.owns(Upgrade.HOUSE_UPGRADE_2) },
+                ),
+                StoreRow(
+                    item = StoreItem.Mansion,
+                    name = "Mansion",
+                    line = "A house of your own on the hill: a goal for later",
+                    price = "",
+                    action = "Later",
+                    enabled = false,
                 ),
             )
         }
@@ -641,6 +668,9 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
         sellEmpty = if (tab == StoreTab.Sell && sell.isEmpty()) hardwareSellEmpty() else null,
     )
 }
+
+/** House upgrade 2's button before upgrade 1 is owned (CTL-828). */
+internal const val HOUSE_NEEDS_UPGRADE_1 = "Needs upgrade 1"
 
 /**
  * The crab trap's row for a player with a fishing license (CTL-705): its price after inflation, and what keeps it

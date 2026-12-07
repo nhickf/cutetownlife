@@ -39,6 +39,7 @@ import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
+import com.creativegrpcx.cutetownlife.core.sim.houseLevel
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.tool
@@ -553,6 +554,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     ViewModel() {
     private val local = MutableStateFlow(WorldUiState())
     private val maps = mutableMapOf<String, Pair<TiledMap, CollisionGrid>>()
+
+    /** Each map as read from its file, and each (map, house step) as shown ([load]). */
+    private val parsedMaps = mutableMapOf<String, TiledMap>()
+    private val houseSteps = mutableMapOf<Pair<String, Int>, Pair<TiledMap, CollisionGrid>>()
     private val pickerPlot = MutableStateFlow<Int?>(null)
     private val shop = MutableStateFlow<ShopVisit?>(null)
     private val stallVisit = MutableStateFlow<StallVisit?>(null)
@@ -746,7 +751,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         // One card per landfall: the night that brought it is sent once (CTL-813).
                         landfall = night.landfall?.let { storm -> landfallCard(storm, morning) },
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
-                            .withMissedPayment(if (missed) due else 0, morning.player.creditScore),
+                            .withMissedPayment(if (missed) due else 0, morning.player.creditScore)
+                            // An upgrade bought yesterday: the builders finished overnight (CTL-828, D-804).
+                            .withHouseBuilt(morning.player.houseLevel > start.houseLevel),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
@@ -1590,6 +1597,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is StoreItem.Repair -> Action.RepairTool(item.tool)
             StoreItem.Trap -> Action.BuyTrap
             StoreItem.Backpack -> Action.BuyBackpack
+            StoreItem.Mansion -> return
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
         shopAct(action) { before, after ->
@@ -2001,11 +2009,17 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * How far your house stands built (D-804): an upgrade bought today shows from tomorrow, when the builders have
+     * finished overnight (the engine's stamina and tax count it at once).
+     */
+    private fun builtHouse(): Int = (dayStart ?: game.game.value?.player)?.houseLevel ?: 0
+
     private fun doorAt(tile: Tile): Door? = local.value.map?.let { maps[it.id]?.second?.doorAt(tile) }
 
     private fun goThrough(door: Door) {
         val player = game.game.value?.player ?: return
-        val target = if (door.targetMap.startsWith(HOUSE_MAP_PREFIX)) homeMap(player) else door.targetMap
+        val target = if (door.targetMap.startsWith(HOUSE_MAP_PREFIX)) homeMapOf(builtHouse()) else door.targetMap
         viewModelScope.launch { arrive(target, door.targetSpawn) }
     }
 
@@ -2045,11 +2059,22 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
-    /** [mapId] and its collision grid, read once from the resources; null when it doesn't load. */
-    private suspend fun load(mapId: String): Pair<TiledMap, CollisionGrid>? = maps[mapId] ?: runCatching {
-        val map = TiledMap.parse(mapId, resources.read("files/maps/$mapId.tmj").decodeToString())
-        (map to CollisionGrid.of(map)).also { maps[mapId] = it }
-    }.getOrNull()
+    /**
+     * [mapId] and its collision grid, read once from the resources; null when it doesn't load. The village draws your
+     * house as the player's upgrades have grown it (CTL-828, [withHouse]), each step's map and grid built once.
+     */
+    private suspend fun load(mapId: String): Pair<TiledMap, CollisionGrid>? {
+        val parsed = parsedMaps[mapId] ?: runCatching {
+            TiledMap.parse(mapId, resources.read("files/maps/$mapId.tmj").decodeToString())
+        }.getOrNull()?.also { parsedMaps[mapId] = it } ?: return null
+        val level = if (mapId == VILLAGE) builtHouse() else 0
+        val shown = houseSteps.getOrPut(mapId to level) {
+            val map = parsed.withHouse(level)
+            map to CollisionGrid.of(map)
+        }
+        maps[mapId] = shown
+        return shown
+    }
 
     /** The phone button or Tab: opens the home, or closes the phone when it is open (CTL-819). Not over the night's cards. */
     private fun openPhone() {
@@ -2073,8 +2098,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         /** When the "bed by 02:00" toast shows. */
         val BED_WARNING: Clock = Clock.at(1, 30)
 
-        /** Your house: the upgraded one once bought (D-804's ladder). */
-        fun homeMap(player: Player): String = if (player.houseUpgrade1) "house-2" else "house-1"
+        /** Your house: the upgraded one once bought (D-804's ladder: house-1, house-2, house-3). */
+        fun homeMap(player: Player): String = homeMapOf(player.houseLevel)
     }
 }
 
@@ -2133,6 +2158,8 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.SalesBlocked -> "${itemName(itemId)} can't be sold while the disease lasts."
 
     is Rejection.AlreadyOwned -> "You already have that."
+
+    is Rejection.NeedsHouseUpgrade1 -> "Upgrade 1 comes first."
 
     is Rejection.NothingToRepair -> "That tool is like new."
 

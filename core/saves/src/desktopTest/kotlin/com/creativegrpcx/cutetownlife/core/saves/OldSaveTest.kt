@@ -45,7 +45,8 @@ import okio.fakefilesystem.FakeFileSystem
  * no `deepFindPercent` and `mineKgPercent` 1,564. `saves/world-v15.json` was written at version 15 (the commit before
  * CTL-843) the same way: no insurance tunables, and its player has no `insuredSeason` or `insuranceClaim`.
  * `saves/world-v16.json` was written at version 16 (the commit before CTL-825) the same way: `yesterdayMiddles` (day
- * 1's middles before the restock), no `middleHistory`.
+ * 1's middles before the restock), no `middleHistory`. `saves/world-v17.json` was written at version 17 (the commit
+ * before CTL-828) the same way: no house tunables, and its player has no `houseUpgrade2`.
  */
 class OldSaveTest {
     /**
@@ -117,10 +118,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v17.json")
+        assertEquals(17, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(18, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v17 -> 18 migration (CTL-828): house upgrade 2's numbers at their defaults, nobody has it.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.players.none { it.houseUpgrade2 })
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion16SaveLoads() {
         val loaded = load("world-v16.json")
         assertEquals(16, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(17, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // Written after CTL-851: today's defaults.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

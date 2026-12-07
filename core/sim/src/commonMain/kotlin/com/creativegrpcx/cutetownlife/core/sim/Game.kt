@@ -256,6 +256,8 @@ data class Player(
     val tools: Map<Tool, HeldTool> = emptyMap(),
     /** House upgrade 1 (CTL-407): more max stamina ([maxStamina]) and goods keep a day longer at home. */
     val houseUpgrade1: Boolean = false,
+    /** House upgrade 2 (CTL-828, D-804): more max stamina still ([maxStamina]); bought only after upgrade 1. */
+    val houseUpgrade2: Boolean = false,
     /** Pesos the marketplace board holds for this player's buy orders (CTL-408): still theirs, not cash to spend. */
     val boardCash: Long = 0,
     /** The haggler waiting for an answer at the stall (CTL-604, [Action.AnswerHaggle]); null when nobody is. */
@@ -597,6 +599,9 @@ sealed interface Rejection {
 
     /** The player already owns [upgrade]; each is bought once. */
     data class AlreadyOwned(val upgrade: Upgrade) : Rejection
+
+    /** House upgrade 2 needs house upgrade 1 first (CTL-828). */
+    data object NeedsHouseUpgrade1 : Rejection
 
     /** [tool] is in full condition: there is nothing to repair. */
     data class NothingToRepair(val tool: Tool) : Rejection
