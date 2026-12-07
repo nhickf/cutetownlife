@@ -29,31 +29,62 @@ import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.render.Atlas
 
 /**
  * The jobs board (D-204): the header (clock, stamina, Labor, the worker's pay line, which shift of the day) and a card
- * a job with its start times, pay, cost and button (Work, Wait N min then work, or the reason, Disabled).
+ * a job with its start times, pay, cost and button (Work, Wait N min then work, or the reason, Disabled). CTL-866
+ * (D-903): tabs **Jobs** · **Requests** · **Mine (n)**; the villagers' requests and the player's own, a card each.
+ * [atlas] draws the requesters' portraits (none without it).
  */
 @Composable
-internal fun JobsSheet(board: JobsBoard, onAction: (WorldAction) -> Unit) {
+internal fun JobsSheet(
+    board: JobsBoard,
+    atlas: Atlas? = null,
+    layout: SheetLayout? = null,
+    onAction: (WorldAction) -> Unit,
+) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
+    val requests = board.requests
     AdaptiveSheet(
         title = "Jobs board",
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(JOBS_SHEET_TAG),
+        layout = layout,
+        tabs = requests?.let {
+            {
+                PixelTabs(
+                    listOf("Jobs", "Requests", it.mineLabel),
+                    board.tab.ordinal,
+                    { index -> onAction(WorldAction.ChooseJobsTab(JobsTab.entries[index])) },
+                )
+            }
+        },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
-            PixelText(board.clock, style = CuteTown.type.label, color = colors.textSecondary)
-            PixelText(board.stamina, style = CuteTown.type.label, color = colors.textSecondary)
-            PixelText(board.labor, style = CuteTown.type.label, color = colors.textSecondary)
+        when {
+            requests != null && board.tab == JobsTab.Requests ->
+                RequestList(requests.open, requests.openEmpty, atlas, onAction)
+
+            requests != null && board.tab == JobsTab.Mine ->
+                RequestList(requests.mine, requests.mineEmpty, atlas, onAction)
+
+            else -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                    PixelText(board.clock, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(board.stamina, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(board.labor, style = CuteTown.type.label, color = colors.textSecondary)
+                }
+                board.perk?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusPositive) }
+                PixelText(board.shifts)
+                board.rows.forEach { row -> JobCard(row, onAction) }
+            }
         }
-        board.perk?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusPositive) }
-        PixelText(board.shifts)
-        board.rows.forEach { row -> JobCard(row, onAction) }
     }
 }
 

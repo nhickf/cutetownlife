@@ -28,6 +28,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
 
 /** Test tag of a good's row on the Market board's Prices (its item id). */
 internal fun marketRowTag(itemId: String) = "phone:market-app:row:$itemId"
@@ -51,7 +52,12 @@ private const val LARGE_CHART_HEIGHT = 70
  * Orders: the board's orders, read only. [layout] forces one sheet layout, for the headless screenshots.
  */
 @Composable
-internal fun PhoneMarketSheetView(market: PhoneMarket, layout: SheetLayout? = null, onAction: (WorldAction) -> Unit) {
+internal fun PhoneMarketSheetView(
+    market: PhoneMarket,
+    layout: SheetLayout? = null,
+    atlas: Atlas? = null,
+    onAction: (WorldAction) -> Unit,
+) {
     AdaptiveSheet(
         title = "Market board",
         onDismiss = { onAction(WorldAction.CloseSheet) },
@@ -68,13 +74,13 @@ internal fun PhoneMarketSheetView(market: PhoneMarket, layout: SheetLayout? = nu
             }
         },
     ) {
-        PhoneMarketView(market, onAction)
+        PhoneMarketView(market, onAction, atlas)
     }
 }
 
 /** The app's content: what the [market] model says, from a pure model (the screenshots draw it directly). */
 @Composable
-internal fun PhoneMarketView(market: PhoneMarket, onAction: (WorldAction) -> Unit) {
+internal fun PhoneMarketView(market: PhoneMarket, onAction: (WorldAction) -> Unit, atlas: Atlas? = null) {
     when (market.tab) {
         PhoneMarketTab.Prices -> {
             val selected = market.selected
@@ -86,6 +92,17 @@ internal fun PhoneMarketView(market: PhoneMarket, onAction: (WorldAction) -> Uni
         }
 
         PhoneMarketTab.Orders -> OrdersList(market)
+
+        PhoneMarketTab.Requests -> market.requests?.let { requests ->
+            RequestList(requests.open, requests.openEmpty, atlas, onAction)
+            if (requests.mine.isNotEmpty()) {
+                PixelText("Taken by you", style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+                RequestList(requests.mine, null, atlas, onAction)
+            }
+            market.footer?.let {
+                PixelText(it, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+            }
+        }
     }
 }
 

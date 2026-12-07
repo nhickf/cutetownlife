@@ -41,7 +41,8 @@ data class JobRow(
 
 /**
  * The jobs board sheet (D-204): the header lines ([clock], [stamina], [labor], the worker's [perk] when there is one,
- * [shifts]) and a [rows] card a job.
+ * [shifts]) and a [rows] card a job. CTL-866 (D-903): tabs **Jobs** · **Requests** · **Mine (n)**, the [tab] open, and
+ * the villagers' [requests].
  */
 data class JobsBoard(
     val clock: String,
@@ -50,6 +51,8 @@ data class JobsBoard(
     val perk: String?,
     val shifts: String,
     val rows: List<JobRow>,
+    val tab: JobsTab = JobsTab.Jobs,
+    val requests: RequestsView? = null,
 )
 
 /** The jobs board for [player] now: what each job pays, costs and when it can be started. */

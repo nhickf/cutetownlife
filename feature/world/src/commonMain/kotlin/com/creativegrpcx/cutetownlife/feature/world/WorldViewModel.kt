@@ -202,6 +202,10 @@ data class WorldUiState(
     val animalsPlace: AnimalPlace? = null,
     val jobs: JobsBoard? = null,
     val jobsOpen: Boolean = false,
+    /** The jobs board's tab (CTL-866): Jobs, Requests or Mine. */
+    val jobsTab: JobsTab = JobsTab.Jobs,
+    /** The villagers who carry the request mark over their head (CTL-866, D-903), by id. */
+    val requestMarks: Set<String> = emptySet(),
     val shift: ShiftCard? = null,
     val board: BoardSheet? = null,
     val boardView: BoardView? = null,
@@ -253,6 +257,18 @@ sealed interface WorldAction {
 
     /** The shift card's OK. */
     data object DismissShift : WorldAction
+
+    /** The jobs board's tab: Jobs, Requests or Mine (CTL-866). */
+    data class ChooseJobsTab(val tab: JobsTab) : WorldAction
+
+    /** **Take it** on a request's card, on the jobs board or the phone (CTL-866, D-903). */
+    data class TakeRequest(val requestId: Int) : WorldAction
+
+    /** **Drop** on one of your requests: back to the board, no penalty. */
+    data class DropRequest(val requestId: Int) : WorldAction
+
+    /** **Give …** in the requester's talk box: hands the request's goods over (the engine's FinishRequest). */
+    data class GiveRequest(val requestId: Int) : WorldAction
 
     /** Their orders in a neighbour's talk box: the phone opens on the Market board app's Orders tab (CTL-877). */
     data object OpenNeighbourOrders : WorldAction
@@ -740,7 +756,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             neighbourTalk = talkingTo?.let { id -> everyone.firstOrNull { it.playerId == id } }
                 ?.let { world.neighbourTalkUi(it) },
             talk = visit?.takeIf { it.talking }
-                ?.let { world.talkUi(player, it.villagerId, it.counter, it.reaction) },
+                ?.let { world.talkUi(player, it.villagerId, it.counter, it.reaction, it.done) },
             gift = visit?.takeIf { it.talking }?.let { v ->
                 v.gift?.let { world.giftPicker(player, v.villagerId, it.tab, it.selected) }
             },
@@ -807,7 +823,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             smelt = world.smeltSheet(player).takeIf { ui.orePlace == OrePlace.Blacksmith },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
-            jobs = world.jobsBoard(player).takeIf { ui.jobsOpen },
+            jobs = if (ui.jobsOpen) {
+                world.jobsBoard(player).copy(tab = ui.jobsTab, requests = world.requestsView(player))
+            } else {
+                null
+            },
+            requestMarks = world.requestMarks(player),
             board = ui.boardView?.let { world.boardSheet(player, it) },
             pause = menu?.let {
                 PauseMenu(
@@ -887,7 +908,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                             // The house grew and some pieces didn't fit: they went back in the box (CTL-856).
                             .withFurnitureBoxed(
                                 night.players.any { p -> p.playerId == morning.player.id && p.furnitureBoxed },
-                            ),
+                            )
+                            // A request taken and not done by its day: the requester found it elsewhere (CTL-866).
+                            .withExpiredRequests(morning.player, morning.state.date.day),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
@@ -977,6 +1000,21 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 toast("Their contract offer is on the Village Hall board.", ToastType.Info)
 
             is WorldAction.WorkJob -> workJob(action.job)
+
+            is WorldAction.ChooseJobsTab -> local.update { it.copy(jobsTab = action.tab) }
+
+            is WorldAction.TakeRequest -> requestAct(Action.TakeRequest(action.requestId)) { before ->
+                val card = before.state.requestsView(before.player).open.firstOrNull {
+                    it.requestId == action.requestId
+                }
+                card?.let { "Taken: ${it.title} for ${it.name}." } ?: "Request taken."
+            }
+
+            is WorldAction.DropRequest -> requestAct(Action.DropRequest(action.requestId)) {
+                "Dropped. It's back on the board."
+            }
+
+            is WorldAction.GiveRequest -> giveRequest(action.requestId)
 
             WorldAction.DismissShift -> local.update { it.copy(shift = null) }
 
@@ -1595,7 +1633,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             Verb.FeedAll -> feedAll()
 
-            Verb.Jobs -> local.update { it.copy(jobsOpen = true) }
+            Verb.Jobs -> local.update { it.copy(jobsOpen = true, jobsTab = JobsTab.Jobs) }
 
             Verb.Board -> local.update { it.copy(boardView = BoardView()) }
 
@@ -1841,7 +1879,46 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 heartsChange = heartsChangeText(gift.pointsChange, per),
                 gain = gift.pointsChange > 0,
             )
-            shop.update { it?.copy(gift = null, reaction = reaction) }
+            shop.update { it?.copy(gift = null, reaction = reaction, done = null) }
+        }
+    }
+
+    /** Takes or drops a request (CTL-866): the engine's refusal, or [done]'s line, as a toast. */
+    private fun requestAct(action: Action, done: (RunningGame) -> String) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(action) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(done(before), ToastType.Positive)
+        }
+    }
+
+    /**
+     * **Give …** in the talk box (D-903): hands request [requestId]'s goods over. The pay and XP float as any action's,
+     * the requester's bubble and "+₱300 · +1 heart" show in the box, and a toast "Request done: Mel paid ₱300."
+     */
+    private fun giveRequest(requestId: Int) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val request = before.state.requests.firstOrNull { it.id == requestId } ?: return@launch
+            val outcome = game.act(Action.FinishRequest(requestId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            val per = after.state.tunables.friendship.pointsPerHeart
+            val points = after.player.friendshipWith(request.requester).points -
+                before.player.friendshipWith(request.requester).points
+            val hearts = heartsChangeText(points, per)?.let { if (it == "+1") "+1 heart" else "$it hearts" }
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
+            shop.update {
+                it?.copy(gift = null, reaction = null, done = RequestDoneUi(++reactions, pesos(request.pay), hearts))
+            }
+            toast(requestDoneToast(request.requester, request.pay), ToastType.Positive)
         }
     }
 
@@ -2597,6 +2674,7 @@ private data class ShopVisit(
     val talking: Boolean = true,
     val gift: GiftVisit? = null,
     val reaction: ReactionUi? = null,
+    val done: RequestDoneUi? = null,
     val marketTab: MarketTab = MarketTab.Buy,
     val selected: String? = null,
     val quantity: Long? = null,
@@ -2794,6 +2872,16 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NotInBag -> "${itemName(itemId)} isn't in your bag."
 
     is Rejection.NotAStartTime -> "No ${job.name.lowercase().replace('_', ' ')} shift starts at $at."
+
+    is Rejection.RequestGone -> "That request is gone: done, taken or past its day."
+
+    is Rejection.AlreadyTaken -> "Someone took that request already."
+
+    is Rejection.TooManyRequests -> "You have $max requests: finish or drop one first."
+
+    is Rejection.NotYourRequest -> "Take that request first."
+
+    is Rejection.NeedItems -> "That needs ${requestAmount(itemId, needed)}; you have $held."
 
     else -> "You can't do that now."
 }

@@ -240,11 +240,12 @@ fun WorldScreen(
                 clerks = state.clerks,
                 neighbours = state.neighbours,
                 emote = state.talk?.let { talk ->
-                    talk.reaction?.let { r ->
-                        state.clerks.firstOrNull { it.villagerId == talk.villagerId }
-                            ?.let { EmotePop(r.emote, r.serial, it.at) }
-                    }
+                    val at = state.clerks.firstOrNull { it.villagerId == talk.villagerId }?.at
+                    // A finished request pops the love bubble over the requester (D-903), a gift its reaction's.
+                    talk.done?.let { d -> at?.let { EmotePop(REQUEST_DONE_EMOTE, d.serial, it) } }
+                        ?: talk.reaction?.let { r -> at?.let { EmotePop(r.emote, r.serial, it) } }
                 },
+                marks = state.requestMarks,
                 look = state.look,
                 refocus = state.tip?.step,
                 rocks = state.rocks,
@@ -460,7 +461,7 @@ fun WorldScreen(
             state.junkshop?.let { JunkshopSheetView(it, onAction) }
             state.fund?.let { FundSheetView(it, onAction) }
             state.animals?.let { AnimalsSheetView(it, onAction) }
-            state.jobs?.let { JobsSheet(it, onAction) }
+            state.jobs?.let { JobsSheet(it, atlas, onAction = onAction) }
             state.board?.let { BoardSheetView(it, onAction) }
             state.takeDown?.let {
                 ConfirmDialog(
@@ -525,6 +526,7 @@ private fun Walker(
     neighbours: List<NeighbourUi>,
     emote: EmotePop?,
     look: List<String>,
+    marks: Set<String> = emptySet(),
     refocus: Any?,
     rocks: List<MapSprite> = emptyList(),
     fx: WeatherFx? = null,
@@ -676,8 +678,17 @@ private fun Walker(
                 CharacterPose.Idle,
                 CharacterFacing.Down,
                 clerk.at,
+            ) + listOfNotNull(
+                requestMark(atlas, clerk.villagerId in marks, clerk.at, REQUEST_MARK_ID_BASE - index),
             )
-        } + villagerActors(map, clerks.filter { it.standing }, keeperLooks, firstId = -2 - clerks.size)
+        } + villagerActors(
+            map,
+            clerks.filter { it.standing },
+            keeperLooks,
+            firstId = -2 - clerks.size,
+            marks = marks.takeIf { REQUEST_MARK in atlas.sprites }.orEmpty(),
+            markFirstId = REQUEST_MARK_ID_BASE - clerks.size,
+        )
         val folks = neighbourActors(map, neighbours, atlas)
         MapView(
             map,
