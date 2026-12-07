@@ -327,7 +327,7 @@ class ButcherBrain(
     private fun heldFeedGrams(): Long =
         player.feedGrams + player.inventory.count(ItemIds.CORN) * state.tunables.livestock.cornFeedPermille
 
-    /** Whole kg of corn that feed [grams] (CTL-801: a kg of corn feeds like 1.4 kg of feed). */
+    /** Whole kg of corn that feed [grams] (CTL-801, CTL-881: a kg of corn feeds like 2 kg of feed). */
     private fun cornKgFor(grams: Long): Long {
         val perKg = state.tunables.livestock.cornFeedPermille
         return (grams + perKg - 1) / perKg

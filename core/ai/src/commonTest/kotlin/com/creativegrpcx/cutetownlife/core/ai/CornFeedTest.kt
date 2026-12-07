@@ -8,12 +8,17 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.feedPrice
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** CTL-404 (Design Review E4): the butcher brain feeds corn when the wholesale market sells it for less than feed. */
+/**
+ * CTL-404 (Design Review E4): the butcher brain feeds corn when the wholesale market sells it for less than the feed it
+ * replaces (CTL-881: a kg of corn = 2 kg of feed).
+ */
 class CornFeedTest {
     private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
 
@@ -41,10 +46,24 @@ class CornFeedTest {
         assertFalse(glut.log.any { it.action is Action.BuyFeed }, "no feed bought")
         assertTrue(glut.log.any { it.action == Action.FeedAnimals }, "fed on corn")
 
-        // At the normal stock corn costs about P34 a kg: the brain buys feed instead.
+        // CTL-881: a kg of corn feeds like 2 kg of feed, so at the normal stock corn (about P34 a kg) beats the
+        // P42.50 that 2 kg of the butcher's feed cost: the brain buys corn and no feed.
         val usual = day1(cornStock = normal)
-        assertFalse(usual.log.any { it.action is Action.BuyWholesale }, "no corn at the usual price")
-        assertTrue(usual.log.any { it.action is Action.BuyFeed })
+        assertTrue(usual.log.any { it.action is Action.BuyWholesale && it.action.itemId == ItemIds.CORN }, "buys corn")
+        assertFalse(usual.log.any { it.action is Action.BuyFeed }, "no feed bought")
         assertTrue(usual.log.any { it.action == Action.FeedAnimals })
+
+        // Scarce corn (a tenth of the normal stock) costs more than the feed it replaces: the brain buys feed instead.
+        val scarceState = butcher(cornStock = normal / 10)
+        val player = scarceState.players.single()
+        assertTrue(
+            scarceState.wholesaleBuyTotal(SOLO_PLAYER_ID, ItemIds.CORN, 1) * 1_000 >
+                scarceState.feedPrice(player, 1) * t.livestock.cornFeedPermille,
+            "scarce corn is above the ceiling",
+        )
+        val scarce = day1(cornStock = normal / 10)
+        assertFalse(scarce.log.any { it.action is Action.BuyWholesale }, "no corn above the ceiling")
+        assertTrue(scarce.log.any { it.action is Action.BuyFeed })
+        assertTrue(scarce.log.any { it.action == Action.FeedAnimals })
     }
 }

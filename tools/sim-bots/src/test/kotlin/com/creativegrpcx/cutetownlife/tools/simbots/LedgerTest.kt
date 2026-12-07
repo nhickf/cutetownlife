@@ -170,12 +170,15 @@ class LedgerTest {
             // CTL-848: deliveries take only tomatoes that keep another night, and spoiling ones go wholesale before a
             // buy order is filled: more through the board and contracts (P2,176 more), P3,897 less wholesale, one
             // upgrade more (P4,000).
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,15074,0,0,0,39554,37054,12574,34.00,369.82,9," +
-                "4,1,1,1,1,1,1,1,1,1,1,14,3200,12910,0,0,0.00,0,0,0,0,0," +
+            // CTL-881: a kg of corn feeds like 2 kg: the neighbor butcher now buys the farmer's corn (a contract
+            // short once, a ₱43 penalty); the farmer sells ₱215 less through contracts, ₱95 less on the board, ₱167
+            // more wholesale, and buys one upgrade more (₱1,500): ₱1,501 less cash.
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,13573,0,0,0,38053,35553,11073,34.67,319.41,10," +
+                "4,1,1,1,1,1,1,1,1,1,1,15,3245,12695,0,0,0.00,0,0,0,0,0," +
                 // CTL-852: the season's working days (first action to bed) and no side-job shifts.
-                "42.42,0.00," +
-                "0,27058,0,0,0,0,0,-1100,0,0,-2100,-38100,0,0,0,27866,0,0,0," +
-                "-506,-400,0,-144,0,0,0,0,0,0,0,0,0,0",
+                "42.75,0.00," +
+                "0,27225,0,0,0,0,0,-1100,0,0,-2130,-39600,0,0,0,27771,0,0,0," +
+                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -218,8 +221,11 @@ class LedgerTest {
             // delivery covers: P6,055 less bought wholesale, P1,486 more from town buyers, P4,000 more on upgrades,
             // so the money supply is P432 lower.
             // CTL-851: the worker's perk 15 -> 19: P1,113 more salary (faucets and the money supply alike), nothing else.
-            "solo,1,1,DRY,144031,0,120,1.00,100,1000,274192,148161,0,214422,27345,32425,0,0,-78602,-4282,-7100," +
-                "-250,-7720,-8075,-38900,0,0,0,28176,0,0,0,-1346,-800,-28176,-1086,0,0,0,0,0,0,0,0,0,0",
+            // CTL-881: a kg of corn feeds like 2 kg: the butcher feeds corn, P4,390 less feed and P4,360 more bought
+            // wholesale (corn), P125 more board fees (corn contracts), P1,500 more on upgrades, so the money supply is
+            // P1,428 lower.
+            "solo,1,1,DRY,142603,0,120,1.00,100,1000,274359,149756,0,214422,27512,32425,0,0,-82962,-4282,-7100," +
+                "-250,-7720,-3685,-40400,0,0,0,28081,0,0,0,-1346,-800,-28081,-1211,0,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

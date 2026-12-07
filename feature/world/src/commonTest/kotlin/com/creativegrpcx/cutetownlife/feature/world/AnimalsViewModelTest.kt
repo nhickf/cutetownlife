@@ -237,7 +237,7 @@ class AnimalsViewModelTest {
         assertEquals(ToastType.Warning, world.ui.toast?.type)
         assertTrue(game.sent.isEmpty(), "the screen doesn't send what it knows the engine refuses")
 
-        // Corn feeds like 1.4 kg of feed: 1 kg of corn covers 0.4 kg.
+        // Corn feeds like 2 kg of feed (CTL-881): 1 kg of corn covers 0.4 kg.
         human { it.copy(inventory = it.inventory.add(ItemIds.CORN, 1, on = fake.game.value!!.state.date)) }
         assertNull(world.ui.inReach?.blocked)
 
@@ -301,7 +301,7 @@ class AnimalsViewModelTest {
         assertEquals("Feed ₱25 a kg", feed.price)
         assertEquals("Butcher's price: 15% off", feed.discount)
         assertEquals("Have 0 kg of feed", feed.has)
-        assertEquals("1 kg of corn feeds like 1.4 kg of feed", feed.corn)
+        assertEquals("1 kg of corn feeds like 2 kg of feed", feed.corn)
         assertEquals(1, feed.quantity)
 
         world.onAction(WorldAction.SetQuantity(5))

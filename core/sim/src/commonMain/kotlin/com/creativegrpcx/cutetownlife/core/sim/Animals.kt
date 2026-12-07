@@ -31,8 +31,11 @@ data class LivestockTunables(
     val pigletLivestockLevel: Int = 2,
     /** Animal feed at the cooperative, per kg. */
     val feedPricePerKg: Int = 25,
-    /** Grams of feed one kg of corn stands for: 1,400 = 1 kg of corn feeds like 1.4 kg of feed (CTL-801). */
-    val cornFeedPermille: Long = 1_400,
+    /**
+     * Grams of feed one kg of corn stands for: 2,000 = 1 kg of corn feeds like 2 kg of feed (CTL-801; CTL-881 raised
+     * it from 1,400, the design doc's "Feed corn is richer").
+     */
+    val cornFeedPermille: Long = 2_000,
     /** The butcher's core perk: feed costs this many percent less. */
     val butcherFeedDiscountPercent: Int = 15,
     /** A chicken eats this much feed a day, in grams (0.2 kg). */
