@@ -66,6 +66,6 @@ goods, not money, so a large money supply causes no inflation. What matters is t
 
 ## Changes after sprint 7 (2026-12-03)
 
-- Feed corn: 1 kg of corn feeds like 1.4 kg of feed (`cornFeedKgPerKg`), so a farmer's corn can beat the feed store
+- Feed corn: 1 kg of corn feeds like 2 kg of feed (was 1.4; PO 2026-12-07, CTL-881) (`cornFeedKgPerKg`), so a farmer's corn can beat the feed store
   for a butcher (CTL-801). Meat stays on buy orders; no meat contracts.
 
