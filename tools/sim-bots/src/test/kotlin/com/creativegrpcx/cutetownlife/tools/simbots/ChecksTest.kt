@@ -226,14 +226,15 @@ class ChecksTest {
 
     @Test
     fun jobsVsBusiness() {
-        // Design Review M2: the worker's side-job pay an active hour against the median business role's net income an
-        // hour, in the Village's 25-45%. The worker's own net income (after its upgrades) doesn't count.
-        val header = "actor,role,style,year,season,income,active_hours,flow_salary"
+        // Design Review M2 (CTL-852): the worker's side-job pay a shift hour against the median business role's
+        // operating income a working hour (first action to bed), in the Village's 25-45%. The worker's own net income
+        // (after its upgrades) doesn't count.
+        val header = "actor,role,style,year,season,income,active_hours,flow_salary,working_hours,shift_hours"
         fun seed(workerPay: Int) = SeedTables(
             224,
             actors = rows(
-                "$header\np1,FARMER,CAREFUL,1,RAINY,1000,10,0\np2,VENDOR,CAREFUL,1,RAINY,1200,12,0\n" +
-                    "p3,WORKER,CAREFUL,1,RAINY,-5000,10,$workerPay",
+                "$header\np1,FARMER,CAREFUL,1,RAINY,1000,4,0,10,0\np2,VENDOR,CAREFUL,1,RAINY,1200,5,0,12,0\n" +
+                    "p3,WORKER,CAREFUL,1,RAINY,-5000,12,$workerPay,12,10",
             ),
         )
         assertPassAndWarn("jobs_vs_business", seed(350), seed(500))
@@ -242,19 +243,38 @@ class ChecksTest {
         val dry =
             SeedTables(
                 224,
-                actors = rows("$header\np1,FARMER,CAREFUL,1,DRY,1000,10,0\np3,WORKER,CAREFUL,1,DRY,0,10,350"),
+                actors = rows("$header\np1,FARMER,CAREFUL,1,DRY,1000,4,0,10,0\np3,WORKER,CAREFUL,1,DRY,0,10,350,10,10"),
             )
         assertEquals(Verdict.NA, verdict("jobs_vs_business", dry))
-        // A miner's hours at the quarry (CTL-704) aren't side-job hours: 20 active, 10 of them mining, ₱35 a job hour
-        // (over all 20 it would read 17.5%, a warning).
+        // Only shift hours are side-job hours: a worker's 20 working hours, 10 of them shifts (the rest the quarry or
+        // the walk there), read ₱35 a shift hour (over all 20 it would read 17.5%, a warning).
         val miner = SeedTables(
             224,
             actors = rows(
-                "$header,mining_hours\np1,FARMER,CAREFUL,1,RAINY,1000,10,0,0\np2,VENDOR,CAREFUL,1,RAINY,1200,12,0,0\n" +
-                    "p3,WORKER,CAREFUL,1,RAINY,-5000,20,350,10",
+                "$header,mining_hours\np1,FARMER,CAREFUL,1,RAINY,1000,4,0,10,0,0\n" +
+                    "p2,VENDOR,CAREFUL,1,RAINY,1200,5,0,12,0,0\np3,WORKER,CAREFUL,1,RAINY,-5000,20,350,20,10,10",
             ),
         )
         assertEquals(Verdict.PASS, verdict("jobs_vs_business", miner))
+    }
+
+    @Test
+    fun jobsVsBusinessCountsWaitingAtTheStall() {
+        // CTL-852: a vendor that works 2 h of actions and waits 3 h at its stall has a 5-hour working day. The new
+        // reading counts the 3 h (₱1,000 over 5 h: ₱200/h, the worker's ₱70 a shift hour is 35%, a pass); the old one
+        // doesn't (₱1,000 over 2 active hours: ₱500/h, the worker's ₱70 an active hour is 14%, printed as report only).
+        val header = "actor,role,style,year,season,income,active_hours,flow_salary,working_hours,shift_hours"
+        val seed = SeedTables(
+            224,
+            actors = rows(
+                "$header\np2,VENDOR,CAREFUL,1,RAINY,1000,2,0,5,0\np3,WORKER,CAREFUL,1,RAINY,0,4,280,4.5,4",
+            ),
+        )
+        assertEquals(Verdict.PASS, verdict("jobs_vs_business", seed))
+        val text = measured("jobs_vs_business", seed)
+        assertTrue(text.startsWith("35%, jobs P70/h, business P200/h"), text)
+        assertTrue("old (active hours, report) 14%: jobs P70/h, business P500/h" in text, text)
+        assertTrue("vendor 0.1 / 0.2 h" in text, text)
     }
 
     @Test
