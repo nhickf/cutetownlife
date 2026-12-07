@@ -1212,8 +1212,9 @@ should move income between days, not lose ₱400 a day at steady state.
 Written 2026-12-06 by the PO check-in; no Figma frame (planned from D-205's bank window and the doc). Depends on
 CTL-843.
 
-- The bank window (CTL-812, `BankTab`) gets a fourth tab **Insure**: the season covered, "₱120 a plot · N plots ·
-  ₱total", "Pays back half of what a storm takes from your field", the buy-by line ("Until Dry 3"), Buy →
+- The bank window (CTL-812, `BankTab`) gets a fourth tab **Insure**: the season covered, "₱N a plot · N plots ·
+  ₱total" (the engine's premium by the season's storm risk: Rainy ₱180, Typhoon ₱700, inflated; no policy in Dry or
+  Cool: "No storms expected this season", `NoStormRisk`), "Pays back half of what a storm takes from your field", the buy-by line ("Until Dry 3"), Buy →
   `BuyCropInsurance`; once bought, "Insured for this season". Refusals as the engine says (too late, already, cash).
 - The night summary and the landfall card show the payout line from the engine.
 - Grandma Pilar's day 4 tip (storm warnings) adds "The cooperative sells crop insurance on a season's first 3 days."
@@ -1367,3 +1368,160 @@ over whatever the order holds, so a buyer can pay for goods that spoil that nigh
 - [ ] feature:world test: the board card's stepper stops at the keeping units.
 - [ ] `solo` and `server-4`: every check that passed on develop still passes; Trade between players and Inputs from
   players reported before and after.
+
+## Sprint 8 part B, batch 4 (written 2026-12-07 by the PO check-in)
+
+From the gap check of 2026-12-07 ([GAPS.md](GAPS.md)): furniture and Decorate (D-805), the Village Guide (D-106,
+D-202), Messages as Village Hall notices (D-302; villagers' threads and hearts are M3), and the brains' wish list
+for the house ladder and furniture (the Things to spend on and Tycoon pace warns). The controller (D-803) still
+waits for Nhick's gamepad library pin.
+
+## CTL-854: Furniture in the engine (D-805)
+
+Figma page "Decorate (D-805)"; `design-08.md` "D-805 result". Depends on CTL-828.
+
+- core:model: `FurnitureKind` — `BED` (starter, not sold), `CHEST`, `CHAIR`, `SMALL_PLANT`, `PLANT`, `TABLE`,
+  `WARDROBE`, `KITCHEN_COUNTER`, each with its sprite (`interior/bed-metal`, `chest-wood`, `chair-wood`,
+  `plant-small`, `plant`, `table-wood`, `wardrobe`, `kitchen-counter`; `interior-v1.json`) and a footprint of
+  ceil(sprite width / 16) tiles wide and 1 deep, the bed 2 deep: bed 2 × 2, chest 2 × 1, chair 1 × 1, small plant
+  1 × 1, plant 1 × 1, table 2 × 1, wardrobe 2 × 1, kitchen counter 4 × 1. A test checks the widths against
+  `interior-v1.json`.
+- Prices in a nested group `Tunables.furniture` (`FurnitureTunables`, D-805's starting values): chair ₱300, small
+  plant ₱300, plant ₱500, table ₱800, chest ₱1,000, wardrobe ₱1,500, kitchen counter ₱2,000; inflated like the
+  Hardware Store's other prices.
+- The rooms: `HouseRooms` in core:sim, one `RoomGrid` per house level (house-1 8 × 7, house-2 11 × 8, house-3
+  14 × 9): the floor tiles and the door tile, as data. A desktop test reads `docs/design/maps/house-N.tmj` and fails
+  when a grid differs from its map.
+- `Player.furniture`: the box (kind → count) and the placed pieces of the current house (`Placement(kind, tileX,
+  tileY, flipped)`). A new player gets the bed and one chest placed at its map's default tiles; every default
+  layout must pass the rules (move a map's bed or chest with the gen script if one doesn't).
+- Actions (at the Hardware Store's hours and errand cost for buying, as the other Hardware Store purchases;
+  placing takes no clock or stamina):
+  - `BuyFurniture(kind)` → the box; `MoneyFlow.FURNITURE`, a sink, out of operating income like `UPGRADES` and
+    counted as a want in Things to spend on. `BED` isn't for sale.
+  - `PlaceFurniture(kind, tileX, tileY, flipped)` from the box; `MoveFurniture(index, tileX, tileY, flipped)`;
+    `StoreFurniture(index)`.
+  - Refusals, one a rule: `NotOnFloor` (a wall, the wall face, the door tile or outside), `SpotTaken` (another
+    footprint), `KeepDoorPath` (the tile in front of the door must stay free), `KeepBedPath` / `KeepUsePath` (a
+    4-way walkable path from the door to the bed and to every chest), `NeedYourBed` (the bed can't be stored),
+    `NeedYourChest` (the last chest can't be stored). One pure function, `placementRefusal(...)`, used by the
+    actions and exported for the Decorate screen, so the screen's green and red always match the engine.
+- Extra chests, the wardrobe and the kitchen counter are decorative for now (no storage, wardrobe or cooking in the
+  engine yet; their tickets come with M3's D-1301 and cooking). DECISIONS row.
+- The house grows (upgrade 1 or 2 built in the morning): each placed piece keeps its tile from the room's top-left
+  corner; any that breaks a rule in the new room goes to the box, and `NightSummary`/the morning gets a flag
+  `furnitureBoxed` (the screen's line comes in CTL-856).
+- Save: the next version; older saves get the default bed and chest for their house level and an empty box.
+- Brains: unchanged here (CTL-859).
+
+**Acceptance criteria**
+- [ ] Engine tests: every refusal; the path rule with a table across the door path; bed and last chest can't be
+  stored, a second chest can; buying refused out of hours, without cash; the house growing keeps valid pieces and
+  boxes the rest; a save round trip and the migration from the previous version.
+- [ ] The rooms test against the three house maps; the footprint test against `interior-v1.json`.
+- [ ] `./gradlew :core:sim:desktopTest :tools:sim-bots:test` green.
+
+## CTL-855: Furniture on screen: the Hardware Store's Furniture tab and the house drawn from placements
+
+Figma page "Decorate (D-805)" (the Furniture tab frame). Depends on CTL-854.
+
+- The Hardware Store's sheet gets a **Furniture** tab after House: a row a kind (sprite, name, footprint "2 × 1",
+  price after inflation, "Owned N"), **Buy · ₱N** → `BuyFurniture`; the engine's refusals toast. "N days of
+  income" as the other tabs. Bought pieces go to the box: the row says "In your box" until placed.
+- Inside your house the movable map objects (`movable: true`: the starter bed and chest) are replaced by the
+  player's placements: each drawn with its `interior/*` sprite (mirrored when flipped; a placeholder box when the
+  atlas lacks it), its footprint blocks walking, and the bed's `use: sleep` works where the bed stands (the context
+  button and the "Sleep" rule as before). Chests keep the map's `use: storage` behaviour (none yet).
+- `docs/design/tools/`: if CTL-854 moved a default bed or chest, the gen script that writes the house maps moves
+  the objects too (never edit the copies under composeApp).
+
+**Acceptance criteria**
+- [ ] ViewModel tests: the tab's rows, owned counts, a refusal; the bed found where it was placed; a placed table
+  blocks walking.
+- [ ] Headless screenshots (Light and Dusk) under `docs/screenshots/CTL-855/`: the Furniture tab, house-2 with a
+  table and two chairs placed (placeholder or pack art as the atlas has it).
+
+## CTL-856: Decorate mode (D-805)
+
+Figma page "Decorate (D-805)" (moving a piece; a blocked placement). Depends on CTL-855.
+
+- A **Decorate** button under the wallet, only inside your own house and only when no talk box or sheet is open;
+  desktop key **F**. Offline nothing passes on the clock (placing costs none).
+- The view: the room zoomed out to fit (house 2 at ×1 on a phone; house 3 pans when it can't fit), a faint grid
+  (cream, 18%) over the floor's 16 px tiles, the HUD hidden, the player hidden, "Decorate" and **Done** at the top.
+- The furniture box (bottom panel, `AdaptiveSheet` side panel in landscape and on desktop): every piece in the box
+  with its count. Tap one (or a placed piece) to pick it up; it follows the finger or the mouse, snapped to tiles.
+  Under it its footprint, green where `placementRefusal` says yes, red otherwise.
+- **Flip**, **Store** (Disabled for the bed "You need your bed" and the last chest "Your things live here"),
+  **Place** (Disabled while red). Desktop: click places, right-click stores, R flips. A tap on red toasts the
+  reason: "Keep a path to the door.", "Keep a path to your bed.", "That spot is taken.", "Not on the wall."
+- **Done** sends nothing more and returns to the room at the indoor zoom; a piece still held goes back where it was
+  (or to the box if it came from there). Per-frame drag position stays in Compose state; only Place / Move / Store
+  reach the engine.
+- The morning card's first line when `furnitureBoxed`: "Some furniture went back in the box."
+- Esc / system Back leaves Decorate (as Done) before it opens the pause menu.
+
+**Acceptance criteria**
+- [ ] ViewModel tests: the button only in your house; pick up, red and green from the engine's rule, place, flip,
+  store refused for the bed; Done with a held piece; Back leaves Decorate first; the morning line.
+- [ ] Headless screenshots (Light and Dusk, phone and desktop width) under `docs/screenshots/CTL-856/`: moving a
+  piece (green), a blocked placement (red with the toast), the box panel.
+
+## CTL-857: The Village Guide app (D-106, D-202)
+
+Figma page "Character + Tutorial (D-106)" (the Village Guide on the phone) and "Phone (D-202)". Depends on nothing.
+
+- The phone's Village Guide tile opens `PhoneSheet.GuideApp` (Back to home): one row per tutorial day (the
+  `TutorialStep`s grouped by their play day): "Day 1 · Getting around" etc., with **New** (reached, not opened),
+  **Read**, or locked ("Day 4") until that play day. A tap opens the day's tips again with Pilar's portrait, as the
+  tip panel shows them; Back to the list first, then home.
+- A skipped tutorial still fills the guide: every reached day can be read.
+- The tile's badge: NEW while a reached day is unread. Opening a day marks it read in `TutorialProgress` (saved in
+  slot.json as the tips are).
+- The tile is no longer muted.
+
+**Acceptance criteria**
+- [ ] ViewModel tests: rows on day 1 and day 5; skipped tutorial; read marks; the badge.
+- [ ] Headless screenshots (Light and Dusk) under `docs/screenshots/CTL-857/`: the list on day 3, a day opened.
+
+## CTL-858: Village notices: the Messages app's first threads (engine and screen)
+
+Figma page "Board + Messages (D-302)" (thread list, a conversation, landscape). Depends on nothing. Villagers'
+threads, quick replies and hearts are M3 (NPCs): this ticket gives Messages the notices the engine already knows.
+
+- Engine (core:sim): `Player.inbox`, a list of `Notice(day, from, kind, args)` written in the night's steps, at most
+  50 kept (oldest dropped), and `Player.noticesReadUpTo` (the day). `from` is `VILLAGE_HALL` or `COOPERATIVE`.
+  Kinds: a storm warning (the day it's announced), a festival tomorrow, land tax due tomorrow (day 27, with the
+  amount), a contract delivered or short (CTL-826's lines), a board order taken down at its end with goods or money
+  back, a missed loan payment, the crop insurance payout. `ReadNotices` marks them read (no clock). Brains never
+  read. Save: the next version, older saves start with an empty inbox.
+- Screen: the phone's Messages tile opens `PhoneSheet.MessagesApp`: the thread list (an avatar letter on a colour,
+  Village Hall / Cooperative, the day, the last line; unread threads in `selected/*`), a thread's notices as
+  their-side bubbles with day separators, no reply row (a line "Notices from the Village Hall" under the title).
+  Landscape and desktop: threads left, the conversation right. Opening a thread sends `ReadNotices`. The tile's
+  badge counts unread notices; the phone home's Today shows the newest one.
+- The notice texts live in core:ui (English), one function a kind, reusing the night summary's wording.
+
+**Acceptance criteria**
+- [ ] Engine tests: each kind written on its night; the cap of 50; read marks; a save round trip and migration.
+- [ ] ViewModel tests: threads, unread badge, opening marks read, Today's line.
+- [ ] Headless screenshots (Light and Dusk, portrait and landscape) under `docs/screenshots/CTL-858/`.
+
+## CTL-859: The brains' wish list: house upgrade 2 and furniture (balance, report)
+
+Depends on CTL-854. GAPS: Things to spend on 1–2% (band ≥ 40% of income from year 2) and Tycoon pace (careful not
+reached / 4.0 y) waited for furniture and upgrade 2.
+
+- core:ai's wish list (CTL-407) continues after house upgrade 1: **house upgrade 2**, then furniture one piece a day
+  in this order: table, chair, chair, plant, small plant, wardrobe, kitchen counter, a second chest (a set of
+  ₱7,700 at base prices). Each only when the purchase rule's reserve stays in cash (careful: house at 1.5× its
+  price, as upgrade 1). Brains don't place furniture (it stays in the box).
+- sim-bots: nothing changes in the checks. Report in the PR, from a world run (solo, server-4, events-all; 5 seeds,
+  2 years): Things to spend on per role, Tycoon pace, Roles even, No runaway, Steady progress, before and after.
+- If Things to spend on is still far below 40% (expected: the ladder is ~₱90,000 a player against ~₱500,000 a
+  year), the PR says what share each want takes and lists the doc's other money uses not built yet (the PO decides
+  the next step; no target changes here).
+
+**Acceptance criteria**
+- [ ] core:ai tests: the order; upgrade 2 waits for the reserve; one furniture piece a day; careful's 1.5×.
+- [ ] `:tools:sim-bots:test` green; the before/after table in the PR.
