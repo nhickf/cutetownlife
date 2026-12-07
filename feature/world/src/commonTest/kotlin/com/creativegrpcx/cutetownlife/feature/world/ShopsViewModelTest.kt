@@ -164,13 +164,40 @@ class ShopsViewModelTest {
         assertEquals(Verb.Shop, reach.verb, "a closed counter keeps Shop, Disabled")
         val closed = assertNotNull(reach.blocked)
         assertEquals("Closed", closed.label)
-        assertEquals("Rudy: Market's done for today. Come early! Open 05:00–10:00.", closed.detail)
+        // CTL-878: a closed shop also says where its keeper is (Rudy is on the plaza from 10:00 to 12:00).
+        assertEquals(
+            "Rudy: Market's done for today. Come early! Open 05:00–10:00. Rudy is at the plaza until 12:00.",
+            closed.detail,
+        )
 
         world.onAction(WorldAction.Use)
         assertEquals(closed.detail, world.ui.toast?.message)
         assertEquals(ToastType.Warning, world.ui.toast?.type)
         assertNull(world.ui.talk)
         assertNull(world.ui.market)
+    }
+
+    @Test
+    fun theStoreIsClosedWhileTeddyIsAtLunchAndSaysWhereHeIs() = runTest {
+        // CTL-878: Teddy eats at the eatery 12:00-13:00; the store works only while he is behind the counter.
+        waitUntil(12)
+        game.act(Action.Wait(30))
+        val world = world()
+        world.enter(STORE_DOOR)
+        assertNull(world.ui.clerk, "the counter stands empty while he is out")
+        val closed = assertNotNull(world.ui.inReach?.blocked)
+        assertEquals("Closed", closed.label)
+        assertEquals("Teddy is at the eatery until 13:00.", closed.detail)
+        world.onAction(WorldAction.Use)
+        assertEquals(closed.detail, world.ui.toast?.message)
+        assertNull(world.ui.store)
+
+        // Back from lunch (the test village's walk takes under a minute): Talk, then Shop, as before.
+        game.act(Action.Wait(35))
+        assertEquals("Teddy", world.ui.clerk?.name)
+        assertNull(world.ui.inReach?.blocked)
+        world.shop()
+        assertNotNull(world.ui.store)
     }
 
     @Test

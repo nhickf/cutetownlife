@@ -719,6 +719,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val hotbar = hotbarOf(world, player)
         val everyone = neighboursNow(running, ui.map)
         val drawn = everyone.filter { it.at != null }
+        val folk = villagersNow(running, ui.map)
         ui.copy(
             loading = ui.map == null && ui.error == null,
             hud = hudOf(running),
@@ -727,14 +728,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             inReach = if (player.mining.floor != null && ui.map != null) {
                 world.caveVerb(player)
             } else if (ui.map != null && ui.tile != null) {
-                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn)
+                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn, folk)
             } else {
                 null
             },
             seedPicker = picker?.takeIf { player.plots.getOrNull(it) == Plot.Empty }
                 ?.let { seedPicker(running.state, player, it) },
             wake = if (player.mustChooseWake) wakeOf(running) else null,
-            clerks = ui.map?.let { world.clerksOn(it, player.clock) }.orEmpty(),
+            clerks = ui.map?.let { world.clerksOn(it, player.clock, folk) }.orEmpty(),
             neighbours = drawn,
             neighbourTalk = talkingTo?.let { id -> everyone.firstOrNull { it.playerId == id } }
                 ?.let { world.neighbourTalkUi(it) },
@@ -1474,6 +1475,19 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         return neighboursAt(running.state, running.neighborSteps, places, map, grid, running.player.clock)
     }
 
+    /**
+     * The scheduled villagers at the player's clock on [map] (CTL-878): where each is, drawn or not. Empty until the
+     * village is loaded.
+     */
+    private fun villagersNow(running: RunningGame, map: TiledMap?): List<VillagerUi> {
+        map ?: return emptyList()
+        val (village, villageGrid) = maps[VILLAGE] ?: return emptyList()
+        val grid = maps[map.id]?.second ?: return emptyList()
+        val places = neighbourPlaces?.takeIf { it.village === village }
+            ?: NeighbourPlaces(village, villageGrid).also { neighbourPlaces = it }
+        return villagersAt(running.state, places, map, grid, running.player.clock)
+    }
+
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
     private fun target(
         running: RunningGame,
@@ -1482,9 +1496,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         facing: Facing,
         held: Tool?,
         neighbours: List<NeighbourUi>,
+        villagers: List<VillagerUi>,
     ): InReach? {
         val player = running.player
-        val people = map.villagerThings(running.state.clerksOn(map, player.clock)) + map.neighbourThings(neighbours)
+        val people = map.villagerThings(running.state.clerksOn(map, player.clock, villagers)) +
+            map.neighbourThings(neighbours)
         inReach(map, tile, player.clock, { it.minedOut(player) }, people)?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
@@ -1497,19 +1513,30 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             if (near.verb == Verb.Traps) return running.state.trapsVerb(player).copy(interactable = thing)
             when (near.verb) {
                 Verb.Travel -> return running.state.stopVerb(player).copy(interactable = thing)
+
                 Verb.Break -> return running.state.rockVerb(player).copy(interactable = thing)
+
                 Verb.Cart -> return running.state.cartVerb(player).copy(interactable = thing)
+
                 Verb.Pass -> return passDeskVerb().copy(interactable = thing)
+
                 Verb.Cave -> return running.state.caveMouthVerb(player).copy(interactable = thing)
-                Verb.Smelt -> return running.state.forgeVerb(player).copy(interactable = thing)
-                Verb.Sell -> return running.state.junkshopVerb(player).copy(interactable = thing)
+
+                // CTL-878: the forge and the junkshop work only while Ramon and Joel are at them.
+                Verb.Smelt -> return running.state.forgeVerb(player).awayFrom(villagers, "ramon", Haunt.FORGE)
+                    .copy(interactable = thing)
+
+                Verb.Sell -> return running.state.junkshopVerb(player).awayFrom(villagers, "joel", Haunt.JUNKSHOP)
+                    .copy(interactable = thing)
+
                 Verb.FeedAll -> return running.state.feedAllVerb(player).copy(interactable = thing)
+
                 else -> Unit
             }
             // A counter is Closed outside its owner's hours (D-702).
             val counter = near.interactable?.counter ?: return near
             // An open counter's owner is there to talk to (the box offers Shop); a closed one stays Closed.
-            val closed = running.state.closed(counter, player.clock)
+            val closed = running.state.closedWith(counter, player.clock, villagers)
             return if (closed == null) near.copy(verb = Verb.Talk) else near.copy(blocked = closed)
         }
         return plotInReach(map, tile, facing, player.plots.size)?.let { thing ->

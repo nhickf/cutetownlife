@@ -27,6 +27,7 @@ import com.creativegrpcx.cutetownlife.core.render.CharacterPortrait
 import com.creativegrpcx.cutetownlife.core.render.CharacterPose
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
+import com.creativegrpcx.cutetownlife.core.render.PreparedLook
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.render.characterSprites
 import com.creativegrpcx.cutetownlife.core.render.prepare
@@ -94,15 +95,17 @@ private const val NEIGHBOUR_TWEEN_MS = 450
  * The neighbours' tweening, in Compose state (never a StateFlow per frame): each drawn neighbour's [pos] (feet, map px)
  * slides from where it was drawn to the state's spot for the new clock. A neighbour new to the map is placed, not slid.
  */
-private class NeighbourMotion {
+internal class NeighbourMotion {
     val pos = mutableStateMapOf<String, Offset>()
     private var from = emptyMap<String, Offset>()
     private var to = emptyMap<String, Offset>()
 
-    fun retarget(neighbours: List<NeighbourUi>) {
-        val next = neighbours.mapNotNull { n ->
-            n.at?.let { n.playerId to Offset(it.x.toFloat(), it.y.toFloat()) }
-        }.toMap()
+    fun retarget(neighbours: List<NeighbourUi>) = retarget(
+        neighbours.mapNotNull { n -> n.at?.let { n.playerId to Offset(it.x.toFloat(), it.y.toFloat()) } }.toMap(),
+    )
+
+    /** Slide to [next] (an id's feet, map px): the neighbours' by player id, the villagers' by villager id (CTL-878). */
+    fun retarget(next: Map<String, Offset>) {
         pos.keys.retainAll(next.keys)
         // A long jump (the clock moved many minutes at once) is placed, not slid: a straight slide would cross houses.
         for ((id, target) in next) {
@@ -169,3 +172,38 @@ internal fun neighbourActors(map: TiledMap, neighbours: List<NeighbourUi>, atlas
 
 /** Neighbour sprites take ids from here down, clear of the player's (-1) and the clerks' (-2 and down). */
 private const val NEIGHBOUR_SPRITE_BASE = 1000
+
+/**
+ * The villagers standing on [map] outside a counter (CTL-878) as actors: they slide between the spots their schedule
+ * gives at each clock change as the neighbours do (walk frames while sliding or while [ClerkUi.walking], facing the way
+ * they go). [looks] are the prepared looks by named look; sprite ids start at [firstId] and go down.
+ */
+@Composable
+internal fun villagerActors(
+    map: TiledMap,
+    villagers: List<ClerkUi>,
+    looks: Map<String, PreparedLook>,
+    firstId: Int,
+): List<MapSprite> {
+    val motion = remember(map) { NeighbourMotion() }
+    LaunchedEffect(villagers, map) {
+        motion.retarget(villagers.associate { it.villagerId to Offset(it.at.x.toFloat(), it.at.y.toFloat()) })
+        if (!motion.moving) return@LaunchedEffect
+        val start = withFrameMillis { it }
+        while (motion.moving) withFrameMillis { now -> motion.tick(now - start) }
+    }
+    return villagers.flatMapIndexed { index, v ->
+        val look = looks[v.look] ?: return@flatMapIndexed emptyList()
+        val shown = motion.pos[v.villagerId]
+        val feet = if (shown == null) v.at else PixelPoint(shown.x.roundToInt(), shown.y.roundToInt())
+        val sliding = motion.isMoving(v.villagerId)
+        characterSprites(
+            firstId - index,
+            v.name,
+            look,
+            if (sliding || v.walking) CharacterPose.Walk else CharacterPose.Idle,
+            if (sliding) motion.heading(v.villagerId) ?: v.facing else v.facing,
+            feet,
+        )
+    }
+}

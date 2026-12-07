@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
+import com.creativegrpcx.cutetownlife.core.render.CharacterFacing
 import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
@@ -168,7 +169,8 @@ fun GameState.closed(counter: Counter, clock: Clock): Blocked? {
 
 /**
  * A person standing on the map (CTL-863): their [villagerId], [name] and named [look] at [at], a shopkeeper behind
- * an open counter (D-702) or a [standing] villager at a spawn of their own (Pilar, Ramon, Joel; see Villagers.kt).
+ * an open counter (D-702) or a [standing] villager anywhere else (CTL-878: at their post, on the plaza, at lunch, or
+ * [walking] their day, looking the way of [facing]).
  */
 data class ClerkUi(
     val name: String,
@@ -176,22 +178,26 @@ data class ClerkUi(
     val at: PixelPoint,
     val villagerId: String = "",
     val standing: Boolean = false,
+    val facing: CharacterFacing = CharacterFacing.Down,
+    val walking: Boolean = false,
 )
 
 /**
- * [map]'s people at [clock]: a shopkeeper at each open counter's spawn (D-702: a closed counter stands empty), then
- * the standing villagers in their hours ([standingOn]). A shopkeeper stands once, though two counters are hers
- * (Carmen: the bank window wins over the animals counter).
+ * [map]'s people at [clock]: a shopkeeper at each open counter's spawn while they are behind it (D-702: a closed
+ * counter stands empty; CTL-878: so does one whose keeper is out, at lunch or on the way), then the other villagers
+ * drawn on this map ([standingOn]). A shopkeeper stands once, though two counters are hers (Carmen: the bank window
+ * wins over the animals counter). A keeper without a schedule in [villagers] stands whenever the counter is open.
  */
-fun GameState.clerksOn(map: TiledMap, clock: Clock): List<ClerkUi> = map.interactables.mapNotNull { it.counter }
-    .distinct()
-    .sortedBy { it != Counter.COOP_BANK }
-    .filter { isOpen(it, clock) }
-    .mapNotNull { counter ->
-        val keeper = shopkeeper(counter)
-        map.spawns[counter.clerkSpawn]?.let { ClerkUi(keeper.name, keeper.look, it, keeper.villagerId) }
-    }
-    .distinctBy { it.name } + standingOn(map, clock)
+fun GameState.clerksOn(map: TiledMap, clock: Clock, villagers: List<VillagerUi>): List<ClerkUi> =
+    map.interactables.mapNotNull { it.counter }
+        .distinct()
+        .sortedBy { it != Counter.COOP_BANK }
+        .filter { isOpen(it, clock) && villagers.keeperOf(it)?.atCounter != false }
+        .mapNotNull { counter ->
+            val keeper = shopkeeper(counter)
+            map.spawns[counter.clerkSpawn]?.let { ClerkUi(keeper.name, keeper.look, it, keeper.villagerId) }
+        }
+        .distinctBy { it.name } + standingOn(map, villagers)
 
 /** How a status line reads (D-104): info, warning, or danger (closed). */
 enum class Tone { Info, Warning, Danger }

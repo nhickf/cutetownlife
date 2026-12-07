@@ -92,6 +92,14 @@ class TiledMapTest {
                 "nb-home-2",
                 "nb-home-3",
                 "nb-home-4",
+                // CTL-878: the villagers' homes (docs/design/tools/gen_schedules.py).
+                "home-pilar",
+                "home-teddy",
+                "home-rudy",
+                "home-carmen",
+                "home-mel",
+                "home-ramon",
+                "home-joel",
             ),
             village.spawns.keys,
         )

@@ -132,6 +132,19 @@ class OreViewModelTest {
     }
 
     @Test
+    fun theForgeIsClosedWhileRamonIsAtLunch() = runTest {
+        // CTL-878: Ramon eats at the eatery 12:00-13:00; the forge works only while he stands at it.
+        at(Clock.at(12, 30))
+        val world = world()
+        world.onAction(WorldAction.Moved(ORE_ROW_DOOR))
+        world.onAction(WorldAction.Moved(BY_THE_FORGE))
+        assertEquals(Verb.Smelt, world.ui.inReach?.verb)
+        assertEquals(Blocked("Closed", "Ramon is at the eatery until 13:00."), world.ui.inReach?.blocked)
+        at(Clock.at(13, 5))
+        assertNull(world.ui.inReach?.blocked, "back at the forge")
+    }
+
+    @Test
     fun withoutCoalTheSmeltRowSaysWhy() = runTest {
         give(ItemIds.IRON_ORE, 4)
         at(Clock.at(9, 0))
