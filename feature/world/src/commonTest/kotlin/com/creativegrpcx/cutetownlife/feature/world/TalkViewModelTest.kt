@@ -205,18 +205,23 @@ class TalkViewModelTest {
         assertEquals(Verb.Talk, world.ui.inReach?.verb)
         waitUntil(17)
         assertTrue(world.ui.clerks.none { it.villagerId == "pilar" })
-        assertNull(world.ui.inReach)
+        // CTL-878: the evening gathering fills the plaza around her spot, but she has gone home.
+        assertTrue(world.ui.inReach?.interactable?.villagerId != "pilar")
     }
 
     @Test
     fun ramonAndJoelStandInTheEnginesForgeAndJunkshopHours() = runTest {
         val world = world()
+        val posts = mapOf("ramon" to world.ui.map?.spawns?.get("ramon"), "joel" to world.ui.map?.spawns?.get("joel"))
+        fun atPost() = world.ui.clerks.filter { posts[it.villagerId] == it.at }.map { it.villagerId }.toSet()
         waitUntil(7, 59)
         assertTrue(world.ui.clerks.none { it.villagerId == "ramon" || it.villagerId == "joel" })
         waitUntil(8)
         assertEquals(setOf("pilar", "ramon", "joel"), world.ui.clerks.map { it.villagerId }.toSet())
+        assertEquals(setOf("ramon", "joel"), atPost())
+        // CTL-878: at 17:00 they leave their posts for the plaza (their schedule), so neither stands at it.
         waitUntil(17)
-        assertTrue(world.ui.clerks.none { it.villagerId == "ramon" || it.villagerId == "joel" })
+        assertEquals(emptySet(), atPost())
     }
 
     @Test
@@ -231,10 +236,11 @@ class TalkViewModelTest {
 
     @Test
     fun theLineFollowsTheDayAndTheStorm() = runTest {
+        // CTL-878: rain moves Pilar indoors (the Village Hall), so the rainy line is checked at Teddy's counter.
         fake.update { it.copy(weather = Weather.RAIN) }
-        val world = besidePilar()
+        val world = atTeddy()
         world.onAction(WorldAction.Use)
-        assertEquals(villagerLines("pilar")?.rainy, world.ui.talk?.line)
+        assertEquals(villagerLines("teddy")?.rainy, world.ui.talk?.line)
     }
 
     @Test

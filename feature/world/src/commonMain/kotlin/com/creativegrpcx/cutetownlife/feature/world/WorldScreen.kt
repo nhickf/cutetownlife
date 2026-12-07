@@ -668,7 +668,7 @@ private fun Walker(
                 )
             }
         }
-        val keeper = clerks.flatMapIndexed { index, clerk ->
+        val keeper = clerks.filter { !it.standing }.flatMapIndexed { index, clerk ->
             characterSprites(
                 -2 - index,
                 clerk.name,
@@ -677,7 +677,7 @@ private fun Walker(
                 CharacterFacing.Down,
                 clerk.at,
             )
-        }
+        } + villagerActors(map, clerks.filter { it.standing }, keeperLooks, firstId = -2 - clerks.size)
         val folks = neighbourActors(map, neighbours, atlas)
         MapView(
             map,

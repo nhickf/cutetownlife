@@ -756,16 +756,27 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            Talk and gifts (CTL-863, D-701 to D-703; Talk.kt, TalkViews.kt, Villagers.kt): one talk box for
                            every present villager (TalkUi: portrait look, name, role, "N of 10" hearts and a bar to the
                            next, the line, Gift unless gifted today, Shop / Menu only at a counter, Bye). Counter owners
-                           (Shopkeeper.villagerId: rudy, teddy, mel, carmen) at their counters as before; Grandma Pilar at
-                           the village's `pilar` spawn 07:00-17:00 (PILAR_FROM / PILAR_UNTIL), Ramon at `ramon` and Joel
-                           at `joel` in the forge's and junkshop's engine hours (Standing, standingOn; in clerks with
-                           standing = true; they don't block walking; docs/design/tools/gen_villagers.py). In reach an
+                           (Shopkeeper.villagerId: rudy, teddy, mel, carmen) at their counters; Grandma Pilar at
+                           the village's `pilar` spawn, Ramon at `ramon` and Joel at `joel`, as their schedules say
+                           (CTL-878, below; standingOn; in clerks with standing = true; they don't block walking;
+                           docs/design/tools/gen_villagers.py). In reach an
                            open counter or a standing villager reads Verb.Talk (a tap beside one talks); opening the box
                            sends Action.Talk once a day. Gift opens the GiftPicker ("A gift for <name>", tabs Goods / Food
                            / Mining / Tools, a cell per item and quality, tools Disabled, the birthday banner, the seen
                            line) -> GiveGift; the reaction (ReactionUi: Emote/Love | Smile | Flat | Frown popped 1.5 s
                            over their head by EmoteBubble, "+0.8" / "−1" hearts, their reaction line) shows in the box.
                            The words are core:ui's VillagerLines
+                           Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
+                           (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
+                           work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy
+                           events on) puts every non-work stop from 12:00 on the plaza and home at 21:00, rain or not; else
+                           rain or a storm moves the plaza to the eatery and Pilar's fountain to the Village Hall; Sunday
+                           (restDay) adds a 07:00 plaza gathering (the chapel's stand-in) and rest afternoons for Pilar and
+                           Rudy. villagersAt walks them on NeighbourPlaces' paths (homes `home-<id>`,
+                           docs/design/tools/gen_schedules.py; a place the map lacks: no walk). A counter works only while
+                           its keeper is behind it (clerksOn, closedWith: "Teddy is at the eatery until 13:00."; after
+                           hours the closed line adds where they are out); the forge and the junkshop likewise (awayFrom).
+                           The screen slides walking villagers (villagerActors, NeighbourMotion)
                            Interiors (CTL-871, InteriorPathsTest): from each room's `door` spawn the tile in front of every
                            counter (across from its `clerk*` / `chief` spawn) is walked to and the context button there
                            reaches it, and every interaction spot is reachable; the Village Hall's council tables leave an

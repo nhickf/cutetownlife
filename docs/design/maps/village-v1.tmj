@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 246,
+ "nextobjectid": 253,
  "tilesets": [
   {
    "firstgid": 1,
@@ -6243,6 +6243,69 @@
      "name": "nb-home-4",
      "x": 1016,
      "y": 504,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 246,
+     "name": "home-pilar",
+     "x": 648,
+     "y": 344,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 247,
+     "name": "home-teddy",
+     "x": 744,
+     "y": 648,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 248,
+     "name": "home-rudy",
+     "x": 648,
+     "y": 104,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 249,
+     "name": "home-carmen",
+     "x": 744,
+     "y": 136,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 250,
+     "name": "home-mel",
+     "x": 328,
+     "y": 440,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 251,
+     "name": "home-ramon",
+     "x": 408,
+     "y": 344,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 252,
+     "name": "home-joel",
+     "x": 552,
+     "y": 392,
      "width": 0,
      "height": 0,
      "point": true
