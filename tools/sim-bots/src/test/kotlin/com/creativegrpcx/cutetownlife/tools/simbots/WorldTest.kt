@@ -291,6 +291,8 @@ class WorldTest {
         // listed last week and buy no reserve tonight's delivery covers; farmers sell what would spoil at a buyer
         // wholesale before filling buy orders.
         // CTL-851: the worker's perk 15 -> 19 (shift pay 446 at Labor 1).
-        const val SOLO_SEED_1_DAY_112 = "c82e1d974ad8f7d7834c2784032ed3c2203ecdb127b487d369ea9b93c830878b"
+        // CTL-825: the save keeps 7 days of wholesale middles (`middleHistory`) for `yesterdayMiddles`; no rule reads
+        // them, so the play is unchanged, only the saved JSON.
+        const val SOLO_SEED_1_DAY_112 = "b914f4c46fcefbcc3533f7ad6670379b45d2f0eb7d46e71865531d0ce7b97617"
     }
 }

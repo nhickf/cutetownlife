@@ -265,7 +265,8 @@ object SaveCodec {
             }
             val decoded = json.decodeFromJsonElement(GameState.serializer(), state)
             // A history migrated from yesterday's middles (CTL-825) gets today's middle last.
-            val loaded = if (noHistory && version < 17 && currentVersion >= 17) decoded.withTodayInHistory() else decoded
+            val migrated = noHistory && version < 17 && currentVersion >= 17
+            val loaded = if (migrated) decoded.withTodayInHistory() else decoded
             return DecodeResult.Ok(loaded, version)
         } catch (e: IllegalArgumentException) {
             // SerializationException, a bad number and GameDate's own check all land here.

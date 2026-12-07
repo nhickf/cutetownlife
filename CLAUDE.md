@@ -256,7 +256,10 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            for the Village Daily's "vs yesterday"; older saves start empty; version 14: CTL-821, the
                            saved festivalDays dropped, the festivals are code; version 15:
                            CTL-839, older mining tunables get deepFindPercent 100, their deep floors as they were; version 16: CTL-843,
-                           insurance tunables at their defaults, nobody insured)
+                           insurance tunables at their defaults, nobody insured; version 17: CTL-825,
+                           yesterdayMiddles became GameState.middleHistory, each good's middle as the market opened on the
+                           last 7 days, today's last, written at the end of each night (middleHistory(id),
+                           yesterdayMiddle(id)); older saves start from yesterday's)
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
@@ -574,7 +577,7 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            ("Dry 9 · Year 1 · 5:00"), six app tiles (PhoneApp; only the Village Daily opens, the rest
                            muted, "Coming soon"), Today (storm warnings, the running event's chip); the Village Daily
                            (Back to home): tomorrow's weather from the forecast, storm warnings, Market today (each crop's
-                           wholesaleMiddle and the change vs yesterdayMiddles), News (the night's event news, festival
+                           wholesaleMiddle and the change vs yesterdayMiddle(id)), News (the night's event news, festival
                            days). Unread: the VM's day the paper was read (not saved): the tile's NEW badge and the
                            phone button's glow (WorldUiState.phoneGlow) until it is opened, again each morning
                            The Map app (CTL-820, PhoneMap.kt, PhoneMapViews.kt; PhoneSheet.MapApp): village-v1.tmj drawn
@@ -606,6 +609,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            days 1 / 3 / 7; "Earns ₱N if all of it sells" / "Holds ₱N until filled", the fee line,
                            Post · fee ₱N -> PostOrder, then Mine The night summary's
                            PLAYER_TO_PLAYER and BOARD_PURCHASES lines read "Board sales" and "Board purchases"
+                           The Market board app (CTL-825, D-302; PhoneMarket.kt, PhoneMarketViews.kt; PhoneSheet.MarketApp):
+                           the phone's Market board tile; tabs Prices · Orders (SelectMarketTab). Prices: a row per good the
+                           wholesale market trades (priceRows: crops, eggs, meat, fish), today's wholesaleMiddle, a 7-bar chart
+                           from middleHistory (today's bar is the live middle; BarTone Up `status/positive`, Down `status/danger`
+                           by today vs yesterdayMiddle, else `inset/border`) and the change; a tap (SelectMarketGood) opens the
+                           large chart with a weekday and price a bar, Back / Esc to the list first, then home; "Tomorrow's prices
+                           · Business 4" is a locked row. Orders: every order on the board as a read-only PhoneOrderCard (no
+                           stepper, no button) and "Post and fill orders at the Village Hall board"
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

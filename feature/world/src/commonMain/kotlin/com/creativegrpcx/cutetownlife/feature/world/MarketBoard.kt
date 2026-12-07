@@ -227,7 +227,7 @@ private fun units(itemId: String, count: Long): String =
     if (Catalog.item(itemId).unit == ItemUnit.KG) "$count kg" else "$count"
 
 /** "last day", "2 days left". */
-private fun GameState.leftLine(order: BoardOrder): String {
+internal fun GameState.leftLine(order: BoardOrder): String {
     val left = order.lastDay - date.day + 1
     return if (left <= 1) "last day" else "$left days left"
 }
@@ -241,6 +241,15 @@ internal fun GameState.fillMax(player: Player, order: BoardOrder): Long = when (
     OrderSide.BUY -> minOf(keepingForFill(player.id, order), player.inventory.count(order.itemId))
 }
 
+/** The wholesale quote beside an order: "market sells at ₱34" on a sell order, "market buys at ₱26" on a buy order. */
+internal fun GameState.marketQuote(player: Player, order: BoardOrder): String = if (order.side == OrderSide.SELL) {
+    "market sells at ${pesos(wholesaleBuyTotal(player.id, order.itemId, 1))}"
+} else {
+    val stock = wholesaleStock.getValue(order.itemId)
+    "market buys at " +
+        pesos(Wholesale.sellTotal(tunables, population, order.itemId, stock, 1, wholesaleSellFactor(order.itemId)))
+}
+
 private fun GameState.orderCard(player: Player, order: BoardOrder, chosen: Long?): OrderCard {
     val item = itemName(order.itemId).lowercase()
     val unit = unitOf(order.itemId)
@@ -248,13 +257,7 @@ private fun GameState.orderCard(player: Player, order: BoardOrder, chosen: Long?
     val blocked = !selling && salesBlocked(player.id, order.itemId)
     val max = if (blocked) 0L else fillMax(player, order)
     val amount = (chosen ?: max).coerceIn(1, maxOf(1, max))
-    val market = if (selling) {
-        "market sells at ${pesos(wholesaleBuyTotal(player.id, order.itemId, 1))}"
-    } else {
-        val stock = wholesaleStock.getValue(order.itemId)
-        "market buys at " +
-            pesos(Wholesale.sellTotal(tunables, population, order.itemId, stock, 1, wholesaleSellFactor(order.itemId)))
-    }
+    val market = marketQuote(player, order)
     val why = when {
         blocked -> "${itemName(order.itemId)} can't be sold while the disease lasts."
 
