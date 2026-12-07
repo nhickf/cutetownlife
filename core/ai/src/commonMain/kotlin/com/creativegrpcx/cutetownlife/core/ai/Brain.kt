@@ -628,7 +628,8 @@ abstract class Brain(
      * posts nothing (CTL-409). [supplied] units the vendors already got today (the buy orders filled, CTL-501) come
      * off what they want; [days] is how many days of the vendors' sales it covers (CTL-611, [boardShare]). With
      * [fillOn], only units a vendor could still fill on that day count: those that keep past its night (CTL-882, the
-     * fill rule of CTL-853 with a sell order's no extra days).
+     * fill rule of CTL-853 with a sell order's no extra days). [orderDays] is how long the order stays up (the
+     * butcher's 1 day while the vendors' afternoon run is on, CTL-885).
      */
     protected fun postToBoard(
         itemId: String,
@@ -639,11 +640,12 @@ abstract class Brain(
         supplied: Long = 0,
         days: Int = 1,
         fillOn: GameDate? = null,
+        orderDays: Int = state.tunables.brainOrderDays,
     ) {
         val t = state.tunables
         val units = minOf(boardShare(itemId, since, days, fillOn) - supplied, player.inventory.count(itemId), most)
         if (t.brainOrderDays > 0 && units > 0 && player.cash - t.boardFee(units, price) >= keep) {
-            act(Action.PostOrder(itemId, units, price, t.brainOrderDays))
+            act(Action.PostOrder(itemId, units, price, orderDays))
         }
     }
 

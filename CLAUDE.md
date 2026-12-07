@@ -442,6 +442,10 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            (tomorrowsNeed: the best day of its last week less bag, stall leftovers that keep and tonight's
                            deliveries), cheapest first, below tomorrow's 05:00 wholesale quote; the fisher posts with
                            fillOn today then. Casual and idle styles skip it
+                           CTL-885 (ButcherBrain.postSurplus): with butcherPostsSellOrders a butcher posts only its
+                           butcherSurplus (what its stall won't sell today or tomorrow) less what buy orders took, never
+                           contract units or eggs held for a pork day; 1-day orders while vendorAfternoonBoard is on, else
+                           brainOrderDays (Brain.postToBoard's orderDays)
                            StepLog (CTL-877, StepLog.kt): a GameTable around another that only watches: each accepted action
                            becomes a Step(playerId, date, from, until, action); the brains play the same through it
 core/netplay               source: Ktor client to a game server, LAN discovery

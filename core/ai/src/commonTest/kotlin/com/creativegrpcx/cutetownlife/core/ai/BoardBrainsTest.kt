@@ -86,14 +86,15 @@ class BoardBrainsTest {
     }
 
     /**
-     * A butcher with [beyondStall] more kilos of today's pork than its stall can show, and a vendor who sold 8; with
-     * [posting], butchers post sell orders (CTL-411, off by default since CTL-501).
+     * A butcher with [beyondStall] more kilos of today's pork than its stall can show today and tomorrow (its surplus,
+     * CTL-885), and a vendor who sold 8; with [posting], butchers post sell orders (CTL-411, off by default since
+     * CTL-501).
      */
     private fun butcherWithMeat(beyondStall: Long = 20, posting: Boolean = true): GameState {
         val today = GameState.newButcher(seed = 1, t).date
         val butcher = GameState.newButcher(seed = 1, t).players.single()
         val room = world(butcher).displayRoom(butcher.id, ItemIds.PORK)
-        val meat = butcher.copy(inventory = Inventory().add(ItemIds.PORK, room + beyondStall, today))
+        val meat = butcher.copy(inventory = Inventory().add(ItemIds.PORK, 2 * room + beyondStall, today))
         return world(meat, vendor(soldYesterday = mapOf(ItemIds.PORK to 8L)))
             .let { it.copy(tunables = it.tunables.copy(butcherPostsSellOrders = posting)) }
     }
@@ -129,22 +130,22 @@ class BoardBrainsTest {
         )
         assertTrue(order.price < quote, "a vendor fills it before buying wholesale")
         assertEquals(start.date.day + t.brainOrderDays - 1, order.lastDay)
-        val held = start.players.first { it.id == "p1" }.inventory.count(ItemIds.PORK)
-        assertEquals(held - 20, brain.state.porkListed(), "the stall shows its display room")
+        val room = start.displayRoom("p1", ItemIds.PORK)
+        assertEquals(room, brain.state.porkListed(), "the stall shows its display room")
         assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
     }
 
     @Test
-    fun aButcherKeepsWhatItsStallCanShowOffTheBoard() {
+    fun aButcherKeepsWhatItsStallCanShowTodayAndTomorrowOffTheBoard() {
         val start = butcherWithMeat(beyondStall = 3)
         val brain = ButcherBrain(Table(start), "p1")
         brain.playDay()
-        assertEquals(3, brain.state.board.single().quantity, "only what the stall can't show")
+        assertEquals(3, brain.state.board.single().quantity, "only what the stall can't show today or tomorrow")
 
         val none = butcherWithMeat(beyondStall = 0)
         val stalled = ButcherBrain(Table(none), "p1").apply { playDay() }
         assertTrue(stalled.state.board.isEmpty(), "${stalled.state.board}")
-        assertEquals(none.players.first { it.id == "p1" }.inventory.count(ItemIds.PORK), stalled.state.porkListed())
+        assertEquals(none.displayRoom("p1", ItemIds.PORK), stalled.state.porkListed(), "the rest waits for tomorrow")
         assertTrue(brain.rejections.isEmpty() && stalled.rejections.isEmpty())
     }
 
