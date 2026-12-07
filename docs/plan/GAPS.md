@@ -12,7 +12,10 @@ balance tickets to CTL-885 are merged. Simulations 47861835800 (after CTL-865) a
 unchanged against 47848156533 (requests and Today's goals don't move the bots); solo's butcher days 24–30 reads
 ₱1,872 against its band and server-4's farmer climb 2.47× (seed noise around 2.5×); the long-standing warns (Things to
 spend on, Inputs from players, Tycoon pace, Something to look forward to, Steady progress) wait for their systems.
-The Simulation after CTL-885 (47911667596) was still running.
+Simulation 47911667596 (after CTL-885, board-brain switches off) read by the next check-in: solo's butcher days 24–30
+now passes; server-4's farmer climb fell to 2.34× and Income in every event warns (butcher, festival_boom, −₱71);
+butcher-low-cash reads No runaway 3.1× and the vendor's super typhoon 3.1 → CTL-893 (diagnose, smallest fix), queued
+after CTL-892.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
@@ -20,6 +23,7 @@ The Simulation after CTL-885 (47911667596) was still running.
 | The chest holds things | D-805 | M | yes | CTL-888 |
 | Festival food carts, snacks, the Refreshed boost | D-904 | M + M | yes | CTL-889, CTL-890 |
 | Fix requests (storm repair work) | D-903 | M + M | yes | CTL-891, CTL-892 |
+| server-4 farmer climb 2.34×, butcher event window | Simulation 47911667596 | S–M | yes | CTL-893 |
 | Heart events (2–10 hearts) for the seven present villagers | Design doc Relationships, D-1302 | L | yes (text scenes) | next batch |
 | Romance candidates in the world, dating | D-1302 | L | yes (looks from the atlas's layers) | next batch |
 | Festival stalls for players, the traveling jeweler | D-904 | L | yes | next batch |
