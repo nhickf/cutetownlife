@@ -293,6 +293,8 @@ class WorldTest {
         // CTL-851: the worker's perk 15 -> 19 (shift pay 446 at Labor 1).
         // CTL-825: the save keeps 7 days of wholesale middles (`middleHistory`) for `yesterdayMiddles`; no rule reads
         // them, so the play is unchanged, only the saved JSON.
-        const val SOLO_SEED_1_DAY_112 = "b914f4c46fcefbcc3533f7ad6670379b45d2f0eb7d46e71865531d0ce7b97617"
+        // CTL-826: the saved night summary's PlayerNight gains `contracts` (each contract's night, for the summary's
+        // lines); the play is unchanged (the old hash holds with the field left out of the save).
+        const val SOLO_SEED_1_DAY_112 = "f284dcb338c0a1bb84c0d701751f3c7bf4c09a169598a6627992f8dcd91cf805"
     }
 }

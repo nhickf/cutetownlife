@@ -22,7 +22,8 @@ enum class Weather {
  * the day's money totals by [MoneyFlow] (the night's included) and [activeMinutes] the clock time spent on actions.
  * [contractSales] is what the player's supply-contract deliveries earned tonight (CTL-511; in [flows] as
  * [MoneyFlow.PLAYER_TO_PLAYER] with the board's sales). [insurancePayout] is what crop insurance paid tonight for the
- * storm that landed this morning (CTL-843; in [flows] as [MoneyFlow.INSURANCE_PAYOUT]).
+ * storm that landed this morning (CTL-843; in [flows] as [MoneyFlow.INSURANCE_PAYOUT]). [contracts] are tonight's
+ * deliveries of the player's signed contracts, as the seller or the buyer (CTL-826).
  */
 @Serializable
 data class PlayerNight(
@@ -38,6 +39,7 @@ data class PlayerNight(
     val activeMinutes: Int = 0,
     val contractSales: Long = 0,
     val insurancePayout: Long = 0,
+    val contracts: List<ContractNight> = emptyList(),
 )
 
 /**
@@ -147,6 +149,7 @@ private class Night(private val evening: GameState) {
     private val interest = mutableMapOf<String, Long>()
     private val spoiled = mutableMapOf<String, Map<String, Long>>()
     private var contractSales: Map<String, Long> = emptyMap()
+    private var contractNights: Map<String, List<ContractNight>> = emptyMap()
     private val insurancePayout = mutableMapOf<String, Long>()
 
     fun run(step: NightStep) {
@@ -187,9 +190,10 @@ private class Night(private val evening: GameState) {
                         .loanPaid(t)
                 }
                 // Supply contracts deliver once the night's bills are paid (CTL-511).
-                val (after, sold) = state.contractsOvernight(date)
-                state = after
-                contractSales = sold
+                val contractNight = state.contractsOvernight(date)
+                state = contractNight.state
+                contractSales = contractNight.sales
+                contractNights = contractNight.deliveries
             }
 
             NightStep.PRODUCTION -> {
@@ -303,6 +307,7 @@ private class Night(private val evening: GameState) {
                     flows = player.flowsToday,
                     activeMinutes = player.activeMinutesToday,
                     contractSales = contractSales[player.id] ?: 0L,
+                    contracts = contractNights[player.id].orEmpty(),
                     insurancePayout = insurancePayout[player.id] ?: 0L,
                 )
             },

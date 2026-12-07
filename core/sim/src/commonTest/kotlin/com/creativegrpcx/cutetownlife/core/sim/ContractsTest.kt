@@ -124,6 +124,10 @@ class ContractsTest {
         assertEquals(-penalty, day4.night("p1").flows[MoneyFlow.CONTRACT_PENALTY])
         assertEquals(penalty, day4.night("p2").flows[MoneyFlow.CONTRACT_PENALTY])
         assertEquals(20L to 10L, day4.contracts.single().let { it.delivered to it.missed })
+        // The night summary names the contract's night for each side (CTL-826).
+        val delivery = ContractNight(1, TOMATO, seller = true, units = 5, pesos = 5 * price, missing = 10, penalty)
+        assertEquals(listOf(delivery), day4.night("p1").contracts)
+        assertEquals(listOf(delivery.copy(seller = false)), day4.night("p2").contracts)
         // Between the two of them, the contract's money nets to zero.
         val kinds = listOf(MoneyFlow.PLAYER_TO_PLAYER, MoneyFlow.BOARD_PURCHASES, MoneyFlow.CONTRACT_PENALTY)
         assertEquals(0L, day4.lastNight!!.players.sumOf { p -> kinds.sumOf { p.flows[it] ?: 0L } })
