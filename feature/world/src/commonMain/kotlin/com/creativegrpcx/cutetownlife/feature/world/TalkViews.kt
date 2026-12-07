@@ -216,8 +216,8 @@ const val GIFT_SELECTED_TAG = "gift-selected"
 const val GIFT_SEEN_TAG = "gift-seen"
 
 /** The talk box's width in landscape, art px (D-701), its portrait's side, and the hearts' icon and bar. */
-private const val TALK_WIDTH = 260
-private const val TALK_PORTRAIT = 32
+internal const val TALK_WIDTH = 260
+internal const val TALK_PORTRAIT = 32
 private const val HEART_SIZE = 10
 private const val HEART_BAR_WIDTH = 56
 

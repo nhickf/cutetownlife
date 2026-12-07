@@ -414,6 +414,8 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            (tomorrowsNeed: the best day of its last week less bag, stall leftovers that keep and tonight's
                            deliveries), cheapest first, below tomorrow's 05:00 wholesale quote; the fisher posts with
                            fillOn today then. Casual and idle styles skip it
+                           StepLog (CTL-877, StepLog.kt): a GameTable around another that only watches: each accepted action
+                           becomes a Step(playerId, date, from, until, action); the brains play the same through it
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -431,7 +433,9 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            running game as a StateFlow, actions through reduce on one serial dispatcher, the neighbors'
                            day each morning (when any is still awake), the night's NightSummary once on `nights`, autosave
                            after each night; newGame (until sprint 6: farmer "Juan" in "Bagong Nayon"), open, save,
-                           close. RunningGame.saved (SavedAt: date and clock of what the slot holds, CTL-814). SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete; exportFile / readSaveFile / importFile (CTL-816: a save file as bytes; never imports over the game in play).
+                           close. RunningGame.saved (SavedAt: date and clock of what the slot holds, CTL-814). RunningGame.neighborSteps (CTL-877): today's
+                           AI-neighbor actions as NeighborStep(playerId, from, until, action), written by core:ai's StepLog (a
+                           GameTable that only watches) each morning; empty for a save opened after the neighbors played. SavesRepository: the 3 slots (SaveSlot, SlotCard) and the last saved (Continue), delete; exportFile / readSaveFile / importFile (CTL-816: a save file as bytes; never imports over the game in play).
                            CTL-607: newGame(slot, NewGame(name, village, role, look)); RunningGame.look (layer ids) and
                            .tutorial (TutorialProgress: tips seen, skipped, the guide's read days, CTL-857), kept in slot.json with the portrait layers;
                            updateTutorial saves it
@@ -492,7 +496,8 @@ core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
                            night autosaves, update() sets a test's state up; open() starts with the tutorial skipped
                            unless openTutorial says otherwise, newGame with a fresh one; saves, closes, failSaves;
-                           FakeSavesRepository, testCard)
+                           FakeSavesRepository, testCard; CTL-877: playNeighbors = true plays the real brains each morning
+                           and fills neighborSteps, updateSteps sets them)
 feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey;
                            character creation (CTL-607, D-106): CreateKey(slot), CreateViewModel: name and village
                            (core:common's Names), the look from the atlas's creator (style and colour per option
