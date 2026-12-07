@@ -467,7 +467,8 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            pause menu's and desktop Settings'); the notice texts (CTL-858,
                            NoticeTexts.kt: Notice.text() a kind, English, wording shared with the night summary; CTL-862's
                            "Mel's birthday is tomorrow."; NoticeFrom.title,
-                           subtitle, initial)
+                           subtitle, initial); what villagers say (CTL-863, VillagerLines.kt: villagerLines(id): greetings
+                           clear / rainy / storm, a line per GiftReaction, again, birthday, possessive; ≤ 70 characters)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
@@ -727,6 +728,19 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            threads left, the conversation right (the first thread until one is picked). The home's Messages tile
                            badge counts unread notices (null at 0) and "Today" shows the newest notice dated today
                            (PhoneHome.message). Empty: "No messages yet."
+                           Talk and gifts (CTL-863, D-701 to D-703; Talk.kt, TalkViews.kt, Villagers.kt): one talk box for
+                           every present villager (TalkUi: portrait look, name, role, "N of 10" hearts and a bar to the
+                           next, the line, Gift unless gifted today, Shop / Menu only at a counter, Bye). Counter owners
+                           (Shopkeeper.villagerId: rudy, teddy, mel, carmen) at their counters as before; Grandma Pilar at
+                           the village's `pilar` spawn 07:00-17:00 (PILAR_FROM / PILAR_UNTIL), Ramon at `ramon` and Joel
+                           at `joel` in the forge's and junkshop's engine hours (Standing, standingOn; in clerks with
+                           standing = true; they don't block walking; docs/design/tools/gen_villagers.py). In reach an
+                           open counter or a standing villager reads Verb.Talk (a tap beside one talks); opening the box
+                           sends Action.Talk once a day. Gift opens the GiftPicker ("A gift for <name>", tabs Goods / Food
+                           / Mining / Tools, a cell per item and quality, tools Disabled, the birthday banner, the seen
+                           line) -> GiveGift; the reaction (ReactionUi: Emote/Love | Smile | Flat | Frown popped 1.5 s
+                           over their head by EmoteBubble, "+0.8" / "−1" hearts, their reaction line) shows in the box.
+                           The words are core:ui's VillagerLines
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

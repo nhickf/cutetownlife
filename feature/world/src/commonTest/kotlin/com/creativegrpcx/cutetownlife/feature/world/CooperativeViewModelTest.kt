@@ -78,7 +78,7 @@ class CooperativeViewModelTest {
         onAction(WorldAction.Moved(COOP_DOOR))
         assertEquals("cooperative", ui.map?.id)
         assertEquals("Carmen", ui.clerk?.name, "she stands at clerk-animals while the cooperative is open")
-        assertEquals(Verb.Shop, ui.inReach?.verb)
+        assertEquals(Verb.Talk, ui.inReach?.verb)
         assertNull(ui.inReach?.blocked)
         onAction(WorldAction.Use)
         val talk = assertNotNull(ui.talk)
@@ -111,7 +111,7 @@ class CooperativeViewModelTest {
         assertEquals("₱25", world.ui.coop?.bait?.total)
         world.onAction(WorldAction.BuyBait)
 
-        assertEquals(listOf<Action>(Action.BuyBait(5)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.BuyBait(5)), game.sent)
         assertEquals(5, player.inventory.count(ItemIds.BAIT))
         assertEquals(3_000 - 25L, player.cash)
         assertEquals("Bought 5 bait for ₱25.", world.ui.toast?.message)
@@ -147,7 +147,7 @@ class CooperativeViewModelTest {
         world.onAction(WorldAction.SetQuantity(5))
         world.onAction(WorldAction.BuyBait)
 
-        assertEquals(listOf<Action>(Action.BuyBait(5)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.BuyBait(5)), game.sent)
         assertEquals("That costs ₱25; you have ₱10.", world.ui.toast?.message)
         assertEquals(ToastType.Warning, world.ui.toast?.type)
         assertEquals(0, player.inventory.count(ItemIds.BAIT))

@@ -67,59 +67,59 @@ val Interactable.counter: Counter?
     get() = if (kind == SHOP) Counter.entries.firstOrNull { it.name == properties["shop"] } else null
 
 /**
- * The person behind a counter (D-702): their [name] and [role], their [look] (a named look in the atlas, CTL-601)
- * drawn at the map's `clerk` spawn while the counter is open, the [greeting] in the talk box and the [closedLine]
- * when it's shut.
+ * The person behind a counter (D-702): their [villagerId] (core:model's roster, the key of their look and lines),
+ * [name] and [role], their [look] (a named look in the atlas, CTL-601) drawn at the map's `clerk` spawn while the
+ * counter is open, and the [closedLine] when it's shut. What they say when you talk is core:ui's `villagerLines`.
  */
 data class Shopkeeper(
+    val villagerId: String,
     val name: String,
     val role: String,
     val look: String,
-    val greeting: String,
     val closedLine: String,
 )
 
-/** Who runs [counter] (D-702's cast; their lines are placeholders until NPCs have data of their own). */
+/** Who runs [counter] (D-702's cast). */
 fun shopkeeper(counter: Counter): Shopkeeper = when (counter) {
     Counter.WHOLESALE_MARKET -> Shopkeeper(
+        villagerId = "rudy",
         name = "Rudy",
         role = "Wholesale market manager",
         look = "rudy",
-        greeting = "Fresh stock this morning. Buying or selling?",
         closedLine = "Market's done for today. Come early!",
     )
 
     Counter.HARDWARE_STORE -> Shopkeeper(
+        villagerId = "teddy",
         name = "Teddy",
         role = "Hardware Store owner",
         look = "teddy",
-        greeting = "Tools, stalls, houses. What can I fix up for you?",
         closedLine = "Closed for today. Back at eight!",
     )
 
     Counter.EATERY -> Shopkeeper(
+        villagerId = "mel",
         name = "Mel",
         role = "Eatery owner",
         look = "mel",
-        greeting = "Hungry? Sit down, the pot's still warm.",
         closedLine = "Kitchen's closed, sorry!",
     )
 
     // D-702 names no clerk for animals and feed: Carmen, the cooperative's manager, minds it for now.
     Counter.COOP_ANIMALS -> Shopkeeper(
+        villagerId = "carmen",
         name = "Carmen",
         role = "Cooperative manager",
         look = "carmen",
-        greeting = "Feed, animals, bait for the fishers. What do you need?",
         closedLine = "The cooperative opens at eight.",
     )
 
     // D-702 puts Carmen at the Bank window.
     Counter.COOP_BANK -> Shopkeeper(
+        villagerId = "carmen",
         name = "Carmen",
         role = "Cooperative manager",
         look = "carmen",
-        greeting = "Savings or a loan? Let's look at your money.",
         closedLine = "The cooperative opens at eight.",
     )
 }
@@ -147,7 +147,7 @@ fun GameState.isOpen(counter: Counter, clock: Clock): Boolean = when (counter) {
  * When the counter closes: the market's closing time, the store's, the eatery's and the cooperative's (a visit ends
  * by then).
  */
-private fun GameState.lastCall(counter: Counter): Clock = when (counter) {
+internal fun GameState.lastCall(counter: Counter): Clock = when (counter) {
     Counter.WHOLESALE_MARKET -> tunables.wholesaleCloses
     Counter.HARDWARE_STORE -> tunables.hardwareCloses
     Counter.EATERY -> tunables.eating.eateryCloses
@@ -167,35 +167,21 @@ fun GameState.closed(counter: Counter, clock: Clock): Blocked? {
 }
 
 /**
- * The talk box (D-701) for a shopkeeper at their counter: [shop] ("Shop", or Mel's "Menu", D-1301) and Bye (gifts
- * come in sprint 7).
+ * A person standing on the map (CTL-863): their [villagerId], [name] and named [look] at [at], a shopkeeper behind
+ * an open counter (D-702) or a [standing] villager at a spawn of their own (Pilar, Ramon, Joel; see Villagers.kt).
  */
-data class TalkUi(
-    val counter: Counter,
+data class ClerkUi(
     val name: String,
-    val role: String,
-    val line: String,
-    val shop: String = if (counter == Counter.EATERY) "Menu" else "Shop",
+    val look: String,
+    val at: PixelPoint,
+    val villagerId: String = "",
+    val standing: Boolean = false,
 )
 
-/** The talk box for [counter] at [clock]; in the last [CLOSING_SOON_MINUTES] the line says it closes soon. */
-fun GameState.talk(counter: Counter, clock: Clock): TalkUi {
-    val keeper = shopkeeper(counter)
-    val closesIn = lastCall(counter).minutes - clock.minutes
-    val line = if (closesIn in 1..CLOSING_SOON_MINUTES) {
-        "We close at ${lastCall(counter)}. Quick, what do you need?"
-    } else {
-        keeper.greeting
-    }
-    return TalkUi(counter, keeper.name, keeper.role, line)
-}
-
-/** The shopkeeper standing at the counter of [map] while it's open: their look at the `clerk` spawn. */
-data class ClerkUi(val name: String, val look: String, val at: PixelPoint)
-
 /**
- * [map]'s clerks at [clock]: one at each open counter's spawn (D-702: a closed counter stands empty). A shopkeeper
- * stands once, though two counters are hers (Carmen: the bank window wins over the animals counter).
+ * [map]'s people at [clock]: a shopkeeper at each open counter's spawn (D-702: a closed counter stands empty), then
+ * the standing villagers in their hours ([standingOn]). A shopkeeper stands once, though two counters are hers
+ * (Carmen: the bank window wins over the animals counter).
  */
 fun GameState.clerksOn(map: TiledMap, clock: Clock): List<ClerkUi> = map.interactables.mapNotNull { it.counter }
     .distinct()
@@ -203,9 +189,9 @@ fun GameState.clerksOn(map: TiledMap, clock: Clock): List<ClerkUi> = map.interac
     .filter { isOpen(it, clock) }
     .mapNotNull { counter ->
         val keeper = shopkeeper(counter)
-        map.spawns[counter.clerkSpawn]?.let { ClerkUi(keeper.name, keeper.look, it) }
+        map.spawns[counter.clerkSpawn]?.let { ClerkUi(keeper.name, keeper.look, it, keeper.villagerId) }
     }
-    .distinctBy { it.name }
+    .distinctBy { it.name } + standingOn(map, clock)
 
 /** How a status line reads (D-104): info, warning, or danger (closed). */
 enum class Tone { Info, Warning, Danger }

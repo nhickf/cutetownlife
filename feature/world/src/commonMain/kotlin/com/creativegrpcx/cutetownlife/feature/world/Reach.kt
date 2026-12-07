@@ -17,6 +17,9 @@ enum class Verb(val label: String) {
     Open("Open"),
     Shop("Shop"),
 
+    /** A villager in reach, or an open counter's owner: the talk box (D-701, CTL-863). */
+    Talk("Talk"),
+
     /** Your market stall: the stall sheet (CTL-604). */
     Stall("Stall"),
     Use("Use"),
@@ -92,11 +95,17 @@ data class InReach(
 
 /**
  * The interactable (not a plot) or door nearest the player's [tile] (its centre to the thing's nearest edge) among
- * those touching it or the 8 tiles around it, and its
- * verb at [clock] (an interactable [hidden] doesn't count: a rock mined today): a bed is Sleep, your house's door is Sleep from [SLEEP_AT_DOOR_FROM] and Enter before, other
- * doors Enter. Null when nothing is in reach.
+ * those touching it or the 8 tiles around it, and its verb at [clock] (an interactable [hidden] doesn't count: a
+ * rock mined today; [people] are the standing villagers' one-tile interactables, Talk, CTL-863): a bed is Sleep, your
+ * house's door is Sleep from [SLEEP_AT_DOOR_FROM] and Enter before, other doors Enter. Null when nothing is in reach.
  */
-fun inReach(map: TiledMap, tile: Tile, clock: Clock, hidden: (Interactable) -> Boolean = { false }): InReach? {
+fun inReach(
+    map: TiledMap,
+    tile: Tile,
+    clock: Clock,
+    hidden: (Interactable) -> Boolean = { false },
+    people: List<Interactable> = emptyList(),
+): InReach? {
     val reach = PixelRect(
         (tile.x - 1) * map.tileWidth,
         (tile.y - 1) * map.tileHeight,
@@ -112,9 +121,8 @@ fun inReach(map: TiledMap, tile: Tile, clock: Clock, hidden: (Interactable) -> B
         dx * dx + dy * dy
     }
     // Plots have their own reach and verbs (plotInReach).
-    val things = map.interactables.filter { it.kind != PLOT && !hidden(it) && it.rect.intersects(reach) }.map { thing ->
-        distance(thing.rect) to InReach(verbOf(thing.kind), interactable = thing)
-    }
+    val things = (map.interactables + people).filter { it.kind != PLOT && !hidden(it) && it.rect.intersects(reach) }
+        .map { thing -> distance(thing.rect) to InReach(verbOf(thing.kind), interactable = thing) }
     val doors = map.doors.filter { it.rect.intersects(reach) }.map { door ->
         val home = door.targetMap.startsWith(HOUSE_MAP_PREFIX)
         distance(door.rect) to InReach(if (home && clock >= SLEEP_AT_DOOR_FROM) Verb.Sleep else Verb.Enter, door = door)
@@ -130,6 +138,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     "sleep" -> Verb.Sleep
     "storage" -> Verb.Open
     "shop" -> Verb.Shop
+    VILLAGER -> Verb.Talk
     STALL -> Verb.Stall
     FISH -> Verb.Fish
     TRAPS -> Verb.Traps

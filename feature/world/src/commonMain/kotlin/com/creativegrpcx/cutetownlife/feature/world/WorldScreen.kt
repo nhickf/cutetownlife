@@ -231,6 +231,12 @@ fun WorldScreen(
                 inReach = state.inReach,
                 feedback = feedback,
                 clerks = state.clerks,
+                emote = state.talk?.let { talk ->
+                    talk.reaction?.let { r ->
+                        state.clerks.firstOrNull { it.villagerId == talk.villagerId }
+                            ?.let { EmotePop(r.emote, r.serial, it.at) }
+                    }
+                },
                 look = state.look,
                 refocus = state.tip?.step,
                 rocks = state.rocks,
@@ -318,12 +324,13 @@ fun WorldScreen(
                     ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
                     val talk = state.talk
                     if (talking && talk != null) {
-                        TalkBox(
-                            talk,
-                            onShop = { onAction(WorldAction.Shop) },
-                            onBye = { onAction(WorldAction.CloseSheet) },
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                        )
+                        // The picker (D-703) takes the box's place until Give or Back.
+                        val gift = state.gift
+                        if (gift != null) {
+                            GiftSheetView(gift, atlas, onAction)
+                        } else {
+                            TalkBox(talk, atlas, onAction, Modifier.align(Alignment.BottomCenter))
+                        }
                     } else {
                         // Left-handed (CTL-815): the context button takes the bottom-left corner.
                         val actionCorner = if (leftHanded) Alignment.BottomStart else Alignment.BottomEnd
@@ -504,6 +511,7 @@ private fun Walker(
     inReach: InReach?,
     feedback: FeedbackState,
     clerks: List<ClerkUi>,
+    emote: EmotePop?,
     look: List<String>,
     refocus: Any?,
     rocks: List<MapSprite> = emptyList(),
@@ -525,6 +533,8 @@ private fun Walker(
     val actions by rememberUpdatedState(onAction)
     val isFrozen by rememberUpdatedState(frozen)
     val plotTiles by rememberUpdatedState(plots.map { it.tile }.toSet())
+    // A villager standing beside the player: a tap talks to them (CTL-863).
+    val villagerTiles by rememberUpdatedState(clerks.filter { it.standing }.map { map.tileAt(it.at) }.toSet())
     val reached by rememberUpdatedState(inReach?.interactable?.kind)
     // Planted tiles block walking (D-1003's note).
     walk.blocked = plots.filter { it.planted }.map { it.tile }.toSet()
@@ -621,9 +631,7 @@ private fun Walker(
                         val beside = abs(target.x - here.x) <= 1 && abs(target.y - here.y) <= 1 && target != here
                         // The butcher's coop or pen in reach: a tap opens its sheet (CTL-808).
                         val place = map.animalPlaceAt(target)
-                        if (beside &&
-                            target in plotTiles
-                        ) {
+                        if (beside && (target in plotTiles || target in villagerTiles)) {
                             actions(WorldAction.UseAt(target))
                         } else if (place != null && reached == place.use) {
                             actions(WorldAction.OpenAnimals(place))
@@ -682,6 +690,8 @@ private fun Walker(
                 IntOffset((feet.x - camera.x) * unit, (feet.y - PLAYER_H - camera.y) * unit)
             },
         )
+        // The reaction's emote pops over their head for 1.5 s (D-701); nothing when the atlas lacks it.
+        emote?.let { EmoteBubble(it, atlas, camera, unit) }
         walk.stick?.let { stick ->
             Canvas(Modifier.fillMaxSize()) {
                 joystick(stick.centre, stick.knob, unit.toFloat(), colors.panelFill, colors.buttonFill)

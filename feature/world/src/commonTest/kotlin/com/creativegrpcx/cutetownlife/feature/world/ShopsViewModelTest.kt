@@ -63,7 +63,7 @@ class ShopsViewModelTest {
 
     /** At the counter: talk, then Shop. */
     private fun WorldViewModel.shop() {
-        assertEquals(Verb.Shop, ui.inReach?.verb)
+        assertEquals(Verb.Talk, ui.inReach?.verb)
         onAction(WorldAction.Use)
         assertNotNull(ui.talk, "the talk box opens first")
         onAction(WorldAction.Shop)
@@ -161,7 +161,7 @@ class ShopsViewModelTest {
         world.enter(MARKET_DOOR)
         assertNull(world.ui.clerk, "the counter stands empty")
         val reach = assertNotNull(world.ui.inReach)
-        assertEquals(Verb.Shop, reach.verb)
+        assertEquals(Verb.Shop, reach.verb, "a closed counter keeps Shop, Disabled")
         val closed = assertNotNull(reach.blocked)
         assertEquals("Closed", closed.label)
         assertEquals("Rudy: Market's done for today. Come early! Open 05:00–10:00.", closed.detail)

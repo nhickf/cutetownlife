@@ -116,7 +116,7 @@ class InsuranceViewModelTest {
 
         world.onAction(WorldAction.BuyCropInsurance)
 
-        assertEquals(listOf<Action>(Action.BuyCropInsurance), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.BuyCropInsurance), game.sent)
         assertEquals(2_280, player.cash)
         assertEquals(GameDate(RAINY_1), player.insuredSeason)
         assertEquals("Insured for Rainy. Paid ₱720.", world.ui.toast?.message)

@@ -38,26 +38,6 @@ import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.Sprite
 
-/**
- * The talk box (D-701) with a shopkeeper at their counter: the name, the role, the line, then **Shop** and **Bye**.
- * Full width less 4 px a side in portrait, 260 px centred in landscape (the caller places it at the bottom).
- */
-@Composable
-internal fun TalkBox(talk: TalkUi, onShop: () -> Unit, onBye: () -> Unit, modifier: Modifier = Modifier) {
-    val scale = CuteTown.scale
-    PixelPanel(modifier.widthIn(max = scale.dp(TALK_WIDTH)).testTag(TALK_TAG), padding = Spacing.Space2) {
-        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-            PixelText(talk.name, style = CuteTown.type.title)
-            PixelText(talk.role, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
-            PixelText(talk.line)
-            Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
-                PixelButton(talk.shop, onShop, Modifier.weight(1f))
-                PixelButton("Bye", onBye, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
 /** A status line's colour (D-104): info, warning, danger. */
 @Composable
 internal fun Tone.color(): Color = when (this) {
@@ -274,10 +254,6 @@ private fun TrendGlyph(trend: Trend, color: Color, modifier: Modifier = Modifier
 private const val TREND_W = 5
 private const val TREND_H = 3
 
-/** The talk box's node and the two sheets' (UI tests). */
-const val TALK_TAG = "talk-box"
+/** The two sheets' nodes (UI tests); the talk box's is in TalkViews.kt. */
 const val MARKET_SHEET_TAG = "market-sheet"
 const val STORE_SHEET_TAG = "store-sheet"
-
-/** The talk box's width in landscape, art px (D-701). */
-private const val TALK_WIDTH = 260

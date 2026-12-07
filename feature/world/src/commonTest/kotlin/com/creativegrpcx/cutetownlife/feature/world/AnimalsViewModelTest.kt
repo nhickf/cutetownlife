@@ -103,7 +103,7 @@ class AnimalsViewModelTest {
 
         world.onAction(WorldAction.BuyAnimal(AnimalKind.CHICKEN))
 
-        assertEquals(listOf<Action>(Action.BuyAnimal(AnimalKind.CHICKEN)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.BuyAnimal(AnimalKind.CHICKEN)), game.sent)
         assertEquals("You need the livestock permit first.", world.ui.toast?.message)
         assertEquals(ToastType.Warning, world.ui.toast?.type)
         assertEquals(2, player.animals.size, "nothing was bought")
@@ -262,7 +262,7 @@ class AnimalsViewModelTest {
 
         world.onAction(WorldAction.BuyAnimal(AnimalKind.CHICKEN))
 
-        assertEquals(listOf<Action>(Action.BuyAnimal(AnimalKind.CHICKEN)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.BuyAnimal(AnimalKind.CHICKEN)), game.sent)
         assertEquals(3, player.animals.size)
         assertEquals(9_000 - 120L, player.cash)
         assertEquals("Bought a chick for ₱120.", world.ui.toast?.message)
@@ -284,7 +284,7 @@ class AnimalsViewModelTest {
 
         world.onAction(WorldAction.BuyAnimal(AnimalKind.CHICKEN))
 
-        assertEquals(listOf<Action>(Action.BuyAnimal(AnimalKind.CHICKEN)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.BuyAnimal(AnimalKind.CHICKEN)), game.sent)
         assertEquals("The coop is full: 8 of 8.", world.ui.toast?.message)
         assertEquals(ToastType.Warning, world.ui.toast?.type)
         assertEquals(8, player.animals.size)
@@ -308,7 +308,7 @@ class AnimalsViewModelTest {
         assertEquals("₱106", world.ui.coop?.feed?.total)
         world.onAction(WorldAction.BuyFeed)
 
-        assertEquals(listOf<Action>(Action.BuyFeed(5)), game.sent)
+        assertEquals(listOf<Action>(Action.Talk("carmen"), Action.BuyFeed(5)), game.sent)
         assertEquals(5_000, player.feedGrams)
         assertEquals(9_000 - 106L, player.cash)
         assertEquals("Bought 5 kg of feed for ₱106.", world.ui.toast?.message)
