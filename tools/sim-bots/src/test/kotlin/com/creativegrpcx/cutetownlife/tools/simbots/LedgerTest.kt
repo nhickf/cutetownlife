@@ -173,11 +173,14 @@ class LedgerTest {
             // CTL-881: a kg of corn feeds like 2 kg: the neighbor butcher now buys the farmer's corn (a contract
             // short once, a ₱43 penalty); the farmer sells ₱215 less through contracts, ₱95 less on the board, ₱167
             // more wholesale, and buys one upgrade more (₱1,500): ₱1,501 less cash.
-            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,13573,0,0,0,38053,35553,11073,34.67,319.41,10," +
-                "4,1,1,1,1,1,1,1,1,1,1,15,3245,12695,0,0,0.00,0,0,0,0,0," +
+            // CTL-882: the vendor's offers are shortened from the farmer's signing day (tomorrow), so the season's
+            // last contract ends on dry 28 one night shorter: ₱1,290 less through contracts, ₱519 more wholesale,
+            // ₱671 less cash.
+            "solo,1,1,DRY,p1,HUMAN,FARMER,CAREFUL,,12902,0,0,0,37382,34882,10402,35.00,297.20,10," +
+                "4,1,1,1,1,1,1,1,1,1,1,15,3245,11405,0,0,0.00,0,0,0,0,0," +
                 // CTL-852: the season's working days (first action to bed) and no side-job shifts.
-                "42.75,0.00," +
-                "0,27225,0,0,0,0,0,-1100,0,0,-2130,-39600,0,0,0,27771,0,0,0," +
+                "42.92,0.00," +
+                "0,27744,0,0,0,0,0,-1100,0,0,-2130,-39600,0,0,0,26581,0,0,0," +
                 "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
@@ -224,8 +227,11 @@ class LedgerTest {
             // CTL-881: a kg of corn feeds like 2 kg: the butcher feeds corn, P4,390 less feed and P4,360 more bought
             // wholesale (corn), P125 more board fees (corn contracts), P1,500 more on upgrades, so the money supply is
             // P1,428 lower.
-            "solo,1,1,DRY,142603,0,120,1.00,100,1000,274359,149756,0,214422,27512,32425,0,0,-82962,-4282,-7100," +
-                "-250,-7720,-3685,-40400,0,0,0,28081,0,0,0,-1346,-800,-28081,-1211,0,0,0,0,0,0,0,0,0,0",
+            // CTL-882: the season's last tomato contract ends on dry 28 (one night shorter) and the fisher posts no
+            // fish a vendor can't fill: P1,190 less between players, P519 more sold wholesale, P203 less from town
+            // buyers, P36 less in board fees, so the money supply is P373 higher.
+            "solo,1,1,DRY,142976,0,120,1.00,100,1000,274675,149699,0,214219,28031,32425,0,0,-82945,-4278,-7100," +
+                "-250,-7720,-3685,-40400,0,0,0,26891,0,0,0,-1346,-800,-26891,-1175,0,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

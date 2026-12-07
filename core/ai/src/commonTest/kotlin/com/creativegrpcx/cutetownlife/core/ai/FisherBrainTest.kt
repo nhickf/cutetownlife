@@ -1,14 +1,17 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -90,6 +93,31 @@ class FisherBrainTest {
         assertTrue(Action.TakeStall !in market.actions(), "${market.actions()}")
         assertTrue(market.actions().any { it is Action.SellWholesale }, "${market.actions()}")
         assertEquals(emptyList(), market.rejections)
+    }
+
+    @Test
+    fun itPostsNoFishAVendorCantFill() {
+        // CTL-882: a vendor that sold every fish yesterday would take them off the board, but vendors fill orders at
+        // their 05:00 plan, and today's catch (2 days' shelf) spoils on tomorrow's night: no vendor can fill it
+        // (CTL-853), so the fisher posts none and sells it wholesale instead. No stall: its rent is out of reach.
+        val start = GameState.newFisher(seed = 1, t.copy(stallRent = 100_000))
+        val fish = Catalog.all.filter { it.category == ItemCategory.FISH }.associate { it.id to 100L }
+        val vendor = GameState.newVendor(seed = 1, t).players.single().copy(id = "p2", soldYesterday = fish)
+        val player = start.players.single().let {
+            it.copy(skillMilliXp = it.skillMilliXp + (Skill.FISHING to Balance.XP_FOR_LEVEL[1] * 1_000))
+        }
+        val table = Table(start.copy(players = listOf(player, vendor)))
+        val brain = FisherBrain(table, SOLO_PLAYER_ID)
+        repeat(3) {
+            // The vendor goes to bed at once, so the night comes when the fisher sleeps.
+            table.apply(PlayerAction("p2", Action.Sleep))
+            brain.playDay()
+            brain.wake()
+        }
+        assertTrue(brain.casts().isNotEmpty())
+        assertTrue(brain.actions().none { it is Action.PostOrder }, "${brain.actions()}")
+        assertTrue(brain.actions().any { it is Action.SellWholesale }, "${brain.actions()}")
+        assertEquals(emptyList(), brain.rejections)
     }
 
     @Test

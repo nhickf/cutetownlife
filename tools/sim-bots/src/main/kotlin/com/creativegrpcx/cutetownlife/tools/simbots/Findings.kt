@@ -371,6 +371,8 @@ class Findings(
         appendLine()
         appendInputs()
         appendLine()
+        appendSellPosts()
+        appendLine()
         appendLine(
             "Events: careful players' net in the season each event starts in (before wants), the same seasons with " +
                 "events off, and event_income's window (event + 7 d, before wants and upkeep)",
@@ -603,6 +605,34 @@ class Findings(
                     "${it.takenDown}",
                     "${it.open}",
                     it.reasons.entries.joinToString { (why, n) -> "$why $n" }.ifEmpty { "-" },
+                )
+            },
+        )
+    }
+
+    /** The board sell orders (CTL-882), every seed: by the poster's role and good, posted, units, fees, filled. */
+    private fun StringBuilder.appendSellPosts() {
+        appendLine(
+            "Board sell orders (CTL-882), every seed: orders posted by role and good, units, listing fees, units " +
+                "filled by other players",
+        )
+        val rows: Map<Pair<Role, String>, List<PostWatch>> = runs.flatMap { it.world.sellPosts.entries }
+            .groupBy({ it.key }, { it.value })
+            .toSortedMap(compareBy<Pair<Role, String>>({ it.first }, { it.second }))
+        table(
+            listOf("Role", "Good", "Orders", "Units", "Fees", "Filled", "Filled %"),
+            rows.entries.map { entry ->
+                val list = entry.value
+                val units = list.sumOf { it.units }
+                val filled = list.sumOf { it.filled }
+                listOf(
+                    entry.key.first.name.lowercase(),
+                    entry.key.second,
+                    "${list.sumOf { it.orders }}",
+                    "$units",
+                    peso(list.sumOf { it.fees }),
+                    "$filled",
+                    if (units == 0L) "-" else fmt(filled * 100.0 / units, 0) + "%",
                 )
             },
         )

@@ -287,18 +287,56 @@ class ContractBrainsTest {
     @Test
     fun aVendorShortensAnOfferThatWouldCrossIntoTheNextSeasonAndSkipsItUnderSevenNights() {
         val lead = tomatoGrow + t.brainContractSlackDays
-        // First night on dry 20: nights 20..28 are dry, the rest would be rainy, where tomato doesn't pay.
-        assertEquals(9, tomatoNights(day = 20 - lead))
+        // CTL-882: counted from the farmer's signing, tomorrow. Signed the day after, the first night is dry 20:
+        // nights 20..28 are dry, the rest would be rainy, where tomato doesn't pay.
+        assertEquals(9, tomatoNights(day = 19 - lead))
         // First night on dry 23: 6 nights left, under the 7 a contract needs.
-        assertNull(tomatoNights(day = 23 - lead))
+        assertNull(tomatoNights(day = 22 - lead))
         // First night on dry 22: exactly 7.
-        assertEquals(t.contractMinDays, tomatoNights(day = 22 - lead))
+        assertEquals(t.contractMinDays, tomatoNights(day = 21 - lead))
+    }
+
+    @Test
+    fun aShortenedOfferEndsOnTheSeasonsLastNightWhenTheFarmerSignsItTheNextDay() {
+        // CTL-882: posted on the day whose signing day (tomorrow) puts the first night on dry 22, it runs 7 nights and
+        // ends on dry 28; the farmer signs it, no PAYS_LESS_NEXT_SEASON.
+        val lead = tomatoGrow + t.brainContractSlackDays
+        val posted = 21 - lead
+        val start = world(farmer(), vendor()).copy(date = GameDate(posted))
+        val price = start.wholesaleMidPrice("p2", ItemIds.TOMATO)
+        val nights = checkNotNull(VendorBrain(Table(start), "p2").offerNights(ItemIds.TOMATO, 10, price, lead))
+        assertEquals(t.contractMinDays, nights)
+        val offered = start.act("p2", Action.OfferContract(ItemIds.TOMATO, 10, price, nights, startsIn = lead))
+        val next = offered.copy(date = GameDate(posted + 1))
+        val farmer = FarmerBrain(Table(next), "p1").apply { playDay() }
+        val signed = farmer.state.contracts.single()
+        assertEquals("p1", signed.signedBy, "declined: ${farmer.declines}")
+        assertEquals(GameDate.DAYS_PER_SEASON, GameDate(signed.lastDay).dayOfSeason)
+        assertEquals(start.date.season, GameDate(signed.lastDay).season)
+        assertTrue(ContractDecline.PAYS_LESS_NEXT_SEASON !in farmer.declines.values)
+    }
+
+    @Test
+    fun anOfferPostedOnDay25EndsOnDay28WhenSignedOnDay26OrIsntOfferedUnderTheMinimum() {
+        // The ticket's case (CTL-882): posted on dry 25, signed on dry 26, starting the night after: 2 nights, dry 27
+        // and 28. With contractMinDays 7 that is too few, so no offer; with a minimum of 2 it ends on dry 28.
+        fun nights(minDays: Int): Int? {
+            val tunables = t.copy(contractMinDays = minDays)
+            val start = world(farmer(), vendor(), tunables = tunables).copy(date = GameDate(25))
+            val price = start.wholesaleMidPrice("p2", ItemIds.TOMATO)
+            return VendorBrain(Table(start), "p2").offerNights(ItemIds.TOMATO, 10, price, startsIn = 1)
+        }
+        assertNull(nights(minDays = 7))
+        val two = checkNotNull(nights(minDays = 2))
+        val signedOn = 26
+        assertEquals(GameDate.DAYS_PER_SEASON, signedOn + 1 + two - 1)
     }
 
     @Test
     fun aVendorShortensARenewalThatWouldCrossIntoTheNextSeason() {
         val price = world(farmer(), vendor()).wholesaleMidPrice("p2", ItemIds.TOMATO)
-        // On dry 15, a contract delivering well ends on dry 17: its renewal from dry 18 stops on dry 28, 11 nights.
+        // On dry 15, a contract delivering well ends on dry 17: its renewal starts 3 nights on; signed on dry 16
+        // (CTL-882: a farmer signs tomorrow), its first night is dry 19 and it stops on dry 28, 10 nights.
         val ending = Contract(1, "p2", OrderSide.BUY, ItemIds.TOMATO, 5, price, 7, 1, 1, signedBy = "p1", firstDay = 11)
             .copy(delivered = 20)
         val start = world(farmer(), vendor(), contracts = listOf(ending)).copy(date = GameDate(15), nextContractId = 2)
@@ -308,7 +346,7 @@ class ContractBrainsTest {
         }
         val renewal = brain.state.contracts.single { it.id == 2 }
         assertEquals(3, renewal.startsIn)
-        assertEquals(11, renewal.days)
+        assertEquals(10, renewal.days)
     }
 
     @Test

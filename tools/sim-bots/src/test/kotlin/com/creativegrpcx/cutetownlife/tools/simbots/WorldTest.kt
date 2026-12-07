@@ -309,6 +309,8 @@ class WorldTest {
         // the old a048dabb…d496).
         // CTL-881: the play moves: a kg of corn feeds like 2 kg (cornFeedPermille 2,000), so the neighbor butcher buys
         // corn (wholesale, the board, contracts) instead of feed; save version 22.
-        const val SOLO_SEED_1_DAY_112 = "b1e61c083da90ab9a00385a3b71ef2f88aab3c3a46c86bb90dd959d22c60c6f8"
+        // CTL-882: the play moves: a vendor's offer shortened to the season's end counts from the farmer's signing
+        // day (tomorrow), and the fisher posts no fish a vendor can't fill (none: they spoil before the next fill).
+        const val SOLO_SEED_1_DAY_112 = "5e06d5a636ba27ab887524e2f1d46e7844f66d0ddbff6ee1753b7d979a668f0e"
     }
 }

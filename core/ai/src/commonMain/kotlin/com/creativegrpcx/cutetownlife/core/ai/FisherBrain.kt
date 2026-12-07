@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
@@ -41,8 +42,9 @@ import com.creativegrpcx.cutetownlife.core.sim.tool
  * Selling ([sell]): other players' buy orders first while they pay more than the wholesale market; then its stall at
  * Fair, as much as it can show, on a day that pays the stall's rent ([stallPays], the butcher's rule: a fisher starts
  * without a stall and takes one then, and gives it up when it stands empty); the rest of today's normal-quality fish
- * go on the board up to what the vendors sell of them ([postToBoard], for a day: they keep only until tomorrow) and
- * what is left is sold wholesale.
+ * go on the board up to what the vendors sell of them ([postToBoard], for a day), only the units a vendor could still
+ * fill tomorrow morning (CTL-882: they keep past tomorrow's night; today's 2-day fish don't, so none go up), and what is
+ * left is sold wholesale.
  *
  * Purchases go through the shared [PurchaseRule] with its reserve: the tier 2 rod (more bites a day) and, from
  * Fishing [FishingTunables.trapLevel], crab traps up to [FishingTunables.maxTraps]; bait only with the reserve left.
@@ -172,7 +174,10 @@ class FisherBrain(
             val older = player.inventory.batches[itemId].orEmpty().filter { it.acquiredOn != state.date }
                 .sumOf { it.quantity }
             if (wholesale && older > 0) act(Action.SellWholesale(itemId, older))
-            postToBoard(itemId, supplied = filled)
+            // CTL-882: vendors fill board orders at their 05:00 plan, so only fish that still keeps past tomorrow's
+            // night would change hands; today's catch (2 days' shelf) spoils then, and a post would pay the fee for
+            // nothing.
+            postToBoard(itemId, supplied = filled, fillOn = GameDate(state.date.day + 1))
             val left = player.inventory.count(itemId)
             if (wholesale && left > 0) act(Action.SellWholesale(itemId, left))
         }
