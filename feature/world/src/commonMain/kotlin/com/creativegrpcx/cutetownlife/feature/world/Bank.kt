@@ -1,17 +1,26 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.inflated
+import com.creativegrpcx.cutetownlife.core.sim.insuranceRefusal
+import com.creativegrpcx.cutetownlife.core.sim.insuredOn
 import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
 import com.creativegrpcx.cutetownlife.core.sim.loanLimit
+import com.creativegrpcx.cutetownlife.core.sim.seasonStart
+import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
-/** The bank window's tabs (D-205): put money in savings, take it out, and the micro-loan. */
+/** The bank window's tabs (D-205): put money in savings, take it out, the micro-loan, and crop insurance (CTL-847). */
 enum class BankTab(val label: String) {
     Save("Save"),
     Withdraw("Withdraw"),
     Loan("Loan"),
+    Insure("Insure"),
 }
 
 /** A quick amount (or loan size): its [label] ("₱500", "All"), the [amount] it sets, and whether it is [selected]. */
@@ -57,6 +66,24 @@ data class LoanOffer(
 )
 
 /**
+ * The Insure tab (CTL-847): the [season] it covers ("Covers Rainy · Year 1"), the [price] line ("₱180 a plot · 4 plots ·
+ * ₱720"; null in a season without a policy), what it [pays], the [buyBy] line ("Until Rainy 3"), [insured] once bought
+ * (the [status] then says so), else the engine's reason it can't be bought today in [status] (null: it can), the
+ * [cost] line and the [button] ("Buy · ₱720"), enabled only when [canBuy].
+ */
+data class InsurePart(
+    val season: String,
+    val price: String?,
+    val pays: String,
+    val buyBy: String?,
+    val insured: Boolean,
+    val status: String?,
+    val cost: String,
+    val button: String,
+    val canBuy: Boolean,
+)
+
+/**
  * The Loan tab: the [credit] line ("Credit score 9 / 10"), the [debt] line while the player owes the Village Fund,
  * and either the [running] loan or the [offer] of a new one.
  */
@@ -65,7 +92,7 @@ data class LoanPart(val credit: String, val debt: String?, val running: LoanRunn
 /**
  * The cooperative's bank window (CTL-812, D-205): the [hours] line in its [tone], the [tab] open, the [cash] and
  * [savings] lines, whether the visit can go ahead ([canUse]: while open; the engine refuses the rest with its
- * reason), and the tab's part: [money] on Save and Withdraw, [loan] on Loan.
+ * reason), and the tab's part: [money] on Save and Withdraw, [loan] on Loan, [insure] on Insure (CTL-847).
  */
 data class BankSheet(
     val hours: String,
@@ -76,6 +103,7 @@ data class BankSheet(
     val savings: String,
     val money: BankMoney? = null,
     val loan: LoanPart? = null,
+    val insure: InsurePart? = null,
 )
 
 /** The bank window for [player] on [tab], with the [amount] they set (null: the tab's default). */
@@ -93,8 +121,9 @@ fun GameState.bankSheet(player: Player, tab: BankTab, amount: Long?): BankSheet 
         canUse = open,
         cash = "Cash ${pesos(player.cash)}",
         savings = "Savings ${pesos(player.savings)}",
-        money = if (tab == BankTab.Loan) null else bankMoney(player, tab, amount),
+        money = if (tab == BankTab.Save || tab == BankTab.Withdraw) bankMoney(player, tab, amount) else null,
         loan = if (tab == BankTab.Loan) loanPart(player, amount) else null,
+        insure = if (tab == BankTab.Insure) insurePart(player, open) else null,
     )
 }
 
@@ -179,6 +208,52 @@ private fun GameState.loanPart(player: Player, amount: Long?): LoanPart {
             button = "Borrow ${pesos(chosen)}",
         ),
     )
+}
+
+/**
+ * The Insure tab for [player] while the window is [open] or not: this season's premium a plot (after inflation, as the
+ * engine charges it) × the plots leased, and the engine's own refusal ([insuranceRefusal]) as the status line.
+ */
+private fun GameState.insurePart(player: Player, open: Boolean): InsurePart {
+    val t = tunables.insurance
+    val perPlot = t.premiumPerPlot[date.season]?.let { inflated(it) }
+    val plots = player.plots.size
+    val total = (perPlot ?: 0L) * plots
+    val insured = player.insuredOn(date)
+    val refusal = insuranceRefusal(player)
+    val lastDay = GameDate(seasonStart(date).day + t.buyByDay - 1)
+    return InsurePart(
+        season = "Covers ${date.season.label} · Year ${date.year}",
+        price = perPlot?.let {
+            "${pesos(it)} a plot · ${if (plots == 1) "1 plot" else "$plots plots"} · ${pesos(total)}"
+        },
+        pays = "Pays back ${percentWords(t.payoutPercent)} of what a storm takes from your field",
+        buyBy = "Until ${lastDay.dayLabel}".takeIf { perPlot != null },
+        insured = insured,
+        status = if (insured) "Insured for this season" else refusal?.let { insuranceRefusalLine(it) },
+        cost = visitCost(),
+        button = if (insured) "Insured" else "Buy · ${pesos(total)}",
+        canBuy = open && refusal == null,
+    )
+}
+
+/** "half" at 50, else "N%". */
+private fun percentWords(percent: Int): String = if (percent == 50) "half" else "$percent%"
+
+/** The engine's crop insurance refusals as the player reads them (the Insure tab's status line and the toast). */
+internal fun insuranceRefusalLine(rejection: Rejection): String = when (rejection) {
+    Rejection.AlreadyInsured -> "Insured for this season"
+
+    is Rejection.TooLateToInsure -> "Too late: crop insurance is sold on a season's first ${rejection.buyByDay} days"
+
+    Rejection.NothingToInsure -> "You lease no plots: there is no field to insure"
+
+    Rejection.NoStormRisk -> "No crop insurance this season: no storms come"
+
+    is Rejection.NotEnoughCash ->
+        "You have ${pesos(rejection.available)} in cash; the premium is ${pesos(rejection.needed)}"
+
+    else -> "You can't buy crop insurance now"
 }
 
 /**

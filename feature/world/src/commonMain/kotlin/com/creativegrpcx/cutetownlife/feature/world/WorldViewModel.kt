@@ -46,6 +46,7 @@ import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -299,6 +300,9 @@ sealed interface WorldAction {
 
     /** Borrow the bank sheet's loan size. */
     data object TakeLoan : WorldAction
+
+    /** Buy this season's crop insurance at the bank window's Insure tab (CTL-847). */
+    data object BuyCropInsurance : WorldAction
 
     /** Buy the livestock permit at the cooperative. */
     data object BuyLivestockPermit : WorldAction
@@ -1014,6 +1018,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     shop.update { v -> v?.copy(quantity = null) }
                     "Borrowed ${pesos(amount)}. ${pesos(after.player.loan?.dailyPayment ?: 0)} comes out each night."
                 }
+            }
+
+            WorldAction.BuyCropInsurance -> shopAct(Action.BuyCropInsurance) { before, after ->
+                "Insured for ${after.state.date.season.label}. Paid ${pesos(before.player.cash - after.player.cash)}."
             }
 
             WorldAction.BuyLivestockPermit -> shopAct(Action.BuyPermit) { before, after ->
@@ -2269,6 +2277,9 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.NotEnoughFeed -> "Not enough feed: needs ${kgOf(neededGrams)} kg, have ${kgOf(availableGrams)} kg."
 
     is Rejection.AlreadyHasPermit -> "You already have the livestock permit."
+
+    Rejection.AlreadyInsured, is Rejection.TooLateToInsure, Rejection.NothingToInsure, Rejection.NoStormRisk ->
+        insuranceRefusalLine(this)
 
     is Rejection.StillGrowing -> "Not grown yet: ready in ${fedDaysText(fedDaysNeeded)}."
 

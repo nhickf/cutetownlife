@@ -643,6 +643,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            paid, what's left) or "No loan", credit N / 10 (amber below 10, red below goodCreditScore), debt
                            (red above 0); Deposit / Withdraw disabled with the counter's hours. The morning after a missed
                            payment (the VM's MissedPayment from the night, not saved) a red card on top
+                           Crop insurance (CTL-847, Bank.kt InsurePart): the bank window's fourth tab Insure (the tab row
+                           scrolls to the chosen tab on phones): "Covers Rainy · Year 1", "₱180 a plot · 4 plots · ₱720"
+                           (the engine's inflated premiumPerPlot for the season × plots leased), what it pays back, "Until
+                           Rainy 3", the engine's insuranceRefusal as the status line (insuranceRefusalLine; Buy disabled),
+                           Buy · ₱N -> BuyCropInsurance; once bought "Insured for this season". The payout reads "Insurance
+                           pays ₱N tonight" on the landfall card and "Insurance paid" in the next night summary
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
