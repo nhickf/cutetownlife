@@ -401,8 +401,17 @@ sealed interface Action {
     /** Answer the haggler waiting at the stall ([Player.haggle]); the sale settles with the night's. */
     data class AnswerHaggle(val answer: HaggleAnswer) : Action
 
-    /** Eat one [itemId] from the bag (CTL-606): food restores its stamina, up to the maximum ([staminaFromMeal]). */
-    data class Eat(val itemId: String) : Action
+    /**
+     * Eat one [itemId] from the bag (CTL-606): food restores its stamina, up to the maximum ([staminaFromMeal]). The
+     * oldest unit of [quality] (CTL-886: a GOLD dish restores more), or the oldest of any quality when it is null.
+     */
+    data class Eat(val itemId: String, val quality: Quality? = null) : Action
+
+    /**
+     * Cooks [batches] of recipe [recipe] ([CookingTunables.recipes]) at the player's placed kitchen counter (CTL-886;
+     * the screen sends it only at the counter, as [Sleep] at the bed): [cook].
+     */
+    data class Cook(val recipe: String, val batches: Int = 1) : Action
 
     /** Order one [itemId] off the eatery's menu: eaten there when [eatHere], else taken away into the bag. */
     data class OrderMeal(val itemId: String, val eatHere: Boolean) : Action
@@ -1065,8 +1074,20 @@ sealed interface Rejection {
     /** [itemId] isn't one of today's judged contest's goods (empty: no item given). */
     data class NotAnEntry(val itemId: String) : Rejection
 
-    /** A played contest needs [needed] stamina and the player has [available]. */
+    /** A played contest or a cooking batch (CTL-886) needs [needed] stamina and the player has [available]. */
     data class TooTired(val needed: Int, val available: Int) : Rejection
+
+    /** [Action.Cook] needs a kitchen counter placed in the player's house (one in the box doesn't do). */
+    data object NoKitchen : Rejection
+
+    /** There is no recipe [recipe] ([CookingTunables.recipes]). */
+    data class UnknownRecipe(val recipe: String) : Rejection
+
+    /** The recipe needs Cooking [level]. */
+    data class RecipeLocked(val level: Int) : Rejection
+
+    /** The bag lacks the ingredients for the batches of [recipe] asked for. */
+    data class MissingIngredients(val recipe: String) : Rejection
 }
 
 /**
@@ -1169,7 +1190,9 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.AnswerHaggle -> state.answerHaggle(actor, action.answer)
 
-        is Action.Eat -> state.eat(actor, action.itemId)
+        is Action.Eat -> state.eat(actor, action.itemId, action.quality)
+
+        is Action.Cook -> state.cook(actor, action.recipe, action.batches)
 
         is Action.OrderMeal -> state.orderMeal(actor, action.itemId, action.eatHere)
 

@@ -55,7 +55,14 @@ enum class XpAction(val skill: Skill) {
 
     /** Per swing at a quarry node or a cave rock (CTL-703; CTL-704 back-solves it). */
     MINE(Skill.MINING),
+
+    /** Per portion cooked (CTL-886); its XP is [CookingTunables.xpPerPortion], not in [Tunables.xpPerAction]. */
+    COOK(Skill.COOKING),
 }
+
+/** XP one unit of [action] gives: [Tunables.xpPerAction], or [CookingTunables.xpPerPortion] for [XpAction.COOK]. */
+fun Tunables.xpFor(action: XpAction): Long =
+    if (action == XpAction.COOK) cooking.xpPerPortion else xpPerAction.getValue(action)
 
 /** XP is kept in thousandths of a point, so half XP and the +25% core bonus add up exactly. */
 private const val MILLI = 1_000L
@@ -78,7 +85,7 @@ internal fun Player.gainXp(t: Tunables, action: XpAction, units: Int = 1, automa
     if (units <= 0) return this
     val done = actionsToday[action] ?: 0
     val full = (t.fullXpRepeatsADay - done).coerceIn(0, units)
-    val base = t.xpPerAction.getValue(action) * MILLI
+    val base = t.xpFor(action) * MILLI
     val earned = base * full + base * (units - full) * t.repeatXpPercent / 100
     val milli = if (automated) earned * t.automatedXpPercent / 100 else earned
     return addXp(t, action.skill, milli).copy(actionsToday = actionsToday + (action to done + units))

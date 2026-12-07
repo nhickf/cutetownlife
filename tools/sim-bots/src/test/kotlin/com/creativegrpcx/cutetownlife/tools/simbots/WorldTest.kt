@@ -121,12 +121,31 @@ class WorldTest {
         assertEquals(BEFORE_CTL_867, sha256(withoutContests(root).toString()))
     }
 
+    @Test
+    fun cookingLeavesTheBrainsPlayAsItWas() {
+        // CTL-886: no brain cooks (nor has a recipe to reach for), so without the `cooking` tunables and save version
+        // 26 the save is byte for byte CTL-867's (BEFORE_CTL_886).
+        val save = SaveCodec.encode(
+            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+        )
+        val root = Json.parseToJsonElement(save).jsonObject
+        assertEquals(BEFORE_CTL_886, sha256(withoutCooking(root).toString()))
+    }
+
+    /** [root] (a save) as version 25 wrote it: no `cooking` tunables (CTL-886). */
+    private fun withoutCooking(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val before = JsonObject(state + ("tunables" to JsonObject(tunables - "cooking")))
+        return JsonObject(root + ("version" to JsonPrimitive(25)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 24 wrote it: no `contestEntries`, no players' `ribbons`, no `contest` tunables nor
-     * last night's `contest` (CTL-867).
+     * last night's `contest` (CTL-867), nor cooking.
      */
     private fun withoutContests(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutCooking(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "ribbons") })
         val lastNight = state["lastNight"]?.let { if (it is JsonObject) JsonObject(it - "contest") else it }
@@ -423,7 +442,12 @@ class WorldTest {
         // CTL-867: save version 25, the `contest` tunables, `contestEntries` and each player's `ribbons`; no brain
         // enters a contest, so none is judged and the play is unchanged (contestsLeaveTheBrainsPlayAsItWas: without
         // them the save hashes to CTL-880's, BEFORE_CTL_867).
-        const val SOLO_SEED_1_DAY_112 = "d5615115d6e014e909fe9e3aa935aae54ca568a8d7546e2c3ddaf31daea2b918"
+        // CTL-886: save version 26 and the `cooking` tunables; no brain cooks, so the play is unchanged
+        // (cookingLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-867's, BEFORE_CTL_886).
+        const val SOLO_SEED_1_DAY_112 = "10474c1634637fe7655b8638bdaf462db2cc1efdd327e5caa251dbbf1f14dc72"
+
+        /** The pin before CTL-886 (CTL-867's), which the save gives back with the cooking tunables left out. */
+        const val BEFORE_CTL_886 = "d5615115d6e014e909fe9e3aa935aae54ca568a8d7546e2c3ddaf31daea2b918"
 
         /** The pin before CTL-867 (CTL-880's), which the save gives back with the contests left out. */
         const val BEFORE_CTL_867 = "8f9da46a9800f6c7d50cb441ed9d8bf4a8832b724ae25175352334ec68317fd4"

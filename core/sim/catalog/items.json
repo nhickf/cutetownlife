@@ -49,5 +49,7 @@
   { "id": "grilled_fish", "category": "DISH", "unit": "PIECE", "basePrice": 180, "weightKg": 0.4, "shelfDays": 2,
     "stamina": 30 },
   { "id": "chicken_soup", "category": "DISH", "unit": "PIECE", "basePrice": 260, "weightKg": 0.6, "shelfDays": 2,
-    "stamina": 35 }
+    "stamina": 35 },
+  { "id": "braised_pork", "category": "DISH", "unit": "PIECE", "basePrice": 420, "weightKg": 0.6, "shelfDays": 2,
+    "stamina": 40 }
 ]

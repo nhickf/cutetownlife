@@ -95,11 +95,28 @@ class SkillLinesTest {
 
     @Test
     fun skillsNothingLevelsHaveNoUnlocksNorXp() {
-        listOf(Skill.TRADES, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH, Skill.COOKING).forEach { skill ->
+        listOf(Skill.TRADES, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH).forEach { skill ->
             assertEquals(emptyList(), t.skillUnlocks(skill), skill.name)
             assertEquals(emptyList(), t.xpSources(skill, core = false), skill.name)
         }
         assertEquals(emptyList(), t.skillUnlocks(Skill.MINING))
+    }
+
+    @Test
+    fun cookingListsItsRecipesByLevelAndXpAPortion() {
+        // CTL-886: the recipes by their Cooking level, and xpPerPortion (10) from the cooking tunables.
+        assertEquals(
+            listOf(
+                SkillUnlock(1, "Recipes: Fried egg with rice"),
+                SkillUnlock(2, "Recipes: Vegetable stew and grilled fish"),
+                SkillUnlock(3, "Recipes: Chicken soup"),
+                SkillUnlock(4, "Recipes: Braised pork"),
+            ),
+            t.skillUnlocks(Skill.COOKING),
+        )
+        assertEquals(listOf("A portion cooked: 10 XP"), t.xpSources(Skill.COOKING, core = false))
+        val changed = t.copy(cooking = t.cooking.copy(xpPerPortion = 12))
+        assertEquals(listOf("A portion cooked: 12 XP"), changed.xpSources(Skill.COOKING, core = false))
     }
 
     @Test

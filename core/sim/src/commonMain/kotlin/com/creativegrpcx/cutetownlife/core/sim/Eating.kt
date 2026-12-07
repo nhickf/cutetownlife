@@ -31,17 +31,27 @@ data class EatingTunables(
 fun isFood(itemId: String): Boolean = (Catalog.item(itemId).stamina ?: 0) > 0
 
 /**
- * The stamina one [itemId] restores as [player]'s next meal, before the cap at their maximum: its full value for the
- * first [EatingTunables.fullMealsPerDay] meals of the day, then [EatingTunables.extraMealPercent] of it, rounded down.
+ * The stamina one [itemId] of [quality] restores, before the meal cap: its catalog stamina, or
+ * [CookingTunables.goldStaminaPercent] of it (rounded down) for a GOLD one (CTL-886); silver eats as normal.
  */
-fun Tunables.mealValue(player: Player, itemId: String): Int {
-    val full = Catalog.item(itemId).stamina ?: 0
+fun Tunables.foodStamina(itemId: String, quality: Quality = Quality.NORMAL): Int {
+    val stamina = Catalog.item(itemId).stamina ?: 0
+    return if (quality == Quality.GOLD) stamina * cooking.goldStaminaPercent / 100 else stamina
+}
+
+/**
+ * The stamina one [itemId] of [quality] restores as [player]'s next meal, before the cap at their maximum: its
+ * [foodStamina] for the first [EatingTunables.fullMealsPerDay] meals of the day, then [EatingTunables.extraMealPercent]
+ * of it, rounded down.
+ */
+fun Tunables.mealValue(player: Player, itemId: String, quality: Quality = Quality.NORMAL): Int {
+    val full = foodStamina(itemId, quality)
     return if (player.mealsToday < eating.fullMealsPerDay) full else full * eating.extraMealPercent / 100
 }
 
 /** The stamina [player] would gain from eating [itemId] now: [mealValue], up to their maximum ([maxStamina]). */
-fun Tunables.staminaFromMeal(player: Player, itemId: String): Int =
-    mealValue(player, itemId).coerceAtMost(player.maxStamina(this) - player.stamina).coerceAtLeast(0)
+fun Tunables.staminaFromMeal(player: Player, itemId: String, quality: Quality = Quality.NORMAL): Int =
+    mealValue(player, itemId, quality).coerceAtMost(player.maxStamina(this) - player.stamina).coerceAtLeast(0)
 
 /** True while Mel's eatery takes an [Tunables.errandCost]-long order starting at [clock]. */
 fun Tunables.eateryOpen(clock: Clock): Boolean =
@@ -50,18 +60,23 @@ fun Tunables.eateryOpen(clock: Clock): Boolean =
 /** What one [itemId] costs at the eatery today: its catalog price after inflation. */
 fun GameState.mealPrice(itemId: String): Long = inflated(Catalog.item(itemId).basePrice.toLong())
 
-/** [Action.Eat]: one [itemId] from the bag, [EatingTunables.eatMinutes], stamina up to the maximum. */
-internal fun GameState.eat(actor: String, itemId: String): Outcome {
+/**
+ * [Action.Eat]: one [itemId] from the bag (the oldest of [quality], or the oldest of any when null),
+ * [EatingTunables.eatMinutes], stamina up to the maximum.
+ */
+internal fun GameState.eat(actor: String, itemId: String, quality: Quality? = null): Outcome {
     val player = player(actor)
+    val batches = player.inventory.batches[itemId].orEmpty().filter { quality == null || it.quality == quality }
     return when {
         !isFood(itemId) -> reject(Rejection.NotFood(itemId))
 
-        player.inventory.count(itemId) < 1 -> reject(Rejection.NotEnoughGoods(itemId, 0))
+        batches.sumOf { it.quantity } < 1 -> reject(Rejection.NotEnoughGoods(itemId, 0))
 
         player.stamina >= player.maxStamina(tunables) -> reject(Rejection.StaminaFull(player.maxStamina(tunables)))
 
         else -> spend(Cost(tunables.eating.eatMinutes, 0), actor) {
-            it.copy(inventory = it.inventory.take(itemId, 1).first).ate(tunables, itemId)
+            val eaten = batches.first().quality
+            it.copy(inventory = it.inventory.takeOfQuality(itemId, eaten, 1)).ate(tunables, itemId, eaten)
         }
     }
 }
@@ -94,5 +109,5 @@ internal fun GameState.orderMeal(actor: String, itemId: String, eatHere: Boolean
 }
 
 /** [itemId] eaten: stamina up by [staminaFromMeal] and one more meal today. */
-private fun Player.ate(t: Tunables, itemId: String): Player =
-    copy(stamina = stamina + t.staminaFromMeal(this, itemId), mealsToday = mealsToday + 1)
+private fun Player.ate(t: Tunables, itemId: String, quality: Quality = Quality.NORMAL): Player =
+    copy(stamina = stamina + t.staminaFromMeal(this, itemId, quality), mealsToday = mealsToday + 1)
