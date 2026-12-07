@@ -47,7 +47,10 @@ class PhoneMapScreenshotTest {
     }
 
     private fun marketSelected(): PhoneMap {
-        val village = TiledMap.parse("village-v1", File(root, "docs/design/maps/village-v1.tmj").readText())
+        val village = TiledMap.parse(
+            "village-v1",
+            File(root, "docs/design/maps/village-v1.tmj").readText(),
+        ).withFestival(null)
         val grid = CollisionGrid.of(village)
         val state = GameState.newSolo(seed = 1, role = Role.FARMER)
         val player = state.players.first { it.human }.copy(clock = Clock.at(6, 10))

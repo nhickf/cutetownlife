@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 253,
+ "nextobjectid": 274,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5410,6 +5410,499 @@
        "name": "use",
        "type": "string",
        "value": "jobs"
+      }
+     ]
+    },
+    {
+     "id": 253,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 312,
+     "y": 150,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 254,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 360,
+     "y": 150,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 255,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 408,
+     "y": 150,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 256,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 456,
+     "y": 150,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 257,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 504,
+     "y": 150,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 258,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 552,
+     "y": 150,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 259,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 600,
+     "y": 150,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 260,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 648,
+     "y": 150,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 261,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 312,
+     "y": 326,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 262,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 360,
+     "y": 326,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 263,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 408,
+     "y": 326,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 264,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 456,
+     "y": 326,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 265,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 504,
+     "y": 326,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 266,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 552,
+     "y": 326,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 267,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 600,
+     "y": 326,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 268,
+     "name": "Bunting",
+     "type": "sprite",
+     "x": 648,
+     "y": 326,
+     "width": 48,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Bunting"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "bunting"
+      }
+     ]
+    },
+    {
+     "id": 269,
+     "name": "Parol",
+     "type": "sprite",
+     "x": 306,
+     "y": 147,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Parol"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "parol"
+      }
+     ]
+    },
+    {
+     "id": 270,
+     "name": "Parol",
+     "type": "sprite",
+     "x": 722,
+     "y": 147,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Parol"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "parol"
+      }
+     ]
+    },
+    {
+     "id": 271,
+     "name": "Parol",
+     "type": "sprite",
+     "x": 306,
+     "y": 323,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Parol"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "parol"
+      }
+     ]
+    },
+    {
+     "id": 272,
+     "name": "Parol",
+     "type": "sprite",
+     "x": 722,
+     "y": 323,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Deco/Parol"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "parol"
+      }
+     ]
+    },
+    {
+     "id": 273,
+     "name": "Contest table",
+     "type": "sprite",
+     "x": 360,
+     "y": 232,
+     "width": 32,
+     "height": 24,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Prop/Contest table"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "contest"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "table"
+      },
+      {
+       "name": "at",
+       "type": "string",
+       "value": "plaza"
       }
      ]
     }

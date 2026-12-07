@@ -53,7 +53,12 @@ object TestMaps : WorldResources {
                    "properties":[{"name":"use","type":"string","value":"stop"}]}""" +
                 use(35, "Coop", "coop", 144, 80) +
                 use(36, "Pen", "pen", 224, 0) +
-                use(37, "Jobs board", "jobs", 256, 0),
+                use(37, "Jobs board", "jobs", 256, 0) +
+                // The festival's objects (CTL-868): shown from 12:00 on a festival day; the table at tile (19, 0)
+                // (stand at (18, 1)).
+                festival(80, "Bunting", 96, 48, 48, 12, "Deco/Bunting", "bunting") +
+                festival(81, "Parol", 144, 48, 16, 16, "Deco/Parol", "parol") +
+                festival(82, "Contest table", 304, 0, 16, 16, "Prop/Contest table", "table", use = "contest"),
             places = listOf(
                 rect(60, 32, 0, 32, 16, "Market"),
                 rect(61, 144, 0, 16, 16, "Cooperative"),
@@ -194,6 +199,29 @@ object TestMaps : WorldResources {
     private fun fishingSpot(id: Int, name: String, spot: String, x: Int, y: Int, w: Int, h: Int) =
         """{"id":$id,"name":"$name","x":$x,"y":$y,"width":$w,"height":$h,"properties":[
             {"name":"use","type":"string","value":"fish"},{"name":"spot","type":"string","value":"$spot"}]}"""
+
+    private fun festival(
+        id: Int,
+        name: String,
+        x: Int,
+        y: Int,
+        w: Int,
+        h: Int,
+        sprite: String,
+        kind: String,
+        use: String? = null,
+    ) = """{"id":$id,"name":"$name","x":$x,"y":$y,"width":$w,"height":$h,"properties":[
+            {"name":"sprite","type":"string","value":"$sprite"},{"name":"festival","type":"string","value":"$kind"}""" +
+        (
+            if (use !=
+                null
+            ) {
+                """,{"name":"use","type":"string","value":"$use"},{"name":"at","type":"string","value":"plaza"}"""
+            } else {
+                ""
+            }
+            ) +
+        "]}"
 
     private fun door(id: Int, name: String, x: Int, y: Int, target: String, spawn: String) =
         """{"id":$id,"name":"$name","x":$x,"y":$y,"width":16,"height":16,"properties":[

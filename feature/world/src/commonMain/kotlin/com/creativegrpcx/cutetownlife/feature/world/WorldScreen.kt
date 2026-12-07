@@ -125,7 +125,8 @@ fun WorldRoute(
 internal val WorldUiState.holdsWalking: Boolean
     get() = night != null || wake != null || lateSleep != null || talk != null || neighbourTalk != null ||
         haggle != null ||
-        casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null
+        casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
+        contest?.play != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -184,9 +185,19 @@ fun WorldScreen(
             actions(WorldAction.AutoCast)
         }
     }
+    // The contest's mini-game (D-902): the marker and the beats live here, in Compose state.
+    val contestPlay = state.contest?.play?.takeIf { !overlay }
+    val runState = remember(contestPlay?.serial) { contestPlay?.let { ContestRunState(it.rested) } }
+    RunLoop(contestPlay?.serial, runState) { actions(WorldAction.ContestRunDone(it)) }
     // While casting, the context button (and E) reels in.
     val worldAction: (WorldAction) -> Unit = { action ->
-        if (action == WorldAction.Use && casting != null) reel() else onAction(action)
+        if (action == WorldAction.Use && casting != null) {
+            reel()
+        } else if (action == WorldAction.Use && contestPlay != null) {
+            if (contestPlay.runScore == null) runState?.beat()
+        } else {
+            onAction(action)
+        }
     }
     val feedback = remember { FeedbackState() }
     LaunchedEffect(state.feedback) {
@@ -403,6 +414,7 @@ fun WorldScreen(
             // morning a storm lands (D-206), then the morning card.
             val wake = state.wake
             val night = state.night
+            val results = state.contestResults
             val landfall = state.landfall
             val morning = state.morning
             when {
@@ -411,6 +423,13 @@ fun WorldScreen(
                 night != null -> NightSummaryPanel(
                     night,
                     { onAction(WorldAction.DismissNight) },
+                    Modifier.align(Alignment.Center),
+                )
+
+                results != null && hud != null -> ContestResultsPanel(
+                    results,
+                    atlas,
+                    { onAction(WorldAction.DismissContestResults) },
                     Modifier.align(Alignment.Center),
                 )
 
@@ -469,6 +488,7 @@ fun WorldScreen(
             state.animals?.let { AnimalsSheetView(it, onAction) }
             state.jobs?.let { JobsSheet(it, atlas, onAction = onAction) }
             state.board?.let { BoardSheetView(it, onAction) }
+            state.contest?.let { ContestSheetView(it, runState, onAction) }
             state.takeDown?.let {
                 ConfirmDialog(
                     title = it.title,

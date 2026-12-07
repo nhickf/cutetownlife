@@ -57,7 +57,10 @@ class ReadableTextScreenshotTest {
     private val player get() = game.players.first { it.human }
 
     private fun world(): WorldUiState {
-        val map = TiledMap.parse("village-v1", File(root, "docs/design/maps/village-v1.tmj").readText())
+        val map = TiledMap.parse(
+            "village-v1",
+            File(root, "docs/design/maps/village-v1.tmj").readText(),
+        ).withFestival(null)
         return WorldUiState(
             loading = false,
             hud = HudUi(

@@ -18,7 +18,7 @@ internal object RealMaps : WorldResources {
 
     override suspend fun read(path: String): ByteArray = File(dir, path.removePrefix("files/maps/")).readBytes()
 
-    fun map(id: String): TiledMap = TiledMap.parse(id, File(dir, "$id.tmj").readText())
+    fun map(id: String): TiledMap = TiledMap.parse(id, File(dir, "$id.tmj").readText()).withFestival(null)
 
     fun grid(map: TiledMap): CollisionGrid = CollisionGrid.of(map)
 }

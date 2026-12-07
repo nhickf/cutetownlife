@@ -63,7 +63,10 @@ class HighContrastScreenshotTest {
 
     /** The village in the rain at dusk, the HUD over it: Dusk, or High contrast when [highContrast] is on. */
     private fun rainAtDusk(name: String, highContrast: Boolean) {
-        val village = TiledMap.parse("village-v1", File(docs, "design/maps/village-v1.tmj").readText())
+        val village = TiledMap.parse(
+            "village-v1",
+            File(docs, "design/maps/village-v1.tmj").readText(),
+        ).withFestival(null)
         val atlas = ourArtAtlas()
         val fx = assertNotNull(weatherFx(village.id, rain = true, storm = null, day = 9, inCave = false))
         val spots = fxSpots(village, CollisionGrid.of(village), fx.seed)

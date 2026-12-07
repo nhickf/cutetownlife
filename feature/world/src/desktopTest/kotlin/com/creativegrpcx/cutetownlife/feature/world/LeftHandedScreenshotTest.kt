@@ -20,7 +20,7 @@ class LeftHandedScreenshotTest {
     private val docs = File(System.getProperty("screenshotsOut") ?: "../../docs/screenshots").parentFile
 
     private fun state(): WorldUiState {
-        val map = TiledMap.parse("village-v1", File(docs, "design/maps/village-v1.tmj").readText())
+        val map = TiledMap.parse("village-v1", File(docs, "design/maps/village-v1.tmj").readText()).withFestival(null)
         val spawn = map.spawns.getValue("player-start")
         return WorldUiState(
             loading = false,

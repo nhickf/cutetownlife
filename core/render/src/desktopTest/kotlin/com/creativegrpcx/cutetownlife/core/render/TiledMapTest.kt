@@ -36,7 +36,9 @@ class TiledMapTest {
 
         // CTL-806 added Ramon's forge and the junkshop beside the jeep stop; CTL-808 the coop door and the pen gate;
         // CTL-810 the jobs board beside the Village Hall door.
-        assertEquals(86, village.sprites.size)
+        // CTL-868 the festival dressing: 16 bunting strings, 4 parols and the contest table (`festival`, shown on screen
+        // only on a festival afternoon).
+        assertEquals(107, village.sprites.size)
         val hall = village.sprites.first { it.name == "Village Hall" }
         assertEquals("building/village-hall", hall.sprite)
         assertEquals(PixelRect(311, 54, 130, 106), hall.rect)

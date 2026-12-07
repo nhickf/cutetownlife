@@ -94,7 +94,10 @@ class StormsScreenshotTest {
 
     @Test
     fun rendersTheTyphoonDayHudWithFx() {
-        val village = TiledMap.parse("village-v1", File(docs, "design/maps/village-v1.tmj").readText())
+        val village = TiledMap.parse(
+            "village-v1",
+            File(docs, "design/maps/village-v1.tmj").readText(),
+        ).withFestival(null)
         val atlas = ourArtAtlas()
         val morning = sleep(farm { Storm(StormStrength.TYPHOON, it.next(), it, cropLossPercent = 40) })
         val fx = assertNotNull(

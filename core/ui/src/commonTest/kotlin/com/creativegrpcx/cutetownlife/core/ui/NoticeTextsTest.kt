@@ -30,7 +30,19 @@ class NoticeTextsTest {
 
     @Test
     fun festivalTomorrow() {
-        assertEquals("Harvest Fair is tomorrow.", text(NoticeKind.FESTIVAL_TOMORROW, "Harvest Fair"))
+        assertEquals(
+            "Harvest Fair is tomorrow: the Best crop contest at the plaza from 12:00.",
+            text(NoticeKind.FESTIVAL_TOMORROW, "Harvest Fair"),
+        )
+        assertEquals(
+            "Planting Festival is tomorrow: the Rice-planting race at the plaza from 12:00.",
+            text(NoticeKind.FESTIVAL_TOMORROW, "Planting Festival"),
+        )
+        assertEquals(
+            "Rainy Day Bazaar is tomorrow: the Best catch contest at the cooperative from 12:00.",
+            text(NoticeKind.FESTIVAL_TOMORROW, "Rainy Day Bazaar"),
+        )
+        assertEquals("Moon Fair is tomorrow.", text(NoticeKind.FESTIVAL_TOMORROW, "Moon Fair"))
     }
 
     @Test

@@ -53,7 +53,7 @@ class PauseScreenshotTest {
     /** The village under the HUD, as the world screen draws it, with [overlay] on top. */
     @Composable
     private fun village(overlay: @Composable () -> Unit) {
-        val map = TiledMap.parse("village-v1", File(docs, "design/maps/village-v1.tmj").readText())
+        val map = TiledMap.parse("village-v1", File(docs, "design/maps/village-v1.tmj").readText()).withFestival(null)
         Box(Modifier.fillMaxSize()) {
             MapView(map, Atlas.Placeholder, map.spawns.getValue("player-start"), Modifier.fillMaxSize(), unitPx = 2)
             Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { HudClock(hud) }

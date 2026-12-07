@@ -152,6 +152,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     FUND -> Verb.Fund
     JOBS -> Verb.Jobs
     MARKET_BOARD -> Verb.Board
+    CONTEST -> Verb.Talk
     COOP, PEN -> Verb.FeedAll
     else -> Verb.Use
 }
