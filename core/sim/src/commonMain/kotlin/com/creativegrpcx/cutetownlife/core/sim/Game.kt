@@ -67,10 +67,12 @@ data class GameState(
      */
     val villageFund: Long = tunables.mining.villageFundStart,
     /**
-     * Each wholesale good's middle price ([wholesaleMiddle]) as last night found it, before the market restocked
-     * (CTL-819): the Village Daily's "vs yesterday". Empty before the first night and in saves before version 13.
+     * Each wholesale good's middle price ([wholesaleMiddle]) as the market opened on each of the last
+     * [MIDDLE_HISTORY_DAYS] days, oldest first and today's last, written at the end of each night (CTL-825; CTL-819
+     * kept yesterday's only). Read it through [middleHistory] (today's middle while a new world has none) and
+     * [yesterdayMiddle]. A save before version 17 starts from yesterday's middle only.
      */
-    val yesterdayMiddles: Map<String, Long> = emptyMap(),
+    val middleHistory: Map<String, List<Long>> = emptyMap(),
 ) {
     companion object {
         /**

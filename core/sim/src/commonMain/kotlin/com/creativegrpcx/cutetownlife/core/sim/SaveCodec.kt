@@ -34,7 +34,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 16
+    const val CURRENT_VERSION = 17
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -53,7 +53,19 @@ object SaveCodec {
         13 to ::festivalCalendar,
         14 to ::deepFinds,
         15 to ::cropInsurance,
+        16 to ::middleHistory,
     )
+
+    /**
+     * Version 16 → 17: the 7-day price history (CTL-825). A world saved before starts from yesterday's middle only
+     * (its `yesterdayMiddles`, CTL-819, now dropped); [decode] then adds today's middle as the history's last.
+     */
+    internal fun middleHistory(state: JsonObject): JsonObject {
+        if ("middleHistory" in state) return JsonObject(state - "yesterdayMiddles")
+        val yesterday = state["yesterdayMiddles"] as? JsonObject ?: JsonObject(emptyMap())
+        val history = JsonObject(yesterday.mapValues { (_, middle) -> JsonArray(listOf(middle)) })
+        return JsonObject(state - "yesterdayMiddles" + ("middleHistory" to history))
+    }
 
     /**
      * Version 15 → 16: crop insurance (CTL-843). A world saved before gets [InsuranceTunables] at their defaults (a
@@ -245,11 +257,16 @@ object SaveCodec {
             val version = envelope.getValue("version").jsonPrimitive.int
             if (version > currentVersion) return DecodeResult.NewerVersion(version, currentVersion)
             var state = envelope.getValue("state").jsonObject
+            // Before version 17 a save held yesterday's middles only, no today (CTL-825).
+            val noHistory = "middleHistory" !in state
             for (from in version until currentVersion) {
                 val migrate = migrations[from] ?: return DecodeResult.MissingMigration(from)
                 state = migrate(state)
             }
-            return DecodeResult.Ok(json.decodeFromJsonElement(GameState.serializer(), state), version)
+            val decoded = json.decodeFromJsonElement(GameState.serializer(), state)
+            // A history migrated from yesterday's middles (CTL-825) gets today's middle last.
+            val loaded = if (noHistory && version < 17 && currentVersion >= 17) decoded.withTodayInHistory() else decoded
+            return DecodeResult.Ok(loaded, version)
         } catch (e: IllegalArgumentException) {
             // SerializationException, a bad number and GameDate's own check all land here.
             return DecodeResult.Corrupt(e.message ?: "unreadable save")

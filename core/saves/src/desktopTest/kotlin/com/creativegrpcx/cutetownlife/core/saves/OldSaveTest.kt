@@ -17,7 +17,10 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.holdsRod
+import com.creativegrpcx.cutetownlife.core.sim.middleHistory
 import com.creativegrpcx.cutetownlife.core.sim.reduce
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
+import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -41,10 +44,12 @@ import okio.fakefilesystem.FakeFileSystem
  * `saves/world-v14.json` was written at version 14 (the commit before CTL-839) the same way: its mining tunables have
  * no `deepFindPercent` and `mineKgPercent` 1,564. `saves/world-v15.json` was written at version 15 (the commit before
  * CTL-843) the same way: no insurance tunables, and its player has no `insuredSeason` or `insuranceClaim`.
+ * `saves/world-v16.json` was written at version 16 (the commit before CTL-825) the same way: `yesterdayMiddles` (day
+ * 1's middles before the restock), no `middleHistory`.
  */
 class OldSaveTest {
     /**
-     * Today's defaults as every fixture has them: all written before CTL-851, with the worker's perk at 15 (now 19). A
+     * Today's defaults as the fixtures up to v15 have them: written before CTL-851, with the worker's perk at 15 (now 19). A
      * save keeps the numbers it was created with.
      */
     private val savedDefaults = Balance.DEFAULT.copy(workerPayBonusPercent = 15)
@@ -112,10 +117,31 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v16.json")
+        assertEquals(16, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(17, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // Written after CTL-851: today's defaults.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // The v16 -> 17 migration (CTL-825): the history starts from yesterday's middle (the fixture's tomato ₱44),
+        // and today's middle goes in last.
+        val tomato = loaded.state.middleHistory(ItemIds.TOMATO)
+        assertEquals(listOf(44L, loaded.state.wholesaleMiddle(ItemIds.TOMATO)), tomato)
+        assertEquals(44L, loaded.state.yesterdayMiddle(ItemIds.TOMATO))
+        assertEquals(Wholesale.goods(loaded.state.tunables), loaded.state.middleHistory.keys)
+        // The next night adds a day.
+        val night = reduce(loaded.state, Action.Sleep).state
+        assertEquals(3, night.middleHistory(ItemIds.TOMATO).size)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion15SaveLoads() {
         val loaded = load("world-v15.json")
         assertEquals(15, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(16, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v15 -> 16 migration (CTL-843): crop insurance's numbers at their defaults, nobody insured.
         assertEquals(savedDefaults, loaded.state.tunables)
@@ -160,11 +186,12 @@ class OldSaveTest {
         assertEquals(GameDate(2), loaded.state.date)
         assertEquals(beforeRolesEven.beforeMineKgResolve(), loaded.state.tunables)
         assertEquals(20, loaded.state.players.first().inventory.count(ItemIds.TOMATO))
-        // The v12 -> 13 migration (CTL-819): no yesterday's middles yet, so the first Village Daily shows no change;
-        // the next night records them.
-        assertEquals(emptyMap(), loaded.state.yesterdayMiddles)
+        // The v12 -> 13 migration (CTL-819): no yesterday's middles yet, so the first Village Daily shows no change
+        // (CTL-825: the history holds today's only); the next night records them.
+        assertEquals(null, loaded.state.yesterdayMiddle(ItemIds.TOMATO))
         val night = reduce(loaded.state, Action.Sleep).state
-        assertEquals(Wholesale.goods(night.tunables), night.yesterdayMiddles.keys)
+        assertEquals(Wholesale.goods(night.tunables), night.middleHistory.keys)
+        assertEquals(loaded.state.wholesaleMiddle(ItemIds.TOMATO), night.yesterdayMiddle(ItemIds.TOMATO))
         // A new save of it round-trips.
         val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
         assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
