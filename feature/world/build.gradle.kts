@@ -14,6 +14,8 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 // Input tests on the real screen (CTL-869: the joystick after a night).
                 implementation(compose.desktop.uiTestJUnit4)
+                // The atlas lists in docs/design/atlas (CTL-873: every sprite the world asks for is listed).
+                implementation(libs.kotlinx.serialization.json)
             }
         }
     }
@@ -22,4 +24,9 @@ kotlin {
 // Screenshot tests (CTL-804) write their PNGs here; the PR commits them.
 tasks.withType<Test>().configureEach {
     systemProperty("screenshotsOut", rootProject.layout.projectDirectory.dir("docs/screenshots").asFile.absolutePath)
+    // Tests read the maps and the atlas lists (InteriorPathsTest, CTL-873's SpriteNamesTest): rerun when they change.
+    val docs = rootProject.layout.projectDirectory.dir("docs/design")
+    inputs.dir(docs.dir("maps")).withPropertyName("designMaps").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(docs.dir("atlas").asFileTree.matching { include("*.json") })
+        .withPropertyName("atlasLists").withPathSensitivity(PathSensitivity.RELATIVE)
 }
