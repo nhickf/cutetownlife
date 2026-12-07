@@ -121,6 +121,9 @@ enum class MoneyFlow {
 
     /** A villager's pay for a finished request (CTL-865, D-903): from the town (a faucet). */
     REQUEST_PAY,
+
+    /** Today's goals' pesos and their bonus (CTL-880): from the town (a faucet). */
+    DAILY_GOAL,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -130,7 +133,7 @@ enum class MoneyFlow {
     val flowClass: FlowClass
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
-            SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY,
+            SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY, DAILY_GOAL,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,

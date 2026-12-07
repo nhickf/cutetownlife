@@ -104,7 +104,12 @@ class RequestsTest {
             .sleepAll().sleepAll().sleepAll()
         assertTrue(none.requests.isEmpty())
         assertEquals(none.rngState, a.rngState)
-        assertEquals(none.copy(requests = a.requests, nextRequestId = a.nextRequestId, tunables = a.tunables), a)
+        // Today's goals read the board (a request goal fits only with one on it, CTL-880), so they are left out.
+        fun GameState.withoutGoals() = copy(players = players.map { it.copy(daily = null) })
+        assertEquals(
+            none.copy(requests = a.requests, nextRequestId = a.nextRequestId, tunables = a.tunables).withoutGoals(),
+            a.withoutGoals(),
+        )
     }
 
     @Test
@@ -249,7 +254,7 @@ class RequestsTest {
 
     @Test
     fun aVersion22SaveLoadsWithNoRequests() {
-        assertEquals(23, SaveCodec.CURRENT_VERSION)
+        assertEquals(24, SaveCodec.CURRENT_VERSION)
         val state = farmerOn()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":22")
             .replace(Regex("\"requests\":\\{[^{}]*\\},?"), "")
