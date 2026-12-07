@@ -47,7 +47,8 @@ class JobsViewModelTest {
         val sent = mutableListOf<Action>()
 
         override suspend fun act(action: Action): Outcome? {
-            sent += action
+            // Today's auto-claim (CTL-880) is not what these tests send.
+            if (action !is Action.ClaimDailyGoal) sent += action
             return fake.act(action)
         }
     }

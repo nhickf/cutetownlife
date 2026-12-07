@@ -44,10 +44,12 @@ import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.dailyGoalsOf
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.houseLevel
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
+import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.tool
@@ -178,6 +180,7 @@ data class WorldUiState(
     val tip: TipUi? = null,
     val skipConfirm: Boolean = false,
     val goals: GoalsUi? = null,
+    val today: TodayUi? = null,
     val goalsOpen: Boolean = false,
     val casting: CastingUi? = null,
     val catchCard: CatchCard? = null,
@@ -811,6 +814,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 tipFor(running)
             },
             goals = goalsFor(running),
+            today = todayFor(running),
             traps = if (ui.trapsOpen) world.trapsSheet(player) else null,
             quarry = if (ui.map?.id == QUARRY_MAP) world.quarryChips(player) else null,
             rocks = ui.map?.takeIf { it.id == QUARRY_MAP }?.let { rockSprites(it, player) }.orEmpty(),
@@ -931,6 +935,24 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     toast("Grandma Pilar: all three goals done! Here's $gift for you.", ToastType.Positive)
                 } else {
                     gifting = false
+                }
+            }
+        }
+        viewModelScope.launch {
+            // A finished goal of Today pays at once, one claim a state (CTL-880). The collector is sequential, so a
+            // claim never overlaps another; the next goal is picked up from the state the claim made.
+            game.game.collect { running ->
+                val player = running?.player ?: return@collect
+                if (player.role == null || player.isNeighbor) return@collect
+                // Not while asleep, before the wake choice or over a cave-in warning: the engine refuses then.
+                if (player.bedtime != null || player.mustChooseWake || player.mining.warning) return@collect
+                val daily = running.state.dailyGoalsOf(player.id)
+                val index = daily.goals.indexOfFirst { it.complete && !it.claimed }
+                if (index < 0) return@collect
+                if (game.act(Action.ClaimDailyGoal(index))?.accepted == true) {
+                    val bonus = game.game.value?.state?.dailyGoalsOf(player.id)?.bonusClaimed == true &&
+                        !daily.bonusClaimed
+                    toast(dailyClaimToast(daily.goals[index], running.state.tunables.daily, bonus), ToastType.Positive)
                 }
             }
         }
@@ -2868,6 +2890,12 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.AlreadyGifted -> "${villagerName(villagerId)} already had a gift today."
 
     is Rejection.CantGive -> "Tools can't be gifts."
+
+    is Rejection.NoSuchDailyGoal -> "No such goal today."
+
+    is Rejection.DailyGoalNotDone -> "Not done yet: $done of $target."
+
+    is Rejection.DailyGoalClaimed -> "Already claimed."
 
     is Rejection.NotInBag -> "${itemName(itemId)} isn't in your bag."
 

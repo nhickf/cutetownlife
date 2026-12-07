@@ -1,0 +1,62 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.model.Calendar
+import com.creativegrpcx.cutetownlife.core.sim.EventFrequency
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.openRequests
+import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
+import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
+import com.creativegrpcx.cutetownlife.core.ui.itemName
+
+internal const val VILLAGE_TODAY_QUIET = "A quiet day in the village."
+
+/** A wholesale price this much of yesterday's (in percent) or more is a spike worth a line. */
+internal const val PRICE_SPIKE_PERCENT = 120
+
+private const val MAX_VILLAGE_LINES = 5
+
+/**
+ * The phone home's "Today in the village" lines for [player] (CTL-880): open requests, the requests due today, a
+ * birthday, a festival or payday, the biggest price spike at the market and a contract due. At most five; one quiet
+ * line when there is nothing.
+ */
+internal fun GameState.villageToday(player: Player): List<String> {
+    val lines = buildList {
+        val open = openRequests().size
+        if (open > 0) add(if (open == 1) "1 request on the board" else "$open requests on the board")
+        val due = requestsTakenBy(player.id).count { it.dueDay == date.day }
+        if (due > 0) add(if (due == 1) "You have 1 request due today" else "You have $due requests due today")
+        Calendar.birthdaysOn(date).filter { it.present }.forEach { add("It's ${it.name}'s birthday") }
+        // No calendar events in a world with economy events off: no festival either (see festivalLine).
+        if (tunables.economyEvents != EventFrequency.OFF) Calendar.festivalOn(date)?.let { add("${it.name} today") }
+        if (Calendar.isPayday(date)) add("Payday: the market is busy")
+        priceSpike()?.let(::add)
+        contractLine(player)?.let(::add)
+    }
+    return lines.take(MAX_VILLAGE_LINES).ifEmpty { listOf(VILLAGE_TODAY_QUIET) }
+}
+
+/** "Tomato up 25% at the market": the traded good furthest above yesterday's middle, from [PRICE_SPIKE_PERCENT]. */
+private fun GameState.priceSpike(): String? {
+    val spikes = Wholesale.goods(tunables).sorted().mapNotNull { id ->
+        val before = yesterdayMiddle(id)?.takeIf { it > 0 } ?: return@mapNotNull null
+        val now = wholesaleMiddle(id)
+        if (now * 100 >= before * PRICE_SPIKE_PERCENT) id to (now - before) * 100 / before else null
+    }
+    val top = spikes.maxByOrNull { it.second } ?: return null
+    return "${itemName(top.first)} up ${top.second}% at the market"
+}
+
+/** A signed contract of [player]: the seller's delivery due tonight, else a contract that ends today. */
+private fun GameState.contractLine(player: Player): String? {
+    val mine = contracts.filter {
+        it.signed && (it.seller == player.id || it.buyer == player.id) && date.day in it.firstDay..it.lastDay
+    }
+    mine.firstOrNull { it.seller == player.id }?.let {
+        return "Contract: ${it.kgPerDay} kg ${itemName(it.itemId).lowercase()} due tonight"
+    }
+    return if (mine.any { it.lastDay == date.day }) "Contract ends today" else null
+}

@@ -120,6 +120,14 @@ private fun PhoneHomeView(home: PhoneHome, onAction: (WorldAction) -> Unit) {
             repeat(TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
+    if (home.village.isNotEmpty()) {
+        PixelText("Today in the village", style = CuteTown.type.label, color = colors.textSecondary)
+        PixelPanel(Modifier.fillMaxWidth().testTag(PHONE_VILLAGE_TODAY_TAG), style = PanelStyle.Inset) {
+            Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                home.village.forEach { PixelText(it, style = CuteTown.type.label) }
+            }
+        }
+    }
     PixelText("Today", style = CuteTown.type.label, color = colors.textSecondary)
     home.storms.forEach { StormCard(it) }
     home.news?.let { PixelText(it, style = CuteTown.type.label) }
@@ -325,3 +333,6 @@ private val BOOK = listOf(
     "#..########.",
     ".##########.",
 )
+
+/** The "Today in the village" card (UI tests). */
+const val PHONE_VILLAGE_TODAY_TAG = "phone-village-today"
