@@ -127,7 +127,12 @@ jobs:
           unreviewed=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/commits?per_page=100" \
             -q "[.[] | select(.commit.committer.date > \"$last\") | select((.parents | length) == 1) | .sha] | .[]" \
             | while read -r sha; do git diff --name-only "$sha^" "$sha" | grep -v '^docs/' || true; done)
+          # A `## PO decision` newer than the last review (often waiving every must-fix, so the fix run pushes only
+          # docs) needs a fresh review, or the old "Changes requested" stands and nothing merges (#244, 2026-12-07).
+          decided=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments?per_page=100" \
+            -q "[.[] | select(.created_at > \"$last\") | select(.body | startswith(\"## PO decision\"))] | length")
           if [ "${{ github.event.action }}" = "synchronize" ] && [ "${reviewed:-0}" != "0" ] && [ -z "$unreviewed" ] && \
+             [ "${decided:-0}" = "0" ] && \
              [ -z "$(git diff --name-only ${{ github.event.before }} ${{ github.event.after }} | grep -v '^docs/')" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
