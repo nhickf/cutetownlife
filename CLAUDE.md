@@ -664,6 +664,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            Rainy 3", the engine's insuranceRefusal as the status line (insuranceRefusalLine; Buy disabled),
                            Buy · ₱N -> BuyCropInsurance; once bought "Insured for this season". The payout reads "Insurance
                            pays ₱N tonight" on the landfall card and "Insurance paid" in the next night summary
+                           Furniture (CTL-855, D-805; Furniture.kt): the Hardware Store's fifth tab Furniture (after House;
+                           the tab row scrolls on phones): a row a kind for sale, cheapest first (picture, name, "2 × 1 ·
+                           Owned N", price after inflation, days of income, Buy · ₱N -> BuyFurniture; "In your box" while
+                           bought pieces wait). Your house (the map of Player.furniture.room) is drawn from the placements
+                           (TiledMap.withFurniture): the maps' `movable` objects and their colliders give way to each piece's
+                           `interior/` sprite on its footprint (MapSprite.flipped mirrors it), the footprint blocks walking,
+                           the bed keeps `use: sleep` and a chest `storage` where they stand, and the `wake` spawn moves to the
+                           first free tile beside the bed
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

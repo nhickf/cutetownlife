@@ -54,7 +54,7 @@ class TileLayer(val name: String, val width: Int, val height: Int, val gids: Int
 
 /**
  * A sprite placed on the map (object layer `objects`): [sprite] from the atlas, drawn into [rect]. [frame] shows that
- * frame instead of the animation clock's (an effect that plays once, timed by its caller).
+ * frame instead of the animation clock's (an effect that plays once, timed by its caller); [flipped] draws it mirrored.
  */
 data class MapSprite(
     val id: Int,
@@ -66,6 +66,8 @@ data class MapSprite(
     /** Drawn from this image instead of the atlas, at [source] (a prepared look's recoloured layer, CTL-610). */
     val image: ImageBitmap? = null,
     val source: AtlasSprite? = null,
+    /** Mirrored left to right (a placed piece of furniture turned the other way, D-805). */
+    val flipped: Boolean = false,
 ) : Depth {
     /** Where it stands: the bottom edge, which orders it against everything else. */
     override val footY: Int get() = rect.bottom

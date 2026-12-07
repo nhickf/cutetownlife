@@ -10,7 +10,7 @@ package com.creativegrpcx.cutetownlife.feature.world
  * the phone's Map (CTL-820): Market (2..3, 0), Cooperative (9, 0), Plaza (7..8, 4), Your farm (12..17, 2). The ore row (12 x 4, CTL-806; in the game the forge and the junkshop
  * stand by the jeep stop and the fund is in the Village Hall): Ramon's forge at (1..2, 0), the junkshop at (5..6, 0),
  * the Village Fund at (9..10, 0), the market board at (10..11, 3) (in the game it is in the Village Hall; stand at
- * (11, 2); CTL-823), the arrival spawn at (1, 2) and the door back at (1, 3). The house (8 x 7): a bed at (6..7, 2..3), the wake spawn at (2, 2), the door at (3, 6) with its spawn at
+ * (11, 2); CTL-823), the arrival spawn at (1, 2) and the door back at (1, 3). The house (8 x 7): the starter bed at (5..6, 2..3) and chest at (2..3, 2), both movable (CTL-855), the wake spawn at (2, 2) (moved beside the bed), the door at (3, 6) with its spawn at
  * (3, 5). The market, the Hardware Store, the eatery and the cooperative (6 x 6 each): the counter at (2..3, 2), the
  * clerk at (2, 1) (the cooperative's `clerk-animals`), the door spawn at (2, 3) beside the counter, the door at (2, 5).
  */
@@ -86,9 +86,16 @@ object TestMaps : WorldResources {
             7,
             spawns = listOf(spawn("door", 56, 88), spawn("wake", 40, 40)),
             doors = listOf(door(2, "door", 48, 96, "village-v1", "house-door")),
+            // The starter bed and chest as gen_interior.py writes them (`movable`: the player's placements replace
+            // them, CTL-855) with their colliders.
+            collision = listOf(rect(4, 80, 48, 27, 16), rect(5, 33, 32, 30, 16)),
             objects = listOf(
-                """{"id":3,"name":"bed","x":96,"y":32,"width":27,"height":32,
-                   "properties":[{"name":"use","type":"string","value":"sleep"}]}""",
+                """{"id":3,"name":"bed","x":80,"y":32,"width":27,"height":32,"properties":[
+                   {"name":"sprite","type":"string","value":"interior/bed-metal"},
+                   {"name":"use","type":"string","value":"sleep"},{"name":"movable","type":"bool","value":true}]}""",
+                """{"id":7,"name":"storage chest","x":33,"y":30,"width":30,"height":18,"properties":[
+                   {"name":"sprite","type":"string","value":"interior/chest-wood"},
+                   {"name":"use","type":"string","value":"storage"},{"name":"movable","type":"bool","value":true}]}""",
             ),
         ),
         // D-804's ladder (CTL-828): the bigger rooms after each house upgrade.

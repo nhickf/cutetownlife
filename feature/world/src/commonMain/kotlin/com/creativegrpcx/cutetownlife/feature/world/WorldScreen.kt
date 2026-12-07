@@ -410,7 +410,7 @@ fun WorldScreen(
                 )
             }
             state.market?.let { MarketSheetView(it, onAction) }
-            state.store?.let { StoreSheetView(it, onAction) }
+            state.store?.let { StoreSheetView(it, atlas, onAction) }
             state.stall?.let { StallSheetView(it, onAction) }
             state.eatery?.let { EaterySheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }

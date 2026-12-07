@@ -25,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
+import com.creativegrpcx.cutetownlife.core.sim.Placement
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
@@ -562,6 +563,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** Each map as read from its file, and each (map, house step) as shown ([load]). */
     private val parsedMaps = mutableMapOf<String, TiledMap>()
     private val houseSteps = mutableMapOf<Pair<String, Int>, Pair<TiledMap, CollisionGrid>>()
+
+    /** Your house as last furnished ([load]): the map and layout it was built for, and the map and its grid. */
+    private var furnished: Pair<Pair<String, List<Placement>>, Pair<TiledMap, CollisionGrid>>? = null
     private val pickerPlot = MutableStateFlow<Int?>(null)
     private val shop = MutableStateFlow<ShopVisit?>(null)
     private val stallVisit = MutableStateFlow<StallVisit?>(null)
@@ -1605,12 +1609,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is StoreItem.Repair -> Action.RepairTool(item.tool)
             StoreItem.Trap -> Action.BuyTrap
             StoreItem.Backpack -> Action.BuyBackpack
+            is StoreItem.Furniture -> Action.BuyFurniture(item.kind)
             StoreItem.Mansion -> return
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
         shopAct(action) { before, after ->
             val paid = pesos(before.player.cash - after.player.cash)
-            "$name: done for $paid."
+            if (item is StoreItem.Furniture) "$name: $paid. It's in your furniture box." else "$name: done for $paid."
         }
     }
 
@@ -2076,9 +2081,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             TiledMap.parse(mapId, resources.read("files/maps/$mapId.tmj").decodeToString())
         }.getOrNull()?.also { parsedMaps[mapId] = it } ?: return null
         val level = if (mapId == VILLAGE) builtHouse() else 0
-        val shown = houseSteps.getOrPut(mapId to level) {
+        val stepped = houseSteps.getOrPut(mapId to level) {
             val map = parsed.withHouse(level)
             map to CollisionGrid.of(map)
+        }
+        // Your house: the player's furniture where they placed it (CTL-855), rebuilt when the layout changed.
+        val home = game.game.value?.player?.furniture?.takeIf { it.room.map == mapId }
+        val shown = if (home == null) {
+            stepped
+        } else {
+            furnished?.takeIf { it.first == mapId to home.placed }?.second ?: stepped.first.withFurniture(home.placed)
+                .let { it to CollisionGrid.of(it) }
+                .also { furnished = (mapId to home.placed) to it }
         }
         maps[mapId] = shown
         return shown
@@ -2288,6 +2302,26 @@ private fun Rejection.message(): String = when (this) {
     is Rejection.NoSuchAnimal -> "That animal isn't yours."
 
     is Rejection.ShiftLimitReached -> "You've worked both shifts today ($limit a day)."
+
+    is Rejection.NotForSale -> "${kind.label}s aren't sold here."
+
+    is Rejection.NotInBox -> "No ${kind.label.lowercase()} in your furniture box."
+
+    is Rejection.NoSuchPiece -> "That piece isn't in your house."
+
+    Rejection.NotOnFloor -> "Not on the wall."
+
+    Rejection.SpotTaken -> "That spot is taken."
+
+    Rejection.KeepDoorPath -> "Keep a path to the door."
+
+    Rejection.KeepBedPath -> "Keep a path to your bed."
+
+    Rejection.KeepUsePath -> "Keep a path to your chest."
+
+    Rejection.NeedYourBed -> "You need your bed."
+
+    Rejection.NeedYourChest -> "Your things live here."
 
     is Rejection.NotAStartTime -> "No ${job.name.lowercase().replace('_', ' ')} shift starts at $at."
 
