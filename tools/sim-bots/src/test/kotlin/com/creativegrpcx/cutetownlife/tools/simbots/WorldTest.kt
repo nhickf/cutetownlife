@@ -122,6 +122,26 @@ class WorldTest {
     }
 
     @Test
+    fun storageLeavesTheBrainsPlayAsItWas() {
+        // CTL-888: no brain stores anything, so without the `storage` tunables, each player's empty `storage` and save
+        // version 27 the save is byte for byte CTL-886's (BEFORE_CTL_888).
+        val save = SaveCodec.encode(
+            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+        )
+        val root = Json.parseToJsonElement(save).jsonObject
+        assertEquals(BEFORE_CTL_888, sha256(withoutStorage(root).toString()))
+    }
+
+    /** [root] (a save) as version 26 wrote it: no `storage` tunables, no players' `storage` (CTL-888). */
+    private fun withoutStorage(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "storage") })
+        val before = JsonObject(state + ("tunables" to JsonObject(tunables - "storage")) + ("players" to players))
+        return JsonObject(root + ("version" to JsonPrimitive(26)) + ("state" to before))
+    }
+
+    @Test
     fun cookingLeavesTheBrainsPlayAsItWas() {
         // CTL-886: no brain cooks (nor has a recipe to reach for), so without the `cooking` tunables and save version
         // 26 the save is byte for byte CTL-867's (BEFORE_CTL_886).
@@ -132,9 +152,9 @@ class WorldTest {
         assertEquals(BEFORE_CTL_886, sha256(withoutCooking(root).toString()))
     }
 
-    /** [root] (a save) as version 25 wrote it: no `cooking` tunables (CTL-886). */
+    /** [root] (a save) as version 25 wrote it: no `cooking` tunables (CTL-886), nor storage. */
     private fun withoutCooking(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutStorage(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val before = JsonObject(state + ("tunables" to JsonObject(tunables - "cooking")))
         return JsonObject(root + ("version" to JsonPrimitive(25)) + ("state" to before))
@@ -444,7 +464,12 @@ class WorldTest {
         // them the save hashes to CTL-880's, BEFORE_CTL_867).
         // CTL-886: save version 26 and the `cooking` tunables; no brain cooks, so the play is unchanged
         // (cookingLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-867's, BEFORE_CTL_886).
-        const val SOLO_SEED_1_DAY_112 = "10474c1634637fe7655b8638bdaf462db2cc1efdd327e5caa251dbbf1f14dc72"
+        // CTL-888: save version 27, the `storage` tunables and each player's `storage`; no brain stores, so the play
+        // is unchanged (storageLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-886's, BEFORE_CTL_888).
+        const val SOLO_SEED_1_DAY_112 = "90105f92282411384d271d196ae7282f3548ad9453b90a3a51cd4c64f144c8ad"
+
+        /** The pin before CTL-888 (CTL-886's), which the save gives back with the storage left out. */
+        const val BEFORE_CTL_888 = "10474c1634637fe7655b8638bdaf462db2cc1efdd327e5caa251dbbf1f14dc72"
 
         /** The pin before CTL-886 (CTL-867's), which the save gives back with the cooking tunables left out. */
         const val BEFORE_CTL_886 = "d5615115d6e014e909fe9e3aa935aae54ca568a8d7546e2c3ddaf31daea2b918"

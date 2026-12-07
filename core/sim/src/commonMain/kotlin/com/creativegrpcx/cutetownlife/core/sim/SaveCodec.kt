@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 26
+    const val CURRENT_VERSION = 27
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -65,7 +65,14 @@ object SaveCodec {
         23 to ::dailyGoals,
         24 to ::contests,
         25 to ::cooking,
+        26 to ::storage,
     )
+
+    /**
+     * Version 26 → 27: the chests hold things (CTL-888). A world saved before has empty storage and [StorageTunables]
+     * at their defaults; both have defaults, so the JSON passes through unchanged.
+     */
+    internal fun storage(state: JsonObject): JsonObject = state
 
     /**
      * Version 25 → 26: cooking (CTL-886). A world saved before has [CookingTunables] at their defaults (and no dish

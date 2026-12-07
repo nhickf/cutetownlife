@@ -3172,6 +3172,16 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.NeedYourChest -> "Your things live here."
 
+    Rejection.NoChest -> "Place a chest first."
+
+    is Rejection.StorageFull -> "The chests are full: all $slots slots are in use."
+
+    is Rejection.NotInStorage -> "${itemName(itemId)} isn't in your chests."
+
+    is Rejection.CantStore -> "Tools stay in your bag."
+
+    Rejection.StorageInUse -> "Take some things out first: the other chests can't hold them."
+
     is Rejection.NotHere -> "${villagerName(villagerId)} isn't here."
 
     is Rejection.AlreadyGifted -> "${villagerName(villagerId)} already had a gift today."

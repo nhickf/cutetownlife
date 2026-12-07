@@ -311,6 +311,11 @@ data class Player(
     val daily: DailyGoals? = null,
     /** The contest ribbons won (CTL-867), oldest first. */
     val ribbons: List<Ribbon> = emptyList(),
+    /**
+     * The house's storage (CTL-888): one store shared by every placed chest ([storageSlots]), batches as in the bag,
+     * so goods age and spoil there too.
+     */
+    val storage: Inventory = Inventory(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -608,8 +613,17 @@ sealed interface Action {
     /** Moves placed piece [index] ([Furnishings.placed]) to ([tileX], [tileY]), facing as [flipped]; no clock. */
     data class MoveFurniture(val index: Int, val tileX: Int, val tileY: Int, val flipped: Boolean = false) : Action
 
-    /** Puts placed piece [index] back in the box; never the bed or the last chest. No clock. */
+    /**
+     * Puts placed piece [index] back in the box; never the bed or the last chest, nor a chest whose slots storage
+     * still needs (CTL-888). No clock.
+     */
     data class StoreFurniture(val index: Int) : Action
+
+    /** Moves [amount] of [itemId] of [quality] from the bag into the house's chests (CTL-888, [storeItems]). */
+    data class StoreItems(val itemId: String, val quality: Quality, val amount: Long) : Action
+
+    /** Moves [amount] of [itemId] of [quality] from the house's chests into the bag (CTL-888, [takeItems]). */
+    data class TakeItems(val itemId: String, val quality: Quality, val amount: Long) : Action
 
     /** Marks the [from] thread's notices up to today read (CTL-858, [Player.noticesReadUpTo]); no clock or stamina. */
     data class ReadNotices(val from: NoticeFrom) : Action
@@ -1032,6 +1046,21 @@ sealed interface Rejection {
     /** The last chest can't be stored: there is always one in the house. */
     data object NeedYourChest : Rejection
 
+    /** Storage needs a chest placed in the house (CTL-888). */
+    data object NoChest : Rejection
+
+    /** Every one of the chests' [slots] slots holds something else: a new item or quality doesn't fit. */
+    data class StorageFull(val slots: Int) : Rejection
+
+    /** The chests hold fewer than the units asked of [itemId] of [quality]. */
+    data class NotInStorage(val itemId: String, val quality: Quality) : Rejection
+
+    /** [itemId] can't go in a chest: tools. */
+    data class CantStore(val itemId: String) : Rejection
+
+    /** The chest can't go in the box: the other chests' slots can't hold what storage keeps (CTL-888). */
+    data object StorageInUse : Rejection
+
     /** The villager [villagerId] doesn't stand in the world (not present yet, or no such villager). */
     data class NotHere(val villagerId: String) : Rejection
 
@@ -1299,6 +1328,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.MoveFurniture -> state.moveFurniture(actor, action.index, action.tileX, action.tileY, action.flipped)
 
         is Action.StoreFurniture -> state.storeFurniture(actor, action.index)
+
+        is Action.StoreItems -> state.storeItems(actor, action.itemId, action.quality, action.amount)
+
+        is Action.TakeItems -> state.takeItems(actor, action.itemId, action.quality, action.amount)
 
         is Action.ReadNotices -> Outcome(
             state.updatePlayer(actor) {

@@ -316,8 +316,14 @@ private class Night(private val evening: GameState) {
                     // Part kilos in the creel join the bag first, so they age with the day's catch (CTL-701).
                     val player = evening.creelEmptied(date)
                     val (kept, gone) = player.inventory.spoil(date, player.shelfExtraDays(t))
-                    spoiled[player.id] = gone
-                    player.copy(inventory = kept)
+                    // The chests keep no fresher than the bag (CTL-888): their goods age and spoil the same way.
+                    val (stored, goneStored) = player.storage.spoil(date, player.shelfExtraDays(t))
+                    spoiled[player.id] = if (goneStored.isEmpty()) {
+                        gone
+                    } else {
+                        (gone.keys + goneStored.keys).associateWith { (gone[it] ?: 0L) + (goneStored[it] ?: 0L) }
+                    }
+                    player.copy(inventory = kept, storage = stored)
                 }
                 // The board's goods age too; orders whose time is up come down after (CTL-408).
                 val (after, onBoard, ended) = state.boardOvernight(date)

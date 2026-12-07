@@ -176,16 +176,18 @@ val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
  * What player [playerId] is worth (Design Review M3): cash + savings + goods at today's wholesale sell quote (by
  * quality; goods the market doesn't trade count 0) + assets at [Tunables.assetResalePercent] of what they cost
  * (animals, every [Upgrade] owned and the furniture bought, [Furnishings.bought]; the starting coop, pen, house and tier 1 tools were never bought, so they count 0) − loan
- * principal still owed − debt. Goods and money on the marketplace board are still the player's and count the same.
+ * principal still owed − debt. Goods and money on the marketplace board are still the player's and count the same,
+ * and so do the goods in the house's chests (CTL-888).
  */
 fun GameState.netWorth(playerId: String): Long {
     val player = player(playerId)
     val t = tunables
     val onBoard = board.filter { it.playerId == playerId }.groupBy { it.itemId }
         .mapValues { (_, orders) -> orders.flatMap { it.goods } }
-    val goods = (player.inventory.batches.keys + onBoard.keys).sumOf { itemId ->
+    val goods = (player.inventory.batches.keys + player.storage.batches.keys + onBoard.keys).sumOf { itemId ->
         val stock = wholesaleStock[itemId] ?: return@sumOf 0L
-        val batches = player.inventory.batches[itemId].orEmpty() + onBoard[itemId].orEmpty()
+        val batches = player.inventory.batches[itemId].orEmpty() + player.storage.batches[itemId].orEmpty() +
+            onBoard[itemId].orEmpty()
         t.valueOf(batches, Wholesale.sellPrice(t, population, itemId, stock)) // silver and gold count for more
     }
     val paid = player.animals.sumOf {
