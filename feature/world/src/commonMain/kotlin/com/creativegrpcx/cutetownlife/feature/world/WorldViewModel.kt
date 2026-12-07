@@ -126,7 +126,9 @@ data class HudUi(
  * exact position, the camera, the timing bar's marker) stay in Compose state. Side jobs (CTL-810, D-204): the jobs
  * [jobs] board while [jobsOpen], and the [shift] card of the shift just worked (its working animation is Compose state).
  * The marketplace board (CTL-823, D-302): its [board] sheet while [boardView] is set (tab, filter, steppers), and
- * [takeDown] asking before an own order comes down.
+ * [takeDown] asking before an own order comes down. The AI neighbours (CTL-877): [neighbours] are the ones drawn on
+ * this map at the game's clock (their target spots; the screen tweens them), and [neighbourTalk] the talk box of the
+ * one spoken to (no hearts, no gift: they are players).
  * The skills panel (CTL-811, D-204): the bag's Skills tab ([bag]'s tab) shows [skills], with a skill's detail open.
  * Storms (CTL-813, D-206): the [landfall] card on the morning a storm lands (after the summary, before the morning
  * card), and the weather [fx] over the world (outdoors only; its animation is Compose state).
@@ -157,6 +159,8 @@ data class WorldUiState(
     val lateSleep: LateSleepUi? = null,
     val clerks: List<ClerkUi> = emptyList(),
     val talk: TalkUi? = null,
+    val neighbours: List<NeighbourUi> = emptyList(),
+    val neighbourTalk: NeighbourTalkUi? = null,
     val gift: GiftPicker? = null,
     val market: MarketSheet? = null,
     val store: StoreSheet? = null,
@@ -217,7 +221,8 @@ data class WorldUiState(
 
     /** A sheet, the talk box, a cast or its catch card is open: Esc or Back closes it ([WorldAction.CloseSheet]). */
     val sheetOpen: Boolean
-        get() = seedPicker != null || talk != null || market != null || store != null || stall != null ||
+        get() = seedPicker != null || talk != null || neighbourTalk != null || market != null || store != null ||
+            stall != null ||
             eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
@@ -248,6 +253,12 @@ sealed interface WorldAction {
 
     /** The shift card's OK. */
     data object DismissShift : WorldAction
+
+    /** Their orders in a neighbour's talk box: the phone opens on the Market board app's Orders tab (CTL-877). */
+    data object OpenNeighbourOrders : WorldAction
+
+    /** Their offer in a neighbour's talk box: a toast says where it is posted (CTL-877). */
+    data object ShowNeighbourOffer : WorldAction
 
     /** Shop in the talk box: the counter's sheet opens. */
     data object Shop : WorldAction
@@ -639,6 +650,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private val bagVisit = MutableStateFlow<BagVisit?>(null)
     private val paused = MutableStateFlow<Paused?>(null)
 
+    /** The neighbour whose talk box is open, by player id (CTL-877). */
+    private val neighbourTalking = MutableStateFlow<String?>(null)
+
+    /** The village as the neighbours walk it, kept for the village map it was built from. */
+    private var neighbourPlaces: NeighbourPlaces? = null
+
     /** The phone's screen, null while it is closed (CTL-819). */
     private val phoneScreen = MutableStateFlow<PhoneScreen?>(null)
 
@@ -686,13 +703,22 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         local,
         pickerPlot,
         shop,
-        combine(stallVisit, bagVisit, paused, phoneScreen, combine(paperRead, decorating, ::Pair), ::Side),
+        combine(
+            stallVisit,
+            bagVisit,
+            paused,
+            phoneScreen,
+            combine(paperRead, decorating, neighbourTalking, ::Triple),
+            ::Side,
+        ),
     ) { running, ui, picker, visit, (atStall, bag, menu, phoneAt, readAndDecor) ->
-        val (read, decor) = readAndDecor
+        val (read, decor, talkingTo) = readAndDecor
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
         val world = running.state
         val hotbar = hotbarOf(world, player)
+        val everyone = neighboursNow(running, ui.map)
+        val drawn = everyone.filter { it.at != null }
         ui.copy(
             loading = ui.map == null && ui.error == null,
             hud = hudOf(running),
@@ -701,7 +727,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             inReach = if (player.mining.floor != null && ui.map != null) {
                 world.caveVerb(player)
             } else if (ui.map != null && ui.tile != null) {
-                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool)
+                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn)
             } else {
                 null
             },
@@ -709,6 +735,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { seedPicker(running.state, player, it) },
             wake = if (player.mustChooseWake) wakeOf(running) else null,
             clerks = ui.map?.let { world.clerksOn(it, player.clock) }.orEmpty(),
+            neighbours = drawn,
+            neighbourTalk = talkingTo?.let { id -> everyone.firstOrNull { it.playerId == id } }
+                ?.let { world.neighbourTalkUi(it) },
             talk = visit?.takeIf { it.talking }
                 ?.let { world.talkUi(player, it.villagerId, it.counter, it.reaction) },
             gift = visit?.takeIf { it.talking }?.let { v ->
@@ -790,7 +819,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             animals = ui.animalsPlace?.takeIf { player.role == Role.BUTCHER }?.let { world.animalsSheet(player, it) },
             decorate = decor?.let { decorateView(player.furniture, it.held) },
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
-                ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && visit == null &&
+                ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
+                visit == null &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
             fx = ui.map?.let {
@@ -918,6 +948,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 phoneScreen.value = null
                 pickerPlot.value = null
                 shop.value = null
+                neighbourTalking.value = null
                 stallVisit.value = null
                 bagVisit.value = null
                 // A cast not yet reeled in is called off: nothing was sent, the clock never moved.
@@ -935,6 +966,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     )
                 }
             }
+
+            WorldAction.OpenNeighbourOrders -> if (neighbourTalking.value != null) {
+                neighbourTalking.value = null
+                phoneScreen.value = PhoneScreen.Market(PhoneMarketTab.Orders, null)
+            }
+
+            WorldAction.ShowNeighbourOffer ->
+                toast("Their contract offer is on the Village Hall board.", ToastType.Info)
 
             is WorldAction.WorkJob -> workJob(action.job)
 
@@ -1422,10 +1461,30 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         doorAt(tile)?.let(::goThrough)
     }
 
+    /**
+     * Every AI neighbour at the player's clock on [map] (CTL-877): where it is, drawn or not. Empty until the village is
+     * loaded.
+     */
+    private fun neighboursNow(running: RunningGame, map: TiledMap?): List<NeighbourUi> {
+        map ?: return emptyList()
+        val (village, villageGrid) = maps[VILLAGE] ?: return emptyList()
+        val grid = maps[map.id]?.second ?: return emptyList()
+        val places = neighbourPlaces?.takeIf { it.village === village }
+            ?: NeighbourPlaces(village, villageGrid).also { neighbourPlaces = it }
+        return neighboursAt(running.state, running.neighborSteps, places, map, grid, running.player.clock)
+    }
+
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
-    private fun target(running: RunningGame, map: TiledMap, tile: Tile, facing: Facing, held: Tool?): InReach? {
+    private fun target(
+        running: RunningGame,
+        map: TiledMap,
+        tile: Tile,
+        facing: Facing,
+        held: Tool?,
+        neighbours: List<NeighbourUi>,
+    ): InReach? {
         val player = running.player
-        val people = map.villagerThings(running.state.clerksOn(map, player.clock))
+        val people = map.villagerThings(running.state.clerksOn(map, player.clock)) + map.neighbourThings(neighbours)
         inReach(map, tile, player.clock, { it.minedOut(player) }, people)?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
@@ -1472,7 +1531,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Shop, Verb.Talk -> target.interactable?.let { thing ->
                 val counter = thing.counter
                 val who = counter?.let { shopkeeper(it).villagerId } ?: thing.villagerId
-                if (who != null) startTalk(who, counter)
+                if (who != null) startTalk(who, counter) else thing.neighbourId?.let(::startNeighbourTalk)
             }
 
             Verb.Stall -> stallVisit.value = StallVisit()
@@ -1714,6 +1773,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         if (blocked != null) toast(blocked.detail, ToastType.Warning) else startCast(spot)
     }
 
+    /** Opens the talk box of the neighbour [playerId] (CTL-877): nothing is sent to the engine. */
+    private fun startNeighbourTalk(playerId: String) {
+        neighbourTalking.value = playerId
+    }
+
     /**
      * Opens the talk box with [villagerId] ([counter]: the one whose owner they are, null standing on the map). The
      * day's first talk sends [Action.Talk] (the heart); later ones the same day send nothing (D-701).
@@ -1761,6 +1825,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val here = ui.tile ?: return
         val running = game.game.value ?: return
         if (tile == here || abs(tile.x - here.x) > 1 || abs(tile.y - here.y) > 1) return
+        // A neighbour beside you: a tap talks to them (CTL-877).
+        map.neighbourAt(ui.neighbours, tile)?.let { person ->
+            local.update { it.copy(facing = Facing.of(here, tile) ?: it.facing) }
+            startNeighbourTalk(person.playerId)
+            return
+        }
         // A villager standing beside you: a tap talks to them (CTL-863).
         map.villagerAt(ui.clerks, tile)?.let { person ->
             local.update { it.copy(facing = Facing.of(here, tile) ?: it.facing) }
@@ -2283,6 +2353,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val at = map.spawns[spawn] ?: PixelPoint(map.pixelWidth / 2, map.pixelHeight / 2)
         pickerPlot.value = null
         shop.value = null
+        neighbourTalking.value = null
         stallVisit.value = null
         bagVisit.value = null
         local.update {
@@ -2782,7 +2853,7 @@ private data class Side(
     val bag: BagVisit?,
     val menu: Paused?,
     val phone: PhoneScreen?,
-    val paperRead: Pair<Int?, Decorating?>,
+    val paperRead: Triple<Int?, Decorating?, String?>,
 )
 
 /** Decorate mode open (CTL-856), with the piece in hand when there is one. */

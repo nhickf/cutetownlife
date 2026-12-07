@@ -1,6 +1,10 @@
 package com.creativegrpcx.cutetownlife.core.testing
 
+import com.creativegrpcx.cutetownlife.core.ai.Neighbors
+import com.creativegrpcx.cutetownlife.core.ai.StepLog
+import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
+import com.creativegrpcx.cutetownlife.core.data.NeighborStep
 import com.creativegrpcx.cutetownlife.core.data.NewGame
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
@@ -104,12 +108,16 @@ class FakeSavesRepository(filled: Map<Int, SlotCard> = emptyMap(), last: Int? = 
  * [open] a farmer's with [openTutorial] (skipped by default, so a test's day 1 has no tips over it); the neighbors are
  * already in bed, [act] reduces it, and a night autosaves. The calls are recorded in [opened], [newGames] (and their
  * [setups]), [saves] and [closes]; new games are filed into [slots] when given. [failSaves] makes [save] fail.
- * [RunningGame.saved] follows the saves, as the real repository's does.
+ * [RunningGame.saved] follows the saves, as the real repository's does. With [playNeighbors] the neighbors play their
+ * real day (core:ai's brains, CTL-877) each morning instead, and [RunningGame.neighborSteps] lists it.
  */
 class FakeGameRepository(
     private val slots: FakeSavesRepository? = null,
     private val openTutorial: TutorialProgress = TutorialProgress(skipped = true),
+    private val playNeighbors: Boolean = false,
 ) : GameRepository {
+    private var steps: List<NeighborStep> = emptyList()
+
     private val running = MutableStateFlow<RunningGame?>(null)
     private val nightEvents = Channel<NightSummary>(Channel.UNLIMITED)
     val opened = mutableListOf<Int>()
@@ -152,7 +160,7 @@ class FakeGameRepository(
         if (outcome.accepted && outcome.state.date != game.state.date) {
             // A new morning: the neighbors' day, then the autosave, as the real repository does.
             val morning = neighborsToBed(outcome.state)
-            running.value = game.copy(state = morning, saved = savedAt(morning))
+            running.value = game.copy(state = morning, saved = savedAt(morning), neighborSteps = steps)
             outcome.state.lastNight?.let { nightEvents.trySend(it) }
             saves++
         } else {
@@ -164,6 +172,12 @@ class FakeGameRepository(
     /** Changes the running game's state outside the engine, to set up a test (a worn tool, a ripe crop). */
     fun update(transform: (GameState) -> GameState) {
         running.value = running.value?.let { it.copy(state = transform(it.state)) }
+    }
+
+    /** Sets today's neighbor steps (CTL-877) outside the brains, to set up a test. */
+    fun updateSteps(steps: List<NeighborStep>) {
+        this.steps = steps
+        running.value = running.value?.copy(neighborSteps = steps)
     }
 
     override suspend fun save(): Boolean {
@@ -191,12 +205,26 @@ class FakeGameRepository(
             look = setup.look,
             tutorial = tutorial,
             saved = savedAt(ready),
+            neighborSteps = steps,
         )
     }
 
     private fun savedAt(state: GameState): SavedAt = SavedAt(state.date, state.players.first { it.human }.clock)
 
-    /** Stands in for the neighbors' day (core:ai): they go straight to bed, so the human's sleep ends the day. */
-    private fun neighborsToBed(state: GameState): GameState = state.players.filter { it.isNeighbor }
-        .fold(state) { s, neighbor -> reduce(s, PlayerAction(neighbor.id, Action.Sleep)).state }
+    /**
+     * Stands in for the neighbors' day (core:ai): they go straight to bed, so the human's sleep ends the day. With
+     * [playNeighbors] they play their brains' day through a [StepLog] instead, and [steps] keeps it.
+     */
+    private fun neighborsToBed(state: GameState): GameState {
+        if (playNeighbors) {
+            val log = StepLog(Table(state))
+            Neighbors(log, state.rngState).playDay()
+            steps = log.steps.filter { it.date == log.state.date }
+                .map { NeighborStep(it.playerId, it.from, it.until, it.action) }
+            return log.state
+        }
+        steps = emptyList()
+        return state.players.filter { it.isNeighbor }
+            .fold(state) { s, neighbor -> reduce(s, PlayerAction(neighbor.id, Action.Sleep)).state }
+    }
 }

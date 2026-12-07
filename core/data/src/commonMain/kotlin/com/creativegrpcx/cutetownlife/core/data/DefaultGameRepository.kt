@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.data
 
 import com.creativegrpcx.cutetownlife.core.ai.Neighbors
+import com.creativegrpcx.cutetownlife.core.ai.StepLog
 import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.saves.LoadResult
 import com.creativegrpcx.cutetownlife.core.saves.SaveMeta
@@ -47,6 +48,7 @@ internal class DefaultGameRepository(
     private class Session(
         val slot: Int,
         val table: Table,
+        val log: StepLog,
         val neighbors: Neighbors,
         val villageName: String,
         val playedBefore: Long,
@@ -55,6 +57,9 @@ internal class DefaultGameRepository(
         var tutorial: TutorialProgress,
         var saved: SavedAt?,
     ) {
+        /** Today's neighbor steps (CTL-877), written by [log] when they played. */
+        var steps: List<NeighborStep> = emptyList()
+
         val playerId: String = table.state.players.first { it.human }.id
     }
 
@@ -175,10 +180,13 @@ internal class DefaultGameRepository(
         // A game running in another slot is kept before this one takes over.
         if (session?.slot != slot) saveNow()
         val table = Table(state)
+        // The neighbors play through the log, which only watches (CTL-877): their day is the same without it.
+        val log = StepLog(table)
         val next = Session(
             slot = slot,
             table = table,
-            neighbors = Neighbors(table, state.rngState),
+            log = log,
+            neighbors = Neighbors(log, state.rngState),
             villageName = villageName,
             playedBefore = playedBefore,
             since = time.markNow(),
@@ -194,7 +202,12 @@ internal class DefaultGameRepository(
 
     /** The neighbors play their day if they haven't yet (a new morning, or a game saved before they did). */
     private fun morning(session: Session) {
-        if (session.table.state.players.any { it.isNeighbor && it.bedtime == null }) session.neighbors.playDay()
+        if (session.table.state.players.none { it.isNeighbor && it.bedtime == null }) return
+        session.log.clear()
+        session.neighbors.playDay()
+        val today = session.table.state.date
+        session.steps = session.log.steps.filter { it.date == today }
+            .map { NeighborStep(it.playerId, it.from, it.until, it.action) }
     }
 
     private fun publish(session: Session) {
@@ -206,6 +219,7 @@ internal class DefaultGameRepository(
             look = session.portraitLayers,
             tutorial = session.tutorial,
             saved = session.saved,
+            neighborSteps = session.steps,
         )
     }
 

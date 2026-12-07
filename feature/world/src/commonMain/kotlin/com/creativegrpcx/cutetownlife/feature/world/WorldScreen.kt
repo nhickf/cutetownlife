@@ -117,12 +117,14 @@ fun WorldRoute(
 }
 
 /**
- * The one lock on walking (CTL-869): the night cards' overlays (pass-out, summary, late-sleep notice), the talk box, a
+ * The one lock on walking (CTL-869): the night cards' overlays (pass-out, summary, late-sleep notice), the talk boxes
+ * (a villager's and a neighbour's, CTL-877), a
  * haggler, a cast or its catch card, the shift card, the cave (its floor and a cave-in) and the pause menu. Each is a
  * field of the state, so the lock goes when the last of them closes; nothing else holds the joystick.
  */
 internal val WorldUiState.holdsWalking: Boolean
-    get() = night != null || wake != null || lateSleep != null || talk != null || haggle != null ||
+    get() = night != null || wake != null || lateSleep != null || talk != null || neighbourTalk != null ||
+        haggle != null ||
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null
 
 /**
@@ -156,7 +158,7 @@ fun WorldScreen(
     val overlay = state.night != null || state.wake != null || state.lateSleep != null
     // Walking waits for a haggler, a cast or its catch card and the rest of [holdsWalking] (CTL-604, D-1101).
     // While the talk box is open the joystick, hotbar and context button hide; the HUD stays (D-701).
-    val talking = state.talk != null && !overlay
+    val talking = (state.talk != null || state.neighbourTalk != null) && !overlay
     // A cast under way: the bar's marker lives here, in Compose state.
     val casting = state.casting?.takeIf { !overlay }
     val bar = remember(casting?.serial) { TimingBarState() }
@@ -236,6 +238,7 @@ fun WorldScreen(
                 inReach = state.inReach,
                 feedback = feedback,
                 clerks = state.clerks,
+                neighbours = state.neighbours,
                 emote = state.talk?.let { talk ->
                     talk.reaction?.let { r ->
                         state.clerks.firstOrNull { it.villagerId == talk.villagerId }
@@ -328,7 +331,10 @@ fun WorldScreen(
                     }
                     ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
                     val talk = state.talk
-                    if (talking && talk != null) {
+                    val neighbourTalk = state.neighbourTalk
+                    if (talking && neighbourTalk != null) {
+                        NeighbourTalkBox(neighbourTalk, atlas, onAction, Modifier.align(Alignment.BottomCenter))
+                    } else if (talking && talk != null) {
                         // The picker (D-703) takes the box's place until Give or Back.
                         val gift = state.gift
                         if (gift != null) {
@@ -516,6 +522,7 @@ private fun Walker(
     inReach: InReach?,
     feedback: FeedbackState,
     clerks: List<ClerkUi>,
+    neighbours: List<NeighbourUi>,
     emote: EmotePop?,
     look: List<String>,
     refocus: Any?,
@@ -539,7 +546,10 @@ private fun Walker(
     val isFrozen by rememberUpdatedState(frozen)
     val plotTiles by rememberUpdatedState(plots.map { it.tile }.toSet())
     // A villager standing beside the player: a tap talks to them (CTL-863).
-    val villagerTiles by rememberUpdatedState(clerks.filter { it.standing }.map { map.tileAt(it.at) }.toSet())
+    val villagerTiles by rememberUpdatedState(
+        clerks.filter { it.standing }.map { map.tileAt(it.at) }.toSet() +
+            neighbours.mapNotNull { n -> n.at?.let { map.tileAt(it) } },
+    )
     val reached by rememberUpdatedState(inReach?.interactable?.kind)
     // Planted tiles block walking (D-1003's note).
     walk.blocked = plots.filter { it.planted }.map { it.tile }.toSet()
@@ -668,13 +678,14 @@ private fun Walker(
                 clerk.at,
             )
         }
+        val folks = neighbourActors(map, neighbours, atlas)
         MapView(
             map,
             atlas,
             focus = feet,
             modifier = Modifier.fillMaxSize(),
             wet = wet,
-            actors = player + keeper + cropSprites(map, plots, atlas) + rocks + effects,
+            actors = player + keeper + folks + cropSprites(map, plots, atlas) + rocks + effects,
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
             // Tilled soil under each leased plot (CTL-706), under every actor.

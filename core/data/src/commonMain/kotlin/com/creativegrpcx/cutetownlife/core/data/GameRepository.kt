@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
  * The game being played: its [state], the save [slot] it lives in and the village's name; the player's [look] (Cozy
  * People layer ids, empty for a game from before character creation) and Grandma Pilar's [tutorial] tips so far.
  * [saved] is the game time of what the slot holds now (the save opened, or the last save written; CTL-814).
+ * [neighborSteps] are today's actions of the AI neighbors, in the order they played them (CTL-877: the world draws each
+ * neighbor where its day puts it); empty when the neighbors played before this game was opened (a save loaded mid-day).
  */
 data class RunningGame(
     val slot: Int,
@@ -24,10 +26,17 @@ data class RunningGame(
     val look: List<String> = emptyList(),
     val tutorial: TutorialProgress = TutorialProgress(),
     val saved: SavedAt? = null,
+    val neighborSteps: List<NeighborStep> = emptyList(),
 ) {
     /** The human player of this device. */
     val player: Player get() = state.players.first { it.id == playerId }
 }
+
+/**
+ * One action an AI neighbor ([playerId]) played today (CTL-877): its clock when it started ([from]) and ended
+ * ([until]). The engine's own action, so the world can say what the neighbor is doing.
+ */
+data class NeighborStep(val playerId: String, val from: Clock, val until: Clock, val action: Action)
 
 /** The game time a save holds: its [date] and the player's [clock] (the pause menu's "Saved Year 1, Dry 14, 06:40"). */
 data class SavedAt(val date: GameDate, val clock: Clock)

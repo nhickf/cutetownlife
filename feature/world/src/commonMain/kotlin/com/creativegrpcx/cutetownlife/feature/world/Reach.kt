@@ -138,7 +138,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     "sleep" -> Verb.Sleep
     "storage" -> Verb.Open
     "shop" -> Verb.Shop
-    VILLAGER -> Verb.Talk
+    VILLAGER, NEIGHBOUR -> Verb.Talk
     STALL -> Verb.Stall
     FISH -> Verb.Fish
     TRAPS -> Verb.Traps
