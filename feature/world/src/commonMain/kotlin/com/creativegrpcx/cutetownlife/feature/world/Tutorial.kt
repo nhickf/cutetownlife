@@ -60,7 +60,7 @@ fun tipFor(running: RunningGame): TipUi? {
 }
 
 /** What Grandma Pilar says for [step]. */
-private fun tipLines(step: TutorialStep, player: Player, village: String, goals: GoalTunables): List<String> =
+internal fun tipLines(step: TutorialStep, player: Player, village: String, goals: GoalTunables): List<String> =
     when (step) {
         TutorialStep.MOVE -> listOf(
             "Welcome to $village, ${player.name}! I'm Grandma Pilar.",

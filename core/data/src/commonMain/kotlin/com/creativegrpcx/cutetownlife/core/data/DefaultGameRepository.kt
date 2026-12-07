@@ -124,6 +124,7 @@ internal class DefaultGameRepository(
                     tutorial = TutorialProgress(
                         seen = info?.tutorialSeen.orEmpty().toSet(),
                         skipped = info?.tutorialSkipped ?: false,
+                        guideRead = info?.guideRead.orEmpty().toSet(),
                     ),
                 )
                 OpenResult.Opened(recovered = loaded.recovered != null)
@@ -219,6 +220,7 @@ internal class DefaultGameRepository(
             portraitLayers = current.portraitLayers,
             tutorialSeen = current.tutorial.seen.sorted(),
             tutorialSkipped = current.tutorial.skipped,
+            guideRead = current.tutorial.guideRead.sorted(),
         )
         val done = store.save(current.slot, current.table.state, meta) == WriteResult.Done
         if (done) current.saved = savedAt(current.table.state)

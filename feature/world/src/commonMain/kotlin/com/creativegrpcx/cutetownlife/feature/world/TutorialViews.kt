@@ -102,6 +102,6 @@ internal fun GoalsSheet(goals: GoalsUi, onDismiss: () -> Unit) {
 /** The tip's node (UI tests). */
 const val TIP_TAG = "tutorial-tip"
 
-private const val PILAR_LOOK = "pilar"
+internal const val PILAR_LOOK = "pilar"
 private const val TIP_WIDTH = 220
-private const val TIP_PORTRAIT = 24
+internal const val TIP_PORTRAIT = 24

@@ -92,6 +92,8 @@ internal fun PhoneSheetView(
         is PhoneSheet.MarketApp -> PhoneMarketSheetView(sheet.market, layout, onAction)
 
         is PhoneSheet.BankApp -> PhoneBankSheetView(sheet.bank, layout, onAction)
+
+        is PhoneSheet.GuideApp -> PhoneGuideSheetView(sheet.guide, atlas, layout, onAction)
     }
 }
 

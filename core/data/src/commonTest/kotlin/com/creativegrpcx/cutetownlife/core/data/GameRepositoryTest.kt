@@ -71,6 +71,20 @@ class GameRepositoryTest {
     }
 
     @Test
+    fun theTutorialAndTheGuidesReadDaysAreSavedWithTheSlot() = runTest {
+        // CTL-857: the Village Guide's read days live in slot.json beside the tips seen.
+        val repository = repository()
+        repository.newGame(slot = 3)
+        val progress = TutorialProgress(seen = setOf("move", "context"), skipped = true, guideRead = setOf(1, 2))
+        repository.updateTutorial(progress)
+        assertTrue(repository.save())
+
+        val relaunched = repository()
+        assertEquals(OpenResult.Opened(), relaunched.open(3))
+        assertEquals(progress, relaunched.game.value!!.tutorial)
+    }
+
+    @Test
     fun anExportedSaveImportsIntoAnotherSlotButNeverOverTheGameInPlay() = runTest {
         // CTL-816: export saves the running game first, so the file holds it as it is now.
         val repository = repository()
