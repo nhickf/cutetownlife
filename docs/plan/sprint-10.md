@@ -187,3 +187,30 @@ Depends on CTL-891 and CTL-866.
   while open.
 - [ ] Headless screenshots (Light and Dusk, portrait and landscape) under `docs/screenshots/CTL-892/`: the board with
   a storm FIX card, the plaza fence with its decal and the Fix button.
+
+## CTL-893: Balance: server-4's farmer climb and the butcher's festival window (diagnose, then smallest fix)
+
+From the PO check-in of 2026-12-08, Simulation 47911667596 (develop at `aadb820`, after CTL-885; both board-brain
+switches still off). Queued after CTL-892 (Nhick's queue rule: balance that doesn't break play goes behind the
+planned tickets).
+
+- **server-4:** Early targets' farmer climb reads **2.34×** (days 24–30 ₱1,969 / week 1 ₱840) against `climbMin` 2.5
+  (it read 2.47× in 47874306193). Income in every event warns: **lowest −₱71**, the careful butcher over
+  `festival_boom` (and `animal_disease`, affected), where the events-off twin does not lose.
+- **butcher-low-cash** (regression scenario): No runaway **3.1×** (≤ 3.0×) and the vendor's super typhoon **3.1** good
+  days (≤ 3.0). solo passes both (No runaway 2.4×; Bad luck within bands).
+
+Steps:
+1. Diagnose with `world server-4 --seeds 5 --years 2 --findings` (and the event windows in the findings): why the
+   farmer's days 24–30 fell (crop choice, board / contract fills, plot leases) and what the butcher does in a festival
+   boom window that its twin doesn't (stall rent with nothing to show, feed bought, a pork day moved).
+2. Fix the smallest cause in the brains (core:ai) when it is a brain choice a player wouldn't make. Change an engine
+   tunable only when the doc's numbers allow it and solo, server-4 and server-8 keep Roles even, No runaway, Bad luck
+   and every role's Early targets. Never move a band or `climbMin`.
+3. If nothing small fixes it, set the ticket `blocked (PO decision)` with the findings and the options measured.
+
+**Acceptance criteria**
+- [ ] The PR's table: server-4 and solo (and butcher-low-cash) before and after, median of 5 seeds × 2 years:
+  farmer climb, Income in every event (lowest, losing windows), No runaway, Roles even, Bad luck, Early targets.
+- [ ] server-4's farmer climb ≥ 2.5× and Income in every event passes, or the blocked note says why not.
+- [ ] Tests for any brain change; `:tools:sim-bots:test` green.
