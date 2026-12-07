@@ -750,8 +750,8 @@ abstract class Brain(
     private class DayOver : RuntimeException()
 
     private companion object {
-        /** One-off purchases and the season's land tax (an [upcomingBills] item), left out of the running costs. */
-        val ONE_OFF = setOf(MoneyFlow.UPGRADES, MoneyFlow.ANIMALS, MoneyFlow.LAND_TAX)
+        /** One-off purchases (furniture too, CTL-854) and the season's land tax (an [upcomingBills] item), left out of the running costs. */
+        val ONE_OFF = setOf(MoneyFlow.UPGRADES, MoneyFlow.FURNITURE, MoneyFlow.ANIMALS, MoneyFlow.LAND_TAX)
 
         /** Days of the vendors' sales a seller's board orders look back on ([vendorSales]). */
         const val VENDOR_WEEK = 7

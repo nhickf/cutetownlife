@@ -23,7 +23,8 @@ enum class Weather {
  * [contractSales] is what the player's supply-contract deliveries earned tonight (CTL-511; in [flows] as
  * [MoneyFlow.PLAYER_TO_PLAYER] with the board's sales). [insurancePayout] is what crop insurance paid tonight for the
  * storm that landed this morning (CTL-843; in [flows] as [MoneyFlow.INSURANCE_PAYOUT]). [contracts] are tonight's
- * deliveries of the player's signed contracts, as the seller or the buyer (CTL-826).
+ * deliveries of the player's signed contracts, as the seller or the buyer (CTL-826). [furnitureBoxed]: the house grew
+ * tonight and some furniture went back in the box (CTL-854).
  */
 @Serializable
 data class PlayerNight(
@@ -40,6 +41,8 @@ data class PlayerNight(
     val contractSales: Long = 0,
     val insurancePayout: Long = 0,
     val contracts: List<ContractNight> = emptyList(),
+    /** True when a house upgrade built tonight sent furniture back to the box (CTL-854, [Furnishings.grownTo]). */
+    val furnitureBoxed: Boolean = false,
 )
 
 /**
@@ -92,7 +95,10 @@ enum class NightStep {
      */
     AGEING,
 
-    /** Work that runs overnight: crab traps set today catch (CTL-701), the blacksmith smelts (CTL-703). */
+    /**
+     * Work that runs overnight: crab traps set today catch (CTL-701), the blacksmith smelts (CTL-703), the builders
+     * finish a house upgrade bought today and the furniture moves into the bigger room (CTL-854).
+     */
     OVERNIGHT_JOBS,
 
     /** Incidents such as theft or sickness (hook: none yet). */
@@ -151,6 +157,7 @@ private class Night(private val evening: GameState) {
     private var contractSales: Map<String, Long> = emptyMap()
     private var contractNights: Map<String, List<ContractNight>> = emptyMap()
     private val insurancePayout = mutableMapOf<String, Long>()
+    private val furnitureBoxed = mutableSetOf<String>()
 
     fun run(step: NightStep) {
         when (step) {
@@ -227,8 +234,13 @@ private class Night(private val evening: GameState) {
                 }
             }
 
-            // Crab traps set today catch overnight (CTL-701); the blacksmith's bars are ready (CTL-703).
-            NightStep.OVERNIGHT_JOBS -> players { state.smeltedOvernight(state.trapsOvernight(it)) }
+            // Crab traps set today catch overnight (CTL-701); the blacksmith's bars are ready (CTL-703); a house
+            // upgrade is built and the furniture moves in (CTL-854).
+            NightStep.OVERNIGHT_JOBS -> players { player ->
+                val (moved, boxed) = state.smeltedOvernight(state.trapsOvernight(player)).furnitureGrown()
+                if (boxed) furnitureBoxed += player.id
+                moved
+            }
 
             NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
 
@@ -309,6 +321,7 @@ private class Night(private val evening: GameState) {
                     contractSales = contractSales[player.id] ?: 0L,
                     contracts = contractNights[player.id].orEmpty(),
                     insurancePayout = insurancePayout[player.id] ?: 0L,
+                    furnitureBoxed = player.id in furnitureBoxed,
                 )
             },
             weatherTomorrow = weather,

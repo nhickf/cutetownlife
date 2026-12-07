@@ -1,0 +1,31 @@
+package com.creativegrpcx.cutetownlife.core.model
+
+import kotlinx.serialization.Serializable
+
+/**
+ * A piece of furniture (D-805, CTL-854): its [sprite] in the atlas (interior-v1.json) and its footprint on the room's
+ * 16 px grid, [width] tiles wide and [depth] deep: ceil(sprite width / 16) wide and 1 deep, the bed 2 deep (DECISIONS
+ * 2026-12-07). [hasUse] marks a piece the door must keep a path to (the bed, a chest).
+ */
+@Serializable
+enum class FurnitureKind(val sprite: String, val width: Int, val depth: Int = 1, val hasUse: Boolean = false) {
+    /** The starter bed (sleep): never sold, never stored. */
+    BED("interior/bed-metal", width = 2, depth = 2, hasUse = true),
+
+    /** A storage chest: one comes with the house and can't be stored; more can be bought (decorative for now). */
+    CHEST("interior/chest-wood", width = 2, hasUse = true),
+
+    CHAIR("interior/chair-wood", width = 1),
+
+    SMALL_PLANT("interior/plant-small", width = 1),
+
+    PLANT("interior/plant", width = 1),
+
+    TABLE("interior/table-wood", width = 2),
+
+    /** Decorative until the wardrobe (D-1301) comes to the engine. */
+    WARDROBE("interior/wardrobe", width = 2),
+
+    /** Decorative until cooking comes to the engine. */
+    KITCHEN_COUNTER("interior/kitchen-counter", width = 4),
+}

@@ -36,7 +36,7 @@ class InsuranceSaveTest {
         assertEquals(played, result.state)
         assertEquals(InsuranceTunables(), result.state.tunables.insurance)
         assertEquals(null, result.state.players.single().insuredSeason)
-        assertEquals(18, SaveCodec.CURRENT_VERSION)
+        assertEquals(19, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

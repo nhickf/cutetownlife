@@ -111,7 +111,8 @@ iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar (GameDate.weekday, derived: every season starts on a Monday; CTL-821:
                            Calendar.festivals, the doc's two named festivals a season, Festival(season, day, name),
                            never on a payday; Calendar.paydays 15 and 28, festivalOn(date), isPayday(date)) and
-                           action clock, items, ids. No project deps   <- the center
+                           action clock, items, ids; FurnitureKind (CTL-854: sprite, footprint width x depth,
+                           hasUse). No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities; Names (CTL-607): a character's and a village's
                            name, 1–16 letters and spaces, no word from a small blocked list
 core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Outcome, SeededRandom (mulberry32), Pricing,
@@ -182,7 +183,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (19, CTL-828) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (18, CTL-854) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -262,7 +263,21 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            yesterdayMiddles became GameState.middleHistory, each good's middle as the market opened on the
                            last 7 days, today's last, written at the end of each night (middleHistory(id),
                            yesterdayMiddle(id)); older saves start from yesterday's; version 18: CTL-828, house
-                           tunables at their defaults, nobody has upgrade 2)
+                           tunables at their defaults, nobody has upgrade 2; version 19: CTL-854, furniture tunables at
+                           their defaults, each player the starter bed and chest of its house level)
+                           furniture (CTL-854, D-805, Furniture.kt; prices in Tunables.furniture, FurnitureTunables):
+                           Player.furniture (Furnishings: the box, kind -> count, and the placed pieces, Placement(kind,
+                           tileX, tileY, flipped) = the footprint's top-left tile, in the room of its houseLevel);
+                           HouseRooms (RoomGrid a house level: house-1 8 x 7, house-2 11 x 8, house-3 14 x 9; floor,
+                           door, the starter bed and chest; HouseRoomsTest holds them to docs/design/maps and the
+                           footprints to interior-v1.json); BuyFurniture (Hardware Store hours and errand,
+                           MoneyFlow.FURNITURE, a sink and a want, out of operating income; the bed isn't sold),
+                           PlaceFurniture / MoveFurniture / StoreFurniture (no clock); placementRefusal(room, placed,
+                           piece, moving): NotOnFloor, SpotTaken, KeepDoorPath, KeepBedPath, KeepUsePath (a 4-way path
+                           from the door's front tile to a tile beside the bed and every chest), the Decorate screen's
+                           green and red; NeedYourBed / NeedYourChest; a house upgrade's night (OVERNIGHT_JOBS) moves the
+                           pieces into the bigger room by tile, the rest to the box (PlayerNight.furnitureBoxed); bought
+                           furniture counts in net worth like an upgrade
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

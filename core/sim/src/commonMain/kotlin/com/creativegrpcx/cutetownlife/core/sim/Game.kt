@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import kotlinx.serialization.Serializable
 
@@ -283,6 +284,8 @@ data class Player(
      * wholesale middle ([insurancePayout]) and cleared.
      */
     val insuranceClaim: Map<String, Long> = emptyMap(),
+    /** The player's furniture (CTL-854, D-805): the box and the pieces placed in the house. */
+    val furniture: Furnishings = Furnishings(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -554,6 +557,19 @@ sealed interface Action {
 
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
+
+    /** Buys a piece of [kind] at the Hardware Store into the furniture box (CTL-854); the bed isn't for sale. */
+    data class BuyFurniture(val kind: FurnitureKind) : Action
+
+    /** Places a [kind] from the box with its top-left tile at ([tileX], [tileY]); no clock or stamina. */
+    data class PlaceFurniture(val kind: FurnitureKind, val tileX: Int, val tileY: Int, val flipped: Boolean = false) :
+        Action
+
+    /** Moves placed piece [index] ([Furnishings.placed]) to ([tileX], [tileY]), facing as [flipped]; no clock. */
+    data class MoveFurniture(val index: Int, val tileX: Int, val tileY: Int, val flipped: Boolean = false) : Action
+
+    /** Puts placed piece [index] back in the box; never the bed or the last chest. No clock. */
+    data class StoreFurniture(val index: Int) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -902,6 +918,36 @@ sealed interface Rejection {
 
     /** That is a world setting: only a human player sets it, never an AI neighbor. */
     data object HumansOnly : Rejection
+
+    /** [kind] isn't sold (the bed comes with the house). */
+    data class NotForSale(val kind: FurnitureKind) : Rejection
+
+    /** No [kind] in the furniture box to place. */
+    data class NotInBox(val kind: FurnitureKind) : Rejection
+
+    /** No placed piece at [index]. */
+    data class NoSuchPiece(val index: Int) : Rejection
+
+    /** A piece stands only on the floor: not on a wall, the wall face, the door tile or outside the room. */
+    data object NotOnFloor : Rejection
+
+    /** Another piece's footprint is there. */
+    data object SpotTaken : Rejection
+
+    /** The tile in front of the door must stay free. */
+    data object KeepDoorPath : Rejection
+
+    /** A walkable path from the door to the bed must stay. */
+    data object KeepBedPath : Rejection
+
+    /** A walkable path from the door to every chest must stay. */
+    data object KeepUsePath : Rejection
+
+    /** The bed can't be stored: there is always one in the house. */
+    data object NeedYourBed : Rejection
+
+    /** The last chest can't be stored: there is always one in the house. */
+    data object NeedYourChest : Rejection
 }
 
 /**
@@ -1089,6 +1135,15 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.TreatInjury -> state.treatInjury(actor)
 
         is Action.SetCaveDanger -> state.setCaveDanger(actor, action.danger)
+
+        is Action.BuyFurniture -> state.buyFurniture(actor, action.kind)
+
+        is Action.PlaceFurniture ->
+            state.placeFurniture(actor, Placement(action.kind, action.tileX, action.tileY, action.flipped))
+
+        is Action.MoveFurniture -> state.moveFurniture(actor, action.index, action.tileX, action.tileY, action.flipped)
+
+        is Action.StoreFurniture -> state.storeFurniture(actor, action.index)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

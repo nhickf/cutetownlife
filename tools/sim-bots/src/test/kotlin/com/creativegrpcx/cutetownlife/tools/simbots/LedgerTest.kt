@@ -139,7 +139,9 @@ class LedgerTest {
                 "flow_loan_interest,flow_loan_repay," +
                 "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
                 "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals,flow_goal_gift," +
-                "flow_fares,flow_shop_sales,flow_fund_sales,flow_smelting,flow_insurance_premium,flow_insurance_payout",
+                "flow_fares,flow_shop_sales,flow_fund_sales,flow_smelting,flow_insurance_premium," +
+                "flow_insurance_payout,flow_furniture",
+            // CTL-854: a furniture column (no brain buys furniture yet: 0).
             // CTL-843: crop insurance columns (no policy in the Dry season: 0).
             // CTL-408: part of the harvest sold to the neighbor vendor on the board (player_to_player), the fee paid.
             // CTL-501: the neighbor vendor's buy orders filled first, so more goes to it and less wholesale.
@@ -173,7 +175,7 @@ class LedgerTest {
                 // CTL-852: the season's working days (first action to bed) and no side-job shifts.
                 "42.42,0.00," +
                 "0,27058,0,0,0,0,0,-1100,0,0,-2100,-38100,0,0,0,27866,0,0,0," +
-                "-506,-400,0,-144,0,0,0,0,0,0,0,0,0",
+                "-506,-400,0,-144,0,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -182,7 +184,8 @@ class LedgerTest {
                 "flow_upgrades,flow_loan_interest,flow_loan_repay,flow_hilot,flow_player_to_player,flow_other," +
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee," +
                 "flow_contract_penalty,flow_meals,flow_goal_gift,flow_fares,flow_shop_sales,flow_fund_sales," +
-                "flow_smelting,flow_insurance_premium,flow_insurance_payout",
+                "flow_smelting,flow_insurance_premium,flow_insurance_payout," +
+                "flow_furniture",
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
             // CTL-412: the butcher gives its stall up while the first chicks grow, 8 nights' rent less.
             // CTL-501: buy orders put far more through the board, at the middle price, and less through wholesale.
@@ -216,7 +219,7 @@ class LedgerTest {
             // so the money supply is P432 lower.
             // CTL-851: the worker's perk 15 -> 19: P1,113 more salary (faucets and the money supply alike), nothing else.
             "solo,1,1,DRY,144031,0,120,1.00,100,1000,274192,148161,0,214422,27345,32425,0,0,-78602,-4282,-7100," +
-                "-250,-7720,-8075,-38900,0,0,0,28176,0,0,0,-1346,-800,-28176,-1086,0,0,0,0,0,0,0,0,0",
+                "-250,-7720,-8075,-38900,0,0,0,28176,0,0,0,-1346,-800,-28176,-1086,0,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

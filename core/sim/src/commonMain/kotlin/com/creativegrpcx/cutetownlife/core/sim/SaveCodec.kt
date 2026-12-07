@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -34,7 +35,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 18
+    const val CURRENT_VERSION = 19
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -55,7 +56,38 @@ object SaveCodec {
         15 to ::cropInsurance,
         16 to ::middleHistory,
         17 to ::houseLadder,
+        18 to ::furniture,
     )
+
+    /**
+     * Version 18 → 19: furniture (CTL-854). A world saved before gets [FurnitureTunables] at their defaults (a table
+     * that has them keeps its own); each player gets the starter bed and chest of their house level
+     * ([Furnishings.starter]) and an empty box.
+     */
+    internal fun furniture(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject
+        val withTunables = if (tunables == null || "furniture" in tunables) {
+            state
+        } else {
+            val prices = json.encodeToJsonElement(FurnitureTunables())
+            JsonObject(state + ("tunables" to JsonObject(tunables + ("furniture" to prices))))
+        }
+        val players = withTunables["players"] as? JsonArray ?: return withTunables
+        val furnished = players.map { element ->
+            val player = element as? JsonObject ?: return@map element
+            if ("furniture" in player) return@map player
+            val flag = { key: String -> (player[key] as? JsonPrimitive)?.booleanOrNull == true }
+            val level = if (flag("houseUpgrade2")) {
+                2
+            } else if (flag("houseUpgrade1")) {
+                1
+            } else {
+                0
+            }
+            JsonObject(player + ("furniture" to json.encodeToJsonElement(Furnishings.starter(level))))
+        }
+        return JsonObject(withTunables + ("players" to JsonArray(furnished)))
+    }
 
     /**
      * Version 17 → 18: house upgrade 2 (CTL-828). A world saved before gets [HouseTunables] at their defaults (a table

@@ -267,12 +267,13 @@ internal fun Map<String, String>.num(column: String): Double = getValue(column).
 
 /**
  * [column] (a row's `income` or `net_flow`) before wants: what went to the price ladder ([MoneyFlow.UPGRADES], money
- * out) added back, as M3's milestones leave purchases out (CTL-407). Net worth already counts upgrades at 80%.
+ * out) and furniture ([MoneyFlow.FURNITURE], CTL-854) added back, as M3's milestones leave purchases out (CTL-407). Net worth already counts upgrades at 80%.
  */
 internal fun Map<String, String>.beforeWants(column: String = "income"): Double =
-    num(column) - (this[UPGRADES_COLUMN]?.toDoubleOrNull() ?: 0.0)
+    num(column) - WANT_COLUMNS.sumOf { this[it]?.toDoubleOrNull() ?: 0.0 }
 
-private val UPGRADES_COLUMN = "flow_" + MoneyFlow.UPGRADES.name.lowercase()
+/** The price ladder and furniture (CTL-854): wants, out of operating income. */
+private val WANT_COLUMNS = listOf(MoneyFlow.UPGRADES, MoneyFlow.FURNITURE).map { "flow_" + it.name.lowercase() }
 
 /**
  * A row's operating income (CTL-501, the PO's decision on PR #80): `income` with the purchases of wants and assets
@@ -621,7 +622,7 @@ object CheckRules {
 
     /**
      * Things to spend on (Design Review E2, CTL-407): from `fromYear`, what each careful actor spends on wants (the
-     * price ladder: [MoneyFlow.UPGRADES]) and upkeep (tool repairs, land tax) is at least `minPercent` of their
+     * price ladder: [MoneyFlow.UPGRADES]; furniture, [MoneyFlow.FURNITURE], CTL-854) and upkeep (tool repairs, land tax) is at least `minPercent` of their
      * income before that spending (their net income plus it): the lowest, median of seeds; the detail gives each role's.
      */
     object WantsUpkeep : MeasuredRule() {
@@ -634,7 +635,7 @@ object CheckRules {
             .filter { it.careful && it.getValue("year").toInt() >= band.num("fromYear").toInt() }
             .groupBy { it.getValue("actor") }
             .mapNotNull { (_, rows) ->
-                val spent = -rows.sumOf { row -> WANTS_AND_UPKEEP.sumOf { row.num(it) } }
+                val spent = -rows.sumOf { row -> WANTS_AND_UPKEEP.sumOf { row[it]?.toDoubleOrNull() ?: 0.0 } }
                 val income = rows.sumOf { it.num("income") } + spent
                 if (income <= 0) null else rows.first().getValue("role") to spent * 100 / income
             }
@@ -662,8 +663,9 @@ object CheckRules {
         }
 
         /** The days.csv columns of wants and upkeep (negative: money out). */
-        private val WANTS_AND_UPKEEP = listOf(MoneyFlow.UPGRADES, MoneyFlow.REPAIRS, MoneyFlow.LAND_TAX)
-            .map { "flow_" + it.name.lowercase() }
+        private val WANTS_AND_UPKEEP =
+            listOf(MoneyFlow.UPGRADES, MoneyFlow.FURNITURE, MoneyFlow.REPAIRS, MoneyFlow.LAND_TAX)
+                .map { "flow_" + it.name.lowercase() }
     }
 
     /** Every good's season average stall price within `min`–`max` × base: the lowest and the highest. */
