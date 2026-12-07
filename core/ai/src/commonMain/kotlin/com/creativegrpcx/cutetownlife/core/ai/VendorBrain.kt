@@ -8,8 +8,10 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Animal
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Batch
+import com.creativegrpcx.cutetownlife.core.sim.BoardBrainTunables
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Inventory
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
@@ -31,6 +33,7 @@ import com.creativegrpcx.cutetownlife.core.sim.fedDaysNeeded
 import com.creativegrpcx.cutetownlife.core.sim.growDays
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.shelfExtraDays
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
 
@@ -131,6 +134,57 @@ class VendorBrain(
             }
     }
 
+    /**
+     * The afternoon run (CTL-883, [BoardBrainTunables.vendorAfternoonBoard]): after every player's day, once its
+     * stall closes (the last buyer wave's end), the vendor fills other players' sell orders for the meat, eggs and fish it plans to list
+     * tomorrow ([tomorrowsNeed]), cheapest first, while an order costs less a unit than tomorrow's wholesale quote
+     * ([morningQuote]) and [CASH_BUFFER] stays in cash. Only units that keep past tonight change hands (the fill
+     * rule, CTL-853), so all of them are there for tomorrow's stall. Tomorrow's 05:00 plan counts them as held and
+     * buys only what is still missing. Off: nothing, as before.
+     */
+    override fun eveningErrand() {
+        if (!state.tunables.boardBrains.vendorAfternoonBoard) return
+        val need = tomorrowsNeed().filterValues { it > 0 }
+        if (need.isEmpty()) return
+        // After the stall closes: the last buyer wave's end.
+        val closes = state.tunables.buyerWaves.maxOfOrNull { it.end } ?: player.clock
+        if (player.clock < closes) act(Action.Wait(closes.minutes - player.clock.minutes))
+        need.entries.sortedWith(compareBy({ -it.value }, { it.key })).forEach { (itemId, units) ->
+            if (player.bedtime != null) return
+            val quote = morningQuote(itemId)
+            buyFromBoard(itemId, units, keep = CASH_BUFFER) { lot, pesos -> pesos < quote * lot }
+        }
+    }
+
+    /**
+     * What it plans to list tomorrow of each meat, egg and fish good (CTL-883): the best day of its last [WEEK] of
+     * stall sales ([week]), less what it will hold tomorrow: the units in its bag and those left on its stall tonight
+     * that keep past tonight, and tonight's contract deliveries.
+     */
+    internal fun tomorrowsNeed(): Map<String, Long> {
+        val t = state.tunables
+        val extra = player.shelfExtraDays(t)
+        val sold = StallSales.soldByListing(state, playerId, Clock.DAY_END)
+        val listings = player.stall?.listings.orEmpty()
+        return week.flatMap { it.entries }
+            .filter { (itemId, _) -> itemId in Wholesale.goods(t) && Catalog.item(itemId).category in AFTERNOON_GOODS }
+            .groupBy({ it.key }, { it.value }).mapValues { (itemId, days) ->
+                val inBag = player.inventory.keeping(itemId, state.date, extra)
+                val onStall = listings.withIndex().filter { it.value.itemId == itemId }.sumOf { (i, listing) ->
+                    val keeps = Inventory(mapOf(itemId to listing.batches)).keeping(itemId, state.date, extra)
+                    minOf(keeps, (listing.batches.sumOf { it.quantity } - sold.getOrElse(i) { 0L }).coerceAtLeast(0))
+                }
+                (days.max() - inBag - onStall - contractIncoming(itemId, 1)).coerceAtLeast(0)
+            }
+    }
+
+    /** What a unit of [itemId] would cost at the wholesale market tomorrow at 05:00, at its normal stock. */
+    private fun morningQuote(itemId: String): Double {
+        val t = state.tunables
+        val normal = Wholesale.normalStock(t, state.population, itemId)
+        return Wholesale.buyPrice(t, state.population, itemId, normal, Clock.at(5, 0), state.wholesaleBuyFactor(itemId))
+    }
+
     /** What the stall sold of each good on each of the last [WEEK] days, oldest first ([noteSales]). */
     private val week = ArrayDeque<Map<String, Long>>()
     private var noted: Int = 0
@@ -139,7 +193,12 @@ class VendorBrain(
     private fun noteSales() {
         if (noted == state.date.day || state.date.day == 1) return
         noted = state.date.day
-        week.addLast(player.soldYesterday)
+        noteSold(player.soldYesterday)
+    }
+
+    /** Remembers one day's stall [sold] per good as the newest of the [week]. */
+    internal fun noteSold(sold: Map<String, Long>) {
+        week.addLast(sold)
         while (week.size > WEEK) week.removeFirst()
     }
 
@@ -479,5 +538,8 @@ class VendorBrain(
 
         /** Days of stall sales a contract offer looks back on ("last week"). */
         const val WEEK = 7
+
+        /** The goods the afternoon run buys: those that come in after the 05:00 buy (CTL-883). */
+        val AFTERNOON_GOODS = setOf(ItemCategory.ANIMAL_PRODUCT, ItemCategory.FISH)
     }
 }

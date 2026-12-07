@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
+import com.creativegrpcx.cutetownlife.core.sim.BoardBrainTunables
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
@@ -47,12 +48,27 @@ class Neighbors(private val table: GameTable, private val seed: Int) {
         brainFor(role, table, playerId, styleSeed = styleSeed(seed, playerId), difficulty = player.difficulty)
     }
 
-    /** Every neighbor's day, in player order; call it each morning before the humans act. */
+    /**
+     * Every neighbor's day, in player order; call it each morning before the humans act. With the vendors' afternoon
+     * run (CTL-883, [BoardBrainTunables.vendorAfternoonBoard]) every neighbor plays its day first, then each runs its
+     * evening errand and goes to bed, so a vendor sees what the others posted today.
+     */
     fun playDay() {
-        table.state.players.filter { it.isNeighbor }.map { it.id }.forEach { id ->
-            val brain = brain(id)
-            brain.wake()
-            brain.playDay()
+        val brains = table.state.players.filter { it.isNeighbor }.map { brain(it.id) }
+        if (!table.state.tunables.boardBrains.vendorAfternoonBoard) {
+            brains.forEach {
+                it.wake()
+                it.playDay()
+            }
+            return
+        }
+        brains.forEach {
+            it.wake()
+            it.playDayAwake()
+        }
+        brains.forEach {
+            it.evening()
+            it.toBed()
         }
     }
 

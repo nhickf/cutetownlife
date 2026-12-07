@@ -185,7 +185,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (17, CTL-862) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (16, CTL-883) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -404,6 +404,13 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            earliest signing day (tomorrow, offerNights); the fisher posts only fish a vendor could
                            fill at its next 05:00 look (postToBoard's fillOn: keeping past tomorrow's night; today's
                            2-day fish never, so it posts none)
+                           CTL-883 (Tunables.boardBrains, BoardBrainTunables.vendorAfternoonBoard, off by default): the
+                           vendor's afternoon run, VendorBrain.eveningErrand: after every player's day (Brain.playDayAwake,
+                           then evening and toBed; World and Neighbors split the day only while it is on), from the last
+                           buyer wave's end, it fills sell orders for the meat, eggs and fish it plans to list tomorrow
+                           (tomorrowsNeed: the best day of its last week less bag, stall leftovers that keep and tonight's
+                           deliveries), cheapest first, below tomorrow's 05:00 wholesale quote; the fisher posts with
+                           fillOn today then. Casual and idle styles skip it
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,

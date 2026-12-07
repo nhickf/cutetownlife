@@ -421,6 +421,7 @@ abstract class Brain(
         val weather = state.weather
         val before = player.cash
         styledDay()
+        evening()
         act(Action.Sleep)
         wake()
         DayReport(date, before, player.cash, weather, state.lastNight!!)
@@ -431,10 +432,37 @@ abstract class Brain(
 
     /** The day in a shared world: the start delay, everything the bot does, then bed (unless it already passed out). */
     fun playDay() {
+        playDayAwake()
+        evening()
+        toBed()
+    }
+
+    /**
+     * The day in a shared world up to bed: the start delay and everything the bot does. A world whose brains run an
+     * evening errand after every player's day ([evening], CTL-883) plays each bot's [playDayAwake] first, then each
+     * bot's [evening] and [toBed].
+     */
+    fun playDayAwake() {
         if (startDelayMinutes > 0 && player.bedtime == null) act(Action.Wait(startDelayMinutes))
         styledDay()
+    }
+
+    /**
+     * The role's evening errand ([eveningErrand], CTL-883), while the bot is awake: not for [Style.CASUAL] (in bed by
+     * [Tunables.casualBedtime]) nor [Style.IDLE] (a short session, or none).
+     */
+    fun evening() {
+        if (player.bedtime != null || style == Style.CASUAL || style == Style.IDLE) return
+        eveningErrand()
+    }
+
+    /** Bed, unless the bot already passed out or went. */
+    fun toBed() {
         if (player.bedtime == null) act(Action.Sleep)
     }
+
+    /** What a role does after every player's day and before bed (CTL-883: the vendor's afternoon board run); nothing by default. */
+    protected open fun eveningErrand() = Unit
 
     /** The brain's day as the [style] plays it (see the class doc). */
     private fun styledDay() {

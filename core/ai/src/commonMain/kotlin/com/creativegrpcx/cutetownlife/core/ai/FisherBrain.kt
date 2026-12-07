@@ -176,8 +176,9 @@ class FisherBrain(
             if (wholesale && older > 0) act(Action.SellWholesale(itemId, older))
             // CTL-882: vendors fill board orders at their 05:00 plan, so only fish that still keeps past tomorrow's
             // night would change hands; today's catch (2 days' shelf) spoils then, and a post would pay the fee for
-            // nothing.
-            postToBoard(itemId, supplied = filled, fillOn = GameDate(state.date.day + 1))
+            // nothing. CTL-883: with the vendors' afternoon run they fill it this evening, so what keeps past tonight.
+            val afternoon = t.boardBrains.vendorAfternoonBoard
+            postToBoard(itemId, supplied = filled, fillOn = GameDate(state.date.day + if (afternoon) 0 else 1))
             val left = player.inventory.count(itemId)
             if (wholesale && left > 0) act(Action.SellWholesale(itemId, left))
         }

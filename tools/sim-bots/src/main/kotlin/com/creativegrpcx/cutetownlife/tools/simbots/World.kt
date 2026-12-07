@@ -144,7 +144,17 @@ class World(
         morning()
         val order = order(daysPlayed)
         val nightsBefore = table.nights
-        order.forEach { it.bot.playDay() }
+        if (state.tunables.boardBrains.vendorAfternoonBoard) {
+            // CTL-883: every actor's day first, then the evening errands (the vendors' afternoon run) and bed, so a
+            // vendor sees what everyone posted today. Off: each actor's whole day in turn, as before.
+            order.forEach { it.bot.playDayAwake() }
+            order.forEach {
+                it.bot.evening()
+                it.bot.toBed()
+            }
+        } else {
+            order.forEach { it.bot.playDay() }
+        }
         check(table.nights == nightsBefore + 1) { "day ${daysPlayed + 1} ran ${table.nights - nightsBefore} nights" }
         order.forEach { it.bot.wake() }
         daysPlayed++

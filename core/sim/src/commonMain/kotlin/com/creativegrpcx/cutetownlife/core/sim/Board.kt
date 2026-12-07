@@ -268,3 +268,17 @@ internal fun GameState.boardOvernight(
     }
     return Triple(returned, spoiled, ending)
 }
+
+/**
+ * How brains (core:ai) use the marketplace board (CTL-883); the engine never reads these. Nested in
+ * [Tunables.boardBrains].
+ */
+@Serializable
+data class BoardBrainTunables(
+    /**
+     * A vendor brain checks the board in the afternoon for tomorrow's stall (CTL-883): after every player's day it
+     * fills sell orders for the meat, eggs and fish it plans to list tomorrow, cheapest first, and the fisher posts
+     * today's catch for it. Off: the vendor fills orders only at its 05:00 plan, as before.
+     */
+    val vendorAfternoonBoard: Boolean = false,
+)
