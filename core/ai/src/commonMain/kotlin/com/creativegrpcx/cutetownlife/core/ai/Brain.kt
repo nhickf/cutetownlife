@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ai
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Contract
@@ -31,6 +32,7 @@ import com.creativegrpcx.cutetownlife.core.sim.contractFee
 import com.creativegrpcx.cutetownlife.core.sim.contractsOf
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.feedPrice
+import com.creativegrpcx.cutetownlife.core.sim.furniturePrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.keepingForFill
 import com.creativegrpcx.cutetownlife.core.sim.landTax
@@ -47,6 +49,25 @@ import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
 import com.creativegrpcx.cutetownlife.core.sim.worn
+
+/** The house upgrades: a careful brain waits for [Tunables.carefulHouseCashPercent] of their price (CTL-407, CTL-859). */
+internal val HOUSE_UPGRADES = setOf(Upgrade.HOUSE_UPGRADE_1, Upgrade.HOUSE_UPGRADE_2)
+
+/**
+ * The furniture on the wish list after the house upgrades (CTL-859), one piece a day in this order: each entry is a
+ * kind and how many of it the player should own then (box and placed; the starter chest counts, so the second chest
+ * is `CHEST to 2`).
+ */
+internal val FURNITURE_WANTS: List<Pair<FurnitureKind, Int>> = listOf(
+    FurnitureKind.TABLE to 1,
+    FurnitureKind.CHAIR to 1,
+    FurnitureKind.CHAIR to 2,
+    FurnitureKind.PLANT to 1,
+    FurnitureKind.SMALL_PLANT to 1,
+    FurnitureKind.WARDROBE to 1,
+    FurnitureKind.KITCHEN_COUNTER to 1,
+    FurnitureKind.CHEST to 2,
+)
 
 /** One simulated day: cash at its start and after its night, the day's weather and what the night resolved. */
 data class DayReport(
@@ -302,28 +323,41 @@ abstract class Brain(
     }
 
     /**
-     * The wish list (Design Review E2): tier 2 tools for a player who farms, then house upgrade 1, in that order,
-     * which is also cheapest first.
+     * The wish list (Design Review E2): tier 2 tools for a player who farms, then house upgrade 1, then house
+     * upgrade 2 (CTL-859), in that order, which is also cheapest first. [FURNITURE_WANTS] follow.
      */
     protected open fun wants(): List<Upgrade> =
         (if (player.plots.isNotEmpty()) listOf(Upgrade.WATERING_CAN_2, Upgrade.HOE_2) else emptyList()) +
-            Upgrade.HOUSE_UPGRADE_1
+            Upgrade.HOUSE_UPGRADE_1 + Upgrade.HOUSE_UPGRADE_2
+
+    /** The furniture that follows [wants] on the wish list, kind and count to own ([FURNITURE_WANTS]; CTL-859). */
+    protected open fun furnitureWants(): List<Pair<FurnitureKind, Int>> = FURNITURE_WANTS
+
+    /** The first want not yet owned: an upgrade from [wants], then a piece from [furnitureWants]. */
+    private fun nextWant(): Action? {
+        wants().firstOrNull { !player.owns(it) }?.let { return Action.BuyUpgrade(it) }
+        val furniture = player.furniture
+        return furnitureWants().firstOrNull { (kind, count) -> furniture.owned(kind) < count }
+            ?.let { Action.BuyFurniture(it.first) }
+    }
 
     /**
-     * Buys the first want not yet owned when cash covers its price plus the [reserve]; a careful brain also waits
-     * for cash ≥ [Tunables.carefulHouseCashPercent] of the house upgrade's price. One a day.
+     * Buys the first want not yet owned ([nextWant]) when cash covers its price plus the [reserve]; a careful brain
+     * also waits for cash ≥ [Tunables.carefulHouseCashPercent] of a house upgrade's price. One a day. Furniture stays
+     * in the box (brains don't decorate).
      */
     private fun buyAWant() {
-        val want = wants().firstOrNull { !player.owns(it) } ?: return
-        val price = state.upgradePrice(want)
+        val want = nextWant() ?: return
+        val price = when (want) {
+            is Action.BuyUpgrade -> state.upgradePrice(want.upgrade)
+            is Action.BuyFurniture -> state.furniturePrice(want.kind) ?: return
+            else -> return
+        }
         if (player.cash - price < reserve()) return
         val careful = style == Style.CAREFUL || style == Style.WAIT_AT_DAWN
-        if (careful && want == Upgrade.HOUSE_UPGRADE_1 &&
-            player.cash * 100 < price * state.tunables.carefulHouseCashPercent
-        ) {
-            return
-        }
-        if (atHardwareStore()) act(Action.BuyUpgrade(want))
+        val house = want is Action.BuyUpgrade && want.upgrade in HOUSE_UPGRADES
+        if (careful && house && player.cash * 100 < price * state.tunables.carefulHouseCashPercent) return
+        if (atHardwareStore()) act(want)
     }
 
     /** Every option the [PurchaseRule] allows today, quickest payback first, one of each. */
