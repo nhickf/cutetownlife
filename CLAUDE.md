@@ -878,6 +878,20 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            tint (Primitives.AlphaNight35) unless the weather's own tint is on (typhoon days). AmbientLayer draws it
                            after MapView and before WeatherFxLayer and never touches walk.blocked, the grid, inReach or taps
                            (AmbientWalkTest, AmbientTest); art our-art v23 `Life/*` (gen_life.py)
+                           The festival day (CTL-868, D-901, D-902; Festival.kt, FestivalViews.kt): map objects tagged
+                           `festival` (bunting, parol, table; docs/design/tools/gen_contest.py: the plaza's strings, the
+                           lamps' parols, the contest table `use: contest` `at: plaza`, and `at: indoor` in the cooperative
+                           for the Rainy Day Bazaar) shown by TiledMap.withFestival(festivalDress(date, clock)) only on a
+                           festival day from 12:00 (bunting per festival, parols at Christmas); the maps the VM loads are
+                           dressed (cached per dress), tests that parse the real maps call withFestival(null). A toast at
+                           noon ("The festival has started at the plaza.", or the contest cancelled); the contest sheet
+                           (Verb.Talk at the table; WorldUiState.contest / contestView): rule, prizes, hours; judged rows
+                           with the engine's judgedScore, the best preselected, Enter; played: Auto (60) or Play, the timing
+                           bar in Compose state (ContestRunState; beatAt: Perfect 6 px +10, Good 24 px +6; contestRunScore
+                           + 4 rested; nextSpeed) and the "Your run" card -> EnterContest(score); the results card
+                           (contestResultsCard from NightSummary.contest, ribbons) after the night summary, before the
+                           landfall and morning cards. core:ui FestivalTexts (festivalVenue, the contest named in the
+                           Calendar's detail and the festival-tomorrow notice)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

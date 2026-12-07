@@ -57,7 +57,7 @@ class FurnitureScreenshotTest {
         assertTrue(file.length() > 0)
     }
 
-    private fun map(id: String) = TiledMap.parse(id, File(docs, "design/maps/$id.tmj").readText())
+    private fun map(id: String) = TiledMap.parse(id, File(docs, "design/maps/$id.tmj").readText()).withFestival(null)
 
     @Test
     fun rendersTheFurnitureTab() {

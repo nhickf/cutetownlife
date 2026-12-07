@@ -59,7 +59,12 @@ private fun stormWarning(args: List<String>): String {
     return "Storm warning · level $level. Lands on $lands.$risk Harvest before then."
 }
 
-private fun festivalTomorrow(args: List<String>) = "${args.arg(0)} is tomorrow."
+/** "Planting Festival is tomorrow: the Rice-planting race at the plaza from 12:00." (CTL-868); unknown names: the plain line. */
+private fun festivalTomorrow(args: List<String>): String {
+    val name = args.arg(0)
+    val festival = festivalNamed(name) ?: return "$name is tomorrow."
+    return "$name is tomorrow: ${festivalContestPhrase(festival)} at ${festivalVenue(festival)} from 12:00."
+}
 
 private fun birthdayTomorrow(args: List<String>): String {
     val name = Villagers.byId(args.arg(0))?.name ?: args.arg(0)

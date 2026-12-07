@@ -16,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
+import com.creativegrpcx.cutetownlife.core.ui.festivalContestLine
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -136,7 +137,13 @@ private fun amount(itemId: String, quantity: Long): String = if (Catalog.item(it
  */
 internal fun GameState.calendarEntries(player: Player, date: GameDate): List<CalendarEntryUi> = buildList {
     Calendar.festivalOn(date)?.takeIf { festivalsOn }?.let {
-        add(CalendarEntryUi(CalendarEntryKind.Festival, it.name, "More shoppers at the stalls"))
+        add(
+            CalendarEntryUi(
+                CalendarEntryKind.Festival,
+                it.name,
+                "${festivalContestLine(it)} · more shoppers at the stalls",
+            ),
+        )
     }
     Calendar.birthdaysOn(date).filter { it.present }.forEach { villager ->
         val loved = player.friendshipWith(villager.id).seen.filterValues { it == GiftReaction.LOVED }.keys

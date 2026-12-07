@@ -117,7 +117,11 @@ class PhoneCalendarViewModelTest {
         world.onAction(WorldAction.SelectCalendarDay(46))
         assertEquals(
             listOf(
-                CalendarEntryUi(CalendarEntryKind.Festival, "Rainy Day Bazaar", "More shoppers at the stalls"),
+                CalendarEntryUi(
+                    CalendarEntryKind.Festival,
+                    "Rainy Day Bazaar",
+                    "Best catch at the cooperative, 12:00 to 18:00 · more shoppers at the stalls",
+                ),
             ),
             world.calendar.detail!!.entries,
         )

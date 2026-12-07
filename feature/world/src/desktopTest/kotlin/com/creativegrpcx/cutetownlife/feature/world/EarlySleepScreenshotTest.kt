@@ -50,7 +50,7 @@ class EarlySleepScreenshotTest {
 
     @Composable
     private fun house() {
-        val map = TiledMap.parse("house-1", File(docs, "design/maps/house-1.tmj").readText())
+        val map = TiledMap.parse("house-1", File(docs, "design/maps/house-1.tmj").readText()).withFestival(null)
         Box(Modifier.fillMaxSize()) {
             MapView(map, Atlas.Placeholder, map.spawns.getValue("wake"), Modifier.fillMaxSize(), unitPx = 2)
             Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { HudClock(hud) }

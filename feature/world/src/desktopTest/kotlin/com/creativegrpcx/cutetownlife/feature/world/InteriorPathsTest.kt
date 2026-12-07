@@ -21,7 +21,7 @@ class InteriorPathsTest {
     private val maps: List<TiledMap> = File(repoRoot(), "docs/design/maps")
         .listFiles { f -> f.extension == "tmj" }!!
         .sortedBy { it.name }
-        .map { TiledMap.parse(it.nameWithoutExtension, it.readText()) }
+        .map { TiledMap.parse(it.nameWithoutExtension, it.readText()).withFestival(null) }
         .filter { map -> DOOR in map.spawns && map.doors.any { it.targetMap == VILLAGE } }
 
     private fun repoRoot(): File {

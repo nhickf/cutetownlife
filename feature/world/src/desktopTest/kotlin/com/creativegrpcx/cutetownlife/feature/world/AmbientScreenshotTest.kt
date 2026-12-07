@@ -34,7 +34,10 @@ import org.jetbrains.skia.Image
 class AmbientScreenshotTest {
     private val docs = File(System.getProperty("screenshotsOut") ?: "../../docs/screenshots").parentFile
     private val out = File(docs, "screenshots/CTL-879").apply { mkdirs() }
-    private val village = TiledMap.parse("village-v1", File(docs, "design/maps/village-v1.tmj").readText())
+    private val village = TiledMap.parse(
+        "village-v1",
+        File(docs, "design/maps/village-v1.tmj").readText(),
+    ).withFestival(null)
     private val grid = CollisionGrid.of(village)
     private val atlas = ourArtAtlas()
 

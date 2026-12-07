@@ -8,7 +8,9 @@ import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
+import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.ContestKind
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
@@ -45,6 +47,9 @@ import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.contestCancelled
+import com.creativegrpcx.cutetownlife.core.sim.contestEntryOf
+import com.creativegrpcx.cutetownlife.core.sim.contestToday
 import com.creativegrpcx.cutetownlife.core.sim.dailyGoalsOf
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
@@ -133,6 +138,8 @@ data class HudUi(
  * this map at the game's clock (their target spots; the screen tweens them), and [neighbourTalk] the talk box of the
  * one spoken to (no hearts, no gift: they are players).
  * The skills panel (CTL-811, D-204): the bag's Skills tab ([bag]'s tab) shows [skills], with a skill's detail open.
+ * The festival day (CTL-868, D-901, D-902): the contest table's [contest] sheet while [contestView] is set (the mini-game
+ * is [ContestSheet.play]; its marker and beats are Compose state), and the [contestResults] card after the night.
  * Storms (CTL-813, D-206): the [landfall] card on the morning a storm lands (after the summary, before the morning
  * card), and the weather [fx] over the world (outdoors only; its animation is Compose state).
  * The phone (CTL-819, D-202): [phone] while its sheet is open (the home, or the Village Daily over it), and
@@ -157,6 +164,9 @@ data class WorldUiState(
     val night: NightSheet? = null,
     val morning: MorningCard? = null,
     val landfall: LandfallCard? = null,
+
+    /** The festival contest's results after the night (CTL-868): between the summary and the landfall card. */
+    val contestResults: ContestResultsCard? = null,
     val fx: WeatherFx? = null,
 
     /** The little life drawn over the world (CTL-879; outdoors by day or night, no engine state). */
@@ -216,6 +226,9 @@ data class WorldUiState(
     val shift: ShiftCard? = null,
     val board: BoardSheet? = null,
     val boardView: BoardView? = null,
+    /** The contest table's sheet (CTL-868, D-901, D-902): [contestView] is its own state, [contest] what it shows. */
+    val contest: ContestSheet? = null,
+    val contestView: ContestView? = null,
     val takeDown: TakeDownUi? = null,
     val toast: ToastMessage? = null,
     val pause: PauseMenu? = null,
@@ -237,7 +250,7 @@ data class WorldUiState(
             eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
-            fund != null || animals != null || jobs != null || board != null || casting != null ||
+            fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
             catchCard != null
 }
 
@@ -603,6 +616,30 @@ sealed interface WorldAction {
     /** A tap on the morning card (the first step dismisses it too). */
     data object DismissMorning : WorldAction
 
+    /** A bag row picked on the contest sheet (CTL-868). */
+    data class SelectContestRow(val itemId: String, val quality: Quality) : WorldAction
+
+    /** The judged contest's **Enter**: the picked row goes in. */
+    data object EnterJudged : WorldAction
+
+    /** The played contest's **Auto**: the engine's average score. */
+    data object AutoContest : WorldAction
+
+    /** The played contest's **Play**: opens the timing bar (D-902). */
+    data object PlayContest : WorldAction
+
+    /** Ten beats are in: the run's [score] waits on the "Your run" card. */
+    data class ContestRunDone(val score: Int) : WorldAction
+
+    /** The run card's **Enter score**. */
+    data object EnterRunScore : WorldAction
+
+    /** The run card's Cancel (or Back while playing): the game closes without entering. */
+    data object CancelContestRun : WorldAction
+
+    /** The results card's OK, or a tap on it (the first step puts it away too). */
+    data object DismissContestResults : WorldAction
+
     /** The landfall card's OK, or a tap on it (the first step dismisses it too; D-206). */
     data object DismissLandfall : WorldAction
 
@@ -734,6 +771,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** The day the "bed by 02:00" toast was shown (D-206): once a day. */
     private var bedWarned = 0
 
+    /** The day the festival's noon toast was shown (CTL-868): once a day. */
+    private var festivalToasted = 0
+
+    /** The festival dress the village and the cooperative were last built with ([load]); null: undressed. */
+    private var dressed: FestivalDress? = null
+
+    /** Each map's festival step as shown (map, house step, dress): built once. */
+    private val dressedSteps = mutableMapOf<Triple<String, Int, FestivalDress?>, Pair<TiledMap, CollisionGrid>>()
+
+    /** The mini-game's runs so far: each restarts the Compose state. */
+    private var plays = 0
+
     /** True once the first-season gift was asked for (CTL-607): it is claimed once. */
     private var gifting = false
 
@@ -837,7 +886,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
-            tip = if (ui.map == null || ui.night != null || ui.landfall != null || ui.morning != null ||
+            tip = if (ui.map == null || ui.night != null || ui.contestResults != null || ui.landfall != null ||
+                ui.morning != null ||
                 player.mustChooseWake
             ) {
                 null
@@ -865,6 +915,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             },
             requestMarks = world.requestMarks(player),
             board = ui.boardView?.let { world.boardSheet(player, it) },
+            contest = ui.contestView?.let { world.contestSheet(player.id, it.chosen, it.play) },
             pause = menu?.let {
                 PauseMenu(
                     saved = savedLine(running.saved),
@@ -947,6 +998,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         night = nightSheet(night, start, morning),
                         // One card per landfall: the night that brought it is sent once (CTL-813).
                         landfall = night.landfall?.let { storm -> landfallCard(storm, morning) },
+                        // The festival's results (CTL-868), when the player was in the ranking.
+                        contestResults = night.contest?.let { contestResultsCard(it, morning.player.id) },
+                        contestView = null,
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
                             .withMissedPayment(if (missed) due else 0, morning.player.creditScore)
                             // An upgrade bought yesterday: the builders finished overnight (CTL-828, D-804).
@@ -1004,6 +1058,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 running?.player?.mining?.smelting?.takeIf { it.isNotEmpty() }?.let { furnace = it }
             }
         }
+        noonCollectors()
         viewModelScope.launch {
             // At 01:30, once a day: bed by 02:00 or you pass out (D-206).
             game.game.collect { running ->
@@ -1015,6 +1070,40 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
         }
     }
+
+    private fun noonCollectors() {
+        viewModelScope.launch {
+            // From 12:00 on a festival day, once: the festival has started (or the typhoon cancelled its contest).
+            game.game.collect { running ->
+                val state = running?.state ?: return@collect
+                val festival = Calendar.festivalOn(state.date) ?: return@collect
+                if (running.player.clock < state.tunables.contest.opens || festivalToasted == state.date.day) {
+                    return@collect
+                }
+                festivalToasted = state.date.day
+                if (state.contestCancelled()) {
+                    toast(CONTEST_CANCELLED_TOAST, ToastType.Warning)
+                } else {
+                    toast(festivalStartedToast(festival), ToastType.Info)
+                }
+            }
+        }
+        viewModelScope.launch {
+            // The plaza (and the cooperative) change as the clock passes 12:00 and back the next morning.
+            game.game.collect { running ->
+                running ?: return@collect
+                val dress = dressNow(running)
+                val shown = local.value.map ?: return@collect
+                if (dress == dressed || parsedMaps[shown.id]?.hasFestival != true) return@collect
+                val loaded = load(shown.id) ?: return@collect
+                local.update { ui -> if (ui.map?.id == loaded.first.id) ui.copy(map = loaded.first) else ui }
+            }
+        }
+    }
+
+    /** The dress for the player's clock and the date now. */
+    private fun dressNow(running: RunningGame): FestivalDress? =
+        festivalDress(running.state.date, running.player.clock, running.state.tunables.contest.opens)
 
     fun onAction(action: WorldAction) {
         // A pending cave-in holds the clock and everything else: only its three answers go through (D-1103).
@@ -1050,6 +1139,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
+                        contestView = null,
                         takeDown = null,
                     )
                 }
@@ -1406,6 +1496,35 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.DismissLandfall -> local.update { it.copy(landfall = null) }
 
+            WorldAction.DismissContestResults -> local.update { it.copy(contestResults = null) }
+
+            is WorldAction.SelectContestRow -> local.update { ui ->
+                ui.copy(contestView = ui.contestView?.copy(chosen = ContestChoice(action.itemId, action.quality)))
+            }
+
+            WorldAction.EnterJudged -> state.value.contest?.choice?.let {
+                enterContest(Action.EnterContest(itemId = it.itemId, quality = it.quality))
+            }
+
+            WorldAction.AutoContest -> enterContest(Action.EnterContest(score = null))
+
+            WorldAction.PlayContest -> playContest()
+
+            is WorldAction.ContestRunDone -> local.update { ui ->
+                val view = ui.contestView ?: return@update ui
+                val play = view.play ?: return@update ui
+                if (play.runScore != null) return@update ui
+                ui.copy(contestView = view.copy(play = play.copy(runScore = action.score.coerceAtLeast(0))))
+            }
+
+            WorldAction.EnterRunScore -> state.value.contestView?.play?.runScore?.let {
+                enterContest(Action.EnterContest(score = it))
+            }
+
+            WorldAction.CancelContestRun -> local.update { ui ->
+                ui.copy(contestView = ui.contestView?.copy(play = null))
+            }
+
             is WorldAction.ConfirmLateSleep -> {
                 local.update { it.copy(lateSleep = null) }
                 if (action.sleep) viewModelScope.launch { game.act(Action.Sleep) }
@@ -1509,6 +1628,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.shift != null -> onAction(WorldAction.DismissShift)
 
+            // The mini-game closes first (CTL-868), then the sheet under it.
+            ui.contest?.play != null -> onAction(WorldAction.CancelContestRun)
+
             ui.goalsOpen -> onAction(WorldAction.CloseGoals)
 
             // A good's large chart goes back to the Prices list first (CTL-825), then the app to the home.
@@ -1566,7 +1688,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         // The first step puts the landfall card away (D-206), else the morning card (D-604).
         local.update { ui ->
             val facing = from?.let { Facing.of(it, tile) } ?: ui.facing
-            if (ui.landfall != null && ui.night == null) {
+            if (ui.contestResults != null && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, contestResults = null)
+            } else if (ui.landfall != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, landfall = null)
             } else {
                 ui.copy(tile = tile, facing = facing, morning = null)
@@ -1671,6 +1795,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Enter -> target.door?.let(::goThrough)
 
             Verb.Shop, Verb.Talk -> target.interactable?.let { thing ->
+                if (thing.kind == CONTEST) {
+                    openContest()
+                    return@let
+                }
                 val counter = thing.counter
                 val who = counter?.let { shopkeeper(it).villagerId } ?: thing.villagerId
                 if (who != null) startTalk(who, counter) else thing.neighbourId?.let(::startNeighbourTalk)
@@ -2018,6 +2146,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             startTalk(person.villagerId, counter = null)
             return
         }
+        // The contest table beside you: a tap opens its sheet (CTL-868).
+        map.interactables.firstOrNull { it.kind == CONTEST && it.rect.intersects(map.rectOf(tile)) }?.let {
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            openContest()
+            return
+        }
         val thing = map.interactables.firstOrNull {
             val index = it.plotIndex
             index != null && index < running.player.plots.size && it.rect.intersects(map.rectOf(tile))
@@ -2025,6 +2159,44 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         local.update { it.copy(facing = Facing.of(here, tile) ?: it.facing) }
         val held = ui.hotbar.getOrNull(ui.held)?.tool
         use(plotVerb(running.state, running.player, checkNotNull(thing.plotIndex), held).copy(interactable = thing))
+    }
+
+    /** The contest table's sheet (CTL-868); a day without a contest toasts it. */
+    private fun openContest() {
+        val running = game.game.value ?: return
+        if (running.state.contestToday() == null) {
+            toast("No contest today.", ToastType.Warning)
+            return
+        }
+        local.update { it.copy(contestView = ContestView()) }
+    }
+
+    /** **Play**: the timing bar starts; the rested bonus is decided now, from the stamina at the start (D-902). */
+    private fun playContest() {
+        val sheet = state.value.contest ?: return
+        val running = game.game.value ?: return
+        if (!sheet.canAct || sheet.kind != ContestKind.PLAYED) return
+        val player = running.player
+        val rested = contestRested(player.stamina, player.maxStamina(running.state.tunables))
+        local.update { ui ->
+            ui.copy(contestView = ui.contestView?.copy(play = PlayView(++plays, rested)))
+        }
+    }
+
+    /** Sends an entry (Enter, Auto or the run's score); a refusal toasts the engine's reason, an entry says its score. */
+    private fun enterContest(action: Action.EnterContest) {
+        viewModelScope.launch {
+            val outcome = game.act(action) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val running = game.game.value ?: return@launch
+            local.update { ui -> ui.copy(contestView = ui.contestView?.copy(play = null)) }
+            running.state.contestEntryOf(running.player.id)?.let {
+                toast("Entered: score ${it.score}.", ToastType.Positive)
+            }
+        }
     }
 
     private fun plantSeed(cropId: String) {
@@ -2552,6 +2724,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 animalsPlace = null,
                 jobsOpen = false,
                 boardView = null,
+                contestView = null,
                 takeDown = null,
             )
         }
@@ -2566,9 +2739,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             TiledMap.parse(mapId, resources.read("files/maps/$mapId.tmj").decodeToString())
         }.getOrNull()?.also { parsedMaps[mapId] = it } ?: return null
         val level = if (mapId == VILLAGE) builtHouse() else 0
-        val stepped = houseSteps.getOrPut(mapId to level) {
+        val base = houseSteps.getOrPut(mapId to level) {
             val map = parsed.withHouse(level)
             map to CollisionGrid.of(map)
+        }
+        // The festival's bunting, parols and table (CTL-868): from 12:00 on a festival day, else none of it.
+        val dress = game.game.value?.let(::dressNow)
+        dressed = dress
+        val stepped = if (parsed.hasFestival) {
+            dressedSteps.getOrPut(Triple(mapId, level, dress)) {
+                val map = base.first.withFestival(dress)
+                map to CollisionGrid.of(map)
+            }
+        } else {
+            base
         }
         // Your house: the player's furniture where they placed it (CTL-855), rebuilt when the layout changed.
         val home = game.game.value?.player?.furniture?.takeIf { it.room.map == mapId }
@@ -2966,6 +3150,18 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NotYourRequest -> "Take that request first."
 
     is Rejection.NeedItems -> "That needs ${requestAmount(itemId, needed)}; you have $held."
+
+    Rejection.NoContestToday -> "No contest today."
+
+    is Rejection.ContestClosed -> "Entries are open ${opens.short()} to ${closes.short()}."
+
+    Rejection.ContestCancelled -> CONTEST_CANCELLED_TOAST
+
+    Rejection.AlreadyEntered -> "You've entered already."
+
+    is Rejection.NotAnEntry -> "That isn't an entry for this contest."
+
+    is Rejection.TooTired -> "Too tired: that needs $needed stamina, you have $available."
 
     else -> "You can't do that now."
 }

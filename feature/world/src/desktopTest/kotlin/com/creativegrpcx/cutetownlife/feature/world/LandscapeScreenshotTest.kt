@@ -43,7 +43,10 @@ class LandscapeScreenshotTest {
     private val player get() = game.players.first { it.human }
 
     private fun world(): WorldUiState {
-        val map = TiledMap.parse("village-v1", File(repoRoot(), "docs/design/maps/village-v1.tmj").readText())
+        val map = TiledMap.parse(
+            "village-v1",
+            File(repoRoot(), "docs/design/maps/village-v1.tmj").readText(),
+        ).withFestival(null)
         val spawn = map.spawns.getValue("player-start")
         return WorldUiState(
             loading = false,

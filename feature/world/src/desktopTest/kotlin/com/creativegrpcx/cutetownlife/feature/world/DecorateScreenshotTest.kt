@@ -40,7 +40,7 @@ class DecorateScreenshotTest {
     private val out = File(System.getProperty("screenshotsOut") ?: "build/screenshots", "CTL-856").apply { mkdirs() }
     private val docs = File(System.getProperty("screenshotsOut") ?: "../../docs/screenshots").parentFile
 
-    private val house = TiledMap.parse("house-2", File(docs, "design/maps/house-2.tmj").readText())
+    private val house = TiledMap.parse("house-2", File(docs, "design/maps/house-2.tmj").readText()).withFestival(null)
     private val furniture = Furnishings.starter(1).copy(
         box = mapOf(FurnitureKind.TABLE to 1, FurnitureKind.CHAIR to 2, FurnitureKind.PLANT to 1),
         placed = Furnishings.starter(1).placed + Placement(FurnitureKind.SMALL_PLANT, 1, 2),
