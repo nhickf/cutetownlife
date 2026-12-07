@@ -1,6 +1,5 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,15 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
-import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
@@ -59,43 +54,6 @@ internal fun TipPanel(tip: TipUi, atlas: Atlas, onAction: (WorldAction) -> Unit,
                 PixelButton(if (tip.last) "Got it" else "Next", { onAction(WorldAction.NextTip) })
             }
         }
-    }
-}
-
-/** The HUD's goal chip under the clock: "Goals 1/3"; a tap opens the goals panel. */
-@Composable
-internal fun GoalChip(goals: GoalsUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PixelPanel(
-        modifier
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "${goals.chip}: Grandma Pilar's goals" },
-        padding = Spacing.Space1,
-    ) {
-        PixelText(goals.chip, style = CuteTown.type.label)
-    }
-}
-
-/** The first-season goals (D-106): each goal with its progress bar, and the gift at the end. */
-@Composable
-internal fun GoalsSheet(goals: GoalsUi, onDismiss: () -> Unit) {
-    val scale = CuteTown.scale
-    val colors = CuteTown.colors
-    AdaptiveSheet(title = "Grandma Pilar's goals", onDismiss = onDismiss) {
-        PixelText("For your first season", color = colors.textSecondary)
-        goals.rows.forEach { row ->
-            Column(verticalArrangement = Arrangement.spacedBy(scale.dp(2))) {
-                Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-                    PixelText(row.label, Modifier.weight(1f))
-                    PixelText(
-                        if (row.complete) "Done" else row.progress,
-                        color = if (row.complete) colors.statusPositive else colors.textSecondary,
-                    )
-                }
-                PixelProgressBar(row.fraction, contentDescription = "${row.label}: ${row.progress}")
-            }
-        }
-        PixelText(goals.gift, color = colors.textSecondary)
-        PixelButton("Close", onDismiss)
     }
 }
 

@@ -302,6 +302,8 @@ data class Player(
     val friendship: Map<String, Friendship> = emptyMap(),
     /** The player's standing in the village (CTL-862): 0 up, raised by requests and contests; nothing lowers it. */
     val reputation: Int = 0,
+    /** Today's goals (CTL-880, [dailyGoalsOf]): rolled each morning for humans; null before the first roll. */
+    val daily: DailyGoals? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -570,6 +572,12 @@ sealed interface Action {
 
     /** Take Grandma Pilar's gift for meeting every first-season goal (CTL-607, [claimGoalGift]); once a player. */
     data object ClaimGoalGift : Action
+
+    /**
+     * Take the reward of Today's goal [index] once it is done (CTL-880, [claimDailyGoal]); the last one claimed brings
+     * the bonus for all of them. Only humans claim (the world screen, automatically); brains never do.
+     */
+    data class ClaimDailyGoal(val index: Int) : Action
 
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
     data class Pay(val amount: Long) : Action
@@ -851,6 +859,15 @@ sealed interface Rejection {
     /** The first-season goals' gift was already taken. */
     data object GiftClaimed : Rejection
 
+    /** Today has no goal [index] (CTL-880). */
+    data class NoSuchDailyGoal(val index: Int) : Rejection
+
+    /** Today's goal [index] is only [done] of [target] so far. */
+    data class DailyGoalNotDone(val index: Int, val done: Int, val target: Int) : Rejection
+
+    /** Today's goal [index] was already paid. */
+    data class DailyGoalClaimed(val index: Int) : Rejection
+
     /** Fishing needs a rod. */
     data object NoRod : Rejection
 
@@ -1055,10 +1072,14 @@ fun reduce(state: GameState, action: PlayerAction): Outcome {
 fun reduce(state: GameState, action: Action): Outcome = act(state, SOLO_PLAYER_ID, action)
 
 private fun act(state: GameState, actor: String, action: Action): Outcome {
-    val outcome = actOn(state, actor, action)
-    if (outcome.rejection != null || action == Action.Sleep) return outcome
+    // Today's goals (CTL-880) are rolled before a human's first action of the day if the night didn't (day 1, old saves).
+    val rolled = if (state.players.any { it.id == actor }) state.withDailyGoalsFor(actor) else state
+    val outcome = actOn(rolled, actor, action)
+    if (outcome.rejection != null) return outcome.copy(state = state)
+    if (action == Action.Sleep) return outcome
     // The player was active today (the size factor's ratchet counts recent humans); a night may already have run.
-    return outcome.copy(state = outcome.state.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) })
+    val counted = if (outcome.state.date == state.date) outcome.state.countDaily(actor, action) else outcome.state
+    return outcome.copy(state = counted.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) })
 }
 
 private fun actOn(state: GameState, actor: String, action: Action): Outcome {
@@ -1158,6 +1179,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.CancelContract -> state.cancelContract(actor, action.contractId)
 
         Action.ClaimGoalGift -> state.claimGoalGift(actor)
+
+        is Action.ClaimDailyGoal -> state.claimDailyGoal(actor, action.index)
 
         is Action.Cast -> state.cast(actor, action.spot, action.timing, action.bait)
 

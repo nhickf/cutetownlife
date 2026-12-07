@@ -14,7 +14,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -91,9 +93,32 @@ class WorldTest {
         assertEquals(BEFORE_CTL_865, sha256(withoutRequests(root).toString()))
     }
 
-    /** [root] (a save) as version 22 wrote it: no requests, no request tunables (CTL-865). */
-    private fun withoutRequests(root: JsonObject): JsonObject {
+    @Test
+    fun todaysGoalsLeaveTheBrainsPlayAsItWas() {
+        // CTL-880: the solo actors are humans, so Today's goals are rolled and counted for them, but only the world
+        // screen claims them and they roll on their own stream: without them, their tunables and save version 24 the
+        // save is byte for byte CTL-866's (BEFORE_CTL_880).
+        val save = SaveCodec.encode(
+            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+        )
+        val root = Json.parseToJsonElement(save).jsonObject
+        val players = root.getValue("state").jsonObject.getValue("players").jsonArray
+        assertTrue(players.any { it.jsonObject["daily"] != JsonNull })
+        assertEquals(BEFORE_CTL_880, sha256(withoutDailyGoals(root).toString()))
+    }
+
+    /** [root] (a save) as version 23 wrote it: no players' `daily`, no `daily` tunables (CTL-880). */
+    private fun withoutDailyGoals(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "daily") })
+        val before = JsonObject(state + ("players" to players) + ("tunables" to JsonObject(tunables - "daily")))
+        return JsonObject(root + ("version" to JsonPrimitive(23)) + ("state" to before))
+    }
+
+    /** [root] (a save) as version 22 wrote it: no requests, no request tunables (CTL-865), nor Today's goals. */
+    private fun withoutRequests(root: JsonObject): JsonObject {
+        val state = withoutDailyGoals(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val before =
             JsonObject(state - "requests" - "nextRequestId" + ("tunables" to JsonObject(tunables - "requests")))
@@ -362,7 +387,13 @@ class WorldTest {
         // CTL-865: save version 23, the `requests` tunables and the villagers' `requests` (the solo actors are humans,
         // so they are posted); no brain takes one, so the play is unchanged (requestsLeaveTheBrainsPlayAsItWas: without
         // them the save hashes to CTL-884's, BEFORE_CTL_865).
-        const val SOLO_SEED_1_DAY_112 = "88dbbef288edf951d808225a2fe00ae9b212e03f5b28f71730f907e360a6c7b5"
+        // CTL-880: save version 24, the `daily` tunables and each human player's Today goals (`daily`); only the
+        // world screen claims them, so the play is unchanged (todaysGoalsLeaveTheBrainsPlayAsItWas: without them the
+        // save hashes to CTL-866's, BEFORE_CTL_880).
+        const val SOLO_SEED_1_DAY_112 = "8f9da46a9800f6c7d50cb441ed9d8bf4a8832b724ae25175352334ec68317fd4"
+
+        /** The pin before CTL-880 (CTL-866's), which the save gives back with Today's goals left out. */
+        const val BEFORE_CTL_880 = "88dbbef288edf951d808225a2fe00ae9b212e03f5b28f71730f907e360a6c7b5"
 
         /** The pin before CTL-865 (CTL-884's), which the save gives back with the requests left out. */
         const val BEFORE_CTL_865 = "6fa0ea728e72b17cf66a40b024d3a34183ce9a8c13efde685371cecdbad496cb"

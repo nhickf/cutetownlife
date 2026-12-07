@@ -286,7 +286,7 @@ fun WorldScreen(
                                 detectTapGestures(onLongPress = { actions(WorldAction.OpenPause) })
                             },
                         )
-                        state.goals?.let { GoalChip(it, { onAction(WorldAction.OpenGoals) }) }
+                        state.today?.let { TodayChip(it, { onAction(WorldAction.OpenGoals) }) }
                         state.quarry?.let { QuarryChipsView(it) }
                         // The clock stops while a cave-in waits for its answer (D-1103).
                         if (state.caveIn != null) {
@@ -436,7 +436,7 @@ fun WorldScreen(
         }
         // The sheet places itself on the whole screen and pads for the system bars (D-104).
         if (!overlay) {
-            state.goals?.takeIf { state.goalsOpen }?.let { GoalsSheet(it) { onAction(WorldAction.CloseGoals) } }
+            state.today?.takeIf { state.goalsOpen }?.let { TodaySheet(it) { onAction(WorldAction.CloseGoals) } }
             state.seedPicker?.let { picker ->
                 SeedPickerSheet(
                     picker,

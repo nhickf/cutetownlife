@@ -54,6 +54,8 @@ data class PhoneHome(
     val empty: String?,
     /** Today's newest notice (CTL-858), one line. */
     val message: String? = null,
+    /** "Today in the village" (CTL-880): a few short lines, see [villageToday]. */
+    val village: List<String> = emptyList(),
 )
 
 /** Tomorrow's weather in the paper: the [icon] and one line on what it means for crops. */
@@ -153,6 +155,7 @@ internal fun GameState.phoneHome(player: Player, unread: Boolean, guideUnread: B
         news = news,
         empty = PHONE_EMPTY_TODAY.takeIf { storms.isEmpty() && news == null && message == null },
         message = message,
+        village = villageToday(player),
     )
 }
 

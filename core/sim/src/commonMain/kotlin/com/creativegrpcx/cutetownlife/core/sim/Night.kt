@@ -142,6 +142,8 @@ internal fun GameState.endDay(): GameState {
     NightStep.entries.forEach(night::run)
     // The morning's requests are rolled last, at the prices the market opens at (CTL-865).
     return night.morning().withTodayInHistory().withRequestsRolled(afterLandfall = stormToday != null)
+        // Today's goals after the requests, so a request goal fits only with one on the board (CTL-880).
+        .withDailyGoalsRolled()
 }
 
 /** One night in progress: [run] does a step on [state]; what the summary needs is kept as the steps run. */

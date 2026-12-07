@@ -202,9 +202,13 @@ class NoticesTest {
         assertEquals(listOf(inbox[2]), read.player.unreadNotices(NoticeFrom.VILLAGE_HALL))
         assertEquals(listOf(inbox[1]), read.player.unreadNotices(NoticeFrom.COOPERATIVE))
         assertEquals(listOf(inbox[1], inbox[2]), read.player.unreadNotices())
-        // Reading is no more than the mark (and the player's day of activity, as any action).
+        // Reading is no more than the mark (and the player's day of activity and today's goals, as any action).
         assertEquals(
-            state.player.copy(noticesReadUpTo = read.player.noticesReadUpTo, lastActiveDay = read.player.lastActiveDay),
+            state.player.copy(
+                noticesReadUpTo = read.player.noticesReadUpTo,
+                lastActiveDay = read.player.lastActiveDay,
+                daily = read.player.daily,
+            ),
             read.player,
         )
     }
@@ -235,7 +239,7 @@ class NoticesTest {
 
     @Test
     fun aVersion19SaveLoadsWithAnEmptyInbox() {
-        assertEquals(23, SaveCodec.CURRENT_VERSION)
+        assertEquals(24, SaveCodec.CURRENT_VERSION)
         val state = farmerOn(3)
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":19")
             .replace(Regex("\"inbox\":\\[\\],?"), "").replace(Regex("\"noticesReadUpTo\":\\{\\},?"), "")
