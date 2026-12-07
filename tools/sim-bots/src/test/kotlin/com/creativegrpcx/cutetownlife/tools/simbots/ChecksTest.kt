@@ -1009,6 +1009,28 @@ class ChecksTest {
     }
 
     @Test
+    fun wantsUpkeepDetailReadsTheWholeRunAndTheHouseYears() {
+        // CTL-884: the judged year-2 reading stays; the detail adds the whole run (year 1 too) and the house years.
+        val header = "day,year,actor,role,style,income,flow_upgrades,flow_repairs,flow_land_tax"
+        val seed = SeedTables(
+            400,
+            daily = daily(
+                header,
+                "1,1,p1,FARMER,CAREFUL,600,-400,0,0",
+                "113,2,p1,FARMER,CAREFUL,500,-400,-40,-60",
+            ),
+            actors = rows("actor,role,style\np1,FARMER,CAREFUL\np2,WORKER,CAREFUL"),
+            milestones = rows("day,actor,kind,what\n20,p1,UPGRADE,house_upgrade_1\n130,p1,UPGRADE,house_upgrade_2"),
+        )
+        val only = CheckBook(listOf(book.checks.single { it.id == "wants_upkeep" }))
+        // Year 2: ₱500 spent of ₱1,000; the whole run: ₱900 of ₱2,000.
+        assertEquals(
+            "lowest 50%; farmer 50%; whole run: farmer 45%; house 1 / 2 bought in year: farmer 1 / 2, worker – / –",
+            runChecks(listOf(seed), only).single().measured,
+        )
+    }
+
+    @Test
     fun playerTrade() {
         val header = "year,season,actor,flow_town_buyers,flow_wholesale_sell,flow_animal_sales,flow_player_to_player," +
             "flow_board_purchases"

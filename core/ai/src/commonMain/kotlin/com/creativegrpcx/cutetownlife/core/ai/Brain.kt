@@ -346,6 +346,10 @@ abstract class Brain(
      * Buys the first want not yet owned ([nextWant]) when cash covers its price plus the [reserve]; a careful brain
      * also waits for cash ≥ [Tunables.carefulHouseCashPercent] of a house upgrade's price. One a day. Furniture stays
      * in the box (brains don't decorate).
+     *
+     * Savings count (CTL-884): when cash alone falls short but cash + savings covers the price and the [reserve] (and
+     * the careful test), the brain withdraws the difference at the cooperative first, an errand in its hours, and only
+     * when the Hardware Store is still open after it. A brain without savings buys as before.
      */
     private fun buyAWant() {
         val want = nextWant() ?: return
@@ -354,11 +358,30 @@ abstract class Brain(
             is Action.BuyFurniture -> state.furniturePrice(want.kind) ?: return
             else -> return
         }
-        if (player.cash - price < reserve()) return
+        val funds = player.cash + player.savings
+        if (funds - price < reserve()) return
         val careful = style == Style.CAREFUL || style == Style.WAIT_AT_DAWN
         val house = want is Action.BuyUpgrade && want.upgrade in HOUSE_UPGRADES
-        if (careful && house && player.cash * 100 < price * state.tunables.carefulHouseCashPercent) return
+        if (careful && house && funds * 100 < price * state.tunables.carefulHouseCashPercent) return
+        val short = price + reserve() - player.cash
+        if (short > 0 && !withdrawForWant(short)) return
         if (atHardwareStore()) act(want)
+    }
+
+    /**
+     * Withdraws [amount] at the cooperative for a want (CTL-884): waits for it to open if it hasn't yet, and goes only
+     * when it is open and the Hardware Store still is after the errand. True when the cash is in hand.
+     */
+    private fun withdrawForWant(amount: Long): Boolean {
+        val t = state.tunables
+        val opens = maxOf(t.cooperativeOpens.minutes, t.hardwareOpens.minutes)
+        if (player.clock.minutes < opens) act(Action.Wait(opens - player.clock.minutes))
+        if (player.bedtime != null || !t.cooperativeOpen(player.clock)) return false
+        // cooperativeOpen keeps the errand's end inside the day, so the clock after it is valid.
+        if (!t.hardwareStoreOpen(Clock(player.clock.minutes + t.errandCost.minutes))) return false
+        val before = player.cash
+        act(Action.Withdraw(amount))
+        return player.bedtime == null && player.cash >= before + amount
     }
 
     /** Every option the [PurchaseRule] allows today, quickest payback first, one of each. */

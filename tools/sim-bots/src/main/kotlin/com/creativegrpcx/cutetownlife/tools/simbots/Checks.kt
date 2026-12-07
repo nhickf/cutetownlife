@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
@@ -627,6 +628,8 @@ object CheckRules {
      * Things to spend on (Design Review E2, CTL-407): from `fromYear`, what each careful actor spends on wants (the
      * price ladder: [MoneyFlow.UPGRADES]; furniture, [MoneyFlow.FURNITURE], CTL-854) and upkeep (tool repairs, land tax) is at least `minPercent` of their
      * income before that spending (their net income plus it): the lowest, median of seeds; the detail gives each role's.
+     * CTL-884: the detail adds the whole run's reading per role (every year) and the year each role bought each house
+     * upgrade (median of its careful actors over seeds; "–" when fewer than half did).
      */
     object WantsUpkeep : MeasuredRule() {
         override fun bandText(band: Band) = "careful wants + upkeep ≥ ${fmt(
@@ -634,8 +637,11 @@ object CheckRules {
             0,
         )}% of income from year ${band.num("fromYear").toInt()}"
 
-        private fun shares(seed: SeedTables, band: Band): List<Pair<String, Double>> = seed.daily
-            .filter { it.careful && it.getValue("year").toInt() >= band.num("fromYear").toInt() }
+        private fun shares(seed: SeedTables, band: Band): List<Pair<String, Double>> =
+            shares(seed, band.num("fromYear").toInt())
+
+        private fun shares(seed: SeedTables, fromYear: Int): List<Pair<String, Double>> = seed.daily
+            .filter { it.careful && it.getValue("year").toInt() >= fromYear }
             .groupBy { it.getValue("actor") }
             .mapNotNull { (_, rows) ->
                 val spent = -rows.sumOf { row -> WANTS_AND_UPKEEP.sumOf { row[it]?.toDoubleOrNull() ?: 0.0 } }
@@ -656,14 +662,44 @@ object CheckRules {
         }
 
         override fun detail(seeds: List<SeedTables>, band: Band): String {
-            val roles = seeds.flatMap { shares(it, band) }.map { it.first }.distinct().sorted()
-            return roles.joinToString { role ->
-                val share = seeds.medianOf { s ->
-                    median(shares(s, band).filter { it.first == role }.map { it.second })
+            fun byRole(shares: (SeedTables) -> List<Pair<String, Double>>): String {
+                val roles = seeds.flatMap(shares).map { it.first }.distinct().sorted()
+                return roles.joinToString { role ->
+                    val share = seeds.medianOf { s -> median(shares(s).filter { it.first == role }.map { it.second }) }
+                    "${role.lowercase()} " + (share?.let { fmt(it, 0) + "%" } ?: "n/a")
                 }
-                "${role.lowercase()} " + (share?.let { fmt(it, 0) + "%" } ?: "n/a")
+            }
+            val judged = byRole { shares(it, band) }
+            val whole = byRole { shares(it, 1) }
+            val houses = houseYears(seeds)
+            return listOf(judged, "whole run: $whole", "house 1 / 2 bought in year: $houses")
+                .filter { it.isNotEmpty() && !it.endsWith(": ") }.joinToString("; ")
+        }
+
+        /**
+         * The year each role's careful actors bought house upgrade 1 and 2 (CTL-884): the median over its actors and
+         * seeds, a run's end counting as never; "–" when the median is never.
+         */
+        private fun houseYears(seeds: List<SeedTables>): String {
+            val actors = seeds.flatMap { seed ->
+                seed.actors.filter { it.careful }.map { it.getValue("actor") to it.getValue("role") }.distinct()
+                    .map { (actor, role) -> Triple(seed, actor, role) }
+            }
+            val roles = actors.map { it.third }.distinct().sorted()
+            fun year(seed: SeedTables, actor: String, upgrade: Upgrade): Double = seed.milestones.firstOrNull {
+                it["actor"] == actor && it["kind"] == Recorder.KIND_UPGRADE && it["what"] == upgrade.name.lowercase()
+            }?.let { GameDate(it.dayNumber).year.toDouble() } ?: Double.POSITIVE_INFINITY
+            return roles.joinToString { role ->
+                val mine = actors.filter { it.third == role }
+                val years = HOUSE.map { upgrade ->
+                    median(mine.map { (seed, actor, _) -> year(seed, actor, upgrade) })
+                        ?.takeUnless { it.isInfinite() }?.let { fmt(it, 0) } ?: "–"
+                }
+                "${role.lowercase()} ${years.joinToString(" / ")}"
             }
         }
+
+        private val HOUSE = listOf(Upgrade.HOUSE_UPGRADE_1, Upgrade.HOUSE_UPGRADE_2)
 
         /** The days.csv columns of wants and upkeep (negative: money out). */
         private val WANTS_AND_UPKEEP =
