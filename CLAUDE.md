@@ -750,6 +750,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            counter (across from its `clerk*` / `chief` spawn) is walked to and the context button there
                            reaches it, and every interaction spot is reachable; the Village Hall's council tables leave an
                            aisle in front of the Chief's desk (gen_hall_aisle.py)
+                           Sprite names (CTL-873, SpriteNamesTest): every map's `sprite` / `upgraded_sprite(_2)` and every
+                           `"Prefix/name"` literal in feature:world, core:render and FurnitureKind must be in sprites.json,
+                           interior-v1.json or the highest our-art-vN.json (no coloured boxes); the world props that were
+                           boxes (stall, jeep stop, forge, junkshop, coop door, pen gate, jobs board, notice board, quarry
+                           rock) are our art since v22 (docs/design/tools/gen_props.py)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
