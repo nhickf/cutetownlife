@@ -50,7 +50,8 @@ data class PlayerNight(
  * What happened on the night of [night], for the UI and the bots. [weatherTomorrow] is the next day's weather,
  * [stormWarnings] the storms announced so far and still to land, and [landfall] the storm landing tomorrow morning.
  * [goods] is the day's stall market, one entry per good the village buys. [news] is the night's economy news
- * (Design Review E3): events announced tonight, starting tomorrow or over today.
+ * (Design Review E3): events announced tonight, starting tomorrow or over today. [contest] is tonight's festival contest
+ * results (CTL-867), null when none was held.
  */
 @Serializable
 data class NightSummary(
@@ -61,6 +62,7 @@ data class NightSummary(
     val landfall: Storm? = null,
     val goods: List<GoodDay> = emptyList(),
     val news: List<EventNews> = emptyList(),
+    val contest: ContestResult? = null,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -80,7 +82,13 @@ enum class NightStep {
     STALL_SALES,
 
     /**
-     * Crop insurance pays for this morning's landfall (CTL-843), then wages for the day's shifts (debt first), then
+     * Today's festival contest is judged (CTL-867, [contestResults]): AI neighbours' scores, the ranking, ribbons,
+     * reputation and the organiser's points; the prizes are paid in [CASH_FLOWS].
+     */
+    CONTESTS,
+
+    /**
+     * Crop insurance pays for this morning's landfall (CTL-843), then the contest's prizes (CTL-867), then wages for the day's shifts (debt first), then
      * stall rent and, on a season's first night, plot rent, on its last
      * night land tax, then loan payments; then supply contracts deliver ([contractsOvernight], CTL-511), so the goods
      * are at the buyer's before the market opens.
@@ -165,6 +173,7 @@ private class Night(private val evening: GameState) {
     private var contractNights: Map<String, List<ContractNight>> = emptyMap()
     private val insurancePayout = mutableMapOf<String, Long>()
     private val furnitureBoxed = mutableSetOf<String>()
+    private var contest: ContestResult? = null
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -190,6 +199,29 @@ private class Night(private val evening: GameState) {
                 }
             }
 
+            NightStep.CONTESTS -> {
+                val (judged, result) = state.contestResults()
+                state = judged
+                contest = result
+                if (result != null) {
+                    val winner = result.ranking.first()
+                    state.players.filter { it.human }.forEach { player ->
+                        val mine = result.placeOf(player.id)
+                        notify(
+                            player.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.CONTEST_RESULTS,
+                            result.contest,
+                            winner.name,
+                            winner.score,
+                            mine?.place ?: 0,
+                            mine?.score ?: 0,
+                            mine?.prize ?: 0L,
+                        )
+                    }
+                }
+            }
+
             NightStep.CASH_FLOWS -> {
                 // Crop insurance pays for this morning's landfall at tonight's middles, before the bills (CTL-843).
                 val claims = state
@@ -206,6 +238,8 @@ private class Night(private val evening: GameState) {
                     if (paid > 0) notify(claimant.id, NoticeFrom.COOPERATIVE, NoticeKind.INSURANCE_PAID, paid)
                     claims.insurancePaid(claimant)
                 }
+                // The contest's prizes out of the Village Fund, before the bills (CTL-867).
+                contest?.let { state = state.contestPrizesPaid(it) }
                 players { player ->
                     val due = if (player.stall != null) t.stallRent else 0L
                     // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
@@ -445,6 +479,7 @@ private class Night(private val evening: GameState) {
             landfall = landfall,
             goods = goods,
             news = state.newsTonight(date),
+            contest = contest,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

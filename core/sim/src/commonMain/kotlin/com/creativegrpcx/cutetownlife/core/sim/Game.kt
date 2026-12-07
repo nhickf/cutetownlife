@@ -82,6 +82,11 @@ data class GameState(
     val requests: List<Request> = emptyList(),
     /** The id the next request posted gets. */
     val nextRequestId: Int = 1,
+    /**
+     * Today's festival contest entries (CTL-867, [Action.EnterContest]), in the order they came; judged and cleared
+     * at night ([contestResults]). A save before version 25 has none.
+     */
+    val contestEntries: List<ContestEntry> = emptyList(),
 ) {
     companion object {
         /**
@@ -304,6 +309,8 @@ data class Player(
     val reputation: Int = 0,
     /** Today's goals (CTL-880, [dailyGoalsOf]): rolled each morning for humans; null before the first roll. */
     val daily: DailyGoals? = null,
+    /** The contest ribbons won (CTL-867), oldest first. */
+    val ribbons: List<Ribbon> = emptyList(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -618,6 +625,13 @@ sealed interface Action {
      * reputation and XP ([finishRequest]). No clock or stamina; the screen checks reach.
      */
     data class FinishRequest(val requestId: Int) : Action
+
+    /**
+     * Enters today's festival contest (CTL-867, D-901, D-902; [enterContest]), once a contest: a judged one with one
+     * [itemId] of [quality] from the bag (the judges keep it), a played one with the run's [score] (null: Auto).
+     */
+    data class EnterContest(val itemId: String? = null, val quality: Quality = Quality.NORMAL, val score: Int? = null) :
+        Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1035,6 +1049,24 @@ sealed interface Rejection {
 
     /** The request needs [needed] of [itemId] and the bag holds [held]. */
     data class NeedItems(val itemId: String, val needed: Long, val held: Long) : Rejection
+
+    /** No festival contest today (CTL-867). */
+    data object NoContestToday : Rejection
+
+    /** Today's contest takes entries from [opens] until [closes] only. */
+    data class ContestClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** A typhoon landed today: the contest is cancelled. */
+    data object ContestCancelled : Rejection
+
+    /** The player entered today's contest already. */
+    data object AlreadyEntered : Rejection
+
+    /** [itemId] isn't one of today's judged contest's goods (empty: no item given). */
+    data class NotAnEntry(val itemId: String) : Rejection
+
+    /** A played contest needs [needed] stamina and the player has [available]. */
+    data class TooTired(val needed: Int, val available: Int) : Rejection
 }
 
 /**
@@ -1260,6 +1292,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.DropRequest -> state.dropRequest(actor, action.requestId)
 
         is Action.FinishRequest -> state.finishRequest(actor, action.requestId)
+
+        is Action.EnterContest -> state.enterContest(actor, action)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

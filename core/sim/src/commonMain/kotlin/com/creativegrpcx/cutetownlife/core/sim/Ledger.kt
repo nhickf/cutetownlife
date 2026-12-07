@@ -124,6 +124,9 @@ enum class MoneyFlow {
 
     /** Today's goals' pesos and their bonus (CTL-880): from the town (a faucet). */
     DAILY_GOAL,
+
+    /** A festival contest's prize (CTL-867), out of the Village Fund (a transfer, as the ticket says). */
+    CONTEST_PRIZE,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -140,7 +143,7 @@ enum class MoneyFlow {
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
             -> FlowClass.SINK
 
-            PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY -> FlowClass.TRANSFER
+            PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE -> FlowClass.TRANSFER
         }
 }
 

@@ -107,9 +107,39 @@ class WorldTest {
         assertEquals(BEFORE_CTL_880, sha256(withoutDailyGoals(root).toString()))
     }
 
-    /** [root] (a save) as version 23 wrote it: no players' `daily`, no `daily` tunables (CTL-880). */
-    private fun withoutDailyGoals(root: JsonObject): JsonObject {
+    @Test
+    fun contestsLeaveTheBrainsPlayAsItWas() {
+        // CTL-867: the solo actors are humans and festivals come round, but no brain enters a contest, so none is
+        // judged and nobody is paid: without the contest entries, ribbons, tunables and save version 25 the save is
+        // byte for byte CTL-880's (BEFORE_CTL_867).
+        val save = SaveCodec.encode(
+            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+        )
+        val root = Json.parseToJsonElement(save).jsonObject
+        val players = root.getValue("state").jsonObject.getValue("players").jsonArray
+        assertTrue(players.all { it.jsonObject.getValue("ribbons").jsonArray.isEmpty() })
+        assertEquals(BEFORE_CTL_867, sha256(withoutContests(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 24 wrote it: no `contestEntries`, no players' `ribbons`, no `contest` tunables nor
+     * last night's `contest` (CTL-867).
+     */
+    private fun withoutContests(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "ribbons") })
+        val lastNight = state["lastNight"]?.let { if (it is JsonObject) JsonObject(it - "contest") else it }
+        val before = JsonObject(
+            state - "contestEntries" + ("players" to players) + ("tunables" to JsonObject(tunables - "contest")) +
+                (if (lastNight != null) mapOf("lastNight" to lastNight) else emptyMap()),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(24)) + ("state" to before))
+    }
+
+    /** [root] (a save) as version 23 wrote it: no players' `daily`, no `daily` tunables (CTL-880), nor contests. */
+    private fun withoutDailyGoals(root: JsonObject): JsonObject {
+        val state = withoutContests(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "daily") })
         val before = JsonObject(state + ("players" to players) + ("tunables" to JsonObject(tunables - "daily")))
@@ -390,7 +420,13 @@ class WorldTest {
         // CTL-880: save version 24, the `daily` tunables and each human player's Today goals (`daily`); only the
         // world screen claims them, so the play is unchanged (todaysGoalsLeaveTheBrainsPlayAsItWas: without them the
         // save hashes to CTL-866's, BEFORE_CTL_880).
-        const val SOLO_SEED_1_DAY_112 = "8f9da46a9800f6c7d50cb441ed9d8bf4a8832b724ae25175352334ec68317fd4"
+        // CTL-867: save version 25, the `contest` tunables, `contestEntries` and each player's `ribbons`; no brain
+        // enters a contest, so none is judged and the play is unchanged (contestsLeaveTheBrainsPlayAsItWas: without
+        // them the save hashes to CTL-880's, BEFORE_CTL_867).
+        const val SOLO_SEED_1_DAY_112 = "d5615115d6e014e909fe9e3aa935aae54ca568a8d7546e2c3ddaf31daea2b918"
+
+        /** The pin before CTL-867 (CTL-880's), which the save gives back with the contests left out. */
+        const val BEFORE_CTL_867 = "8f9da46a9800f6c7d50cb441ed9d8bf4a8832b724ae25175352334ec68317fd4"
 
         /** The pin before CTL-880 (CTL-866's), which the save gives back with Today's goals left out. */
         const val BEFORE_CTL_880 = "88dbbef288edf951d808225a2fe00ae9b212e03f5b28f71730f907e360a6c7b5"

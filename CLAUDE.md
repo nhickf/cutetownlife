@@ -111,7 +111,9 @@ composeApp               ✓ Android app (CuteTownApplication starts Koin; CTL-8
                            syncAppResources copies from docs/design/maps at build time (never edit the copies)
 iosApp                   ✓ SwiftUI shell (KMP wizard template, as in Shin)
 core/model               ✓ pure data: calendar (GameDate.weekday, derived: every season starts on a Monday; CTL-821:
-                           Calendar.festivals, the doc's two named festivals a season, Festival(season, day, name),
+                           Calendar.festivals, the doc's two named festivals a season, Festival(season, day, name, contest; CTL-867: Contest(kind
+                           JUDGED | PLAYED, name, organiser, entries as ContestGood.One / .Every(category), fiesta),
+                           Calendar.contestOn(date)),
                            never on a payday; Calendar.paydays 15 and 28, festivalOn(date), isPayday(date)) and
                            action clock, items, ids; FurnitureKind (CTL-854: sprite, footprint width x depth,
                            hasUse). Villagers (CTL-862): Villager(id, name, role, birthday: SeasonDay, present),
@@ -187,7 +189,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (14, CTL-880) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (13, CTL-867) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -273,7 +275,23 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            reputation 0, friendship tunables at their defaults; version 22: CTL-881, a saved cornFeedPermille of
                            1,400 (the old default) becomes 2,000, any other value stays; version 23: CTL-865, no requests, request tunables at
                            their defaults; version 24: CTL-880, no Today's goals (rolled before the first action), daily
+                           tunables at their defaults; version 25: CTL-867, no contest entries or ribbons, contest
                            tunables at their defaults)
+                           festival contests (CTL-867, D-901, D-902, Contests.kt; Tunables.contest, ContestTunables: 12:00
+                           to 18:00, prizes ₱800 / 400 / 200, × fiestaPrizePercent 200 at the Fiesta, reputation 3 / 2 / 1,
+                           judged 10 min, played 60 min and 10 stamina, Auto 60, played ≤ 104, neighbours 35..85, judged =
+                           quality points GOLD 60 / SILVER 40 / NORMAL 20 + max(0, 16 − 2 × days old) + care 10):
+                           EnterContest(itemId, quality) for a judged contest (the freshest unit of that quality leaves the
+                           bag; judgedScore(player, item, quality) previews it) or EnterContest(score = n) for a played one
+                           (null = Auto; playedScore clamps); NoContestToday, ContestCancelled (a typhoon or super typhoon
+                           landed), ContestClosed, AlreadyEntered, NotAnEntry, NotInBag, TooTired; GameState.contestEntries
+                           (today's). The night's CONTESTS step (before CASH_FLOWS) judges it only when a human entered
+                           (brains never do, so sim-bots worlds never hold one): every AI neighbour enters with a score from
+                           the world seed, day and player, at closes; ranked by score, ties to the earlier entry; top three
+                           get reputation and a Ribbon (Player.ribbons), human entrants friendship.contest points with the
+                           organiser; prizes out of GameState.villageFund in CASH_FLOWS (what it holds, best place first;
+                           MoneyFlow.CONTEST_PRIZE, a transfer); NightSummary.contest (ContestResult: ranking, top,
+                           placeOf); notice CONTEST_RESULTS from VILLAGE_HALL to every human
                            friendship (CTL-862, Friendship.kt; Tunables.friendship, FriendshipTunables: pointsPerHeart
                            100, maxPoints 1,000, talk 20, loved 80 / liked 45 / neutral 20 / disliked -100, birthdayPercent
                            200 on positive gifts only, request 100, contest 100): VillagerTastes (loves / likes / dislikes as

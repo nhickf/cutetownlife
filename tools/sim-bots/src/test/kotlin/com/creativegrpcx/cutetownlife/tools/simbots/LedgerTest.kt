@@ -140,7 +140,8 @@ class LedgerTest {
                 "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
                 "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals,flow_goal_gift," +
                 "flow_fares,flow_shop_sales,flow_fund_sales,flow_smelting,flow_insurance_premium," +
-                "flow_insurance_payout,flow_furniture,flow_request_pay,flow_daily_goal",
+                "flow_insurance_payout,flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize",
+            // CTL-867: a contest prize column (brains never enter contests: 0).
             // CTL-880: a Today's goals column (brains never claim them: 0).
             // CTL-865: a requests column (brains never take requests: 0).
             // CTL-854: a furniture column (no brain buys furniture yet: 0).
@@ -183,7 +184,7 @@ class LedgerTest {
                 // CTL-852: the season's working days (first action to bed) and no side-job shifts.
                 "42.92,0.00," +
                 "0,27744,0,0,0,0,0,-1100,0,0,-2130,-39600,0,0,0,26581,0,0,0," +
-                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0",
+                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -193,7 +194,8 @@ class LedgerTest {
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee," +
                 "flow_contract_penalty,flow_meals,flow_goal_gift,flow_fares,flow_shop_sales,flow_fund_sales," +
                 "flow_smelting,flow_insurance_premium,flow_insurance_payout," +
-                "flow_furniture,flow_request_pay,flow_daily_goal",
+                "flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize",
+            // CTL-867: a contest prize column (0).
             // CTL-880: a Today's goals column (0).
             // CTL-865: a requests column (0).
             // CTL-408: the board's trades net to 0 (transfers), its fee is a sink.
@@ -235,7 +237,7 @@ class LedgerTest {
             // fish a vendor can't fill: P1,190 less between players, P519 more sold wholesale, P203 less from town
             // buyers, P36 less in board fees, so the money supply is P373 higher.
             "solo,1,1,DRY,142976,0,120,1.00,100,1000,274675,149699,0,214219,28031,32425,0,0,-82945,-4278,-7100," +
-                "-250,-7720,-3685,-40400,0,0,0,26891,0,0,0,-1346,-800,-26891,-1175,0,0,0,0,0,0,0,0,0,0,0,0",
+                "-250,-7720,-3685,-40400,0,0,0,26891,0,0,0,-1346,-800,-26891,-1175,0,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +
