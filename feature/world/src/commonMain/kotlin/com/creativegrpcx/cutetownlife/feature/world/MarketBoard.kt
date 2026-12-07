@@ -7,10 +7,12 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.boardFee
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.keepingForFill
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
+import com.creativegrpcx.cutetownlife.core.sim.wholesaleMidPrice
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
@@ -19,9 +21,10 @@ import com.creativegrpcx.cutetownlife.core.ui.pesos
 /** An interactable's `use` for the marketplace board in the Village Hall (D-302, CTL-823). */
 internal const val MARKET_BOARD = "board"
 
-/** The board sheet's tabs (D-302). Post (CTL-824) and Contracts (CTL-826) come with their tickets. */
+/** The board sheet's tabs (D-302): Post is CTL-824's; Contracts (CTL-826) comes with its ticket. */
 enum class BoardTab(val label: String) {
     Orders("Orders"),
+    Post("Post"),
     Mine("Mine"),
 }
 
@@ -73,15 +76,86 @@ data class BoardSheet(
     val cost: String,
     val orders: List<OrderCard> = emptyList(),
     val mine: List<MyOrderCard> = emptyList(),
+    val post: PostSheet? = null,
     val empty: String? = null,
 )
 
-/** The board sheet's own state while it is open: the [tab], the [filter] and each card's stepper ([amounts]). */
+/**
+ * The board sheet's own state while it is open: the [tab], the [filter], each card's stepper ([amounts]) and the Post
+ * tab's choices ([post]).
+ */
 data class BoardView(
     val tab: BoardTab = BoardTab.Orders,
     val filter: BoardFilter = BoardFilter.All,
     val amounts: Map<Int, Long> = emptyMap(),
+    val post: PostForm = PostForm(),
 )
+
+/**
+ * What the player has chosen on the Post tab (CTL-824): the [side] (I sell / I want), the good ([itemId]), the
+ * [quantity] and the [price] a unit, and the [days] it stays up. Null means "not touched yet": the first good, the
+ * default amount, the wholesale midpoint; every value is kept inside what the sheet allows when it is drawn.
+ */
+data class PostForm(
+    val side: OrderSide = OrderSide.SELL,
+    val itemId: String? = null,
+    val quantity: Long? = null,
+    val price: Long? = null,
+    val days: Int = POST_DEFAULT_DAYS,
+)
+
+/**
+ * A good on the Post tab's list: its [name] and [line] (I sell: how much is in the bag and of which quality; I want:
+ * today's middle price), whether it is [selected], and [why] it can't be posted ([enabled] false).
+ */
+data class PostGoodRow(
+    val itemId: String,
+    val name: String,
+    val line: String,
+    val selected: Boolean,
+    val enabled: Boolean = true,
+    val why: String? = null,
+)
+
+/**
+ * The Post tab (CTL-824, D-302): I sell / I want ([side]); the [goods] to choose from and the [selected] one; the
+ * [quantity] up to [maxQuantity] (the bag, or what cash covers at the price with the fee); the [price] a unit, starting
+ * at the wholesale [midpoint] and kept in [minPrice]..[maxPrice] (the engine's band, the [band] line); the [days] up
+ * of [dayOptions]; what it [result]s, the [fee] line, the [button] ("Post · fee ₱8") while [enabled], [why] not, and
+ * the [note] on what comes back. [empty] says why there is nothing to post.
+ */
+data class PostSheet(
+    val side: OrderSide,
+    val goods: List<PostGoodRow>,
+    val selected: String? = null,
+    val quantity: Long = 0,
+    val maxQuantity: Long = 0,
+    val unit: String = "",
+    val price: Long = 0,
+    val midpoint: Long = 0,
+    val minPrice: Long = 0,
+    val maxPrice: Long = 0,
+    val band: String = "",
+    val days: Int = POST_DEFAULT_DAYS,
+    val dayOptions: List<Int> = POST_DAYS,
+    val result: String = "",
+    val feePesos: Long = 0,
+    val fee: String = "",
+    val button: String = "Post",
+    val enabled: Boolean = false,
+    val why: String? = null,
+    val note: String = "",
+    val empty: String? = null,
+)
+
+/** How long an order stays up (D-302): 1, 3 or 7 days. */
+internal val POST_DAYS = listOf(1, 3, 7)
+
+/** The days chosen until the player picks. */
+internal const val POST_DEFAULT_DAYS = 3
+
+/** I sell with nothing the market trades in the bag. */
+internal const val NOTHING_TO_POST = "Nothing in your bag the market trades. Harvest, catch or buy some first."
 
 /** Take down asks first (D-302): the order's [title] and the [message] that the fee stays paid. */
 data class TakeDownUi(val orderId: Int, val title: String, val message: String)
@@ -119,6 +193,14 @@ fun GameState.boardSheet(player: Player, view: BoardView): BoardSheet {
                 empty = NO_ORDERS.takeIf { cards.isEmpty() },
             )
         }
+
+        BoardTab.Post -> BoardSheet(
+            tab = view.tab,
+            filter = view.filter,
+            cash = "Cash ${pesos(player.cash)}",
+            cost = costLine,
+            post = postSheet(player, view.post),
+        )
 
         BoardTab.Mine -> {
             val mine = board.filter { it.playerId == player.id }.sortedBy { it.id }.map { myOrderCard(it) }
@@ -227,3 +309,127 @@ internal fun GameState.takeDownUi(order: BoardOrder): TakeDownUi = TakeDownUi(
         "The money comes back to your wallet. The 3% fee isn't refunded."
     },
 )
+
+/** "5 normal, 3 silver": how many of each quality [player] holds of [itemId], best last. */
+private fun qualities(player: Player, itemId: String): String = player.inventory.batches[itemId].orEmpty()
+    .groupBy { it.quality }
+    .entries
+    .sortedBy { it.key }
+    .map { (quality, batches) -> "${batches.sumOf { it.quantity }} ${quality.name.lowercase()}" }
+    .joinToString(", ")
+
+/**
+ * The most units of [itemId] [player] can want at [price] a unit: the money a buy order holds (quantity × price) and
+ * its fee ([boardFee]) both come out of the cash.
+ */
+internal fun GameState.wantMax(player: Player, price: Long): Long {
+    if (price < 1) return 0
+    var q = player.cash * 100 / (price * (100 + tunables.boardFeePercent))
+    while (q > 0 && q * price + tunables.boardFee(q, price) > player.cash) q--
+    while ((q + 1) * price + tunables.boardFee(q + 1, price) <= player.cash) q++
+    return q
+}
+
+/** The board's price band for [itemId] at [player]'s hour, as the engine checks it (CTL-410): min to max a unit. */
+internal fun GameState.priceBand(player: Player, itemId: String): Triple<Long, Long, Long> {
+    val mid = wholesaleMidPrice(player.id, itemId)
+    val min = maxOf(1L, (mid * tunables.boardMinPricePercent + 99) / 100)
+    val max = maxOf(min, mid * tunables.boardMaxPricePercent / 100)
+    return Triple(mid, min, max)
+}
+
+/** The Post tab for [player] as [form] has it (CTL-824). */
+fun GameState.postSheet(player: Player, form: PostForm): PostSheet {
+    val selling = form.side == OrderSide.SELL
+    val traded = Wholesale.goods(tunables)
+    val candidates = if (selling) {
+        traded.filter { player.inventory.count(it) > 0 }
+    } else {
+        traded.toList()
+    }.sortedBy { itemName(it) }
+    val blocked = { itemId: String -> selling && salesBlocked(player.id, itemId) }
+    val chosen = form.itemId?.takeIf { it in candidates && !blocked(it) }
+        ?: candidates.firstOrNull { !blocked(it) }
+    val goods = candidates.map { itemId ->
+        val off = blocked(itemId)
+        PostGoodRow(
+            itemId = itemId,
+            name = itemName(itemId),
+            line = if (selling) {
+                "${units(itemId, player.inventory.count(itemId))} in your bag · ${qualities(player, itemId)}"
+            } else {
+                "market middle ${pesos(wholesaleMidPrice(player.id, itemId))}/${unitOf(itemId)} today"
+            },
+            selected = itemId == chosen,
+            enabled = !off,
+            why = if (off) "${itemName(itemId)} can't be sold while the disease lasts." else null,
+        )
+    }
+    val days = form.days.takeIf { it in POST_DAYS && it <= tunables.boardMaxDays } ?: POST_DEFAULT_DAYS
+    val dayOptions = POST_DAYS.filter { it <= tunables.boardMaxDays }
+    val note = if (selling) {
+        "Unsold goods come back to your bag when the order comes down."
+    } else {
+        "Money not spent comes back to your wallet when the order comes down."
+    }
+    if (chosen == null) {
+        return PostSheet(
+            side = form.side,
+            goods = goods,
+            days = days,
+            dayOptions = dayOptions,
+            note = note,
+            empty = if (selling) NOTHING_TO_POST else "The market trades nothing today.",
+        )
+    }
+    val unit = unitOf(chosen)
+    val (mid, min, max) = priceBand(player, chosen)
+    val price = (form.price ?: mid).coerceIn(min, max)
+    val maxQuantity = if (selling) player.inventory.count(chosen) else wantMax(player, price)
+    val quantity = (form.quantity ?: if (selling) maxQuantity else 1L).coerceIn(1, maxOf(1, maxQuantity))
+    val value = quantity * price
+    val fee = tunables.boardFee(quantity, price)
+    val why = when {
+        maxQuantity < 1 -> "You need ${pesos(price + tunables.boardFee(1, price))} for one $unit and its fee; " +
+            "you have ${pesos(player.cash)}."
+
+        selling && player.cash < fee -> "The fee is ${pesos(fee)}; you have ${pesos(player.cash)}."
+
+        else -> null
+    }
+    return PostSheet(
+        side = form.side,
+        goods = goods,
+        selected = chosen,
+        quantity = quantity,
+        maxQuantity = maxQuantity,
+        unit = unit,
+        price = price,
+        midpoint = mid,
+        minPrice = min,
+        maxPrice = max,
+        band = "Allowed ${pesos(min)} to ${pesos(max)} · market middle ${pesos(mid)}",
+        days = days,
+        dayOptions = dayOptions,
+        result = if (selling) {
+            "Earns ${pesos(value)} if all of it sells"
+        } else {
+            "Holds ${pesos(value)} until filled"
+        },
+        feePesos = fee,
+        fee = "${tunables.boardFeePercent}% fee · ${pesos(fee)} to the Village Fund",
+        button = "Post · fee ${pesos(fee)}",
+        enabled = why == null,
+        why = why,
+        note = note,
+    )
+}
+
+/** The toast after [sheet] was posted. */
+internal fun postedLine(sheet: PostSheet): String {
+    val itemId = sheet.selected ?: return "Posted."
+    val what = amountOf(itemId, sheet.quantity)
+    val days = if (sheet.days == 1) "today only" else "for ${sheet.days} days"
+    val verb = if (sheet.side == OrderSide.SELL) "Selling" else "Buying"
+    return "Posted: $verb $what at ${pesos(sheet.price)}/${sheet.unit} $days. Fee ${pesos(sheet.feePesos)}."
+}

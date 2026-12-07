@@ -400,6 +400,24 @@ sealed interface WorldAction {
     /** An order card's Buy or Sell: fills the stepper's amount of order [orderId]. */
     data class FillBoardOrder(val orderId: Int) : WorldAction
 
+    /** The Post tab's I sell / I want (CTL-824): the good, amount and price start over. */
+    data class ChoosePostSide(val side: OrderSide) : WorldAction
+
+    /** The Post tab's good: the amount and price start over (the price at its midpoint). */
+    data class SelectPostGood(val itemId: String) : WorldAction
+
+    /** The Post tab's amount stepper. */
+    data class SetPostAmount(val amount: Long) : WorldAction
+
+    /** The Post tab's price stepper (a unit); the sheet keeps it inside the board's band. */
+    data class SetPostPrice(val price: Long) : WorldAction
+
+    /** How long the order stays up: 1, 3 or 7 days. */
+    data class ChoosePostDays(val days: Int) : WorldAction
+
+    /** **Post · fee ₱N**: posts the Post tab's order through the engine's PostOrder. */
+    data object PostBoardOrder : WorldAction
+
     /** Take down on one of your orders: asks first ([WorldUiState.takeDown]). */
     data class TakeDownOrder(val orderId: Int) : WorldAction
 
@@ -844,6 +862,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             is WorldAction.FillBoardOrder -> fillBoardOrder(action.orderId)
+
+            is WorldAction.ChoosePostSide -> post { PostForm(side = action.side, days = it.days) }
+
+            is WorldAction.SelectPostGood -> post { it.copy(itemId = action.itemId, quantity = null, price = null) }
+
+            is WorldAction.SetPostAmount -> post { it.copy(quantity = action.amount) }
+
+            is WorldAction.SetPostPrice -> post { it.copy(price = action.price) }
+
+            is WorldAction.ChoosePostDays -> post { it.copy(days = action.days) }
+
+            WorldAction.PostBoardOrder -> postBoardOrder()
 
             is WorldAction.TakeDownOrder -> {
                 val running = game.game.value
@@ -1582,6 +1612,37 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** Changes the board's Post tab choices while the board is open. */
+    private fun post(change: (PostForm) -> PostForm) = local.update { ui ->
+        ui.copy(boardView = ui.boardView?.let { it.copy(post = change(it.post)) })
+    }
+
+    /**
+     * Posts the Post tab's order (CTL-824, D-302) as the sheet shows it: side, good, amount, the price kept in the
+     * band, days ([Action.PostOrder]). The goods or the money leave at once; the form starts over and Mine shows the
+     * order. A refusal toasts the engine's reason.
+     */
+    private fun postBoardOrder() {
+        val sheet = state.value.board?.post ?: return
+        val itemId = sheet.selected
+        if (itemId == null || !sheet.enabled) {
+            (sheet.why ?: sheet.empty)?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val action = Action.PostOrder(itemId, sheet.quantity, sheet.price, sheet.days, sheet.side)
+        shopAct(action, ::boardRefusal) { _, _ ->
+            local.update { ui ->
+                ui.copy(
+                    boardView = ui.boardView?.copy(
+                        tab = BoardTab.Mine,
+                        post = PostForm(side = sheet.side, days = sheet.days),
+                    ),
+                )
+            }
+            postedLine(sheet)
+        }
+    }
+
     /** Takes the player's own order [orderId] down ([Action.CancelOrder]): goods or money back, the fee kept. */
     private fun takeDownOrder(orderId: Int) {
         val order = game.game.value?.state?.board?.firstOrNull { it.id == orderId } ?: return
@@ -2132,9 +2193,19 @@ private data class Side(
 /** The board's refusals: an order gone or filled, and the rest as everywhere else. */
 private fun boardRefusal(rejection: Rejection): String = when (rejection) {
     is Rejection.NoSuchOrder -> "That order is gone: filled or taken down."
+
     is Rejection.OwnOrder -> "That's your own order."
+
     is Rejection.NotYourOrder -> "That isn't your order."
+
     is Rejection.NotEnoughStock -> "The order has only ${rejection.available} left."
+
     is Rejection.NotEnoughFresh -> "Only ${rejection.keeping} of it keeps past tonight."
+
+    is Rejection.PriceOutOfRange ->
+        "The board takes ${pesos(rejection.min)} to ${pesos(rejection.max)} a unit; ${pesos(rejection.price)} is out."
+
+    is Rejection.InvalidDays -> "An order stays up 1 to ${rejection.max} days."
+
     else -> rejection.message()
 }

@@ -595,11 +595,16 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            The marketplace board (CTL-823, D-302; MarketBoard.kt, MarketBoardViews.kt): the map object
                            `use: board` on the Village Hall's west wall (`docs/design/tools/gen_board.py`, run after
                            gen_interior.py; placeholder sprite `board/notice`), no hours, nothing sent to look. The sheet
-                           (WorldUiState.board from boardView: tab, filter, each card's stepper): tabs Orders · Mine (Post
-                           CTL-824, Contracts CTL-826); Orders: chips All / Selling / Buying, a card per other player's
+                           (WorldUiState.board from boardView: tab, filter, each card's stepper, the Post form): tabs Orders ·
+                           Post · Mine (Contracts CTL-826); Orders: chips All / Selling / Buying, a card per other player's
                            order (Sells / Wants, who, days left, price, the wholesale quote beside it), the stepper up to
                            fillMax (what is left that keeps past tonight, CTL-853, and the cash, or the bag) and Buy / Sell -> FillOrder; Mine: own orders,
-                           Take down asks (WorldUiState.takeDown, ConfirmDialog) -> CancelOrder. The night summary's
+                           Take down asks (WorldUiState.takeDown, ConfirmDialog) -> CancelOrder. Post (CTL-824, postSheet / PostForm): I sell
+                           (bag goods the market trades, amount and qualities) / I want (every traded good), chips; amount
+                           (I sell up to the bag, I want up to wantMax: cash for quantity × price + boardFee); price from
+                           wholesaleMidPrice, clamped to the band (priceBand: boardMin/MaxPricePercent, "Allowed ₱N to ₱M");
+                           days 1 / 3 / 7; "Earns ₱N if all of it sells" / "Holds ₱N until filled", the fee line,
+                           Post · fee ₱N -> PostOrder, then Mine The night summary's
                            PLAYER_TO_PLAYER and BOARD_PURCHASES lines read "Board sales" and "Board purchases"
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
