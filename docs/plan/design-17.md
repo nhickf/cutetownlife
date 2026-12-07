@@ -18,7 +18,7 @@ result names it as a CTL ticket for the PO.
 |---|---|---|
 | D-1701 | The atlas lists for v2: every our-art sprite from v6 to v19 that a screen or map uses goes in the lists, with names the code can look up (`vehicle-*`, `Place/*`, `Sign/*`, `Town/*`, the hats as character layers). The fifteen D-1601 cast recipes become named looks in `characters-v1.json`, beside player, pilar, teddy, carmen, rudy and mel. Also a list of what atlas v2 holds and its size against the 2048 cap, plus the one-line change that makes `our-art-v19.json` the default (a CTL ticket, not done here) | in review |
 | D-1702 | The village map, second version (`village-v2.tmj`, from `gen_village.py`): the chapel and waiting shed on the plaza road; the stall drawn from pack pieces (the summer pack's food cart or the town pack's market stall) instead of boxes; the Town-level lots (school, health center, rural bank, restaurant, repair shop, barber shop), each an object with a `townLevel` property so they appear as the town grows; the founder's statue spot and the plaque wall. `village-v1.tmj` stays until the app switches (a CTL ticket). Figma: the map preview at each town level | todo |
-| D-1703 | Sound and music: a cue list for every screen and moment (title, each season by day and night, rain and typhoon, interiors, the night summary, festivals, a wedding, the cave, fishing, UI clicks and confirms, tools, coins, level-up, haggles), each cue with its loop or one-shot behaviour, priority, ducking and the Settings group it belongs to (Music, Sound effects or Ambience, D-207). Plus a mix sheet: target loudness, how cues fade, and which cues muffle indoors (D-504). The packs we have go against the list; anything missing becomes a shopping list with license notes. Written to `docs/design/audio/cues.json`, which the code reads later | todo |
+| D-1703 | Sound and music: a cue list for every screen and moment (title, each season by day and night, rain and typhoon, interiors, the night summary, festivals, a wedding, the cave, fishing, UI clicks and confirms, tools, coins, level-up, haggles), each cue with its loop or one-shot behaviour, priority, ducking and the Settings group it belongs to (Music, Sound effects or Ambience, D-207). Plus a mix sheet: target loudness, how cues fade, and which cues muffle indoors (D-504). The packs we have go against the list; anything missing becomes a shopping list with license notes. Written to `docs/design/audio/cues.json`, which the code reads later | done (2026-12-07; packs: shopping list) |
 | D-1704 | Sprint 8 screens check: compare each screen sprint 8 builds (mining on screen, animals D-203, jobs and skills D-204, bank and cooperative D-205, the phone apps D-202, D-301 and D-302, storms D-206, settings D-207, and the desktop and controller additions from D-801 to D-805) with what the engine does now (Tunables, nested groups, contracts, the board, goals, eating, haggling). Each screen gets a verdict: it matches; it needs listed edits; or it needs a new frame, drawn on the ticket's Figma page. The result gives sprint 8's PO a table to write tickets from | done (2026-12-06; batch 3 tickets CTL-821 to CTL-828) |
 
 **Order:** D-1701 first (it decides the names D-1702 places), then D-1702, then D-1704 (sprint 8 needs it before it
@@ -238,3 +238,26 @@ Against the engine:
   `house-3`). The mansion stays "Later".
 - **D-805 decorate**: the engine has no furniture (owned pieces, placements, the reach rule); batch 4 builds the
   engine first, then the Decorate screen and the Hardware Store's Furniture tab (prices from D-805, in Tunables).
+
+## D-1703 result (done, 2026-12-07 by the PO check-in)
+
+- **The cue list:** [`docs/design/audio/cues.json`](../design/audio/cues.json), 82 cues: 20 music (title; each season
+  by day and evening; storm days; home and shop interiors; the plaza's market and festivals, the Christmas Festival
+  its own; cave, quarry, fishing; the night summary; the wedding for M3), 7 stingers (level-up, goal met, house
+  built, new season, storm warning, rare catch, pass-out), 9 ambience loops (village day and night, rain, typhoon,
+  river, sea, market crowd, cave, eatery) and 46 sound effects (UI, steps, tools, farm, animals, fishing, mining,
+  forge, coins, stall and haggles, shifts, eating, bed and morning, thunder, Decorate, the board). Each cue has its
+  Settings group (Music, Sound effects, Ambience: D-207), loop or one-shot, priority (1–3), variants, fades, ducking
+  and what happens indoors (muffle or mute, D-504).
+- **The mix sheet** is the file's `mix` block: music −18 LUFS, ambience −24 LUFS, sfx peaks −6 dBFS (UI −12);
+  2 s music crossfades; indoors a 800 Hz low-pass and −10 dB over 300 ms; stingers duck music 8 dB; at most 8 sfx at
+  once by priority; pitch ±5% on variants (UI randomness, never the engine's `SeededRandom`); OGG Vorbis 44.1 kHz.
+- **Packs:** none on Drive, so [`docs/design/audio/SHOPPING.md`](../design/audio/SHOPPING.md) lists what to buy, by
+  cue group, with the licence terms needed. Waiting on Nhick.
+- **Follow-up tickets** (not queued until packs exist or the PO plans M2's last round):
+  - Audio engine: `core:audio` (expect/actual players: Android SoundPool + MediaPlayer, iOS AVAudioEngine, desktop
+    javax.sound / a small OGG decoder), reads `cues.json`, the mix rules, silent when a file is missing.
+  - The Sound settings tab (D-207: Music, Sound effects, Ambience, Play in background, Mute all), stored in
+    `DeviceSettings`.
+  - Hooking the cues to the world screen's moments (one ticket per area: world and weather, farm and stall,
+    fishing and mining, UI).
