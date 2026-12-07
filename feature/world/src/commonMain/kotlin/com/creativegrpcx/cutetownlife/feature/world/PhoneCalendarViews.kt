@@ -227,6 +227,7 @@ private fun Marker(mark: CalendarMark, atlas: Atlas) {
             CalendarMark.Festival -> FLAG to Primitives.Gold500
             CalendarMark.Payday -> COIN_MARK to CuteTown.colors.statusPositive
             CalendarMark.Storm -> BOLT to CuteTown.colors.statusInfo
+            CalendarMark.Birthday -> CAKE to CuteTown.colors.statusDanger
         }
         Glyph(rows, color)
     }
@@ -252,6 +253,16 @@ private val COIN_MARK = listOf(
     "#..#..#",
     ".#...#.",
     "..###..",
+)
+
+private val CAKE = listOf(
+    "...#...",
+    "...#...",
+    ".#####.",
+    ".#...#.",
+    "#######",
+    "#.....#",
+    "#######",
 )
 
 private val BOLT = listOf(

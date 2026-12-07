@@ -99,6 +99,8 @@ internal fun PhoneSheetView(
         is PhoneSheet.GuideApp -> PhoneGuideSheetView(sheet.guide, atlas, layout, onAction)
 
         is PhoneSheet.MessagesApp -> PhoneMessagesSheetView(sheet.messages, layout, onAction)
+
+        is PhoneSheet.PeopleApp -> PhonePeopleSheetView(sheet.people, atlas, layout, onAction)
     }
 }
 
@@ -241,6 +243,7 @@ private fun PhoneApp.icon(): List<String> = when (this) {
     PhoneApp.Map -> MAP
     PhoneApp.Messages -> ENVELOPE
     PhoneApp.VillageGuide -> BOOK
+    PhoneApp.People -> HEART
 }
 
 // The app icons, one colour for now (12 px wide; the 16 x 16 art comes with the atlas).
@@ -331,6 +334,19 @@ private val BOOK = listOf(
     "#..#.....#.#",
     "#..########.",
     ".##########.",
+)
+
+private val HEART = listOf(
+    "..###..###..",
+    ".#...##...#.",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    ".#........#.",
+    "..#......#..",
+    "...#....#...",
+    "....#..#....",
+    ".....##.....",
 )
 
 /** The "Today in the village" card (UI tests). */
