@@ -59,6 +59,9 @@ class WakeWalkTest {
 
     /** Pushes the joystick up (a drag in the left half) for most of a second; the tile the ViewModel heard of. */
     private fun ComposeUiTest.joystickUp(world: WorldViewModel): Tile? {
+        // The ViewModel may already hold the new arrival while the screen hasn't composed it: a touch then lands on the
+        // old gesture handler, which restarts (keyed on the arrival's WalkState) and drops it. Let the screen catch up.
+        waitForIdle()
         val map = onNodeWithTag(WORLD_TAG)
         mainClock.autoAdvance = false
         map.performTouchInput {
