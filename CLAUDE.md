@@ -672,6 +672,16 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            `interior/` sprite on its footprint (MapSprite.flipped mirrors it), the footprint blocks walking,
                            the bed keeps `use: sleep` and a chest `storage` where they stand, and the `wake` spawn moves to the
                            first free tile beside the bed
+                           Decorate mode (CTL-856, D-805; Decorate.kt, DecorateViews.kt): the Decorate button under the wallet
+                           (WorldUiState.canDecorate: your own house, no talk box or sheet; desktop F) opens WorldUiState.decorate
+                           (DecorateUi: the room without the piece in hand, the floor grid, the box, HeldPiece); HUD and player
+                           hidden, the room zoomed out to fit (never below 1 dp an art px, panning to the piece otherwise).
+                           TakeFromBox / DecorateTap (picks a placed piece up, or places) / HoverPiece (once a tile; the drag
+                           stays in Compose state) / FlipPiece (R) / PlacePiece / StorePiece (right-click); green and red are
+                           the engine's placementRefusal, a red Place toasts it; Store Disabled for the bed and the last chest;
+                           only PlaceFurniture / MoveFurniture / StoreFurniture reach the engine. Done (CloseDecorate; Esc and
+                           Back first) drops a piece in hand and redraws the room (a piece on the player sends them to `wake`).
+                           The morning card's first line when the night boxed furniture (FURNITURE_BOXED_LINE)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

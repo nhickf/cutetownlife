@@ -239,7 +239,7 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
  * when it doesn't fit, keeping its shape), or its placeholder box while the atlas lacks it.
  */
 @Composable
-private fun FurnitureIcon(atlas: Atlas, name: String) {
+internal fun FurnitureIcon(atlas: Atlas, name: String) {
     val scale = CuteTown.scale
     val source = atlas.sprites[name]
     val (w, h) = if (source == null || atlas.image == null) {

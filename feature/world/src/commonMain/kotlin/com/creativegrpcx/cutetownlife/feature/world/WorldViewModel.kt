@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
@@ -22,6 +23,7 @@ import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
+import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
@@ -43,6 +45,7 @@ import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.houseLevel
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
+import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
@@ -195,6 +198,10 @@ data class WorldUiState(
     val takeDown: TakeDownUi? = null,
     val toast: ToastMessage? = null,
     val pause: PauseMenu? = null,
+    /** Decorate mode (CTL-856, D-805): the room, the box and the piece in hand; the HUD and the player hide. */
+    val decorate: DecorateUi? = null,
+    /** The Decorate button under the wallet (D-805): inside your own house, no talk box or sheet open. */
+    val canDecorate: Boolean = false,
     val left: Boolean = false,
     val exit: Boolean = false,
     val openSettings: Boolean = false,
@@ -452,6 +459,33 @@ sealed interface WorldAction {
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
 
+    /** The Decorate button or F (CTL-856): Decorate mode opens, inside your own house. */
+    data object OpenDecorate : WorldAction
+
+    /** A piece of [kind] in the furniture box tapped: it comes out in hand (a piece already in hand goes back). */
+    data class TakeFromBox(val kind: FurnitureKind) : WorldAction
+
+    /**
+     * The pointer (finger or mouse) over room [tile] while a piece is in hand: the piece follows it, snapped to tiles.
+     * Sent once a tile, never per frame.
+     */
+    data class HoverPiece(val tile: Tile) : WorldAction
+
+    /** A tap or click on room [tile]: with nothing in hand the placed piece there is picked up; else Place there. */
+    data class DecorateTap(val tile: Tile) : WorldAction
+
+    /** **Flip** (R): the piece in hand mirrors left to right. */
+    data object FlipPiece : WorldAction
+
+    /** **Place** (a click): the piece in hand stands where it is, or a red spot toasts why not. */
+    data object PlacePiece : WorldAction
+
+    /** **Store** (right-click): the piece in hand goes back in the box; never the bed or the last chest. */
+    data object StorePiece : WorldAction
+
+    /** **Done** (Esc, Back): Decorate mode closes; a piece still in hand goes back where it was. */
+    data object CloseDecorate : WorldAction
+
     data class Hold(val slot: Int) : WorldAction
 
     data object OpenBag : WorldAction
@@ -578,6 +612,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** The day whose Village Daily was opened (CTL-819): unread while it isn't today. Not saved. */
     private val paperRead = MutableStateFlow<Int?>(null)
 
+    /** Decorate mode (CTL-856): open, and the piece in hand. Null while it is closed. */
+    private val decorating = MutableStateFlow<Decorating?>(null)
+
+    /** The Decorate view last built: for the layout and the piece in hand it was built for. */
+    private var decorateCache: Pair<Pair<Furnishings, Held?>, DecorateUi>? = null
+
     /** The meal waiting for [WorldUiState.mealConfirm]'s answer. */
     private var pendingMeal: Action? = null
     private var tilesWalked = 0
@@ -612,8 +652,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         local,
         pickerPlot,
         shop,
-        combine(stallVisit, bagVisit, paused, phoneScreen, paperRead, ::Side),
-    ) { running, ui, picker, visit, (atStall, bag, menu, phoneAt, read) ->
+        combine(stallVisit, bagVisit, paused, phoneScreen, combine(paperRead, decorating, ::Pair), ::Side),
+    ) { running, ui, picker, visit, (atStall, bag, menu, phoneAt, readAndDecor) ->
+        val (read, decor) = readAndDecor
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
         val world = running.state
@@ -703,6 +744,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 )
             },
             animals = ui.animalsPlace?.takeIf { player.role == Role.BUTCHER }?.let { world.animalsSheet(player, it) },
+            decorate = decor?.let { decorateView(player.furniture, it.held) },
+            canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
+                ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && visit == null &&
+                atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
+                ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
             fx = ui.map?.let {
                 weatherFx(
                     mapId = it.id,
@@ -752,6 +798,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     null
                 }
                 dayStart = morning.player
+                decorating.value = null
                 local.update {
                     it.copy(
                         shift = null,
@@ -761,7 +808,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
                             .withMissedPayment(if (missed) due else 0, morning.player.creditScore)
                             // An upgrade bought yesterday: the builders finished overnight (CTL-828, D-804).
-                            .withHouseBuilt(morning.player.houseLevel > start.houseLevel),
+                            .withHouseBuilt(morning.player.houseLevel > start.houseLevel)
+                            // The house grew and some pieces didn't fit: they went back in the box (CTL-856).
+                            .withFurnitureBoxed(
+                                night.players.any { p -> p.playerId == morning.player.id && p.furnitureBoxed },
+                            ),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
@@ -1166,6 +1217,28 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.Back -> back()
 
+            WorldAction.OpenDecorate -> if (state.value.canDecorate) {
+                // The morning card is put away, as the first step would (D-604).
+                local.update { it.copy(morning = null) }
+                decorating.value = Decorating()
+            }
+
+            is WorldAction.TakeFromBox -> takeFromBox(action.kind)
+
+            is WorldAction.HoverPiece -> hover(action.tile)
+
+            is WorldAction.DecorateTap -> decorateTap(action.tile)
+
+            WorldAction.FlipPiece -> decorating.update { d ->
+                d?.held?.let { d.copy(held = it.copy(flipped = !it.flipped)) } ?: d
+            }
+
+            WorldAction.PlacePiece -> placePiece()
+
+            WorldAction.StorePiece -> storePiece()
+
+            WorldAction.CloseDecorate -> closeDecorate()
+
             WorldAction.OpenPause -> if (canPause()) paused.value = Paused()
 
             WorldAction.Resume -> paused.value = null
@@ -1193,6 +1266,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             menu?.saving == true -> Unit
 
             menu != null -> paused.value = if (menu.controls && menu.fromMenu) Paused() else null
+
+            // Decorate mode closes (as Done) before the menu opens (CTL-856).
+            decorating.value != null -> closeDecorate()
 
             // A haggler or a cave-in waits for its answer (the cave-in's are the only actions let through above).
             ui.haggle != null || ui.caveIn != null -> Unit
@@ -2108,6 +2184,102 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** The Decorate view of [furniture] with [held] in hand, rebuilt only when either changed. */
+    private fun decorateView(furniture: Furnishings, held: Held?): DecorateUi? {
+        decorateCache?.takeIf { it.first == furniture to held }?.let { return it.second }
+        val base = houseSteps[furniture.room.map to 0]?.first ?: return null
+        return decorateUi(base, furniture, held).also { decorateCache = (furniture to held) to it }
+    }
+
+    /** A piece out of the box into the hand, at the free spot nearest the room's middle. */
+    private fun takeFromBox(kind: FurnitureKind) {
+        val furniture = game.game.value?.player?.furniture ?: return
+        if (decorating.value == null || (furniture.box[kind] ?: 0) < 1) return
+        val start = furniture.room.startTile(furniture.placed, kind)
+        decorating.value = Decorating(Held(kind, from = null, tile = Tile(start.x, start.y), flipped = false))
+    }
+
+    /** The piece in hand follows the pointer, snapped to the tile under it. */
+    private fun hover(pointer: Tile) {
+        decorating.update { d ->
+            val held = d?.held ?: return@update d
+            d.copy(held = held.copy(tile = anchored(held.kind, pointer)))
+        }
+    }
+
+    /** A tap in the room: with nothing in hand the piece there comes up; with one, it goes down there. */
+    private fun decorateTap(tile: Tile) {
+        val d = decorating.value ?: return
+        val furniture = game.game.value?.player?.furniture ?: return
+        if (d.held == null) {
+            val index = furniture.pieceAt(tile) ?: return
+            val piece = furniture.placed[index]
+            decorating.value = Decorating(Held(piece.kind, index, Tile(piece.tileX, piece.tileY), piece.flipped))
+        } else {
+            hover(tile)
+            placePiece()
+        }
+    }
+
+    /**
+     * Place: the piece in hand goes through the engine (PlaceFurniture from the box, MoveFurniture when it stood
+     * somewhere); a red spot toasts the engine's reason and keeps it in hand.
+     */
+    private fun placePiece() {
+        val held = decorating.value?.held ?: return
+        val player = game.game.value?.player ?: return
+        player.placementRefusal(held.placement, moving = held.from)?.let {
+            toast(it.message(), ToastType.Warning)
+            return
+        }
+        val action = when (val index = held.from) {
+            null -> Action.PlaceFurniture(held.kind, held.tile.x, held.tile.y, held.flipped)
+            else -> Action.MoveFurniture(index, held.tile.x, held.tile.y, held.flipped)
+        }
+        decorateAct(action)
+    }
+
+    /** Store: a piece from the box goes back; a placed one through the engine (never the bed or the last chest). */
+    private fun storePiece() {
+        val held = decorating.value?.held ?: return
+        val index = held.from
+        if (index == null) {
+            decorating.value = Decorating()
+            return
+        }
+        decorateAct(Action.StoreFurniture(index))
+    }
+
+    private fun decorateAct(action: Action) {
+        viewModelScope.launch {
+            val outcome = game.act(action) ?: return@launch
+            val rejection = outcome.rejection
+            if (rejection != null) {
+                toast(rejection.message(), ToastType.Warning)
+            } else {
+                decorating.update { it?.copy(held = null) }
+            }
+        }
+    }
+
+    /**
+     * Done: Decorate mode closes, nothing more is sent (a piece in hand stays where it was, or in the box), and the
+     * room is drawn again from the placements. A piece put where the player stood sends them to the bed.
+     */
+    private fun closeDecorate() {
+        decorating.value = null
+        val mapId = local.value.map?.id ?: return
+        viewModelScope.launch {
+            val (map, grid) = load(mapId) ?: return@launch
+            val tile = local.value.tile
+            if (tile != null && !grid.isWalkable(tile)) {
+                arrive(mapId, WAKE_SPAWN)
+            } else {
+                local.update { it.copy(map = map) }
+            }
+        }
+    }
+
     private fun toast(message: String, type: ToastType = ToastType.Info) {
         local.update { it.copy(toast = ToastMessage(message, type)) }
     }
@@ -2156,7 +2328,7 @@ private data class StallVisit(val selected: String? = null, val quantity: Long? 
 private data class BagVisit(val selected: String? = null, val tab: BagTab = BagTab.Food, val skill: Skill? = null)
 
 /** A refusal from the engine as the player reads it. */
-private fun Rejection.message(): String = when (this) {
+internal fun Rejection.message(): String = when (this) {
     is Rejection.NotEnoughStamina -> "Too tired: that needs $needed stamina, you have $available."
 
     is Rejection.TooLate -> "It's too late for that. Go to bed."
@@ -2402,8 +2574,11 @@ private data class Side(
     val bag: BagVisit?,
     val menu: Paused?,
     val phone: PhoneScreen?,
-    val paperRead: Int?,
+    val paperRead: Pair<Int?, Decorating?>,
 )
+
+/** Decorate mode open (CTL-856), with the piece in hand when there is one. */
+private data class Decorating(val held: Held? = null)
 
 /** The board's refusals: an order gone or filled, and the rest as everywhere else. */
 private fun boardRefusal(rejection: Rejection): String = when (rejection) {
