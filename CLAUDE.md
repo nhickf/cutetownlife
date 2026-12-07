@@ -628,6 +628,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            large chart with a weekday and price a bar, Back / Esc to the list first, then home; "Tomorrow's prices
                            · Business 4" is a locked row. Orders: every order on the board as a read-only PhoneOrderCard (no
                            stepper, no button) and "Post and fill orders at the Village Hall board"
+                           The Bank app (CTL-827, D-205; PhoneBank.kt, PhoneBankViews.kt; PhoneSheet.BankApp): read only:
+                           cash, savings, "Interest: 2% of the lowest savings this season, paid on <season> 28" and the
+                           amount so far (savingsInterest of the lowest), the loan (amount, nightly payment, a bar of nights
+                           paid, what's left) or "No loan", credit N / 10 (amber below 10, red below goodCreditScore), debt
+                           (red above 0); Deposit / Withdraw disabled with the counter's hours. The morning after a missed
+                           payment (the VM's MissedPayment from the night, not saved) a red card on top
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
