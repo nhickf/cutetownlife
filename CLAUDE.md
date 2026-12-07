@@ -404,6 +404,9 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            earliest signing day (tomorrow, offerNights); the fisher posts only fish a vendor could
                            fill at its next 05:00 look (postToBoard's fillOn: keeping past tomorrow's night; today's
                            2-day fish never, so it posts none)
+                           CTL-884: a want (buyAWant) counts savings: when cash + savings covers the price and the
+                           reserve (and careful's 1.5× for a house), the brain withdraws the difference at the cooperative
+                           (in its hours, with the Hardware Store still open after the errand) and buys
                            CTL-883 (Tunables.boardBrains, BoardBrainTunables.vendorAfternoonBoard, off by default): the
                            vendor's afternoon run, VendorBrain.eveningErrand: after every player's day (Brain.playDayAwake,
                            then evening and toBed; World and Neighbors split the day only while it is on), from the last
@@ -827,6 +830,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Trade between players (CTL-408): board sales over goods sold from season 3 (report only
                            since CTL-521); its detail shows the share through supply contracts (actors.csv
                            contract_sales, CTL-511), split into crops and meat and eggs (the butchers' deliveries, CTL-519)
+                           Things to spend on (CTL-407; CTL-884): judged from year 2; the detail adds the whole run per
+                           role and the year each role's careful actors bought house upgrade 1 and 2 (milestones.csv)
                            Inputs from players (CTL-521): what vendors and butchers buy from players (board purchases)
                            over all they buy for their work (also wholesale and feed), by value, ≥ 40% from season 3
                            (advisory; aim in server-4 and server-8); its detail splits it by role
