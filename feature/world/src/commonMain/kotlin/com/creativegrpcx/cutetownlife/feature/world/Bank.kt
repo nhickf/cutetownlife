@@ -248,7 +248,7 @@ internal fun insuranceRefusalLine(rejection: Rejection): String = when (rejectio
 
     Rejection.NothingToInsure -> "You lease no plots: there is no field to insure"
 
-    Rejection.NoStormRisk -> "No crop insurance this season: no storms come"
+    Rejection.NoStormRisk -> "No storms expected this season"
 
     is Rejection.NotEnoughCash ->
         "You have ${pesos(rejection.available)} in cash; the premium is ${pesos(rejection.needed)}"

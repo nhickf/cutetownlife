@@ -165,7 +165,7 @@ class InsuranceViewModelTest {
         assertEquals("Covers Dry · Year 1", insure.season)
         assertNull(insure.price)
         assertNull(insure.buyBy)
-        assertEquals("No crop insurance this season: no storms come", insure.status)
+        assertEquals("No storms expected this season", insure.status)
         assertFalse(insure.canBuy)
     }
 
