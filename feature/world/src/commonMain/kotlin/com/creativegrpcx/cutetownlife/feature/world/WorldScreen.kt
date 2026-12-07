@@ -211,7 +211,12 @@ fun WorldScreen(
     ) {
         val map = state.map
         val arrival = state.arrival
-        if (map != null && arrival != null && arrival.mapId == map.id) {
+        val decorate = state.decorate
+        if (decorate != null) {
+            // Decorate mode (CTL-856): the room, the box and the piece in hand; the HUD and the player hide.
+            DecorateView(decorate, atlas, onAction)
+            ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
+        } else if (map != null && arrival != null && arrival.mapId == map.id) {
             Walker(
                 map = map,
                 atlas = atlas,
@@ -237,6 +242,9 @@ fun WorldScreen(
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(scale.dp(Spacing.Space1))) {
             val hud = state.hud
             when {
+                // Decorate mode hides the HUD (D-805).
+                decorate != null -> Unit
+
                 state.error != null -> PixelPanel(Modifier.align(Alignment.Center), padding = Spacing.Space3) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
@@ -288,6 +296,14 @@ fun WorldScreen(
                             glow = state.phoneGlow,
                             modifier = Modifier.padding(top = scale.dp(Spacing.Space1)),
                         )
+                        // Inside your own house (D-805): Decorate, under the wallet.
+                        if (state.canDecorate) {
+                            DecorateButton(
+                                keyHint = keyboard,
+                                onClick = { onAction(WorldAction.OpenDecorate) },
+                                modifier = Modifier.padding(top = scale.dp(Spacing.Space1)),
+                            )
+                        }
                     }
                     // Above the hotbar (and, on portrait phones, the row under it), clear of the HUD's goal chip.
                     state.tip?.takeIf { !talking }?.let { tip ->
@@ -559,6 +575,7 @@ private fun Walker(
                             Key.E, Key.Enter, Key.Spacebar -> actions(WorldAction.Use)
                             Key.B -> actions(WorldAction.OpenBag)
                             Key.Tab -> actions(WorldAction.OpenPhone)
+                            Key.F -> actions(WorldAction.OpenDecorate)
                             in SLOT_KEYS -> actions(WorldAction.Hold(SLOT_KEYS.indexOf(key)))
                             else -> return@onKeyEvent false
                         }

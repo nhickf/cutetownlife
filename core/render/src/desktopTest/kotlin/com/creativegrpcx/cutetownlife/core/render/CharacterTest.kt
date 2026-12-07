@@ -25,6 +25,13 @@ import org.jetbrains.skia.Bitmap
  */
 private const val SETTLE_FRAMES = 10
 
+/**
+ * The test walk's whole cycle (8 frames of 100 ms). The clock settles at whole cycles before the timed frame, so
+ * wherever the map's clock takes its start among them, timeMs past it draws the same frame (PR #258: CI's clock
+ * started after the frames at 0 and the walk drew the wrong frame again).
+ */
+private const val WALK_CYCLE_MS = 800L
+
 @OptIn(ExperimentalResourceApi::class)
 class CharacterTest {
     private val village = File(System.getProperty("mapsDir"), "village-v1.tmj").let {
@@ -106,12 +113,14 @@ class CharacterTest {
         return ImageComposeScene(size, size, density = Density(1f)) {
             CuteTownTheme { MapView(village, atlas, feet, Modifier.fillMaxSize(), actors = actors, unitPx = 1) }
         }.use { scene ->
-            // Frames at 0 launch the map's clock and give it its start; frames at timeMs then move it there and draw
-            // it. A frame at the same time never moves the clock, so the repeats only let a late launch or a late
-            // redraw land, however the scene schedules them (CI drew the timed frame before the clock had moved).
-            repeat(SETTLE_FRAMES) { scene.render(0) }
-            repeat(SETTLE_FRAMES - 1) { scene.render(timeMs * 1_000_000) }
-            val image = scene.render(timeMs * 1_000_000)
+            // Frames at whole walk cycles (0, 800, 1600 ms) launch the map's clock and give it its start, whichever
+            // of them it lands on; frames at timeMs past the last then move it there and draw it. A frame at the
+            // same time never moves the clock, so the repeats only let a late launch or a late redraw land, however
+            // the scene schedules them (CI drew the timed frame before the clock had moved).
+            for (cycle in 0L..2L) repeat(SETTLE_FRAMES) { scene.render(cycle * WALK_CYCLE_MS * 1_000_000) }
+            val at = (2 * WALK_CYCLE_MS + timeMs) * 1_000_000
+            repeat(SETTLE_FRAMES - 1) { scene.render(at) }
+            val image = scene.render(at)
             Bitmap.makeFromImage(image).getColor(feet.x - origin.x, feet.y - 8 - origin.y)
         }
     }
