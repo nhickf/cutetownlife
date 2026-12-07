@@ -25,9 +25,12 @@ on:
         type: boolean
         default: true
 
+# A run takes about 45 minutes and the loop merges every 30 or so, so cancelling the run in progress meant no run
+# finished (three cancelled in a row on 2026-12-07). Let the running one finish; GitHub keeps only the newest
+# queued run behind it, so the next run still reads the latest develop.
 concurrency:
   group: simulation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   simulate:
