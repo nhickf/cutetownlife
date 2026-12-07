@@ -30,7 +30,8 @@ class StorageTest {
     private val home = GameState.newFarmer(seed = 1)
 
     /** [home] with [items] in the bag (normal quality, today) and nothing in storage. */
-    private fun holding(vararg items: Pair<String, Long>) = home.withPlayer { it.copy(inventory = Inventory.of(*items)) }
+    private fun holding(vararg items: Pair<String, Long>) =
+        home.withPlayer { it.copy(inventory = Inventory.of(*items)) }
 
     /** [inventory] with one slot each of the first [n] catalog items that can be stored. */
     private fun manySlots(n: Int): Inventory = Catalog.all.map { it.id }
@@ -145,7 +146,10 @@ class StorageTest {
             Rejection.InvalidQuantity(-1),
             start.refusal(Action.TakeItems(ItemIds.TOMATO, Quality.NORMAL, -1)),
         )
-        assertEquals(Rejection.CantStore(ItemIds.BAIT), start.refusal(Action.StoreItems(ItemIds.BAIT, Quality.NORMAL, 1)))
+        assertEquals(
+            Rejection.CantStore(ItemIds.BAIT),
+            start.refusal(Action.StoreItems(ItemIds.BAIT, Quality.NORMAL, 1)),
+        )
         assertEquals(
             Rejection.NotInBag(ItemIds.TOMATO, Quality.NORMAL),
             start.refusal(Action.StoreItems(ItemIds.TOMATO, Quality.NORMAL, 3)),
@@ -168,7 +172,10 @@ class StorageTest {
             p.copy(furniture = p.furniture.copy(placed = p.furniture.placed.filter { it.kind != CHEST }))
         }
         // Tools are refused first; a storable good meets NoChest.
-        assertEquals(Rejection.CantStore(ItemIds.BAIT), noChest.refusal(Action.StoreItems(ItemIds.BAIT, Quality.NORMAL, 1)))
+        assertEquals(
+            Rejection.CantStore(ItemIds.BAIT),
+            noChest.refusal(Action.StoreItems(ItemIds.BAIT, Quality.NORMAL, 1)),
+        )
         assertEquals(Rejection.NoChest, noChest.refusal(Action.StoreItems(ItemIds.TOMATO, Quality.NORMAL, 1)))
         assertEquals(Rejection.NoChest, noChest.refusal(Action.TakeItems(ItemIds.TOMATO, Quality.NORMAL, 1)))
     }

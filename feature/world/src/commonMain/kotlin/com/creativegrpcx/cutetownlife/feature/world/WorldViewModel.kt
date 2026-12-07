@@ -218,6 +218,9 @@ data class WorldUiState(
     /** The kitchen counter's sheet (CTL-887): [cookBatches] is each recipe's stepper (missing: 1); null while closed. */
     val cookBatches: Map<String, Int>? = null,
     val cook: CookSheet? = null,
+    /** The chest's sheet (CTL-888): [storageView] is the choice in it, [storage] what it shows; null while closed. */
+    val storageView: StorageView? = null,
+    val storage: StorageSheet? = null,
     val fundTab: FundTab = FundTab.Sell,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
@@ -255,7 +258,7 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
-            catchCard != null || cook != null
+            catchCard != null || cook != null || storage != null
 }
 
 sealed interface WorldAction {
@@ -413,6 +416,15 @@ sealed interface WorldAction {
 
     /** **Cook** on a recipe's row: cooks the batches the row shows (CTL-887). */
     data class CookRecipe(val recipeId: String) : WorldAction
+
+    /** A cell on the chest's sheet: [fromChest] says which grid (CTL-888). */
+    data class SelectStorage(val itemId: String, val quality: Quality, val fromChest: Boolean) : WorldAction
+
+    /** The chest sheet's stepper (and All): the [amount] to move. */
+    data class SetStorageAmount(val amount: Int) : WorldAction
+
+    /** **Store** (a bag cell) or **Take** (a chest cell): moves the selected amount. */
+    data object MoveStorage : WorldAction
 
     /** Eat the selected food from the bag. */
     data object EatFood : WorldAction
@@ -917,6 +929,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             caveIn = world.caveInUi(player),
             smelt = world.smeltSheet(player).takeIf { ui.orePlace == OrePlace.Blacksmith },
             cook = ui.cookBatches?.let { world.cookSheet(player, it) },
+            storage = ui.storageView?.let { world.storageSheet(player, it) },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
             jobs = if (ui.jobsOpen) {
@@ -939,7 +952,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             decorate = decor?.let { decorateView(player.furniture, it.held) },
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
-                visit == null && ui.cookBatches == null &&
+                visit == null && ui.cookBatches == null && ui.storageView == null &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
             fx = ui.map?.let {
@@ -1148,6 +1161,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         quarrySheet = null,
                         orePlace = null,
                         cookBatches = null,
+                        storageView = null,
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
@@ -1408,6 +1422,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             is WorldAction.CookRecipe -> cookRecipe(action.recipeId)
+
+            is WorldAction.SelectStorage -> local.update { ui ->
+                ui.copy(storageView = ui.storageView?.copy(action.itemId, action.quality, action.fromChest, amount = 1))
+            }
+
+            is WorldAction.SetStorageAmount -> local.update { ui ->
+                ui.copy(storageView = ui.storageView?.copy(amount = action.amount))
+            }
+
+            WorldAction.MoveStorage -> moveStorage()
 
             is WorldAction.ChooseBagTab -> bagVisit.update { it?.copy(tab = action.tab, skill = null) }
 
@@ -1866,6 +1890,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Board -> local.update { it.copy(boardView = BoardView()) }
 
             Verb.Cook -> local.update { it.copy(cookBatches = emptyMap()) }
+
+            Verb.Open -> local.update { it.copy(storageView = StorageView()) }
 
             else -> toast("${target.verb.label}: coming soon")
         }
@@ -2672,6 +2698,35 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * Moves the chest sheet's selected amount (CTL-888): Store from the bag, Take from the chest. A refusal toasts
+     * the engine's reason; after a success the sheet stays open, the choice kept while units are left (the grids
+     * clamp the amount), else cleared.
+     */
+    private fun moveStorage() {
+        val sheet = state.value.storage ?: return
+        val cell = sheet.selected ?: return
+        val amount = sheet.amount.toLong()
+        val action = if (sheet.fromChest) {
+            Action.TakeItems(cell.itemId, cell.quality, amount)
+        } else {
+            Action.StoreItems(cell.itemId, cell.quality, amount)
+        }
+        viewModelScope.launch {
+            val outcome = game.act(action) ?: return@launch
+            val rejection = outcome.rejection
+            if (rejection != null) {
+                toast(rejection.message(), ToastType.Warning)
+            } else {
+                toast(
+                    (if (sheet.fromChest) "Took " else "Stored ") +
+                        "${sheet.amount} ${itemName(cell.itemId).lowercase()}.",
+                    ToastType.Positive,
+                )
+            }
+        }
+    }
+
     /** Eats [itemId] by [meal], asking first when it is past the day's full meals (D-1301). */
     private fun askThenEat(meal: Action, itemId: String, quality: Quality = Quality.NORMAL) {
         val running = game.game.value ?: return
@@ -2763,6 +2818,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 quarrySheet = null,
                 orePlace = null,
                 cookBatches = null,
+                storageView = null,
                 animalsPlace = null,
                 jobsOpen = false,
                 boardView = null,

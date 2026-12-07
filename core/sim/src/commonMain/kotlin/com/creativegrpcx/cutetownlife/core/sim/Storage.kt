@@ -1,8 +1,8 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
-import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import kotlinx.serialization.Serializable
 
 /**
@@ -39,11 +39,16 @@ fun cantStore(itemId: String): Boolean = Catalog.item(itemId).category == ItemCa
  */
 fun Tunables.storeRefusal(player: Player, itemId: String, quality: Quality, amount: Long): Rejection? = when {
     amount < 1 -> Rejection.InvalidQuantity(amount)
+
     Catalog.all.none { it.id == itemId } || cantStore(itemId) -> Rejection.CantStore(itemId)
+
     player.chestsPlaced() == 0 -> Rejection.NoChest
+
     player.inventory.countOf(itemId, quality) < amount -> Rejection.NotInBag(itemId, quality)
+
     player.storage.countOf(itemId, quality) == 0L && player.storageSlotsUsed() >= player.storageSlots(this) ->
         Rejection.StorageFull(player.storageSlots(this))
+
     else -> null
 }
 
@@ -94,7 +99,11 @@ internal fun Player.storageOverflowsWithout(index: Int, t: Tunables): Boolean {
 }
 
 /** Takes [quantity] units of [itemId] of [quality], oldest first: the inventory left and the batches taken. */
-private fun Inventory.takeOfQualityOldest(itemId: String, quality: Quality, quantity: Long): Pair<Inventory, List<Batch>> {
+private fun Inventory.takeOfQualityOldest(
+    itemId: String,
+    quality: Quality,
+    quantity: Long,
+): Pair<Inventory, List<Batch>> {
     val (ofQuality, others) = batches[itemId].orEmpty().partition { it.quality == quality }
     val (left, taken) = splitOldest(ofQuality, quantity)
     return Inventory(batches - itemId).addAll(itemId, others + left) to taken

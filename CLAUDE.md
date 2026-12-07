@@ -276,7 +276,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            1,400 (the old default) becomes 2,000, any other value stays; version 23: CTL-865, no requests, request tunables at
                            their defaults; version 24: CTL-880, no Today's goals (rolled before the first action), daily
                            tunables at their defaults; version 25: CTL-867, no contest entries or ribbons, contest
-                           tunables at their defaults; version 26: CTL-886, cooking tunables at their defaults)
+                           tunables at their defaults; version 26: CTL-886, cooking tunables at their defaults; version 27: CTL-888,
+                           empty storage, storage tunables at their defaults)
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,
@@ -287,6 +288,15 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            batch takes its ingredients oldest first (nextOfAnyOf for an any-of line) and makes a fresh
                            batch of the lowest quality among them; Eat(itemId, quality?) eats the oldest of that quality,
                            a GOLD dish restores goldStaminaPercent (foodStamina), the meal cap unchanged. Brains never cook
+                           the chest holds things (CTL-888, Storage.kt; Tunables.storage, StorageTunables: slotsPerChest 24):
+                           Player.storage, one Inventory for the house shared by every placed chest (storageSlots =
+                           chestsPlaced × 24; a slot is one item at one quality, storageSlotsUsed); StoreItems / TakeItems
+                           (itemId, quality, amount; oldest first, the batches keep their days; no clock or stamina);
+                           storeRefusal / takeRefusal: InvalidQuantity, CantStore (tools, cantStore), NoChest, NotInBag,
+                           StorageFull (a new slot past the slots; more of a slot in use always fits), NotInStorage;
+                           StoreFurniture refuses a chest while the others couldn't hold storage's slots (StorageInUse);
+                           stored goods age and spoil in the AGEING step as in the bag (shelfExtraDays, counted in
+                           PlayerNight.spoiled) and count in net worth. Brains never store
                            festival contests (CTL-867, D-901, D-902, Contests.kt; Tunables.contest, ContestTunables: 12:00
                            to 18:00, prizes ₱800 / 400 / 200, × fiestaPrizePercent 200 at the Fiesta, reputation 3 / 2 / 1,
                            judged 10 min, played 60 min and 10 stamina, Auto 60, played ≤ 104, neighbours 35..85, judged =
@@ -912,6 +922,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            per food and quality (QualityStar; gold stamina from mealValue) and Eat sends the quality. The
                            Hardware Store's counter row notes "Cook at home". Art: Dish/Braised pork (our-art v24,
                            docs/design/tools/gen_braised_pork.py)
+                           The chest (CTL-888, Storage.kt, StorageViews.kt): a placed chest's `use: storage` is Verb.Open,
+                           which opens the chest sheet (WorldUiState.storageView / storage from storageSheet(player, view)):
+                           "Chest · 12 of 24 slots" and its cells, then Bag (a cell an item and quality; tools dimmed, a
+                           batch that spoils tonight in red, "Spoils tonight" under the stepper); SelectStorage,
+                           SetStorageAmount (the stepper, All), MoveStorage -> StoreItems / TakeItems; the engine's
+                           storeRefusal / takeRefusal disable the button with why; the sheet stays open after a move
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
