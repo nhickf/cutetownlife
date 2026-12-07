@@ -22,7 +22,11 @@ import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.QualityStar
+import com.creativegrpcx.cutetownlife.core.designsystem.QualityTier
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.sim.Quality
 
 /**
  * Mel's menu (D-1301): the hours line, the meals count, one row per dish (its stamina and price; tap to select), then
@@ -77,7 +81,13 @@ internal fun EaterySheetView(sheet: EaterySheet, onAction: (WorldAction) -> Unit
  * is full") and the Skills tab (CTL-811, D-204: [skills], the skills panel). Other tabs come with their tickets.
  */
 @Composable
-internal fun BagSheetView(sheet: BagSheet, skills: SkillsPanel?, onAction: (WorldAction) -> Unit) {
+internal fun BagSheetView(
+    sheet: BagSheet,
+    skills: SkillsPanel?,
+    atlas: Atlas = Atlas.Placeholder,
+    onAction: (WorldAction) -> Unit,
+) {
+    val scale = CuteTown.scale
     val colors = CuteTown.colors
     AdaptiveSheet(
         title = "Bag",
@@ -98,13 +108,18 @@ internal fun BagSheetView(sheet: BagSheet, skills: SkillsPanel?, onAction: (Worl
         PixelText(sheet.meals, color = colors.textSecondary)
         sheet.empty?.let { PixelText(it, color = colors.textSecondary) }
         sheet.rows.forEach { row ->
+            val quality = if (row.quality == Quality.NORMAL) "" else "${row.quality.name.lowercase()} "
             ChoiceRow(
-                selected = row.itemId == sheet.selected,
-                description = "${row.name}, ${row.count}, ${row.stamina}",
-                onClick = { onAction(WorldAction.SelectFood(row.itemId)) },
+                selected = row.itemId == sheet.selected && row.quality == sheet.selectedQuality,
+                description = "${row.name}, $quality${row.count}, ${row.stamina}",
+                onClick = { onAction(WorldAction.SelectFood(row.itemId, row.quality)) },
             ) {
+                dishSprite(row.itemId)?.let { FurnitureIcon(atlas, it) }
                 Column(Modifier.weight(1f)) {
-                    PixelText(row.name)
+                    Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                        PixelText(row.name)
+                        QualityStar(row.quality.tier())
+                    }
                     PixelText(row.stamina, color = colors.textSecondary)
                 }
                 PixelText(row.count)
@@ -114,6 +129,12 @@ internal fun BagSheetView(sheet: BagSheet, skills: SkillsPanel?, onAction: (Worl
             PixelButton(sheet.eat, { onAction(WorldAction.EatFood) }, Modifier.fillMaxWidth(), enabled = sheet.canEat)
         }
     }
+}
+
+private fun Quality.tier(): QualityTier = when (this) {
+    Quality.NORMAL -> QualityTier.Normal
+    Quality.SILVER -> QualityTier.Silver
+    Quality.GOLD -> QualityTier.Gold
 }
 
 /** A selectable row as on the market sheet (D-104): inset, or highlighted while [selected]. */

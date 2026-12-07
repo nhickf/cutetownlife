@@ -38,6 +38,7 @@ internal val FurnitureKind.use: String?
     get() = when (this) {
         FurnitureKind.BED -> "sleep"
         FurnitureKind.CHEST -> "storage"
+        FurnitureKind.KITCHEN_COUNTER -> "cook"
         else -> null
     }
 
@@ -66,6 +67,7 @@ internal fun GameState.furnitureRows(
                 note = when {
                     boxed == 1 && owned == 1 -> FURNITURE_IN_BOX
                     boxed > 0 -> "$FURNITURE_IN_BOX: $boxed"
+                    kind == FurnitureKind.KITCHEN_COUNTER -> KITCHEN_NOTE
                     else -> null
                 },
             )
@@ -73,6 +75,9 @@ internal fun GameState.furnitureRows(
 
 /** The row's line while a bought piece waits to be placed. */
 internal const val FURNITURE_IN_BOX = "In your box"
+
+/** The kitchen counter row's note (CTL-887). */
+internal const val KITCHEN_NOTE = "Cook at home"
 
 /**
  * Your house drawn from [placed] (CTL-855, D-805): the map's movable objects (`movable: true`, the starter bed and

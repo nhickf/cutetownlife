@@ -186,6 +186,7 @@ internal fun ContextButton(
             val icon = when (inReach?.verb) {
                 Verb.Sleep -> "Icon/Moon"
                 Verb.Enter -> "Icon/Door"
+                Verb.Cook -> "Icon/Restaurant"
                 else -> null
             }?.takeIf { it in atlas.sprites }
             ContextLabel(label, icon, atlas, textColor, outline = if (enabled) colors.textOnButtonOutline else null)

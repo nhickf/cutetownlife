@@ -61,6 +61,7 @@ import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
+import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
@@ -214,6 +215,9 @@ data class WorldUiState(
     val junkshop: JunkshopSheet? = null,
     val fund: FundSheet? = null,
     val orePlace: OrePlace? = null,
+    /** The kitchen counter's sheet (CTL-887): [cookBatches] is each recipe's stepper (missing: 1); null while closed. */
+    val cookBatches: Map<String, Int>? = null,
+    val cook: CookSheet? = null,
     val fundTab: FundTab = FundTab.Sell,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
@@ -251,7 +255,7 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
-            catchCard != null
+            catchCard != null || cook != null
 }
 
 sealed interface WorldAction {
@@ -402,7 +406,13 @@ sealed interface WorldAction {
     data class SellAnimalLive(val animalId: Int) : WorldAction
 
     /** A food in the bag. */
-    data class SelectFood(val itemId: String) : WorldAction
+    data class SelectFood(val itemId: String, val quality: Quality = Quality.NORMAL) : WorldAction
+
+    /** The kitchen sheet's stepper: [batches] of [recipeId] (CTL-887). */
+    data class SetCookBatches(val recipeId: String, val batches: Int) : WorldAction
+
+    /** **Cook** on a recipe's row: cooks the batches the row shows (CTL-887). */
+    data class CookRecipe(val recipeId: String) : WorldAction
 
     /** Eat the selected food from the bag. */
     data object EatFood : WorldAction
@@ -882,7 +892,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 null -> null
             },
             phoneGlow = read != world.date.day,
-            bag = bag?.let { world.bagSheet(player, it.selected).copy(tab = it.tab) },
+            bag = bag?.let { world.bagSheet(player, it.selected, it.quality).copy(tab = it.tab) },
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
@@ -906,6 +916,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             caveMouth = world.caveMouthSheet(player).takeIf { ui.quarrySheet == QuarrySheet.Cave },
             caveIn = world.caveInUi(player),
             smelt = world.smeltSheet(player).takeIf { ui.orePlace == OrePlace.Blacksmith },
+            cook = ui.cookBatches?.let { world.cookSheet(player, it) },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
             jobs = if (ui.jobsOpen) {
@@ -928,7 +939,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             decorate = decor?.let { decorateView(player.furniture, it.held) },
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
-                visit == null &&
+                visit == null && ui.cookBatches == null &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
             fx = ui.map?.let {
@@ -1136,6 +1147,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         trapsOpen = false,
                         quarrySheet = null,
                         orePlace = null,
+                        cookBatches = null,
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
@@ -1388,13 +1400,22 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.SellAnimalLive -> sellAnimalLive(action.animalId)
 
-            is WorldAction.SelectFood -> bagVisit.update { it?.copy(selected = action.itemId) }
+            is WorldAction.SelectFood ->
+                bagVisit.update { it?.copy(selected = action.itemId, quality = action.quality) }
+
+            is WorldAction.SetCookBatches -> local.update { ui ->
+                ui.copy(cookBatches = ui.cookBatches?.plus(action.recipeId to action.batches))
+            }
+
+            is WorldAction.CookRecipe -> cookRecipe(action.recipeId)
 
             is WorldAction.ChooseBagTab -> bagVisit.update { it?.copy(tab = action.tab, skill = null) }
 
             is WorldAction.OpenSkill -> bagVisit.update { it?.copy(skill = action.skill) }
 
-            WorldAction.EatFood -> state.value.bag?.selected?.let { askThenEat(Action.Eat(it), it) }
+            WorldAction.EatFood -> state.value.bag?.let { bag ->
+                bag.selected?.let { askThenEat(Action.Eat(it, bag.selectedQuality), it, bag.selectedQuality) }
+            }
 
             is WorldAction.ConfirmMeal -> {
                 val meal = pendingMeal
@@ -1770,6 +1791,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                 Verb.FeedAll -> return running.state.feedAllVerb(player).copy(interactable = thing)
 
+                Verb.Cook -> return running.state.cookVerb(player).copy(interactable = thing)
+
                 else -> Unit
             }
             // A counter is Closed outside its owner's hours (D-702).
@@ -1841,6 +1864,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Jobs -> local.update { it.copy(jobsOpen = true, jobsTab = JobsTab.Jobs) }
 
             Verb.Board -> local.update { it.copy(boardView = BoardView()) }
+
+            Verb.Cook -> local.update { it.copy(cookBatches = emptyMap()) }
 
             else -> toast("${target.verb.label}: coming soon")
         }
@@ -2631,10 +2656,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * Cooks the batches the kitchen sheet shows for [recipeId] (CTL-887): the engine's refusal toasts; else the
+     * floats and "Cooked 4 vegetable stew · +40 Cooking XP", and the row's stepper goes back to 1.
+     */
+    private fun cookRecipe(recipeId: String) {
+        val row = state.value.cook?.rows?.firstOrNull { it.recipeId == recipeId } ?: return
+        shopAct(Action.Cook(recipeId, row.batches)) { before, after ->
+            local.update { ui -> ui.copy(cookBatches = ui.cookBatches?.plus(recipeId to 1)) }
+            cookedToast(
+                row.dishId,
+                after.player.inventory.count(row.dishId) - before.player.inventory.count(row.dishId),
+                after.player.xp(Skill.COOKING) - before.player.xp(Skill.COOKING),
+            )
+        }
+    }
+
     /** Eats [itemId] by [meal], asking first when it is past the day's full meals (D-1301). */
-    private fun askThenEat(meal: Action, itemId: String) {
+    private fun askThenEat(meal: Action, itemId: String, quality: Quality = Quality.NORMAL) {
         val running = game.game.value ?: return
-        val ask = running.state.mealConfirm(running.player, itemId)
+        val ask = running.state.mealConfirm(running.player, itemId, quality)
         if (ask == null) {
             eat(meal)
         } else {
@@ -2721,6 +2762,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 trapsOpen = false,
                 quarrySheet = null,
                 orePlace = null,
+                cookBatches = null,
                 animalsPlace = null,
                 jobsOpen = false,
                 boardView = null,
@@ -2955,7 +2997,12 @@ private data class StallVisit(val selected: String? = null, val quantity: Long? 
  * The bag open on its [tab] (Food, CTL-606; Skills, CTL-811), with the [selected] food (null: the first) and the
  * [skill] whose detail is open.
  */
-private data class BagVisit(val selected: String? = null, val tab: BagTab = BagTab.Food, val skill: Skill? = null)
+private data class BagVisit(
+    val selected: String? = null,
+    val quality: Quality = Quality.NORMAL,
+    val tab: BagTab = BagTab.Food,
+    val skill: Skill? = null,
+)
 
 /** A refusal from the engine as the player reads it. */
 internal fun Rejection.message(): String = when (this) {
@@ -3162,6 +3209,14 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NotAnEntry -> "That isn't an entry for this contest."
 
     is Rejection.TooTired -> "Too tired: that needs $needed stamina, you have $available."
+
+    Rejection.NoKitchen -> "You need a kitchen counter in your house."
+
+    is Rejection.UnknownRecipe -> "Nobody knows that recipe."
+
+    is Rejection.RecipeLocked -> "That recipe needs Cooking $level."
+
+    is Rejection.MissingIngredients -> "Not enough ingredients for that."
 
     else -> "You can't do that now."
 }

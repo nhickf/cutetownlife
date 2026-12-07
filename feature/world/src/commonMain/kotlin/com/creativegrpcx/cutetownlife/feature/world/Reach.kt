@@ -74,6 +74,9 @@ enum class Verb(val label: String) {
 
     /** The marketplace board in the Village Hall: other players' orders and your own (D-302). */
     Board("Board"),
+
+    /** Your placed kitchen counter: the cook sheet (CTL-887). */
+    Cook("Cook"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -137,6 +140,7 @@ internal const val HOUSE_MAP_PREFIX = "house-"
 private fun verbOf(kind: String): Verb = when (kind) {
     "sleep" -> Verb.Sleep
     "storage" -> Verb.Open
+    "cook" -> Verb.Cook
     "shop" -> Verb.Shop
     VILLAGER, NEIGHBOUR -> Verb.Talk
     STALL -> Verb.Stall
