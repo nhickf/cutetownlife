@@ -62,7 +62,7 @@ internal fun BankSheetView(sheet: BankSheet, onAction: (WorldAction) -> Unit) {
             )
         },
     ) {
-        PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
+        PixelText(sheet.hours, color = sheet.tone.color())
         if (sheet.money != null) {
             PixelText(sheet.cash)
             PixelText(sheet.savings)
@@ -89,16 +89,15 @@ private fun InsurePartView(insure: InsurePart, onAction: (WorldAction) -> Unit) 
     Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
         PixelText(insure.season)
         insure.price?.let { PixelText(it) }
-        PixelText(insure.pays, style = CuteTown.type.label, color = colors.textSecondary)
-        insure.buyBy?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        PixelText(insure.pays, color = colors.textSecondary)
+        insure.buyBy?.let { PixelText(it, color = colors.textSecondary) }
         insure.status?.let {
             PixelText(
                 it,
-                style = CuteTown.type.label,
                 color = if (insure.insured) colors.statusPositive else colors.statusWarning,
             )
         }
-        PixelText(insure.cost, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(insure.cost, color = colors.textSecondary)
         PixelButton(
             insure.button,
             { onAction(WorldAction.BuyCropInsurance) },
@@ -129,10 +128,10 @@ private fun BankMoneyPart(money: BankMoney, tab: BankTab, canUse: Boolean, onAct
             )
         }
         Chips(money.chips, canUse, onAction)
-        PixelText(money.cashAfter, style = CuteTown.type.label, color = colors.textSecondary)
-        PixelText(money.savingsAfter, style = CuteTown.type.label, color = colors.textSecondary)
-        money.warning?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
-        PixelText(money.cost, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(money.cashAfter, color = colors.textSecondary)
+        PixelText(money.savingsAfter, color = colors.textSecondary)
+        money.warning?.let { PixelText(it, color = colors.statusWarning) }
+        PixelText(money.cost, color = colors.textSecondary)
         PixelButton(
             money.button,
             { onAction(if (tab == BankTab.Save) WorldAction.Deposit else WorldAction.Withdraw) },
@@ -148,9 +147,9 @@ private fun LoanRunningPart(running: LoanRunning) {
     PixelPanel(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             PixelText(running.progress)
-            PixelText(running.payment, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+            PixelText(running.payment, color = CuteTown.colors.textSecondary)
             PixelProgressBar(running.fraction, running.progress, Modifier.fillMaxWidth())
-            PixelText(running.note, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+            PixelText(running.note, color = CuteTown.colors.textSecondary)
         }
     }
 }
@@ -161,13 +160,13 @@ private fun LoanOfferPart(offer: LoanOffer, canUse: Boolean, onAction: (WorldAct
     val colors = CuteTown.colors
     Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
         PixelText(offer.limit)
-        offer.creditNote?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+        offer.creditNote?.let { PixelText(it, color = colors.statusWarning) }
         Chips(offer.chips, canUse, onAction)
         PixelText(offer.payment)
         PixelText(offer.total)
-        PixelText(offer.interest, style = CuteTown.type.label, color = colors.textSecondary)
-        PixelText(offer.terms, style = CuteTown.type.label, color = colors.textSecondary)
-        PixelText(offer.cost, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(offer.interest, color = colors.textSecondary)
+        PixelText(offer.terms, color = colors.textSecondary)
+        PixelText(offer.cost, color = colors.textSecondary)
         PixelButton(offer.button, { onAction(WorldAction.TakeLoan) }, Modifier.fillMaxWidth(), enabled = canUse)
     }
 }

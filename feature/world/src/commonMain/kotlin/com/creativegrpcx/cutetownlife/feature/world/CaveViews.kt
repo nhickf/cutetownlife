@@ -47,7 +47,6 @@ internal fun CaveFloorView(cave: CaveUi, onAction: (WorldAction) -> Unit, modifi
             PixelText(cave.chip)
             PixelText(
                 "Finds: ${cave.band}" + if (cave.elevator) " · Elevator floor" else "",
-                style = CuteTown.type.label,
                 color = colors.textSecondary,
             )
             Canvas(Modifier.width(scale.dp(CAVE_WIDTH)).height(scale.dp(CAVE_HEIGHT))) {
@@ -97,8 +96,8 @@ internal fun CaveMouthSheetView(sheet: CaveMouthSheet, onAction: (WorldAction) -
         modifier = Modifier.testTag(CAVE_SHEET_TAG),
     ) {
         PixelText(sheet.note)
-        PixelText(sheet.worn, style = CuteTown.type.label, color = colors.textSecondary)
-        PixelText(sheet.danger, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(sheet.worn, color = colors.textSecondary)
+        PixelText(sheet.danger, color = colors.textSecondary)
         Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
             sheet.floors.forEach { floor ->
                 PixelButton(
@@ -129,9 +128,9 @@ internal fun CaveInPrompt(prompt: CaveInUi, onAction: (WorldAction) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
             ) {
                 PixelText(prompt.caption, color = colors.textSecondary)
-                PixelText("Clock waits", style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText("Clock waits", color = colors.textSecondary)
                 PixelText(prompt.text)
-                prompt.danger?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+                prompt.danger?.let { PixelText(it, color = colors.textSecondary) }
                 PixelButton("Step back", { onAction(WorldAction.StepBack) }, Modifier.fillMaxWidth())
                 PixelButton(
                     prompt.shore,
@@ -139,7 +138,7 @@ internal fun CaveInPrompt(prompt: CaveInUi, onAction: (WorldAction) -> Unit) {
                     Modifier.fillMaxWidth().testTag(SHORE_UP_TAG),
                     enabled = prompt.canShore,
                 )
-                prompt.shoreNote?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+                prompt.shoreNote?.let { PixelText(it, color = colors.textSecondary) }
                 PixelButton("Keep swinging", { onAction(WorldAction.KeepSwinging) }, Modifier.fillMaxWidth())
             }
         }
@@ -163,10 +162,9 @@ internal fun InjuryCardView(card: InjuryCard, onAction: (WorldAction) -> Unit) {
                 PixelText("Hurt in a cave-in")
                 PixelText(
                     "You were carried out with ${card.stamina} stamina. You dropped some ore.",
-                    style = CuteTown.type.label,
                 )
                 (card.dropped.ifEmpty { listOf("Nothing was lost.") }).forEach {
-                    PixelText(it, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(it, color = colors.textSecondary)
                 }
                 PixelButton(
                     "Health Worker ${card.fee}",

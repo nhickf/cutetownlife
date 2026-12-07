@@ -155,7 +155,6 @@ private fun ColumnScope.BoxList(decorate: DecorateUi, atlas: Atlas, onAction: (W
     if (decorate.box.isEmpty()) {
         PixelText(
             "The box is empty. Buy furniture at the Hardware Store.",
-            style = CuteTown.type.label,
             color = colors.textSecondary,
         )
     }
@@ -187,7 +186,6 @@ private fun HeldControls(held: HeldPiece?, onAction: (WorldAction) -> Unit) {
         if (held == null) {
             PixelText(
                 "Tap a piece in the box or in the room to pick it up.",
-                style = CuteTown.type.label,
                 color = colors.textSecondary,
             )
             return@Column
@@ -195,10 +193,9 @@ private fun HeldControls(held: HeldPiece?, onAction: (WorldAction) -> Unit) {
         PixelText("${held.name} · ${held.kind.footprintLabel}")
         PixelText(
             held.refusal ?: "Fits here.",
-            style = CuteTown.type.label,
             color = if (held.fits) colors.statusPositive else colors.statusDanger,
         )
-        held.storeBlocked?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        held.storeBlocked?.let { PixelText(it, color = colors.textSecondary) }
         Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             PixelButton("Flip", { onAction(WorldAction.FlipPiece) }, Modifier.weight(1f))
             PixelButton(

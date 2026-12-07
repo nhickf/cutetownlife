@@ -99,7 +99,13 @@ internal fun PriceChipVisual(tier: PriceTier, look: Look, modifier: Modifier = M
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             repeat(tier.marks) { PesoGlyph(color = ink) }
-            PixelText(tier.label, Modifier.padding(start = scale.dp(1)), color = ink, maxLines = 1)
+            PixelText(
+                tier.label,
+                Modifier.padding(start = scale.dp(1)),
+                style = CuteTown.type.body,
+                color = ink,
+                maxLines = 1,
+            )
         }
     }
 }

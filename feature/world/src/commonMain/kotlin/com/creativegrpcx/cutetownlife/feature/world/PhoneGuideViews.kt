@@ -19,6 +19,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
@@ -73,7 +74,6 @@ internal fun PhoneGuideView(guide: PhoneGuide, atlas: Atlas, onAction: (WorldAct
     } else {
         PixelText(
             "Grandma Pilar's tips, a day at a time.",
-            style = CuteTown.type.label,
             color = CuteTown.colors.textSecondary,
         )
         guide.rows.forEach { GuideRowView(it) { onAction(WorldAction.OpenGuideDay(it.day)) } }
@@ -109,7 +109,6 @@ private fun GuideRowView(row: GuideRow, onClick: () -> Unit) {
             )
             PixelText(
                 row.status.label,
-                style = CuteTown.type.label,
                 color = when (row.status) {
                     GuideStatus.New -> colors.statusWarning
                     GuideStatus.Read -> colors.textSecondary
@@ -139,7 +138,7 @@ private fun GuideDayView(day: GuideDay, atlas: Atlas) {
             }
             Column {
                 PixelText("Grandma Pilar")
-                PixelText(day.title, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(day.title, color = colors.textSecondary)
             }
         }
         day.tips.forEachIndexed { index, lines ->
@@ -147,10 +146,9 @@ private fun GuideDayView(day: GuideDay, atlas: Atlas) {
                 Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
                     PixelText(
                         "${index + 1} of ${day.tips.size}",
-                        style = CuteTown.type.label,
                         color = colors.textSecondary,
                     )
-                    lines.forEach { PixelText(it) }
+                    lines.forEach { PixelParagraph(it) }
                 }
             }
         }

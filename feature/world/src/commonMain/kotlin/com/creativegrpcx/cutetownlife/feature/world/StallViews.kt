@@ -47,21 +47,21 @@ internal fun StallSheetView(sheet: StallSheet, onAction: (WorldAction) -> Unit) 
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(STALL_SHEET_TAG),
     ) {
-        PixelText(sheet.wave, style = CuteTown.type.label, color = colors.statusInfo)
-        sheet.blocked?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusDanger) }
+        PixelText(sheet.wave, color = colors.statusInfo)
+        sheet.blocked?.let { PixelText(it, color = colors.statusDanger) }
         if (sheet.onDisplay.isEmpty()) {
-            PixelText("Nothing on display yet.", style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText("Nothing on display yet.", color = colors.textSecondary)
         }
         sheet.onDisplay.forEach { row ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PixelText("${row.name} · ${row.tier.label}", Modifier.weight(1f))
-                PixelText(row.line, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(row.line, color = colors.textSecondary)
             }
         }
-        sheet.boardOrders.forEach { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        sheet.boardOrders.forEach { PixelText(it, color = colors.textSecondary) }
         PixelText("From your bag", style = CuteTown.type.title)
         if (sheet.goods.isEmpty()) {
-            PixelText("Nothing in the bag the village buys.", style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText("Nothing in the bag the village buys.", color = colors.textSecondary)
         }
         sheet.goods.forEach { row ->
             val selected = row.itemId == sheet.selected
@@ -85,7 +85,6 @@ internal fun StallSheetView(sheet: StallSheet, onAction: (WorldAction) -> Unit) 
                     PixelText(row.name, color = text)
                     PixelText(
                         row.why ?: row.have,
-                        style = CuteTown.type.label,
                         color = if (row.why != null) colors.statusWarning else colors.textSecondary,
                     )
                 }
@@ -93,7 +92,7 @@ internal fun StallSheetView(sheet: StallSheet, onAction: (WorldAction) -> Unit) 
         }
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             PriceTierChips(sheet.tier.chip(), { onAction(WorldAction.ChooseTier(it.tier())) })
-            sheet.prices[sheet.tier]?.let { PixelText("${sheet.tier.label}: $it today", style = CuteTown.type.label) }
+            sheet.prices[sheet.tier]?.let { PixelText("${sheet.tier.label}: $it today") }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 QuantityStepper(
                     value = sheet.quantity.toInt(),
@@ -110,8 +109,8 @@ internal fun StallSheetView(sheet: StallSheet, onAction: (WorldAction) -> Unit) 
                     enabled = sheet.canStock,
                 )
             }
-            PixelText(sheet.cost, style = CuteTown.type.label, color = colors.textSecondary)
-            PixelText(sheet.tendLine, style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText(sheet.cost, color = colors.textSecondary)
+            PixelText(sheet.tendLine, color = colors.textSecondary)
             PixelButton("Tend", { onAction(WorldAction.TendStall) }, Modifier.fillMaxWidth(), enabled = sheet.canTend)
         }
     }
@@ -131,7 +130,6 @@ internal fun HagglePrompt(haggle: HaggleUi, onAnswer: (HaggleAnswer) -> Unit, mo
             PixelText(
                 "${haggle.tier.label} price ${haggle.tierPrice}. Counter at ${haggle.counter}: " +
                     "${haggle.counterChance}% they agree, else they leave.",
-                style = CuteTown.type.label,
                 color = CuteTown.colors.textSecondary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {

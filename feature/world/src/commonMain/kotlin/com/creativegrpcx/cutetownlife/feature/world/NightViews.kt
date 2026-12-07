@@ -49,14 +49,14 @@ internal fun NightSummaryPanel(sheet: NightSheet, onSleep: () -> Unit, modifier:
                 Section("Growth", sheet.growth)
                 Section("Animals", sheet.livestock)
                 if (sheet.storms.isNotEmpty()) {
-                    PixelText("Storm warning", style = CuteTown.type.label, color = colors.statusDanger)
+                    PixelText("Storm warning", color = colors.statusDanger)
                     sheet.storms.forEach { PixelText(it, color = colors.statusDanger) }
                     sheet.stormAdvice?.let { PixelText(it, color = colors.textSecondary) }
                 }
                 Line(sheet.cashNow)
                 sheet.owed?.let { Line(it) }
                 PixelText("Tomorrow: ${sheet.tomorrow}", color = colors.textSecondary)
-                PixelText(sheet.wake, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(sheet.wake, color = colors.textSecondary)
             }
             PixelButton("Sleep", onSleep, Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space2)))
         }
@@ -66,7 +66,7 @@ internal fun NightSummaryPanel(sheet: NightSheet, onSleep: () -> Unit, modifier:
 @Composable
 private fun Section(title: String, lines: List<SummaryLine>) {
     if (lines.isEmpty()) return
-    PixelText(title, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+    PixelText(title, color = CuteTown.colors.textSecondary)
     lines.forEach { Line(it) }
 }
 
@@ -79,7 +79,7 @@ private fun Line(line: SummaryLine) {
         LineKind.Income -> colors.statusPositive
         LineKind.Cost, LineKind.Danger -> colors.statusDanger
     }
-    val style = if (line.kind == LineKind.Total) CuteTown.type.title else CuteTown.type.body
+    val style = if (line.kind == LineKind.Total) CuteTown.type.title else CuteTown.type.text
     Row(verticalAlignment = Alignment.CenterVertically) {
         PixelText(
             line.label,
@@ -119,7 +119,6 @@ internal fun PassOutScreen(wake: WakeUi, onChoose: (WakeChoice) -> Unit) {
                     PixelText(
                         "Wake with ${wake.healerStamina} stamina." +
                             if (wake.canAfford) "" else " Cash won't cover it: the rest becomes debt.",
-                        style = CuteTown.type.label,
                         color = if (wake.canAfford) colors.textSecondary else colors.statusWarning,
                     )
                 }
@@ -127,7 +126,6 @@ internal fun PassOutScreen(wake: WakeUi, onChoose: (WakeChoice) -> Unit) {
                     PixelButton("Rest", { onChoose(WakeChoice.REST) }, Modifier.fillMaxWidth())
                     PixelText(
                         "Free. Wake with ${wake.restStamina} stamina.",
-                        style = CuteTown.type.label,
                         color = colors.textSecondary,
                     )
                 }
@@ -158,17 +156,17 @@ internal fun MorningCardPanel(card: MorningCard, onDismiss: () -> Unit, modifier
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             PixelText(card.title, style = CuteTown.type.title)
             card.season?.let { PixelText(it.subtitle, color = colors.textSecondary) }
-            PixelText(card.weatherLine, style = CuteTown.type.label, color = colors.statusInfo)
+            PixelText(card.weatherLine, color = colors.statusInfo)
             if (card.today.isNotEmpty()) {
-                PixelText("Today", style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText("Today", color = colors.textSecondary)
                 card.today.forEach { PixelText(it) }
             }
             card.season?.let { season ->
-                PixelText("Last season", style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText("Last season", color = colors.textSecondary)
                 season.lastSeason.forEach { PixelText(it) }
-                PixelText("This season", style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText("This season", color = colors.textSecondary)
                 PixelText(season.thisSeason)
-                season.notes.forEach { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+                season.notes.forEach { PixelText(it, color = colors.textSecondary) }
             }
         }
     }

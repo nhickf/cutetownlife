@@ -90,9 +90,21 @@ data class PixelFonts(val display: FontFamily, val body: FontFamily) {
     }
 }
 
-/** The type scale (tokens.json "type") at the current pixel scale. */
+/**
+ * The type scale (tokens.json "type") at the current pixel scale. [text] is panel text (CTL-874: what a sheet, card,
+ * talk box or toast says, sentence case, never below ScaleTokens.MIN_TEXT_ART_PX) and [paragraph] the same size with
+ * more line spacing for long rules text ([PixelParagraph]). [body] and [label] (upper case) are for buttons, chips,
+ * tabs and the HUD only.
+ */
 @Immutable
-data class CtlTypography(val display: TextStyle, val title: TextStyle, val body: TextStyle, val label: TextStyle)
+data class CtlTypography(
+    val display: TextStyle,
+    val title: TextStyle,
+    val body: TextStyle,
+    val label: TextStyle,
+    val text: TextStyle,
+    val paragraph: TextStyle,
+)
 
 /** One row of the type scale, in art pixels. */
 internal data class TypeToken(
@@ -120,6 +132,8 @@ internal fun typography(scale: PixelScale, fonts: PixelFonts, density: Density):
         title = style(TypeTokens.Title),
         body = style(TypeTokens.Body),
         label = style(TypeTokens.Label),
+        text = style(TypeTokens.Text),
+        paragraph = style(TypeTokens.Paragraph),
     )
 }
 

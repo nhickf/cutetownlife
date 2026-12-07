@@ -142,7 +142,7 @@ private fun Menu(state: TitleUiState, version: String, onAction: (TitleAction) -
             PixelButton("New game", { onAction(TitleAction.NewGame) }, width, enabled = enabled)
             if (state.showSaves) PixelButton("Saves", { onAction(TitleAction.OpenSaves) }, width, enabled = enabled)
             PixelButton("Settings", { onAction(TitleAction.OpenSettings) }, width, enabled = enabled)
-            PixelText("v$version · offline", style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+            PixelText("v$version · offline", color = CuteTown.colors.textSecondary)
         }
     }
 }

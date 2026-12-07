@@ -26,8 +26,8 @@ internal fun QuarryChipsView(chips: QuarryChips, modifier: Modifier = Modifier) 
         padding = Spacing.Space1,
     ) {
         // In the cave the floor's own chip stands in for the open quarry's rocks (D-1103).
-        PixelText(chips.floor ?: chips.rocks, style = CuteTown.type.label)
-        PixelText(chips.carry, style = CuteTown.type.label)
+        PixelText(chips.floor ?: chips.rocks)
+        PixelText(chips.carry)
     }
 }
 
@@ -40,8 +40,8 @@ internal fun TravelSheetView(sheet: TravelSheet, onAction: (WorldAction) -> Unit
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(TRAVEL_SHEET_TAG),
     ) {
-        PixelText(sheet.jeep, style = CuteTown.type.label)
-        PixelText(sheet.walk, style = CuteTown.type.label)
+        PixelText(sheet.jeep)
+        PixelText(sheet.walk)
         Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
             PixelButton(
                 "Jeep or tricycle",
@@ -64,8 +64,8 @@ internal fun PassSheetView(sheet: PassSheet, onAction: (WorldAction) -> Unit) {
         modifier = Modifier.testTag(PASS_SHEET_TAG),
     ) {
         PixelText("Pass for the quarry and its cave · ${sheet.price}")
-        PixelText(sheet.note, style = CuteTown.type.label, color = colors.textSecondary)
-        sheet.status?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        PixelText(sheet.note, color = colors.textSecondary)
+        sheet.status?.let { PixelText(it, color = colors.textSecondary) }
         PixelButton("Buy", { onAction(WorldAction.BuyPass) }, Modifier.fillMaxWidth(), enabled = sheet.canBuy)
     }
 }
@@ -81,7 +81,7 @@ internal fun CartSheetView(sheet: CartSheet, onAction: (WorldAction) -> Unit) {
         modifier = Modifier.testTag(CART_SHEET_TAG),
     ) {
         sheet.holds.forEach { PixelText(it) }
-        PixelText(sheet.carry, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(sheet.carry, color = colors.textSecondary)
         Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
             PixelButton("Take", { onAction(WorldAction.TakeStorage) }, Modifier.weight(1f), enabled = sheet.canTake)
             PixelButton(

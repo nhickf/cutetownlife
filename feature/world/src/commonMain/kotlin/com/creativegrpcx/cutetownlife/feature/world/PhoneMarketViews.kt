@@ -96,11 +96,11 @@ internal fun PhoneMarketView(market: PhoneMarket, onAction: (WorldAction) -> Uni
         PhoneMarketTab.Requests -> market.requests?.let { requests ->
             RequestList(requests.open, requests.openEmpty, atlas, onAction)
             if (requests.mine.isNotEmpty()) {
-                PixelText("Taken by you", style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+                PixelText("Taken by you", color = CuteTown.colors.textSecondary)
                 RequestList(requests.mine, null, atlas, onAction)
             }
             market.footer?.let {
-                PixelText(it, style = CuteTown.type.label, color = CuteTown.colors.textSecondary)
+                PixelText(it, color = CuteTown.colors.textSecondary)
             }
         }
     }
@@ -131,8 +131,9 @@ private fun PricesList(market: PhoneMarket, onAction: (WorldAction) -> Unit) {
             PixelText(
                 row.change.orEmpty(),
                 Modifier.width(scale.dp(CHANGE_WIDTH)),
-                style = CuteTown.type.label.copy(textAlign = TextAlign.End),
+                style = CuteTown.type.text.copy(textAlign = TextAlign.End),
                 color = row.move.color(),
+                maxLines = 1,
             )
         }
     }
@@ -152,7 +153,6 @@ private fun PricesList(market: PhoneMarket, onAction: (WorldAction) -> Unit) {
             PixelText(
                 forecast.note,
                 Modifier.padding(start = scale.dp(2)),
-                style = CuteTown.type.label,
                 color = colors.textDisabled,
             )
         }
@@ -174,7 +174,6 @@ private fun LargeChart(row: PriceRow, onAction: (WorldAction) -> Unit) {
             PixelText(
                 row.change.orEmpty(),
                 Modifier.padding(start = scale.dp(Spacing.Space1)),
-                style = CuteTown.type.label,
                 color = row.move.color(),
             )
         }
@@ -187,7 +186,7 @@ private fun LargeChart(row: PriceRow, onAction: (WorldAction) -> Unit) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     PixelText(
                         bar.price,
-                        style = CuteTown.type.label.copy(textAlign = TextAlign.Center),
+                        style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
                         color = if (bar.today) colors.textPrimary else colors.textSecondary,
                         maxLines = 1,
                     )
@@ -199,13 +198,13 @@ private fun LargeChart(row: PriceRow, onAction: (WorldAction) -> Unit) {
                     }
                     PixelText(
                         bar.label,
-                        style = CuteTown.type.label.copy(textAlign = TextAlign.Center),
+                        style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
                         color = if (bar.today) colors.textPrimary else colors.textSecondary,
                         maxLines = 1,
                     )
                     PixelText(
                         bar.date,
-                        style = CuteTown.type.label.copy(textAlign = TextAlign.Center),
+                        style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
                         color = colors.textDisabled,
                         maxLines = 1,
                     )
@@ -233,12 +232,12 @@ private fun OrdersList(market: PhoneMarket) {
                 PixelText(card.title, Modifier.weight(1f))
                 PixelText(card.price)
             }
-            PixelText("${card.who} · ${card.left}", style = CuteTown.type.label, color = colors.textSecondary)
-            PixelText(card.market, style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText("${card.who} · ${card.left}", color = colors.textSecondary)
+            PixelText(card.market, color = colors.textSecondary)
         }
     }
     market.empty?.let { PixelText(it, color = colors.textSecondary) }
-    market.footer?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+    market.footer?.let { PixelText(it, color = colors.textSecondary) }
 }
 
 /** A row of bars, the tallest filling the height; today's bar in its tone. */
@@ -273,7 +272,7 @@ private fun PriceMove.color(): Color = when (this) {
     PriceMove.Flat -> CuteTown.colors.textSecondary
 }
 
-private const val CHANGE_WIDTH = 24
+private const val CHANGE_WIDTH = 36
 
 /** A small padlock for the locked forecast. */
 @Composable

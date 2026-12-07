@@ -74,7 +74,7 @@ internal fun CastPanel(
             } else {
                 PixelText("${casting.place}: waiting for a bite…")
             }
-            if (casting.bait) PixelText(casting.baitLine, style = CuteTown.type.label, color = colors.textSecondary)
+            if (casting.bait) PixelText(casting.baitLine, color = colors.textSecondary)
             TimingBar(bar.position.takeIf { bar.bite }, casting.perfectScore)
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
                 PixelButton("Reel in", onReel, Modifier.weight(1f), enabled = bar.bite && !bar.done)
@@ -134,10 +134,10 @@ internal fun CatchCardView(card: CatchCard, onCastAgain: () -> Unit, onClose: ()
                     PixelText(card.name, Modifier.weight(1f))
                     QualityStar(card.quality.tier())
                 }
-                PixelText("${card.kg} · ${card.qualityLine}", style = CuteTown.type.label)
-                PixelText(card.xp, style = CuteTown.type.label, color = colors.statusPositive)
-                PixelText(card.bag, style = CuteTown.type.label, color = colors.textSecondary)
-                PixelText(card.keeps, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText("${card.kg} · ${card.qualityLine}")
+                PixelText(card.xp, color = colors.statusPositive)
+                PixelText(card.bag, color = colors.textSecondary)
+                PixelText(card.keeps, color = colors.textSecondary)
                 PixelButton("Cast again", onCastAgain, Modifier.fillMaxWidth())
             }
         }
@@ -160,8 +160,8 @@ internal fun TrapsSheetView(sheet: TrapsSheet, onAction: (WorldAction) -> Unit) 
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(TRAPS_SHEET_TAG),
     ) {
-        sheet.lines.forEach { PixelText(it, style = CuteTown.type.label) }
-        PixelText(sheet.cost, style = CuteTown.type.label, color = colors.textSecondary)
+        sheet.lines.forEach { PixelText(it) }
+        PixelText(sheet.cost, color = colors.textSecondary)
         Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
             PixelButton(
                 sheet.setLabel,

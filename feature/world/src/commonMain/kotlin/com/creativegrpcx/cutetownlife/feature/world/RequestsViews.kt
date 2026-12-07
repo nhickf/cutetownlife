@@ -115,7 +115,7 @@ internal fun RequestCardView(
                 }
             }
             Column(Modifier.weight(1f)) {
-                PixelText(card.name, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(card.name, color = colors.textSecondary)
                 PixelText(card.title)
             }
             Row(
@@ -129,10 +129,9 @@ internal fun RequestCardView(
         Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
             PixelText(
                 card.have,
-                style = CuteTown.type.label,
                 color = if (card.ready) colors.statusPositive else colors.textSecondary,
             )
-            PixelText(card.left, style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText(card.left, color = colors.textSecondary)
         }
         when {
             card.mine && !takeOnly ->

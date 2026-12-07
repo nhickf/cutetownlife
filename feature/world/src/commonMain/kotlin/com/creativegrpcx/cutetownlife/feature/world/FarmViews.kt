@@ -275,7 +275,6 @@ internal fun SeedPickerSheet(picker: SeedPicker, onPlant: (String) -> Unit, onDi
                     PixelText(row.name, color = if (enabled) colors.textPrimary else colors.textDisabled)
                     PixelText(
                         row.locked ?: "${row.meta} · ${row.season}",
-                        style = CuteTown.type.label,
                         color = when {
                             !enabled -> colors.textDisabled
                             row.bestNow -> colors.textSecondary
@@ -287,7 +286,7 @@ internal fun SeedPickerSheet(picker: SeedPicker, onPlant: (String) -> Unit, onDi
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-            PixelText(picker.cost, style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText(picker.cost, color = colors.textSecondary)
             PixelButton(
                 "Plant",
                 { chosen?.let(onPlant) },

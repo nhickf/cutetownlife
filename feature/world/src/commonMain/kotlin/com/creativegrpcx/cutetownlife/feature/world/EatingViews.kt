@@ -37,8 +37,8 @@ internal fun EaterySheetView(sheet: EaterySheet, onAction: (WorldAction) -> Unit
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(EATERY_SHEET_TAG),
     ) {
-        PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
-        PixelText(sheet.meals, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(sheet.hours, color = sheet.tone.color())
+        PixelText(sheet.meals, color = colors.textSecondary)
         sheet.rows.forEach { row ->
             ChoiceRow(
                 selected = row.itemId == sheet.selected,
@@ -47,13 +47,13 @@ internal fun EaterySheetView(sheet: EaterySheet, onAction: (WorldAction) -> Unit
             ) {
                 Column(Modifier.weight(1f)) {
                     PixelText(row.name)
-                    PixelText(row.stamina, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(row.stamina, color = colors.textSecondary)
                 }
                 PixelText(row.price)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-            sheet.eatHereWhy?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+            sheet.eatHereWhy?.let { PixelText(it, color = colors.statusWarning) }
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
                 PixelButton(
                     sheet.eatHere,
@@ -95,7 +95,7 @@ internal fun BagSheetView(sheet: BagSheet, skills: SkillsPanel?, onAction: (Worl
             SkillsContent(skills, onAction)
             return@AdaptiveSheet
         }
-        PixelText(sheet.meals, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(sheet.meals, color = colors.textSecondary)
         sheet.empty?.let { PixelText(it, color = colors.textSecondary) }
         sheet.rows.forEach { row ->
             ChoiceRow(
@@ -105,7 +105,7 @@ internal fun BagSheetView(sheet: BagSheet, skills: SkillsPanel?, onAction: (Worl
             ) {
                 Column(Modifier.weight(1f)) {
                     PixelText(row.name)
-                    PixelText(row.stamina, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(row.stamina, color = colors.textSecondary)
                 }
                 PixelText(row.count)
             }

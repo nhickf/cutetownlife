@@ -66,8 +66,8 @@ internal fun MarketSheetView(sheet: MarketSheet, onAction: (WorldAction) -> Unit
             )
         },
     ) {
-        PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
-        sheet.event?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+        PixelText(sheet.hours, color = sheet.tone.color())
+        sheet.event?.let { PixelText(it, color = colors.statusWarning) }
         sheet.rows.forEach { row ->
             val selected = row.itemId == sheet.selected
             Row(
@@ -97,7 +97,6 @@ internal fun MarketSheetView(sheet: MarketSheet, onAction: (WorldAction) -> Unit
                     PixelText(row.name, color = text)
                     PixelText(
                         row.why ?: "${row.status} · ${row.have}",
-                        style = CuteTown.type.label,
                         color = when {
                             !row.enabled -> colors.textDisabled
                             row.low || row.why != null -> colors.statusWarning
@@ -130,7 +129,7 @@ internal fun MarketSheetView(sheet: MarketSheet, onAction: (WorldAction) -> Unit
                     Modifier.weight(1f).padding(start = scale.dp(Spacing.Space2)),
                 )
             }
-            PixelText(sheet.cost, style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText(sheet.cost, color = colors.textSecondary)
             PixelButton(
                 sheet.tab.label,
                 { onAction(WorldAction.Trade) },
@@ -168,9 +167,9 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
             )
         },
     ) {
-        PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
+        PixelText(sheet.hours, color = sheet.tone.color())
         // The Sell tab (D-1104): what Teddy buys of the bag, each sold whole.
-        sheet.sellEmpty?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        sheet.sellEmpty?.let { PixelText(it, color = colors.textSecondary) }
         sheet.sell.forEach { SellRowView(it, OreBuyer.Hardware, onAction) }
         sheet.rows.forEach { row ->
             Column(
@@ -191,7 +190,6 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
                 }
                 PixelText(
                     row.line,
-                    style = CuteTown.type.label,
                     color = if (row.worn) colors.statusWarning else colors.textSecondary,
                 )
                 row.condition?.let { condition ->
@@ -201,8 +199,8 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
                         heightArtPx = 3,
                     )
                 }
-                row.note?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
-                row.income?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+                row.note?.let { PixelText(it, color = colors.textSecondary) }
+                row.income?.let { PixelText(it, color = colors.textSecondary) }
                 PixelButton(
                     row.action,
                     { onAction(WorldAction.BuyAtStore(row.item)) },

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
@@ -161,7 +162,8 @@ class AppShellTest {
         // CTL-607: character creation; the farmer is the default role and Bagong Nayon the default village.
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("New character")).fetchSemanticsNodes().isNotEmpty() }
         onNode(hasSetTextAction() and hasContentDescription("Name")).performTextInput("Juan")
-        onNodeWithText("Create").performClick()
+        // CTL-874: bigger panel text puts Create below the fold; scroll to it as a player would.
+        onNodeWithText("Create").performScrollTo().performClick()
 
         // CTL-506: the world screen's HUD on the first morning.
         waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 1 · Mon")).fetchSemanticsNodes().isNotEmpty() }
@@ -187,13 +189,13 @@ class AppShellTest {
                             hasTestTag(TIP_TAG),
                         ).fetchSemanticsNodes().isEmpty()
                     } else {
-                        tipShows("${read + 1} OF")
+                        tipShows("${read + 1} of")
                     }
                 }
             }
             return read
         }
-        onNodeWithText("1 OF 4").assertExists()
+        onNodeWithText("1 of 4").assertExists()
         assertEquals(4, readTips())
 
         // Frames by hand while a key is held (the walker asks for frames as long as something moves it).
@@ -227,7 +229,7 @@ class AppShellTest {
         // Day 2's tips (spoilage, the stall) come once the morning card is put away.
         onNodeWithTag(MORNING_TAG).performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag(TIP_TAG)).fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("1 OF 2").assertExists()
+        onNodeWithText("1 of 2").assertExists()
         assertEquals(2, readTips())
 
         // CTL-814: Esc opens the pause menu; Save and quit saves and goes back to the title.

@@ -102,6 +102,6 @@ internal fun SegmentVisual(text: String, look: Look, modifier: Modifier = Modifi
             .padding(horizontal = scale.dp(Spacing.Space1), vertical = scale.dp(Spacing.Space1)),
         contentAlignment = Alignment.Center,
     ) {
-        PixelText(text, color = ink, maxLines = 1)
+        PixelText(text, style = CuteTown.type.body, color = ink, maxLines = 1)
     }
 }

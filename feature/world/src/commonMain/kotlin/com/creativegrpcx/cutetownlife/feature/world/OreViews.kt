@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
@@ -35,8 +36,8 @@ internal fun SellRowView(row: SellRow, buyer: OreBuyer, onAction: (WorldAction) 
             PixelText(row.name, Modifier.weight(1f))
             PixelText(row.price)
         }
-        PixelText(row.have, style = CuteTown.type.label, color = colors.textSecondary)
-        row.why?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+        PixelText(row.have, color = colors.textSecondary)
+        row.why?.let { PixelText(it, color = colors.statusWarning) }
         PixelButton(
             row.button,
             { onAction(WorldAction.SellOre(buyer, row.itemId)) },
@@ -56,11 +57,11 @@ internal fun SmeltSheetView(sheet: SmeltSheet, onAction: (WorldAction) -> Unit) 
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(SMELT_SHEET_TAG),
     ) {
-        PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
-        PixelText(sheet.intro)
-        sheet.furnace?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusPositive) }
-        PixelText(sheet.coal, style = CuteTown.type.label, color = colors.textSecondary)
-        if (sheet.rows.isEmpty()) PixelText(sheet.empty, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(sheet.hours, color = sheet.tone.color())
+        PixelParagraph(sheet.intro)
+        sheet.furnace?.let { PixelText(it, color = colors.statusPositive) }
+        PixelText(sheet.coal, color = colors.textSecondary)
+        if (sheet.rows.isEmpty()) PixelText(sheet.empty, color = colors.textSecondary)
         sheet.rows.forEach { row ->
             Column(
                 Modifier
@@ -71,7 +72,7 @@ internal fun SmeltSheetView(sheet: SmeltSheet, onAction: (WorldAction) -> Unit) 
                 verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
             ) {
                 PixelText(row.line, color = if (row.bars > 0) colors.textPrimary else colors.textDisabled)
-                row.why?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+                row.why?.let { PixelText(it, color = colors.statusWarning) }
                 PixelButton(
                     row.button,
                     { onAction(WorldAction.SmeltOre(row.oreId)) },
@@ -92,10 +93,10 @@ internal fun JunkshopSheetView(sheet: JunkshopSheet, onAction: (WorldAction) -> 
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(JUNKSHOP_SHEET_TAG),
     ) {
-        PixelText(sheet.hours, style = CuteTown.type.label, color = sheet.tone.color())
-        if (sheet.rows.isEmpty()) PixelText(sheet.empty, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(sheet.hours, color = sheet.tone.color())
+        if (sheet.rows.isEmpty()) PixelText(sheet.empty, color = colors.textSecondary)
         sheet.rows.forEach { SellRowView(it, OreBuyer.Junkshop, onAction) }
-        PixelText(sheet.note, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelParagraph(sheet.note, color = colors.textSecondary)
     }
 }
 
@@ -118,15 +119,15 @@ internal fun FundSheetView(sheet: FundSheet, onAction: (WorldAction) -> Unit) {
         PixelText(sheet.inFund)
         when (sheet.tab) {
             FundTab.Sell -> {
-                PixelText(sheet.rates, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(sheet.rates, color = colors.textSecondary)
                 if (sheet.rows.isEmpty()) {
-                    PixelText(sheet.empty, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(sheet.empty, color = colors.textSecondary)
                 }
                 sheet.rows.forEach { SellRowView(it, OreBuyer.Fund, onAction) }
             }
 
             FundTab.Donate -> {
-                sheet.donate.forEach { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+                sheet.donate.forEach { PixelText(it, color = colors.textSecondary) }
                 PixelButton("Donate", {}, Modifier.fillMaxWidth(), enabled = false)
             }
         }

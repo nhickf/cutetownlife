@@ -42,6 +42,7 @@ import com.creativegrpcx.cutetownlife.core.render.Atlas
  * (D-903): tabs **Jobs** · **Requests** · **Mine (n)**; the villagers' requests and the player's own, a card each.
  * [atlas] draws the requesters' portraits (none without it).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun JobsSheet(
     board: JobsBoard,
@@ -75,12 +76,13 @@ internal fun JobsSheet(
                 RequestList(requests.mine, requests.mineEmpty, atlas, onAction)
 
             else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
-                    PixelText(board.clock, style = CuteTown.type.label, color = colors.textSecondary)
-                    PixelText(board.stamina, style = CuteTown.type.label, color = colors.textSecondary)
-                    PixelText(board.labor, style = CuteTown.type.label, color = colors.textSecondary)
+                // CTL-874: the panel text is bigger, so the header wraps rather than squeezing Labor.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                    PixelText(board.clock, color = colors.textSecondary)
+                    PixelText(board.stamina, color = colors.textSecondary)
+                    PixelText(board.labor, color = colors.textSecondary)
                 }
-                board.perk?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusPositive) }
+                board.perk?.let { PixelText(it, color = colors.statusPositive) }
                 PixelText(board.shifts)
                 board.rows.forEach { row -> JobCard(row, onAction) }
             }
@@ -107,7 +109,7 @@ private fun JobCard(row: JobRow, onAction: (WorldAction) -> Unit) {
             PixelText(row.name, Modifier.weight(1f))
             PixelText(row.pay, color = colors.statusPositive)
         }
-        PixelText(row.place, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(row.place, color = colors.textSecondary)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
             verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
@@ -121,13 +123,12 @@ private fun JobCard(row: JobRow, onAction: (WorldAction) -> Unit) {
                 ) {
                     PixelText(
                         chip.time,
-                        style = CuteTown.type.label,
                         color = if (chip.past) colors.textDisabled else colors.textPrimary,
                     )
                 }
             }
         }
-        PixelText(row.cost, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelText(row.cost, color = colors.textSecondary)
         PixelButton(
             row.button,
             { onAction(WorldAction.WorkJob(row.job)) },
@@ -179,7 +180,7 @@ internal fun ShiftWorkingCard(card: ShiftCard, progress: Float, onSkip: () -> Un
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PixelText("Working: ${card.job}")
-            PixelText("${card.start}–${card.end}", style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText("${card.start}–${card.end}", color = colors.textSecondary)
             PixelText(card.clockAt(progress).toString(), style = CuteTown.type.title)
             PixelProgressBar(progress, "Shift progress")
             PixelButton("Skip", onSkip)
@@ -198,14 +199,14 @@ internal fun ShiftDoneCard(card: ShiftCard, onOk: () -> Unit, modifier: Modifier
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PixelText("Shift done: ${card.job}")
-            PixelText("${card.start}–${card.end}", style = CuteTown.type.label, color = colors.textSecondary)
+            PixelText("${card.start}–${card.end}", color = colors.textSecondary)
             PixelText(card.pay, color = colors.statusPositive)
             PixelText(card.stamina, color = colors.statusWarning)
             PixelText(card.xp)
             card.levelUps.forEach { PixelText(it, color = colors.statusPositive) }
             card.bar?.let {
                 PixelProgressBar(card.barFraction, it)
-                PixelText(it, style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText(it, color = colors.textSecondary)
             }
             PixelButton("OK", onOk)
         }

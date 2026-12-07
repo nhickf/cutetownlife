@@ -16,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
@@ -42,9 +43,9 @@ internal fun TipPanel(tip: TipUi, atlas: Atlas, onAction: (WorldAction) -> Unit,
                     CharacterPortrait(atlas, pilar, Modifier.size(scale.dp(TIP_PORTRAIT)))
                 }
                 PixelText("Grandma Pilar", Modifier.weight(1f))
-                PixelText("${tip.index} of ${tip.count}", style = CuteTown.type.label, color = colors.textSecondary)
+                PixelText("${tip.index} of ${tip.count}", color = colors.textSecondary)
             }
-            tip.lines.forEach { PixelText(it) }
+            tip.lines.forEach { PixelParagraph(it) }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
                 verticalAlignment = Alignment.CenterVertically,

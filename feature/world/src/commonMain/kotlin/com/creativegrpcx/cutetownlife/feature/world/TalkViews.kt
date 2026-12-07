@@ -28,6 +28,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.ItemSlot
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
@@ -72,7 +73,7 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                 }
                 Column(Modifier.weight(1f)) {
                     PixelText(talk.name, style = CuteTown.type.title)
-                    PixelText(talk.role, style = CuteTown.type.label, color = colors.textSecondary)
+                    PixelText(talk.role, color = colors.textSecondary)
                 }
                 Column(
                     Modifier.semantics(mergeDescendants = true) { contentDescription = "Hearts ${talk.hearts}" },
@@ -103,7 +104,7 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                     color = colors.statusPositive,
                 )
             }
-            PixelText(talk.line, modifier = Modifier.testTag(TALK_LINE_TAG))
+            PixelParagraph(talk.line, Modifier.testTag(TALK_LINE_TAG))
             // A request's goods in the bag: Give comes first (D-903).
             talk.give?.let { give ->
                 PixelButton(
@@ -158,7 +159,6 @@ internal fun GiftSheetView(
                     PixelText(
                         it,
                         modifier = Modifier.testTag(GIFT_SEEN_TAG),
-                        style = CuteTown.type.label,
                         color = colors.textSecondary,
                     )
                 }
@@ -189,7 +189,7 @@ internal fun GiftSheetView(
                             label = "${cell.name}, ${cell.count}${if (cell.enabled) "" else ", can't be given"}",
                             icon = {
                                 Box(Modifier.align(Alignment.Center)) {
-                                    PixelText(cell.name.take(GIFT_ICON_LETTERS), style = CuteTown.type.label)
+                                    PixelText(cell.name.take(GIFT_ICON_LETTERS))
                                 }
                             },
                             quantity = cell.count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
@@ -200,7 +200,6 @@ internal fun GiftSheetView(
                         )
                         PixelText(
                             cell.name,
-                            style = CuteTown.type.label,
                             color = colors.textSecondary,
                             maxLines = 2,
                         )
