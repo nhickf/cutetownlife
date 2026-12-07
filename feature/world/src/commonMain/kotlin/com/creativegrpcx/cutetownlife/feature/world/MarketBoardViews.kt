@@ -2,8 +2,12 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
@@ -19,11 +27,12 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.QuantityStepper
 import com.creativegrpcx.cutetownlife.core.designsystem.SegmentedChoice
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 
 /**
- * The marketplace board at the Village Hall (CTL-823, D-302): tabs **Orders · Mine**. Orders: the filter chips All /
- * Selling / Buying and a card per other player's open order with its stepper and **Buy** or **Sell**; Mine: the
- * player's own open orders with **Take down**.
+ * The marketplace board at the Village Hall (CTL-823, D-302): tabs **Orders · Post · Mine**. Orders: the filter chips
+ * All / Selling / Buying and a card per other player's open order with its stepper and **Buy** or **Sell**; Post: a new
+ * order of your own (CTL-824); Mine: the player's own open orders with **Take down**.
  */
 @Composable
 internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) {
@@ -53,6 +62,8 @@ internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) 
                 )
                 sheet.orders.forEach { OrderCardView(it, onAction) }
             }
+
+            BoardTab.Post -> sheet.post?.let { PostView(it, onAction) }
 
             BoardTab.Mine -> sheet.mine.forEach { MyOrderView(it, onAction) }
         }
@@ -94,6 +105,101 @@ private fun OrderCardView(card: OrderCard, onAction: (WorldAction) -> Unit) {
             Modifier.fillMaxWidth(),
             enabled = card.enabled,
         )
+    }
+}
+
+/**
+ * The Post tab (CTL-824, D-302): I sell / I want, the goods to pick from, the amount and the price a unit with − / +
+ * (the band's line under it), 1 / 3 / 7 days, what it earns or holds, the fee, **Post · fee ₱N** and what comes back.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PostView(post: PostSheet, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    SegmentedChoice(
+        options = listOf(OrderSide.SELL, OrderSide.BUY),
+        selected = post.side,
+        onSelect = { onAction(WorldAction.ChoosePostSide(it)) },
+        label = { if (it == OrderSide.SELL) "I sell" else "I want" },
+        contentDescription = "Post an order to",
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        post.goods.forEach { row ->
+            Box(
+                Modifier
+                    .background(if (row.selected) colors.selectedFill else colors.insetFill)
+                    .border(scale.dp(1), if (row.selected) colors.selectedBorder else colors.insetBorder)
+                    .clickable(enabled = row.enabled, role = Role.RadioButton) {
+                        onAction(WorldAction.SelectPostGood(row.itemId))
+                    }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = listOfNotNull(row.name, row.line, row.why).joinToString(", ")
+                        selected = row.selected
+                    }
+                    .padding(horizontal = scale.dp(Spacing.Space1), vertical = scale.dp(1)),
+            ) {
+                PixelText(row.name, color = if (row.enabled) colors.textPrimary else colors.textDisabled)
+            }
+        }
+    }
+    post.goods.firstOrNull { it.selected }?.let {
+        PixelText("${it.name}: ${it.line}", style = CuteTown.type.label, color = colors.textSecondary)
+    }
+    post.goods.mapNotNull { it.why }.distinct().forEach {
+        PixelText(it, style = CuteTown.type.label, color = colors.statusWarning)
+    }
+    post.empty?.let {
+        PixelText(it, style = CuteTown.type.label, color = colors.textSecondary)
+        return
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.insetFill)
+            .border(scale.dp(1), colors.insetBorder)
+            .padding(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PixelText("Amount (${post.unit})", Modifier.weight(1f))
+            QuantityStepper(
+                value = post.quantity.toInt(),
+                onValueChange = { onAction(WorldAction.SetPostAmount(it.toLong())) },
+                min = 1,
+                max = post.maxQuantity.coerceIn(1, Int.MAX_VALUE.toLong()).toInt(),
+                label = "Amount",
+                enabled = post.maxQuantity > 1,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PixelText("Price ₱ a ${post.unit}", Modifier.weight(1f))
+            QuantityStepper(
+                value = post.price.toInt(),
+                onValueChange = { onAction(WorldAction.SetPostPrice(it.toLong())) },
+                min = post.minPrice.toInt(),
+                max = post.maxPrice.toInt(),
+                label = "Price",
+            )
+        }
+        PixelText(post.band, style = CuteTown.type.label, color = colors.textSecondary)
+        SegmentedChoice(
+            options = post.dayOptions,
+            selected = post.days,
+            onSelect = { onAction(WorldAction.ChoosePostDays(it)) },
+            label = { if (it == 1) "1 day" else "$it days" },
+            contentDescription = "Stays up for",
+        )
+        PixelText(post.result)
+        PixelText(post.fee, style = CuteTown.type.label, color = colors.textSecondary)
+        post.why?.let { PixelText(it, style = CuteTown.type.label, color = colors.statusWarning) }
+        PixelButton(post.button, {
+            onAction(WorldAction.PostBoardOrder)
+        }, Modifier.fillMaxWidth(), enabled = post.enabled)
+        PixelText(post.note, style = CuteTown.type.label, color = colors.textSecondary)
     }
 }
 
