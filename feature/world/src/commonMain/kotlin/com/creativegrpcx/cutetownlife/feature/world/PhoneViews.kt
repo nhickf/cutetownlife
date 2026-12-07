@@ -92,7 +92,7 @@ internal fun PhoneSheetView(
             PhoneCalendarView(sheet.calendar, atlas, onAction)
         }
 
-        is PhoneSheet.MarketApp -> PhoneMarketSheetView(sheet.market, layout, onAction)
+        is PhoneSheet.MarketApp -> PhoneMarketSheetView(sheet.market, layout, atlas, onAction)
 
         is PhoneSheet.BankApp -> PhoneBankSheetView(sheet.bank, layout, onAction)
 

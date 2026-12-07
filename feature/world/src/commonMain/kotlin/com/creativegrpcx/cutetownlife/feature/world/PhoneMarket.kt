@@ -16,10 +16,14 @@ import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.short
 
-/** The Market board app's tabs (CTL-825, D-302): the prices, and the board's orders to read. */
+/**
+ * The Market board app's tabs (CTL-825, D-302): the prices, the board's orders to read, and the villagers' requests
+ * (CTL-866, D-903: read and taken anywhere).
+ */
 enum class PhoneMarketTab(val label: String) {
     Prices("Prices"),
     Orders("Orders"),
+    Requests("Requests"),
 }
 
 /**
@@ -76,7 +80,8 @@ data class PhoneOrderCard(
 /**
  * The Market board app (CTL-825, D-302): the [tab] open. Prices: a [rows] entry per traded good, the [forecast]
  * row (locked), or the [selected] good's large chart in place of the list. Orders: the [orders] on the board, read
- * only, the [orders]' [empty] line and the [footer] on where to post and fill them.
+ * only, the [orders]' [empty] line and the [footer] on where to post and fill them. Requests (CTL-866): the board's
+ * [requests], the open ones with Take and the player's own.
  */
 data class PhoneMarket(
     val tab: PhoneMarketTab,
@@ -86,12 +91,14 @@ data class PhoneMarket(
     val orders: List<PhoneOrderCard> = emptyList(),
     val empty: String? = null,
     val footer: String? = null,
+    val requests: RequestsView? = null,
 )
 
 internal const val FORECAST_TITLE = "Tomorrow's prices · Business 4"
 internal const val FORECAST_NOTE = "Locked"
 internal const val NO_BOARD_ORDERS = "No orders on the board."
 internal const val POST_AT_HALL = "Post and fill orders at the Village Hall board"
+internal const val BRING_TO_REQUESTER = "Bring the goods to the requester and talk to them to hand them over."
 
 /** The shortest a bar is drawn, in the model's 0..100, so a cheap day still shows. */
 private const val MIN_BAR_HEIGHT = 4
@@ -120,6 +127,8 @@ internal fun GameState.phoneMarket(player: Player, tab: PhoneMarketTab, selected
             footer = POST_AT_HALL,
         )
     }
+
+    PhoneMarketTab.Requests -> PhoneMarket(tab = tab, requests = requestsView(player), footer = BRING_TO_REQUESTER)
 }
 
 /** One row per good the wholesale market trades, in catalog order (crops, eggs, meat, fish). */

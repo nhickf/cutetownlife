@@ -176,7 +176,8 @@ private const val NEIGHBOUR_SPRITE_BASE = 1000
 /**
  * The villagers standing on [map] outside a counter (CTL-878) as actors: they slide between the spots their schedule
  * gives at each clock change as the neighbours do (walk frames while sliding or while [ClerkUi.walking], facing the way
- * they go). [looks] are the prepared looks by named look; sprite ids start at [firstId] and go down.
+ * they go). [looks] are the prepared looks by named look; sprite ids start at [firstId] and go down. The villagers in
+ * [marks] carry the request mark over their head (CTL-866), its sprite ids from [markFirstId] down.
  */
 @Composable
 internal fun villagerActors(
@@ -184,6 +185,8 @@ internal fun villagerActors(
     villagers: List<ClerkUi>,
     looks: Map<String, PreparedLook>,
     firstId: Int,
+    marks: Set<String> = emptySet(),
+    markFirstId: Int = 0,
 ): List<MapSprite> {
     val motion = remember(map) { NeighbourMotion() }
     LaunchedEffect(villagers, map) {
@@ -204,6 +207,6 @@ internal fun villagerActors(
             if (sliding || v.walking) CharacterPose.Walk else CharacterPose.Idle,
             if (sliding) motion.heading(v.villagerId) ?: v.facing else v.facing,
             feet,
-        )
+        ) + listOfNotNull(requestMarkSprite(v.villagerId in marks, feet, markFirstId - index))
     }
 }

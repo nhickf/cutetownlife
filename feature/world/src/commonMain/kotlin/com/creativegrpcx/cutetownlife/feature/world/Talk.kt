@@ -52,7 +52,9 @@ internal fun heartsChangeText(points: Int, pointsPerHeart: Int): String? {
  * the [hearts] ("2 of 10") with [heartProgress] to the next heart (0f..1f, full at the top), the [line], whether
  * [gift] is offered (not after today's gift), and the [shop] button's label ("Shop", Mel's "Menu") at a counter's
  * [counter], else null. After a gift, [reaction] says what happened. While the gift picker is open ([WorldUiState.gift])
- * the talk box stays set and the screen shows the picker over it.
+ * the talk box stays set and the screen shows the picker over it. CTL-866 (D-903): [give] ("Give 5 kg tomato") comes
+ * first while the player took a request of theirs and the bag holds its goods ([giveRequest] its id); after handing
+ * them over, [done] says what it paid.
  */
 data class TalkUi(
     val villagerId: String,
@@ -66,20 +68,41 @@ data class TalkUi(
     val gift: Boolean,
     val shop: String?,
     val reaction: ReactionUi? = null,
+    val give: String? = null,
+    val giveRequest: Int? = null,
+    val done: RequestDoneUi? = null,
 )
 
 /**
+ * A request just finished in the talk box (CTL-866, D-903): the [pay] and [hearts] floats ("+₱300", "+1 heart") over
+ * the requester, once per [serial], with the `Emote/Love` bubble.
+ */
+data class RequestDoneUi(val serial: Int, val pay: String, val hearts: String?)
+
+/** The requester's line after a request is done. */
+internal const val REQUEST_THANKS = "Just what I needed. Thank you!"
+
+/**
  * The talk box for [villagerId] as [player] meets them, or null for a villager with no lines. The line is, in order:
- * the thank-you for the gift just given ([reaction]), the birthday greeting, "again" after today's gift, at a
+ * the thanks for a request just finished ([done]), the thank-you for the gift just given ([reaction]), the birthday
+ * greeting, "again" after today's gift, at a
  * [counter] in its last [CLOSING_SOON_MINUTES] "We close at ...", a storm warning, a rainy day, else the clear greeting.
  */
-internal fun GameState.talkUi(player: Player, villagerId: String, counter: Counter?, reaction: ReactionUi?): TalkUi? {
+internal fun GameState.talkUi(
+    player: Player,
+    villagerId: String,
+    counter: Counter?,
+    reaction: ReactionUi?,
+    done: RequestDoneUi? = null,
+): TalkUi? {
     val villager = Roster.byId(villagerId) ?: return null
     val lines = villagerLines(villagerId) ?: return null
     val friend = player.friendshipWith(villagerId)
     val per = tunables.friendship.pointsPerHeart
     val closesIn = counter?.let { lastCall(it).minutes - player.clock.minutes }
     val line = when {
+        done != null -> REQUEST_THANKS
+
         reaction != null -> lines.reaction(reaction.reaction)
 
         villager.birthday.matches(date) -> lines.birthday
@@ -96,6 +119,7 @@ internal fun GameState.talkUi(player: Player, villagerId: String, counter: Count
         else -> lines.clear
     }
     val max = tunables.friendship.maxPoints
+    val offer = giveOffer(player, villagerId)
     return TalkUi(
         villagerId = villagerId,
         name = villager.name,
@@ -108,6 +132,9 @@ internal fun GameState.talkUi(player: Player, villagerId: String, counter: Count
         gift = friend.giftedOn != date.day,
         shop = counter?.let { if (it == Counter.EATERY) "Menu" else "Shop" },
         reaction = reaction,
+        give = offer?.second,
+        giveRequest = offer?.first,
+        done = done,
     )
 }
 
