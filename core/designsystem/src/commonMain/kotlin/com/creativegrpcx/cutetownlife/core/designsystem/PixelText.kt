@@ -54,3 +54,12 @@ fun PixelParagraph(text: String, modifier: Modifier = Modifier, color: Color = C
         color = color,
     )
 }
+
+/**
+ * This style at [factor] (0 < factor ≤ 1) of its size and line height: a HUD label shrunk to fit a fixed shape, such
+ * as the round context button (CTL-875). Never for panel text, which stays at the type scale's tokens (CTL-874).
+ */
+fun TextStyle.shrunkTo(factor: Float): TextStyle {
+    require(factor > 0f && factor <= 1f) { "a label only shrinks: factor $factor" }
+    return copy(fontSize = fontSize * factor, lineHeight = lineHeight * factor)
+}

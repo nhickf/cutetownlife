@@ -216,7 +216,7 @@ class AnimalsViewModelTest {
         world.standAt(PEN_SPOT)
         assertEquals(Verb.FeedAll, world.ui.inReach?.verb)
         // One button feeds the coop and the pen together: the hens still need feed.
-        assertEquals("Not enough feed", world.ui.inReach?.blocked?.label)
+        assertEquals("Low feed", world.ui.inReach?.blocked?.label)
         world.onAction(WorldAction.OpenAnimals(AnimalPlace.Pen))
         val sheet = assertNotNull(world.ui.animals)
         assertEquals("Pen", sheet.title)
@@ -231,7 +231,7 @@ class AnimalsViewModelTest {
         world.standAt(COOP_SPOT)
         // Two hens eat 0.4 kg; the bag holds no feed or corn.
         val short = assertNotNull(world.ui.inReach?.blocked)
-        assertEquals("Not enough feed", short.label)
+        assertEquals("Low feed", short.label)
         assertEquals("Feed all needs 0.4 kg; you have 0 kg of feed and corn.", short.detail)
         world.onAction(WorldAction.Use)
         assertEquals(short.detail, world.ui.toast?.message)
@@ -243,7 +243,7 @@ class AnimalsViewModelTest {
         assertNull(world.ui.inReach?.blocked)
 
         human { it.copy(animals = emptyList()) }
-        assertEquals("Nothing to feed", world.ui.inReach?.blocked?.label)
+        assertEquals("Empty", world.ui.inReach?.blocked?.label)
         assertEquals("No animals to feed.", world.ui.inReach?.blocked?.detail)
     }
 

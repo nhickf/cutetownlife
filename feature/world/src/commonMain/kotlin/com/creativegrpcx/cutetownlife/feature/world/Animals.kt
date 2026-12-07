@@ -213,21 +213,24 @@ fun GameState.animalsSheet(player: Player, place: AnimalPlace): AnimalsSheet {
     )
 }
 
+/** The context button's reason at another role's coop or pen: drawn as a lock, the toast explains (CTL-875). */
+internal const val NOT_YOURS = "Not yours"
+
 /**
  * Why **Feed all** can't be pressed for [player] now, in the engine's order (null when it can): not a butcher,
  * nothing to feed, everyone fed, not enough feed (the stock plus corn at the engine's rate), then Too late and Too
  * tired from the action's own cost.
  */
 fun GameState.feedAllBlocked(player: Player): Blocked? {
-    if (player.role != Role.BUTCHER) return Blocked("Not yours", "Butchers keep animals.")
-    if (player.animals.isEmpty()) return Blocked("Nothing to feed", "No animals to feed.")
+    if (player.role != Role.BUTCHER) return Blocked(NOT_YOURS, "Butchers keep animals.")
+    if (player.animals.isEmpty()) return Blocked("Empty", "No animals to feed.")
     val hungry = player.animals.filter { !it.fedToday }
     if (hungry.isEmpty()) return Blocked("Fed", "Everyone is fed today.")
     val needed = hungry.sumOf { it.feedGrams(tunables) }
     val available = player.feedGrams + player.inventory.count(ItemIds.CORN) * tunables.livestock.cornFeedPermille
     if (available < needed) {
         return Blocked(
-            "Not enough feed",
+            "Low feed",
             "Feed all needs ${kgOf(needed)} kg; you have ${kgOf(available)} kg of feed and corn.",
         )
     }

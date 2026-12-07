@@ -829,6 +829,10 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            interior-v1.json or the highest our-art-vN.json (no coloured boxes); the world props that were
                            boxes (stall, jeep stop, forge, junkshop, coop door, pen gate, jobs board, notice board, quarry
                            rock) are our art since v22 (docs/design/tools/gen_props.py)
+                           The context button's label (CTL-875, Hud.kt, ContextLabelsTest): a word a line at the largest
+                           of Micro 5 11..7 art px that fits the circle (contextLabelScale, core:designsystem's
+                           TextStyle.shrunkTo); "Not yours" is a lock glyph (NOT_YOURS; the toast explains). The test
+                           measures every Verb, every Blocked("…") label in the sources and the held tools' names
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

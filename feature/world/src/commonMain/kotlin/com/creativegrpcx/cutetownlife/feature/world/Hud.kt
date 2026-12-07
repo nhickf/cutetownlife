@@ -26,9 +26,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.ItemSlot
@@ -38,6 +40,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Primitives
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.designsystem.shrunkTo
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.Sprite
 
@@ -126,7 +129,8 @@ internal fun PhoneButton(keyHint: Boolean, onClick: () -> Unit, modifier: Modifi
 /**
  * The context button (D-103): round, 34 px across, the verb inside; Disabled with the held tool's name ([held]) when
  * nothing is in reach, and Disabled with the reason ("Too tired") when the thing in reach can't be done (D-603): a
- * tap then shows the reason's numbers. The E keycap shows when the keyboard was used last.
+ * tap then shows the reason's numbers. A word a line, shrunk to fit the circle, never clipped ([contextLabelScale],
+ * CTL-875); "Not yours" is a lock (the toast says why). The E keycap shows when the keyboard was used last.
  */
 @Composable
 internal fun ContextButton(
@@ -175,28 +179,79 @@ internal fun ContextButton(
             drawCircle(colors.buttonBorder)
             drawCircle(fill, radius = size.width / 2 - unit)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        val textColor = if (enabled) colors.textOnButton else colors.textDisabled
+        if (label == NOT_YOURS) {
+            Glyph(LOCK, textColor, Modifier.size(scale.dp(LOCK.size * 2)))
+        } else {
             val icon = when (inReach?.verb) {
                 Verb.Sleep -> "Icon/Moon"
                 Verb.Enter -> "Icon/Door"
                 else -> null
-            }
-            if (icon != null && icon in atlas.sprites) Sprite(atlas, icon, Modifier.size(scale.dp(16)))
-            // Inside the circle: no letter spacing and a word a line, so "Harvest" and "Too tired" fit.
-            val style = CuteTown.type.label.copy(letterSpacing = 0.sp)
-            label.uppercase().split(' ').forEach { word ->
-                PixelText(
-                    word,
-                    style = style,
-                    color = if (enabled) colors.textOnButton else colors.textDisabled,
-                    outline = if (enabled) colors.textOnButtonOutline else null,
-                    maxLines = 1,
-                )
-            }
+            }?.takeIf { it in atlas.sprites }
+            ContextLabel(label, icon, atlas, textColor, outline = if (enabled) colors.textOnButtonOutline else null)
         }
         if (keyHint && enabled) Keycap("E", Modifier.align(Alignment.TopStart))
     }
 }
+
+/** The context button's words (CTL-875): one a line under the [icon], at the largest size that fits the circle. */
+@Composable
+private fun ContextLabel(label: String, icon: String?, atlas: Atlas, color: Color, outline: Color?) {
+    val scale = CuteTown.scale
+    val unit = scale.px(LocalDensity.current)
+    // Inside the circle: no letter spacing.
+    val base = CuteTown.type.label.copy(letterSpacing = 0.sp)
+    val words = contextWords(label)
+    val measurer = rememberTextMeasurer()
+    val widths = words.map { measurer.measure(it, base, maxLines = 1, softWrap = false).size.width / unit }
+    val fit = contextLabelScale(widths, iconHeight = if (icon != null) CONTEXT_ICON.toFloat() else 0f)
+    val style = base.shrunkTo(fit)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (icon != null) Sprite(atlas, icon, Modifier.size(scale.dp(CONTEXT_ICON)))
+        words.forEach { word ->
+            PixelText(word, style = style, color = color, outline = outline, maxLines = 1)
+        }
+    }
+}
+
+/** The words the context button shows for [label], one a line, upper case (D-103). */
+internal fun contextWords(label: String): List<String> = label.uppercase().split(' ').filter { it.isNotEmpty() }
+
+/**
+ * The context button's label scale (CTL-875): the largest of [CONTEXT_LABEL_SCALES] at which every word fits the
+ * circle. [widths] are the words' widths in art px at the label size (a word a line, [CONTEXT_LINE] px apart at
+ * that size), stacked under an [iconHeight] px icon and centred; each line's ink ([CONTEXT_CAP] px tall) plus its 1 px
+ * outline either side must lie inside the fill ([CONTEXT_BUTTON] across, less its 1 px border). The smallest scale
+ * when nothing fits (the label test fails then).
+ */
+internal fun contextLabelScale(widths: List<Float>, iconHeight: Float = 0f): Float =
+    CONTEXT_LABEL_SCALES.firstOrNull { contextLabelFits(widths, iconHeight, it) } ?: CONTEXT_LABEL_SCALES.last()
+
+/** Whether [widths] fit the context button at [scale] (see [contextLabelScale]). */
+internal fun contextLabelFits(widths: List<Float>, iconHeight: Float, scale: Float): Boolean {
+    val radius = CONTEXT_BUTTON / 2f - 1f
+    val line = CONTEXT_LINE * scale
+    val top = -(iconHeight + widths.size * line) / 2f + iconHeight
+    return widths.withIndex().all { (i, width) ->
+        // The cap sits low in Micro 5's line box: its ink ends about a px above the line's bottom.
+        val inkBottom = top + (i + 1) * line - scale
+        val inkTop = inkBottom - CONTEXT_CAP * scale
+        val far = maxOf(kotlin.math.abs(inkTop), kotlin.math.abs(inkBottom)) + 1f
+        if (far >= radius) return@all false
+        val half = kotlin.math.sqrt(radius * radius - far * far)
+        width * scale / 2f + 1f <= half
+    }
+}
+
+/** The label sizes the context button tries, largest first: Micro 5 at 11 down to 7 art px (CTL-875). */
+internal val CONTEXT_LABEL_SCALES: List<Float> = (11 downTo 7).map { it / 11f }
+
+/** The label's line height and cap height at full size, art px (tokens: label 11 / 12, Micro 5's cap 5). */
+private const val CONTEXT_LINE = 12f
+private const val CONTEXT_CAP = 5f
+
+/** The Sleep and Enter icons on the context button, art px. */
+private const val CONTEXT_ICON = 16
 
 /**
  * The hotbar (D-103 addendum): 5 tool slots, a 4 px gap and the bag; 1-5 and B on desktop. A tool's condition is a
@@ -341,6 +396,17 @@ private val PHONE = listOf(
     "######",
     "##..##",
     "######",
+)
+
+/** A padlock: "Not yours" on the context button (CTL-875). */
+private val LOCK = listOf(
+    "..###..",
+    ".#...#.",
+    ".#...#.",
+    "#######",
+    "###.###",
+    "###.###",
+    "#######",
 )
 
 private val BAG = listOf(
