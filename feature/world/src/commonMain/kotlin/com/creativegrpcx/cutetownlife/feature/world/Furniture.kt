@@ -116,6 +116,7 @@ internal fun TiledMap.withFurniture(placed: List<Placement>): TiledMap {
         interactables = interactables.filterNot { it.properties[MOVABLE] == "true" } + uses,
         spawns = spawns,
         places = places,
+        walkways = walkways,
     )
     val wake = placed.firstOrNull { it.kind == FurnitureKind.BED }?.let { furnished.besideBed(it) }
     return if (wake == null) furnished else furnished.withSpawn(WorldViewModel.WAKE_SPAWN, wake)
@@ -162,6 +163,7 @@ private fun TiledMap.withSpawn(name: String, at: PixelPoint) = TiledMap(
     interactables = interactables,
     spawns = spawns + (name to at),
     places = places,
+    walkways = walkways,
 )
 
 /** A map object's `movable` property: the starter furniture the player's placements replace (D-804). */

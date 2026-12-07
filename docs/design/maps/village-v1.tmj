@@ -21,8 +21,8 @@
    "value": "Assets/Atlas/v1"
   }
  ],
- "nextlayerid": 7,
- "nextobjectid": 230,
+ "nextlayerid": 8,
+ "nextobjectid": 232,
  "tilesets": [
   {
    "firstgid": 1,
@@ -38,7 +38,147 @@
    "spacing": 0,
    "tiles": [
     {
+     "id": 648,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 649,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 650,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 651,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 652,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 702,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 704,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 705,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 706,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 712,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 713,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
      "id": 714,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 756,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 757,
+     "properties": [
+      {
+       "name": "blocked",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 758,
      "properties": [
       {
        "name": "blocked",
@@ -3453,6 +3593,11 @@
        "name": "sprite",
        "type": "string",
        "value": "prop/bridge"
+      },
+      {
+       "name": "ground",
+       "type": "bool",
+       "value": true
       }
      ]
     },
@@ -3501,6 +3646,11 @@
        "name": "sprite",
        "type": "string",
        "value": "prop/dock"
+      },
+      {
+       "name": "ground",
+       "type": "bool",
+       "value": true
       }
      ]
     },
@@ -5087,10 +5237,10 @@
      "id": 218,
      "name": "Pond",
      "type": "fish",
-     "x": 880,
-     "y": 592,
-     "width": 128,
-     "height": 144,
+     "x": 864,
+     "y": 576,
+     "width": 160,
+     "height": 176,
      "properties": [
       {
        "name": "use",
@@ -5108,9 +5258,9 @@
      "id": 219,
      "name": "River",
      "type": "fish",
-     "x": 768,
+     "x": 752,
      "y": 0,
-     "width": 64,
+     "width": 96,
      "height": 768,
      "properties": [
       {
@@ -6287,6 +6437,40 @@
      "width": 16,
      "x": 369,
      "y": 144
+    }
+   ],
+   "opacity": 1,
+   "visible": false,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 7,
+   "name": "bridges",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "objects": [
+    {
+     "id": 230,
+     "name": "Bridge",
+     "type": "bridge",
+     "x": 752,
+     "y": 480,
+     "width": 96,
+     "height": 48,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 231,
+     "name": "Fishing dock",
+     "type": "pier",
+     "x": 928,
+     "y": 640,
+     "width": 32,
+     "height": 112,
+     "rotation": 0,
+     "visible": true
     }
    ],
    "opacity": 1,

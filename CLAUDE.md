@@ -439,11 +439,14 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            atlas.png/json and the tileset sheets farm-terrain(-wet) and interior; anything missing ->
                            placeholders, coloured boxes), Sprite(atlas, name); TiledMap.parse (.tmj: tile layers, a
                            `tall` layer joins the depth sort, sprites, collision, doors, interactables = objects with
-                           `use`, spawns, places); CollisionGrid (a tile is blocked when a collision rect covers its
-                           centre or a tile has `blocked`; doorAt / interactableAt); cameraOrigin (follows, clamps,
+                           `use`, spawns, places, walkways = the `bridges` layer's rects, type bridge or pier, CTL-870);
+                           CollisionGrid (a tile is blocked when a collision rect covers its centre or a tile has
+                           `blocked` (every water tile, edges too: docs/design/tools/gen_water.py) and no walkway holds
+                           its centre; doorAt / interactableAt); cameraOrigin (follows, clamps,
                            centres small maps); depthOrder (foot y); MapView (Canvas: flat layers cached in one image,
                            wet terrain on rainy days, or just the wetTiles given (watered plots), ground decals (CTL-706:
-                           drawn with the ground, outside the depth sort, so under every actor), whole px per art px
+                           drawn with the ground, outside the depth sort, so under every actor) and map sprites with
+                           `ground` (MapSprite.onGround: the bridge, the dock; CTL-870) after them, whole px per art px
                            from the design system, no smoothing, frameMs animation in Compose state; a MapSprite's
                            `frame` pins one frame, for effects that play once); FrameMeter (frame time read-out)
                            Characters (CTL-601, Character.kt): CharacterLook (Cozy People layer ids such as body/5,

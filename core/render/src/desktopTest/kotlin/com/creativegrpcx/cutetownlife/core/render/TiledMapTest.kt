@@ -31,7 +31,8 @@ class TiledMapTest {
         val terrain = village.tilesets.single()
         assertEquals("farm-terrain", terrain.name)
         assertEquals(54, terrain.columns)
-        assertEquals(setOf(714), terrain.blocked)
+        // CTL-870: the whole-water tile and every river / pond edge and corner tile (gen_water.py).
+        assertEquals(setOf(648, 649, 650, 651, 652, 702, 704, 705, 706, 712, 713, 714, 756, 757, 758), terrain.blocked)
 
         // CTL-806 added Ramon's forge and the junkshop beside the jeep stop; CTL-808 the coop door and the pen gate;
         // CTL-810 the jobs board beside the Village Hall door.
@@ -165,5 +166,116 @@ class TiledMapTest {
         assertEquals("sleep", inside.interactableAt(PixelPoint(100, 40))?.kind)
         assertEquals("village-v1", inside.doorAt(Tile(3, 6))?.targetMap)
         assertNull(inside.interactableAt(Tile(2, 4)))
+    }
+
+    /** Whether any layer of the village shows a water tile at [tile] (the tileset's `blocked` ids). */
+    private fun isWater(tile: Tile): Boolean = village.layers.any { layer ->
+        val gid = layer.gid(tile.x, tile.y)
+        val set = village.tilesetOf(gid)
+        set != null && (gid - set.firstGid) in set.blocked
+    }
+
+    private fun onWalkway(tile: Tile): Boolean {
+        val centre = PixelPoint(tile.x * 16 + 8, tile.y * 16 + 8)
+        return village.walkways.any { centre in it.rect }
+    }
+
+    @Test
+    fun ctl870_every_water_tile_blocks_unless_a_bridge_or_pier_holds_it() {
+        val grid = CollisionGrid.of(village)
+        var water = 0
+        for (y in 0 until village.height) {
+            for (x in 0 until village.width) {
+                val tile = Tile(x, y)
+                if (!isWater(tile)) continue
+                water++
+                assertEquals(onWalkway(tile), grid.isWalkable(tile), "water at $tile")
+            }
+        }
+        // The river (6 columns x 48 rows) and the pond (10 x 11) with their edges.
+        assertEquals(6 * 48 + 10 * 11, water)
+    }
+
+    @Test
+    fun ctl870_the_river_blocks_from_both_banks_and_the_pond_from_every_side() {
+        val grid = CollisionGrid.of(village)
+        // The river: columns 47..52 are water (edges included), 46 and 53 the banks. Off the bridge's rows, every
+        // step from a bank into the river is refused.
+        for (y in listOf(0, 10, 20, 29, 33, 38, 47)) {
+            assertTrue(grid.isWalkable(Tile(46, y)), "west bank row $y")
+            assertTrue(grid.isWalkable(Tile(53, y)), "east bank row $y")
+            assertFalse(grid.isWalkable(Tile(47, y)), "into the river from the west, row $y")
+            assertFalse(grid.isWalkable(Tile(52, y)), "into the river from the east, row $y")
+            for (x in 48..51) assertFalse(grid.isWalkable(Tile(x, y)), "river at ($x, $y)")
+        }
+        // The pond: columns 54..63, rows 36..46 (with its edges). From the north (row 35), the south (row 47) and
+        // the west (column 53), off the dock.
+        for (x in 54..63) {
+            assertTrue(grid.isWalkable(Tile(x, 35)), "north bank ($x, 35)")
+            assertFalse(grid.isWalkable(Tile(x, 36)), "into the pond from the north at column $x")
+            if (x !in 58..59) {
+                assertTrue(grid.isWalkable(Tile(x, 47)), "south bank ($x, 47)")
+                assertFalse(grid.isWalkable(Tile(x, 46)), "into the pond from the south at column $x")
+            }
+        }
+        for (y in 36..46) {
+            assertTrue(grid.isWalkable(Tile(53, y)), "west bank (53, $y)")
+            assertFalse(grid.isWalkable(Tile(54, y)), "into the pond from the west at row $y")
+        }
+    }
+
+    @Test
+    fun ctl870_every_bridge_has_a_walkable_path_across_and_the_dock_from_the_bank() {
+        val grid = CollisionGrid.of(village)
+        assertEquals(
+            listOf("Bridge" to "bridge", "Fishing dock" to "pier"),
+            village.walkways.map { it.name to it.kind },
+        )
+        for (way in village.walkways) {
+            val first = village.tileAt(PixelPoint(way.rect.x, way.rect.y))
+            val last = village.tileAt(PixelPoint(way.rect.right - 1, way.rect.bottom - 1))
+            val inside = (first.y..last.y).flatMap { y -> (first.x..last.x).map { Tile(it, y) } }.toSet()
+            inside.forEach { assertTrue(grid.isWalkable(it), "${way.name}: $it") }
+            val midRow = (first.y + last.y) / 2
+            val midCol = (first.x + last.x) / 2
+            val (from, to) = if (way.kind == "bridge") {
+                // Across, bank to bank along its long side.
+                if (way.rect.w >= way.rect.h) {
+                    Tile(first.x - 1, midRow) to Tile(last.x + 1, midRow)
+                } else {
+                    Tile(midCol, first.y - 1) to Tile(midCol, last.y + 1)
+                }
+            } else {
+                // A pier: from the bank below its foot to its far end.
+                Tile(midCol, last.y + 1) to Tile(midCol, first.y)
+            }
+            assertTrue(grid.isWalkable(from), "${way.name}: start $from")
+            assertTrue(grid.isWalkable(to), "${way.name}: end $to")
+            // Only the walkway's own tiles between the two ends: the crossing doesn't go round anything.
+            assertTrue(reachable(grid, from, to, inside + from + to), "${way.name}: $from -> $to")
+            // And no walkway sits on a building or a prop's collider.
+            assertTrue(village.collision.none { it.intersects(way.rect) }, "${way.name} under a collider")
+        }
+    }
+
+    @Test
+    fun ctl870_the_bridge_and_the_dock_draw_under_the_player() {
+        val flat = village.sprites.filter { it.onGround }.map { it.sprite }
+        assertEquals(listOf("prop/bridge", "prop/dock"), flat)
+    }
+
+    /** A breadth-first walk on [grid] in 4 directions, only over [allowed] tiles. */
+    private fun reachable(grid: CollisionGrid, from: Tile, to: Tile, allowed: Set<Tile>): Boolean {
+        val seen = mutableSetOf(from)
+        val queue = ArrayDeque(listOf(from))
+        while (queue.isNotEmpty()) {
+            val t = queue.removeFirst()
+            if (t == to) return true
+            for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                val n = Tile(t.x + dx, t.y + dy)
+                if (n in allowed && grid.isWalkable(n) && seen.add(n)) queue.addLast(n)
+            }
+        }
+        return false
     }
 }

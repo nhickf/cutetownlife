@@ -48,6 +48,7 @@ internal fun TiledMap.withHouse(level: Int): TiledMap {
         interactables = interactables,
         spawns = spawns,
         places = places,
+        walkways = walkways,
     )
 }
 

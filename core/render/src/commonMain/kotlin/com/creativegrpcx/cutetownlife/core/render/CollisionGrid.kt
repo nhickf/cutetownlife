@@ -2,8 +2,9 @@ package com.creativegrpcx.cutetownlife.core.render
 
 /**
  * Where the player may walk on a map, one cell per tile. A tile is blocked when a collision rectangle covers its
- * centre, or when one of its tiles has the tileset's `blocked` property (water); off the map is blocked too. Also
- * finds the door or interactable at a position.
+ * centre, or when one of its tiles has the tileset's `blocked` property (water) and no bridge or pier
+ * ([TiledMap.walkways]) holds its centre; off the map is blocked too. Also finds the door or interactable at a
+ * position.
  */
 class CollisionGrid private constructor(private val map: TiledMap, private val blocked: BooleanArray) {
     val width: Int get() = map.width
@@ -35,7 +36,9 @@ class CollisionGrid private constructor(private val map: TiledMap, private val b
                         y * map.tileHeight + map.tileHeight / 2,
                     )
                     val byRect = map.collision.any { centre in it }
-                    val byTile = map.layers.any { layer ->
+                    // A bridge's or a pier's tiles win over the water under them, never over a collision rect.
+                    val bridged = map.walkways.any { centre in it.rect }
+                    val byTile = !bridged && map.layers.any { layer ->
                         val gid = layer.gid(x, y)
                         val tileset = map.tilesetOf(gid)
                         tileset != null && (gid - tileset.firstGid) in tileset.blocked
