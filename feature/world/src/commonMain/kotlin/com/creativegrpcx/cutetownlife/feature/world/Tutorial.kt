@@ -99,6 +99,7 @@ private fun tipLines(step: TutorialStep, player: Player, village: String, goals:
         TutorialStep.STORMS -> listOf(
             "Read the Village Daily on your phone: storm warnings come days ahead.",
             "Before a typhoon you can pick a growing crop early with the hoe, for part of its harvest.",
+            "The cooperative sells crop insurance on a season's first 3 days.",
         )
 
         TutorialStep.PROJECT -> listOf(

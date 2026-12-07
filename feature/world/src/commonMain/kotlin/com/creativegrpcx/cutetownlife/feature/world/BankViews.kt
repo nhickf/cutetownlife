@@ -3,12 +3,15 @@ package com.creativegrpcx.cutetownlife.feature.world
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -25,9 +28,10 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 
 /**
- * The cooperative's bank window (CTL-812, D-205): the hours line under the tabs **Save · Withdraw · Loan**, the cash
+ * The cooperative's bank window (CTL-812, D-205): the hours line under the tabs **Save · Withdraw · Loan · Insure**, the cash
  * and savings lines, then the tab's part: the amount, its chips, the "after" lines, the warning about tonight's bills
- * and **Deposit** / **Withdraw**; or the loan's limit, sizes, cost and **Borrow** (a running loan shows its progress).
+ * and **Deposit** / **Withdraw**; or the loan's limit, sizes, cost and **Borrow** (a running loan shows its progress);
+ * or crop insurance (CTL-847).
  */
 @Composable
 internal fun BankSheetView(sheet: BankSheet, onAction: (WorldAction) -> Unit) {
@@ -37,10 +41,24 @@ internal fun BankSheetView(sheet: BankSheet, onAction: (WorldAction) -> Unit) {
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(BANK_SHEET_TAG),
         tabs = {
+            // Four tabs can be wider than a phone's sheet (CTL-847): the row scrolls, and shows the chosen one.
+            val scroll = rememberScrollState()
+            LaunchedEffect(sheet.tab) {
+                scroll.scrollTo(
+                    if (sheet.tab.ordinal >=
+                        BankTab.Loan.ordinal
+                    ) {
+                        scroll.maxValue
+                    } else {
+                        0
+                    },
+                )
+            }
             PixelTabs(
                 BankTab.entries.map { it.label },
                 sheet.tab.ordinal,
                 { onAction(WorldAction.ChooseBankTab(BankTab.entries[it])) },
+                Modifier.horizontalScroll(scroll),
             )
         },
     ) {
@@ -56,6 +74,37 @@ internal fun BankSheetView(sheet: BankSheet, onAction: (WorldAction) -> Unit) {
             sheet.loan.running?.let { LoanRunningPart(it) }
             sheet.loan.offer?.let { LoanOfferPart(it, sheet.canUse, onAction) }
         }
+        sheet.insure?.let { InsurePartView(it, onAction) }
+    }
+}
+
+/**
+ * The Insure tab (CTL-847): the season covered, the price a plot × the plots, what it pays back, the buy-by line, the
+ * status (insured, or why not today) and **Buy · ₱N**.
+ */
+@Composable
+private fun InsurePartView(insure: InsurePart, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+        PixelText(insure.season)
+        insure.price?.let { PixelText(it) }
+        PixelText(insure.pays, style = CuteTown.type.label, color = colors.textSecondary)
+        insure.buyBy?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
+        insure.status?.let {
+            PixelText(
+                it,
+                style = CuteTown.type.label,
+                color = if (insure.insured) colors.statusPositive else colors.statusWarning,
+            )
+        }
+        PixelText(insure.cost, style = CuteTown.type.label, color = colors.textSecondary)
+        PixelButton(
+            insure.button,
+            { onAction(WorldAction.BuyCropInsurance) },
+            Modifier.fillMaxWidth(),
+            enabled = insure.canBuy,
+        )
     }
 }
 
