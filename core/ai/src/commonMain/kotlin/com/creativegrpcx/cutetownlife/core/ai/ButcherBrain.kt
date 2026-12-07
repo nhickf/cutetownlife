@@ -92,12 +92,11 @@ class ButcherBrain(
      * Other players' buy orders for meat and eggs are filled first (CTL-508), dearest first, while they pay more a
      * unit than the wholesale market ([sellToBuyOrders], as a farmer does), but only with what the stall won't sell
      * ([butcherSurplus]): the stall pays more than an order's middle price, and meat it would sell tomorrow sold to a
-     * vendor today costs the butcher that difference. With [Tunables.butcherPostsSellOrders], part of the fresh meat and eggs then goes on the
-     * board, as a farmer's harvest does ([postToBoard], CTL-411):
-     * meat butchered today and the eggs laid last night, while [CASH_BUFFER] stays in cash. The rest goes on the
-     * stall (or wholesale) when the market is open. Only what the stall can't show today goes up ([stallRoom]): a
-     * farmer posts what it would otherwise sell wholesale, and a butcher's stall pays more than the board, while meat
-     * sold to a vendor competes with the butcher's own stall. The price is the midpoint the vendors will see
+     * vendor today costs the butcher that difference. With [Tunables.butcherPostsSellOrders], the rest of that surplus
+     * then goes on the board ([postSurplus], CTL-885; was what the stall can't show today, CTL-411), while
+     * [CASH_BUFFER] stays in cash. The rest goes on the stall (or wholesale) when the market is open: a butcher's
+     * stall pays more than the board, and meat sold to a vendor competes with the butcher's own stall, so a board
+     * order never takes what the stall would sell today or tomorrow. The price is the midpoint the vendors will see
      * ([morningMid]): the butcher posts after the vendors have bought, when today's midpoint is above the next
      * morning's quote, and an order no vendor fills keeps the meat off the stall for most of its shelf life. The stall
      * is used only when what it would show today earns more than the night's rent ([butcherStallPays], CTL-509): a
@@ -115,11 +114,15 @@ class ButcherBrain(
             val kept = state.contractKeep(playerId, itemId)
             if (itemId in Wholesale.goods(t)) {
                 val surplus = state.butcherSurplus(playerId, itemId, holdEggs = !sellLive)
-                if (surplus > 0) sellToBuyOrders(itemId, surplus) { price -> price > wholesaleSellQuote(itemId) }
-            }
-            if (t.butcherPostsSellOrders && itemId in Wholesale.goods(t)) {
-                val most = player.inventory.count(itemId) - kept - state.stallRoom(playerId, itemId)
-                postToBoard(itemId, since, keep = CASH_BUFFER, price = morningMid(itemId), most = most)
+                val filled =
+                    if (surplus >
+                        0
+                    ) {
+                        sellToBuyOrders(itemId, surplus) { price -> price > wholesaleSellQuote(itemId) }
+                    } else {
+                        0L
+                    }
+                if (t.butcherPostsSellOrders) postSurplus(itemId, since, surplus - filled, kept)
             }
             val units = player.inventory.count(itemId) - kept
             if (!open || units <= 0L) return@forEach
@@ -133,6 +136,22 @@ class ButcherBrain(
                     act(Action.SellWholesale(itemId, units - held))
             }
         }
+    }
+
+    /**
+     * Puts up a sell order for what its stall won't sell (CTL-885): [left] units of [itemId]'s [butcherSurplus] that
+     * the buy orders didn't take, never its supply contracts' units ([kept]) nor the eggs held for the next pork day
+     * ([eggsHeldForPork]), so a board order never takes meat off its own stall. The order lasts 1 day while the
+     * vendors' afternoon run is on ([Tunables.boardBrains]: they fill it that evening and what is
+     * left comes back before it spoils), else [Tunables.brainOrderDays]. The price is [morningMid].
+     */
+    private fun postSurplus(itemId: String, since: GameDate, left: Long, kept: Long) {
+        val t = state.tunables
+        val forPork = if (itemId == ItemIds.EGG && !sellLive) state.eggsHeldForPork(playerId) else 0L
+        val most = minOf(left, player.inventory.count(itemId) - kept - forPork)
+        if (most <= 0L) return
+        val days = if (t.boardBrains.vendorAfternoonBoard) 1 else t.brainOrderDays
+        postToBoard(itemId, since, keep = CASH_BUFFER, price = morningMid(itemId), most = most, orderDays = days)
     }
 
     /**
