@@ -2440,11 +2440,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
-    /** Goes to bed; after midnight the late-sleep notice asks first (D-206). */
+    /** Goes to bed; after midnight the late-sleep notice asks first (D-206), and before 18:00 too (CTL-876). */
     private fun sleep() {
         val running = game.game.value ?: return
-        if (running.player.clock.isAfterMidnight) {
-            local.update { it.copy(lateSleep = lateSleepOf(running)) }
+        val clock = running.player.clock
+        if (sleepAsks(clock)) {
+            local.update { it.copy(lateSleep = if (clock.isAfterMidnight) lateSleepOf(running) else EARLY_SLEEP) }
         } else {
             viewModelScope.launch { game.act(Action.Sleep) }
         }

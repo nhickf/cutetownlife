@@ -113,6 +113,9 @@ class WorldViewModelTest {
         world.onAction(WorldAction.Moved(Tile(5, 3)))
         assertEquals(Verb.Sleep, world.ui.inReach?.verb)
         world.onAction(WorldAction.Use)
+        // Before 18:00 the bed asks first (CTL-876).
+        assertEquals(GameDate(1), game.game.value!!.state.date, "nothing runs until the answer")
+        world.onAction(WorldAction.ConfirmLateSleep(sleep = true))
 
         assertEquals(GameDate(2), game.game.value!!.state.date)
         assertEquals(1, game.saves, "the night autosaves once")

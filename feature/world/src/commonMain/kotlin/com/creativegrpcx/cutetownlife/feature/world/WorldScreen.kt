@@ -427,17 +427,7 @@ fun WorldScreen(
             }
         }
         state.wake?.let { PassOutScreen(it) { choice -> onAction(WorldAction.ChooseWake(choice)) } }
-        state.lateSleep?.let {
-            ConfirmDialog(
-                title = "Go to bed?",
-                message = it.message,
-                confirmLabel = "Sleep",
-                onConfirm = { onAction(WorldAction.ConfirmLateSleep(sleep = true)) },
-                onDismiss = { onAction(WorldAction.ConfirmLateSleep(sleep = false)) },
-                dismissLabel = "Not yet",
-                danger = false,
-            )
-        }
+        state.lateSleep?.let { SleepQuestion(it, onAction) }
         if (state.skipConfirm) {
             ConfirmDialog(
                 title = "Skip the tutorial?",
@@ -926,3 +916,17 @@ private val MOVE_KEYS = setOf(
     Key.DirectionRight,
 )
 private val SLOT_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five)
+
+/** The bedtime question (D-206, CTL-876): Sleep, or Not yet. */
+@Composable
+internal fun SleepQuestion(question: LateSleepUi, onAction: (WorldAction) -> Unit) {
+    ConfirmDialog(
+        title = question.title,
+        message = question.message,
+        confirmLabel = "Sleep",
+        onConfirm = { onAction(WorldAction.ConfirmLateSleep(sleep = true)) },
+        onDismiss = { onAction(WorldAction.ConfirmLateSleep(sleep = false)) },
+        dismissLabel = "Not yet",
+        danger = false,
+    )
+}

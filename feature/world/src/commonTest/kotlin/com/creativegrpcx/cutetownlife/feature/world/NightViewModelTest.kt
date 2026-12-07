@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.healerFee
+import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.money
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
@@ -165,6 +166,56 @@ class NightViewModelTest {
         assertEquals(GameDate(2), game.game.value!!.state.date)
         assertEquals("Wake at 05:00 with 90 stamina", world.ui.night?.wake)
         assertEquals(90, player.stamina)
+    }
+
+    @Test
+    fun bedBefore18AsksFirstAndFrom18SleepsAtOnce() = runTest {
+        val world = world()
+        // In the house, beside the bed, at 17:59.
+        world.walkEast(5)
+        world.onAction(WorldAction.Moved(Tile(4, 4)))
+        world.onAction(WorldAction.Moved(Tile(5, 3)))
+        game.act(Action.Wait(Clock.at(17, 59).minutes - player.clock.minutes))
+        assertEquals(Verb.Sleep, world.ui.inReach?.verb)
+
+        world.onAction(WorldAction.Use)
+        val ask = assertNotNull(world.ui.lateSleep, "before 18:00 the bed asks first")
+        assertEquals("Sleep now?", ask.title)
+        assertEquals("The rest of the day is skipped.", ask.message)
+        world.onAction(WorldAction.ConfirmLateSleep(sleep = false))
+        assertNull(world.ui.lateSleep)
+        assertEquals(GameDate(1), game.game.value!!.state.date, "Not yet: the day goes on")
+        assertEquals(Clock.at(17, 59), player.clock, "Not yet costs no time")
+
+        // Sleep: the night, and a full night's stamina (not the late-sleep wake).
+        world.onAction(WorldAction.Use)
+        world.onAction(WorldAction.ConfirmLateSleep(sleep = true))
+        assertEquals(GameDate(2), game.game.value!!.state.date)
+        assertNotNull(world.ui.night)
+        assertEquals(player.maxStamina(game.game.value!!.state.tunables), player.stamina)
+        world.onAction(WorldAction.DismissNight)
+        if (world.ui.landfall != null) world.onAction(WorldAction.DismissLandfall)
+        world.onAction(WorldAction.DismissMorning)
+
+        // At 18:00 sharp the bed sleeps at once, as before.
+        world.onAction(WorldAction.Moved(Tile(5, 4)))
+        world.onAction(WorldAction.Moved(Tile(5, 3)))
+        game.act(Action.Wait(SLEEP_AT_DOOR_FROM.minutes - player.clock.minutes))
+        assertEquals(Verb.Sleep, world.ui.inReach?.verb)
+        world.onAction(WorldAction.Use)
+        assertNull(world.ui.lateSleep, "from 18:00 no question")
+        assertEquals(GameDate(3), game.game.value!!.state.date)
+    }
+
+    @Test
+    fun sleepAsksOnBothSidesOfTheEvening() {
+        assertTrue(sleepAsks(Clock.at(5, 0)))
+        assertTrue(sleepAsks(Clock.at(12, 0)))
+        assertTrue(sleepAsks(Clock.at(17, 59)))
+        assertEquals(false, sleepAsks(Clock.at(18, 0)))
+        assertEquals(false, sleepAsks(Clock.at(23, 59)))
+        assertTrue(sleepAsks(Clock.at(0, 0)), "after midnight: the late-sleep notice")
+        assertTrue(sleepAsks(Clock.at(1, 30)))
     }
 
     @Test

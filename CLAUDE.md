@@ -583,7 +583,8 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            goods back or spoiled, XP, level-ups and regulars since the day started, storm warnings,
                            cash now, tomorrow, the wake line), then the morning card (D-604: date and weekday,
                            weather, at most 3 lines; a season's first day gets the season card); the first step or
-                           a tap puts it away. Bed after midnight asks first; a toast at 01:30. One walking lock,
+                           a tap puts it away. Bed after midnight asks first, and before 18:00 too (CTL-876: "Sleep now? The rest of the
+                           day is skipped.", Sleep / Not yet; sleepAsks, EARLY_SLEEP, SleepQuestion); a toast at 01:30. One walking lock,
                            WorldUiState.holdsWalking (CTL-869: night cards, talk, haggle, cast, shift, cave, pause);
                            the Walker's gestures are keyed on its WalkState, new each arrival (same map too)
                            Eating (CTL-606, Eating.kt, EatingViews.kt): Mel's counter in the eatery room (`shop:

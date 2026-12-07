@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Season
@@ -93,8 +94,11 @@ data class MorningCard(
 /** The pass-out screen (D-206): the healer's [fee] (the engine's), whether cash [canAfford]s it, and each wake. */
 data class WakeUi(val healerFee: String, val healerStamina: Int, val restStamina: Int, val canAfford: Boolean)
 
-/** The late-sleep notice (D-206): going to bed after midnight asks once. */
-data class LateSleepUi(val message: String)
+/**
+ * The bedtime question (D-206): going to bed after midnight asks once ([title] "Go to bed?", the stamina line), and so
+ * does going to bed before [SLEEP_AT_DOOR_FROM] ("Sleep now?", the rest of the day skipped; CTL-876).
+ */
+data class LateSleepUi(val message: String, val title: String = "Go to bed?")
 
 /**
  * The night summary for the human of [morning] (the state the night left), from [summary] and the player as they
@@ -262,6 +266,12 @@ internal fun wakeOf(running: RunningGame): WakeUi {
     val fee = t.healerFee(running.state.netWorth(running.playerId))
     return WakeUi(pesos(fee), t.healerWakeStamina, t.restStamina, canAfford = running.player.cash >= fee)
 }
+
+/** The early-sleep question (CTL-876): before 18:00 the rest of the day would be skipped. */
+internal val EARLY_SLEEP = LateSleepUi(title = "Sleep now?", message = "The rest of the day is skipped.")
+
+/** Whether going to bed at [clock] asks first (CTL-876): before 18:00, and after midnight; 18:00 to midnight never. */
+internal fun sleepAsks(clock: Clock): Boolean = clock.isAfterMidnight || clock < SLEEP_AT_DOOR_FROM
 
 /** The late-sleep notice's line, with the engine's numbers. */
 internal fun lateSleepOf(running: RunningGame): LateSleepUi {
