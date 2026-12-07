@@ -133,7 +133,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            night pays automatedXpPercent (50) of WATER's XP per rain-watered growing plot, Farm.rainXp),
                            animal products (egg, chicken meat, pork) in the village demand: stall and wholesale,
                            wholesale spread 12% either side of the middle price, corn as animal feed (Design Review E4; CTL-801: 1 kg of corn
-                           feeds like 1.4 kg, Tunables.livestock.cornFeedPermille 1,400, whole kg of corn),
+                           feeds like 2 kg, Tunables.livestock.cornFeedPermille 2,000 since CTL-881, whole kg of corn),
                            AI neighbors (CTL-313): real players flagged isNeighbor with a Difficulty, not counted
                            toward the size factor; GameState.newSolo (human + 4 neighbors) and newServer (neighbors
                            fill empty core roles),
@@ -268,7 +268,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            tunables at their defaults, nobody has upgrade 2; version 19: CTL-854, furniture tunables at
                            their defaults, each player the starter bed and chest of its house level; version 20: CTL-858,
                            Player.inbox and noticesReadUpTo, empty for older saves; version 21: CTL-862, no friendships,
-                           reputation 0, friendship tunables at their defaults)
+                           reputation 0, friendship tunables at their defaults; version 22: CTL-881, a saved cornFeedPermille of
+                           1,400 (the old default) becomes 2,000, any other value stays)
                            friendship (CTL-862, Friendship.kt; Tunables.friendship, FriendshipTunables: pointsPerHeart
                            100, maxPoints 1,000, talk 20, loved 80 / liked 45 / neutral 20 / disliked -100, birthdayPercent
                            200 on positive gifts only, request 100, contest 100): VillagerTastes (loves / likes / dislikes as

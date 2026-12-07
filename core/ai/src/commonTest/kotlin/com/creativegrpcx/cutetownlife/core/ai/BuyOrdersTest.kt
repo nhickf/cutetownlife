@@ -168,12 +168,25 @@ class BuyOrdersTest {
 
     @Test
     fun aButcherPostsACornBuyOrderOnlyWhileCornCostsLessThanFeed() {
-        // At the normal stock corn's middle price is above a kilo of feed: the feed store stays cheaper.
-        val normal = world(farmer(), butcherWithAFullHerd())
-        assertTrue(normal.wholesaleMidPrice("p2", ItemIds.CORN) > normal.feedPrice(normal.player("p2"), 1))
-        val brain = ButcherBrain(Table(normal), "p2").apply { playDay() }
+        // CTL-881: a kilo of corn feeds like 2 kg of feed, so the ceiling is the feed that 2 kg cost (with the board's
+        // fee). Scarce corn (a tenth of the normal stock) is above it: the feed store stays cheaper.
+        val t0 = world(farmer(), butcherWithAFullHerd())
+        val normalCorn = t0.wholesaleStock.getValue(ItemIds.CORN)
+        fun ceilingHolds(state: GameState) = state.wholesaleMidPrice("p2", ItemIds.CORN) * (100 + t.boardFeePercent) *
+            1_000 < state.feedPrice(state.player("p2"), 1) * 100 * t.livestock.cornFeedPermille
+        val scarce = t0.copy(wholesaleStock = t0.wholesaleStock + (ItemIds.CORN to normalCorn / 10))
+        assertTrue(!ceilingHolds(scarce), "scarce corn is above the ceiling")
+        val brain = ButcherBrain(Table(scarce), "p2").apply { playDay() }
         assertTrue(brain.state.board.none { it.side == OrderSide.BUY }, "${brain.state.board}")
         assertTrue(brain.rejections.isEmpty(), "${brain.rejections}")
+
+        // At the normal stock corn's middle price is above a kilo of feed but below the 2 kg a kilo of corn replaces:
+        // the butcher now wants corn at the usual price too (the corn chain can close, PR #263).
+        val normal = t0
+        assertTrue(normal.wholesaleMidPrice("p2", ItemIds.CORN) > normal.feedPrice(normal.player("p2"), 1))
+        assertTrue(ceilingHolds(normal), "corn at its normal stock is under the new ceiling")
+        val usual = ButcherBrain(Table(normal), "p2").apply { playDay() }
+        assertEquals(ItemIds.CORN, usual.state.board.single { it.side == OrderSide.BUY }.itemId)
 
         // A corn glut at the wholesale market puts its middle price below feed: the butcher wants the next days' corn.
         val glut = normal.copy(wholesaleStock = normal.wholesaleStock + (ItemIds.CORN to 100_000L))
@@ -183,7 +196,7 @@ class BuyOrdersTest {
         assertEquals(OrderSide.BUY, order.side)
         assertEquals(ItemIds.CORN, order.itemId)
         val daily = glut.player("p2").animals.sumOf { it.feedGrams(t) }
-        val perKg = t.livestock.cornFeedPermille // CTL-801: a kilo of corn feeds like 1.4 kg of feed
+        val perKg = t.livestock.cornFeedPermille // CTL-881: a kilo of corn feeds like 2 kg of feed
         assertEquals((daily * t.brainOrderDays + perKg - 1) / perKg, order.quantity, "the herd's need, in kilos")
         assertTrue(cheap.rejections.isEmpty(), "${cheap.rejections}")
     }

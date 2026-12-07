@@ -10,6 +10,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /** A saved game: the [state] plus the save format [version] it was written with. */
 @Serializable
@@ -35,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 21
+    const val CURRENT_VERSION = 22
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -59,7 +60,25 @@ object SaveCodec {
         18 to ::furniture,
         19 to ::notices,
         20 to ::friendship,
+        21 to ::richerCorn,
     )
+
+    /** The default `cornFeedPermille` before CTL-881. */
+    private const val OLD_CORN_FEED_PERMILLE = 1_400L
+
+    /**
+     * Version 21 → 22: feed corn is richer (CTL-881). A world saved with the old default
+     * [LivestockTunables.cornFeedPermille] (1,400) moves to the new one (2,000); any other value (a what-if) stays.
+     */
+    internal fun richerCorn(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val livestock = tunables["livestock"] as? JsonObject ?: return state
+        val saved = (livestock["cornFeedPermille"] as? JsonPrimitive)?.longOrNull ?: return state
+        if (saved != OLD_CORN_FEED_PERMILLE) return state
+        val richer = JsonPrimitive(LivestockTunables().cornFeedPermille)
+        val moved = JsonObject(livestock + ("cornFeedPermille" to richer))
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("livestock" to moved))))
+    }
 
     /**
      * Version 20 → 21: friendship (CTL-862). Players get no friendships and reputation 0, the world

@@ -307,6 +307,8 @@ class WorldTest {
         // CTL-862: save version 21, the `friendship` tunables and each player's `friendship` and `reputation`; brains
         // never talk or give gifts, so the play is unchanged (version 20 and those fields left out, the save hashes to
         // the old a048dabb…d496).
-        const val SOLO_SEED_1_DAY_112 = "c5dd9fd22f47ff1922561521d037ac5c14d120cd1d2c456c2523f2592dfe6f62"
+        // CTL-881: the play moves: a kg of corn feeds like 2 kg (cornFeedPermille 2,000), so the neighbor butcher buys
+        // corn (wholesale, the board, contracts) instead of feed; save version 22.
+        const val SOLO_SEED_1_DAY_112 = "b1e61c083da90ab9a00385a3b71ef2f88aab3c3a46c86bb90dd959d22c60c6f8"
     }
 }
