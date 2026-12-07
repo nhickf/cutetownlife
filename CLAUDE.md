@@ -97,7 +97,9 @@ Done so far marked ✓; the rest arrive pass by pass (design doc, Build order).
 ```
 build-logic/convention   ✓ cutetown.kmp.library | .kmp.compose | .kmp.feature
 build-logic/release-kit  ✓ mobile-release-kit convention (one app-version, signing; secrets prefix CTL)
-composeApp               ✓ Android app (CuteTownApplication starts Koin), desktop main(), iOS MainViewController; initKoin
+composeApp               ✓ Android app (CuteTownApplication starts Koin; CTL-872: no orientation lock, the activity handles
+                           rotation / fold / resize itself via configChanges, OrientationTest), desktop main(), iOS
+                           MainViewController (Info.plist: portrait and landscape); initKoin
                            once per process with a platform module (the SaveLocation); App(): CuteTownTheme + the
                            Navigation 3 back stack (TitleKey, SavesKey, CreateKey(slot), WorldKey(slot), SettingsKey(fromGame); every key in the saved-state
                            configuration; entering a world leaves only the title under it); autosave on ON_STOP and on
@@ -475,7 +477,7 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            Components drawn in art px from the tokens: PixelPanel (Panel, Inset), PixelButton,
                            PixelProgressBar, QualityStar, ItemSlot, QuantityStepper, PriceTierChips, PixelTabs,
                            PixelToast + ToastState/ToastHost, ConfirmDialog (D-201, reusable), AdaptiveSheet (bottom in portrait, 180 px side panel in
-                           landscape and on desktop; an optional pinned footer, CTL-808; sideWidth widens the panel, CTL-822), SegmentedChoice (CTL-815: two-or-more chips,
+                           landscape and on desktop (LocalDesktopSheets false: tests lay sheets out as on a phone); an optional pinned footer, CTL-808; sideWidth widens the panel, CTL-822), SegmentedChoice (CTL-815: two-or-more chips,
                            one selected; the settings' toggles), PesoGlyph. Catalog window: ./gradlew :core:designsystem:run (every mode side by side).
                            The pixel fonts (Jersey 10, Micro 5, SIL OFL; PixelFonts.bundled(), CuteTownTheme's default):
                            syncDesignResources copies docs/design/fonts into the module's resources at build time as
@@ -811,6 +813,9 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            its keeper is behind it (clerksOn, closedWith: "Teddy is at the eatery until 13:00."; after
                            hours the closed line adds where they are out); the forge and the junkshop likewise (awayFrom).
                            The screen slides walking villagers (villagerActors, NeighbourMotion)
+                           Landscape (CTL-872, RotationTest, LandscapeScreenshotTest at 915 x 412): the HUD in the corners,
+                           the hotbar along the bottom, moved bottom-left while a side sheet is open (WorldUiState.sheetOpen;
+                           beside the context button when left-handed); the night summary's Sleep pinned under its lines
                            Interiors (CTL-871, InteriorPathsTest): from each room's `door` spawn the tile in front of every
                            counter (across from its `clerk*` / `chief` spawn) is walked to and the context button there
                            reaches it, and every interaction spot is reachable; the Village Hall's council tables leave an
