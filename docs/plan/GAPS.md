@@ -21,6 +21,7 @@ loop goes on into M3.
 | Festival contests (judged and played), prizes, ribbons; the festival afternoon on screen | D-901, D-902 | L + M | yes | CTL-867, CTL-868 |
 | Balance: Inputs from players 13% / 0–2% (≥ 40%) | CTL-521 | M | yes | CTL-861 |
 | Balance after CTL-859/861 (Simulation 47788559533): corn chain closed, contract signing day, meat and fish via the board, wants from savings | PRs #261, #263 | S–M | yes | CTL-881 to CTL-884 |
+| Balance after CTL-883 (Simulation 47848156533): Inputs from players 14% / 2%; the butcher posts only its surplus; watch the farmer's climb (server-4 2.34×, la-nina 2.19×) | PR #272 | S | yes | CTL-885 (after playtest) |
 | Things to spend on 1–3%, Tycoon pace: a recurring money use (vehicles + fuel) | D-1502, PR #261 Q1 | L | yes | with transport (M3 later batch) |
 | NPC routines (villagers walking their day), heart events, romance candidates, dating | Design doc NPC schedules, D-704, D13 | L | yes | sprint 9 part B / sprint 10 |
 | Festival extras: festival stalls, food carts and boosts, the jeweler | D-904 | M | yes | sprint 10 |
