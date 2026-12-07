@@ -354,6 +354,12 @@ private class Night(private val evening: GameState) {
                         }
                     }
                 }
+                // A met villager's birthday the day after tomorrow: the notice arrives on its eve (CTL-862).
+                Calendar.birthdaysOn(tomorrow.next()).forEach { villager ->
+                    state.players.filter { it.friendshipWith(villager.id).met }.forEach {
+                        notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.BIRTHDAY_TOMORROW, villager.id)
+                    }
+                }
                 state =
                     state.copy(
                         forecast = forecast.sortedBy {

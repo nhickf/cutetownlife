@@ -34,6 +34,11 @@ class NoticeTextsTest {
     }
 
     @Test
+    fun birthdayTomorrow() {
+        assertEquals("Mel's birthday is tomorrow.", text(NoticeKind.BIRTHDAY_TOMORROW, "mel"))
+    }
+
+    @Test
     fun landTaxDue() {
         assertTrue(text(NoticeKind.LAND_TAX_DUE, "1250").startsWith("Land tax of ₱1,250 is charged tomorrow night"))
     }

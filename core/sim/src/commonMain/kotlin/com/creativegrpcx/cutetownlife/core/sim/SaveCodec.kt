@@ -35,7 +35,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 20
+    const val CURRENT_VERSION = 21
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -58,7 +58,14 @@ object SaveCodec {
         17 to ::houseLadder,
         18 to ::furniture,
         19 to ::notices,
+        20 to ::friendship,
     )
+
+    /**
+     * Version 20 → 21: friendship (CTL-862). Players get no friendships and reputation 0, the world
+     * [FriendshipTunables] at their defaults; all three have defaults, so the JSON passes through unchanged.
+     */
+    internal fun friendship(state: JsonObject): JsonObject = state
 
     /**
      * Version 19 → 20: village notices (CTL-858). Players get an empty `inbox` and no `noticesReadUpTo` marks; both

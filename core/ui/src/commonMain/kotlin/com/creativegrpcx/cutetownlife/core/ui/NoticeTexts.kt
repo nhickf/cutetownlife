@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
+import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
@@ -32,6 +33,7 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.ORDER_ENDED -> orderEnded(args)
     NoticeKind.LOAN_MISSED -> loanMissed(args)
     NoticeKind.INSURANCE_PAID -> insurancePaid(args)
+    NoticeKind.BIRTHDAY_TOMORROW -> birthdayTomorrow(args)
 }
 
 private fun List<String>.arg(index: Int): String = getOrElse(index) { "" }
@@ -56,6 +58,11 @@ private fun stormWarning(args: List<String>): String {
 }
 
 private fun festivalTomorrow(args: List<String>) = "${args.arg(0)} is tomorrow."
+
+private fun birthdayTomorrow(args: List<String>): String {
+    val name = Villagers.byId(args.arg(0))?.name ?: args.arg(0)
+    return "$name's birthday is tomorrow."
+}
 
 private fun landTaxDue(args: List<String>) =
     "Land tax of ${pesos(args.number(0))} is charged tomorrow night, the season's last. Keep the cash."

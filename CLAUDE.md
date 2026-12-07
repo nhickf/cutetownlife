@@ -112,7 +112,9 @@ core/model               ✓ pure data: calendar (GameDate.weekday, derived: eve
                            Calendar.festivals, the doc's two named festivals a season, Festival(season, day, name),
                            never on a payday; Calendar.paydays 15 and 28, festivalOn(date), isPayday(date)) and
                            action clock, items, ids; FurnitureKind (CTL-854: sprite, footprint width x depth,
-                           hasUse). No project deps   <- the center
+                           hasUse). Villagers (CTL-862): Villager(id, name, role, birthday: SeasonDay, present),
+                           Villagers.ALL (the sprint 9 roster, 20; the 7 present first), Calendar.birthdays /
+                           birthdaysOn(season, day | date). No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities; Names (CTL-607): a character's and a village's
                            name, 1–16 letters and spaces, no word from a small blocked list
 core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Outcome, SeededRandom (mulberry32), Pricing,
@@ -183,7 +185,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (18, CTL-854) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (17, CTL-862) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -265,7 +267,19 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            yesterdayMiddle(id)); older saves start from yesterday's; version 18: CTL-828, house
                            tunables at their defaults, nobody has upgrade 2; version 19: CTL-854, furniture tunables at
                            their defaults, each player the starter bed and chest of its house level; version 20: CTL-858,
-                           Player.inbox and noticesReadUpTo, empty for older saves)
+                           Player.inbox and noticesReadUpTo, empty for older saves; version 21: CTL-862, no friendships,
+                           reputation 0, friendship tunables at their defaults)
+                           friendship (CTL-862, Friendship.kt; Tunables.friendship, FriendshipTunables: pointsPerHeart
+                           100, maxPoints 1,000, talk 20, loved 80 / liked 45 / neutral 20 / disliked -100, birthdayPercent
+                           200 on positive gifts only, request 100, contest 100): VillagerTastes (loves / likes / dislikes as
+                           Taste.Item, .Category or GoldCrop, Mel's), reactionTo(villager, itemId, quality) -> GiftReaction
+                           (loved, then disliked, then liked, else neutral); Player.friendship (villager id -> Friendship:
+                           points, met, talkedOn, giftedOn, seen item -> reaction) and Player.reputation (0 up; nothing
+                           raises it yet); Action.Talk (present villagers only, NotHere; the day's first talk gives points),
+                           Action.GiveGift(villager, item, quality) (one unit of that quality, oldest first; AlreadyGifted
+                           once a villager a day, CantGive tools, NotInBag; Outcome.gift: GiftResult with the reaction,
+                           points change and hearts before and after, birthday); no clock, stamina or rolls; the night
+                           writes BIRTHDAY_TOMORROW (villager id) from VILLAGE_HALL for met villagers, arriving on the eve
                            village notices (CTL-858, Notices.kt; Night.kt writes them): Player.inbox (Notice(day, from,
                            kind, args), day = the morning they arrive; the newest MAX_NOTICES_KEPT 50 kept), NoticeFrom
                            (VILLAGE_HALL, COOPERATIVE), NoticeKind (STORM_WARNING, FESTIVAL_TOMORROW, LAND_TAX_DUE on day
@@ -451,7 +465,8 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            xpSources (xpPerAction, "+25% as your core skill"), Skill.title, XpAction.title;
                            the Controls key list (Controls.kt: KEYBOARD_CONTROLS, MOUSE_CONTROLS, REBINDING_LATER; the
                            pause menu's and desktop Settings'); the notice texts (CTL-858,
-                           NoticeTexts.kt: Notice.text() a kind, English, wording shared with the night summary; NoticeFrom.title,
+                           NoticeTexts.kt: Notice.text() a kind, English, wording shared with the night summary; CTL-862's
+                           "Mel's birthday is tomorrow."; NoticeFrom.title,
                            subtitle, initial)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads

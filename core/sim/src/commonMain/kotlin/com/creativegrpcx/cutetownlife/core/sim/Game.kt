@@ -290,6 +290,10 @@ data class Player(
     val inbox: List<Notice> = emptyList(),
     /** Per thread, the last day ([GameDate.day]) whose notices are read ([Action.ReadNotices]); absent: none read. */
     val noticesReadUpTo: Map<NoticeFrom, Int> = emptyMap(),
+    /** Per villager id, this player's friendship with them (CTL-862); absent: never met. */
+    val friendship: Map<String, Friendship> = emptyMap(),
+    /** The player's standing in the village (CTL-862): 0 up, raised by requests and contests; nothing lowers it. */
+    val reputation: Int = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -577,6 +581,15 @@ sealed interface Action {
 
     /** Marks the [from] thread's notices up to today read (CTL-858, [Player.noticesReadUpTo]); no clock or stamina. */
     data class ReadNotices(val from: NoticeFrom) : Action
+
+    /** Talks to the villager [villagerId] (CTL-862): met, and the day's first talk gives points. No clock or stamina. */
+    data class Talk(val villagerId: String) : Action
+
+    /**
+     * Gives one [itemId] of [quality] from the bag to the villager [villagerId] (CTL-862), once a villager a day:
+     * their reaction's friendship points ([Outcome.gift]). No clock or stamina.
+     */
+    data class GiveGift(val villagerId: String, val itemId: String, val quality: Quality = Quality.NORMAL) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -955,13 +968,32 @@ sealed interface Rejection {
 
     /** The last chest can't be stored: there is always one in the house. */
     data object NeedYourChest : Rejection
+
+    /** The villager [villagerId] doesn't stand in the world (not present yet, or no such villager). */
+    data class NotHere(val villagerId: String) : Rejection
+
+    /** [villagerId] already had a gift from this player today. */
+    data class AlreadyGifted(val villagerId: String) : Rejection
+
+    /** [itemId] can't be a gift: tools, bait and gear. */
+    data class CantGive(val itemId: String) : Rejection
+
+    /** The bag holds no [itemId] of [quality]. */
+    data class NotInBag(val itemId: String, val quality: Quality) : Rejection
 }
 
 /**
  * What [reduce] returns: the next state, or the same state and the [rejection] that refused the action.
- * [playerId] names the player whose action was refused when [reduce] was given a [PlayerAction].
+ * [playerId] names the player whose action was refused when [reduce] was given a [PlayerAction]; [gift] says
+ * what a gift did.
  */
-data class Outcome(val state: GameState, val rejection: Rejection? = null, val playerId: String? = null) {
+data class Outcome(
+    val state: GameState,
+    val rejection: Rejection? = null,
+    val playerId: String? = null,
+    /** What an accepted [Action.GiveGift] did (CTL-862); null for every other action. */
+    val gift: GiftResult? = null,
+) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
 }
@@ -1157,6 +1189,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
                 it.copy(noticesReadUpTo = it.noticesReadUpTo + (action.from to state.date.day))
             },
         )
+
+        is Action.Talk -> state.talk(actor, action.villagerId)
+
+        is Action.GiveGift -> state.giveGift(actor, action.villagerId, action.itemId, action.quality)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

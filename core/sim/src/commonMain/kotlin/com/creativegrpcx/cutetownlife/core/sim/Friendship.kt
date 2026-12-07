@@ -1,0 +1,249 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
+import com.creativegrpcx.cutetownlife.core.model.Villager
+import com.creativegrpcx.cutetownlife.core.model.Villagers
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import kotlinx.serialization.Serializable
+
+/**
+ * Friendship's numbers ([Tunables.friendship], design doc "Friendship numbers", CTL-862): [pointsPerHeart] points
+ * make a heart, up to [maxPoints] (10 hearts); the day's first talk gives [talk]; a gift its reaction's points
+ * ([loved], [liked], [neutral], [disliked]), positive ones × [birthdayPercent] on the villager's birthday; a finished
+ * request ([request], CTL-865) and a contest entry ([contest], CTL-867) give their own. No decay.
+ */
+@Serializable
+data class FriendshipTunables(
+    val pointsPerHeart: Int = 100,
+    val maxPoints: Int = 1_000,
+    val talk: Int = 20,
+    val loved: Int = 80,
+    val liked: Int = 45,
+    val neutral: Int = 20,
+    val disliked: Int = -100,
+    val birthdayPercent: Int = 200,
+    val request: Int = 100,
+    val contest: Int = 100,
+) {
+    /** The points a gift of [reaction] gives, before the birthday. */
+    fun pointsFor(reaction: GiftReaction): Int = when (reaction) {
+        GiftReaction.LOVED -> loved
+        GiftReaction.LIKED -> liked
+        GiftReaction.NEUTRAL -> neutral
+        GiftReaction.DISLIKED -> disliked
+    }
+}
+
+/** How a villager takes a gift (D-703). */
+@Serializable
+enum class GiftReaction { LOVED, LIKED, NEUTRAL, DISLIKED }
+
+/** One line of a villager's tastes: one catalog item, every item of a category, or any crop of GOLD quality (Mel). */
+sealed interface Taste {
+    /** The catalog item [itemId]. */
+    data class Item(val itemId: String) : Taste
+
+    /** Every item of [category]. */
+    data class Category(val category: ItemCategory) : Taste
+
+    /** Any crop of [Quality.GOLD] (Mel's rule). */
+    data object GoldCrop : Taste
+
+    /** Whether one [itemId] of [quality] is this taste. */
+    fun matches(itemId: String, quality: Quality): Boolean = when (this) {
+        is Item -> itemId == this.itemId
+        is Category -> Catalog.item(itemId).category == category
+        GoldCrop -> quality == Quality.GOLD && Catalog.item(itemId).category == ItemCategory.CROP
+    }
+}
+
+/**
+ * What a villager [loves], [likes] and [dislikes] (sprint 9's roster; goods the doc names that don't exist yet have
+ * stand-ins). Anything not listed is neutral; loved beats liked, disliked beats liked.
+ */
+data class Tastes(
+    val loves: List<Taste> = emptyList(),
+    val likes: List<Taste> = emptyList(),
+    val dislikes: List<Taste> = emptyList(),
+)
+
+/** Every villager's tastes (CTL-862), by villager id; a villager not listed likes nothing in particular. */
+object VillagerTastes {
+    private fun items(vararg ids: String): List<Taste> = ids.map { Taste.Item(it) }
+
+    private fun every(category: ItemCategory): Taste = Taste.Category(category)
+
+    /** The tastes by villager id. */
+    val BY_ID: Map<String, Tastes> = mapOf(
+        // Amethyst stands in for jade, rice for sweet rice cake.
+        "pilar" to Tastes(loves = items(ItemIds.AMETHYST, ItemIds.RICE), likes = listOf(every(ItemCategory.DISH))),
+        "teddy" to Tastes(
+            loves = items(ItemIds.IRON_BAR),
+            likes = items(ItemIds.STONE, ItemIds.GRAVEL, ItemIds.CLAY, ItemIds.COPPER_BAR, ItemIds.SILVER_BAR),
+            dislikes = listOf(every(ItemCategory.FISH)),
+        ),
+        // The fruit shake stands in for cold drinks.
+        "rudy" to Tastes(loves = items(ItemIds.FRUIT_SHAKE), likes = listOf(every(ItemCategory.CROP))),
+        "carmen" to Tastes(loves = items(ItemIds.FRUIT_SHAKE), likes = items(ItemIds.EGG, ItemIds.CORN)),
+        "mel" to Tastes(
+            loves = listOf(Taste.GoldCrop),
+            likes = listOf(every(ItemCategory.DISH)) + items(ItemIds.EGG, ItemIds.CHICKEN_MEAT, ItemIds.PORK),
+            dislikes = items(ItemIds.CLAY),
+        ),
+        // The silver bar stands in for gold bars.
+        "ramon" to Tastes(
+            loves = items(ItemIds.SILVER_BAR),
+            likes = items(
+                ItemIds.COPPER_ORE,
+                ItemIds.IRON_ORE,
+                ItemIds.SILVER_ORE,
+                ItemIds.COAL,
+                ItemIds.COPPER_BAR,
+                ItemIds.IRON_BAR,
+            ),
+        ),
+        "joel" to Tastes(
+            loves = items(ItemIds.GRILLED_FISH),
+            likes = items(ItemIds.SILVER_ORE, ItemIds.QUARTZ, ItemIds.AMETHYST),
+            dislikes = items(ItemIds.PUMPKIN),
+        ),
+        "ben" to Tastes(loves = items(ItemIds.PORK), dislikes = items(ItemIds.PUMPKIN)),
+        "lita" to Tastes(loves = items(ItemIds.CHICKEN_SOUP)),
+        "tomas" to Tastes(loves = items(ItemIds.GRILLED_FISH)),
+        "joy" to Tastes(dislikes = items(ItemIds.COAL)),
+        "dante" to Tastes(dislikes = listOf(every(ItemCategory.FISH))),
+        "ivy" to Tastes(loves = items(ItemIds.CHICKEN_SOUP)),
+        "celine" to Tastes(loves = items(ItemIds.EGG), dislikes = listOf(every(ItemCategory.FISH))),
+        "raf" to Tastes(loves = items(ItemIds.GRILLED_FISH)),
+        "mika" to Tastes(loves = items(ItemIds.AMETHYST)),
+    )
+
+    /** [villagerId]'s tastes; none for a villager not listed. */
+    fun of(villagerId: String): Tastes = BY_ID[villagerId] ?: Tastes()
+}
+
+/** How [villager] takes one [itemId] of [quality]: loved, then disliked, then liked, else neutral. */
+fun reactionTo(villager: Villager, itemId: String, quality: Quality = Quality.NORMAL): GiftReaction {
+    val tastes = VillagerTastes.of(villager.id)
+    return when {
+        tastes.loves.any { it.matches(itemId, quality) } -> GiftReaction.LOVED
+        tastes.dislikes.any { it.matches(itemId, quality) } -> GiftReaction.DISLIKED
+        tastes.likes.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
+        else -> GiftReaction.NEUTRAL
+    }
+}
+
+/** True for what can't be a gift: tools, bait and mining gear ([ItemCategory.TOOL]). */
+fun cantGive(itemId: String): Boolean = Catalog.item(itemId).category == ItemCategory.TOOL
+
+/**
+ * A player's friendship with one villager (CTL-862): [points] 0..[FriendshipTunables.maxPoints], [met] once they
+ * talked or gave a gift, the day ([com.creativegrpcx.cutetownlife.core.model.GameDate.day]) of the last talk
+ * ([talkedOn]) and gift ([giftedOn]), and [seen]: per item id, the reaction this player last saw.
+ */
+@Serializable
+data class Friendship(
+    val points: Int = 0,
+    val met: Boolean = false,
+    val talkedOn: Int? = null,
+    val giftedOn: Int? = null,
+    val seen: Map<String, GiftReaction> = emptyMap(),
+) {
+    /** Whole hearts: [points] / [FriendshipTunables.pointsPerHeart]. */
+    fun hearts(t: Tunables): Int = points / t.friendship.pointsPerHeart
+}
+
+/** [villagerId]'s friendship with this player; a fresh one when they never met. */
+fun Player.friendshipWith(villagerId: String): Friendship = friendship[villagerId] ?: Friendship()
+
+/**
+ * What a gift did (CTL-862, [Outcome.gift]): [villagerId]'s [reaction] to [itemId], the points it changed by
+ * ([pointsChange], after the clamp), whole hearts [heartsBefore] and [heartsAfter], and whether it was their
+ * [birthday].
+ */
+data class GiftResult(
+    val villagerId: String,
+    val itemId: String,
+    val reaction: GiftReaction,
+    val pointsChange: Int,
+    val heartsBefore: Int,
+    val heartsAfter: Int,
+    val birthday: Boolean,
+)
+
+/** The villager [villagerId] when they stand in the world, else null (unknown or not [Villager.present]). */
+private fun presentVillager(villagerId: String): Villager? = Villagers.byId(villagerId)?.takeIf { it.present }
+
+/** [Action.Talk]: [villagerId] met; the day's first talk gives [FriendshipTunables.talk] points. No clock. */
+internal fun GameState.talk(actor: String, villagerId: String): Outcome {
+    presentVillager(villagerId) ?: return reject(Rejection.NotHere(villagerId))
+    val today = date.day
+    return Outcome(
+        updatePlayer(actor) { player ->
+            val before = player.friendshipWith(villagerId)
+            val gain = if (before.talkedOn == today) 0 else tunables.friendship.talk
+            val after = before.copy(points = clampPoints(before.points + gain), met = true, talkedOn = today)
+            player.copy(friendship = player.friendship + (villagerId to after))
+        },
+    )
+}
+
+/**
+ * [Action.GiveGift]: one [itemId] of [quality] from the bag (the oldest such batch) to [villagerId], once a villager
+ * a day; their reaction's points (× [FriendshipTunables.birthdayPercent] on their birthday when positive), clamped.
+ * No clock or stamina.
+ */
+internal fun GameState.giveGift(actor: String, villagerId: String, itemId: String, quality: Quality): Outcome {
+    val villager = presentVillager(villagerId) ?: return reject(Rejection.NotHere(villagerId))
+    val player = player(actor)
+    val before = player.friendshipWith(villagerId)
+    val held = player.inventory.batches[itemId].orEmpty().filter { it.quality == quality }.sumOf { it.quantity }
+    return when {
+        before.giftedOn == date.day -> reject(Rejection.AlreadyGifted(villagerId))
+
+        Catalog.all.none { it.id == itemId } || cantGive(itemId) -> reject(Rejection.CantGive(itemId))
+
+        held < 1 -> reject(Rejection.NotInBag(itemId, quality))
+
+        else -> {
+            val reaction = reactionTo(villager, itemId, quality)
+            val birthday = villager.birthday.matches(date)
+            val base = tunables.friendship.pointsFor(reaction)
+            val points = if (birthday && base > 0) base * tunables.friendship.birthdayPercent / 100 else base
+            val after = before.copy(
+                points = clampPoints(before.points + points),
+                met = true,
+                giftedOn = date.day,
+                seen = before.seen + (itemId to reaction),
+            )
+            val state = updatePlayer(actor) {
+                it.copy(
+                    inventory = it.inventory.takeOfQuality(itemId, quality, 1),
+                    friendship = it.friendship + (villagerId to after),
+                )
+            }
+            Outcome(
+                state,
+                gift = GiftResult(
+                    villagerId = villagerId,
+                    itemId = itemId,
+                    reaction = reaction,
+                    pointsChange = after.points - before.points,
+                    heartsBefore = before.hearts(tunables),
+                    heartsAfter = after.hearts(tunables),
+                    birthday = birthday,
+                ),
+            )
+        }
+    }
+}
+
+private fun GameState.clampPoints(points: Int): Int = points.coerceIn(0, tunables.friendship.maxPoints)
+
+/** Takes [quantity] units of [itemId] of [quality] only, oldest of those first; callers checked they are held. */
+internal fun Inventory.takeOfQuality(itemId: String, quality: Quality, quantity: Long): Inventory {
+    val (ofQuality, others) = batches[itemId].orEmpty().partition { it.quality == quality }
+    val (left, _) = splitOldest(ofQuality, quantity)
+    return Inventory(batches - itemId).addAll(itemId, others + left)
+}
