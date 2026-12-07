@@ -12,6 +12,9 @@ balance tickets to CTL-885 are merged. Simulations 47861835800 (after CTL-865) a
 unchanged against 47848156533 (requests and Today's goals don't move the bots); solo's butcher days 24–30 reads
 ₱1,872 against its band and server-4's farmer climb 2.47× (seed noise around 2.5×); the long-standing warns (Things to
 spend on, Inputs from players, Tycoon pace, Something to look forward to, Steady progress) wait for their systems.
+Simulation 47924051488 (after CTL-867, contests; brains never enter one) read 2026-12-08: every report line the same as
+47911667596, as expected; nothing new to queue.
+
 Simulation 47911667596 (after CTL-885, board-brain switches off) read by the next check-in: solo's butcher days 24–30
 now passes; server-4's farmer climb fell to 2.34× and Income in every event warns (butcher, festival_boom, −₱71);
 butcher-low-cash reads No runaway 3.1× and the vendor's super typhoon 3.1 → CTL-893 (diagnose, smallest fix), queued
