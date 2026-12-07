@@ -352,3 +352,38 @@ savings) never buy the house, because `buyAWant` looks at cash only. A player wo
   outside the cooperative's hours; careful's 1.5× counts savings; a brain without savings unchanged.
 - [ ] `:tools:sim-bots:test` green; the PR's table (solo, server-4, events-all; 5 seeds × 2 years): Things to spend on
   (year 2 and whole run) per role, Tycoon pace, Roles even, No runaway, Steady progress, before / after.
+
+## Balance after CTL-883 (PO check-in 2026-12-08, Simulation 47848156533)
+
+Simulation 47848156533 (develop after CTL-877, so CTL-881 to CTL-884 in) still warns on Inputs from players (solo
+14.0%, server-4 2.1%; aim 40%), Things to spend on (2–3%; waits for vehicles, DECISIONS 2026-12-07 #261 Q1), Tycoon
+pace and Something to look forward to. CTL-883 shipped its afternoon run off by default: with
+`butcherPostsSellOrders` on, the butcher's pork posts (what its stall can't show *today*) spoiled half-unfilled in solo
+and sold at the midpoint instead of the stall price, so Roles even and No runaway got worse. Drift to watch (no ticket
+yet): the farmer's climb reads 2.34× in server-4, 2.19× in la-nina (≥ 2.5×; solo passes at 2.55×).
+
+## CTL-885: The butcher posts only its surplus for the vendors' afternoon run (brains, after CTL-883)
+
+No dependency. Queued after the open playtest tickets (Nhick's rule of 2026-12-07). PR #272 found the loser is the
+butcher's posting, not the vendor's run. Smallest change: the butcher posts on the board only what its stall won't sell
+today or tomorrow, the same `butcherSurplus` it already fills vendors' buy orders with (CTL-508), so a board order never
+takes pork off its own stall.
+
+- core:ai, ButcherBrain.sell: with `butcherPostsSellOrders`, `most` = `butcherSurplus(playerId, itemId, holdEggs =
+  !sellLive)` (less what buy orders already took), instead of held − kept − `stallRoom`. Orders for 1 day (the vendors'
+  afternoon run fills them that evening) when `boardBrains.vendorAfternoonBoard` is on; else `brainOrderDays` as now.
+  Price: `morningMid` as now.
+- Then measure, solo and server-4, 5 seeds × 2 years, three ways: develop (both off); CTL-885 with both switches on;
+  CTL-885 with the run on and posting off.
+- **Default:** both switches on only if Inputs from players rises and No runaway (≤ 3.0×), Roles even and the butcher's
+  Early targets are no worse than develop by more than 2 points / 0.2× / ₱100 in solo and server-4. Otherwise both stay
+  off and the PR shows the table, naming the check that broke (the PO decides). No other number moves; the 40% aim
+  stays.
+
+**Acceptance criteria**
+- [ ] core:ai tests: a butcher whose stall can show all its pork today and tomorrow posts none; one with pork that
+  spoils tonight beyond today's room posts exactly that; contract units and eggs held for a pork day are never posted;
+  1-day orders while the run is on.
+- [ ] Off = today's play: the pinned solo hash (WorldTest) unchanged with both switches off.
+- [ ] `:tools:sim-bots:test` green; the PR's table (as CTL-883's: Inputs from players with meat / eggs / fish shares,
+  Roles even, No runaway, Early targets butcher and vendor, pork posted / filled / spoiled on the board).
