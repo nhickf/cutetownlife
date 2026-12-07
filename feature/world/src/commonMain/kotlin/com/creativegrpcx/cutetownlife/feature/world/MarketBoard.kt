@@ -21,10 +21,11 @@ import com.creativegrpcx.cutetownlife.core.ui.pesos
 /** An interactable's `use` for the marketplace board in the Village Hall (D-302, CTL-823). */
 internal const val MARKET_BOARD = "board"
 
-/** The board sheet's tabs (D-302): Post is CTL-824's; Contracts (CTL-826) comes with its ticket. */
+/** The board sheet's tabs (D-302): Post is CTL-824's, Contracts CTL-826's. */
 enum class BoardTab(val label: String) {
     Orders("Orders"),
     Post("Post"),
+    Contracts("Contracts"),
     Mine("Mine"),
 }
 
@@ -67,7 +68,8 @@ data class MyOrderCard(val orderId: Int, val title: String, val holds: String, v
 /**
  * The marketplace board at the Village Hall (CTL-823, D-302): the [tab] open, the Orders tab's [filter], the [cash]
  * line, what a trade [cost]s, the [orders] of other players (filtered) or the player's own ([mine]), and the [empty]
- * line when the list has none.
+ * line when the list has none. The Contracts tab ([contracts], CTL-826); Mine lists the player's contracts too
+ * ([myContracts]).
  */
 data class BoardSheet(
     val tab: BoardTab,
@@ -77,18 +79,21 @@ data class BoardSheet(
     val orders: List<OrderCard> = emptyList(),
     val mine: List<MyOrderCard> = emptyList(),
     val post: PostSheet? = null,
+    val contracts: ContractsTab? = null,
+    val myContracts: List<MyContractCard> = emptyList(),
     val empty: String? = null,
 )
 
 /**
  * The board sheet's own state while it is open: the [tab], the [filter], each card's stepper ([amounts]) and the Post
- * tab's choices ([post]).
+ * tab's choices ([post]), the Contracts tab's ([contracts], CTL-826).
  */
 data class BoardView(
     val tab: BoardTab = BoardTab.Orders,
     val filter: BoardFilter = BoardFilter.All,
     val amounts: Map<Int, Long> = emptyMap(),
     val post: PostForm = PostForm(),
+    val contracts: ContractsView = ContractsView(),
 )
 
 /**
@@ -164,7 +169,8 @@ data class TakeDownUi(val orderId: Int, val title: String, val message: String)
 internal const val NO_ORDERS = "No orders right now. Neighbors post in the morning."
 
 /** The empty Mine list. */
-internal const val NO_ORDERS_OF_YOURS = "You have no orders up. Post one to sell or buy without the market."
+internal const val NO_ORDERS_OF_YOURS =
+    "You have no orders or contracts up. Post one to sell or buy without the market."
 
 /** The board sheet for [player] as [view] has it. */
 fun GameState.boardSheet(player: Player, view: BoardView): BoardSheet {
@@ -202,15 +208,25 @@ fun GameState.boardSheet(player: Player, view: BoardView): BoardSheet {
             post = postSheet(player, view.post),
         )
 
+        BoardTab.Contracts -> BoardSheet(
+            tab = view.tab,
+            filter = view.filter,
+            cash = "Cash ${pesos(player.cash)}",
+            cost = costLine,
+            contracts = contractsTab(player, view.contracts),
+        )
+
         BoardTab.Mine -> {
             val mine = board.filter { it.playerId == player.id }.sortedBy { it.id }.map { myOrderCard(it) }
+            val myContracts = myContracts(player)
             BoardSheet(
                 tab = view.tab,
                 filter = view.filter,
                 cash = "Cash ${pesos(player.cash)}",
                 cost = costLine,
                 mine = mine,
-                empty = NO_ORDERS_OF_YOURS.takeIf { mine.isEmpty() },
+                myContracts = myContracts,
+                empty = NO_ORDERS_OF_YOURS.takeIf { mine.isEmpty() && myContracts.isEmpty() },
             )
         }
     }

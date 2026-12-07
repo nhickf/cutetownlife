@@ -609,6 +609,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            days 1 / 3 / 7; "Earns ₱N if all of it sells" / "Holds ₱N until filled", the fee line,
                            Post · fee ₱N -> PostOrder, then Mine The night summary's
                            PLAYER_TO_PLAYER and BOARD_PURCHASES lines read "Board sales" and "Board purchases"
+                           Contracts (CTL-826, BoardContracts.kt, BoardContractsViews.kt): the board's tabs Orders · Post ·
+                           Contracts · Mine (the tab row scrolls on phones); Contracts: the slots line, open offers to anyone
+                           or to you (a card each: terms, first delivery, fee and who pays it, the penalty line, a kg-a-night
+                           stepper from contractMinPartKg to the offer: Sign / Sign part -> AcceptContract(id, part)), Offer a
+                           contract (ContractsView.offering: OfferForm, I buy / I deliver, good, kg a night, price in the
+                           board's band, nights contractMinDays..contractMaxDays, starts in 1..contractMaxStartDays, open to
+                           anyone -> OfferContract); Mine lists the player's contracts too (MyContractCard: nights, delivered,
+                           tonight's delivery against the bag; Cancel only before the first delivery -> CancelContract); full
+                           slots (maxContractsPerPlayer a side) disable Sign and Offer with why. The night summary's contract
+                           lines come from PlayerNight.contracts (core:sim ContractNight, each contract's night for the seller
+                           and the buyer): "Contract: delivered 6 kg tomato", "Contract: short 2 kg tomato · penalty"
                            The Market board app (CTL-825, D-302; PhoneMarket.kt, PhoneMarketViews.kt; PhoneSheet.MarketApp):
                            the phone's Market board tile; tabs Prices · Orders (SelectMarketTab). Prices: a row per good the
                            wholesale market trades (priceRows: crops, eggs, meat, fish), today's wholesaleMiddle, a 7-bar chart

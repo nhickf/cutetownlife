@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,9 +32,10 @@ import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 
 /**
- * The marketplace board at the Village Hall (CTL-823, D-302): tabs **Orders · Post · Mine**. Orders: the filter chips
+ * The marketplace board at the Village Hall (CTL-823, D-302): tabs **Orders · Post · Contracts · Mine**. Orders: the filter chips
  * All / Selling / Buying and a card per other player's open order with its stepper and **Buy** or **Sell**; Post: a new
- * order of your own (CTL-824); Mine: the player's own open orders with **Take down**.
+ * order of your own (CTL-824); Contracts: open supply-contract offers and Offer a contract (CTL-826); Mine: the
+ * player's own open orders with **Take down** and their contracts with **Cancel**.
  */
 @Composable
 internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) {
@@ -42,10 +45,12 @@ internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) 
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(BOARD_SHEET_TAG),
         tabs = {
+            // Four tabs can be wider than a phone's sheet: they scroll rather than clip Mine (CTL-826).
             PixelTabs(
                 BoardTab.entries.map { it.label },
                 sheet.tab.ordinal,
                 { onAction(WorldAction.ChooseBoardTab(BoardTab.entries[it])) },
+                Modifier.horizontalScroll(rememberScrollState()),
             )
         },
     ) {
@@ -65,7 +70,15 @@ internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) 
 
             BoardTab.Post -> sheet.post?.let { PostView(it, onAction) }
 
-            BoardTab.Mine -> sheet.mine.forEach { MyOrderView(it, onAction) }
+            BoardTab.Contracts -> sheet.contracts?.let { ContractsTabView(it, onAction) }
+
+            BoardTab.Mine -> {
+                sheet.mine.forEach { MyOrderView(it, onAction) }
+                if (sheet.myContracts.isNotEmpty()) {
+                    PixelText("Contracts", style = CuteTown.type.label, color = colors.textSecondary)
+                    sheet.myContracts.forEach { MyContractView(it, onAction) }
+                }
+            }
         }
         sheet.empty?.let { PixelText(it, style = CuteTown.type.label, color = colors.textSecondary) }
     }

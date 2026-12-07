@@ -152,6 +152,28 @@ internal fun GameState.cancelContract(actor: String, contractId: Int): Outcome {
 }
 
 /**
+ * One signed contract's night for one of its two players (CTL-826, the night summary's contract lines): [units] of
+ * [itemId] delivered for [pesos], [missing] units short and the [penalty] for them, seen by the [seller] or the buyer.
+ */
+@Serializable
+data class ContractNight(
+    val contractId: Int,
+    val itemId: String,
+    val seller: Boolean,
+    val units: Long,
+    val pesos: Long,
+    val missing: Long,
+    val penalty: Long,
+)
+
+/** What [contractsOvernight] did: the state after it, each seller's pesos delivered and each player's [ContractNight]s. */
+internal data class ContractsNight(
+    val state: GameState,
+    val sales: Map<String, Long>,
+    val deliveries: Map<String, List<ContractNight>>,
+)
+
+/**
  * The contracts' night (in [NightStep.CASH_FLOWS]), oldest first. Each signed contract due tonight moves up to its
  * [Contract.kgPerDay] from the seller's inventory to the buyer's, only units that keep past tonight at both (CTL-848:
  * [Inventory.keeping] with the fewer of their [shelfExtraDays]; the rest stay and spoil with the seller), the oldest of
@@ -160,11 +182,13 @@ internal fun GameState.cancelContract(actor: String, contractId: Int): Outcome {
  * A short delivery pays the buyer [Tunables.contractPenaltyPercent] of the missing value
  * ([MoneyFlow.CONTRACT_PENALTY]; debt too when the seller's cash is short). A seller an animal disease keeps from
  * selling the good delivers nothing and owes nothing that night. Contracts end after their last night, and offers
- * nobody signed come down after [Tunables.boardMaxDays] nights. Returns the state and each seller's pesos delivered.
+ * nobody signed come down after [Tunables.boardMaxDays] nights. Returns the state, each seller's pesos delivered and
+ * each player's deliveries ([ContractsNight]).
  */
-internal fun GameState.contractsOvernight(night: GameDate): Pair<GameState, Map<String, Long>> {
+internal fun GameState.contractsOvernight(night: GameDate): ContractsNight {
     val t = tunables
     val sales = mutableMapOf<String, Long>()
+    val deliveries = mutableMapOf<String, MutableList<ContractNight>>()
     var state = this
     val kept = contracts.mapNotNull { contract ->
         if (!contract.signed) return@mapNotNull contract.takeIf { it.offeredOn + t.boardMaxDays - 1 > night.day }
@@ -193,9 +217,12 @@ internal fun GameState.contractsOvernight(night: GameDate): Pair<GameState, Map<
                         .earn(penalty).flow(MoneyFlow.CONTRACT_PENALTY, penalty)
                 }
             sales[seller] = (sales[seller] ?: 0L) + pesos
+            val delivery = ContractNight(contract.id, contract.itemId, seller = true, units, pesos, missing, penalty)
+            deliveries.getOrPut(seller) { mutableListOf() } += delivery
+            deliveries.getOrPut(buyer) { mutableListOf() } += delivery.copy(seller = false)
             contract.copy(delivered = contract.delivered + units, missed = contract.missed + missing)
         }
         after.takeIf { it.lastDay > night.day }
     }
-    return state.copy(contracts = kept) to sales
+    return ContractsNight(state.copy(contracts = kept), sales, deliveries)
 }

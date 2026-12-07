@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.Door
@@ -423,6 +424,24 @@ sealed interface WorldAction {
 
     /** The answer to [WorldUiState.takeDown]: take the order down, or keep it up. */
     data class ConfirmTakeDown(val takeDown: Boolean) : WorldAction
+
+    /** The Contracts tab's **Offer a contract** (open) and **Back to offers** (CTL-826). */
+    data class OpenContractForm(val open: Boolean) : WorldAction
+
+    /** An open offer's Sign stepper: [kgPerDay] of contract [contractId] (a part leaves the rest open). */
+    data class SetContractPart(val contractId: Int, val kgPerDay: Long) : WorldAction
+
+    /** **Sign** or **Sign part** on an open offer: the stepper's kg a night (the engine's AcceptContract). */
+    data class SignContract(val contractId: Int) : WorldAction
+
+    /** The Offer a contract form's choices; the form keeps them inside what it allows. */
+    data class ChangeOffer(val form: OfferForm) : WorldAction
+
+    /** **Offer contract**: the form's offer through the engine's OfferContract. */
+    data object OfferBoardContract : WorldAction
+
+    /** **Cancel** on one of the player's contracts: an offer comes down, a signed one ends before its first night. */
+    data class CancelBoardContract(val contractId: Int) : WorldAction
 
     /** The screen started showing [WorldUiState.feedback]. */
     data object FeedbackShown : WorldAction
@@ -898,6 +917,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 local.update { it.copy(takeDown = null) }
                 if (action.takeDown && ask != null) takeDownOrder(ask.orderId)
             }
+
+            is WorldAction.OpenContractForm -> contracts { it.copy(offering = action.open) }
+
+            is WorldAction.SetContractPart -> contracts {
+                it.copy(parts = it.parts + (action.contractId to action.kgPerDay))
+            }
+
+            is WorldAction.SignContract -> signContract(action.contractId)
+
+            is WorldAction.ChangeOffer -> contracts { it.copy(form = action.form) }
+
+            WorldAction.OfferBoardContract -> offerBoardContract()
+
+            is WorldAction.CancelBoardContract -> cancelBoardContract(action.contractId)
 
             WorldAction.Shop -> shop.update { it?.copy(talking = false) }
 
@@ -1666,6 +1699,75 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** Changes the board's Contracts tab state while the board is open (CTL-826). */
+    private fun contracts(change: (ContractsView) -> ContractsView) = local.update { ui ->
+        ui.copy(boardView = ui.boardView?.let { it.copy(contracts = change(it.contracts)) })
+    }
+
+    /**
+     * Signs open offer [contractId] for the card's stepper (CTL-826): all of it, or a part that leaves the rest open
+     * ([Action.AcceptContract]). The buyer pays the fee now; a refusal toasts the engine's reason.
+     */
+    private fun signContract(contractId: Int) {
+        val card = state.value.board?.contracts?.offers?.firstOrNull { it.contractId == contractId } ?: return
+        if (!card.enabled) {
+            card.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val part = card.amount.takeIf { it < card.max }
+        shopAct(Action.AcceptContract(contractId, part), ::boardRefusal) { _, after ->
+            contracts { it.copy(parts = it.parts - contractId) }
+            val signed = after.state.contracts.filter { it.signedBy == after.player.id }.maxByOrNull { it.id }
+            val first = signed?.let { " First delivery ${GameDate(it.firstDay).dayWeekLabel}." }.orEmpty()
+            "Signed: ${amountOf(card.itemId, card.amount)} a night.$first"
+        }
+    }
+
+    /** Offers the form's contract (CTL-826, [Action.OfferContract]), open to anyone; Mine shows it afterwards. */
+    private fun offerBoardContract() {
+        val sheet = state.value.board?.contracts?.form ?: return
+        if (!sheet.enabled) {
+            sheet.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val action = Action.OfferContract(
+            itemId = sheet.selected,
+            kgPerDay = sheet.kgPerDay,
+            price = sheet.price,
+            days = sheet.nights,
+            side = sheet.form.side,
+            startsIn = sheet.startsIn,
+        )
+        shopAct(action, ::boardRefusal) { _, _ ->
+            local.update { ui ->
+                ui.copy(
+                    boardView = ui.boardView?.let {
+                        it.copy(tab = BoardTab.Mine, contracts = it.contracts.copy(offering = false))
+                    },
+                )
+            }
+            val verb = if (sheet.form.side == OrderSide.BUY) "buy" else "deliver"
+            "Offered: $verb ${amountOf(
+                sheet.selected,
+                sheet.kgPerDay,
+            )} a night at ${pesos(sheet.price)}/${sheet.unit} " +
+                "for ${sheet.nights} nights."
+        }
+    }
+
+    /** Cancels the player's contract [contractId] ([Action.CancelContract]): before its first delivery only. */
+    private fun cancelBoardContract(contractId: Int) {
+        val card = state.value.board?.myContracts?.firstOrNull { it.contractId == contractId } ?: return
+        if (!card.cancelEnabled) {
+            card.cancelWhy?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val signed = game.game.value?.state?.contracts?.firstOrNull { it.id == contractId }?.signed == true
+        shopAct(Action.CancelContract(contractId), ::boardRefusal) { _, _ ->
+            if (signed) "Contract cancelled. A fee paid stays with the Village Fund." else "Offer taken down."
+        }
+    }
+
     /** Takes the player's own order [orderId] down ([Action.CancelOrder]): goods or money back, the fee kept. */
     private fun takeDownOrder(orderId: Int) {
         val order = game.game.value?.state?.board?.firstOrNull { it.id == orderId } ?: return
@@ -2232,6 +2334,15 @@ private fun boardRefusal(rejection: Rejection): String = when (rejection) {
         "The board takes ${pesos(rejection.min)} to ${pesos(rejection.max)} a unit; ${pesos(rejection.price)} is out."
 
     is Rejection.InvalidDays -> "An order stays up 1 to ${rejection.max} days."
+
+    is Rejection.NoSuchContract -> "That contract is gone: signed or taken down."
+
+    is Rejection.TooManyContracts -> "${rejection.max} contracts a side is the most."
+
+    is Rejection.ContractStarted -> "Deliveries have started: it can't be cancelled now."
+
+    is Rejection.InvalidContractPart ->
+        "A part is ${rejection.min} to ${rejection.max} a night, or all of it."
 
     else -> rejection.message()
 }

@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Season
+import com.creativegrpcx.cutetownlife.core.sim.ContractNight
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.NewsKind
@@ -115,8 +116,18 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             flows[kind]?.takeIf { it != 0L }?.let { add(moneyLine(kind, it)) }
         }
     }
+    // Supply contracts get a line each (CTL-826); the board's lines keep the rest of their flows.
+    val contracts = contractLines(me.contracts)
+    val delivered = me.contracts.filter { it.seller }.sumOf { it.pesos }
+    val received = me.contracts.filter { !it.seller }.sumOf { it.pesos }
+    val penalties = me.contracts.sumOf { if (it.seller) -it.penalty else it.penalty }
+    val boardFlows = flows.toMutableMap().apply {
+        put(MoneyFlow.PLAYER_TO_PLAYER, (get(MoneyFlow.PLAYER_TO_PLAYER) ?: 0L) - delivered)
+        put(MoneyFlow.BOARD_PURCHASES, (get(MoneyFlow.BOARD_PURCHASES) ?: 0L) + received)
+        put(MoneyFlow.CONTRACT_PENALTY, (get(MoneyFlow.CONTRACT_PENALTY) ?: 0L) - penalties)
+    }
     val today = MoneyFlow.entries.filter { it !in STALL_FLOWS }
-        .mapNotNull { kind -> flows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } }
+        .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts
     val goods = buildList {
         me.sales.filter { it.stocked > it.sold }.forEach {
             add(SummaryLine("${units(it.itemId, it.stocked - it.sold)} back to the bag"))
@@ -267,6 +278,31 @@ private val STALL_FLOWS = setOf(MoneyFlow.TOWN_BUYERS, MoneyFlow.SALES_TAX, Mone
 
 /** Events from the calendar, which the morning card names as such (a festival) or on the season card (inflation). */
 private val CALENDAR_KINDS = setOf(EconomyEventKind.FESTIVAL_BOOM, EconomyEventKind.INFLATION)
+
+/**
+ * The night's supply-contract lines (CTL-826): "Contract: delivered 6 kg tomato" (or "received" for the buyer) and
+ * "Contract: short 2 kg tomato · penalty" (or "· penalty to you"), each with its money.
+ */
+internal fun contractLines(nights: List<ContractNight>): List<SummaryLine> = buildList {
+    nights.forEach { c ->
+        if (c.units > 0) {
+            val verb = if (c.seller) "delivered" else "received"
+            add(moneyLine("Contract: $verb ${units(c.itemId, c.units)}", if (c.seller) c.pesos else -c.pesos))
+        }
+        if (c.missing > 0) {
+            val whose = if (c.seller) "penalty" else "penalty to you"
+            add(
+                moneyLine(
+                    "Contract: short ${units(c.itemId, c.missing)} · $whose",
+                    if (c.seller) -c.penalty else c.penalty,
+                ),
+            )
+        }
+    }
+}
+
+private fun moneyLine(label: String, amount: Long): SummaryLine =
+    SummaryLine(label, amount, if (amount >= 0) LineKind.Income else LineKind.Cost)
 
 /** A money line for [amount] of [kind]: income when positive, a cost when negative. */
 private fun moneyLine(kind: MoneyFlow, amount: Long): SummaryLine =
