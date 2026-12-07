@@ -11,7 +11,8 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 ## Now
 
 - **Playtest round 1 (2026-12-07):** Nhick's first phone recordings → CTL-869 to CTL-876 in
-  [plan/playtest-1.md](plan/playtest-1.md). They go before sprint 9's remaining tickets.
+  [plan/playtest-1.md](plan/playtest-1.md). They go before sprint 9's remaining tickets. Part 2 (CTL-877 to CTL-880: neighbours and villagers
+  living in the town, ambient life, something to do every day) answers "the town feels empty".
 
 - **Sprint:** 9 → [plan/sprint-09.md](plan/sprint-09.md): M3 village life part 1 (villagers and friendship, talk and
   gifts, the People app, requests, festival contests). Sprint 8 is complete but for CTL-608 (Nhick's device pass).
@@ -31,7 +32,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   message threads and hearts are M3; the controller waits for Nhick's gamepad library pin.
 - **Sprint 9 (started 2026-12-07, M3 village life part 1):** CTL-862 to CTL-868 (villagers and friendship, talk and
   gifts, the People app, requests, festival contests) → [plan/sprint-09.md](plan/sprint-09.md).
-- **Next ticket for the CLI:** CTL-869 (playtest round 1 goes first, in the table's order); then CTL-863.
+- **Next ticket for the CLI:** CTL-869. Order (PO, 2026-12-07): 869, 870, 871, 873, 877, 878, 863, 865, 866, 880, 872, 874, 875, 876, 879, then 864, 867, 868.
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -120,6 +121,10 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-874 | Small text you can read on a phone | — | todo |
 | CTL-875 | The context button's labels fit | — | todo |
 | CTL-876 | Sleeping before 18:00 asks first | — | todo |
+| CTL-877 | The AI neighbours live in the world (drawn, walking, at their stalls and plots) | — | todo |
+| CTL-878 | Villagers walk their day (schedules; pulled forward from sprint 9 part B) | 877 | todo |
+| CTL-879 | A little life everywhere (birds, cat and dog, tricycle, fireflies, lit windows) | — | todo |
+| CTL-880 | Something to do every day (Today's three goals, the phone's "Today in the village") | 865 | todo |
 
 ## Sprint 9 tickets → [plan/sprint-09.md](plan/sprint-09.md)
 

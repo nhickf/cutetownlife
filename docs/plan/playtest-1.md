@@ -96,3 +96,54 @@ Recording 2: sleeping at 12:00 ends the day with no warning (half the day lost).
 - Sleep before 18:00 asks "Sleep now? The rest of the day is skipped." with Sleep and Not yet. From 18:00 it sleeps
   at once as now. The pass-out at 02:00 is unchanged.
 - Acceptance: a test for both sides of 18:00 and a screenshot of the prompt.
+
+## Part 2: the town feels empty and there's nothing to do (Nhick, 2026-12-07)
+
+Recordings: the player is the only person walking; the AI neighbours (players with a brain) are simulated but not
+drawn, the seven present villagers stand still at their counters, and after the morning chores the day has no pull.
+Sprint 9 already brings talk and gifts (CTL-863) and requests (CTL-865, CTL-866); those move up, and these join them.
+
+### CTL-877: The AI neighbours live in the world
+
+- Draw every AI neighbour as a character in the world (their look from the character creator / cast looks), at the
+  place their brain's action happens: their farm plot, their stall at the market (open hours), the jobs site, the
+  quarry, the pier, the wholesale market, home at night. They walk between places on the map's paths (no teleport),
+  at the time the engine does the action, and stand at the spot while it runs.
+- Tap one: a talk box with their name, role, today's line from what they're doing ("Selling corn today, ₱38 a kg")
+  and, when they hold an open order or contract, a button to it.
+- Engine untouched (rendering and pathing only); brains' worlds give the same numbers.
+- Acceptance: a test that each neighbour's drawn place matches its brain's action through a day; screenshots of the
+  market with neighbours at their stalls and the farm road at 07:00.
+
+### CTL-878: Villagers walk their day (pulled forward from sprint 9 part B)
+
+- Each present villager gets a schedule (design doc NPC schedules; the PO's stand-ins where the doc is silent): home,
+  work hours at their counter (the shop still works only while they're there), a lunch spot, the plaza or chapel in
+  the evening, home at night. Weather moves them indoors; festival days follow the festival.
+- Walking uses the same pathing as CTL-877. A closed shop says where its keeper is ("Teddy is at the eatery until
+  13:00").
+- Acceptance: schedule tests per villager over a weekday, a rest day and a rainy day; screenshots of the plaza at
+  18:00.
+
+### CTL-879: A little life everywhere
+
+- Ambient life drawn by the world, no engine state: birds that fly off when you walk near, a cat and a dog with a
+  sleeping spot, chickens pecking in coops, a tricycle that passes on the main road now and then, butterflies on dry
+  days, fireflies on clear nights, lit windows after 18:00. Our art by script where the atlas has nothing (art-dev),
+  pack sprites only with known rects.
+- Seeded from the world seed and the day (same town, same day, same life), never the engine's random.
+- Acceptance: screenshots by day and night; a test that the ambient layer never blocks the player or a tile.
+
+### CTL-880: Something to do every day
+
+- The HUD's "Goals 0/3" becomes Today: three small goals picked each morning from a pool that fits what the player
+  has unlocked (water 10 plants, sell to a villager, catch any fish, finish a shift, talk to two villagers, deliver a
+  request, put something in the collection...), with a small reward each (₱, XP or a friendship point) and a bonus
+  for all three. Tap Today for the list with where to go.
+- The phone's home gets a "Today in the village" card: open requests, a villager's birthday, a festival or market
+  day, a price spike on the board, a contract due.
+- Goal and reward numbers go in Tunables (nested); brains don't get goals (sim worlds unchanged).
+- Acceptance: tests that goals fit the player's unlocks and pay once; screenshots of Today and the phone card.
+
+**Queue order after part 1's P0 fixes:** CTL-869, 870, 871, 873, then 877, 878, 863 (talk and gifts), 865 and 866
+(requests), 880, then 872, 874, 875, 876, 879, then the rest of sprint 9 (864, 867, 868).
