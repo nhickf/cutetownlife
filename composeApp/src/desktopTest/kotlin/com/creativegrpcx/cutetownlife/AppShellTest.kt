@@ -6,7 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -220,6 +222,12 @@ class AppShellTest {
             onAllNodes(hasContentDescription("Sleep")).fetchSemanticsNodes().isNotEmpty()
         }
         map.performKeyInput { pressKey(Key.E) }
+        // CTL-876: before 18:00 the bed asks first; Sleep skips the rest of the day.
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Sleep now?")).fetchSemanticsNodes().isNotEmpty() }
+        onNode(
+            hasText("Sleep") and
+                hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Sleep now?")),
+        ).performClick()
         // CTL-605: the night summary, then Sleep on it brings the morning card.
         waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Dry 1 is done")).fetchSemanticsNodes().isNotEmpty() }
         onNode(hasText("Sleep") and hasAnyAncestor(hasTestTag(NIGHT_TAG))).performClick()

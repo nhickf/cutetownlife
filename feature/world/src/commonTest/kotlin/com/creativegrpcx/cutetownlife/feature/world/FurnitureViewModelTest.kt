@@ -188,6 +188,7 @@ class FurnitureViewModelTest {
         world.onAction(WorldAction.Moved(Tile(4, 4)))
         assertEquals(Verb.Sleep, world.ui.inReach?.verb)
         world.onAction(WorldAction.Use)
+        world.onAction(WorldAction.ConfirmLateSleep(sleep = true)) // before 18:00 the bed asks first (CTL-876)
         assertNotNull(world.ui.night, "the night ran")
 
         // Where the map's bed stood, nothing sleeps now.

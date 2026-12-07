@@ -46,6 +46,9 @@ class WakeWalkTest {
             world.onAction(WorldAction.Moved(Tile(4, 3)))
             waitUntil(timeoutMillis = 5_000) { world.state.value.inReach?.verb == Verb.Sleep }
             world.onAction(WorldAction.Use)
+            // In the morning the bed asks first (CTL-876).
+            waitUntil(timeoutMillis = 5_000) { world.state.value.lateSleep != null }
+            world.onAction(WorldAction.ConfirmLateSleep(sleep = true))
             waitUntil(timeoutMillis = 5_000) { world.state.value.night != null }
             assertEquals(GameDate(night + 1), game.game.value!!.state.date)
             world.onAction(WorldAction.DismissNight)

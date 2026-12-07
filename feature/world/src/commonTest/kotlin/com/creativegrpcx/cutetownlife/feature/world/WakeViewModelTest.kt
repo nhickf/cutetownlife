@@ -86,6 +86,9 @@ class WakeViewModelTest {
             assertEquals(Verb.Sleep, world.ui.inReach?.verb, "day $day: the bed is in reach")
             val before = assertNotNull(world.ui.arrival)
             world.onAction(WorldAction.Use)
+            // Before 18:00 the bed asks first (CTL-876).
+            assertNotNull(world.ui.lateSleep, "day $day: sleeping at noon asks")
+            world.onAction(WorldAction.ConfirmLateSleep(sleep = true))
 
             assertEquals(GameDate(day + 1), game.game.value!!.state.date, "one night")
             val woke = assertNotNull(world.ui.arrival)
@@ -115,9 +118,10 @@ class WakeViewModelTest {
         assertEquals("house-1", world.ui.map?.id)
         world.throughTheCards()
         world.stepsTo(Tile(4, 4))
-        // And the next night, from the bed this time.
+        // And the next night, from the bed this time (at 05:00, so it asks first: CTL-876).
         world.stepsTo(Tile(4, 3))
         world.onAction(WorldAction.Use)
+        world.onAction(WorldAction.ConfirmLateSleep(sleep = true))
         world.throughTheCards()
         world.stepsTo(Tile(4, 4))
     }
