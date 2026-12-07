@@ -2681,7 +2681,7 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.KeepBedPath -> "Keep a path to your bed."
 
-    Rejection.KeepUsePath -> "Keep a path to your chest."
+    is Rejection.KeepUsePath -> "Keep a path to your ${kind.label.lowercase()}."
 
     Rejection.NeedYourBed -> "You need your bed."
 

@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 /**
  * A piece of furniture (D-805, CTL-854): its [sprite] in the atlas (interior-v1.json) and its footprint on the room's
  * 16 px grid, [width] tiles wide and [depth] deep: ceil(sprite width / 16) wide and 1 deep, the bed 2 deep (DECISIONS
- * 2026-12-07). [hasUse] marks a piece the door must keep a path to (the bed, a chest).
+ * 2026-12-07). [hasUse] marks a piece the door must keep a path to (the bed, a chest, the kitchen counter: the house's stove,
+ * CTL-871).
  */
 @Serializable
 enum class FurnitureKind(val sprite: String, val width: Int, val depth: Int = 1, val hasUse: Boolean = false) {
@@ -26,6 +27,6 @@ enum class FurnitureKind(val sprite: String, val width: Int, val depth: Int = 1,
     /** Decorative until the wardrobe (D-1301) comes to the engine. */
     WARDROBE("interior/wardrobe", width = 2),
 
-    /** Decorative until cooking comes to the engine. */
-    KITCHEN_COUNTER("interior/kitchen-counter", width = 4),
+    /** The house's stove: decorative until cooking comes to the engine, but kept in reach of the door (CTL-871). */
+    KITCHEN_COUNTER("interior/kitchen-counter", width = 4, hasUse = true),
 }

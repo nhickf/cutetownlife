@@ -141,6 +141,36 @@ class DecorateViewModelTest {
     }
 
     @Test
+    fun ctl871_aPieceThatCutsTheStoveOffIsRedAndATapSaysWhy() = runTest {
+        // The kitchen counter along the back wall (1..4, 2), chairs under it on (1..3, 3), the chest moved to (5..6, 5):
+        // a chair on (4, 3) would leave the counter no way in from the door.
+        human {
+            it.copy(
+                furniture = it.furniture.copy(
+                    placed = listOf(
+                        Placement(FurnitureKind.BED, 5, 2),
+                        Placement(FurnitureKind.CHEST, 5, 5),
+                        Placement(FurnitureKind.KITCHEN_COUNTER, 1, 2),
+                        Placement(FurnitureKind.CHAIR, 1, 3),
+                        Placement(FurnitureKind.CHAIR, 2, 3),
+                        Placement(FurnitureKind.CHAIR, 3, 3),
+                    ),
+                ),
+            )
+        }
+        val world = decorating(box = mapOf(FurnitureKind.CHAIR to 1))
+        world.onAction(WorldAction.TakeFromBox(FurnitureKind.CHAIR))
+        world.onAction(WorldAction.HoverPiece(Tile(4, 3)))
+        assertEquals(Rejection.KeepUsePath(FurnitureKind.KITCHEN_COUNTER), world.engineSays())
+        assertEquals("Keep a path to your kitchen counter.", world.held.refusal)
+        assertFalse(world.held.fits)
+
+        world.onAction(WorldAction.DecorateTap(Tile(4, 3)))
+        assertEquals("Keep a path to your kitchen counter.", world.ui.toast?.message)
+        assertEquals(1, player.furniture.box[FurnitureKind.CHAIR], "nothing placed")
+    }
+
+    @Test
     fun placeSendsTheEngineAndARedTapToastsWhy() = runTest {
         val world = decorating()
         world.onAction(WorldAction.TakeFromBox(FurnitureKind.TABLE))

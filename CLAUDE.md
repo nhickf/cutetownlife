@@ -294,9 +294,9 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            footprints to interior-v1.json); BuyFurniture (Hardware Store hours and errand,
                            MoneyFlow.FURNITURE, a sink and a want, out of operating income; the bed isn't sold),
                            PlaceFurniture / MoveFurniture / StoreFurniture (no clock); placementRefusal(room, placed,
-                           piece, moving): NotOnFloor, SpotTaken, KeepDoorPath, KeepBedPath, KeepUsePath (a 4-way path
-                           from the door's front tile to a tile beside the bed and every chest), the Decorate screen's
-                           green and red; NeedYourBed / NeedYourChest; a house upgrade's night (OVERNIGHT_JOBS) moves the
+                           piece, moving): NotOnFloor, SpotTaken, KeepDoorPath, KeepBedPath, KeepUsePath(kind) (a 4-way
+                           path from the door's front tile to a tile beside the bed, every chest and the kitchen counter,
+                           FurnitureKind.hasUse; CTL-871), the Decorate screen's green and red; NeedYourBed / NeedYourChest; a house upgrade's night (OVERNIGHT_JOBS) moves the
                            pieces into the bigger room by tile, the rest to the box (PlayerNight.furnitureBoxed); bought
                            furniture counts in net worth like an upgrade
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
@@ -746,6 +746,10 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            line) -> GiveGift; the reaction (ReactionUi: Emote/Love | Smile | Flat | Frown popped 1.5 s
                            over their head by EmoteBubble, "+0.8" / "−1" hearts, their reaction line) shows in the box.
                            The words are core:ui's VillagerLines
+                           Interiors (CTL-871, InteriorPathsTest): from each room's `door` spawn the tile in front of every
+                           counter (across from its `clerk*` / `chief` spawn) is walked to and the context button there
+                           reaches it, and every interaction spot is reachable; the Village Hall's council tables leave an
+                           aisle in front of the Chief's desk (gen_hall_aisle.py)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
