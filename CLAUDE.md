@@ -400,6 +400,10 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            CTL-861: FarmerBrain.declines (ContractDecline, ContractFit.kt): why it left each open buy
                            offer unsigned on its last look (pays less, next season, plots, slots, ...); only the bots'
                            findings read it
+                           CTL-882: a vendor's offer shortened to the season's last night counts from the farmer's
+                           earliest signing day (tomorrow, offerNights); the fisher posts only fish a vendor could
+                           fill at its next 05:00 look (postToBoard's fillOn: keeping past tomorrow's night; today's
+                           2-day fish never, so it posts none)
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -851,6 +855,8 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Feed corn chain (CTL-807, CornWatch): days.csv's corn_* / feed_* chain columns (orders,
                            contracts, plantings, fills, deliveries, feed stock, the corn price at feeding); the
                            findings print it per season (links 1-4: butchers' orders, farmers' corn, trades, feed stock)
+                           Board sell orders (CTL-882, PostWatch, World.sellPosts): the findings print each role's
+                           and good's sell orders posted, units, listing fees and units filled
                            Inputs by good (CTL-861, DayWatch.bought, OfferWatch): the findings print what vendors and
                            butchers bought by channel (wholesale, feed store, board both ways, contract; units and
                            pesos, the share from players by value, each good's share of all) and every buy offer (made,
