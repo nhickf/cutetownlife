@@ -39,6 +39,12 @@ class NoticeTextsTest {
     }
 
     @Test
+    fun requestExpired() {
+        assertEquals("Mel found her tomato elsewhere.", text(NoticeKind.REQUEST_EXPIRED, "mel", "tomato"))
+        assertEquals("Ramon found his egg elsewhere.", text(NoticeKind.REQUEST_EXPIRED, "ramon", "egg"))
+    }
+
+    @Test
     fun landTaxDue() {
         assertTrue(text(NoticeKind.LAND_TAX_DUE, "1250").startsWith("Land tax of ₱1,250 is charged tomorrow night"))
     }

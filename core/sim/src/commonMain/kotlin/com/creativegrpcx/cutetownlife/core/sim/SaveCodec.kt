@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 22
+    const val CURRENT_VERSION = 23
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -61,7 +61,14 @@ object SaveCodec {
         19 to ::notices,
         20 to ::friendship,
         21 to ::richerCorn,
+        22 to ::requests,
     )
+
+    /**
+     * Version 22 → 23: villagers' requests (CTL-865). A world saved before has no requests and [RequestTunables] at
+     * their defaults; all have defaults, so the JSON passes through unchanged.
+     */
+    internal fun requests(state: JsonObject): JsonObject = state
 
     /** The default `cornFeedPermille` before CTL-881. */
     private const val OLD_CORN_FEED_PERMILLE = 1_400L

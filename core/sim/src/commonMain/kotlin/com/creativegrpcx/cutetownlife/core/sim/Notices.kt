@@ -51,6 +51,12 @@ enum class NoticeKind {
      * villager id ([com.creativegrpcx.cutetownlife.core.model.Villager.id]).
      */
     BIRTHDAY_TOMORROW,
+
+    /**
+     * A request the player took left the board unfinished tonight, past its due day (CTL-865). Args: the requester's
+     * villager id, the item id.
+     */
+    REQUEST_EXPIRED,
 }
 
 /**

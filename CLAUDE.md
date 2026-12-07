@@ -185,7 +185,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (16, CTL-883) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (15, CTL-865) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -269,7 +269,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            their defaults, each player the starter bed and chest of its house level; version 20: CTL-858,
                            Player.inbox and noticesReadUpTo, empty for older saves; version 21: CTL-862, no friendships,
                            reputation 0, friendship tunables at their defaults; version 22: CTL-881, a saved cornFeedPermille of
-                           1,400 (the old default) becomes 2,000, any other value stays)
+                           1,400 (the old default) becomes 2,000, any other value stays; version 23: CTL-865, no requests, request tunables at
+                           their defaults)
                            friendship (CTL-862, Friendship.kt; Tunables.friendship, FriendshipTunables: pointsPerHeart
                            100, maxPoints 1,000, talk 20, loved 80 / liked 45 / neutral 20 / disliked -100, birthdayPercent
                            200 on positive gifts only, request 100, contest 100): VillagerTastes (loves / likes / dislikes as
@@ -281,11 +282,24 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            once a villager a day, CantGive tools, NotInBag; Outcome.gift: GiftResult with the reaction,
                            points change and hearts before and after, birthday); no clock, stamina or rolls; the night
                            writes BIRTHDAY_TOMORROW (villager id) from VILLAGE_HALL for met villagers, arriving on the eve
+                           requests (CTL-865, D-903, Requests.kt; Tunables.requests, RequestTunables: 1–3 a morning,
+                           +2 the morning after a landfall, ≤ 6 on the board, ≤ 3 taken a player, count 3–10, pay 150%
+                           of the wholesale middle rounded half up to ₱10, due in 1–5 days, 10 XP): GameState.requests
+                           (Request(id, kind BRING, requester (a present villager), itemId, count, pay, postedOn, dueDay,
+                           takenBy?)), rolled after the night (withRequestsRolled, at the opening middles) from the world
+                           seed and the day only (requestSeed), only in a world with a human (sim-bots' actors are
+                           humans: requests are posted there too, but no brain takes one, so the play is unchanged);
+                           TakeRequest (RequestGone, AlreadyTaken, TooManyRequests), DropRequest (no penalty),
+                           FinishRequest (NotYourRequest, NeedItems: the count from the bag, any quality, oldest first;
+                           pay MoneyFlow.REQUEST_PAY, a faucet, debt first; +friendship.request points with the requester,
+                           reputation +1, xp in the core skill via gainBonusXp, so +25%); no clock or stamina; the night's
+                           INCIDENTS step drops requests whose dueDay is tonight, a taken one writing REQUEST_EXPIRED
+                           (requester, item) from VILLAGE_HALL; no hearts lost, nothing charged
                            village notices (CTL-858, Notices.kt; Night.kt writes them): Player.inbox (Notice(day, from,
                            kind, args), day = the morning they arrive; the newest MAX_NOTICES_KEPT 50 kept), NoticeFrom
                            (VILLAGE_HALL, COOPERATIVE), NoticeKind (STORM_WARNING, FESTIVAL_TOMORROW, LAND_TAX_DUE on day
                            27's night, CONTRACT_DELIVERED / _SHORT, ORDER_ENDED (not a cancel), LOAN_MISSED,
-                           INSURANCE_PAID; args documented per kind), Action.ReadNotices(from) sets
+                           INSURANCE_PAID, REQUEST_EXPIRED (CTL-865); args documented per kind), Action.ReadNotices(from) sets
                            Player.noticesReadUpTo[from] to today, unreadNotices(from?); no rolls, no clock
                            furniture (CTL-854, D-805, Furniture.kt; prices in Tunables.furniture, FurnitureTunables):
                            Player.furniture (Furnishings: the box, kind -> count, and the placed pieces, Placement(kind,

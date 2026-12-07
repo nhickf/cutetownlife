@@ -118,6 +118,9 @@ enum class MoneyFlow {
 
     /** Furniture bought at the Hardware Store (CTL-854): a want, out of operating income like [UPGRADES]. */
     FURNITURE,
+
+    /** A villager's pay for a finished request (CTL-865, D-903): from the town (a faucet). */
+    REQUEST_PAY,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -127,7 +130,7 @@ enum class MoneyFlow {
     val flowClass: FlowClass
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
-            SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT,
+            SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,

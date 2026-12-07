@@ -102,7 +102,10 @@ enum class NightStep {
      */
     OVERNIGHT_JOBS,
 
-    /** Incidents such as theft or sickness (hook: none yet). */
+    /**
+     * Incidents such as theft or sickness (hook: none yet). Requests past their due day leave the board (CTL-865);
+     * the morning's new ones are rolled after the night, at the opening prices ([withRequestsRolled]).
+     */
     INCIDENTS,
 
     /**
@@ -137,7 +140,8 @@ enum class NightStep {
 internal fun GameState.endDay(): GameState {
     val night = Night(this)
     NightStep.entries.forEach(night::run)
-    return night.morning().withTodayInHistory()
+    // The morning's requests are rolled last, at the prices the market opens at (CTL-865).
+    return night.morning().withTodayInHistory().withRequestsRolled(afterLandfall = stormToday != null)
 }
 
 /** One night in progress: [run] does a step on [state]; what the summary needs is kept as the steps run. */
@@ -309,7 +313,22 @@ private class Night(private val evening: GameState) {
                 moved
             }
 
-            NightStep.INCIDENTS, NightStep.YEAR_END -> Unit
+            // Requests past their due day leave the board; a taken one tells its taker (CTL-865).
+            NightStep.INCIDENTS -> {
+                val (after, expired) = state.requestsExpired(date)
+                state = after
+                expired.forEach { request ->
+                    notify(
+                        request.takenBy!!,
+                        NoticeFrom.VILLAGE_HALL,
+                        NoticeKind.REQUEST_EXPIRED,
+                        request.requester,
+                        request.itemId,
+                    )
+                }
+            }
+
+            NightStep.YEAR_END -> Unit
 
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
                 wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
