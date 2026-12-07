@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import kotlinx.serialization.Serializable
@@ -159,6 +160,13 @@ private class Night(private val evening: GameState) {
     private val insurancePayout = mutableMapOf<String, Long>()
     private val furnitureBoxed = mutableSetOf<String>()
 
+    /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
+    private val notices = mutableMapOf<String, MutableList<Notice>>()
+
+    private fun notify(playerId: String, from: NoticeFrom, kind: NoticeKind, vararg args: Any) {
+        notices.getOrPut(playerId) { mutableListOf() } += Notice(tomorrow.day, from, kind, args.map { it.toString() })
+    }
+
     fun run(step: NightStep) {
         when (step) {
             NightStep.AI_AND_HELPERS -> Unit
@@ -179,8 +187,17 @@ private class Night(private val evening: GameState) {
             NightStep.CASH_FLOWS -> {
                 // Crop insurance pays for this morning's landfall at tonight's middles, before the bills (CTL-843).
                 val claims = state
+                // The day before the season's last night: the Village Hall says what the land tax will be (CTL-858).
+                if (tomorrow.next().season != tomorrow.season) {
+                    state.players.forEach { player ->
+                        val tax = state.landTax(player)
+                        if (tax > 0) notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.LAND_TAX_DUE, tax)
+                    }
+                }
                 players { claimant ->
-                    insurancePayout[claimant.id] = claims.insurancePayout(claimant)
+                    val paid = claims.insurancePayout(claimant)
+                    insurancePayout[claimant.id] = paid
+                    if (paid > 0) notify(claimant.id, NoticeFrom.COOPERATIVE, NoticeKind.INSURANCE_PAID, paid)
                     claims.insurancePaid(claimant)
                 }
                 players { player ->
@@ -191,16 +208,54 @@ private class Night(private val evening: GameState) {
                     // Land tax (CTL-407): on a season's last night, on the property as it stands; unpaid, it's debt.
                     val tax = if (newSeason) state.landTax(player) else 0L
                     landTax[player.id] = tax
-                    player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
+                    val billed = player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
                         .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
                         .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
-                        .loanPaid(t)
+                    val paid = billed.loanPaid(t)
+                    if (paid.debt > billed.debt) {
+                        notify(
+                            player.id,
+                            NoticeFrom.COOPERATIVE,
+                            NoticeKind.LOAN_MISSED,
+                            billed.loan?.dailyPayment ?: 0L,
+                            paid.debt - billed.debt,
+                            paid.creditScore,
+                        )
+                    }
+                    paid
                 }
                 // Supply contracts deliver once the night's bills are paid (CTL-511).
                 val contractNight = state.contractsOvernight(date)
                 state = contractNight.state
                 contractSales = contractNight.sales
                 contractNights = contractNight.deliveries
+                state.players.forEach { player ->
+                    contractNights[player.id].orEmpty().forEach { c ->
+                        val role = if (c.seller) "seller" else "buyer"
+                        if (c.missing > 0) {
+                            notify(
+                                player.id,
+                                NoticeFrom.VILLAGE_HALL,
+                                NoticeKind.CONTRACT_SHORT,
+                                c.itemId,
+                                c.units,
+                                c.missing,
+                                c.penalty,
+                                role,
+                            )
+                        } else if (c.units > 0) {
+                            notify(
+                                player.id,
+                                NoticeFrom.VILLAGE_HALL,
+                                NoticeKind.CONTRACT_DELIVERED,
+                                c.itemId,
+                                c.units,
+                                c.pesos,
+                                role,
+                            )
+                        }
+                    }
+                }
             }
 
             NightStep.PRODUCTION -> {
@@ -225,8 +280,20 @@ private class Night(private val evening: GameState) {
                     player.copy(inventory = kept)
                 }
                 // The board's goods age too; orders whose time is up come down after (CTL-408).
-                val (after, onBoard) = state.boardOvernight(date)
+                val (after, onBoard, ended) = state.boardOvernight(date)
                 state = after
+                ended.forEach { order ->
+                    val back = if (order.side == OrderSide.BUY) order.quantity * order.price else 0L
+                    notify(
+                        order.playerId,
+                        NoticeFrom.VILLAGE_HALL,
+                        NoticeKind.ORDER_ENDED,
+                        order.side.name,
+                        order.itemId,
+                        order.quantity,
+                        back,
+                    )
+                }
                 onBoard.forEach { (id, gone) ->
                     val mine = spoiled[id].orEmpty().toMutableMap()
                     gone.forEach { (itemId, units) -> mine[itemId] = (mine[itemId] ?: 0L) + units }
@@ -264,6 +331,28 @@ private class Night(private val evening: GameState) {
                     forecast = forecast + Forecast(on, if (rain) Weather.RAIN else Weather.CLEAR)
                     val storm = rollStorm(t, weatherRandom, landsOn = on, announcedOn = date)
                     if (storm != null && storms.none { it.landsOn == on }) storms = storms + storm
+                }
+                // New storms are announced to everyone, and tomorrow's festival (CTL-858).
+                storms.filter { it.announcedOn == date && state.storms.none { old -> old.landsOn == it.landsOn } }
+                    .forEach { storm ->
+                        state.players.forEach { player ->
+                            notify(
+                                player.id,
+                                NoticeFrom.VILLAGE_HALL,
+                                NoticeKind.STORM_WARNING,
+                                storm.strength.name,
+                                storm.landsOn.day,
+                                storm.cropLossPercent,
+                            )
+                        }
+                    }
+                if (t.calendarEvents(tomorrow).any { it.kind == EconomyEventKind.FESTIVAL_BOOM }) {
+                    val name = Calendar.festivalOn(tomorrow)?.name
+                    if (name != null) {
+                        state.players.forEach {
+                            notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.FESTIVAL_TOMORROW, name)
+                        }
+                    }
                 }
                 state =
                     state.copy(
@@ -348,6 +437,7 @@ private class Night(private val evening: GameState) {
                 val rain = weather == Weather.RAIN
                 val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
                 player.copy(
+                    inbox = (player.inbox + notices[player.id].orEmpty()).takeLast(MAX_NOTICES_KEPT),
                     clock = Clock.DAY_START,
                     plots = plots,
                     bedtime = null,

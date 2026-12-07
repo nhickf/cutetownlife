@@ -35,7 +35,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 19
+    const val CURRENT_VERSION = 20
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -57,7 +57,14 @@ object SaveCodec {
         16 to ::middleHistory,
         17 to ::houseLadder,
         18 to ::furniture,
+        19 to ::notices,
     )
+
+    /**
+     * Version 19 → 20: village notices (CTL-858). Players get an empty `inbox` and no `noticesReadUpTo` marks; both
+     * have defaults, so the JSON passes through unchanged.
+     */
+    internal fun notices(state: JsonObject): JsonObject = state
 
     /**
      * Version 18 → 19: furniture (CTL-854). A world saved before gets [FurnitureTunables] at their defaults (a table

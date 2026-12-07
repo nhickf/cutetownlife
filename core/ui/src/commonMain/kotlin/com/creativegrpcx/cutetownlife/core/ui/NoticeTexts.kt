@@ -1,0 +1,97 @@
+package com.creativegrpcx.cutetownlife.core.ui
+
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.ItemUnit
+import com.creativegrpcx.cutetownlife.core.sim.Notice
+import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
+import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
+import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+
+/** A thread's name in the Messages app (CTL-858): "Village Hall", "Cooperative". */
+val NoticeFrom.title: String
+    get() = when (this) {
+        NoticeFrom.VILLAGE_HALL -> "Village Hall"
+        NoticeFrom.COOPERATIVE -> "Cooperative"
+    }
+
+/** The line under an opened thread's title: "Notices from the Village Hall". */
+val NoticeFrom.subtitle: String
+    get() = "Notices from the $title"
+
+/** The thread's avatar letter: "V", "C". */
+val NoticeFrom.initial: String get() = title.take(1)
+
+/** What the notice says, in English, from its kind and [Notice.args] (CTL-858; the args are in core:sim's NoticeKind). */
+fun Notice.text(): String = when (kind) {
+    NoticeKind.STORM_WARNING -> stormWarning(args)
+    NoticeKind.FESTIVAL_TOMORROW -> festivalTomorrow(args)
+    NoticeKind.LAND_TAX_DUE -> landTaxDue(args)
+    NoticeKind.CONTRACT_DELIVERED -> contractDelivered(args)
+    NoticeKind.CONTRACT_SHORT -> contractShort(args)
+    NoticeKind.ORDER_ENDED -> orderEnded(args)
+    NoticeKind.LOAN_MISSED -> loanMissed(args)
+    NoticeKind.INSURANCE_PAID -> insurancePaid(args)
+}
+
+private fun List<String>.arg(index: Int): String = getOrElse(index) { "" }
+
+private fun List<String>.number(index: Int): Long = getOrNull(index)?.toLongOrNull() ?: 0L
+
+private fun units(itemId: String, count: Long): String {
+    val unit = if (Catalog.item(itemId).unit == ItemUnit.KG) " kg" else ""
+    return "$count$unit ${itemName(itemId).lowercase()}"
+}
+
+private fun stormWarning(args: List<String>): String {
+    val level = when (StormStrength.entries.firstOrNull { it.name == args.arg(0) }) {
+        StormStrength.TYPHOON -> 2
+        StormStrength.SUPER_TYPHOON -> 3
+        else -> 1
+    }
+    val lands = GameDate(args.number(1).toInt()).dayLabel
+    val loss = args.number(2)
+    val risk = if (loss > 0) " Crops in the field could lose about $loss%." else ""
+    return "Storm warning · level $level. Lands on $lands.$risk Harvest before then."
+}
+
+private fun festivalTomorrow(args: List<String>) = "${args.arg(0)} is tomorrow."
+
+private fun landTaxDue(args: List<String>) =
+    "Land tax of ${pesos(args.number(0))} is charged tomorrow night, the season's last. Keep the cash."
+
+private fun contractDelivered(args: List<String>): String {
+    val verb = if (args.arg(3) == "buyer") "received" else "delivered"
+    return "Contract: $verb ${units(args.arg(0), args.number(1))} · ${pesos(args.number(2))}"
+}
+
+private fun contractShort(args: List<String>): String {
+    val whose = if (args.arg(4) == "buyer") "penalty to you" else "penalty"
+    return "Contract: short ${units(args.arg(0), args.number(2))} · $whose ${pesos(args.number(3))}"
+}
+
+private fun orderEnded(args: List<String>): String {
+    val sell = args.arg(0) == "SELL"
+    val good = itemName(args.arg(1)).lowercase()
+    val left = args.number(2)
+    val back = args.number(3)
+    return if (sell) {
+        if (left > 0) {
+            "Your sell order for $good ended. ${units(args.arg(1), left)} came back to your bag."
+        } else {
+            "Your sell order for $good ended. All of it sold."
+        }
+    } else {
+        if (left > 0) {
+            "Your buy order for $good ended with ${units(args.arg(1), left)} unfilled. ${pesos(back)} came back."
+        } else {
+            "Your buy order for $good ended. All of it filled."
+        }
+    }
+}
+
+private fun loanMissed(args: List<String>) =
+    "Missed loan payment: ${pesos(args.number(0))} due, ${pesos(args.number(1))} unpaid became debt. " +
+        "Credit score ${args.arg(2)} / 10."
+
+private fun insurancePaid(args: List<String>) = "Insurance paid ${pesos(args.number(0))} for the storm."

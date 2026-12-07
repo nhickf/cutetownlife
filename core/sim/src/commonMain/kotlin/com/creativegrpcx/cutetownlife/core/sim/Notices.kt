@@ -1,0 +1,62 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import kotlinx.serialization.Serializable
+
+/** Who wrote a [Notice] (CTL-858): a thread in the phone's Messages app. Villagers' threads come with M3. */
+@Serializable
+enum class NoticeFrom {
+    /** Storms, festivals, land tax, board orders and supply contracts. */
+    VILLAGE_HALL,
+
+    /** Loans and crop insurance. */
+    COOPERATIVE,
+}
+
+/**
+ * What a [Notice] says (CTL-858). Each kind's [Notice.args], in order, are written by the night and read by core:ui's
+ * notice texts; numbers are decimal strings, item ids are catalog ids.
+ */
+@Serializable
+enum class NoticeKind {
+    /** A storm announced tonight. Args: [StormStrength] name, the day it lands ([GameDate.day]), crop loss %. */
+    STORM_WARNING,
+
+    /** A festival tomorrow (only while economy events aren't Off). Args: the festival's name. */
+    FESTIVAL_TOMORROW,
+
+    /** Land tax is charged tomorrow night, the season's last (written on day 27). Args: the amount in pesos. */
+    LAND_TAX_DUE,
+
+    /** A signed contract delivered in full tonight. Args: item id, units, pesos, "seller" or "buyer". */
+    CONTRACT_DELIVERED,
+
+    /** A signed contract delivered short tonight. Args: item id, units delivered, units missing, penalty, "seller" or "buyer". */
+    CONTRACT_SHORT,
+
+    /**
+     * A board order came down at its end (not a cancel). Args: "SELL" or "BUY" ([OrderSide] name), item id, the units
+     * not traded (a sell order's goods back to the bag; a buy order's units unfilled), the pesos back (a buy order's
+     * held money; "0" for a sell order).
+     */
+    ORDER_ENDED,
+
+    /** Tonight's loan payment was missed (part or all became debt). Args: the payment, the unpaid part, credit after. */
+    LOAN_MISSED,
+
+    /** Crop insurance paid tonight for this morning's landfall. Args: the pesos paid. */
+    INSURANCE_PAID,
+}
+
+/**
+ * One notice in a player's inbox (CTL-858, D-302's Messages): written at night, dated [day] = the morning it arrives
+ * ([GameDate.day] of the new day), from [from], of [kind] with its [args] (see [NoticeKind]).
+ */
+@Serializable
+data class Notice(val day: Int, val from: NoticeFrom, val kind: NoticeKind, val args: List<String> = emptyList())
+
+/** The inbox's size: the newest notices are kept, the oldest dropped past it (CTL-858). */
+const val MAX_NOTICES_KEPT: Int = 50
+
+/** The notices from [from] (every thread when null) dated after the player's read mark for that thread. */
+fun Player.unreadNotices(from: NoticeFrom? = null): List<Notice> =
+    inbox.filter { (from == null || it.from == from) && it.day > (noticesReadUpTo[it.from] ?: 0) }

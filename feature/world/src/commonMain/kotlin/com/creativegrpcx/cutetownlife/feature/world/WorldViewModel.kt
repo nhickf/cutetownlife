@@ -26,6 +26,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Job
+import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Placement
 import com.creativegrpcx.cutetownlife.core.sim.Player
@@ -47,6 +48,7 @@ import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.tool
+import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
@@ -522,6 +524,12 @@ sealed interface WorldAction {
      */
     data class OpenGuideDay(val day: Int?) : WorldAction
 
+    /** Opens a sender's thread in the Messages app and marks it read (CTL-858). */
+    data class OpenMessagesThread(val from: NoticeFrom) : WorldAction
+
+    /** Back from an opened thread to the Messages list (CTL-858). */
+    data object CloseMessagesThread : WorldAction
+
     /** The Back button of a phone app: to the phone's home. */
     data object PhoneBackToHome : WorldAction
 
@@ -715,6 +723,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 PhoneScreen.Bank -> PhoneSheet.BankApp(world.phoneBank(player, missedPayment))
 
                 is PhoneScreen.Guide -> PhoneSheet.GuideApp(phoneGuide(running, phoneAt.open))
+
+                is PhoneScreen.Messages -> PhoneSheet.MessagesApp(phoneMessages(player, phoneAt.open))
 
                 null -> null
             },
@@ -1153,7 +1163,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                     PhoneApp.VillageGuide -> phoneScreen.value = PhoneScreen.Guide(open = null)
 
-                    else -> toast(PHONE_COMING_SOON)
+                    PhoneApp.Messages -> phoneScreen.value = PhoneScreen.Messages(open = null)
                 }
             }
 
@@ -1186,6 +1196,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.PhoneBackToHome -> if (phoneScreen.value != null) phoneScreen.value = PhoneScreen.Home
 
             is WorldAction.OpenGuideDay -> openGuideDay(action.day)
+
+            is WorldAction.OpenMessagesThread -> openMessagesThread(action.from)
+
+            WorldAction.CloseMessagesThread -> if (phoneScreen.value is PhoneScreen.Messages) {
+                phoneScreen.value = PhoneScreen.Messages(open = null)
+            }
 
             WorldAction.ShowStamina -> state.value.hud?.let { toast("Stamina ${it.stamina} / ${it.maxStamina}") }
 
@@ -1308,6 +1324,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             // An opened guide day goes back to the guide's list first (CTL-857), then the app to the home.
             ui.phone is PhoneSheet.GuideApp && ui.phone.guide.open != null -> onAction(WorldAction.OpenGuideDay(null))
+
+            // An opened thread goes back to the Messages list first (CTL-858), then the app to the home.
+            ui.phone is PhoneSheet.MessagesApp && ui.phone.messages.open != null ->
+                onAction(WorldAction.CloseMessagesThread)
 
             ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
@@ -2208,6 +2228,17 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** Opens [from]'s thread (one with notices) in the Messages app and marks it read up to today (CTL-858). */
+    private fun openMessagesThread(from: NoticeFrom) {
+        if (phoneScreen.value !is PhoneScreen.Messages) return
+        val running = game.game.value ?: return
+        if (running.player.inbox.none { it.from == from }) return
+        phoneScreen.value = PhoneScreen.Messages(open = from)
+        if (running.player.unreadNotices(from).isNotEmpty()) {
+            viewModelScope.launch { game.act(Action.ReadNotices(from)) }
+        }
+    }
+
     /** The phone button or Tab: opens the home, or closes the phone when it is open (CTL-819). Not over the night's cards. */
     private fun openPhone() {
         val ui = state.value
@@ -2603,6 +2634,9 @@ private sealed interface PhoneScreen {
 
     /** The Village Guide, with the play day [open] over its list (CTL-857). */
     data class Guide(val open: Int?) : PhoneScreen
+
+    /** The Messages app (CTL-858), [open] a sender's thread or the list. */
+    data class Messages(val open: NoticeFrom?) : PhoneScreen
 }
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */

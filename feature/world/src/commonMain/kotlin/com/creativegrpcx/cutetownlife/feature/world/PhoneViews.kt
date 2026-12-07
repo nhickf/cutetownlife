@@ -33,6 +33,9 @@ import com.creativegrpcx.cutetownlife.core.render.Atlas
 
 internal const val PHONE_SHEET_TAG = "phone:sheet"
 
+/** Test tag of the home's "Today" line for the newest notice of the day (CTL-858). */
+internal const val PHONE_TODAY_MESSAGE_TAG = "phone:today:message"
+
 /** Test tag of an app's tile on the phone's home. */
 internal fun phoneTileTag(app: PhoneApp) = "phone:tile:${app.name}"
 
@@ -94,6 +97,8 @@ internal fun PhoneSheetView(
         is PhoneSheet.BankApp -> PhoneBankSheetView(sheet.bank, layout, onAction)
 
         is PhoneSheet.GuideApp -> PhoneGuideSheetView(sheet.guide, atlas, layout, onAction)
+
+        is PhoneSheet.MessagesApp -> PhoneMessagesSheetView(sheet.messages, layout, onAction)
     }
 }
 
@@ -118,6 +123,7 @@ private fun PhoneHomeView(home: PhoneHome, onAction: (WorldAction) -> Unit) {
     PixelText("Today", style = CuteTown.type.label, color = colors.textSecondary)
     home.storms.forEach { StormCard(it) }
     home.news?.let { PixelText(it, style = CuteTown.type.label) }
+    home.message?.let { PixelText(it, Modifier.testTag(PHONE_TODAY_MESSAGE_TAG), maxLines = 1) }
     home.empty?.let { PixelText(it, color = colors.textSecondary) }
 }
 
@@ -129,6 +135,7 @@ private fun AppTile(tile: PhoneTile, modifier: Modifier, onClick: () -> Unit) {
     val description = tile.app.label + when {
         tile.badge == null -> ""
         tile.app == PhoneApp.Calendar -> ", ${tile.badge} today"
+        tile.app == PhoneApp.Messages -> ", ${tile.badge} unread"
         else -> ", new"
     }
     Box(

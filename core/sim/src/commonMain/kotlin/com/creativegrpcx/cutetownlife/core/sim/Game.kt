@@ -286,6 +286,10 @@ data class Player(
     val insuranceClaim: Map<String, Long> = emptyMap(),
     /** The player's furniture (CTL-854, D-805): the box and the pieces placed in the house. */
     val furniture: Furnishings = Furnishings(),
+    /** The Village Hall's and the Cooperative's notices (CTL-858), oldest first, at most [MAX_NOTICES_KEPT]. */
+    val inbox: List<Notice> = emptyList(),
+    /** Per thread, the last day ([GameDate.day]) whose notices are read ([Action.ReadNotices]); absent: none read. */
+    val noticesReadUpTo: Map<NoticeFrom, Int> = emptyMap(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -570,6 +574,9 @@ sealed interface Action {
 
     /** Puts placed piece [index] back in the box; never the bed or the last chest. No clock. */
     data class StoreFurniture(val index: Int) : Action
+
+    /** Marks the [from] thread's notices up to today read (CTL-858, [Player.noticesReadUpTo]); no clock or stamina. */
+    data class ReadNotices(val from: NoticeFrom) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1144,6 +1151,12 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.MoveFurniture -> state.moveFurniture(actor, action.index, action.tileX, action.tileY, action.flipped)
 
         is Action.StoreFurniture -> state.storeFurniture(actor, action.index)
+
+        is Action.ReadNotices -> Outcome(
+            state.updatePlayer(actor) {
+                it.copy(noticesReadUpTo = it.noticesReadUpTo + (action.from to state.date.day))
+            },
+        )
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

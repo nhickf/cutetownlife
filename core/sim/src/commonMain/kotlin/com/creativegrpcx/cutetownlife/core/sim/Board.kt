@@ -244,9 +244,12 @@ private fun GameState.withOrder(order: BoardOrder): GameState = copy(
  * The board's night (in [NightStep.AGEING]): goods on sell orders age like goods at home and spoil on the same
  * night; then every order whose last day is [night] comes down, its goods back to the poster's inventory and the
  * money a buy order held back to their cash. Returns the state and the units spoiled on the board, per player and
- * item.
+ * item, and the orders that came down (CTL-858's notices; an order whose goods all spoiled before its end is gone
+ * already and isn't among them).
  */
-internal fun GameState.boardOvernight(night: GameDate): Pair<GameState, Map<String, Map<String, Long>>> {
+internal fun GameState.boardOvernight(
+    night: GameDate,
+): Triple<GameState, Map<String, Map<String, Long>>, List<BoardOrder>> {
     val spoiled = mutableMapOf<String, MutableMap<String, Long>>()
     val aged = board.mapNotNull { order ->
         if (order.side == OrderSide.BUY) return@mapNotNull order
@@ -263,5 +266,5 @@ internal fun GameState.boardOvernight(night: GameDate): Pair<GameState, Map<Stri
     val returned = ending.fold(copy(board = open)) { state, order ->
         state.updatePlayer(order.playerId) { it.withOrderBack(order) }
     }
-    return returned to spoiled
+    return Triple(returned, spoiled, ending)
 }

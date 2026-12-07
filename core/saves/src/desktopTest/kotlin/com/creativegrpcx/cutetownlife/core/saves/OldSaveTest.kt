@@ -120,17 +120,27 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v19.json")
+        assertEquals(19, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(20, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v19 -> 20 migration (CTL-858): an empty inbox, no read marks.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.players.all { it.inbox.isEmpty() && it.noticesReadUpTo.isEmpty() })
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion18SaveLoads() {
         val loaded = load("world-v18.json")
         assertEquals(18, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(19, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v18 -> 19 migration (CTL-854): furniture prices at their defaults, the starter bed and chest placed.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)
         assertTrue(loaded.state.players.all { it.furniture == Furnishings.starter(0) })
-        // A new save of it round-trips.
-        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
-        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
     }
 
     @Test

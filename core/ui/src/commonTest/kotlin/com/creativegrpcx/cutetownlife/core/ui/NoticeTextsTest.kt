@@ -1,0 +1,92 @@
+package com.creativegrpcx.cutetownlife.core.ui
+
+import com.creativegrpcx.cutetownlife.core.sim.Notice
+import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
+import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class NoticeTextsTest {
+    private fun text(kind: NoticeKind, vararg args: String, from: NoticeFrom = NoticeFrom.VILLAGE_HALL) =
+        Notice(day = 40, from = from, kind = kind, args = args.toList()).text()
+
+    @Test
+    fun threadsAreNamed() {
+        assertEquals("Village Hall", NoticeFrom.VILLAGE_HALL.title)
+        assertEquals("Notices from the Cooperative", NoticeFrom.COOPERATIVE.subtitle)
+        assertEquals("V", NoticeFrom.VILLAGE_HALL.initial)
+        assertEquals("C", NoticeFrom.COOPERATIVE.initial)
+    }
+
+    @Test
+    fun stormWarning() {
+        assertEquals(
+            "Storm warning · level 2. Lands on Rainy 11. Crops in the field could lose about 40%. " +
+                "Harvest before then.",
+            text(NoticeKind.STORM_WARNING, "TYPHOON", "39", "40"),
+        )
+    }
+
+    @Test
+    fun festivalTomorrow() {
+        assertEquals("Harvest Fair is tomorrow.", text(NoticeKind.FESTIVAL_TOMORROW, "Harvest Fair"))
+    }
+
+    @Test
+    fun landTaxDue() {
+        assertTrue(text(NoticeKind.LAND_TAX_DUE, "1250").startsWith("Land tax of ₱1,250 is charged tomorrow night"))
+    }
+
+    @Test
+    fun contractDelivered() {
+        assertEquals(
+            "Contract: delivered 6 kg tomato · ₱120",
+            text(NoticeKind.CONTRACT_DELIVERED, "tomato", "6", "120", "seller"),
+        )
+        assertEquals(
+            "Contract: received 6 kg tomato · ₱120",
+            text(NoticeKind.CONTRACT_DELIVERED, "tomato", "6", "120", "buyer"),
+        )
+    }
+
+    @Test
+    fun contractShort() {
+        assertEquals(
+            "Contract: short 2 kg tomato · penalty ₱40",
+            text(NoticeKind.CONTRACT_SHORT, "tomato", "4", "2", "40", "seller"),
+        )
+        assertEquals(
+            "Contract: short 2 kg tomato · penalty to you ₱40",
+            text(NoticeKind.CONTRACT_SHORT, "tomato", "4", "2", "40", "buyer"),
+        )
+    }
+
+    @Test
+    fun orderEnded() {
+        assertEquals(
+            "Your sell order for tomato ended. 5 kg tomato came back to your bag.",
+            text(NoticeKind.ORDER_ENDED, "SELL", "tomato", "5", "0"),
+        )
+        assertEquals(
+            "Your buy order for tomato ended with 3 kg tomato unfilled. ₱90 came back.",
+            text(NoticeKind.ORDER_ENDED, "BUY", "tomato", "3", "90"),
+        )
+    }
+
+    @Test
+    fun loanMissed() {
+        assertEquals(
+            "Missed loan payment: ₱300 due, ₱120 unpaid became debt. Credit score 9 / 10.",
+            text(NoticeKind.LOAN_MISSED, "300", "120", "9", from = NoticeFrom.COOPERATIVE),
+        )
+    }
+
+    @Test
+    fun insurancePaid() {
+        assertEquals(
+            "Insurance paid ₱450 for the storm.",
+            text(NoticeKind.INSURANCE_PAID, "450", from = NoticeFrom.COOPERATIVE),
+        )
+    }
+}
