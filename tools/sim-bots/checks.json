@@ -19,8 +19,10 @@
       "note": "per day (CTL-802: a careful bot plays its whole day), median of seeds; operating income (CTL-501): income less purchases of wants and assets (upgrades, tools, the house, animals bought); upkeep, rent and taxes stay in; feed, feed corn and seeds count when used, those still held at cost (CTL-515)"
     },
     {
-      "id": "jobs_vs_business", "group": "Balanced", "name": "Jobs vs business", "band": { "minPercent": 25, "maxPercent": 45 },
-      "note": "advisory (Design Review M2, CTL-507; hours counted as in CTL-852): the careful worker's side-job pay per hour of its shifts (actors.csv shift_hours, 4 h a shift) vs the median business role's operating income per working hour (working_hours: each day's clock from the first action to bed, waiting at the stall or for the market included, sleep and the time after passing out not); the old reading (per active hour: actions and travel, not waiting) prints in the detail, report only; the Village's Entry band, 35% ± 10% (from Town, licensed jobs against 55-85%)"
+      "id": "jobs_vs_business", "group": "Balanced", "name": "Jobs vs business", "band": { "minPercent": 25, "maxPercent": 45,
+        "reportOnlyIn": ["server-4", "server-4-live", "server-8", "idle-server", "latejoin"]
+      },
+      "note": "advisory (Design Review M2, CTL-507; hours counted as in CTL-852): the careful worker's side-job pay per hour of its shifts (actors.csv shift_hours, 4 h a shift) vs the median business role's operating income per working hour (working_hours: each day's clock from the first action to bed, waiting at the stall or for the market included, sleep and the time after passing out not); the old reading (per active hour: actions and travel, not waiting) prints in the detail, report only; the Village's Entry band, 35% ± 10% (from Town, licensed jobs against 55-85%); the band describes the starting village, so in the servers named in its reportOnlyIn the reading is report only: there the median business role a working hour follows which roles the world holds (without a fisher it is the farmer's or the butcher's short day), not what a shift pays; servers are judged by Roles even and No runaway (CTL-860, PO 2026-12-07); the detail names the median business role"
     },
     {
       "id": "early_targets", "group": "Balanced", "name": "Early targets",

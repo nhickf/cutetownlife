@@ -158,6 +158,9 @@ class Band(private val json: JsonObject) {
 
     fun obj(name: String): JsonObject = json[name]?.jsonObject ?: error("checks.json: band needs '$name'")
 
+    /** An optional list of names (such as `reportOnlyIn`, CTL-860); empty when the band has none. */
+    fun strings(name: String): List<String> = (json[name] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
+
     fun ranges(obj: JsonObject, name: String): ClosedFloatingPointRange<Double> {
         val pair = obj[name] as? JsonArray ?: error("checks.json: band needs '$name' as [from, to]")
         return pair[0].jsonPrimitive.double..pair[1].jsonPrimitive.double
@@ -1020,7 +1023,10 @@ object CheckRules {
      * out don't), after season 1. The old reading (pay and net income `income` per active hour: actions and travel, not
      * waiting; a worker's mining hours, CTL-704, left out) prints in the detail, report only, with each role's active
      * and working hours a day. The band is the Village's (the Entry band, 35% ± 10%); every season is a Village's until
-     * promotion to Town exists (Town pace). Advisory.
+     * promotion to Town exists (Town pace). Advisory. The band describes the starting village: in the scenarios the
+     * band's `reportOnlyIn` lists (the servers, CTL-860) the reading is report only ([Measure.reportOnly]), since the
+     * median business role follows which roles the world holds; servers are judged by Roles even and No runaway. The
+     * detail names the median business role.
      */
     object JobsVsBusiness : MeasuredRule() {
         override fun bandText(band: Band) =
@@ -1074,10 +1080,43 @@ object CheckRules {
             if (jobs == null || business == null || business <= 0) null else jobs / business * 100
         }
 
+        /**
+         * The business role (or the two, with an even count) whose operating income a working hour is the median in
+         * [seed] (CTL-860), lowercase and joined by "/"; null when no business role is measured.
+         */
+        private fun medianRole(seed: SeedTables): String? {
+            val rates = RolesEven.careful(seed).groupBy { it.getValue("role") }
+                .filterKeys { it != Role.WORKER.name }
+                .mapNotNull { (role, rows) ->
+                    perHour(rows, { it.optional(WORKING_HOURS) }) { it.operatingIncome() }?.let { role to it }
+                }
+                .sortedBy { it.second }
+            if (rates.isEmpty()) return null
+            val mid = rates.size / 2
+            val roles = if (rates.size % 2 == 1) listOf(rates[mid]) else listOf(rates[mid - 1], rates[mid])
+            return roles.joinToString("/") { it.first.lowercase() }
+        }
+
+        /** The median business role most seeds name, with how many of them (CTL-860). */
+        private fun medianRoleText(seeds: List<SeedTables>): String? {
+            val named = seeds.mapNotNull(::medianRole)
+            val (role, count) = named.groupingBy { it }.eachCount().maxByOrNull { it.value } ?: return null
+            return "median business role $role" + if (seeds.size > 1) " ($count of ${seeds.size} seeds)" else ""
+        }
+
+        /** Whether [seeds]' scenario is in the band's `reportOnlyIn` list (CTL-860, as Early targets' CTL-849). */
+        private fun reportOnly(seeds: List<SeedTables>, band: Band): Boolean =
+            seeds.isNotEmpty() && seeds.first().scenario in band.strings("reportOnlyIn")
+
         override fun measures(seeds: List<SeedTables>, band: Band): List<Measure> {
             val hourly = { v: Double -> peso(v) + "/h" }
             return listOf(
-                Measure("", share(seeds, old = false), band.num("minPercent")..band.num("maxPercent")) {
+                Measure(
+                    "",
+                    share(seeds, old = false),
+                    band.num("minPercent")..band.num("maxPercent"),
+                    reportOnly = reportOnly(seeds, band),
+                ) {
                     fmt(it, 0) + "%"
                 },
                 Measure("jobs", seeds.medianOf { rates(it).first }, ANY, judged = false, show = hourly),
@@ -1098,6 +1137,12 @@ object CheckRules {
         /** The old reading (report only) and each role's active and working hours a day, median of seeds. */
         override fun detail(seeds: List<SeedTables>, band: Band): String {
             val old = share(seeds, old = true) ?: return ""
+            val median = medianRoleText(seeds)?.let { "$it; " }.orEmpty()
+            val server = if (reportOnly(seeds, band)) {
+                "report only in ${seeds.first().scenario} (CTL-860: the band is the starting village's); "
+            } else {
+                ""
+            }
             val hourly = { v: Double? -> v?.let { peso(it) + "/h" } ?: "n/a" }
             val roles = seeds.flatMap { hoursADay(it, "active_hours").keys }.distinct().sorted()
             val days = roles.joinToString(", ") { role ->
@@ -1106,7 +1151,7 @@ object CheckRules {
                 role.lowercase() + " " + (active?.let { fmt(it, 1) } ?: "n/a") + " / " +
                     (working?.let { fmt(it, 1) } ?: "n/a") + " h"
             }
-            return "old (active hours, report) ${fmt(old, 0)}%: jobs ${hourly(
+            return server + median + "old (active hours, report) ${fmt(old, 0)}%: jobs ${hourly(
                 seeds.medianOf {
                     rates(it, old = true).first
                 },
