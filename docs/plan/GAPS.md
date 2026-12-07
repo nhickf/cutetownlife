@@ -5,36 +5,36 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-07 (second): M3 begins, sprint 9
+## Round of 2026-12-08: sprint 10 (M3 village life, part 2)
 
-Batch 4 (CTL-854 to CTL-859) and CTL-860 are merged; CTL-861 is the only sprint 8 ticket left. M2's cloud-buildable
-screens are done. Playtest-ready (the roadmap's systems before the first release: v1 in the design doc's Build order,
-M3–M5) is far off: villagers, dating, family, government, transport, multiplayer and the shop are not built. So the
-loop goes on into M3.
+Sprint 9 has CTL-864 in review and CTL-867, CTL-868 left; the playtest round 1 tickets (CTL-869 to CTL-880) and the
+balance tickets to CTL-885 are merged. Simulations 47861835800 (after CTL-865) and 47874306193 (after CTL-880) read:
+unchanged against 47848156533 (requests and Today's goals don't move the bots); solo's butcher days 24–30 reads
+₱1,872 against its band and server-4's farmer climb 2.47× (seed noise around 2.5×); the long-standing warns (Things to
+spend on, Inputs from players, Tycoon pace, Something to look forward to, Steady progress) wait for their systems.
+The Simulation after CTL-885 (47911667596) was still running.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Villagers (roster, birthdays, tastes) and friendship points; reputation | Design doc Relationships, NPC roster | M | yes | CTL-862 |
-| Talk box with hearts and gifts; Pilar in the world; reaction emotes (our art v21) | D-701, D-702, D-703 | M | yes | CTL-863 |
-| People app; birthdays on the calendar | D-704, D-301 | S | yes | CTL-864 |
-| Requests (Bring) in the engine and on the board | D-903 | M + M | yes | CTL-865, CTL-866 |
-| Festival contests (judged and played), prizes, ribbons; the festival afternoon on screen | D-901, D-902 | L + M | yes | CTL-867, CTL-868 |
-| Balance: Inputs from players 13% / 0–2% (≥ 40%) | CTL-521 | M | yes | CTL-861 |
-| Balance after CTL-859/861 (Simulation 47788559533): corn chain closed, contract signing day, meat and fish via the board, wants from savings | PRs #261, #263 | S–M | yes | CTL-881 to CTL-884 |
-| Balance after CTL-883 (Simulation 47848156533; 47861835800 after CTL-865 and 47874306193 after CTL-880 read 2026-12-08: unchanged, requests and Today's goals don't move the bots; latejoin's Early targets read ₱0 because nobody has played days 1–30 yet, report only): Inputs from players 14% / 2%; the butcher posts only its surplus; watch the farmer's climb (server-4 2.34×, la-nina 2.19×) | PR #272 | S | yes | CTL-885 (after playtest) |
-| Things to spend on 1–3%, Tycoon pace: a recurring money use (vehicles + fuel) | D-1502, PR #261 Q1 | L | yes | with transport (M3 later batch) |
-| NPC routines (villagers walking their day), heart events, romance candidates, dating | Design doc NPC schedules, D-704, D13 | L | yes | sprint 9 part B / sprint 10 |
-| Festival extras: festival stalls, food carts and boosts, the jeweler | D-904 | M | yes | sprint 10 |
-| Cooking (recipes, the kitchen counter), Cater requests; storage chests, the wardrobe | D-1301, D-805 | M | yes | sprint 10 |
-| Fix requests, storm repair work | D-903 | S | yes | after routines |
+| Cooking at the kitchen counter (recipes, Cooking skill, gold dishes) | Design doc Cooking, dish table | M + M | yes | CTL-886, CTL-887 |
+| The chest holds things | D-805 | M | yes | CTL-888 |
+| Festival food carts, snacks, the Refreshed boost | D-904 | M + M | yes | CTL-889, CTL-890 |
+| Fix requests (storm repair work) | D-903 | M + M | yes | CTL-891, CTL-892 |
+| Heart events (2–10 hearts) for the seven present villagers | Design doc Relationships, D-1302 | L | yes (text scenes) | next batch |
+| Romance candidates in the world, dating | D-1302 | L | yes (looks from the atlas's layers) | next batch |
+| Festival stalls for players, the traveling jeweler | D-904 | L | yes | next batch |
+| Things to spend on, Tycoon pace: vehicles + fuel | D-1502, PR #261 Q1 | L | yes | transport batch |
+| More recipes (fruit shake, sweet rice cake, seafood platter, roast pig): their items | Design doc dish table | S each | yes | with the items |
+| Wardrobe and cosmetics | D-1301 | M | no until atlas v3 (hats; Nhick) | Nhick |
 | Village government, elections, Village Daily reporter | D14 | L | yes | later M3 |
-| Children, school | D13 | L | yes | later M3 |
+| Children, school; pets | D13 | L | yes | later M3 |
 | Controller | D-803 | L | no: gamepad library pin (Nhick) | Nhick |
 | Sound and music | D-1703 | M | cue list yes; packs need Nhick | design track |
 | Atlas v3, village-v2; device pass | D-1701, D-1702, CTL-608 | S–M | no (Nhick) | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-07 (second): M3 begins, sprint 9 (CTL-862 to CTL-868) and balance CTL-881 to CTL-885; all done but 864, 867, 868.
 - 2026-12-07 (second, follow-up): sprint-09.md was missing from that round's commit; committed by the next check-in, CTL-862 back to todo.
 
 - 2026-12-07 (first): sprint 8 part B batch 4, CTL-854 to CTL-861 (furniture, Decorate, Village Guide, notices, the brains' wish list, two balance tickets); all done but CTL-861.
