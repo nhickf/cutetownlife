@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Contract
 import com.creativegrpcx.cutetownlife.core.sim.Difficulty
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Inventory
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
@@ -574,7 +575,9 @@ abstract class Brain(
      * [price] (the middle of the wholesale quotes, [wholesaleMidPrice]) for [Tunables.brainOrderDays] days, while the
      * cash left after the fee stays at [keep] or more, at most [most] units. With [Tunables.brainOrderDays] 0 it
      * posts nothing (CTL-409). [supplied] units the vendors already got today (the buy orders filled, CTL-501) come
-     * off what they want; [days] is how many days of the vendors' sales it covers (CTL-611, [boardShare]).
+     * off what they want; [days] is how many days of the vendors' sales it covers (CTL-611, [boardShare]). With
+     * [fillOn], only units a vendor could still fill on that day count: those that keep past its night (CTL-882, the
+     * fill rule of CTL-853 with a sell order's no extra days).
      */
     protected fun postToBoard(
         itemId: String,
@@ -584,9 +587,10 @@ abstract class Brain(
         most: Long = Long.MAX_VALUE,
         supplied: Long = 0,
         days: Int = 1,
+        fillOn: GameDate? = null,
     ) {
         val t = state.tunables
-        val units = minOf(boardShare(itemId, since, days) - supplied, player.inventory.count(itemId), most)
+        val units = minOf(boardShare(itemId, since, days, fillOn) - supplied, player.inventory.count(itemId), most)
         if (t.brainOrderDays > 0 && units > 0 && player.cash - t.boardFee(units, price) >= keep) {
             act(Action.PostOrder(itemId, units, price, t.brainOrderDays))
         }
@@ -609,11 +613,17 @@ abstract class Brain(
      * How much of [itemId] goes on the board: its normal-quality units that came in on [since] or later (silver and
      * gold pay more at the wholesale market, the board pays one price a unit), at most [days] of what the other
      * players who are vendors sold of it on their best day of the last week ([vendorSales], CTL-611; yesterday's when
-     * it remembers none), less what is already up for sale on the board.
+     * it remembers none), less what is already up for sale on the board. With [fillOn], only the units that keep past
+     * that day's night ([Inventory.keeping], no extra days: a sell order's goods age on the board).
      */
-    private fun boardShare(itemId: String, since: GameDate, days: Int): Long {
-        val fresh = player.inventory.batches[itemId].orEmpty()
-            .filter { it.acquiredOn >= since && it.quality == Quality.NORMAL }.sumOf { it.quantity }
+    private fun boardShare(itemId: String, since: GameDate, days: Int, fillOn: GameDate? = null): Long {
+        val batches = player.inventory.batches[itemId].orEmpty()
+            .filter { it.acquiredOn >= since && it.quality == Quality.NORMAL }
+        val fresh = if (fillOn == null) {
+            batches.sumOf { it.quantity }
+        } else {
+            Inventory(mapOf(itemId to batches)).keeping(itemId, fillOn, extraDays = 0)
+        }
         val yesterday = vendorsSoldYesterday()[itemId] ?: 0L
         val wanted = days * maxOf(yesterday, vendorSales.maxOfOrNull { it[itemId] ?: 0L } ?: 0L)
         val up = state.boardOrders(itemId, OrderSide.SELL).sumOf { it.quantity }

@@ -285,7 +285,9 @@ class VendorBrain(
      * [startsIn] nights on. [Tunables.brainContractDays] when a farmer in the world would grow it at least as well a
      * plot-day as the best crop sold wholesale in each season those nights fall in ([contractPaysBetter], the test
      * farmers sign by); shortened to end on the first season's last night when only the next season fails, if that
-     * leaves at least [Tunables.contractMinDays]; else null, no offer (until the season changes).
+     * leaves at least [Tunables.contractMinDays]; else null, no offer (until the season changes). The first night is
+     * counted from the earliest day a farmer signs, tomorrow (CTL-882: brains sign the next morning, so an offer
+     * shortened from today ran one night into the next season and was declined by construction).
      */
     internal fun offerNights(itemId: String, kgPerDay: Long, price: Long, startsIn: Int): Int? {
         val t = state.tunables
@@ -301,7 +303,7 @@ class VendorBrain(
             }
         }
         if (Catalog.item(itemId).crop == null) return nights
-        val first = GameDate(state.date.day + startsIn)
+        val first = GameDate(state.date.day + 1 + startsIn)
         fun grown(season: Season) = state.players.any { farmer ->
             farmer.id != playerId && farmer.role == Role.FARMER && state.contractPaysBetter(
                 itemId,

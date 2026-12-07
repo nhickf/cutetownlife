@@ -74,6 +74,9 @@ class World(
     /** Every buy offer the brains made and how it went (CTL-861, [WatchedTable.offers]). */
     val offers: Map<Int, OfferWatch> get() = watched.offers
 
+    /** The board sell orders by the poster's role and good (CTL-882, [WatchedTable.sellPosts]). */
+    val sellPosts: Map<Pair<Role, String>, PostWatch> get() = watched.sellPosts
+
     /** The actors in scenario order, joined or not yet. */
     val seats: List<Actor> = actors.mapIndexed { i, spec ->
         Actor(
@@ -325,6 +328,14 @@ class OfferWatch(
     var reasons: List<ContractDecline> = emptyList()
 }
 
+/** The board sell orders of one role for one good (CTL-882): orders posted, units, listing fees, units filled. */
+class PostWatch {
+    var orders = 0
+    var units = 0L
+    var fees = 0L
+    var filled = 0L
+}
+
 /** A mining action (CTL-704): what the miner's time and money are measured on. */
 internal val Action.isMining: Boolean
     get() = when (this) {
@@ -416,6 +427,7 @@ class WatchedTable(private val table: Table) : GameTable {
                 fill.quantity * order.price,
             )
         }
+        watchSellPosts(action.action, before, was, now)
         watchOffers(action.action, before, outcome.state, was.role ?: return outcome)
         return outcome
     }
@@ -425,6 +437,29 @@ class WatchedTable(private val table: Table) : GameTable {
      * its id for the open rest.
      */
     val offers = linkedMapOf<Int, OfferWatch>()
+
+    /** Every board sell order by the poster's role and good (CTL-882): posted, units, fees, units filled. */
+    val sellPosts = sortedMapOf<Pair<Role, String>, PostWatch>(compareBy({ it.first }, { it.second }))
+
+    /** [action]'s part in the board sell orders' story (CTL-882): posted by [was] (fee paid), or filled by another. */
+    private fun watchSellPosts(action: Action, before: GameState, was: Player, now: Player) {
+        when (action) {
+            is Action.PostOrder -> if (action.side == OrderSide.SELL) {
+                val post = sellPosts.getOrPut((was.role ?: return) to action.itemId) { PostWatch() }
+                post.orders++
+                post.units += action.quantity
+                post.fees += paid(was, now)
+            }
+
+            is Action.FillOrder -> {
+                val order = before.board.firstOrNull { it.id == action.orderId && it.side == OrderSide.SELL } ?: return
+                val role = before.players.firstOrNull { it.id == order.playerId }?.role ?: return
+                sellPosts.getOrPut(role to order.itemId) { PostWatch() }.filled += action.quantity
+            }
+
+            else -> Unit
+        }
+    }
 
     /** The farmer brains' reasons for the offers they left unsigned ([FarmerBrain.declines]); set by the [World]. */
     var farmerDeclines: () -> List<Map<Int, ContractDecline>> = { emptyList() }
