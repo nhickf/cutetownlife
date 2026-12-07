@@ -960,8 +960,11 @@ sealed interface Rejection {
     /** A walkable path from the door to the bed must stay. */
     data object KeepBedPath : Rejection
 
-    /** A walkable path from the door to every chest must stay. */
-    data object KeepUsePath : Rejection
+    /**
+     * A walkable path from the door to every piece in use (a chest, the kitchen counter; CTL-871) must stay: [kind] is
+     * the first piece it would cut off.
+     */
+    data class KeepUsePath(val kind: FurnitureKind) : Rejection
 
     /** The bed can't be stored: there is always one in the house. */
     data object NeedYourBed : Rejection

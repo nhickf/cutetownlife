@@ -226,9 +226,11 @@ def village_hall():  # D-1401/D-1402: the Chief's desk at the back, the council 
     r.window(1); r.window(4); r.window(8); r.window(11)
     r.put('interior/counter-shop', 5, 3, dx=8, use='chief-desk', label="Chief's desk")
     r.spawn('chief', 6 * 16 + 16, 2 * 16 + 10)   # behind the desk, where the Chief (or you, in office) stands
-    for tx in (3, 5, 7):
-        r.put('interior/table-wood', tx, 4, dx=8, use='council' if tx == 5 else None, label='council table')
-    for tx in (3, 4, 5, 6, 7, 8):
+    # CTL-871: an aisle in front of the desk (columns 6-7) and a way past the board (columns 2-3) to the back of the
+    # room and the records shelf; gen_hall_aisle.py patched the map to this without the packs.
+    for tx in (4, 8, 10):
+        r.put('interior/table-wood', tx, 4, dx=0, use='council' if tx == 10 else None, label='council table')
+    for tx in (4, 5, 8, 9, 10, 11):
         r.put('interior/chair-wood', tx, 5, dx=10, label='councilor seat')
     for ty in (6, 7):
         for tx in (2, 3, 9, 10):

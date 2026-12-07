@@ -149,10 +149,28 @@ class FurnitureTest {
     fun keepUsePathToEveryChest() {
         // The chest in the corner, a table under it: only (3, 2) still reaches it.
         val corner = boxed(TABLE, CHAIR).act(Action.MoveFurniture(1, 1, 2)).act(Action.PlaceFurniture(TABLE, 1, 3))
-        assertEquals(Rejection.KeepUsePath, corner.refusal(Action.PlaceFurniture(CHAIR, 3, 2)))
+        assertEquals(Rejection.KeepUsePath(CHEST), corner.refusal(Action.PlaceFurniture(CHAIR, 3, 2)))
         // Moving a piece is held to the same rule.
         val chair = corner.act(Action.PlaceFurniture(CHAIR, 4, 4))
-        assertEquals(Rejection.KeepUsePath, chair.refusal(Action.MoveFurniture(3, 3, 2)))
+        assertEquals(Rejection.KeepUsePath(CHEST), chair.refusal(Action.MoveFurniture(3, 3, 2)))
+    }
+
+    @Test
+    fun ctl871_keepUsePathToTheKitchenCounter() {
+        // The chest moved to (5..6, 5), the counter along the back wall (1..4, 2): row 3 under it is its only way in.
+        val kitchen = boxed(KITCHEN_COUNTER, CHAIR, CHAIR, CHAIR, CHAIR)
+            .act(Action.MoveFurniture(1, 5, 5))
+            .act(Action.PlaceFurniture(KITCHEN_COUNTER, 1, 2))
+            .act(Action.PlaceFurniture(CHAIR, 1, 3))
+            .act(Action.PlaceFurniture(CHAIR, 2, 3))
+            .act(Action.PlaceFurniture(CHAIR, 3, 3))
+        // The last chair under it would shut the stove off from the door (the bed is still reached from row 4).
+        assertEquals(Rejection.KeepUsePath(KITCHEN_COUNTER), kitchen.refusal(Action.PlaceFurniture(CHAIR, 4, 3)))
+        assertNull(kitchen.refusal(Action.PlaceFurniture(CHAIR, 1, 5)))
+        // Moving a chair there is held to the same rule.
+        val moved = kitchen.act(Action.PlaceFurniture(CHAIR, 1, 5))
+        val last = moved.player.furniture.placed.lastIndex
+        assertEquals(Rejection.KeepUsePath(KITCHEN_COUNTER), moved.refusal(Action.MoveFurniture(last, 4, 3)))
     }
 
     @Test

@@ -164,7 +164,7 @@ data class Furnishings(
  * can (D-805's rules, one refusal each, checked in this order): [Rejection.NotOnFloor] (a wall, the wall face, the
  * door tile or outside), [Rejection.SpotTaken] (another footprint), [Rejection.KeepDoorPath] (the tile in front of
  * the door stays free), [Rejection.KeepBedPath] and [Rejection.KeepUsePath] (a 4-way walkable path from the door to
- * a tile beside the bed and beside every chest). The actions use it, and the Decorate screen's green and red too.
+ * a tile beside the bed and beside every piece in use: a chest, the kitchen counter; CTL-871). The actions use it, and the Decorate screen's green and red too.
  */
 fun placementRefusal(room: RoomGrid, placed: List<Placement>, piece: Placement, moving: Int? = null): Rejection? {
     val others = placed.filterIndexed { i, _ -> i != moving }
@@ -177,8 +177,8 @@ fun placementRefusal(room: RoomGrid, placed: List<Placement>, piece: Placement, 
     val reached = reachable(room, layout.flatMap { it.footprint }.toSet())
     fun reaches(p: Placement) = p.footprint.any { tile -> tile.neighbours().any { it in reached } }
     if (layout.filter { it.kind == FurnitureKind.BED }.any { !reaches(it) }) return Rejection.KeepBedPath
-    if (layout.filter { it.kind != FurnitureKind.BED && it.kind.hasUse }.any { !reaches(it) }) {
-        return Rejection.KeepUsePath
+    layout.firstOrNull { it.kind != FurnitureKind.BED && it.kind.hasUse && !reaches(it) }?.let {
+        return Rejection.KeepUsePath(it.kind)
     }
     return null
 }
