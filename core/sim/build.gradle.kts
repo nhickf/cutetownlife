@@ -101,4 +101,9 @@ tasks.withType<Test>().configureEach {
     val source = catalogJson.asFile
     inputs.file(source)
     systemProperty("catalogJson", source.absolutePath)
+    // CTL-854: HouseRoomsTest holds the engine's rooms to the house maps and the furniture to the sprite rects.
+    val design = rootProject.layout.projectDirectory.dir("docs/design")
+    inputs.dir(design.dir("maps"))
+    inputs.file(design.file("atlas/interior-v1.json"))
+    systemProperty("designDir", design.asFile.absolutePath)
 }

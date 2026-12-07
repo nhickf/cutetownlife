@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
+import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GoalKind
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
@@ -46,7 +47,8 @@ import okio.fakefilesystem.FakeFileSystem
  * CTL-843) the same way: no insurance tunables, and its player has no `insuredSeason` or `insuranceClaim`.
  * `saves/world-v16.json` was written at version 16 (the commit before CTL-825) the same way: `yesterdayMiddles` (day
  * 1's middles before the restock), no `middleHistory`. `saves/world-v17.json` was written at version 17 (the commit
- * before CTL-828) the same way: no house tunables, and its player has no `houseUpgrade2`.
+ * before CTL-828) the same way: no house tunables, and its player has no `houseUpgrade2`. `saves/world-v18.json` is
+ * version 18's (the commit before CTL-854) the same way: no furniture tunables, and its player has no `furniture`.
  */
 class OldSaveTest {
     /**
@@ -118,10 +120,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v18.json")
+        assertEquals(18, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(19, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v18 -> 19 migration (CTL-854): furniture prices at their defaults, the starter bed and chest placed.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.players.all { it.furniture == Furnishings.starter(0) })
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion17SaveLoads() {
         val loaded = load("world-v17.json")
         assertEquals(17, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(18, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v17 -> 18 migration (CTL-828): house upgrade 2's numbers at their defaults, nobody has it.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

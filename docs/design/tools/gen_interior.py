@@ -149,6 +149,8 @@ def link(room, target_map, target_spawn):
 # Your house comes with only what day one needs: the bed (sleep) and one storage chest. Everything else is
 # furniture the player buys and places in Decorate mode (D-805); upgrades only add floor space and rooms (D-804).
 # The bed and chest carry the property movable=true: they start here and can be moved like any furniture.
+# CTL-854: each starts on whole tiles inside the floor (footprint: the bed 2 x 2, the chest 2 x 1, left edge at the
+# tile), as core:sim's HouseRooms says; HouseRoomsTest holds the maps to it.
 def starter(r, bed, chest, wake):
     r.put('interior/bed-metal', *bed, use='sleep', label='bed')
     r.objs[-1]['properties'].append({'name': 'movable', 'type': 'bool', 'value': True})
@@ -159,13 +161,13 @@ def starter(r, bed, chest, wake):
 def house_1():  # the starting house: one room, 8 x 7 tiles (inside 6 x 4)
     r = Room('house-1', 8, 7, wall='green', floor='wood', door_x=3)
     r.window(4)
-    starter(r, (6, 3), (4, 2, 1), (5 * 16 + 8, 3 * 16 + 8))
+    starter(r, (5, 3), (2, 2, 1), (4 * 16 + 8, 3 * 16 + 8))  # CTL-854: the bed off the east wall
     link(r, 'village-v1', 'house-door'); return r
 
 def house_2():  # house upgrade 1: the same room, bigger (11 x 8)
     r = Room('house-2', 11, 8, wall='green', floor='wood', door_x=5)
     r.window(4); r.window(7)
-    starter(r, (9, 3), (7, 2, -6), (8 * 16 + 8, 3 * 16 + 8))
+    starter(r, (8, 3), (5, 2, 1), (7 * 16 + 8, 3 * 16 + 8))  # CTL-854: the bed off the east wall
     link(r, 'village-v1', 'house-door'); return r
 
 def house_3():  # house upgrade 2: one room again, bigger still (14 x 9)

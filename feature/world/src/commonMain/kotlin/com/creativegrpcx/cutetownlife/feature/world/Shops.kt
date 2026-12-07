@@ -710,7 +710,8 @@ internal fun GameState.dailyIncome(player: Player): Long? {
 
 /** A flow from running the business: not loan principal, nor something bought to keep (upgrades, animals), nor a grant. */
 private val MoneyFlow.isOperating: Boolean
-    get() = !isLoanPrincipal && this != MoneyFlow.UPGRADES && this != MoneyFlow.ANIMALS && this != MoneyFlow.JOIN_GRANT
+    get() = !isLoanPrincipal && this != MoneyFlow.UPGRADES && this != MoneyFlow.ANIMALS &&
+        this != MoneyFlow.JOIN_GRANT && this != MoneyFlow.FURNITURE
 
 /** "≈ 12 days of income", rounded up; null without an income to measure. */
 internal fun daysOfIncome(price: Long, daily: Long?): String? {
