@@ -36,6 +36,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
@@ -157,6 +158,9 @@ data class WorldUiState(
     val morning: MorningCard? = null,
     val landfall: LandfallCard? = null,
     val fx: WeatherFx? = null,
+
+    /** The little life drawn over the world (CTL-879; outdoors by day or night, no engine state). */
+    val ambient: AmbientLife? = null,
     val wake: WakeUi? = null,
     val lateSleep: LateSleepUi? = null,
     val clerks: List<ClerkUi> = emptyList(),
@@ -663,6 +667,25 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
     /** Your house as last furnished ([load]): the map and layout it was built for, and the map and its grid. */
     private var furnished: Pair<Pair<String, List<Placement>>, Pair<TiledMap, CollisionGrid>>? = null
+
+    /** The last ambient life built (CTL-879): it only changes with the hour, the day, the weather or the map. */
+    private var ambientMemo: Pair<List<Any?>, AmbientLife?>? = null
+
+    private fun ambientFor(
+        map: TiledMap,
+        seed: Int,
+        day: Int,
+        clock: Clock,
+        weather: Weather,
+        storm: StormStrength?,
+        inCave: Boolean,
+    ): AmbientLife? {
+        val key = listOf(map, seed, day, clock.hour, clock.isAfterMidnight, weather, storm, inCave)
+        ambientMemo?.takeIf { it.first == key }?.let { return it.second }
+        val grid = maps[map.id]?.takeIf { it.first === map }?.second ?: CollisionGrid.of(map)
+        return ambientLife(map, grid, seed, day, clock, weather, storm, inCave).also { ambientMemo = key to it }
+    }
+
     private val pickerPlot = MutableStateFlow<Int?>(null)
     private val shop = MutableStateFlow<ShopVisit?>(null)
     private val stallVisit = MutableStateFlow<StallVisit?>(null)
@@ -856,6 +879,17 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     storm = world.stormToday?.strength,
                     day = world.date.day,
                     inCave = player.mining.floor != null,
+                )
+            },
+            ambient = ui.map?.let {
+                ambientFor(
+                    it,
+                    world.worldSeed,
+                    world.date.day,
+                    player.clock,
+                    world.weather,
+                    world.stormToday?.strength,
+                    player.mining.floor != null,
                 )
             },
         )

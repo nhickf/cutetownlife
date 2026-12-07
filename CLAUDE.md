@@ -834,6 +834,19 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            of Micro 5 11..7 art px that fits the circle (contextLabelScale, core:designsystem's
                            TextStyle.shrunkTo); "Not yours" is a lock glyph (NOT_YOURS; the toast explains). The test
                            measures every Verb, every Blocked("…") label in the sources and the held tools' names
+                           Ambient life (CTL-879, Ambient.kt, AmbientViews.kt): ambientLife(map, grid, worldSeed, day, clock, weather,
+                           storm, inCave) -> AmbientLife (null in a room or the cave; WorldUiState.ambient, memoised by the VM per
+                           hour), no engine state: each kind picked on open ground (walkable, no door, nothing to use, no plot, under no standing map sprite) from
+                           its own SplitMix stream of the world seed, day and map (Storms.kt's hash, shared). Day 05:00-17:59, night
+                           from 18:00. Birds (14, dry days, none in a storm; flee within 48 px for 2 s, back after 30 s, Compose
+                           state), the cat's and dog's beds within 4 tiles of the `house-door` and `pilar` spawns (awake in the
+                           `Plaza` on dry days, else asleep on the bed), 3 chickens within 3 tiles of the `use: coop` object (no
+                           storm), butterflies (8, clear days 07:00-16:59), fireflies (30, clear nights), lit windows on `house/` and
+                           `building/` sprites at night (WINDOW_SPOTS fractions, a guess to tune), the tricycle every 45 s at 48 px/s
+                           on the bridge's middle row (06:00-19:59, no storm); the quarry gets birds and butterflies only. The night
+                           tint (Primitives.AlphaNight35) unless the weather's own tint is on (typhoon days). AmbientLayer draws it
+                           after MapView and before WeatherFxLayer and never touches walk.blocked, the grid, inReach or taps
+                           (AmbientWalkTest, AmbientTest); art our-art v23 `Life/*` (gen_life.py)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
