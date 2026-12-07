@@ -185,6 +185,32 @@ class ContractBrainsTest {
         assertTrue(brain.log.none { it.action is Action.AcceptContract })
     }
 
+    @Test
+    fun aFarmerSaysWhyItLeftEachOfferUnsigned() {
+        // CTL-861: the findings read the reason; signing is unchanged (the tests above).
+        fun declined(start: GameState): ContractDecline? {
+            val brain = FarmerBrain(Table(start), "p1").apply { playDay() }
+            return brain.declines[start.contracts.single().id]
+        }
+        assertNull(declined(tomatoOffer(10)), "signed: no reason")
+        val soon = world(farmer(), vendor()).let {
+            val price = it.wholesaleMidPrice("p2", ItemIds.TOMATO)
+            it.act("p2", Action.OfferContract(ItemIds.TOMATO, 10, price, 14, startsIn = tomatoGrow - 1))
+        }
+        assertEquals(ContractDecline.TOO_SOON, declined(soon))
+        assertEquals(
+            ContractDecline.PAYS_LESS_NEXT_SEASON,
+            declined(tomatoOffer(10, world(farmer(), vendor()).copy(date = GameDate(20)))),
+        )
+        // Corn at the board's middle price pays a farmer less a plot-day than the dry season's best crop.
+        val corn = world(farmer(), vendor()).let {
+            val grow = t.growDays(Catalog.item(ItemIds.CORN), it.date.season, Role.FARMER)
+            val price = it.wholesaleMidPrice("p2", ItemIds.CORN)
+            it.act("p2", Action.OfferContract(ItemIds.CORN, 5, price, 14, startsIn = grow + 2))
+        }
+        assertEquals(ContractDecline.PAYS_LESS, declined(corn))
+    }
+
     /** The vendor listed tomato at its stall yesterday: what a renewal needs (CTL-848). */
     private fun VendorBrain.listedTomato(start: GameState) = noteListed(start.date.day - 1, setOf(ItemIds.TOMATO))
 

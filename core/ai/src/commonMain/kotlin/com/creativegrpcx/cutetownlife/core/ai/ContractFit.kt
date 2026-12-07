@@ -76,3 +76,22 @@ internal fun GameState.contractPaysBetter(
     val bestPesos = wholesaleSellQuote(best.id) * t.yieldUnits(best, season) - seedPrice(best.id)
     return contractPlotDayPesos(itemId, kgPerDay, price, supply, season) >= bestPesos / t.growDays(best, season, role)
 }
+
+/**
+ * Why a farmer brain leaves an open buy offer unsigned (CTL-861, [FarmerBrain.declines]), in the order it tests them:
+ * not a crop; a crop it can't plant (its Farming level, or not traded); it starts before a crop planted today is ready;
+ * it pays less a plot-day than the season's best crop, or than the next season's when it runs into it; the plots it
+ * leases (and one more it would lease) can't hold it beside its other contracts; they could, but not free in time for
+ * the first group; its contract slots are full; or every size passed but the buyer's cash for the fee.
+ */
+enum class ContractDecline {
+    NOT_A_CROP,
+    CANT_PLANT,
+    TOO_SOON,
+    PAYS_LESS,
+    PAYS_LESS_NEXT_SEASON,
+    NO_PLOTS,
+    PLOTS_BUSY,
+    SLOTS_FULL,
+    BUYER_CASH,
+}

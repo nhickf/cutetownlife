@@ -382,6 +382,9 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            a season's buy days in a season with a typhoon or super typhoon chance (stormTenthsPerSeason),
                            when the premium leaves the purchase rule's reserve in cash; never in a Rainy (storms only) or
                            calm season
+                           CTL-861: FarmerBrain.declines (ContractDecline, ContractFit.kt): why it left each open buy
+                           offer unsigned on its last look (pays less, next season, plots, slots, ...); only the bots'
+                           findings read it
 core/netplay               source: Ktor client to a game server, LAN discovery
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
@@ -804,6 +807,10 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            Feed corn chain (CTL-807, CornWatch): days.csv's corn_* / feed_* chain columns (orders,
                            contracts, plantings, fills, deliveries, feed stock, the corn price at feeding); the
                            findings print it per season (links 1-4: butchers' orders, farmers' corn, trades, feed stock)
+                           Inputs by good (CTL-861, DayWatch.bought, OfferWatch): the findings print what vendors and
+                           butchers bought by channel (wholesale, feed store, board both ways, contract; units and
+                           pesos, the share from players by value, each good's share of all) and every buy offer (made,
+                           price, signed, came down with the farmers' reasons)
 tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from the packs + our art + the sprite lists in
                            docs/design/atlas/ (sprites.json, interior-v1.json, characters-v1.json, our-art-v5.json;
                            characters-v1.json lists layers x animations, expanded to one strip a direction, and its
