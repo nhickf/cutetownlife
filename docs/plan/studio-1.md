@@ -86,3 +86,10 @@ new one passes the map check), and a brand-new interior gets its door wired from
 ground, paths, decor, tall (tall: true) for art; objects, collision, spawns, places, doors, bridges for the game
 (interiors: ground, walls, decor, tall; objects, collision, spawns, doors).
 
+
+**Pieces (2026-12-08):** the studio cuts each pack sheet into pieces (houses, trees, stalls, furniture) and drops them
+on the grid. A dropped piece is written as its tiles on a tile layer (`tall` for pieces 2+ tiles high, else
+`decor`), plus an `objects` entry of type `piece` (properties `sheet`, `tile` = "x,y,w,h" in the sheet, `layer`,
+`collision`) so the studio can move or delete it as one, plus a `collision` rectangle with an int property `piece`
+(the piece's object id). CTL-910: the game must ignore `piece` objects (they are editor bookkeeping; the tiles and
+the collision rectangle are what count) and keep reading collision rectangles with extra properties as blocked.
