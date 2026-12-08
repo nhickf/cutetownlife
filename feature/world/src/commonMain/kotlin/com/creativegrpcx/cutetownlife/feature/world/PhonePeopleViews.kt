@@ -43,6 +43,7 @@ internal const val PERSON_DATING_TAG = "phone:people:dating"
 
 /** Test tag of the profile's Break up button (CTL-904). */
 internal const val PERSON_BREAK_UP_TAG = "phone:people:break-up"
+internal const val PERSON_SEPARATE_TAG = "phone:people:separate"
 
 /**
  * The phone's People app (CTL-864, D-704) in its sheet: tabs All · Shops · AI and a row per met villager, or a
@@ -207,6 +208,14 @@ private fun ProfileView(profile: PersonProfile, atlas: Atlas, onAction: (WorldAc
                 it,
                 { onAction(WorldAction.AskBreakUp(row.villagerId)) },
                 Modifier.fillMaxWidth().testTag(PERSON_BREAK_UP_TAG),
+            )
+        }
+
+        profile.separate?.let {
+            PixelButton(
+                it,
+                { onAction(WorldAction.AskSeparate(row.villagerId)) },
+                Modifier.fillMaxWidth().testTag(PERSON_SEPARATE_TAG),
             )
         }
 

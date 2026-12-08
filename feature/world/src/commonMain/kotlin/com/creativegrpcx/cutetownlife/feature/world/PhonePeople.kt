@@ -62,6 +62,8 @@ data class PersonProfile(
     val datingLines: List<String> = emptyList(),
     /** CTL-904: the **Break up** button's label for the dating or engaged partner, else null. */
     val breakUp: String? = null,
+    /** CTL-906: the **Separate** button's label for the spouse, else null. */
+    val separate: String? = null,
 )
 
 /** The People app (CTL-864): the [tab]'s [rows] (met villagers only), why it is [empty], or a profile [open] over it. */
@@ -127,7 +129,7 @@ private fun bondLine(player: Player, villager: Villager): String? = when {
 private fun datingLines(player: Player, villager: Villager): List<String> {
     player.spouse?.takeIf {
         it.villagerId == villager.id
-    }?.let { return listOf("Married · since ${it.since.dayLabel}") }
+    }?.let { return listOf("Married · since ${it.since.dayLabel}", it.profileChoreLine()) }
     val partner = player.partner?.takeIf { it.villagerId == villager.id } ?: return emptyList()
     val engaged = player.engaged?.takeIf { it.villagerId == villager.id }
     return listOf(
@@ -176,6 +178,7 @@ internal fun GameState.personProfile(player: Player, villager: Villager): Person
         heartEvents = heartEventRows(player, villager.id),
         datingLines = datingLines(player, villager),
         breakUp = BREAK_UP.takeIf { player.canBreakUpWith(villager.id) },
+        separate = SEPARATE.takeIf { player.spouse?.villagerId == villager.id },
     )
 }
 

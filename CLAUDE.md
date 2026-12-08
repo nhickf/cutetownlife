@@ -1033,6 +1033,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            home is the `house-door` spawn (villagersAt(spouse)). People: the spouse first, "Married · since Rainy 12";
                            the partner's profile has Break up (ConfirmDialog) -> BreakUp. Art: Item/Fine ring (our-art v27,
                            gen_fine_ring.py)
+                           Married life on screen (CTL-906, D-1303; MarriedLife.kt, MarriedLifeViews.kt): the moved-in spouse's talk
+                           box greets with core:ui's spouseGreeting (greetingWeather) and has Chore in the Date slot (TalkUi.chore;
+                           the engine dates only a partner) -> WorldUiState.choreSheet (ChoreSheetUi: Water the crops / Feed the
+                           animals, Disabled with choreRefusal's reason "No crops planted" / "No animals", Every day / Just today,
+                           "Asked: ...", "Today at 6:00" before 06:00 on a day without one done, else "Tomorrow at 6:00", Ask ->
+                           SetChore; the box then says choreLines' asked). The morning card's first line from Player.morning's
+                           ChoreResult (choreMorningLine: the done line and "Watered 6 plots." / "Fed 3 animals.", or the short line
+                           and "Fed 1, 2 without feed."). People: the spouse's profile adds "Chore: ..." / "No chore asked" and
+                           Separate -> SeparateDialog (core:ui separationCard) -> Action.Separate, toast "Ivy went back home."
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy

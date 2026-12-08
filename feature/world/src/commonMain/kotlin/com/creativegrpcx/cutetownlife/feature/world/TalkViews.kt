@@ -156,6 +156,10 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                         onAction(WorldAction.OpenWedding)
                     }, Modifier.weight(1f).testTag(TALK_WEDDING_TAG))
                 }
+                // CTL-906: the moved-in spouse's Chore takes the Date slot.
+                talk.chore?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenChore) }, Modifier.weight(1f).testTag(TALK_CHORE_TAG))
+                }
                 PixelButton("Bye", { onAction(WorldAction.CloseSheet) }, Modifier.weight(1f))
             }
         }
@@ -272,6 +276,7 @@ const val TALK_SPEND_TIME_TAG = "talk-spend-time"
 const val TALK_DATING_TAG = "talk-dating"
 const val TALK_DATE_TAG = "talk-date"
 const val TALK_WEDDING_TAG = "talk-wedding"
+const val TALK_CHORE_TAG = "talk-chore"
 const val GIFT_SHEET_TAG = "gift-sheet"
 const val GIFT_BANNER_TAG = "gift-banner"
 const val GIFT_SELECTED_TAG = "gift-selected"

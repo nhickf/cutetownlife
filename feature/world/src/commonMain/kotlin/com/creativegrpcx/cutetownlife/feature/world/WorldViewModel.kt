@@ -25,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
+import com.creativegrpcx.cutetownlife.core.sim.Chore
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
@@ -260,6 +261,12 @@ data class WorldUiState(
 
     /** The break-up card over the People profile (CTL-904); null while closed. */
     val breakUp: BreakUpUi? = null,
+
+    /** The chore sheet over the spouse's talk box (CTL-906): which chore, how often; null while closed. */
+    val choreSheet: ChoreSheetUi? = null,
+
+    /** The separation card over the spouse's People profile (CTL-906); null while closed. */
+    val separate: SeparateUi? = null,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
     val jobs: JobsBoard? = null,
@@ -573,6 +580,27 @@ sealed interface WorldAction {
 
     /** The break-up card's answer (CTL-904): **Break up** sends [Action.BreakUp], **Not now** closes the card. */
     data class ConfirmBreakUp(val breakUp: Boolean) : WorldAction
+
+    /** **Chore** in the moved-in spouse's talk box (CTL-906): the chore sheet opens. */
+    data object OpenChore : WorldAction
+
+    /** Back in the chore sheet: the talk box again. */
+    data object CloseChore : WorldAction
+
+    /** A chore on the chore sheet (a blocked one is chosen too; Ask then says why). */
+    data class ChooseChore(val chore: Chore) : WorldAction
+
+    /** **Every day** (true) or **Just today** (false) on the chore sheet. */
+    data class ChooseChoreEveryDay(val everyDay: Boolean) : WorldAction
+
+    /** **Ask** on the chore sheet: sends [Action.SetChore]; the spouse's asked line shows in the talk box. */
+    data object AskChore : WorldAction
+
+    /** **Separate** on the spouse's People profile (CTL-906): the separation card asks first. */
+    data class AskSeparate(val villagerId: String) : WorldAction
+
+    /** The separation card's answer (CTL-906): **Separate** sends [Action.Separate], **Not now** closes the card. */
+    data class ConfirmSeparate(val separate: Boolean) : WorldAction
 
     /** **Date** in the partner's talk box (CTL-900): the date sheet opens. */
     data object OpenDate : WorldAction
@@ -996,6 +1024,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             weddingSheet = visit?.takeIf { it.talking }?.let { v ->
                 v.wedding?.let { world.weddingSheet(player, it) }
             },
+            choreSheet = visit?.takeIf { it.talking }?.let { v ->
+                v.chore?.let { world.choreSheet(player, v.villagerId, it.chore, it.everyDay) }
+            },
             askOut = visit?.takeIf { it.talking && it.asking }?.let { world.askOutUi(it.villagerId) },
             propose = visit?.takeIf { it.talking && it.proposing }?.let { world.proposeUi(it.villagerId) },
             gift = visit?.takeIf { it.talking }?.let { v ->
@@ -1175,6 +1206,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                             )
                             // A request taken and not done by its day: the requester found it elsewhere (CTL-866).
                             .withExpiredRequests(morning.player, morning.state.date.day)
+                            // The spouse's chore at 06:00 (CTL-906): what they did, or what lacked.
+                            .withChore(morning.player, morning.state.date)
                             // The spouse married yesterday moved in overnight (CTL-904, D-1303).
                             .withMovedIn(
                                 morning.player.spouse?.villagerId?.takeIf {
@@ -1440,6 +1473,38 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             is WorldAction.ConfirmBreakUp -> confirmBreakUp(action.breakUp)
+
+            WorldAction.OpenChore -> shop.update { visit ->
+                val player = game.game.value?.player
+                if (visit != null && player != null && visit.talking && visit.gift == null &&
+                    player.canAskChoreOf(visit.villagerId)
+                ) {
+                    visit.copy(chore = ChoreVisit(), askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.CloseChore -> shop.update { it?.copy(chore = null) }
+
+            is WorldAction.ChooseChore -> shop.update { visit ->
+                visit?.copy(chore = visit.chore?.copy(chore = action.chore))
+            }
+
+            is WorldAction.ChooseChoreEveryDay -> shop.update { visit ->
+                visit?.copy(chore = visit.chore?.copy(everyDay = action.everyDay))
+            }
+
+            WorldAction.AskChore -> askChore()
+
+            is WorldAction.AskSeparate -> {
+                val player = game.game.value?.player
+                if (player != null && player.spouse?.villagerId == action.villagerId) {
+                    local.update { it.copy(separate = separateUi(action.villagerId)) }
+                }
+            }
+
+            is WorldAction.ConfirmSeparate -> confirmSeparate(action.separate)
 
             WorldAction.OpenDate -> shop.update { visit ->
                 visit?.takeIf { it.talking && it.gift == null && it.dating(game.game.value) }
@@ -1975,6 +2040,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.breakUp != null -> onAction(WorldAction.ConfirmBreakUp(breakUp = false))
 
+            ui.separate != null -> onAction(WorldAction.ConfirmSeparate(separate = false))
+
+            ui.choreSheet != null -> onAction(WorldAction.CloseChore)
+
             ui.dateSheet != null -> onAction(WorldAction.CloseDate)
 
             ui.weddingSheet != null -> onAction(WorldAction.CloseWedding)
@@ -2508,6 +2577,44 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 return@launch
             }
             toast(breakUpToast(villagerName(card.villagerId)), ToastType.Info)
+        }
+    }
+
+    /**
+     * **Ask** on the chore sheet (CTL-906): a blocked chore toasts why, else sends [Action.SetChore]; the sheet closes
+     * and the spouse's asked line shows in the talk box.
+     */
+    private fun askChore() {
+        val visit = shop.value?.takeIf { it.talking } ?: return
+        val choice = visit.chore ?: return
+        val running = game.game.value ?: return
+        val sheet = running.state.choreSheet(running.player, visit.villagerId, choice.chore, choice.everyDay) ?: return
+        sheet.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.SetChore(sheet.selected, sheet.everyDay)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.choreReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(chore = null, askLine = choreAskedLine(visit.villagerId, sheet.selected)) }
+        }
+    }
+
+    /** The separation card's answer (CTL-906). */
+    private fun confirmSeparate(separate: Boolean) {
+        val card = local.value.separate ?: return
+        local.update { it.copy(separate = null) }
+        if (!separate) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.Separate) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.choreReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(separatedToast(card.villagerId), ToastType.Info)
         }
     }
 
@@ -3673,6 +3780,8 @@ private data class ShopVisit(
     val date: DateVisit? = null,
     /** CTL-904: the wedding sheet is open with these choices. */
     val wedding: WeddingVisit? = null,
+    /** CTL-906: the chore sheet is open with these choices. */
+    val chore: ChoreVisit? = null,
     val marketTab: MarketTab = MarketTab.Buy,
     val selected: String? = null,
     val quantity: Long? = null,
@@ -3680,6 +3789,9 @@ private data class ShopVisit(
     val coopTab: CoopTab = CoopTab.Animals,
     val bankTab: BankTab = BankTab.Save,
 )
+
+/** The open chore sheet's choices (CTL-906): null means the sheet's default. */
+private data class ChoreVisit(val chore: Chore? = null, val everyDay: Boolean? = null)
 
 /** The open date sheet's chosen [place] (CTL-900). */
 private data class DateVisit(val place: DatePlace = DatePlace.RIVERSIDE_SUNSET)

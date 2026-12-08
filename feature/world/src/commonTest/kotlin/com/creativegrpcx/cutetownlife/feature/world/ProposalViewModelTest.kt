@@ -552,7 +552,7 @@ class ProposalViewModelTest {
         val married = engine.phonePeople(player, PeopleTab.All, "ivy")
         assertEquals(listOf("ivy", "pilar", "dante"), married.rows.map { it.villagerId }, "the spouse first")
         assertEquals("Married · since Dry 1", married.rows.first().dating)
-        assertEquals(listOf("Married · since Dry 1"), married.open?.datingLines)
+        assertEquals(listOf("Married · since Dry 1", "No chore asked"), married.open?.datingLines)
         assertNull(married.rows.last().dating)
     }
 

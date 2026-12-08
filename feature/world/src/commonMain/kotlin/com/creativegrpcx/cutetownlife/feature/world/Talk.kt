@@ -85,6 +85,8 @@ data class TalkUi(
     val bond: String? = null,
     /** CTL-904: the fiance(e)'s **Wedding** button (opens the wedding sheet), beside Date; null for anyone else. */
     val wedding: String? = null,
+    /** CTL-906: the moved-in spouse's **Chore** button (opens the chore sheet), in the Date slot; null for anyone else. */
+    val chore: String? = null,
 )
 
 /**
@@ -123,6 +125,7 @@ internal fun GameState.talkUi(
     val per = tunables.friendship.pointsPerHeart
     val closesIn = counter?.let { lastCall(it).minutes - player.clock.minutes }
     val partner = player.partner?.villagerId == villagerId
+    val greeting = spouseLine(player, villagerId)
     val line = when {
         askLine != null -> askLine
 
@@ -136,6 +139,9 @@ internal fun GameState.talkUi(
 
         closesIn != null && closesIn in 1..CLOSING_SOON_MINUTES ->
             "We close at ${lastCall(checkNotNull(counter))}. Quick, what do you need?"
+
+        // The spouse greets you as family (CTL-906): core:ui's spouseGreeting for the day's weather.
+        greeting != null -> greeting
 
         stormWarnings.any { it.landsOn > date } -> lines.storm
 
@@ -165,6 +171,7 @@ internal fun GameState.talkUi(
         dating = partner,
         date = DATE_BUTTON.takeIf { partner },
         wedding = WEDDING_BUTTON.takeIf { player.engaged?.villagerId == villagerId },
+        chore = CHORE_BUTTON.takeIf { player.canAskChoreOf(villagerId) },
         bond = when {
             player.spouse?.villagerId == villagerId -> BOND_MARRIED
             player.engaged?.villagerId == villagerId -> BOND_ENGAGED
