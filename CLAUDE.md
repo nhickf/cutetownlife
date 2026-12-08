@@ -602,7 +602,8 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            heart scenes (CTL-895, HeartEventTexts.kt: heartScene(id, hearts) -> HeartScene: setting,
                            2–4 opening SceneLines (SceneSpeaker VILLAGER / YOU), 2 SceneBeats (line, 2 replies, better =
                            core:sim's HeartEvent.better), closingBetter / closingOther picked by the last beat's reply,
-                           closing(replies); the seven present villagers' 35, every line ≤ 70 characters)
+                           closing(replies); the seven present villagers' 35 and, CTL-898, the six romance candidates' 30 (8 hints at
+                           Ramon's friendship bracelets, 10 the confession), every line ≤ 70 characters)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
@@ -911,7 +912,7 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            too (SCHEDULED_VILLAGERS after the seven; Haunt DANTE_POST, IVY_POST, CELINE_POST, LIBRARY,
                            BRIDGE at the village spawns dante, ivy, celine, library, bridge; MARKET_HALL a visit to the
                            market room, no counter; homes home-<id>, gen_schedules.py); they talk and take gifts (core:ui
-                           VillagerLines), no Shop button; their heart events are data in core:sim, the words CTL-898's
+                           VillagerLines), no Shop button; their heart events are data in core:sim, the words core:ui's (CTL-898)
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy
