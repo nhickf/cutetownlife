@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -29,10 +30,10 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import com.creativegrpcx.cutetownlife.core.designsystem.ConfirmDialog
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
-import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
@@ -192,12 +193,17 @@ private fun SceneTextBox(
             }
             PixelParagraph(shown.text, Modifier.testTag(HEART_SCENE_LINE_TAG))
             when (shown) {
+                // A reply is up to 70 characters: an inset chip that wraps, not a one-line button.
                 is SceneShown.Beat -> shown.replies.forEachIndexed { index, reply ->
-                    PixelButton(
-                        "${index + 1}. $reply",
-                        { onReply(index) },
-                        Modifier.fillMaxWidth().testTag("$HEART_SCENE_REPLY_TAG-$index"),
-                    )
+                    PixelPanel(
+                        Modifier.fillMaxWidth()
+                            .clickable(role = Role.Button) { onReply(index) }
+                            .testTag("$HEART_SCENE_REPLY_TAG-$index"),
+                        style = PanelStyle.Inset,
+                        padding = Spacing.Space1,
+                    ) {
+                        PixelParagraph("${index + 1}. $reply")
+                    }
                 }
 
                 is SceneShown.Line -> PixelText(
