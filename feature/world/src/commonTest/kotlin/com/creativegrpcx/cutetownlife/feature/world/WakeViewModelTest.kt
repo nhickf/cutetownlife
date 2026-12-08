@@ -64,6 +64,8 @@ class WakeViewModelTest {
         if (ui.landfall != null) onAction(WorldAction.DismissLandfall)
         assertNotNull(ui.morning, "then the morning card")
         onAction(WorldAction.DismissMorning)
+        // A stray at the door from play day 3 (CTL-908) is a card too: answered with Not now.
+        if (ui.stray != null) onAction(WorldAction.PostponeStray)
     }
 
     /** Free to walk: no lock, and a step is heard (the tile follows, the morning card is gone). */

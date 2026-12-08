@@ -267,6 +267,20 @@ data class WorldUiState(
 
     /** The separation card over the spouse's People profile (CTL-906); null while closed. */
     val separate: SeparateUi? = null,
+
+    /** Your pet at home (CTL-908, D-1304): on its tile in your house, drawn as an actor; null elsewhere. */
+    val homePet: HomePetUi? = null,
+
+    /** The pet's care sheet (CTL-908): [petCareView] is the choice in it, [petCare] what it shows; null while closed. */
+    val petCareView: PetCareView? = null,
+    val petCare: PetCareUi? = null,
+
+    /** The love emote over the pet after care (CTL-908), once per serial; the screen plays it. */
+    val petEmote: PetEmoteUi? = null,
+
+    /** The stray's card (CTL-908): [strayView] is what it remembers (not saved), [stray] what it shows; null while none. */
+    val strayView: StrayView = StrayView(),
+    val stray: StrayUi? = null,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
     val jobs: JobsBoard? = null,
@@ -305,7 +319,7 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
-            catchCard != null || cook != null || storage != null || foodCart != null
+            catchCard != null || cook != null || storage != null || foodCart != null || petCare != null
 }
 
 sealed interface WorldAction {
@@ -595,6 +609,33 @@ sealed interface WorldAction {
 
     /** **Ask** on the chore sheet: sends [Action.SetChore]; the spouse's asked line shows in the talk box. */
     data object AskChore : WorldAction
+
+    /** A food row on the pet's care sheet (CTL-908). */
+    data class SelectPetFood(val itemId: String, val quality: Quality) : WorldAction
+
+    /** **Feed and pet · 5 min** on the care sheet: sends [Action.CarePet] with the selected food (CTL-908). */
+    data object CarePet : WorldAction
+
+    /** Typing in the stray's name field (CTL-908). */
+    data class SetStrayName(val name: String) : WorldAction
+
+    /** **Name it** on the stray's card: sends [Action.AdoptStray]; a refused name shows under the field (CTL-908). */
+    data object AdoptStray : WorldAction
+
+    /**
+     * **Not now** on the stray's card (CTL-908): the first time it keeps the offer and the card returns the next
+     * morning, the next time sends [Action.DeclineStray].
+     */
+    data object PostponeStray : WorldAction
+
+    /** **Take Mochi home** in Grandma Pilar's talk box while the pet stays with her (CTL-908): [Action.BringPetHome]. */
+    data object TakePetHome : WorldAction
+
+    /** The pet treat's stepper on the cooperative's Bait tab (CTL-908). */
+    data class SetTreatAmount(val amount: Long) : WorldAction
+
+    /** **Buy** on the pet treat row of the cooperative's Bait tab: sends [Action.BuyPetTreat] (CTL-908). */
+    data object BuyPetTreat : WorldAction
 
     /** **Separate** on the spouse's People profile (CTL-906): the separation card asks first. */
     data class AskSeparate(val villagerId: String) : WorldAction
@@ -934,6 +975,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private var feedbacks = 0
     private var casts = 0
     private var reactions = 0
+    private var emotes = 0
     private var scenes = 0
 
     /** The talk box to come back to once the proposal scene is over (CTL-904). */
@@ -995,7 +1037,21 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val everyone = neighboursNow(running, ui.map)
         val drawn = everyone.filter { it.at != null }
         val folk = villagersNow(running, ui.map)
+        val homePet = ui.map?.let { m ->
+            val grid = maps[m.id]?.takeIf { it.first === m }?.second ?: CollisionGrid.of(m)
+            player.homePet(m, grid, world.date.day)
+        }
         ui.copy(
+            homePet = homePet,
+            petCare = ui.petCareView?.let { world.petCareSheet(player, it) },
+            stray = if (ui.map != null && ui.night == null && ui.contestResults == null && ui.landfall == null &&
+                ui.morning == null && !player.mustChooseWake && player.bedtime == null && menu == null &&
+                ui.heartScene == null && ui.caveIn == null && player.mining.floor == null
+            ) {
+                strayCard(player, ui.strayView, world.date.day)
+            } else {
+                null
+            },
             loading = ui.map == null && ui.error == null,
             hud = hudOf(running),
             hotbar = hotbar,
@@ -1003,7 +1059,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             inReach = if (player.mining.floor != null && ui.map != null) {
                 world.caveVerb(player)
             } else if (ui.map != null && ui.tile != null) {
-                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn, folk)
+                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn, folk, homePet)
             } else {
                 null
             },
@@ -1041,7 +1097,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
                 ?.let { world.eaterySheet(player, it.selected) },
             coop = visit?.takeIf { !it.talking && it.counter == Counter.COOP_ANIMALS }
-                ?.let { world.coopSheet(player, it.coopTab, it.quantity) },
+                ?.let { world.coopSheet(player, it.coopTab, it.quantity, it.treatQuantity) },
             bank = visit?.takeIf { !it.talking && it.counter == Counter.COOP_BANK }
                 ?.let { world.bankSheet(player, it.bankTab, it.quantity) },
             phone = when (phoneAt) {
@@ -1124,6 +1180,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
                 visit == null && ui.cookBatches == null && ui.storageView == null && ui.foodCartView == null &&
+                ui.petCareView == null &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
             fx = ui.map?.let {
@@ -1206,6 +1263,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                             )
                             // A request taken and not done by its day: the requester found it elsewhere (CTL-866).
                             .withExpiredRequests(morning.player, morning.state.date.day)
+                            // What the pet found, or that it stays with Grandma Pilar (CTL-908).
+                            .withPet(morning.player, morning.state.date)
                             // The spouse's chore at 06:00 (CTL-906): what they did, or what lacked.
                             .withChore(morning.player, morning.state.date)
                             // The spouse married yesterday moved in overnight (CTL-904, D-1303).
@@ -1213,7 +1272,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                                 morning.player.spouse?.villagerId?.takeIf {
                                     night.players.any { p -> p.playerId == morning.player.id && p.spouseMovedIn }
                                 },
-                            ),
+                            )
+                            // A stray waits at the door (CTL-908): the first line, the card follows the morning card.
+                            .withStray(morning.player),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
@@ -1350,6 +1411,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         cookBatches = null,
                         storageView = null,
                         foodCartView = null,
+                        petCareView = null,
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
@@ -1496,6 +1558,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             WorldAction.AskChore -> askChore()
+
+            is WorldAction.SelectPetFood -> local.update { ui ->
+                ui.copy(petCareView = ui.petCareView?.copy(selected = action.itemId to action.quality))
+            }
+
+            WorldAction.CarePet -> carePet()
+
+            is WorldAction.SetStrayName -> local.update {
+                it.copy(strayView = it.strayView.copy(name = action.name, error = null))
+            }
+
+            WorldAction.AdoptStray -> adoptStray()
+
+            WorldAction.PostponeStray -> postponeStray()
+
+            WorldAction.TakePetHome -> takePetHome()
+
+            is WorldAction.SetTreatAmount -> shop.update { it?.copy(treatQuantity = action.amount.coerceAtLeast(1)) }
+
+            WorldAction.BuyPetTreat -> buyPetTreat()
 
             is WorldAction.AskSeparate -> {
                 val player = game.game.value?.player
@@ -2002,6 +2084,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // The night cards and the pass-out choice have their own buttons.
             ui.wake != null || ui.night != null || ui.injury != null -> Unit
 
+            // The stray's card has its own buttons (CTL-908): Back doesn't answer it.
+            ui.stray != null -> Unit
+
             ui.lateSleep != null -> onAction(WorldAction.ConfirmLateSleep(sleep = false))
 
             ui.mealConfirm != null -> onAction(WorldAction.ConfirmMeal(eat = false))
@@ -2136,13 +2221,15 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         held: Tool?,
         neighbours: List<NeighbourUi>,
         villagers: List<VillagerUi>,
+        homePet: HomePetUi?,
     ): InReach? {
         val player = running.player
         val people = map.villagerThings(running.state.clerksOn(map, player.clock, villagers)) +
-            map.neighbourThings(neighbours)
+            map.neighbourThings(neighbours) + map.petThings(homePet)
         val fixShown = running.state.fixSpotsShown()
         val hidden = { thing: Interactable ->
-            thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true
+            thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true ||
+                (thing.kind == PET && homePet == null)
         }
         // CTL-904: on the wedding day at its place the Wedding verb wins over everything in reach for its two hours.
         running.state.weddingVerb(player, map, tile)?.let { return it }
@@ -2177,6 +2264,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 Verb.FeedAll -> return running.state.feedAllVerb(player).copy(interactable = thing)
 
                 Verb.Cook -> return running.state.cookVerb(player).copy(interactable = thing)
+
+                // CTL-908: the pet's tile (or its bed) opens the care sheet; Disabled once it was cared for today.
+                Verb.Pet -> return running.state.petVerb(player).copy(interactable = thing)
 
                 Verb.Fix -> thing?.fixSpot?.let { spot ->
                     return running.state.fixVerb(player, spot).copy(interactable = thing)
@@ -2257,6 +2347,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Cook -> local.update { it.copy(cookBatches = emptyMap()) }
 
             Verb.Open -> local.update { it.copy(storageView = StorageView()) }
+
+            Verb.Pet -> local.update { it.copy(petCareView = PetCareView()) }
 
             Verb.Snacks -> openFoodCart()
 
@@ -2894,6 +2986,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             startTalk(person.villagerId, counter = null)
             return
         }
+        // The pet beside you: a tap opens the care sheet (CTL-908), as the button would.
+        ui.homePet?.takeIf { it.tile == tile }?.let { pet ->
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            use(running.state.petVerb(running.player).copy(interactable = map.petThings(pet).firstOrNull()))
+            return
+        }
         // The contest table beside you: a tap opens its sheet (CTL-868).
         map.interactables.firstOrNull { it.kind == CONTEST && it.rect.intersects(map.rectOf(tile)) }?.let {
             local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
@@ -3324,6 +3422,99 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** Buys the cooperative sheet's quantity of pet treats (CTL-908); a refusal toasts its reason. */
+    private fun buyPetTreat() {
+        val count = state.value.coop?.treats?.quantity ?: return
+        shopAct(Action.BuyPetTreat(count), refusal = { it.petReason() ?: it.message() }) { before, after ->
+            shop.update { it?.copy(treatQuantity = null) }
+            "Bought $count pet ${if (count == 1L) "treat" else "treats"} for " +
+                "${pesos(before.player.cash - after.player.cash)}."
+        }
+    }
+
+    /**
+     * **Feed and pet** on the care sheet (CTL-908): a blocked sheet toasts why; else [Action.CarePet] with the selected
+     * food. Accepted: the sheet closes, the love emote pops over the pet and "Mochi purrs. Petted and fed today:
+     * happy." toasts (a dog wags).
+     */
+    private fun carePet() {
+        val sheet = state.value.petCare ?: return
+        sheet.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val food = sheet.rows.firstOrNull { it.selected } ?: return
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.CarePet(food.itemId, food.quality)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.petReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            local.update { it.copy(petCareView = null) }
+            // Passing out on the last minutes ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            val pet = after.player.pet ?: return@launch
+            local.update { it.copy(petEmote = PetEmoteUi(++emotes)) }
+            toast(petCaredToast(pet), ToastType.Positive)
+        }
+    }
+
+    /** **Name it** on the stray's card (CTL-908): [Action.AdoptStray]; a name the engine refuses shows under the field. */
+    private fun adoptStray() {
+        val card = state.value.stray ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.AdoptStray(card.name)) ?: return@launch
+            outcome.rejection?.let { rejection ->
+                if (rejection is Rejection.BadPetName) {
+                    local.update { it.copy(strayView = it.strayView.copy(error = rejection.petReason())) }
+                } else {
+                    toast(rejection.petReason() ?: rejection.message(), ToastType.Warning)
+                }
+                return@launch
+            }
+            local.update { it.copy(strayView = StrayView()) }
+            game.game.value?.player?.pet?.let { toast(strayHomeToast(it), ToastType.Positive) }
+        }
+    }
+
+    /**
+     * **Not now** on the stray's card (CTL-908): the first time the card goes for today and comes back tomorrow (the day
+     * is kept here, not saved); on a later morning it sends [Action.DeclineStray] and the stray is gone.
+     */
+    private fun postponeStray() {
+        val today = game.game.value?.state?.date?.day ?: return
+        val view = local.value.strayView
+        if (!view.lastCall(today)) {
+            local.update { it.copy(strayView = it.strayView.copy(postponedOn = today, error = null)) }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.DeclineStray) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.petReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(strayView = StrayView()) }
+            toast(STRAY_GONE_TOAST)
+        }
+    }
+
+    /** **Take Mochi home** in Pilar's talk box (CTL-908): [Action.BringPetHome]; a refusal toasts why. */
+    private fun takePetHome() {
+        val visit = shop.value ?: return
+        val player = game.game.value?.player ?: return
+        if (player.takeHomeButton(visit.villagerId) == null) return
+        player.takeHomeBlocked()?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        shopAct(Action.BringPetHome, refusal = { it.petReason() ?: it.message() }) { _, after ->
+            after.player.pet?.let(::petHomeToast) ?: "Home again."
+        }
+    }
+
     /** Buys one animal of [kind] (CTL-808); the engine refuses without the permit, the room, the level or the cash. */
     private fun buyAnimal(kind: AnimalKind) {
         shopAct(Action.BuyAnimal(kind)) { before, after ->
@@ -3553,6 +3744,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 cookBatches = null,
                 storageView = null,
                 foodCartView = null,
+                petCareView = null,
+                petEmote = null,
                 animalsPlace = null,
                 jobsOpen = false,
                 boardView = null,
@@ -3787,6 +3980,8 @@ private data class ShopVisit(
     val quantity: Long? = null,
     val storeTab: StoreTab = StoreTab.Tools,
     val coopTab: CoopTab = CoopTab.Animals,
+    /** CTL-908: the pet treat stepper on the cooperative's Bait tab (null: 1). */
+    val treatQuantity: Long? = null,
     val bankTab: BankTab = BankTab.Save,
 )
 

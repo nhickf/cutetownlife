@@ -93,8 +93,73 @@ internal fun PhonePeopleView(people: PhonePeople, atlas: Atlas, onAction: (World
     if (open != null) {
         ProfileView(open, atlas, onAction)
     } else {
+        FamilyGroup(people.family, atlas, onAction)
         people.empty?.let { PixelText(it, color = CuteTown.colors.textSecondary) }
         people.rows.forEach { row -> PersonRowView(row, atlas) { onAction(WorldAction.OpenPerson(row.villagerId)) } }
+    }
+}
+
+/**
+ * The Family group (CTL-908): the heading and a row each for the spouse (a tap opens their profile) and the pet (its
+ * picture, name, kind and how long since it was cared for).
+ */
+@Composable
+private fun FamilyGroup(family: List<FamilyRowUi>, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    if (family.isEmpty()) return
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        Modifier.fillMaxWidth().testTag(PEOPLE_FAMILY_TAG),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        PixelText("Family", color = colors.textSecondary)
+        family.forEach { row ->
+            val spouse = row.villagerId
+            PixelPanel(
+                Modifier
+                    .fillMaxWidth()
+                    .testTag(if (spouse != null) PEOPLE_FAMILY_SPOUSE_TAG else PEOPLE_FAMILY_PET_TAG)
+                    .then(
+                        if (spouse != null) {
+                            Modifier.clickable(
+                                onClickLabel = row.title,
+                                role = Role.Button,
+                                onClick = { onAction(WorldAction.OpenPerson(spouse)) },
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .semantics { contentDescription = "${row.title}, ${row.line}" },
+                style = PanelStyle.Inset,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (spouse != null) {
+                        CharacterPortrait(
+                            atlas,
+                            rememberPortrait(atlas, spouse),
+                            Modifier.size(scale.dp(PEOPLE_PORTRAIT)),
+                        )
+                    } else if (row.sprite != null && row.sprite in atlas.sprites) {
+                        Sprite(atlas, row.sprite, Modifier.size(scale.dp(PEOPLE_PET_SIZE)))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        PixelText(row.title, maxLines = 1)
+                        PixelText(row.line, color = if (spouse != null) colors.statusPositive else colors.textSecondary)
+                        row.status?.let {
+                            PixelText(
+                                it,
+                                Modifier.testTag(PEOPLE_FAMILY_STATUS_TAG),
+                                color = if (it == PET_CARED_TODAY) colors.statusPositive else colors.textSecondary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -269,5 +334,12 @@ private fun ProfileView(profile: PersonProfile, atlas: Atlas, onAction: (WorldAc
 }
 
 private const val PEOPLE_PORTRAIT = 24
+private const val PEOPLE_PET_SIZE = 16
+
+/** The People app's Family group and its rows (CTL-908; UI tests, screenshots). */
+const val PEOPLE_FAMILY_TAG = "phone:people:family"
+const val PEOPLE_FAMILY_SPOUSE_TAG = "phone:people:family:spouse"
+const val PEOPLE_FAMILY_PET_TAG = "phone:people:family:pet"
+const val PEOPLE_FAMILY_STATUS_TAG = "phone:people:family:status"
 private const val PEOPLE_HEART_SIZE = 10
 private const val PEOPLE_HEART_BAR_WIDTH = 48

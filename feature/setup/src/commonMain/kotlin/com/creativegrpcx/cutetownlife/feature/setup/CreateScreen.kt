@@ -41,7 +41,9 @@ import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CharacterPortrait
+import com.creativegrpcx.cutetownlife.core.render.Sprite
 import com.creativegrpcx.cutetownlife.core.render.prepare
+import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -135,6 +137,28 @@ fun CreateScreen(
                 }
             }
             PixelPanel(width, padding = Spacing.Space2) {
+                Column(verticalArrangement = gap) {
+                    PixelText("Pet", color = colors.textSecondary)
+                    Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
+                        state.pets.forEach { option ->
+                            option.sprite?.let { Sprite(atlas, it, Modifier.size(scale.dp(PET_SPRITE))) }
+                        }
+                    }
+                    PixelTabs(
+                        labels = state.pets.map { it.label },
+                        selectedIndex = state.pets.indexOfFirst { it.choice == state.pet },
+                        onSelect = { onAction(CreateAction.ChoosePet(state.pets[it].choice)) },
+                    )
+                    if (state.pet == PetChoice.NONE) {
+                        PixelText(STRAY_NOTE, color = colors.textSecondary)
+                    } else {
+                        NameField("Pet name", state.petName, state.petNameError) {
+                            onAction(CreateAction.SetPetName(it))
+                        }
+                    }
+                }
+            }
+            PixelPanel(width, padding = Spacing.Space2) {
                 NameField("Village name", state.villageName, state.villageError) {
                     onAction(CreateAction.SetVillage(it))
                 }
@@ -207,4 +231,5 @@ private fun Stepper(what: String, value: String, modifier: Modifier, onStep: (In
 private const val FORM_WIDTH = 260
 private const val PORTRAIT = 40
 private const val BUTTON_WIDTH = 120
+private const val PET_SPRITE = 24
 private const val ROLES_PER_ROW = 2

@@ -54,6 +54,9 @@ class WakeWalkTest {
             world.onAction(WorldAction.DismissNight)
             if (world.state.value.landfall != null) world.onAction(WorldAction.DismissLandfall)
             world.onAction(WorldAction.DismissMorning)
+            // A stray at the door from play day 3 (CTL-908) is a card too: answered with Not now.
+            waitForIdle()
+            if (world.state.value.stray != null) world.onAction(WorldAction.PostponeStray)
             waitForIdle()
             assertEquals(Tile(4, 3), world.state.value.tile, "night $night: woken beside the bed")
             assertNotEquals(Tile(4, 3), joystickUp(world), "night $night: the joystick walks after waking")
