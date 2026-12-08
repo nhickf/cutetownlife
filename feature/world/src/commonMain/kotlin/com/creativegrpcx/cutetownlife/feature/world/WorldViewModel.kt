@@ -17,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.Door
+import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
@@ -36,6 +37,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
@@ -61,6 +63,7 @@ import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
+import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
@@ -238,6 +241,8 @@ data class WorldUiState(
     val jobsTab: JobsTab = JobsTab.Jobs,
     /** The villagers who carry the request mark over their head (CTL-866, D-903), by id. */
     val requestMarks: Set<String> = emptySet(),
+    /** The fix spots with a fix request on the board (CTL-892): where the broken-thing decals stand. */
+    val fixSpots: Set<String> = emptySet(),
     val shift: ShiftCard? = null,
     val board: BoardSheet? = null,
     val boardView: BoardView? = null,
@@ -956,6 +961,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 null
             },
             requestMarks = world.requestMarks(player),
+            fixSpots = world.fixSpotsShown(),
             board = ui.boardView?.let { world.boardSheet(player, it) },
             contest = ui.contestView?.let { world.contestSheet(player.id, it.chosen, it.play) },
             pause = menu?.let {
@@ -1820,7 +1826,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val player = running.player
         val people = map.villagerThings(running.state.clerksOn(map, player.clock, villagers)) +
             map.neighbourThings(neighbours)
-        inReach(map, tile, player.clock, { it.minedOut(player) }, people)?.let { near ->
+        val fixShown = running.state.fixSpotsShown()
+        val hidden = { thing: Interactable ->
+            thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true
+        }
+        inReach(map, tile, player.clock, hidden, people)?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
             }
@@ -1851,6 +1861,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 Verb.FeedAll -> return running.state.feedAllVerb(player).copy(interactable = thing)
 
                 Verb.Cook -> return running.state.cookVerb(player).copy(interactable = thing)
+
+                Verb.Fix -> thing?.fixSpot?.let { spot ->
+                    return running.state.fixVerb(player, spot).copy(interactable = thing)
+                }
 
                 else -> Unit
             }
@@ -1929,6 +1943,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Open -> local.update { it.copy(storageView = StorageView()) }
 
             Verb.Snacks -> openFoodCart()
+
+            Verb.Fix -> fixSpot(target)
 
             else -> toast("${target.verb.label}: coming soon")
         }
@@ -2210,6 +2226,35 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
             shop.update {
                 it?.copy(gift = null, reaction = null, done = RequestDoneUi(++reactions, pesos(request.pay), hearts))
+            }
+            toast(requestDoneToast(request.requester, request.pay), ToastType.Positive)
+        }
+    }
+
+    /**
+     * Fix at the spot of the player's taken fix request (CTL-892, D-602): FinishRequest(id, spot); the hammer plays
+     * on the spot, the pay and XP float, and a toast "Request done: Rudy paid ₱450." (or a level-up's lines first).
+     */
+    private fun fixSpot(target: InReach) {
+        val thing = target.interactable ?: return
+        val spot = thing.fixSpot ?: return
+        val tile = local.value.map?.tileAt(PixelPoint(thing.rect.x, thing.rect.y))
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val request = before.state.requestsTakenBy(before.player.id)
+                .firstOrNull { it.kind == RequestKind.FIX && it.place == spot } ?: return@launch
+            val outcome = game.act(Action.FinishRequest(request.id, spot)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            // Passing out ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            val fx = tile?.let { Fx(FIX_FX, it) }
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player), fx)) }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
             }
             toast(requestDoneToast(request.requester, request.pay), ToastType.Positive)
         }

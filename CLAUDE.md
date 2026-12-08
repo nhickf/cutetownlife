@@ -357,7 +357,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            maxOpen / maxTaken count both kinds. FinishRequest(id, spot) at the spot: fixRefusal NotHere
                            (place), TooTired, TooLate; fixMinutes 60, fixStamina 15 (spend: may pass out after), the
                            BRING's pay, points and reputation, fixXp 20 Labor (gainBonusXp). REQUEST_EXPIRED args
-                           (requester, "", place). feature:world shows BRINGs only until CTL-892
+                           (requester, "", place). feature:world shows them since CTL-892
                            Today's goals (CTL-880, DailyGoals.kt; Tunables.daily, DailyGoalTunables: perDay 3, pesos 100,
                            xp 15 core, villagerPoints 10 with fromVillager pilar, bonusPesos 250, pool kind -> (target,
                            reward)): Player.daily (DailyGoals(day, goals, bonusClaimed)); each morning after the requests
@@ -961,6 +961,19 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            NotEnoughCash line; the Refreshed note from the tunables). The HUD's Refreshed chip under the stamina bar
                            (HudUi.refreshedUntil "16:40", `Icon/Refreshed`); the bag's Food tab lists snacks (snackSprite); the morning card's
                            "Food carts at the plaza from 12:00." right after the festival boom line
+                           Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
+                           map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
+                           bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
+                           cards show FIX too (RequestCard.fix / .storm: "Fix the plaza fence", the cost line "1 h · 15 stamina · Labor"
+                           for "You have N", a Storm tag = Mark/Storm + "Storm" in statusWarning), requestMarks and the phone home's
+                           counts cover both kinds, giveOffer stays BRING. fixSpotsShown (spots of every FIX on the board,
+                           WorldUiState.fixSpots) hides the other fix objects from reach and draws fixDecals (`Prop/Broken fence` /
+                           `Prop/Broken roof` by FIX_DECALS, ground decals under the actors, only when the atlas has them, ids from
+                           -1500) while one is open or taken. Verb.Fix (Icon/Repair; fixVerb): Fix at a spot you took, Disabled "Too
+                           tired" / "Too late" from the engine's fixRefusal, "Not taken" while open, "Taken" by another player;
+                           Fix sends FinishRequest(id, spot), plays `FX/Hammer` on the spot, floats the pay and XP and toasts "Request
+                           done: Rudy paid ₱450." The Map app marks the spots you took (PhoneMap.fixMarks: `Mark/Request`, or a
+                           statusWarning dot without it)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

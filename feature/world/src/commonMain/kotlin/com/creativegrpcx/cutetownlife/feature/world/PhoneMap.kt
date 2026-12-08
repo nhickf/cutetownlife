@@ -8,7 +8,9 @@ import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
 import kotlin.math.abs
 
 /** How the Map app (CTL-820) colours a place: water, a field, open ground, woods, a building. */
@@ -35,6 +37,8 @@ data class PhoneMap(
     val places: List<MapPlaceUi>,
     val blocks: List<PixelRect>,
     val you: PixelPoint?,
+    /** The centres of the fix spots whose request you took (CTL-892): the request mark, or a dot. */
+    val fixMarks: List<PixelPoint>,
     val selected: String?,
     val card: PlaceCard?,
     val hint: String?,
@@ -176,9 +180,18 @@ internal fun GameState.phoneMap(
         height = village.pixelHeight,
         places = village.places.map { (name, rect) -> MapPlaceUi(name, rect, placeKind(name)) },
         blocks = village.collision,
+        fixMarks = fixMarks(player, village),
         you = you?.let { village.rectOf(it) }?.let { PixelPoint(it.x + it.w / 2, it.y + it.h / 2) },
         selected = card?.name,
         card = card,
         hint = if (card == null) MAP_HINT else null,
     )
+}
+
+/** The centres of the village's fix spots whose request [player] took (CTL-892); open or others' ones aren't marked. */
+internal fun GameState.fixMarks(player: Player, village: TiledMap): List<PixelPoint> {
+    val mine = requestsTakenBy(player.id).filter { it.kind == RequestKind.FIX }.mapNotNull { it.place }.toSet()
+    return village.interactables.filter { it.fixSpot in mine }.map {
+        PixelPoint(it.rect.x + it.rect.w / 2, it.rect.y + it.rect.h / 2)
+    }
 }

@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 275,
+ "nextobjectid": 280,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5931,6 +5931,121 @@
        "name": "festival",
        "type": "string",
        "value": "cart"
+      }
+     ]
+    },
+    {
+     "id": 275,
+     "name": "Fix: the plaza fence",
+     "type": "fix",
+     "x": 320,
+     "y": 336,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "fix"
+      },
+      {
+       "name": "spot",
+       "type": "string",
+       "value": "plaza-fence"
+      }
+     ]
+    },
+    {
+     "id": 276,
+     "name": "Fix: the market roof",
+     "type": "fix",
+     "x": 536,
+     "y": 144,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "fix"
+      },
+      {
+       "name": "spot",
+       "type": "string",
+       "value": "market-roof"
+      }
+     ]
+    },
+    {
+     "id": 277,
+     "name": "Fix: the hall window",
+     "type": "fix",
+     "x": 408,
+     "y": 144,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "fix"
+      },
+      {
+       "name": "spot",
+       "type": "string",
+       "value": "hall-window"
+      }
+     ]
+    },
+    {
+     "id": 278,
+     "name": "Fix: the bridge rail",
+     "type": "fix",
+     "x": 736,
+     "y": 480,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "fix"
+      },
+      {
+       "name": "spot",
+       "type": "string",
+       "value": "bridge-rail"
+      }
+     ]
+    },
+    {
+     "id": 279,
+     "name": "Fix: the farm fence",
+     "type": "fix",
+     "x": 240,
+     "y": 448,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "fix"
+      },
+      {
+       "name": "spot",
+       "type": "string",
+       "value": "farm-fence"
       }
      ]
     }

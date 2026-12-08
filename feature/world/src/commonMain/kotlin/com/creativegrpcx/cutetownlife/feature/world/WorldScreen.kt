@@ -257,6 +257,7 @@ fun WorldScreen(
                         ?: talk.reaction?.let { r -> at?.let { EmotePop(r.emote, r.serial, it) } }
                 },
                 marks = state.requestMarks,
+                fixSpots = state.fixSpots,
                 look = state.look,
                 refocus = state.tip?.step,
                 rocks = state.rocks,
@@ -556,6 +557,7 @@ private fun Walker(
     emote: EmotePop?,
     look: List<String>,
     marks: Set<String> = emptySet(),
+    fixSpots: Set<String> = emptySet(),
     refocus: Any?,
     rocks: List<MapSprite> = emptyList(),
     fx: WeatherFx? = null,
@@ -730,7 +732,11 @@ private fun Walker(
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
             // Tilled soil under each leased plot (CTL-706), under every actor.
-            decals = soilDecals(map, plots, atlas) + puddleDecals(map, fxSpots, atlas),
+            decals = soilDecals(
+                map,
+                plots,
+                atlas,
+            ) + puddleDecals(map, fxSpots, atlas) + fixDecals(map, fixSpots, atlas),
         )
         val camera = origin(walk.pos, view, unit, map)
         // The little life above the map and the actors, drawn only (CTL-879), below the weather.

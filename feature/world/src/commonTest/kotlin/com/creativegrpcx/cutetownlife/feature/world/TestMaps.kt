@@ -60,7 +60,11 @@ object TestMaps : WorldResources {
                 festival(81, "Parol", 144, 48, 16, 16, "Deco/Parol", "parol") +
                 festival(82, "Contest table", 304, 0, 16, 16, "Prop/Contest table", "table", use = "contest") +
                 // The food cart (CTL-890): tiles (15..16, 3..4); stand at (17, 3).
-                festival(83, "Food cart", 240, 48, 32, 32, "Prop/Food cart", "cart", use = "foodcart"),
+                festival(83, "Food cart", 240, 48, 32, 32, "Prop/Food cart", "cart", use = "foodcart") +
+                // Fix spots (CTL-892): the plaza fence at tile (5, 1) (stand on (5, 1)), the market roof at (7, 3)
+                // (stand on (7, 3)).
+                fixSpot(90, "plaza-fence", 80, 16) +
+                fixSpot(91, "market-roof", 112, 48),
             places = listOf(
                 rect(60, 32, 0, 32, 16, "Market"),
                 rect(61, 144, 0, 16, 16, "Cooperative"),
@@ -197,6 +201,10 @@ object TestMaps : WorldResources {
     private fun rock(id: Int, node: Int, x: Int, y: Int) =
         """{"id":$id,"name":"Rock ${node + 1}","x":$x,"y":$y,"width":16,"height":16,"properties":[
             {"name":"use","type":"string","value":"rock"},{"name":"node","type":"int","value":$node}]}"""
+
+    private fun fixSpot(id: Int, spot: String, x: Int, y: Int) =
+        """{"id":$id,"name":"Fix: $spot","type":"fix","x":$x,"y":$y,"width":16,"height":16,"properties":[
+            {"name":"use","type":"string","value":"fix"},{"name":"spot","type":"string","value":"$spot"}]}"""
 
     private fun fishingSpot(id: Int, name: String, spot: String, x: Int, y: Int, w: Int, h: Int) =
         """{"id":$id,"name":"$name","x":$x,"y":$y,"width":$w,"height":$h,"properties":[

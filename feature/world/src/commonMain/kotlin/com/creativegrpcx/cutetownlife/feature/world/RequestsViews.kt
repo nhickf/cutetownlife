@@ -28,6 +28,7 @@ import com.creativegrpcx.cutetownlife.core.render.CharacterPortrait
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.PixelRect
+import com.creativegrpcx.cutetownlife.core.render.Sprite
 import com.creativegrpcx.cutetownlife.core.render.prepare
 
 /** Test tag of a request's card (its request id). */
@@ -80,6 +81,29 @@ internal fun RequestList(
     cards.forEach { RequestCardView(it, atlas, onAction, takeOnly) }
 }
 
+/** The Storm tag on a fix a typhoon broke (CTL-892): `Mark/Storm` when the atlas has it, then "Storm" in warning. */
+@Composable
+private fun StormTag(atlas: Atlas?) {
+    val scale = CuteTown.scale
+    Row(
+        Modifier.testTag(REQUEST_STORM_TAG),
+        horizontalArrangement = Arrangement.spacedBy(scale.dp(1)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (atlas != null && STORM_MARK in atlas.sprites) {
+            Sprite(atlas, STORM_MARK, Modifier.size(scale.dp(STORM_TAG_ICON)))
+        }
+        PixelText("Storm", color = CuteTown.colors.statusWarning)
+    }
+}
+
+/** Test tag of a card's Storm tag. */
+const val REQUEST_STORM_TAG = "request-storm"
+
+/** The calendar's storm mark, reused on the card (our art). */
+private const val STORM_MARK = "Mark/Storm"
+private const val STORM_TAG_ICON = 7
+
 /**
  * One request (D-903): the requester's portrait and name, what they want, the pay (`Glyph/Peso`, green), "You have N"
  * (green once enough), the days left, and **Take it** (Disabled with why past the cap) or, on your own, **Drop**.
@@ -115,7 +139,14 @@ internal fun RequestCardView(
                 }
             }
             Column(Modifier.weight(1f)) {
-                PixelText(card.name, color = colors.textSecondary)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PixelText(card.name, color = colors.textSecondary)
+                    // The Storm tag sits beside the name, where the card has room on every width.
+                    if (card.storm) StormTag(atlas)
+                }
                 PixelText(card.title)
             }
             Row(
@@ -126,12 +157,18 @@ internal fun RequestCardView(
                 PixelText(card.pay.removePrefix("₱"), color = colors.statusPositive)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
-            PixelText(
-                card.have,
-                color = if (card.ready) colors.statusPositive else colors.textSecondary,
-            )
+        if (card.fix) {
+            // A fix's cost line is long: the days left go under it.
+            PixelText(card.have, color = colors.textSecondary)
             PixelText(card.left, color = colors.textSecondary)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                PixelText(
+                    card.have,
+                    color = if (card.ready) colors.statusPositive else colors.textSecondary,
+                )
+                PixelText(card.left, color = colors.textSecondary)
+            }
         }
         when {
             card.mine && !takeOnly ->
