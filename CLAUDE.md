@@ -278,7 +278,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            tunables at their defaults; version 25: CTL-867, no contest entries or ribbons, contest
                            tunables at their defaults; version 26: CTL-886, cooking tunables at their defaults; version 27: CTL-888,
                            empty storage, storage tunables at their defaults; version 28: CTL-889, nobody Refreshed,
-                           festivalFood tunables at their defaults)
+                           festivalFood tunables at their defaults; version 29: CTL-891, saved requests are BRINGs with no
+                           place, fix tunables at their defaults)
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,
@@ -347,7 +348,16 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            pay MoneyFlow.REQUEST_PAY, a faucet, debt first; +friendship.request points with the requester,
                            reputation +1, xp in the core skill via gainBonusXp, so +25%); no clock or stamina; the night's
                            INCIDENTS step drops requests whose dueDay is tonight, a taken one writing REQUEST_EXPIRED
-                           (requester, item) from VILLAGE_HALL; no hearts lost, nothing charged
+                           (requester, item) from VILLAGE_HALL; no hearts lost, nothing charged.
+                           Fix requests (CTL-891): RequestKind.FIX with Request.place, a core:model FixSpots id
+                           (plaza-fence pilar, market-roof rudy, bridge-rail joel, hall-window teddy, farm-fence carmen;
+                           itemId "", count 0), Request.storm; rolled before the BRINGs from their own salt inside
+                           requestSeed: fixAfterLandfallMin..Max (2..3) the morning after a typhoon or super typhoon
+                           landed, else one at fixChancePercent (15); one a spot; ₱300..600 in ₱10, due 2..4 days;
+                           maxOpen / maxTaken count both kinds. FinishRequest(id, spot) at the spot: fixRefusal NotHere
+                           (place), TooTired, TooLate; fixMinutes 60, fixStamina 15 (spend: may pass out after), the
+                           BRING's pay, points and reputation, fixXp 20 Labor (gainBonusXp). REQUEST_EXPIRED args
+                           (requester, "", place). feature:world shows BRINGs only until CTL-892
                            Today's goals (CTL-880, DailyGoals.kt; Tunables.daily, DailyGoalTunables: perDay 3, pesos 100,
                            xp 15 core, villagerPoints 10 with fromVillager pilar, bonusPesos 250, pool kind -> (target,
                            reward)): Player.daily (DailyGoals(day, goals, bonusClaimed)); each morning after the requests

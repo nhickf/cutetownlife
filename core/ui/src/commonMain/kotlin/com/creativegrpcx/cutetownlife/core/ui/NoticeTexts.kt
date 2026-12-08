@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.model.FixSpots
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Villagers
@@ -75,6 +76,8 @@ private fun birthdayTomorrow(args: List<String>): String {
 private fun requestExpired(args: List<String>): String {
     val id = args.arg(0)
     val name = Villagers.byId(id)?.name ?: id
+    // A fix request (CTL-891): no item, the fix spot third. "Rudy found someone else to fix the market roof."
+    FixSpots.byId(args.arg(2))?.let { return "$name found someone else to fix ${it.name}." }
     val their = villagerLines(id)?.possessive?.lowercase() ?: "their"
     return "$name found $their ${itemName(args.arg(1)).lowercase()} elsewhere."
 }

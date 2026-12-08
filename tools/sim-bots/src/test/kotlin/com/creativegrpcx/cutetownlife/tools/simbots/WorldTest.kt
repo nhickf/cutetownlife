@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
+import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
@@ -85,7 +86,7 @@ class WorldTest {
         // they roll on their own stream: without the requests, their tunables and save version 23 the save is byte
         // for byte CTL-884's.
         val save = SaveCodec.encode(
-            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+            soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
         val state = root.getValue("state").jsonObject
@@ -99,7 +100,7 @@ class WorldTest {
         // screen claims them and they roll on their own stream: without them, their tunables and save version 24 the
         // save is byte for byte CTL-866's (BEFORE_CTL_880).
         val save = SaveCodec.encode(
-            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+            soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
         val players = root.getValue("state").jsonObject.getValue("players").jsonArray
@@ -113,7 +114,7 @@ class WorldTest {
         // judged and nobody is paid: without the contest entries, ribbons, tunables and save version 25 the save is
         // byte for byte CTL-880's (BEFORE_CTL_867).
         val save = SaveCodec.encode(
-            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+            soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
         val players = root.getValue("state").jsonObject.getValue("players").jsonArray
@@ -127,7 +128,7 @@ class WorldTest {
         // the `festivalFood` tunables, each player's `boost` (null) and save version 28 the save is byte for byte
         // CTL-888's (BEFORE_CTL_889).
         val save = SaveCodec.encode(
-            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+            soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
         val players = root.getValue("state").jsonObject.getValue("players").jsonArray
@@ -135,9 +136,52 @@ class WorldTest {
         assertEquals(BEFORE_CTL_889, sha256(withoutFestivalFood(root).toString()))
     }
 
-    /** [root] (a save) as version 27 wrote it: no `festivalFood` tunables, no players' `boost` (CTL-889). */
-    private fun withoutFestivalFood(root: JsonObject): JsonObject {
+    /**
+     * Solo, seed 1, after day 112's night. [fixes] false: fix requests switched off (CTL-891), so the board holds the
+     * BRINGs the worlds before it did and the pins before CTL-891 still read; [withoutFixRequests] strips what's left.
+     */
+    private fun soloYear(fixes: Boolean = false): GameState {
+        val off = Balance.DEFAULT.requests.copy(fixChancePercent = 0, fixAfterLandfallMin = 0, fixAfterLandfallMax = 0)
+        val tunables = if (fixes) Balance.DEFAULT else Balance.DEFAULT.copy(requests = off)
+        return World(Scenarios.named("solo").actors, seed = 1, tunables).apply { play(GameDate.DAYS_PER_YEAR) }.state
+    }
+
+    @Test
+    fun fixRequestsLeaveTheBrainsPlayAsItWas() {
+        // CTL-891: the solo actors are humans, so villagers post fix requests too, but no brain takes one and they roll
+        // on the request stream: every player and the rest of the world are as with fixes off; only the board (fixes
+        // take room from BRINGs), its ids and Today's goals (a request goal fits a board with one on it) differ.
+        val on = soloYear(fixes = true)
+        val off = soloYear(fixes = false)
+        assertEquals(off.players.map { it.copy(daily = null) }, on.players.map { it.copy(daily = null) })
+        fun GameState.rest() =
+            copy(players = emptyList(), requests = emptyList(), nextRequestId = 0, tunables = Balance.DEFAULT)
+        assertEquals(off.rest(), on.rest())
+        assertTrue(on.nextRequestId != off.nextRequestId || on.requests != off.requests, "fixes were posted")
+        // With fixes off and their fields left out, the save is byte for byte CTL-890's (BEFORE_CTL_891).
+        val root = Json.parseToJsonElement(SaveCodec.encode(off)).jsonObject
+        assertEquals(BEFORE_CTL_891, sha256(withoutFixRequests(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 28 wrote it: no requests' `place` or `storm`, no fix numbers in the request tunables
+     * (CTL-891).
+     */
+    private fun withoutFixRequests(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val requestTunables = JsonObject(tunables.getValue("requests").jsonObject.filterKeys { !it.startsWith("fix") })
+        val requests =
+            JsonArray(state.getValue("requests").jsonArray.map { JsonObject(it.jsonObject - "place" - "storm") })
+        val before = JsonObject(
+            state + ("requests" to requests) + ("tunables" to JsonObject(tunables + ("requests" to requestTunables))),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(28)) + ("state" to before))
+    }
+
+    /** [root] (a save) as version 27 wrote it: no `festivalFood` tunables, no players' `boost` (CTL-889), no fixes. */
+    private fun withoutFestivalFood(root: JsonObject): JsonObject {
+        val state = withoutFixRequests(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "boost") })
         val before = JsonObject(state + ("tunables" to JsonObject(tunables - "festivalFood")) + ("players" to players))
@@ -149,7 +193,7 @@ class WorldTest {
         // CTL-888: no brain stores anything, so without the `storage` tunables, each player's empty `storage` and save
         // version 27 the save is byte for byte CTL-886's (BEFORE_CTL_888).
         val save = SaveCodec.encode(
-            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+            soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
         assertEquals(BEFORE_CTL_888, sha256(withoutStorage(root).toString()))
@@ -169,7 +213,7 @@ class WorldTest {
         // CTL-886: no brain cooks (nor has a recipe to reach for), so without the `cooking` tunables and save version
         // 26 the save is byte for byte CTL-867's (BEFORE_CTL_886).
         val save = SaveCodec.encode(
-            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+            soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
         assertEquals(BEFORE_CTL_886, sha256(withoutCooking(root).toString()))
@@ -223,7 +267,7 @@ class WorldTest {
         // the save is byte for byte CTL-882's (the pin before this ticket).
         assertFalse(Balance.DEFAULT.boardBrains.vendorAfternoonBoard)
         val save = SaveCodec.encode(
-            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+            soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
         val state = root.getValue("state").jsonObject
@@ -492,7 +536,14 @@ class WorldTest {
         // CTL-889: save version 28, the `festivalFood` tunables and each player's `boost`; no brain buys snacks, so the
         // play is unchanged (festivalFoodLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-888's,
         // BEFORE_CTL_889).
-        const val SOLO_SEED_1_DAY_112 = "98f5ceadd3de24730ee820f286e53114d4befc4a3274ba702f9a621cb5dee761"
+        // CTL-891: save version 29, fix requests (their tunables, each request's `place` and `storm`); they take room
+        // on the board, so the solo world's requests and Today's goals move, but no brain takes one, so the play is
+        // unchanged (fixRequestsLeaveTheBrainsPlayAsItWas: every player as with fixes off, and with fixes off and
+        // their fields left out the save hashes to CTL-890's, BEFORE_CTL_891).
+        const val SOLO_SEED_1_DAY_112 = "be36fa794ed817a04598d2847c10c998ea7b7bc7ea0524c34fc3a98626116604"
+
+        /** The pin before CTL-891 (CTL-889's and CTL-890's), which a fixes-off save gives back without their fields. */
+        const val BEFORE_CTL_891 = "98f5ceadd3de24730ee820f286e53114d4befc4a3274ba702f9a621cb5dee761"
 
         /** The pin before CTL-889 (CTL-888's), which the save gives back with the food carts left out. */
         const val BEFORE_CTL_889 = "90105f92282411384d271d196ae7282f3548ad9453b90a3a51cd4c64f144c8ad"

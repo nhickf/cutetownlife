@@ -54,7 +54,7 @@ enum class NoticeKind {
 
     /**
      * A request the player took left the board unfinished tonight, past its due day (CTL-865). Args: the requester's
-     * villager id, the item id.
+     * villager id, the item id; a fix request's (CTL-891) item id is empty and its fix spot id follows.
      */
     REQUEST_EXPIRED,
 

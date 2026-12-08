@@ -27,7 +27,10 @@ class RequestsTest {
 
     private fun GameState.noStorms() = copy(tunables = tunables.copy(stormTenthsPerSeason = emptyMap()))
 
-    private fun farmerOn(day: Int = 3) = GameState.newFarmer(seed = 1).noStorms().copy(date = GameDate(day))
+    // Fix requests (CTL-891, FixRequestsTest) off: these tests hold the BRING rules alone.
+    private fun GameState.noFix() = copy(tunables = tunables.copy(requests = NO_FIX))
+
+    private fun farmerOn(day: Int = 3) = GameState.newFarmer(seed = 1).noStorms().noFix().copy(date = GameDate(day))
 
     private fun request(id: Int, count: Long = 3, dueDay: Int = 5, takenBy: String? = null, itemId: String = TOMATO) =
         Request(
@@ -100,7 +103,7 @@ class RequestsTest {
         val moved = farmerOn(1).copy(rngState = 12345).sleepAll().sleepAll().sleepAll()
         assertEquals(a.requests.map { it.requester to it.itemId }, moved.requests.map { it.requester to it.itemId })
         // Requests don't touch the shared stream: the same as a world that rolls none.
-        val none = farmerOn(1).copy(tunables = farmerOn(1).tunables.copy(requests = RequestTunables(maxOpen = 0)))
+        val none = farmerOn(1).copy(tunables = farmerOn(1).tunables.copy(requests = NO_FIX.copy(maxOpen = 0)))
             .sleepAll().sleepAll().sleepAll()
         assertTrue(none.requests.isEmpty())
         assertEquals(none.rngState, a.rngState)
@@ -114,7 +117,7 @@ class RequestsTest {
 
     @Test
     fun theMorningAfterALandfallPostsTwoMore() {
-        val one = farmerOn(10).let { it.copy(tunables = it.tunables.copy(requests = RequestTunables(perDayMax = 1))) }
+        val one = farmerOn(10).let { it.copy(tunables = it.tunables.copy(requests = NO_FIX.copy(perDayMax = 1))) }
         assertEquals(1, one.sleepAll().requests.size)
         val stormed = one.copy(stormToday = Storm(StormStrength.TYPHOON, GameDate(10), GameDate(8), 30))
         val after = stormed.sleepAll()
@@ -228,7 +231,7 @@ class RequestsTest {
                 request(3, dueDay = 6, takenBy = SOLO_PLAYER_ID),
             ),
             nextRequestId = 4,
-            tunables = farmerOn().tunables.copy(requests = RequestTunables(perDayMin = 0, perDayMax = 0)),
+            tunables = farmerOn().tunables.copy(requests = NO_FIX.copy(perDayMin = 0, perDayMax = 0)),
         )
         val next = state.act(Action.Sleep)
         assertEquals(listOf(3), next.requests.map { it.id })
@@ -248,14 +251,14 @@ class RequestsTest {
     @Test
     fun requestsSurviveASave() {
         val state = board(open = 2).act(Action.TakeRequest(2))
-            .let { it.copy(tunables = it.tunables.copy(requests = RequestTunables(maxTaken = 4))) }
+            .let { it.copy(tunables = it.tunables.copy(requests = NO_FIX.copy(maxTaken = 4))) }
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
     }
 
     @Test
     fun aVersion22SaveLoadsWithNoRequests() {
-        assertEquals(28, SaveCodec.CURRENT_VERSION)
-        val state = farmerOn()
+        assertEquals(29, SaveCodec.CURRENT_VERSION)
+        val state = GameState.newFarmer(seed = 1).noStorms().copy(date = GameDate(3))
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":22")
             .replace(Regex("\"requests\":\\{[^{}]*\\},?"), "")
             .replace(Regex("\"requests\":\\[\\],?"), "")
@@ -272,5 +275,6 @@ class RequestsTest {
 
     private companion object {
         const val TOMATO = ItemIds.TOMATO
+        val NO_FIX = RequestTunables(fixChancePercent = 0, fixAfterLandfallMin = 0, fixAfterLandfallMax = 0)
     }
 }
