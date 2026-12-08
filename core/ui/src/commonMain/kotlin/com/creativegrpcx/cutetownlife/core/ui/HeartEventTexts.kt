@@ -1,7 +1,10 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
-/** Who says a line of a heart scene (CTL-895): the villager the scene is with, or the player. */
-enum class SceneSpeaker { VILLAGER, YOU }
+/**
+ * Who says a line of a heart scene (CTL-895): the villager the scene is with, the player, or (CTL-903) the one who
+ * marries you at a wedding, Grandma Pilar.
+ */
+enum class SceneSpeaker { VILLAGER, YOU, OFFICIANT }
 
 /** One line of a heart scene (CTL-895): [speaker] says [text]. */
 data class SceneLine(val speaker: SceneSpeaker, val text: String)
@@ -9,13 +12,21 @@ data class SceneLine(val speaker: SceneSpeaker, val text: String)
 /**
  * One beat of a heart scene (CTL-895): the villager says [line], then the player picks one of [replies] (two);
  * [better] is the index of the kinder, more attentive reply, the same as core:sim's `HeartEvent.better` for this beat.
+ * [speaker] says the line: the villager, or the officiant at a wedding (CTL-903).
  */
-data class SceneBeat(val line: String, val replies: List<String>, val better: Int)
+data class SceneBeat(
+    val line: String,
+    val replies: List<String>,
+    val better: Int,
+    val speaker: SceneSpeaker = SceneSpeaker.VILLAGER,
+)
 
 /**
  * The words of one heart event (CTL-895, D-1302's small scene): the [setting] line (where and when), the [opening]
  * lines, the [beats] (two), and the closing line, [closingBetter] when the last beat's reply was the better one, else
- * [closingOther] (the closing answers what the player said last). English, every line at most [MAX_LINE] characters.
+ * [closingOther] (the closing answers what the player said last), and the [after] lines that follow the closing (a
+ * proposal's and a wedding's last words, CTL-903; none in a heart event or a date). English, every line at most
+ * [MAX_LINE] characters.
  */
 data class HeartScene(
     val setting: String,
@@ -23,6 +34,7 @@ data class HeartScene(
     val beats: List<SceneBeat>,
     val closingBetter: String,
     val closingOther: String,
+    val after: List<SceneLine> = emptyList(),
 ) {
     /** The closing line after the player picked [replies] (one index a beat). */
     fun closing(replies: List<Int>): String =
@@ -31,7 +43,7 @@ data class HeartScene(
     /** Every line, for checks. */
     val all: List<String>
         get() = listOf(setting) + opening.map { it.text } + beats.flatMap { listOf(it.line) + it.replies } +
-            listOf(closingBetter, closingOther)
+            listOf(closingBetter, closingOther) + after.map { it.text }
 
     companion object {
         /** The longest a line may be (as [VillagerLines.MAX_LINE]), so it fits the scene's text box. */

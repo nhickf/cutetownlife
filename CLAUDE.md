@@ -676,7 +676,15 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            Ramon's friendship bracelets, 10 the confession), every line ≤ 70 characters);
                            date words (CTL-900, DateTexts.kt): dateScene(villagerId, place, better) -> HeartScene (a place's
                            setting, 2 opening lines, 2 beats whose better reply names something the partner loves or likes,
-                           placed at core:sim's dateBetter index; the closing), DatePlace.title(), ASK_OUT_YES, askOutNo
+                           placed at core:sim's dateBetter index; the closing), DatePlace.title(), ASK_OUT_YES, askOutNo;
+                           marriage words (CTL-903, MarriageTexts.kt; the six candidates): proposalScene(id, ring, where?)
+                           (2 opening lines, one beat with two warm replies, better 0, the yes line as the closing, the fine
+                           ring's names it, HeartScene.after = the partner's last line), weddingScene(id, place, ring, guests)
+                           (Grandma Pilar as SceneSpeaker.OFFICIANT at both places: the setting and her opening count the
+                           guests, her beat "Put on the band" (SceneBeat.speaker), the partner's vow as the closing, her last
+                           line in after), WeddingPlace.title(), movedInLine, spouseGreeting(id, GreetingWeather),
+                           choreLines(id, core:sim Chore) -> ChoreLines(asked, done, short), separationCard(id); the
+                           WEDDING_TOMORROW / WEDDING_MOVED notice words. feature:world plays `after` from CTL-904
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
