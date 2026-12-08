@@ -205,7 +205,7 @@ fun Player.friendshipWith(villagerId: String): Friendship = friendship[villagerI
  * What a gift did (CTL-862, [Outcome.gift]): [villagerId]'s [reaction] to [itemId], the points it changed by
  * ([pointsChange], after the clamp), whole hearts [heartsBefore] and [heartsAfter], whether it was their
  * [birthday], whether it asked them out and they said yes ([askedOut], CTL-899) and whether it was a courting gift to
- * the partner ([courting]).
+ * the partner ([courting]) and whether it was a ring that proposed ([proposed], CTL-901: always a yes).
  */
 data class GiftResult(
     val villagerId: String,
@@ -217,6 +217,7 @@ data class GiftResult(
     val birthday: Boolean,
     val askedOut: Boolean = false,
     val courting: Boolean = false,
+    val proposed: Boolean = false,
 )
 
 /** The villager [villagerId] when they stand in the world, else null (unknown or not [Villager.present]). */
@@ -242,6 +243,8 @@ internal fun GameState.talk(actor: String, villagerId: String): Outcome {
  * No clock or stamina. CTL-899: jewelry to a romance candidate at [RelationshipTunables.askOutHearts] hearts asks them
  * out ([isAskingOut]): yes makes them the [Player.partner]; a kind no ([askOutRefusal]) is a refusal, so nothing is
  * taken or counted. Jewelry to the partner gives [RelationshipTunables.courtingGiftPercent] of its points.
+ * CTL-901: a ring to the partner at [RelationshipTunables.proposeHearts] hearts proposes ([isProposing]): always yes,
+ * [Player.engaged] set; the ring is taken and its courting points apply.
  */
 internal fun GameState.giveGift(actor: String, villagerId: String, itemId: String, quality: Quality): Outcome {
     val villager = presentVillager(villagerId) ?: return reject(Rejection.NotHere(villagerId))
@@ -259,6 +262,7 @@ internal fun GameState.giveGift(actor: String, villagerId: String, itemId: Strin
             val askedOut = isAskingOut(actor, villagerId, itemId)
             if (askedOut) askOutRefusal(actor, villagerId)?.let { return reject(it) }
             val courting = isJewelry(itemId) && player.partner?.villagerId == villagerId
+            val proposed = isProposing(actor, villagerId, itemId)
             val reaction = reactionTo(villager, itemId, quality)
             val birthday = villager.birthday.matches(date)
             val base = tunables.friendship.pointsFor(reaction)
@@ -280,6 +284,11 @@ internal fun GameState.giveGift(actor: String, villagerId: String, itemId: Strin
                     inventory = it.inventory.takeOfQuality(itemId, quality, 1),
                     friendship = it.friendship + (villagerId to after),
                     partner = if (askedOut) Partner(villagerId, since = today) else it.partner,
+                    engaged = if (proposed) {
+                        Engagement(villagerId, RingTier.of(itemId)!!, since = today)
+                    } else {
+                        it.engaged
+                    },
                 )
             }
             Outcome(
@@ -294,6 +303,7 @@ internal fun GameState.giveGift(actor: String, villagerId: String, itemId: Strin
                     birthday = birthday,
                     askedOut = askedOut,
                     courting = courting,
+                    proposed = proposed,
                 ),
             )
         }

@@ -13,6 +13,11 @@ import kotlinx.serialization.Serializable
  * the eatery costs [dinnerPesos]. Ramon sells the friendship bracelet for [braceletPesos]; with Mining
  * [braceletMiningLevel] a player makes one from a quartz and [braceletThreadPesos] in [braceletMinutes]. Prices are
  * before inflation.
+ *
+ * Rings and the proposal (CTL-901, Rings.kt): Ramon sells the simple ring for [simpleRingPesos] and the fine one for
+ * [fineRingPesos]; with Mining [ringMiningLevel] a player makes a simple ring (a silver bar, an amethyst and
+ * [ringMakePesos]) or the wedding bands (two silver bars and [bandsMakePesos]) in [ringMakeMinutes]; anyone orders the
+ * bands for [bandsOrderPesos], ready the next morning. A ring given to the partner at [proposeHearts] hearts proposes.
  */
 @Serializable
 data class RelationshipTunables(
@@ -31,6 +36,14 @@ data class RelationshipTunables(
     val braceletThreadPesos: Long = 60,
     val braceletMinutes: Int = 10,
     val braceletMiningLevel: Int = 2,
+    val proposeHearts: Int = 10,
+    val simpleRingPesos: Long = 3_000,
+    val fineRingPesos: Long = 6_000,
+    val ringMiningLevel: Int = 5,
+    val ringMakePesos: Long = 300,
+    val ringMakeMinutes: Int = 30,
+    val bandsMakePesos: Long = 200,
+    val bandsOrderPesos: Long = 2_500,
 )
 
 /**

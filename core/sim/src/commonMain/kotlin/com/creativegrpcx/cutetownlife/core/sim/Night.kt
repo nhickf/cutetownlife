@@ -351,9 +351,10 @@ private class Night(private val evening: GameState) {
             }
 
             // Crab traps set today catch overnight (CTL-701); the blacksmith's bars are ready (CTL-703); a house
-            // upgrade is built and the furniture moves in (CTL-854).
+            // upgrade is built and the furniture moves in (CTL-854); wedding bands ordered from Ramon are ready (CTL-901).
             NightStep.OVERNIGHT_JOBS -> players { player ->
-                val (moved, boxed) = state.smeltedOvernight(state.trapsOvernight(player)).furnitureGrown()
+                val jobsDone = state.bandsOrderedOvernight(state.smeltedOvernight(state.trapsOvernight(player)))
+                val (moved, boxed) = jobsDone.furnitureGrown()
                 if (boxed) furnitureBoxed += player.id
                 moved
             }

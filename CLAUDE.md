@@ -283,6 +283,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            festivalFood tunables at their defaults; version 29: CTL-891, saved requests are BRINGs with no
                            place, fix tunables at their defaults; version 30: CTL-894, no heart events seen or played,
                            relationship tunables at their defaults; version 31: CTL-899, nobody dating, the dating
+                           numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
@@ -311,6 +312,20 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            schedules by SchedulesTest), EateryClosed, NotEnoughCash, InvalidReplies; 120 min, no stamina,
                            datePoints + goodReplyPoints a reply matching dateBetter(seed, day, player, villager, place) (its
                            own stream), capped; Outcome.date (DateResult). Brains never date
+                           rings and the proposal (CTL-901, Rings.kt; Tunables.relationships: proposeHearts 10, simpleRingPesos
+                           3,000, fineRingPesos 6,000, ringMiningLevel 5, ringMakePesos 300, ringMakeMinutes 30, bandsMakePesos
+                           200, bandsOrderPesos 2,500): catalog JEWELRY simple_ring, fine_ring, wedding_bands (the pair one
+                           item; keep forever, never traded); at the forge, MoneyFlow.JEWELRY, prices after inflation:
+                           BuyRing(RingTier SIMPLE | FINE) (an errand), MakeRing (Mining 5, 1 silver bar + 1 amethyst +
+                           ringMakePrice) and MakeBands (Mining 5, 2 silver bars + bandsMakePrice), 30 min ending by the
+                           forge's closing, no stamina; OrderBands (anyone, bandsOrderPrice now, Player.bandsOrder = the day,
+                           the bands in the bag the next morning in OVERNIGHT_JOBS; BandsOrdered while one waits). Refusals
+                           BlacksmithClosed, SkillTooLow, NotEnoughGoods, NotEnoughCash. GiveGift of a ring to the partner at
+                           ≥ proposeHearts hearts before the gift, not yet engaged, proposes (isProposing; always yes): the
+                           ring taken, courting points, Player.engaged = Engagement(villager, ring, since),
+                           GiftResult.proposed; a ring elsewhere is jewelry (ask out or a gift). BreakUp (NoPartner):
+                           partner and engagement cleared, friendship kept, the ring not returned, no clock. Brains never
+                           buy rings or propose
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,

@@ -77,6 +77,10 @@ class CatalogTest {
         Item("puto_bumbong", SNACK, PIECE, 60, 0.2, 1, stamina = 12),
         // Sprint 11 (CTL-899): the friendship bracelet, jewelry that keeps forever.
         Item("friendship_bracelet", JEWELRY, PIECE, 250, 0.05, null),
+        // Sprint 12 (CTL-901): the rings and the wedding bands (the pair is one item), jewelry that keeps forever.
+        Item("simple_ring", JEWELRY, PIECE, 3000, 0.01, null),
+        Item("fine_ring", JEWELRY, PIECE, 6000, 0.01, null),
+        Item("wedding_bands", JEWELRY, PIECE, 2500, 0.02, null),
     )
 
     @Test

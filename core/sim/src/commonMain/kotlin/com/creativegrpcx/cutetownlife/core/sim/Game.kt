@@ -322,6 +322,10 @@ data class Player(
     val heartEventOn: Int? = null,
     /** The romance candidate this player dates (CTL-899); null: single. Only humans date (AI neighbours never). */
     val partner: Partner? = null,
+    /** The engagement to the partner (CTL-901); null: not engaged. */
+    val engaged: Engagement? = null,
+    /** The day ([GameDate.day]) the wedding bands were ordered from Ramon (CTL-901); null: no order waiting. */
+    val bandsOrder: Int? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -686,6 +690,27 @@ sealed interface Action {
      * the [replies] picked, one 0/1 a beat. Once a day, 18:00 to 21:00; [RelationshipTunables.dateMinutes].
      */
     data class GoOnDate(val villagerId: String, val place: DatePlace, val replies: List<Int>) : Action
+
+    /** Buys Ramon's ready-made ring of [tier] at the forge (CTL-901, [buyRing]): [ringPrice], an errand. */
+    data class BuyRing(val tier: RingTier) : Action
+
+    /**
+     * Makes a simple ring at the forge (CTL-901, [makeRing]): Mining 5, a silver bar, an amethyst and
+     * [ringMakePrice]; [RelationshipTunables.ringMakeMinutes].
+     */
+    data object MakeRing : Action
+
+    /**
+     * Makes the wedding bands at the forge (CTL-901, [makeBands]): Mining 5, two silver bars and [bandsMakePrice];
+     * [RelationshipTunables.ringMakeMinutes].
+     */
+    data object MakeBands : Action
+
+    /** Orders the wedding bands from Ramon (CTL-901, [orderBands]): [bandsOrderPrice] now, in the bag next morning. */
+    data object OrderBands : Action
+
+    /** Ends dating or an engagement (CTL-901, [breakUp]): nothing lost, no clock. */
+    data object BreakUp : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1187,6 +1212,12 @@ sealed interface Rejection {
 
     /** The player went on a date today already: one a day (CTL-899). */
     data object DateToday : Rejection
+
+    /** The wedding bands are ordered already and not ready yet (CTL-901): one order at a time. */
+    data object BandsOrdered : Rejection
+
+    /** The player dates nobody (CTL-901): nothing to break up. */
+    data object NoPartner : Rejection
 }
 
 /**
@@ -1434,6 +1465,16 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.MakeBracelet -> state.makeBracelet(actor)
 
         is Action.GoOnDate -> state.goOnDate(actor, action.villagerId, action.place, action.replies)
+
+        is Action.BuyRing -> state.buyRing(actor, action.tier)
+
+        Action.MakeRing -> state.makeRing(actor)
+
+        Action.MakeBands -> state.makeBands(actor)
+
+        Action.OrderBands -> state.orderBands(actor)
+
+        Action.BreakUp -> state.breakUp(actor)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

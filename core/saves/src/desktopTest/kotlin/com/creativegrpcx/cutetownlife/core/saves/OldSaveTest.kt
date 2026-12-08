@@ -62,6 +62,8 @@ import okio.fakefilesystem.FakeFileSystem
  * `storm`, and its request tunables no fix numbers. `saves/world-v29.json` is version 29's (CTL-891's codec: the v28
  * fixture written again, with a friendship with Teddy added, before CTL-894): its friendship has no `heartEventsSeen`,
  * its player no `heartEventOn`, and its tunables no `relationships`.
+ * `saves/world-v31.json` is version 31's (CTL-899's codec: the v30 fixture with a `partner` (Ivy) and the dating
+ * tunables added, before CTL-901): its player has no `engaged` or `bandsOrder`, and its relationships no ring numbers.
  */
 class OldSaveTest {
     /**
@@ -133,10 +135,28 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v31.json")
+        assertEquals(31, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(32, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v31 -> 32 migration (CTL-901): the partner kept, nobody engaged, no bands ordered, the ring numbers the
+        // defaults.
+        val player = loaded.state.players.single()
+        assertEquals("ivy", player.partner?.villagerId)
+        assertNull(player.engaged)
+        assertNull(player.bandsOrder)
+        assertEquals(Balance.DEFAULT.relationships, loaded.state.tunables.relationships)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion30SaveLoads() {
         val loaded = load("world-v30.json")
         assertEquals(30, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(31, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v30 -> 31 migration (CTL-899): the heart event seen kept, nobody dating, the dating numbers the defaults.
         val player = loaded.state.players.single()
