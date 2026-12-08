@@ -300,7 +300,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            relationship tunables at their defaults; version 31: CTL-899, nobody dating, the dating
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
-                           wedding numbers at their defaults)
+                           wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
@@ -359,6 +359,16 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            (movedIn, a PLANT in the furniture box, PlayerNight.spouseMovedIn; the bed shared). A married
                            player asks nobody out, and nobody asks their spouse out (DatingSomeoneElse); jewelry to the spouse
                            is a gift. Brains never marry
+                           married life (CTL-905, Chore.kt; Tunables.relationships.choreHour 6, choreTime): SetChore(chore
+                           WATER_CROPS | FEED_ANIMALS, everyDay) for a moved-in spouse, no clock (choreRefusal: NotMarried,
+                           NotMovedIn, NoCropsToWater with no plot planted, NoAnimals); Spouse.chore / choreEveryDay /
+                           choreDoneOn (one a day). The morning step after the rain (endDay's withChoresDone): water every
+                           growing plot not watered (the can wears per plot) or feed each hungry animal while the feed
+                           stock covers it (corn untouched); no stamina, clock or XP; a just-today chore clears after;
+                           Player.morning = MorningSummary(date, chore: ChoreResult(chore, done, short)), null on a morning
+                           without one. Asked before 06:00 on a day without one done, it runs at once as today's; from
+                           06:00, tomorrow. Separate (NotMarried): spouse cleared, friendship kept (married false), nothing
+                           charged, the plant stays in the box. Brains never ask chores
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,

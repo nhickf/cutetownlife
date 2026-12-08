@@ -21,9 +21,19 @@ enum class WeddingPlace {
 /**
  * A player's spouse (CTL-902, [Player.spouse]): the villager [villagerId] they married on [since] with a [ring] of that
  * tier; [movedIn] from the morning after the wedding (the spouse's plant in the furniture box, the player's bed shared).
+ * [chore] is what the spouse does each morning at [RelationshipTunables.choreTime] (CTL-905, [Action.SetChore]), every
+ * day while [choreEveryDay], else once; [choreDoneOn] the last day they did one (one a day).
  */
 @Serializable
-data class Spouse(val villagerId: String, val since: GameDate, val ring: RingTier, val movedIn: Boolean = false)
+data class Spouse(
+    val villagerId: String,
+    val since: GameDate,
+    val ring: RingTier,
+    val movedIn: Boolean = false,
+    val chore: Chore? = null,
+    val choreEveryDay: Boolean = false,
+    val choreDoneOn: GameDate? = null,
+)
 
 /** A wedding set for a day (CTL-902): [playerId] marries [villagerId] with a [ring] at [place] on [day]. */
 data class Wedding(

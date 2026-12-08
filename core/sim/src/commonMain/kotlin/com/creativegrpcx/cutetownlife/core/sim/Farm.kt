@@ -219,5 +219,5 @@ internal fun Player.rainXp(t: Tunables): Player {
 /** A rainy morning: every growing crop counts as watered today. */
 internal fun Plot.rainedOn(): Plot = if (this is Plot.Growing) copy(wateredToday = true) else this
 
-private fun Player.withPlot(index: Int, plot: Plot): Player =
+internal fun Player.withPlot(index: Int, plot: Plot): Player =
     copy(plots = plots.mapIndexed { i, old -> if (i == index) plot else old })

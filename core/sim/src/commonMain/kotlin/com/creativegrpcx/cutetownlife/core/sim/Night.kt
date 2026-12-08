@@ -154,7 +154,8 @@ internal fun GameState.endDay(): GameState {
     val night = Night(this)
     NightStep.entries.forEach(night::run)
     // The morning's requests are rolled last, at the prices the market opens at (CTL-865).
-    return night.morning().withTodayInHistory().withRequestsRolled(
+    // The spouse's chore at 06:00, after the rain watered the plots (CTL-905).
+    return night.morning().withChoresDone().withTodayInHistory().withRequestsRolled(
         afterLandfall = stormToday != null,
         typhoonLanded = stormToday?.strength.let { it == StormStrength.TYPHOON || it == StormStrength.SUPER_TYPHOON },
     )

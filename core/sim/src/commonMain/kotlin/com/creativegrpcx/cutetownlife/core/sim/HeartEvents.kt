@@ -23,6 +23,8 @@ import kotlinx.serialization.Serializable
  * [weddingEndHour] for [weddingMinutes]; reputation [simpleWeddingReputation] / [fineWeddingReputation] and
  * [simpleWeddingGuests] / [fineWeddingGuests] guests by the ring; a fine ring's day lifts the village's demand to
  * [fineWeddingDemandPercent]; a missed wedding moves at least [weddingMissedDays] days on.
+ *
+ * Married life (CTL-905, Chore.kt): a moved-in spouse does the chore asked at [choreHour] (06:00) each morning.
  */
 @Serializable
 data class RelationshipTunables(
@@ -59,6 +61,7 @@ data class RelationshipTunables(
     val fineWeddingGuests: Int = 24,
     val fineWeddingDemandPercent: Int = 115,
     val weddingMissedDays: Int = 3,
+    val choreHour: Int = 6,
 )
 
 /**
