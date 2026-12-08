@@ -4,12 +4,16 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.blacksmithOpen
+import com.creativegrpcx.cutetownlife.core.sim.braceletPrice
+import com.creativegrpcx.cutetownlife.core.sim.braceletThreadPrice
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.junkshopOpen
+import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.shopPrice
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -29,6 +33,12 @@ enum class OrePlace { Blacksmith, Junkshop, Fund }
 
 /** Who a mined good is sold to: the Hardware Store's Sell tab, the junkshop, or the Village Fund. */
 enum class OreBuyer { Hardware, Junkshop, Fund }
+
+/** Ramon's forge tabs (CTL-900, D-1302): Smelt, then the friendship bracelet's Jewelry. */
+enum class ForgeTab(val label: String) {
+    Smelt("Smelt"),
+    Jewelry("Jewelry"),
+}
 
 /** The Village Fund's tabs (D-1104). */
 enum class FundTab(val label: String) {
@@ -200,10 +210,64 @@ data class SmeltSheet(
     val rows: List<SmeltRow>,
     val empty: String,
     val furnace: String?,
+    /** CTL-900: the open tab; [jewelry] is the Jewelry tab's content (always built, shown on that tab). */
+    val tab: ForgeTab = ForgeTab.Smelt,
+    val jewelry: JewelrySheet? = null,
 )
 
+/** A button on the Jewelry tab: its [label], [enabled], and [why] it isn't ("Mining 2", "No quartz", "Need ₱250"). */
+data class JewelryButton(val label: String, val enabled: Boolean, val why: String? = null)
+
+/**
+ * The Jewelry tab (CTL-900, D-1302): the friendship bracelet ([sprite], [name], [inBag] "In bag 2"), the [intro], and
+ * its two ways in: [buy] (Ramon's ready-made one, "Buy · ₱250") and [make] ("Make · 1 quartz + ₱60", Mining 2).
+ */
+data class JewelrySheet(
+    val sprite: String,
+    val name: String,
+    val inBag: String,
+    val intro: String,
+    val buy: JewelryButton,
+    val make: JewelryButton,
+)
+
+/** The Jewelry tab for [player]: prices after inflation, the reasons in the engine's order (hours, level, quartz, cash). */
+fun GameState.jewelrySheet(player: Player): JewelrySheet {
+    val t = tunables.relationships
+    val m = tunables.mining
+    val price = braceletPrice()
+    val thread = braceletThreadPrice()
+    val held = player.inventory.count(ItemIds.FRIENDSHIP_BRACELET)
+    val open = tunables.blacksmithOpen(player.clock)
+    val makeOpen =
+        player.clock >= m.blacksmithOpens && player.clock.minutes + t.braceletMinutes <= m.blacksmithCloses.minutes
+    val buyWhy = when {
+        !open -> "Closed"
+        player.cash < price -> "Need ${pesos(price)}"
+        else -> null
+    }
+    val makeWhy = when {
+        !makeOpen -> "Closed"
+        player.level(Skill.MINING) < t.braceletMiningLevel -> "Mining ${t.braceletMiningLevel}"
+        player.inventory.count(ItemIds.QUARTZ) < 1 -> "No quartz"
+        player.cash < thread -> "Need ${pesos(thread)}"
+        else -> null
+    }
+    return JewelrySheet(
+        sprite = BRACELET_SPRITE,
+        name = itemName(ItemIds.FRIENDSHIP_BRACELET),
+        inBag = "In bag $held",
+        intro = "Jewelry given at ${tunables.relationships.askOutHearts} hearts asks a villager to date you.",
+        buy = JewelryButton("Buy · ${pesos(price)}", buyWhy == null, buyWhy),
+        make = JewelryButton("Make · 1 quartz + ${pesos(thread)}", makeWhy == null, makeWhy),
+    )
+}
+
+/** The friendship bracelet's picture (our art v15). */
+internal const val BRACELET_SPRITE = "Item/Friendship bracelet"
+
 /** Ramon's sheet for [player]; the price is the engine's (after inflation), the bars are as many as all three allow. */
-fun GameState.smeltSheet(player: Player): SmeltSheet {
+fun GameState.smeltSheet(player: Player, tab: ForgeTab = ForgeTab.Smelt): SmeltSheet {
     val m = tunables.mining
     val open = tunables.blacksmithOpen(player.clock)
     val price = inflated(m.smeltPrice)
@@ -253,6 +317,8 @@ fun GameState.smeltSheet(player: Player): SmeltSheet {
         rows = rows,
         empty = "Bring copper, iron or silver ore from the cave. Leftover ore stays in your bag.",
         furnace = furnace,
+        tab = tab,
+        jewelry = jewelrySheet(player),
     )
 }
 

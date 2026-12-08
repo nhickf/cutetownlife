@@ -41,6 +41,9 @@ class VillagerLinesTest {
         val her = setOf("pilar", "carmen", "mel", "ivy", "celine", "mika")
         for (id in VILLAGERS_WITH_LINES) {
             assertEquals(if (id in her) "Her" else "His", checkNotNull(villagerLines(id)).possessive, id)
+            // CTL-900: the roster's pronoun says the same.
+            val pronoun = checkNotNull(Villagers.byId(id)).pronoun
+            assertEquals(checkNotNull(villagerLines(id)).possessive.lowercase(), pronoun.possessive, id)
         }
     }
 

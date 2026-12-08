@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +19,8 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.Sprite
 
 /** One good a buyer takes (D-1104): the name and the price a unit, what you have, why not, and **Sell all · ₱N**. */
 @Composable
@@ -47,17 +50,31 @@ internal fun SellRowView(row: SellRow, buyer: OreBuyer, onAction: (WorldAction) 
     }
 }
 
-/** Ramon's forge (D-1104), the Smelt tab alone until Upgrade and Make have engine rules:the hours, the rule, coal held, a row per ore, and what is in the furnace. */
+/**
+ * Ramon's forge (D-1104, CTL-900): tabs Smelt · Jewelry. Smelt: the hours, the rule, coal held, a row per ore, and what
+ * is in the furnace. Jewelry: the friendship bracelet with **Buy** and **Make** and why either is Disabled.
+ */
 @Composable
-internal fun SmeltSheetView(sheet: SmeltSheet, onAction: (WorldAction) -> Unit) {
+internal fun SmeltSheetView(sheet: SmeltSheet, atlas: Atlas = Atlas.Placeholder, onAction: (WorldAction) -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     AdaptiveSheet(
         title = "Ramon the blacksmith",
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(SMELT_SHEET_TAG),
+        tabs = {
+            PixelTabs(
+                ForgeTab.entries.map { it.label },
+                sheet.tab.ordinal,
+                { onAction(WorldAction.ChooseForgeTab(ForgeTab.entries[it])) },
+            )
+        },
     ) {
         PixelText(sheet.hours, color = sheet.tone.color())
+        if (sheet.tab == ForgeTab.Jewelry) {
+            sheet.jewelry?.let { JewelryView(it, atlas, onAction) }
+            return@AdaptiveSheet
+        }
         PixelParagraph(sheet.intro)
         sheet.furnace?.let { PixelText(it, color = colors.statusPositive) }
         PixelText(sheet.coal, color = colors.textSecondary)
@@ -83,6 +100,56 @@ internal fun SmeltSheetView(sheet: SmeltSheet, onAction: (WorldAction) -> Unit) 
         }
     }
 }
+
+/** The Jewelry tab's bracelet row (CTL-900): picture, name, "In bag N", and the Buy and Make buttons. */
+@Composable
+private fun JewelryView(jewelry: JewelrySheet, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag(JEWELRY_TAG)
+            .background(colors.insetFill)
+            .border(scale.dp(1), colors.insetBorder)
+            .padding(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Sprite(atlas, jewelry.sprite, Modifier.size(scale.dp(JEWELRY_PICTURE)))
+            PixelText(jewelry.name, Modifier.weight(1f))
+            PixelText(jewelry.inBag, Modifier.testTag(JEWELRY_IN_BAG_TAG), color = colors.textSecondary)
+        }
+        PixelParagraph(jewelry.intro, color = colors.textSecondary)
+        jewelry.buy.why?.let { PixelText(it, Modifier.testTag(JEWELRY_BUY_WHY_TAG), color = colors.statusWarning) }
+        PixelButton(
+            jewelry.buy.label,
+            { onAction(WorldAction.BuyBracelet) },
+            Modifier.fillMaxWidth().testTag(JEWELRY_BUY_TAG),
+            enabled = jewelry.buy.enabled,
+        )
+        jewelry.make.why?.let { PixelText(it, Modifier.testTag(JEWELRY_MAKE_WHY_TAG), color = colors.statusWarning) }
+        PixelButton(
+            jewelry.make.label,
+            { onAction(WorldAction.MakeBracelet) },
+            Modifier.fillMaxWidth().testTag(JEWELRY_MAKE_TAG),
+            enabled = jewelry.make.enabled,
+        )
+    }
+}
+
+private const val JEWELRY_PICTURE = 24
+
+/** The Jewelry tab's nodes (UI tests). */
+const val JEWELRY_TAG = "forge-jewelry"
+const val JEWELRY_IN_BAG_TAG = "forge-jewelry-in-bag"
+const val JEWELRY_BUY_TAG = "forge-jewelry-buy"
+const val JEWELRY_MAKE_TAG = "forge-jewelry-make"
+const val JEWELRY_BUY_WHY_TAG = "forge-jewelry-buy-why"
+const val JEWELRY_MAKE_WHY_TAG = "forge-jewelry-make-why"
 
 /** Joel's junkshop (D-1104): the hours, the goods he buys, and where the dearer ones go. */
 @Composable

@@ -495,13 +495,15 @@ fun WorldScreen(
             state.pass?.let { PassSheetView(it, onAction) }
             state.cart?.let { CartSheetView(it, onAction) }
             state.caveMouth?.let { CaveMouthSheetView(it, onAction) }
-            state.smelt?.let { SmeltSheetView(it, onAction) }
+            state.smelt?.let { SmeltSheetView(it, atlas, onAction) }
             state.junkshop?.let { JunkshopSheetView(it, onAction) }
             state.fund?.let { FundSheetView(it, onAction) }
+            state.dateSheet?.let { DateSheetView(it, onAction) }
             state.animals?.let { AnimalsSheetView(it, onAction) }
             state.jobs?.let { JobsSheet(it, atlas, onAction = onAction) }
             state.board?.let { BoardSheetView(it, onAction) }
             state.contest?.let { ContestSheetView(it, runState, onAction) }
+            state.askOut?.let { AskOutDialog(it, onAction) }
             state.takeDown?.let {
                 ConfirmDialog(
                     title = it.title,

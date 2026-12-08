@@ -74,6 +74,10 @@ data class TalkUi(
     val done: RequestDoneUi? = null,
     val heart: HeartOfferUi? = null,
     val spent: SpentTimeUi? = null,
+    /** CTL-900: true while this villager is the player's partner ("Dating" beside the hearts, role "Nurse · dating you"). */
+    val dating: Boolean = false,
+    /** CTL-900: the partner's **Date** button label (opens the date sheet); null for anyone else. */
+    val date: String? = null,
 )
 
 /**
@@ -93,7 +97,7 @@ internal const val REQUEST_THANKS = "Just what I needed. Thank you!"
 
 /**
  * The talk box for [villagerId] as [player] meets them, or null for a villager with no lines. The line is, in order:
- * the thanks for a request just finished ([done]), the thank-you for the gift just given ([reaction]), the birthday
+ * the candidate's answer to an ask ([askLine], CTL-900), the thanks for a request just finished ([done]), the thank-you for the gift just given ([reaction]), the birthday
  * greeting, "again" after today's gift, at a
  * [counter] in its last [CLOSING_SOON_MINUTES] "We close at ...", a storm warning, a rainy day, else the clear greeting.
  */
@@ -104,13 +108,17 @@ internal fun GameState.talkUi(
     reaction: ReactionUi?,
     done: RequestDoneUi? = null,
     spent: SpentTimeUi? = null,
+    askLine: String? = null,
 ): TalkUi? {
     val villager = Roster.byId(villagerId) ?: return null
     val lines = villagerLines(villagerId) ?: return null
     val friend = player.friendshipWith(villagerId)
     val per = tunables.friendship.pointsPerHeart
     val closesIn = counter?.let { lastCall(it).minutes - player.clock.minutes }
+    val partner = player.partner?.villagerId == villagerId
     val line = when {
+        askLine != null -> askLine
+
         done != null -> REQUEST_THANKS
 
         reaction != null -> lines.reaction(reaction.reaction)
@@ -133,7 +141,7 @@ internal fun GameState.talkUi(
     return TalkUi(
         villagerId = villagerId,
         name = villager.name,
-        role = villager.role,
+        role = if (partner) "${villager.role} · dating you" else villager.role,
         look = villager.id,
         counter = counter,
         hearts = "${friend.hearts(tunables)} of ${max / per}",
@@ -147,8 +155,13 @@ internal fun GameState.talkUi(
         done = done,
         heart = heartOffer(player, villagerId),
         spent = spent,
+        dating = partner,
+        date = DATE_BUTTON.takeIf { partner },
     )
 }
+
+/** The partner's button in the talk box (CTL-900). */
+internal const val DATE_BUTTON = "Date"
 
 /** The gift picker's tabs (D-703: the bag's, as the grid sorts what is held). */
 enum class GiftTab(val label: String) {

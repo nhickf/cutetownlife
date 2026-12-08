@@ -38,6 +38,9 @@ internal fun personRowTag(villagerId: String) = "phone:people:row:$villagerId"
 /** Test tag of an opened profile. */
 internal const val PERSON_PROFILE_TAG = "phone:people:profile"
 
+/** Test tag of the partner's "Dating you" lines (CTL-900). */
+internal const val PERSON_DATING_TAG = "phone:people:dating"
+
 /**
  * The phone's People app (CTL-864, D-704) in its sheet: tabs All · Shops · AI and a row per met villager, or a
  * villager's profile (no tabs then). Back goes to the list first, then home. [layout] forces one sheet layout, for the
@@ -146,6 +149,7 @@ private fun PersonRowView(row: PersonRow, atlas: Atlas, onClick: () -> Unit) {
                     HeartsCount(row, atlas)
                 }
                 PixelText(row.role, color = colors.textSecondary)
+                row.dating?.let { PixelText(it, Modifier.testTag(PERSON_DATING_TAG), color = colors.statusPositive) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PixelText(row.birthday, Modifier.weight(1f), color = colors.textSecondary, maxLines = 1)
                     HeartBar(row)
@@ -182,6 +186,16 @@ private fun ProfileView(profile: PersonProfile, atlas: Atlas) {
                 PixelText("Birthday ${row.birthday}", color = colors.textSecondary)
                 HeartsCount(row, atlas)
                 HeartBar(row)
+            }
+        }
+
+        if (profile.datingLines.isNotEmpty()) {
+            PixelPanel(Modifier.fillMaxWidth().testTag(PERSON_DATING_TAG), style = PanelStyle.Inset) {
+                Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                    profile.datingLines.forEachIndexed { index, line ->
+                        PixelText(line, color = if (index == 0) colors.statusPositive else colors.textSecondary)
+                    }
+                }
             }
         }
 

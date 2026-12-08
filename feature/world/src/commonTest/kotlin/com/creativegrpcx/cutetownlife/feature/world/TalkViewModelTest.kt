@@ -218,7 +218,8 @@ class TalkViewModelTest {
         waitUntil(7, 59)
         assertTrue(world.ui.clerks.none { it.villagerId == "ramon" || it.villagerId == "joel" })
         waitUntil(8)
-        assertEquals(setOf("pilar", "ramon", "joel"), world.ui.clerks.map { it.villagerId }.toSet())
+        // Ivy stands at her post too (CTL-900: TestMaps' `ivy` spawn).
+        assertEquals(setOf("pilar", "ramon", "joel", "ivy"), world.ui.clerks.map { it.villagerId }.toSet())
         assertEquals(setOf("ramon", "joel"), atPost())
         // CTL-878: at 17:00 they leave their posts for the plaza (their schedule), so neither stands at it.
         waitUntil(17)

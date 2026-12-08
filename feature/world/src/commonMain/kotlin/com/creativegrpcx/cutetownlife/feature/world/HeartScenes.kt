@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
+import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
@@ -12,7 +13,6 @@ import com.creativegrpcx.cutetownlife.core.sim.heartEventDue
 import com.creativegrpcx.cutetownlife.core.ui.HeartScene
 import com.creativegrpcx.cutetownlife.core.ui.SceneSpeaker
 import com.creativegrpcx.cutetownlife.core.ui.heartScene
-import com.creativegrpcx.cutetownlife.core.ui.villagerLines
 
 /**
  * The talk box's heart event offer (CTL-896, D-1302): the heart [line] ("Teddy looks like he wants to talk.") and
@@ -39,6 +39,10 @@ data class HeartSceneUi(
     val tint: SceneTint,
     val serial: Int,
     val leaving: Boolean = false,
+    /** CTL-900: a date at this place instead of a heart event ([threshold] 0); null for a heart event. */
+    val date: DatePlace? = null,
+    /** CTL-900: the minutes to wait for the meeting time before the date is sent (0: none). */
+    val waitMinutes: Int = 0,
 )
 
 /** What the scene's text box shows at one step: a line, or a beat's line with its two reply chips. */
@@ -110,16 +114,9 @@ class HeartSceneRun(private val scene: HeartScene) {
     }
 }
 
-/** "he", "she" from the roster's possessive ("His", "Her"), else "they". */
-private fun pronounOf(villagerId: String): String = when (villagerLines(villagerId)?.possessive) {
-    "His" -> "he"
-    "Her" -> "she"
-    else -> "they"
-}
-
 /** The heart line in the talk box ("Teddy looks like he wants to talk."). */
 internal fun heartLine(villagerId: String, name: String): String {
-    val pronoun = pronounOf(villagerId)
+    val pronoun = Roster.byId(villagerId)?.pronoun?.subject ?: "they"
     return "$name looks like $pronoun ${if (pronoun == "they") "want" else "wants"} to talk."
 }
 
