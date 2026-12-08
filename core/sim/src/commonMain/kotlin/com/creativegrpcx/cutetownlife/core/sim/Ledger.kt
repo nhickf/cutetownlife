@@ -127,6 +127,9 @@ enum class MoneyFlow {
 
     /** A festival contest's prize (CTL-867), out of the Village Fund (a transfer, as the ticket says). */
     CONTEST_PRIZE,
+
+    /** Jewelry bought or made at the forge (CTL-899): a want, out of operating income like [FURNITURE]. */
+    JEWELRY,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -141,6 +144,7 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
+            JEWELRY,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE -> FlowClass.TRANSFER

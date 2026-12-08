@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory.ANIMAL_PRODUCT
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.CROP
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.DISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.FISH
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.JEWELRY
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.MINED
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.SNACK
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.TOOL
@@ -74,6 +75,8 @@ class CatalogTest {
         Item("bibingka", SNACK, PIECE, 50, 0.2, 1, stamina = 10),
         Item("pork_bbq", SNACK, PIECE, 80, 0.2, 1, stamina = 15),
         Item("puto_bumbong", SNACK, PIECE, 60, 0.2, 1, stamina = 12),
+        // Sprint 11 (CTL-899): the friendship bracelet, jewelry that keeps forever.
+        Item("friendship_bracelet", JEWELRY, PIECE, 250, 0.05, null),
     )
 
     @Test

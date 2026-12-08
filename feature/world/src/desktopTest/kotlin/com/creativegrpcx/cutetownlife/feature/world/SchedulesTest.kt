@@ -3,11 +3,13 @@ package com.creativegrpcx.cutetownlife.feature.world
 import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.model.Weekday
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.ROMANCE_POST_UNTIL
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.newSolo
@@ -379,5 +381,18 @@ class SchedulesTest {
         assertEquals(1, lunch.count { !it.standing }, "Mel behind her counter, the rest at tables")
         val working = all(monday, Clock.at(9, 0), store)
         assertEquals(listOf("teddy"), monday.clerksOn(store, Clock.at(9, 0), working).map { it.villagerId })
+    }
+
+    @Test
+    fun theEngineKnowsWhenEachCandidateLeavesTheirPost() {
+        // CTL-899: a date needs the partner free of their post; core:sim's ROMANCE_POST_UNTIL must match these days.
+        Villagers.ROMANCE.forEach { villager ->
+            listOf(false, true).forEach { restDay ->
+                val day = assertNotNull(baseSchedule(villager.id, restDay))
+                val lastWork = day.indexOfLast { it.haunt.work }
+                val leaves = if (lastWork < 0) null else day[lastWork + 1].at
+                assertEquals(ROMANCE_POST_UNTIL[villager.id], leaves, "${villager.id} restDay=$restDay")
+            }
+        }
     }
 }

@@ -23,7 +23,7 @@ class RicherCornSaveTest {
     @Test
     fun theDefaultIsTwoKilosOfFeedAKiloOfCorn() {
         assertEquals(2_000, Balance.DEFAULT.livestock.cornFeedPermille)
-        assertEquals(30, SaveCodec.CURRENT_VERSION)
+        assertEquals(31, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

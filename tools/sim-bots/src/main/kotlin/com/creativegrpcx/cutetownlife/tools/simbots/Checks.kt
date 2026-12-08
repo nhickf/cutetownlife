@@ -276,8 +276,9 @@ internal fun Map<String, String>.num(column: String): Double = getValue(column).
 internal fun Map<String, String>.beforeWants(column: String = "income"): Double =
     num(column) - WANT_COLUMNS.sumOf { this[it]?.toDoubleOrNull() ?: 0.0 }
 
-/** The price ladder and furniture (CTL-854): wants, out of operating income. */
-private val WANT_COLUMNS = listOf(MoneyFlow.UPGRADES, MoneyFlow.FURNITURE).map { "flow_" + it.name.lowercase() }
+/** The price ladder, furniture (CTL-854) and jewelry (CTL-899): wants, out of operating income. */
+private val WANT_COLUMNS =
+    listOf(MoneyFlow.UPGRADES, MoneyFlow.FURNITURE, MoneyFlow.JEWELRY).map { "flow_" + it.name.lowercase() }
 
 /**
  * A row's operating income (CTL-501, the PO's decision on PR #80): `income` with the purchases of wants and assets

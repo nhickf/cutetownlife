@@ -59,5 +59,6 @@
   { "id": "pork_bbq", "category": "SNACK", "unit": "PIECE", "basePrice": 80, "weightKg": 0.2, "shelfDays": 1,
     "stamina": 15 },
   { "id": "puto_bumbong", "category": "SNACK", "unit": "PIECE", "basePrice": 60, "weightKg": 0.2, "shelfDays": 1,
-    "stamina": 12 }
+    "stamina": 12 },
+  { "id": "friendship_bracelet", "category": "JEWELRY", "unit": "PIECE", "basePrice": 250, "weightKg": 0.05 }
 ]
