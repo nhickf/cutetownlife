@@ -183,6 +183,39 @@
         },
         {
           "layer": "spawns",
+          "name": "lita",
+          "for": "Where villagers stand: LITA_POST (the health desk) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "tomas",
+          "for": "Where villagers stand: WATCH (the night watch) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "joy",
+          "for": "Where villagers stand: JOY_POST (the School) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
           "name": "home-pilar",
           "for": "Where pilar walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
           "building": "Village",
@@ -317,6 +350,83 @@
           "layer": "spawns",
           "name": "home-mika",
           "for": "Where mika walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-rosa",
+          "for": "Where rosa walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-ben",
+          "for": "Where ben walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-lita",
+          "for": "Where lita walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-tomas",
+          "for": "Where tomas walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-iris",
+          "for": "Where iris walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-joy",
+          "for": "Where joy walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-nora",
+          "for": "Where nora walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
           "building": "Village",
           "tiles": [
             1,
@@ -1281,6 +1391,17 @@
           "many": false
         },
         {
+          "layer": "places",
+          "name": "Playground",
+          "for": "Where Joy takes the children after school: its walkable tile nearest the centre (Schedules.kt Haunt.PLAYGROUND).",
+          "building": "Playground",
+          "tiles": [
+            5,
+            5
+          ],
+          "many": false
+        },
+        {
           "layer": "bridges",
           "type": "bridge",
           "for": "Walkable bridge over the river: walking and the tricycle's road (core:render walkways, Ambient.kt).",
@@ -1991,7 +2112,7 @@
         {
           "layer": "spawns",
           "name": "chief",
-          "for": "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK).",
+          "for": "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK): Rosa in her hours (Schedules.kt Haunt.CHIEF).",
           "building": "Village Hall",
           "tiles": [
             1,

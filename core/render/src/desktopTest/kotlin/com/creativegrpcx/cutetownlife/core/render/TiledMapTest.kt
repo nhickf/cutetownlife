@@ -115,6 +115,17 @@ class TiledMapTest {
                 "celine",
                 "library",
                 "bridge",
+                // CTL-922: the last seven's posts and homes, placeholders for Nhick to place
+                "lita",
+                "tomas",
+                "joy",
+                "home-rosa",
+                "home-ben",
+                "home-lita",
+                "home-tomas",
+                "home-iris",
+                "home-joy",
+                "home-nora",
             ),
             village.spawns.keys,
         )

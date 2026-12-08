@@ -1063,6 +1063,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            BRIDGE at the village spawns dante, ivy, celine, library, bridge; MARKET_HALL a visit to the
                            market room, no counter; homes home-<id>, gen_schedules.py); they talk and take gifts (core:ui
                            VillagerLines), no Shop button; their heart events are data in core:sim, the words core:ui's (CTL-898)
+                           The last seven (CTL-922): Rosa, Ben, Lita, Tomas, Iris, Joy and Nora after the six (SCHEDULED_VILLAGERS, 20);
+                           Haunt CHIEF (the hall's `chief` spawn, Haunt.roomSpawn; the desk's Permits button wins), LITA_POST,
+                           WATCH (Tomas from 18:00 to the day's end, rain or festival), JOY_POST (DayKind.schoolDay: isSchoolDay),
+                           PLAYGROUND (Dest.place: the `Playground` place's walkable tile nearest its centre); spawns lita, tomas,
+                           joy and home-<id> are placeholders on village-v1 for Nhick
                            Dating on screen (CTL-900, D-1302; Dating.kt, DatingViews.kt): Ramon's sheet has tabs Smelt · Jewelry
                            (ForgeTab; jewelrySheet: the bracelet, Buy · ₱250 -> BuyBracelet, Make · 1 quartz + ₱60 ->
                            MakeBracelet, Disabled "Mining 2" / "No quartz" / cash / closed). Give of jewelry to a candidate at
