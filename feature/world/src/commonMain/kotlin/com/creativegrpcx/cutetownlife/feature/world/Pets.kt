@@ -400,12 +400,13 @@ internal fun GameState.familyRows(player: Player): List<FamilyRowUi> {
     return rows
 }
 
-/** "With Grandma Pilar", "Cared today", "1 day since care", "3 days since care". */
+/** "With Grandma Pilar", "Cared today", "Home since today" (not cared for yet), "1 day since care", "3 days since care". */
 internal fun petStatus(pet: Pet, today: Int): String {
     val days = (today - pet.lastCaredOn).coerceAtLeast(0)
     return when {
         pet.atPilar -> PET_WITH_PILAR
         pet.caredOn == today -> PET_CARED_TODAY
+        days == 0 -> "Home since today"
         days == 1 -> "1 day since care"
         else -> "$days days since care"
     }

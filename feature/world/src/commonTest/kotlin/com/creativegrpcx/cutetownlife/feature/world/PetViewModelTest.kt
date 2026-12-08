@@ -572,7 +572,7 @@ class PetViewModelTest {
         assertEquals("1 day since care", petStatus(pet.copy(caredOn = 9, lastCaredOn = 9), today))
         assertEquals("Cared today", petStatus(pet.copy(caredOn = 10, lastCaredOn = 10), today))
         assertEquals(
-            "0 days since care",
+            "Home since today",
             petStatus(pet.copy(caredOn = null, lastCaredOn = 10).copy(caredOn = null), today),
         )
         assertEquals("With Grandma Pilar", petStatus(pet.copy(atPilar = true), today))
