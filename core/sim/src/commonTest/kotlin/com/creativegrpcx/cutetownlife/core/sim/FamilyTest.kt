@@ -245,7 +245,9 @@ class FamilyTest {
             .add(ItemIds.HALO_HALO, 1, GameDate(1))
             .add(ItemIds.COPPER_ORE, 1, GameDate(1))
             .add(ItemIds.EGG, 1, GameDate(1))
-        val home = couple().withChildren(child(1, 1, adopted = true)).withPlayer { it.copy(inventory = bag) }
+        // CTL-918: after school (15:00), so the child is home.
+        val home = couple().withChildren(child(1, 1, adopted = true))
+            .withPlayer { it.copy(inventory = bag, clock = Clock.at(16, 0)) }
         val loved = reduce(home, PlayerAction("p1", Action.GiveGift("child-1", ItemIds.HALO_HALO)))
         assertEquals(GiftReaction.LOVED, loved.gift?.reaction)
         assertEquals(80, loved.state.p().friendshipWith("child-1").points)
@@ -367,6 +369,6 @@ class FamilyTest {
         val loaded = (old as DecodeResult.Ok).state
         assertEquals(Family(), loaded.p().family)
         assertEquals(Balance.DEFAULT.family, loaded.tunables.family)
-        assertEquals(36, SaveCodec.CURRENT_VERSION)
+        assertEquals(37, SaveCodec.CURRENT_VERSION)
     }
 }

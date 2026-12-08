@@ -740,9 +740,10 @@ sealed interface Action {
 
     /**
      * Asks the moved-in spouse to do [chore] each morning ([everyDay]) or just once (CTL-905, [setChore]): at
-     * [RelationshipTunables.choreTime], today when asked before then, else tomorrow. No clock.
+     * [RelationshipTunables.choreTime], today when asked before then, else tomorrow. No clock. CTL-918: with [childId],
+     * asks that teen instead ([setTeenChore]): half of what is left after the spouse's.
      */
-    data class SetChore(val chore: Chore, val everyDay: Boolean) : Action
+    data class SetChore(val chore: Chore, val everyDay: Boolean, val childId: String? = null) : Action
 
     /** The spouse leaves (CTL-905, [separate]): friendship kept, nothing lost, no clock. */
     data object Separate : Action
@@ -767,6 +768,9 @@ sealed interface Action {
 
     /** Renames the child [childId] to [name] before its first birthday at home (CTL-915, [renameChild]). */
     data class RenameChild(val childId: String, val name: String) : Action
+
+    /** Teaches the child [childId] [skill] (CTL-918, [teach]): once a day a child, 15 min, no stamina. */
+    data class Teach(val childId: String, val skill: Skill) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1352,6 +1356,21 @@ sealed interface Rejection {
 
     /** [childId] is a baby (CTL-915): no gifts yet. */
     data class TooYoung(val childId: String) : Rejection
+
+    /** [childId] is at school until [until] (CTL-918): no talk, gift or teaching then. */
+    data class AtSchool(val childId: String, val until: Clock) : Rejection
+
+    /** [childId] was taught today already (CTL-918): once a day. */
+    data class TaughtToday(val childId: String) : Rejection
+
+    /** The player hasn't started [skill] (CTL-918): nothing to teach in it. */
+    data class NothingToTeach(val skill: Skill) : Rejection
+
+    /** [childId] isn't of school age (CTL-918): only a CHILD or a TEEN is taught. */
+    data class NotSchoolAge(val childId: String) : Rejection
+
+    /** [childId] isn't a teen (CTL-918): only a TEEN takes a chore. */
+    data class NotATeen(val childId: String) : Rejection
 }
 
 /**
@@ -1616,7 +1635,11 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.HoldWedding -> state.holdWedding(actor, action.place)
 
-        is Action.SetChore -> state.setChore(actor, action.chore, action.everyDay)
+        is Action.SetChore -> if (action.childId != null) {
+            state.setTeenChore(actor, action.chore, action.everyDay, action.childId)
+        } else {
+            state.setChore(actor, action.chore, action.everyDay)
+        }
 
         Action.Separate -> state.separate(actor)
 
@@ -1633,6 +1656,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.StartFamily -> state.startFamily(actor, action.kind)
 
         is Action.RenameChild -> state.renameChild(actor, action.childId, action.name)
+
+        is Action.Teach -> state.teach(actor, action.childId, action.skill)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

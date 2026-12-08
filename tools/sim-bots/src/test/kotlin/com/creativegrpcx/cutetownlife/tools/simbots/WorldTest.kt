@@ -156,6 +156,28 @@ class WorldTest {
         assertEquals(BEFORE_CTL_915, sha256(withoutFamily(root).toString()))
     }
 
+    @Test
+    fun schoolLeavesTheBrainsPlayAsItWas() {
+        // CTL-918: no brain has children, so nobody goes to school, is taught or does a teen's chore; the save differs
+        // only by the school's numbers in the `family` tunables and version 37: without them it is CTL-915's
+        // (BEFORE_CTL_918).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.family == Family() })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_918, sha256(withoutSchool(root).toString()))
+    }
+
+    /** [root] (a save) as version 36 wrote it: no school numbers in the `family` tunables (CTL-918). */
+    private fun withoutSchool(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val school = setOf("schoolFeePesos", "schoolStartHour", "schoolEndHour", "schoolXp", "teachXp", "teachMinutes")
+        val family = JsonObject(tunables.getValue("family").jsonObject - school)
+        val before = JsonObject(state + ("tunables" to JsonObject(tunables + ("family" to family))))
+        return JsonObject(root + ("version" to JsonPrimitive(36)) + ("state" to before))
+    }
+
     /** [root] (a save) as version 35 wrote it: no `family` in the tunables or in any player, and no `childArrived` or `cribBoxed` in the night summary (CTL-915). */
     private fun withoutFamily(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
@@ -839,7 +861,12 @@ class WorldTest {
         // CTL-915: save version 36, `family` in the tunables and each player's `family`; no brain starts a family, so the
         // play is unchanged (familiesLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-907's,
         // BEFORE_CTL_915). withoutPets strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "be6d71a42c5e0aec30cbf12dbbd68d746f4b11801f01aca21332df74a72265f9"
+        // CTL-918: save version 37, the school's numbers in the `family` tunables; no brain has children, so the play is
+        // unchanged (schoolLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-915's, BEFORE_CTL_918).
+        const val SOLO_SEED_1_DAY_112 = "8619d0d54edbda932aa6b524c231e3b66ccb6584097562e356fb2278336bf2f4"
+
+        /** CTL-915's pin (the save before school), which the save gives back with the school's numbers left out. */
+        const val BEFORE_CTL_918 = "be6d71a42c5e0aec30cbf12dbbd68d746f4b11801f01aca21332df74a72265f9"
 
         /** CTL-907's pin (the save before the family), which the save gives back with the family left out. */
         const val BEFORE_CTL_915 = "5cda1136b33ab92ba3726d24d8265bca498677651919dd5068266b4f41879a77"

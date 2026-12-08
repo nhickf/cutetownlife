@@ -264,9 +264,12 @@ private class Night(private val evening: GameState) {
                     // Land tax (CTL-407): on a season's last night, on the property as it stands; unpaid, it's debt.
                     val tax = if (newSeason) state.landTax(player) else 0L
                     landTax[player.id] = tax
+                    // School fees (CTL-918): each child or teen's, on a season's first night; unpaid, it's debt.
+                    val schoolFee = if (date.dayOfSeason == 1) state.schoolFee(player) else 0L
                     val billed = player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
                         .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
                         .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
+                        .charge(schoolFee, unpaidRent = false).flow(MoneyFlow.SCHOOL_FEE, -schoolFee)
                     val paid = billed.loanPaid(t)
                     if (paid.debt > billed.debt) {
                         notify(
@@ -372,8 +375,8 @@ private class Night(private val evening: GameState) {
                 if (boxed) furnitureBoxed += player.id
                 val (home, movedIn) = moved.spouseMovesIn()
                 if (movedIn) spouseMovedIn += player.id
-                // A child arrives tomorrow morning (CTL-915).
-                val (family, arrival) = state.withArrival(home)
+                // A school day's XP for the pupils (CTL-918), then a child arrives tomorrow morning (CTL-915).
+                val (family, arrival) = state.withArrival(state.withSchoolDay(home))
                 if (arrival != null) arrivals[player.id] = arrival
                 family
             }

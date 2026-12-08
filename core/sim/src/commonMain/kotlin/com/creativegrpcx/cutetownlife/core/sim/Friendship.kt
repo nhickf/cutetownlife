@@ -234,18 +234,31 @@ data class GiftResult(
 /** The villager [villagerId] when they stand in the world, else null (unknown or not [Villager.present]). */
 internal fun presentVillager(villagerId: String): Villager? = Villagers.byId(villagerId)?.takeIf { it.present }
 
+/**
+ * The day's talk with the player's child [childId] (CTL-915; CTL-918's [Action.Teach] counts as it): met, and the
+ * day's first gives [FamilyTunables.childTalkPoints].
+ */
+internal fun Player.talkedWithChild(t: Tunables, childId: String, day: Int): Player {
+    val before = friendshipWith(childId)
+    val gain = if (before.talkedOn == day) 0 else t.family.childTalkPoints
+    val after = before.copy(
+        points = (before.points + gain).coerceIn(0, t.friendship.maxPoints),
+        met = true,
+        talkedOn = day,
+    )
+    return copy(friendship = friendship + (childId to after))
+}
+
 /** [Action.Talk]: [villagerId] met; the day's first talk gives [FriendshipTunables.talk] points. No clock. */
 internal fun GameState.talk(actor: String, villagerId: String): Outcome {
     // CTL-915: one of the player's own children; the day's first talk gives FamilyTunables.childTalkPoints.
-    if (player(actor).family.children.any { it.id == villagerId }) {
-        return Outcome(
-            updatePlayer(actor) { player ->
-                val before = player.friendshipWith(villagerId)
-                val gain = if (before.talkedOn == date.day) 0 else tunables.family.childTalkPoints
-                val after = before.copy(points = clampPoints(before.points + gain), met = true, talkedOn = date.day)
-                player.copy(friendship = player.friendship + (villagerId to after))
-            },
-        )
+    val child = player(actor).family.children.firstOrNull { it.id == villagerId }
+    if (child != null) {
+        // CTL-918: not while they are at school.
+        if (child.atSchool(date, player(actor).clock, tunables.family)) {
+            return reject(Rejection.AtSchool(villagerId, tunables.family.schoolEnds))
+        }
+        return Outcome(updatePlayer(actor) { it.talkedWithChild(tunables, villagerId, date.day) })
     }
     presentVillager(villagerId) ?: return reject(Rejection.NotHere(villagerId))
     val today = date.day
@@ -273,6 +286,10 @@ internal fun GameState.giveGift(actor: String, villagerId: String, itemId: Strin
     val child = player.family.children.firstOrNull { it.id == villagerId }
     // CTL-915: a baby takes no gifts; a child takes them like a villager, by their own tastes, never courting.
     if (child != null && child.stage(date) == FamilyStage.BABY) return reject(Rejection.TooYoung(villagerId))
+    // CTL-918: not while they are at school.
+    if (child != null && child.atSchool(date, player.clock, tunables.family)) {
+        return reject(Rejection.AtSchool(villagerId, tunables.family.schoolEnds))
+    }
     val villager = if (child !=
         null
     ) {

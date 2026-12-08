@@ -125,9 +125,9 @@ class FamilyViewModelTest {
         game.sent.clear()
     }
 
-    /** At home with the world open, 08:00. */
-    private suspend fun TestScope.home(): WorldViewModel {
-        at(Clock.at(8, 0))
+    /** At home with the world open, at [clock] (08:00). */
+    private suspend fun TestScope.home(clock: Clock = Clock.at(8, 0)): WorldViewModel {
+        at(clock)
         val world = world()
         world.onAction(WorldAction.Moved(HOUSE_DOOR))
         assertEquals("house-1", world.ui.map?.id)
@@ -518,7 +518,8 @@ class FamilyViewModelTest {
         midGame()
         if (bed) place(Placement(FurnitureKind.CHILD_BED, 1, 3))
         children(kid)
-        val world = home()
+        // CTL-918: day 40 is a Friday, a school day; at 16:00 the child is home from school.
+        val world = home(Clock.at(16, 0))
         val tile = world.ui.homeChildren.single().tile
         world.onAction(WorldAction.Moved(Tile(tile.x + 1, tile.y)))
         assertEquals(Verb.Talk, world.ui.inReach?.verb)

@@ -136,6 +136,9 @@ enum class MoneyFlow {
 
     /** The Village Hall's adoption paperwork (CTL-915): a sink. */
     FAMILY,
+
+    /** School fees: each child or teen's, on a season's first night (CTL-918). A sink; unpaid, it's debt. */
+    SCHOOL_FEE,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -150,7 +153,7 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS, FAMILY,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE -> FlowClass.TRANSFER
