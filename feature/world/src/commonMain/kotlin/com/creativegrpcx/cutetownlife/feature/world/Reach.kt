@@ -83,6 +83,9 @@ enum class Verb(val label: String) {
 
     /** A fix spot you took a request for: hammer it, 1 h and 15 stamina (CTL-892, D-602). */
     Fix("Fix"),
+
+    /** Your wedding at its place, from 10:00 to 12:00 on the day (CTL-904): the scene, then HoldWedding. */
+    Wedding("Wedding"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */

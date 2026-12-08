@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import com.creativegrpcx.cutetownlife.core.designsystem.ConfirmDialog
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
@@ -104,6 +105,7 @@ internal fun HeartSceneView(
                 detectTapGestures { if (!scene.leaving) finish(run.advance()) }
             },
     ) {
+        val sceneWidth = maxWidth
         // The world's light (D-1302): sunset from 17:00, the Dusk tint after 19:00.
         when (scene.tint) {
             SceneTint.Day -> Unit
@@ -149,7 +151,10 @@ internal fun HeartSceneView(
                     color = colors.textOnButton,
                 )
             }
-            Box(Modifier.weight(1f))
+            // CTL-904: a wedding's guests stand in rows behind the couple, nearest the place first.
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                if (scene.guests.isNotEmpty()) WeddingGuests(scene.guests, atlas, sceneWidth)
+            }
             shown?.let { line ->
                 Box(
                     Modifier.fillMaxWidth().safeDrawingPadding().padding(scale.dp(Spacing.Space1)),
@@ -247,6 +252,36 @@ private fun SceneTextBox(
     }
 }
 
+/**
+ * The wedding's guests (CTL-904): each villager's idle figure at the world's size, in rows as wide as [width] allows,
+ * in the order of the open tiles they were given (nearest the place first).
+ */
+@Composable
+private fun WeddingGuests(guests: List<WeddingGuestUi>, atlas: Atlas, width: Dp) {
+    val scale = CuteTown.scale
+    val looks = remember(atlas, guests) {
+        guests.map { it.look }.distinct().associateWith {
+            atlas.prepare(CharacterLook.named(atlas, it) ?: CharacterLook(listOf("look/$it")))
+        }
+    }
+    val cell = scale.dp(FIGURE_CELL)
+    val perRow = (width / cell).toInt().coerceAtLeast(1)
+    Column(
+        Modifier.padding(top = scale.dp(Spacing.Space1)).testTag(HEART_SCENE_GUESTS_TAG),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        guests.chunked(perRow).forEach { row ->
+            Row {
+                row.forEach { guest ->
+                    looks[guest.look]?.let {
+                        CharacterFigure(atlas, it, Modifier.size(cell), facing = CharacterFacing.Down)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** True when any line or beat of the scene is the officiant's (CTL-904). */
 internal fun com.creativegrpcx.cutetownlife.core.ui.HeartScene.hasOfficiant(): Boolean =
     opening.any { it.speaker == SceneSpeaker.OFFICIANT } || beats.any { it.speaker == SceneSpeaker.OFFICIANT } ||
@@ -270,6 +305,7 @@ const val HEART_SCENE_LINE_TAG = "heart-scene-line"
 const val HEART_SCENE_REPLY_TAG = "heart-scene-reply"
 const val HEART_SCENE_VILLAGER_TAG = "heart-scene-villager"
 const val HEART_SCENE_OFFICIANT_TAG = "heart-scene-officiant"
+const val HEART_SCENE_GUESTS_TAG = "heart-scene-guests"
 
 /** The two figures are drawn at twice the world's size. */
 private const val FIGURE_ZOOM = 2

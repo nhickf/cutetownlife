@@ -499,6 +499,7 @@ fun WorldScreen(
             state.junkshop?.let { JunkshopSheetView(it, onAction) }
             state.fund?.let { FundSheetView(it, onAction) }
             state.dateSheet?.let { DateSheetView(it, onAction) }
+            state.weddingSheet?.let { WeddingSheetView(it, atlas, onAction) }
             state.animals?.let { AnimalsSheetView(it, onAction) }
             state.jobs?.let { JobsSheet(it, atlas, onAction = onAction) }
             state.board?.let { BoardSheetView(it, onAction) }

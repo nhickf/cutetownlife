@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.landTax
@@ -31,6 +32,9 @@ enum class CalendarMark(val sprite: String, val label: String) {
     Birthday("Mark/Birthday", "Birthday"),
     Payday("Mark/Payday", "Payday"),
     Storm("Mark/Storm", "Storm"),
+
+    /** CTL-904: the player's own wedding day (D-1303), the heart icon. */
+    Wedding("Icon/Heart", "Wedding"),
 }
 
 /** What a day-detail row is about; [mark] is the marker it shares with the grid (null: the player's own). */
@@ -39,6 +43,7 @@ enum class CalendarEntryKind(val mark: CalendarMark?) {
     Birthday(CalendarMark.Birthday),
     Payday(CalendarMark.Payday),
     Storm(CalendarMark.Storm),
+    Wedding(CalendarMark.Wedding),
     LandTax(null),
     Order(null),
     Contract(null),
@@ -105,11 +110,12 @@ internal fun calendarPageStart(date: GameDate, page: Int): Int =
 private val GameState.festivalsOn: Boolean get() = tunables.economyEvents != EventFrequency.OFF
 
 /**
- * The grid's markers on [date]: a storm first (it is the one to act on), then the festival, a present villager's
- * birthday (met or not: the village is small; CTL-864) or the payday.
+ * The grid's markers on [date]: a storm first (it is the one to act on), then [player]'s own wedding (CTL-904), the
+ * festival, a present villager's birthday (met or not: the village is small; CTL-864) or the payday.
  */
-internal fun GameState.calendarMarks(date: GameDate): List<CalendarMark> = listOfNotNull(
+internal fun GameState.calendarMarks(date: GameDate, player: Player? = null): List<CalendarMark> = listOfNotNull(
     CalendarMark.Storm.takeIf { stormWarnings.any { it.landsOn == date } },
+    CalendarMark.Wedding.takeIf { player?.engaged?.day == date },
     CalendarMark.Festival.takeIf { festivalsOn && Calendar.festivalOn(date) != null },
     CalendarMark.Birthday.takeIf { Calendar.birthdaysOn(date).any { it.present } },
     CalendarMark.Payday.takeIf { Calendar.isPayday(date) },
@@ -130,12 +136,17 @@ private fun amount(itemId: String, quantity: Long): String = if (Catalog.item(it
 }
 
 /**
- * Everything on [date] for [player]: the festival, present villagers' birthdays ("Mel's birthday", and the loved
+ * Everything on [date] for [player]: their wedding (CTL-904), the festival, present villagers' birthdays ("Mel's birthday", and the loved
  * gifts [player] has seen them take; CTL-864), the payday, a storm warning landing that day, land tax on the
  * season's last night (the engine's amount for the player now), and the player's own deadlines: a board order's
  * last day, a signed contract's last delivery, the loan's last payment.
  */
 internal fun GameState.calendarEntries(player: Player, date: GameDate): List<CalendarEntryUi> = buildList {
+    player.engaged?.takeIf { it.day == date }?.let {
+        add(
+            CalendarEntryUi(CalendarEntryKind.Wedding, weddingLine(it.villagerId, it.place ?: WeddingPlace.PLAZA)),
+        )
+    }
     Calendar.festivalOn(date)?.takeIf { festivalsOn }?.let {
         add(
             CalendarEntryUi(
@@ -223,7 +234,7 @@ internal fun GameState.phoneCalendar(player: Player, page: Int, selected: Int?):
         CalendarDayUi(
             day = day,
             number = day - start + 1,
-            marks = calendarMarks(GameDate(day)),
+            marks = calendarMarks(GameDate(day), player),
             past = day < date.day,
             today = day == date.day,
             selected = day == selected,

@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
+import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.heartEventDue
 import com.creativegrpcx.cutetownlife.core.ui.HeartScene
@@ -49,6 +50,12 @@ data class HeartSceneUi(
      * engine and only toasts "You and Ivy are engaged"); null for a heart event or a date.
      */
     val proposal: RingTier? = null,
+    /**
+     * CTL-904: the wedding's place for a wedding scene (finishing it sends HoldWedding); null otherwise.
+     */
+    val wedding: WeddingPlace? = null,
+    /** CTL-904: the wedding's [guests] (looks and the open tiles they stand on); empty for any other scene. */
+    val guests: List<WeddingGuestUi> = emptyList(),
 )
 
 /** What the scene's text box shows at one step: a line, or a beat's line with its two reply chips. */

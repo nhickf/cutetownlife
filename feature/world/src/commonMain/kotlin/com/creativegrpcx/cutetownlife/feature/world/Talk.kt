@@ -83,6 +83,8 @@ data class TalkUi(
      * spouse); null for anyone else.
      */
     val bond: String? = null,
+    /** CTL-904: the fiance(e)'s **Wedding** button (opens the wedding sheet), beside Date; null for anyone else. */
+    val wedding: String? = null,
 )
 
 /**
@@ -162,6 +164,7 @@ internal fun GameState.talkUi(
         spent = spent,
         dating = partner,
         date = DATE_BUTTON.takeIf { partner },
+        wedding = WEDDING_BUTTON.takeIf { player.engaged?.villagerId == villagerId },
         bond = when {
             player.spouse?.villagerId == villagerId -> BOND_MARRIED
             player.engaged?.villagerId == villagerId -> BOND_ENGAGED

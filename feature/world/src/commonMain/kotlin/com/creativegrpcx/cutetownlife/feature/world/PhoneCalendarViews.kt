@@ -132,7 +132,7 @@ private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAc
 }
 
 @Composable
-private fun DayCell(day: CalendarDayUi, atlas: Atlas, modifier: Modifier, onClick: () -> Unit) {
+internal fun DayCell(day: CalendarDayUi, atlas: Atlas, modifier: Modifier, onClick: () -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     val fill = when {
@@ -228,12 +228,23 @@ private fun Marker(mark: CalendarMark, atlas: Atlas) {
             CalendarMark.Payday -> COIN_MARK to CuteTown.colors.statusPositive
             CalendarMark.Storm -> BOLT to CuteTown.colors.statusInfo
             CalendarMark.Birthday -> CAKE to CuteTown.colors.statusDanger
+            CalendarMark.Wedding -> HEART to CuteTown.colors.statusDanger
         }
         Glyph(rows, color)
     }
 }
 
 private const val DAYS_PER_WEEK = 7
+
+private val HEART = listOf(
+    ".##.##.",
+    "#######",
+    "#######",
+    "#######",
+    ".#####.",
+    "..###..",
+    "...#...",
+)
 
 private val FLAG = listOf(
     "#......",

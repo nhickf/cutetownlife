@@ -128,6 +128,13 @@ object TestMaps : WorldResources {
             spawns = listOf(spawn("door", 72, 120), spawn("wake", 168, 56)),
             doors = listOf(door(2, "door", 64, 128, "village-v1", "house-door")),
         ),
+        // The Village Hall's room (CTL-904: the wedding's place, anywhere inside).
+        "village-hall" to map(
+            8,
+            6,
+            spawns = listOf(spawn("door", 56, 72)),
+            doors = listOf(door(2, "door", 48, 80, "village-v1", "house-door")),
+        ),
         "market" to room("WHOLESALE_MARKET", "market-door"),
         "hardware-store" to room("HARDWARE_STORE", "hardware-door"),
         "eatery" to room("EATERY", "eatery-door"),
