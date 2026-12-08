@@ -232,7 +232,7 @@ private fun Marker(mark: CalendarMark, atlas: Atlas) {
             CalendarMark.Payday -> COIN_MARK to CuteTown.colors.statusPositive
             CalendarMark.Storm -> BOLT to CuteTown.colors.statusInfo
             CalendarMark.Birthday -> CAKE to CuteTown.colors.statusDanger
-            CalendarMark.Wedding -> HEART to CuteTown.colors.statusDanger
+            CalendarMark.Wedding, CalendarMark.Arrival -> HEART to CuteTown.colors.statusDanger
         }
         Glyph(rows, color)
     }

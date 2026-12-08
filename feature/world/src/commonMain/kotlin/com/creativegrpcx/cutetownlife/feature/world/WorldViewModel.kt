@@ -27,6 +27,7 @@ import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
 import com.creativegrpcx.cutetownlife.core.sim.Chore
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
+import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
@@ -281,6 +282,20 @@ data class WorldUiState(
     /** The stray's card (CTL-908): [strayView] is what it remembers (not saved), [stray] what it shows; null while none. */
     val strayView: StrayView = StrayView(),
     val stray: StrayUi? = null,
+
+    /** Your children at home (CTL-917, D-1304): standing figures and the baby's crib tiles; empty elsewhere. */
+    val homeChildren: List<HomeChildUi> = emptyList(),
+
+    /** The **Family** button above the context button: your own bed with your spouse moved in (CTL-917). */
+    val familyButton: Boolean = false,
+
+    /** True while the start-family card is open (CTL-917); [startFamily] is what it shows (null: closed). */
+    val startFamilyOpen: Boolean = false,
+    val startFamily: StartFamilyUi? = null,
+
+    /** The arrival card (CTL-917): [arrivalView] is what it remembers (not saved), [childArrival] what it shows. */
+    val arrivalView: ArrivalView = ArrivalView(),
+    val childArrival: ArrivalUi? = null,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
     val jobs: JobsBoard? = null,
@@ -627,6 +642,27 @@ sealed interface WorldAction {
      * morning, the next time sends [Action.DeclineStray].
      */
     data object PostponeStray : WorldAction
+
+    /** **Family** at your bed (CTL-917): the start-family card opens (or the expecting line). */
+    data object OpenFamily : WorldAction
+
+    /** **Not now** or **Close** on the start-family card (CTL-917). */
+    data object CloseFamily : WorldAction
+
+    /** **Have a baby** on the start-family card: sends [Action.StartFamily] (BABY). */
+    data object HaveBaby : WorldAction
+
+    /** **Adopt** on the start-family card: sends [Action.StartFamily] (ADOPT). */
+    data object Adopt : WorldAction
+
+    /** Typing in the arrival card's name field (CTL-917). */
+    data class SetChildName(val name: String) : WorldAction
+
+    /** **Rename** on the arrival card: sends [Action.RenameChild]; a refused name shows under the field. */
+    data object RenameChild : WorldAction
+
+    /** **Welcome, Luz** on the arrival card: puts it away (its answer is kept here, not saved). */
+    data object WelcomeChild : WorldAction
 
     /** **Take Mochi home** in Grandma Pilar's talk box while the pet stays with her (CTL-908): [Action.BringPetHome]. */
     data object TakePetHome : WorldAction
@@ -1037,32 +1073,42 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val everyone = neighboursNow(running, ui.map)
         val drawn = everyone.filter { it.at != null }
         val folk = villagersNow(running, ui.map)
-        val homePet = ui.map?.let { m ->
-            val grid = maps[m.id]?.takeIf { it.first === m }?.second ?: CollisionGrid.of(m)
-            player.homePet(m, grid, world.date.day)
+        val grid = ui.map?.let { m -> maps[m.id]?.takeIf { it.first === m }?.second ?: CollisionGrid.of(m) }
+        val homePet = ui.map?.let { m -> grid?.let { player.homePet(m, it, world.date.day) } }
+        val homeChildren = ui.map?.let { m -> grid?.let { player.homeChildren(m, it, world.date, homePet?.tile) } }
+            .orEmpty()
+        // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
+        val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null && ui.landfall == null &&
+            ui.morning == null && !player.mustChooseWake && player.bedtime == null && menu == null &&
+            ui.heartScene == null && ui.caveIn == null && player.mining.floor == null
+        val stray = if (cardsAway) strayCard(player, ui.strayView, world.date.day) else null
+        val arrival = if (cardsAway && stray == null) {
+            player.arrivalFor(ui.arrivalView, world.date) { player.cribBoxed(it, ui.arrivalView) }
+        } else {
+            null
+        }
+        val reach = if (player.mining.floor != null && ui.map != null) {
+            world.caveVerb(player)
+        } else if (ui.map != null && ui.tile != null) {
+            target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn, folk, homePet, homeChildren)
+        } else {
+            null
         }
         ui.copy(
             homePet = homePet,
+            homeChildren = homeChildren,
             petCare = ui.petCareView?.let { world.petCareSheet(player, it) },
-            stray = if (ui.map != null && ui.night == null && ui.contestResults == null && ui.landfall == null &&
-                ui.morning == null && !player.mustChooseWake && player.bedtime == null && menu == null &&
-                ui.heartScene == null && ui.caveIn == null && player.mining.floor == null
-            ) {
-                strayCard(player, ui.strayView, world.date.day)
-            } else {
-                null
-            },
+            stray = stray,
+            childArrival = arrival,
+            startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
+            familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null &&
+                ui.lateSleep == null && ui.shift == null && visit == null && decor == null &&
+                player.familyButtonShown(ui.map, reach),
             loading = ui.map == null && ui.error == null,
             hud = hudOf(running),
             hotbar = hotbar,
             plots = ui.map?.let { plotsOn(it, player) }.orEmpty(),
-            inReach = if (player.mining.floor != null && ui.map != null) {
-                world.caveVerb(player)
-            } else if (ui.map != null && ui.tile != null) {
-                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn, folk, homePet)
-            } else {
-                null
-            },
+            inReach = reach,
             seedPicker = picker?.takeIf { player.plots.getOrNull(it) == Plot.Empty }
                 ?.let { seedPicker(running.state, player, it) },
             wake = if (player.mustChooseWake) wakeOf(running) else null,
@@ -1180,7 +1226,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
                 visit == null && ui.cookBatches == null && ui.storageView == null && ui.foodCartView == null &&
-                ui.petCareView == null &&
+                ui.petCareView == null && !ui.startFamilyOpen &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
             fx = ui.map?.let {
@@ -1274,7 +1320,15 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                                 },
                             )
                             // A stray waits at the door (CTL-908): the first line, the card follows the morning card.
-                            .withStray(morning.player),
+                            .withStray(morning.player)
+                            // The child who came home, and any stage change: first of all (CTL-917).
+                            .withFamily(morning.player, morning.state.date),
+                        arrivalView = it.arrivalView.copy(
+                            cribBoxed = it.arrivalView.cribBoxed + listOfNotNull(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                    ?.let { p -> p.childArrived?.let { id -> id to p.cribBoxed } },
+                            ),
+                        ),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
@@ -1412,6 +1466,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         storageView = null,
                         foodCartView = null,
                         petCareView = null,
+                        startFamilyOpen = false,
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
@@ -1574,6 +1629,32 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.PostponeStray -> postponeStray()
 
             WorldAction.TakePetHome -> takePetHome()
+
+            WorldAction.OpenFamily -> if (state.value.familyButton) local.update { it.copy(startFamilyOpen = true) }
+
+            WorldAction.CloseFamily -> local.update { it.copy(startFamilyOpen = false) }
+
+            WorldAction.HaveBaby -> startFamily(Birth.BABY)
+
+            WorldAction.Adopt -> startFamily(Birth.ADOPT)
+
+            is WorldAction.SetChildName -> local.update {
+                it.copy(arrivalView = it.arrivalView.copy(name = action.name, error = null))
+            }
+
+            WorldAction.RenameChild -> renameChild()
+
+            WorldAction.WelcomeChild -> state.value.childArrival?.let { card ->
+                local.update {
+                    it.copy(
+                        arrivalView = it.arrivalView.copy(
+                            answered = it.arrivalView.answered + card.childId,
+                            name = null,
+                            error = null,
+                        ),
+                    )
+                }
+            }
 
             is WorldAction.SetTreatAmount -> shop.update { it?.copy(treatQuantity = action.amount.coerceAtLeast(1)) }
 
@@ -2084,8 +2165,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // The night cards and the pass-out choice have their own buttons.
             ui.wake != null || ui.night != null || ui.injury != null -> Unit
 
-            // The stray's card has its own buttons (CTL-908): Back doesn't answer it.
-            ui.stray != null -> Unit
+            // The stray's and the arrival's cards have their own buttons (CTL-908, CTL-917): Back doesn't answer them.
+            ui.stray != null || ui.childArrival != null -> Unit
+
+            // The start-family card closes first (CTL-917).
+            ui.startFamily != null -> onAction(WorldAction.CloseFamily)
 
             ui.lateSleep != null -> onAction(WorldAction.ConfirmLateSleep(sleep = false))
 
@@ -2114,7 +2198,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 onAction(WorldAction.CloseMessagesThread)
 
             // An opened profile goes back to the People list first (CTL-864), then the app to the home.
-            ui.phone is PhoneSheet.PeopleApp && ui.phone.people.open != null -> onAction(WorldAction.OpenPerson(null))
+            ui.phone is PhoneSheet.PeopleApp && ui.phone.people.isOpen -> onAction(WorldAction.OpenPerson(null))
 
             ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
@@ -2222,10 +2306,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         neighbours: List<NeighbourUi>,
         villagers: List<VillagerUi>,
         homePet: HomePetUi?,
+        homeChildren: List<HomeChildUi>,
     ): InReach? {
         val player = running.player
         val people = map.villagerThings(running.state.clerksOn(map, player.clock, villagers)) +
-            map.neighbourThings(neighbours) + map.petThings(homePet)
+            map.neighbourThings(neighbours) + map.petThings(homePet) + map.childThings(homeChildren)
         val fixShown = running.state.fixSpotsShown()
         val hidden = { thing: Interactable ->
             thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true ||
@@ -2302,7 +2387,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     return@let
                 }
                 val counter = thing.counter
-                val who = counter?.let { shopkeeper(it).villagerId } ?: thing.villagerId
+                val who = counter?.let { shopkeeper(it).villagerId } ?: thing.villagerId ?: thing.childId
                 if (who != null) startTalk(who, counter) else thing.neighbourId?.let(::startNeighbourTalk)
             }
 
@@ -2571,7 +2656,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val running = game.game.value ?: return
         if (running.player.friendshipWith(villagerId).talkedOn == running.state.date.day) return
         viewModelScope.launch {
-            game.act(Action.Talk(villagerId))?.rejection?.let { toast(it.message(), ToastType.Warning) }
+            game.act(Action.Talk(villagerId))?.rejection?.let {
+                toast(it.familyReason() ?: it.message(), ToastType.Warning)
+            }
         }
     }
 
@@ -2602,7 +2689,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     val line = askOutNo(rejection.playerDates?.let(::villagerName))
                     shop.update { it?.copy(gift = null, reaction = null, done = null, spent = null, askLine = line) }
                 } else {
-                    toast(rejection.message(), ToastType.Warning)
+                    toast(rejection.familyReason() ?: rejection.message(), ToastType.Warning)
                 }
                 return@launch
             }
@@ -2984,6 +3071,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         map.villagerAt(ui.clerks, tile)?.let { person ->
             local.update { it.copy(facing = Facing.of(here, tile) ?: it.facing) }
             startTalk(person.villagerId, counter = null)
+            return
+        }
+        // A child (or the baby's crib) beside you: a tap talks to them (CTL-917).
+        ui.homeChildren.firstOrNull { tile in it.tiles }?.let { child ->
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            startTalk(child.childId, counter = null)
             return
         }
         // The pet beside you: a tap opens the care sheet (CTL-908), as the button would.
@@ -3461,6 +3554,50 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * **Have a baby** / **Adopt** on the start-family card (CTL-917): a blocked button toasts why; else
+     * [Action.StartFamily] for [kind]. Accepted: the card closes and "Your baby arrives in 14 days." toasts.
+     */
+    private fun startFamily(kind: Birth) {
+        val card = state.value.startFamily ?: return
+        (if (kind == Birth.BABY) card.babyBlocked else card.adoptBlocked)?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.StartFamily(kind)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.familyReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(startFamilyOpen = false) }
+            val after = game.game.value ?: return@launch
+            after.player.family.expecting?.let {
+                toast(expectingLine(it, after.state.date.day), ToastType.Positive)
+            }
+        }
+    }
+
+    /** **Rename** on the arrival card (CTL-917): [Action.RenameChild]; a name the engine refuses shows under the field. */
+    private fun renameChild() {
+        val card = state.value.childArrival ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.RenameChild(card.childId, card.name)) ?: return@launch
+            outcome.rejection?.let { rejection ->
+                if (rejection is Rejection.InvalidName) {
+                    local.update { it.copy(arrivalView = it.arrivalView.copy(error = rejection.familyReason())) }
+                } else {
+                    toast(rejection.familyReason() ?: rejection.message(), ToastType.Warning)
+                }
+                return@launch
+            }
+            local.update { it.copy(arrivalView = it.arrivalView.copy(name = null, error = null)) }
+            game.game.value?.player?.family?.children?.firstOrNull { it.id == card.childId }?.let {
+                toast(renamedToast(it.name), ToastType.Positive)
+            }
+        }
+    }
+
     /** **Name it** on the stray's card (CTL-908): [Action.AdoptStray]; a name the engine refuses shows under the field. */
     private fun adoptStray() {
         val card = state.value.stray ?: return
@@ -3745,6 +3882,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 storageView = null,
                 foodCartView = null,
                 petCareView = null,
+                startFamilyOpen = false,
                 petEmote = null,
                 animalsPlace = null,
                 jobsOpen = false,

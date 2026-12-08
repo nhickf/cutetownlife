@@ -1,0 +1,498 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.common.NameProblem
+import com.creativegrpcx.cutetownlife.core.common.Names
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
+import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.Interactable
+import com.creativegrpcx.cutetownlife.core.render.MapSprite
+import com.creativegrpcx.cutetownlife.core.render.PixelPoint
+import com.creativegrpcx.cutetownlife.core.render.PixelRect
+import com.creativegrpcx.cutetownlife.core.render.Tile
+import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.sim.Child
+import com.creativegrpcx.cutetownlife.core.sim.Expecting
+import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
+import com.creativegrpcx.cutetownlife.core.sim.FamilyStage
+import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
+import com.creativegrpcx.cutetownlife.core.sim.inflated
+import com.creativegrpcx.cutetownlife.core.sim.startFamilyRefusal
+import com.creativegrpcx.cutetownlife.core.ui.arrivalCard
+import com.creativegrpcx.cutetownlife.core.ui.childGiftLine
+import com.creativegrpcx.cutetownlife.core.ui.childGreeting
+import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.stageUpLine
+import com.creativegrpcx.cutetownlife.core.ui.startFamilyCard
+import com.creativegrpcx.cutetownlife.core.ui.title
+
+/*
+ * Children on screen (CTL-917, D-1304): the Family button at the bed and the start-family card, the arrival card with
+ * its rename, the baby in its crib and the child at home, the talk box and gifts, the People app's Family rows and
+ * profile, and the morning card's lines. The rules are core:sim's (Family.kt there) and the words core:ui's
+ * (FamilyTexts.kt); these are the screen's models.
+ */
+
+/** The button beside the context button at your bed once your spouse has moved in (CTL-917). */
+internal const val FAMILY_BUTTON = "Family"
+
+/** The start-family card's title while a child is on the way (the name is only rolled the night before). */
+internal const val FAMILY_EXPECTING_TITLE = "Your family"
+
+/** The expecting card's only button. */
+internal const val FAMILY_CLOSE = "Close"
+
+/** The arrival card's buttons and the name field's label. */
+internal const val RENAME_BUTTON = "Rename"
+internal const val CHILD_NAME_LABEL = "Name"
+
+/** An interactable's `use` for a child at home (synthesised from their tile, or the baby's crib). */
+internal const val CHILD_KIND = "child"
+
+/** The property naming the child on a [CHILD_KIND] interactable. */
+internal const val CHILD_PROPERTY = "child"
+
+/** Every child's id starts with this ("child-1"). */
+internal const val CHILD_ID_PREFIX = "child-"
+
+/** The child a [CHILD_KIND] interactable stands for. */
+val Interactable.childId: String? get() = if (kind == CHILD_KIND) properties[CHILD_PROPERTY] else null
+
+/**
+ * True while [child] is away at school (CTL-918 sets it: school comes later). An away child isn't drawn at home and
+ * can't be talked to there.
+ */
+internal fun atSchool(child: Child): Boolean = false
+
+/** A child's number from their id: "child-2" is 2. */
+private fun Child.number(): Int = id.removePrefix(CHILD_ID_PREFIX).toIntOrNull() ?: 1
+
+/**
+ * The still picture of [child] standing at [stage]: our art `Family/Child` (16 x 24) or `Family/Teen` (16 x 28), in a
+ * plain palette for odd child numbers and the "2" palette for even ones; a young adult wears the teen's. Null for a
+ * baby (the crib holds the baby).
+ */
+internal fun Child.figure(stage: FamilyStage): String? {
+    val plain = number() % 2 == 1
+    return when (stage) {
+        FamilyStage.BABY -> null
+        FamilyStage.CHILD -> if (plain) "Family/Child" else "Family/Child 2"
+        FamilyStage.TEEN, FamilyStage.YOUNG_ADULT -> if (plain) "Family/Teen" else "Family/Teen 2"
+    }
+}
+
+/** The picture of [child] in the talk box and the People app: the figure, or the crib for a baby. */
+internal fun Child.picture(stage: FamilyStage): String = figure(stage) ?: FurnitureKind.CRIB.sprite
+
+/** How tall a figure stands, in art px (the sprites' sizes). */
+private fun FamilyStage.figureHeight(): Int = if (this == FamilyStage.CHILD) CHILD_HEIGHT else TEEN_HEIGHT
+
+private const val CHILD_HEIGHT = 24
+private const val TEEN_HEIGHT = 28
+
+// The start-family card.
+
+/**
+ * The start-family card (CTL-917) from core:ui's [startFamilyCard]: [title], the [lines], then [notNow] / [haveBaby] /
+ * [adopt], each of the last two Disabled with the engine's refusal for that way ([babyBlocked], [adoptBlocked]:
+ * "Needs a bigger house", "Family is full", "Not enough cash", "Moves in tonight"). While a child is on the way
+ * ([expecting]) the
+ * card says so instead ("Your baby arrives in 5 days."; no name yet: it is rolled the night before) and offers only
+ * [close].
+ */
+data class StartFamilyUi(
+    val title: String,
+    val lines: List<String>,
+    val notNow: String,
+    val haveBaby: String,
+    val adopt: String,
+    val babyBlocked: String?,
+    val adoptBlocked: String?,
+    val expecting: String? = null,
+    val close: String = FAMILY_CLOSE,
+)
+
+/** "Your baby arrives in 5 days." / "Your child comes home tomorrow.": [expecting] seen on day [today]. */
+internal fun expectingLine(expecting: Expecting, today: Int): String {
+    val days = (expecting.arrivesOn - today).coerceAtLeast(1)
+    val timing = if (days == 1) "tomorrow" else "in $days days"
+    return if (expecting.kind == Birth.BABY) "Your baby arrives $timing." else "Your child comes home $timing."
+}
+
+/** "Your baby arrives" / "Your child comes home": the Calendar's detail row on the arrival day. */
+internal fun Expecting.arrivalTitle(): String = if (kind == Birth.BABY) "Your baby arrives" else "Your child comes home"
+
+/** The start-family card for [player] (spouse's name, the engine's days, fee and refusals), or null: not married. */
+internal fun GameState.startFamilyUi(player: Player): StartFamilyUi? {
+    val spouse = player.spouse ?: return null
+    val name = Roster.byId(spouse.villagerId)?.name ?: spouse.villagerId
+    val card = startFamilyCard(name, tunables.family, inflated(tunables.family.adoptionFeePesos))
+    val expecting = player.family.expecting
+    fun blocked(kind: Birth) = startFamilyRefusal(player, kind)?.let { it.familyReason() ?: it.message() }
+    return if (expecting != null) {
+        StartFamilyUi(
+            title = FAMILY_EXPECTING_TITLE,
+            lines = listOf(expectingLine(expecting, date.day)),
+            notNow = card.notNow,
+            haveBaby = card.haveBaby,
+            adopt = card.adopt,
+            babyBlocked = null,
+            adoptBlocked = null,
+            expecting = expectingLine(expecting, date.day),
+        )
+    } else {
+        StartFamilyUi(
+            title = card.title,
+            lines = card.lines,
+            notNow = card.notNow,
+            haveBaby = card.haveBaby,
+            adopt = card.adopt,
+            babyBlocked = blocked(Birth.BABY),
+            adoptBlocked = blocked(Birth.ADOPT),
+        )
+    }
+}
+
+/**
+ * True when the **Family** button shows (CTL-917): [reach] is your own bed in your own house and your spouse has moved
+ * in. It never shows at the house door (that Sleep has no thing).
+ */
+internal fun Player.familyButtonShown(map: TiledMap?, reach: InReach?): Boolean =
+    map?.id == furniture.room.map && spouse?.movedIn == true && reach?.verb == Verb.Sleep &&
+        reach.interactable != null
+
+// The arrival.
+
+/**
+ * What the arrival card remembers (not saved: after a restart a child that arrived today shows it again): the arrivals
+ * already [answered] by **Welcome**, the typed [name] (null: the child's own), its [error], and which cribs went to the
+ * box (from the night's [cribBoxed], by child id; else derived from the placed pieces).
+ */
+data class ArrivalView(
+    val answered: Set<String> = emptySet(),
+    val name: String? = null,
+    val error: String? = null,
+    val cribBoxed: Map<String, Boolean> = emptyMap(),
+)
+
+/**
+ * The arrival card (CTL-917) for [childId], the morning a child comes home: core:ui's [headline], the [rename] line,
+ * the [crib] line for a baby, the name field ([name] prefilled with the child's, [error] under it after a refused name)
+ * and the buttons **Rename** and **Welcome, Luz** ([welcome]).
+ */
+data class ArrivalUi(
+    val childId: String,
+    val headline: String,
+    val rename: String,
+    val crib: String?,
+    val name: String,
+    val error: String?,
+    val welcome: String,
+    val renameButton: String = RENAME_BUTTON,
+    /** The child's picture (the crib for a baby), drawn beside the headline. */
+    val picture: String? = null,
+)
+
+/** The arrival card for the child who came home today and wasn't welcomed yet, or null. */
+internal fun Player.arrivalFor(view: ArrivalView, today: GameDate, crib: (Child) -> Boolean): ArrivalUi? {
+    val child = family.children.firstOrNull { it.birthday == today && it.id !in view.answered } ?: return null
+    val card = arrivalCard(child, child.adopted, cribBoxed = crib(child))
+    return ArrivalUi(
+        childId = child.id,
+        headline = card.headline,
+        rename = card.rename,
+        crib = card.crib,
+        name = view.name ?: child.name,
+        error = view.error,
+        welcome = "Welcome, ${child.name}",
+        picture = child.picture(child.stage(today)),
+    )
+}
+
+/** True when [child]'s crib is in the furniture box: the night said so, else no crib is placed. */
+internal fun Player.cribBoxed(child: Child, view: ArrivalView): Boolean =
+    view.cribBoxed[child.id] ?: (furniture.placed.none { it.kind == FurnitureKind.CRIB })
+
+/** The toast after a rename: "Renamed to Mara." */
+internal fun renamedToast(name: String): String = "Renamed to $name."
+
+/** What a refused name says under the field (the creator's words). */
+internal fun NameProblem.nameWords(): String = when (this) {
+    NameProblem.EMPTY -> "Type a name."
+    NameProblem.TOO_LONG -> "${Names.MAX_LENGTH} letters at most."
+    NameProblem.NOT_LETTERS -> "Letters and spaces only."
+    NameProblem.BLOCKED -> "Please choose another name."
+}
+
+/** The engine's family refusals as the screen says them; null for any other rejection (use [message]). */
+internal fun Rejection.familyReason(): String? = when (this) {
+    Rejection.NotMarried -> "Not married"
+
+    is Rejection.NotMovedIn -> "Moves in tonight"
+
+    Rejection.AlreadyExpecting -> "Already expecting"
+
+    Rejection.FamilyFull -> "Family is full"
+
+    Rejection.NeedBiggerHouse -> "Needs a bigger house"
+
+    is Rejection.NotEnoughCash -> "Not enough cash"
+
+    is Rejection.NoSuchChild -> "No such child."
+
+    is Rejection.InvalidName -> problem.nameWords()
+
+    is Rejection.TooOldToRename -> "Too old to rename."
+
+    is Rejection.TooYoung -> "Too young for gifts."
+
+    is Rejection.AlreadyGifted ->
+        "Already had a gift today.".takeIf { villagerId.startsWith(CHILD_ID_PREFIX) }
+
+    else -> null
+}
+
+// The morning card.
+
+/**
+ * The morning card's family lines (CTL-917): the headline of the child who came home today, then core:ui's
+ * [stageUpLine] for each other child whose stage today differs from yesterday's. They come first, the lines at most
+ * [MORNING_LINES].
+ */
+internal fun MorningCard.withFamily(player: Player, date: GameDate): MorningCard {
+    if (date.day <= 1) return this
+    val yesterday = GameDate(date.day - 1)
+    val children = player.family.children
+    val arrived = children.filter { it.birthday == date }.map {
+        arrivalCard(it, it.adopted, cribBoxed = false).headline
+    }
+    val grown = children.filter { it.birthday != date }.mapNotNull { child ->
+        val stage = child.stage(date)
+        if (stage != child.stage(yesterday)) stageUpLine(child, stage) else null
+    }
+    val lines = arrived + grown
+    return if (lines.isEmpty()) this else copy(today = (lines + today).take(MORNING_LINES))
+}
+
+// At home.
+
+/**
+ * A child of the house as the map shows them (CTL-917): the [sprite] (null for a baby: the placed crib's own sprite
+ * holds it) standing on [tile] ([at]: the tile's bottom centre, where the feet are and the emote pops), [tiles] the
+ * footprint a tap or a reach touches (the crib's for a baby), and the figure's [height] in art px. Never in the
+ * collision grid, so it never blocks walking.
+ */
+data class HomeChildUi(
+    val childId: String,
+    val name: String,
+    val stage: FamilyStage,
+    val sprite: String?,
+    val tile: Tile,
+    val tiles: List<Tile>,
+    val at: PixelPoint,
+    val height: Int,
+)
+
+/**
+ * [player]'s children as they stand in their house on [map] ([grid] its collision) today, or none elsewhere. A BABY
+ * lies in the first placed crib not taken (none placed: not shown, the crib is in the box). The Nth child past BABY
+ * stands on the first free tile around the Nth placed child bed (in front, below, first; see [petBedTiles]) or,
+ * without one, beside the player's bed (not the tile they wake on); never on [petTile] or another child's tile. A
+ * child at school ([atSchool]) is
+ * not drawn.
+ */
+internal fun Player.homeChildren(
+    map: TiledMap,
+    grid: CollisionGrid,
+    today: GameDate,
+    petTile: Tile?,
+): List<HomeChildUi> {
+    if (map.id != furniture.room.map) return emptyList()
+    val placed = furniture.placed
+    fun free(tile: Tile) = grid.isWalkable(tile) && grid.doorAt(tile) == null
+    val cribs = placed.filter { it.kind == FurnitureKind.CRIB }
+    val beds = placed.filter { it.kind == FurnitureKind.CHILD_BED }
+    val playerBed = placed.firstOrNull { it.kind == FurnitureKind.BED }
+    val wake = map.spawns[WorldViewModel.WAKE_SPAWN]?.let { map.tileAt(it) }
+    val taken = mutableSetOf<Tile>().apply { petTile?.let { add(it) } }
+    var babies = 0
+    var grown = 0
+    val shown = mutableListOf<HomeChildUi>()
+    for (child in family.children) {
+        val stage = child.stage(today)
+        if (stage == FamilyStage.BABY) {
+            val crib = cribs.getOrNull(babies++)
+            if (crib == null || atSchool(child)) continue
+            val tiles = (crib.tileY until crib.tileY + crib.kind.depth).flatMap { y ->
+                (crib.tileX until crib.tileX + crib.kind.width).map { Tile(it, y) }
+            }
+            val bottom = crib.tileY + crib.kind.depth
+            shown += HomeChildUi(
+                childId = child.id,
+                name = child.name,
+                stage = stage,
+                sprite = null,
+                tile = Tile(crib.tileX, crib.tileY),
+                tiles = tiles,
+                at = PixelPoint(
+                    (crib.tileX * map.tileWidth) + crib.kind.width * map.tileWidth / 2,
+                    bottom * map.tileHeight,
+                ),
+                height = map.tileHeight * crib.kind.depth,
+            )
+            continue
+        }
+        val bed = beds.getOrNull(grown++)
+        if (atSchool(child)) continue
+        val around = bed?.let(::petBedTiles).orEmpty() + playerBed?.let(::bedSideTiles).orEmpty()
+        val open = around.filter { free(it) && it !in taken }
+        val tile = open.firstOrNull { it != wake } ?: open.firstOrNull() ?: continue
+        taken += tile
+        shown += HomeChildUi(
+            childId = child.id,
+            name = child.name,
+            stage = stage,
+            sprite = child.figure(stage),
+            tile = tile,
+            tiles = listOf(tile),
+            at = PixelPoint(tile.x * map.tileWidth + map.tileWidth / 2, (tile.y + 1) * map.tileHeight),
+            height = stage.figureHeight(),
+        )
+    }
+    return shown
+}
+
+/** Each child's footprint as one [CHILD_KIND] interactable, what [inReach] sees of them (Talk). */
+internal fun TiledMap.childThings(children: List<HomeChildUi>): List<Interactable> = children.mapIndexed { index, c ->
+    val left = c.tiles.minOf { it.x }
+    val top = c.tiles.minOf { it.y }
+    val right = c.tiles.maxOf { it.x }
+    val bottom = c.tiles.maxOf { it.y }
+    Interactable(
+        id = CHILD_THING_ID + index,
+        name = c.name,
+        kind = CHILD_KIND,
+        rect = PixelRect(
+            left * tileWidth,
+            top * tileHeight,
+            (right - left + 1) * tileWidth,
+            (bottom - top + 1) * tileHeight,
+        ),
+        properties = mapOf("use" to CHILD_KIND, CHILD_PROPERTY to c.childId),
+    )
+}
+
+/** The standing children as depth-sorted actors (one still frame each); babies are in the crib. */
+internal fun TiledMap.childActors(children: List<HomeChildUi>): List<MapSprite> =
+    children.mapIndexedNotNull { index, c ->
+        c.sprite?.let {
+            MapSprite(
+                id = CHILD_SPRITE_ID - index,
+                name = c.name,
+                sprite = it,
+                rect = PixelRect(c.tile.x * tileWidth, (c.tile.y + 1) * tileHeight - c.height, tileWidth, c.height),
+            )
+        }
+    }
+
+private const val CHILD_THING_ID = 1_910_000
+private const val CHILD_SPRITE_ID = -3_100
+
+// The talk box.
+
+/**
+ * The talk box for [childId] (CTL-917): the child's [name], their stage as the role ("Child"), "2 of 10" hearts and
+ * the bar from the friendship kept under the child's id, the line (core:ui's [childGreeting] by the day's weather, or
+ * [childGiftLine] after a gift), **Gift** (not for a BABY, not after today's gift) and **Bye**: no Shop, Date or Chore.
+ * [TalkUi.figure] is the portrait; null when [childId] isn't one of [player]'s children.
+ */
+internal fun GameState.childTalkUi(player: Player, childId: String, reaction: ReactionUi?): TalkUi? {
+    val child = player.family.children.firstOrNull { it.id == childId } ?: return null
+    val stage = child.stage(date)
+    val friend = player.friendshipWith(childId)
+    val per = tunables.friendship.pointsPerHeart
+    val max = tunables.friendship.maxPoints
+    val line = reaction?.let { childGiftLine(child, stage, it.reaction) }
+        ?: childGreeting(child, stage, greetingWeather())
+    return TalkUi(
+        villagerId = childId,
+        name = child.name,
+        role = stage.title(),
+        look = childId,
+        counter = null,
+        hearts = "${friend.hearts(tunables)} of ${max / per}",
+        heartProgress = if (friend.points >= max) 1f else (friend.points % per).toFloat() / per,
+        line = line,
+        gift = stage != FamilyStage.BABY && friend.giftedOn != date.day,
+        shop = null,
+        reaction = reaction,
+        figure = child.picture(stage),
+    )
+}
+
+// The People app.
+
+/** The People app's Family rows for children (CTL-917): "Child · born Dry 3", "Adopted · Child", "2 of 10". */
+internal fun GameState.childRows(player: Player): List<FamilyRowUi> = player.family.children.map { child ->
+    val stage = child.stage(date)
+    val (hearts, _) = player.friendshipWith(child.id).heartsLine(tunables)
+    FamilyRowUi(
+        kind = FamilyKind.Child,
+        title = child.name,
+        line = if (child.adopted) {
+            "Adopted · ${stage.title()}"
+        } else {
+            "${stage.title()} · born ${child.birthday.dayLabel}"
+        },
+        sprite = child.picture(stage),
+        villagerId = null,
+        status = hearts,
+        childId = child.id,
+    )
+}
+
+/**
+ * A child's profile in the People app (CTL-917): the [name], [stage] ("Child"), the [birthday] line ("Born Dry 3"
+ * or "Came home Dry 3"), the [hearts] ("2 of 10") with its [heartProgress] bar, and [growsUp] ("Grows up on Rainy
+ * 4"; null for a young adult).
+ */
+data class ChildProfile(
+    val childId: String,
+    val name: String,
+    val stage: String,
+    val sprite: String,
+    val birthday: String,
+    val hearts: String,
+    val heartProgress: Float,
+    val growsUp: String?,
+)
+
+/** "Rainy 7, Year 2": a profile's date (a birthday falls on the same season day every year). */
+internal fun GameDate.withYear(): String = "$dayLabel, Year $year"
+
+/** The day [child] reaches the next stage: their birthday plus the years they have had at home, plus one. */
+internal fun Child.growsUpOn(today: GameDate): GameDate? {
+    if (stage(today) == FamilyStage.YOUNG_ADULT) return null
+    return GameDate(birthday.day + (ageYears(today) - ageAtArrival + 1) * GameDate.DAYS_PER_YEAR)
+}
+
+/** [childId]'s profile for [player], or null when it isn't one of their children. */
+internal fun GameState.childProfile(player: Player, childId: String): ChildProfile? {
+    val child = player.family.children.firstOrNull { it.id == childId } ?: return null
+    val stage = child.stage(date)
+    val (hearts, progress) = player.friendshipWith(childId).heartsLine(tunables)
+    return ChildProfile(
+        childId = childId,
+        name = child.name,
+        stage = stage.title(),
+        sprite = child.picture(stage),
+        birthday = (if (child.adopted) "Came home " else "Born ") + child.birthday.withYear(),
+        hearts = hearts,
+        heartProgress = progress,
+        growsUp = child.growsUpOn(date)?.let { "Grows up on ${it.withYear()}" },
+    )
+}

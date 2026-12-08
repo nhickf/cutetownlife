@@ -59,7 +59,7 @@ internal fun PhonePeopleSheetView(
 ) {
     val scale = CuteTown.scale
     AdaptiveSheet(
-        title = people.open?.row?.name ?: "People",
+        title = people.open?.row?.name ?: people.child?.name ?: "People",
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(PHONE_SHEET_TAG),
         layout = layout,
@@ -68,11 +68,11 @@ internal fun PhonePeopleSheetView(
                 PixelButton(
                     "Back",
                     {
-                        onAction(if (people.open != null) WorldAction.OpenPerson(null) else WorldAction.PhoneBackToHome)
+                        onAction(if (people.isOpen) WorldAction.OpenPerson(null) else WorldAction.PhoneBackToHome)
                     },
                     contentDescription = "Back",
                 )
-                if (people.open == null) {
+                if (!people.isOpen) {
                     PixelTabs(
                         PeopleTab.entries.map { it.label },
                         people.tab.ordinal,
@@ -90,7 +90,9 @@ internal fun PhonePeopleSheetView(
 @Composable
 internal fun PhonePeopleView(people: PhonePeople, atlas: Atlas, onAction: (WorldAction) -> Unit) {
     val open = people.open
-    if (open != null) {
+    if (people.child != null) {
+        ChildProfileView(people.child, atlas)
+    } else if (open != null) {
         ProfileView(open, atlas, onAction)
     } else {
         FamilyGroup(people.family, atlas, onAction)
@@ -115,16 +117,24 @@ private fun FamilyGroup(family: List<FamilyRowUi>, atlas: Atlas, onAction: (Worl
         PixelText("Family", color = colors.textSecondary)
         family.forEach { row ->
             val spouse = row.villagerId
+            val child = row.childId
             PixelPanel(
                 Modifier
                     .fillMaxWidth()
-                    .testTag(if (spouse != null) PEOPLE_FAMILY_SPOUSE_TAG else PEOPLE_FAMILY_PET_TAG)
+                    .testTag(
+                        when (row.kind) {
+                            FamilyKind.Spouse -> PEOPLE_FAMILY_SPOUSE_TAG
+                            FamilyKind.Child -> PEOPLE_FAMILY_CHILD_TAG
+                            FamilyKind.Pet -> PEOPLE_FAMILY_PET_TAG
+                        },
+                    )
                     .then(
-                        if (spouse != null) {
+                        // The spouse's and a child's rows open a profile (CTL-917); the pet's has none.
+                        if (spouse != null || child != null) {
                             Modifier.clickable(
                                 onClickLabel = row.title,
                                 role = Role.Button,
-                                onClick = { onAction(WorldAction.OpenPerson(spouse)) },
+                                onClick = { onAction(WorldAction.OpenPerson(spouse ?: child)) },
                             )
                         } else {
                             Modifier
@@ -144,11 +154,14 @@ private fun FamilyGroup(family: List<FamilyRowUi>, atlas: Atlas, onAction: (Worl
                             Modifier.size(scale.dp(PEOPLE_PORTRAIT)),
                         )
                     } else if (row.sprite != null && row.sprite in atlas.sprites) {
-                        Sprite(atlas, row.sprite, Modifier.size(scale.dp(PEOPLE_PET_SIZE)))
+                        FigurePicture(atlas, row.sprite, if (child != null) PEOPLE_CHILD_SIZE else PEOPLE_PET_SIZE)
                     }
                     Column(Modifier.weight(1f)) {
                         PixelText(row.title, maxLines = 1)
-                        PixelText(row.line, color = if (spouse != null) colors.statusPositive else colors.textSecondary)
+                        PixelText(
+                            row.line,
+                            color = if (spouse != null) colors.statusPositive else colors.textSecondary,
+                        )
                         row.status?.let {
                             PixelText(
                                 it,
@@ -335,6 +348,7 @@ private fun ProfileView(profile: PersonProfile, atlas: Atlas, onAction: (WorldAc
 
 private const val PEOPLE_PORTRAIT = 24
 private const val PEOPLE_PET_SIZE = 16
+private const val PEOPLE_CHILD_SIZE = 28
 
 /** The People app's Family group and its rows (CTL-908; UI tests, screenshots). */
 const val PEOPLE_FAMILY_TAG = "phone:people:family"

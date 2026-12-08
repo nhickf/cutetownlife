@@ -93,7 +93,7 @@ class PhoneCalendarViewModelTest {
             marked,
         )
         // CTL-904: the wedding's mark joins the legend only once a wedding day is set (WeddingViewModelTest).
-        assertEquals(CalendarMark.entries - CalendarMark.Wedding, calendar.legend)
+        assertEquals(CalendarMark.entries - CalendarMark.Wedding - CalendarMark.Arrival, calendar.legend)
 
         // Past days shaded, today outlined and selected when the app opens.
         assertTrue(calendar.days.take(8).all { it.past })

@@ -35,6 +35,9 @@ enum class CalendarMark(val sprite: String, val label: String) {
 
     /** CTL-904: the player's own wedding day (D-1303), the heart icon. */
     Wedding("Icon/Heart", "Wedding"),
+
+    /** CTL-917: the day your baby arrives or your adopted child comes home (D-1304), the heart icon too. */
+    Arrival("Icon/Heart", "Arrival"),
 }
 
 /** What a day-detail row is about; [mark] is the marker it shares with the grid (null: the player's own). */
@@ -44,6 +47,7 @@ enum class CalendarEntryKind(val mark: CalendarMark?) {
     Payday(CalendarMark.Payday),
     Storm(CalendarMark.Storm),
     Wedding(CalendarMark.Wedding),
+    Arrival(CalendarMark.Arrival),
     LandTax(null),
     Order(null),
     Contract(null),
@@ -116,6 +120,7 @@ private val GameState.festivalsOn: Boolean get() = tunables.economyEvents != Eve
 internal fun GameState.calendarMarks(date: GameDate, player: Player? = null): List<CalendarMark> = listOfNotNull(
     CalendarMark.Storm.takeIf { stormWarnings.any { it.landsOn == date } },
     CalendarMark.Wedding.takeIf { player?.engaged?.day == date },
+    CalendarMark.Arrival.takeIf { player?.family?.expecting?.arrivesOn == date.day },
     CalendarMark.Festival.takeIf { festivalsOn && Calendar.festivalOn(date) != null },
     CalendarMark.Birthday.takeIf { Calendar.birthdaysOn(date).any { it.present } },
     CalendarMark.Payday.takeIf { Calendar.isPayday(date) },
@@ -146,6 +151,9 @@ internal fun GameState.calendarEntries(player: Player, date: GameDate): List<Cal
         add(
             CalendarEntryUi(CalendarEntryKind.Wedding, weddingLine(it.villagerId, it.place ?: WeddingPlace.PLAZA)),
         )
+    }
+    player.family.expecting?.takeIf { it.arrivesOn == date.day }?.let {
+        add(CalendarEntryUi(CalendarEntryKind.Arrival, it.arrivalTitle()))
     }
     Calendar.festivalOn(date)?.takeIf { festivalsOn }?.let {
         add(
@@ -257,7 +265,11 @@ internal fun GameState.phoneCalendar(player: Player, page: Int, selected: Int?):
         weekdays = Weekday.entries.map { it.short.take(2) },
         days = days,
         // CTL-904: the wedding's mark joins the legend only while a wedding day is set (the portrait row fits four).
-        legend = CalendarMark.entries.filter { it != CalendarMark.Wedding || player.engaged?.day != null },
+        // CTL-917: the arrival's mark joins it only while a child is on the way.
+        legend = CalendarMark.entries.filter {
+            (it != CalendarMark.Wedding || player.engaged?.day != null) &&
+                (it != CalendarMark.Arrival || player.family.expecting != null)
+        },
         detail = detail,
         nextPayday = nextPaydayLine(),
     )

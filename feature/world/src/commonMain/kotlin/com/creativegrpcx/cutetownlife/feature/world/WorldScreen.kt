@@ -127,7 +127,7 @@ internal val WorldUiState.holdsWalking: Boolean
     get() = night != null || wake != null || lateSleep != null || talk != null || neighbourTalk != null ||
         haggle != null ||
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
-        contest?.play != null || heartScene != null || stray != null
+        contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -252,8 +252,10 @@ fun WorldScreen(
                 clerks = state.clerks,
                 neighbours = state.neighbours,
                 pet = state.homePet,
+                children = state.homeChildren,
                 emote = state.talk?.let { talk ->
                     val at = state.clerks.firstOrNull { it.villagerId == talk.villagerId }?.at
+                        ?: state.homeChildren.firstOrNull { it.childId == talk.villagerId }?.at
                     // A finished request pops the love bubble over the requester (D-903), a gift its reaction's.
                     talk.done?.let { d -> at?.let { EmotePop(REQUEST_DONE_EMOTE, d.serial, it) } }
                         ?: talk.spent?.let { t -> at?.let { EmotePop(REQUEST_DONE_EMOTE, t.serial, it) } }
@@ -407,6 +409,14 @@ fun WorldScreen(
                             onClick = { worldAction(WorldAction.Use) },
                             modifier = Modifier.align(actionCorner),
                         )
+                        // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
+                        if (state.familyButton) {
+                            FamilyButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2)),
+                            )
+                        }
                         state.inReach?.takeIf { it.blocked == null && casting == null }?.cost?.let { cost ->
                             PixelText(
                                 cost,
@@ -458,6 +468,14 @@ fun WorldScreen(
                 // CTL-908: a stray at the door, once the night's cards and the morning card are away.
                 state.stray != null && hud != null ->
                     StrayCardPanel(state.stray, atlas, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-917: the child who came home today, after the same cards.
+                state.childArrival != null && hud != null ->
+                    ArrivalCardPanel(state.childArrival, atlas, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-917: the start-family card (or the expecting line) from the Family button.
+                state.startFamily != null && hud != null ->
+                    StartFamilyCardPanel(state.startFamily, onAction, Modifier.align(Alignment.Center))
             }
         }
         // A heart scene over the world (CTL-896); never over a night card.
@@ -578,6 +596,7 @@ private fun Walker(
     clerks: List<ClerkUi>,
     neighbours: List<NeighbourUi>,
     pet: HomePetUi?,
+    children: List<HomeChildUi>,
     emote: EmotePop?,
     look: List<String>,
     marks: Set<String> = emptySet(),
@@ -606,7 +625,8 @@ private fun Walker(
     // A villager standing beside the player: a tap talks to them (CTL-863).
     val villagerTiles by rememberUpdatedState(
         clerks.filter { it.standing }.map { map.tileAt(it.at) }.toSet() +
-            neighbours.mapNotNull { n -> n.at?.let { map.tileAt(it) } } + listOfNotNull(pet?.tile),
+            neighbours.mapNotNull { n -> n.at?.let { map.tileAt(it) } } + listOfNotNull(pet?.tile) +
+            children.flatMap { it.tiles },
     )
     val reached by rememberUpdatedState(inReach?.interactable?.kind)
     // Planted tiles block walking (D-1003's note).
@@ -749,7 +769,12 @@ private fun Walker(
             focus = feet,
             modifier = Modifier.fillMaxSize(),
             wet = wet,
-            actors = player + keeper + folks + map.petActor(pet) + cropSprites(map, plots, atlas) + rocks + effects,
+            actors =
+                player + keeper + folks + map.petActor(
+                    pet,
+                ) + map.childActors(children) + cropSprites(map, plots, atlas) +
+                    rocks +
+                    effects,
             // A watered plot's soil turns wet (D-602, the wet terrain sheet).
             wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
             // Tilled soil under each leased plot (CTL-706), under every actor.

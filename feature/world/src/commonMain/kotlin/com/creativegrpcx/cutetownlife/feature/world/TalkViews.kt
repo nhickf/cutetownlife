@@ -70,7 +70,12 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PixelPanel(style = PanelStyle.Inset, padding = 0) {
-                    CharacterPortrait(atlas, look, Modifier.size(scale.dp(TALK_PORTRAIT)))
+                    if (talk.figure != null) {
+                        // CTL-917: a child's figure (or the baby's crib), natural size in the portrait's box.
+                        FigurePicture(atlas, talk.figure, TALK_PORTRAIT, Modifier.testTag(TALK_FIGURE_TAG))
+                    } else {
+                        CharacterPortrait(atlas, look, Modifier.size(scale.dp(TALK_PORTRAIT)))
+                    }
                 }
                 Column(Modifier.weight(1f)) {
                     PixelText(talk.name, style = CuteTown.type.title)
