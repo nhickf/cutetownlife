@@ -30,8 +30,13 @@ fun pesos(amount: Long): String {
 /** An item's name from its catalog id: "chicken_meat" -> "Chicken meat" (until the catalog carries names). */
 fun itemName(id: String): String = NAMES[id] ?: id.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
-/** Names the id doesn't spell out (D-1301's menu). */
-private val NAMES = mapOf("fried_egg_rice" to "Fried egg with rice")
+/** Names the id doesn't spell out (D-1301's menu, D-904's snacks). */
+private val NAMES = mapOf(
+    "fried_egg_rice" to "Fried egg with rice",
+    // CTL-889's festival snacks (D-904).
+    "halo_halo" to "Halo-halo",
+    "pork_bbq" to "Pork barbecue",
+)
 
 /** Time played: "45m", "2h 05m". */
 fun playTime(seconds: Long): String {

@@ -222,7 +222,7 @@ class StorageTest {
     @Test
     fun storageRoundTripsAndAnOlderSaveStartsEmpty() {
         val state = holding(ItemIds.TOMATO to 5).act(Action.StoreItems(ItemIds.TOMATO, Quality.NORMAL, 3))
-        assertEquals(27, SaveCodec.CURRENT_VERSION)
+        assertEquals(28, SaveCodec.CURRENT_VERSION)
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
         val custom = home.copy(tunables = t.copy(storage = StorageTunables(slotsPerChest = 10)))
         assertEquals(DecodeResult.Ok(custom, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(custom)))

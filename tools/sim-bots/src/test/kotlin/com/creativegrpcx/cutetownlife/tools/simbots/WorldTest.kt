@@ -122,6 +122,29 @@ class WorldTest {
     }
 
     @Test
+    fun festivalFoodLeavesTheBrainsPlayAsItWas() {
+        // CTL-889: no brain buys or eats a snack, so nobody is Refreshed and every action costs what it did; without
+        // the `festivalFood` tunables, each player's `boost` (null) and save version 28 the save is byte for byte
+        // CTL-888's (BEFORE_CTL_889).
+        val save = SaveCodec.encode(
+            World(Scenarios.named("solo").actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state,
+        )
+        val root = Json.parseToJsonElement(save).jsonObject
+        val players = root.getValue("state").jsonObject.getValue("players").jsonArray
+        assertTrue(players.all { it.jsonObject.getValue("boost") is JsonNull })
+        assertEquals(BEFORE_CTL_889, sha256(withoutFestivalFood(root).toString()))
+    }
+
+    /** [root] (a save) as version 27 wrote it: no `festivalFood` tunables, no players' `boost` (CTL-889). */
+    private fun withoutFestivalFood(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "boost") })
+        val before = JsonObject(state + ("tunables" to JsonObject(tunables - "festivalFood")) + ("players" to players))
+        return JsonObject(root + ("version" to JsonPrimitive(27)) + ("state" to before))
+    }
+
+    @Test
     fun storageLeavesTheBrainsPlayAsItWas() {
         // CTL-888: no brain stores anything, so without the `storage` tunables, each player's empty `storage` and save
         // version 27 the save is byte for byte CTL-886's (BEFORE_CTL_888).
@@ -132,9 +155,9 @@ class WorldTest {
         assertEquals(BEFORE_CTL_888, sha256(withoutStorage(root).toString()))
     }
 
-    /** [root] (a save) as version 26 wrote it: no `storage` tunables, no players' `storage` (CTL-888). */
+    /** [root] (a save) as version 26 wrote it: no `storage` tunables, no players' `storage` (CTL-888), no carts. */
     private fun withoutStorage(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutFestivalFood(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "storage") })
         val before = JsonObject(state + ("tunables" to JsonObject(tunables - "storage")) + ("players" to players))
@@ -466,7 +489,13 @@ class WorldTest {
         // (cookingLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-867's, BEFORE_CTL_886).
         // CTL-888: save version 27, the `storage` tunables and each player's `storage`; no brain stores, so the play
         // is unchanged (storageLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-886's, BEFORE_CTL_888).
-        const val SOLO_SEED_1_DAY_112 = "90105f92282411384d271d196ae7282f3548ad9453b90a3a51cd4c64f144c8ad"
+        // CTL-889: save version 28, the `festivalFood` tunables and each player's `boost`; no brain buys snacks, so the
+        // play is unchanged (festivalFoodLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-888's,
+        // BEFORE_CTL_889).
+        const val SOLO_SEED_1_DAY_112 = "98f5ceadd3de24730ee820f286e53114d4befc4a3274ba702f9a621cb5dee761"
+
+        /** The pin before CTL-889 (CTL-888's), which the save gives back with the food carts left out. */
+        const val BEFORE_CTL_889 = "90105f92282411384d271d196ae7282f3548ad9453b90a3a51cd4c64f144c8ad"
 
         /** The pin before CTL-888 (CTL-886's), which the save gives back with the storage left out. */
         const val BEFORE_CTL_888 = "10474c1634637fe7655b8638bdaf462db2cc1efdd327e5caa251dbbf1f14dc72"

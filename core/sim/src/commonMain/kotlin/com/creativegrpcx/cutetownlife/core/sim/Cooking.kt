@@ -85,7 +85,7 @@ fun batchesHeld(player: Player, recipe: Recipe): Long =
 /** Why [Action.Cook] of [batches] of [recipeId] would be refused for [player] now, or null when it goes through. */
 fun Tunables.cookRefusal(player: Player, recipeId: String, batches: Int): Rejection? {
     val recipe = cooking.recipes[recipeId]
-    val stamina = cooking.stamina * batches
+    val stamina = boostedStamina(player, cooking.stamina * batches)
     val endsAt = player.clock.minutes + cooking.minutes * batches
     return when {
         recipe == null -> Rejection.UnknownRecipe(recipeId)

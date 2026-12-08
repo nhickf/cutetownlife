@@ -277,7 +277,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            their defaults; version 24: CTL-880, no Today's goals (rolled before the first action), daily
                            tunables at their defaults; version 25: CTL-867, no contest entries or ribbons, contest
                            tunables at their defaults; version 26: CTL-886, cooking tunables at their defaults; version 27: CTL-888,
-                           empty storage, storage tunables at their defaults)
+                           empty storage, storage tunables at their defaults; version 28: CTL-889, nobody Refreshed,
+                           festivalFood tunables at their defaults)
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,
@@ -297,6 +298,17 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            StoreFurniture refuses a chest while the others couldn't hold storage's slots (StorageInUse);
                            stored goods age and spoil in the AGEING step as in the bag (shelfExtraDays, counted in
                            PlayerNight.spoiled) and count in net worth. Brains never store
+                           festival food carts (CTL-889, D-904, FestivalFood.kt; Tunables.festivalFood,
+                           FestivalFoodTunables: 12:00 to 21:00, boostPercent 10, boostMinutes 180, menu snack -> ₱, festivalOnly
+                           puto bumbong -> "Christmas Festival"): catalog SNACK (halo-halo ₱60 +12, bibingka ₱50 +10, pork
+                           barbecue ₱80 +15, puto bumbong ₱60 +12; keep 1 day); foodCartsToday (a festival, economy events on,
+                           no typhoon or super typhoon landed), snackMenu() (prices after inflation); BuySnack(itemId, amount),
+                           an errand ending by closes, MoneyFlow.MEALS: NoFestivalToday, CartClosed, NotOnMenu, InvalidQuantity,
+                           NotEnoughCash. Eat of a snack is a meal and sets Player.boost = Boost(REFRESHED, clock + 180, ≤ 02:00;
+                           another restarts it; cleared each morning); while refreshed() spend takes boostedStamina: 10% less,
+                           rounded down, never below 1 (0 stays 0), after the worn-tool rule (cookRefusal and a played contest's
+                           TooTired read it too). VillagerTastes.DEFAULT_LIKES: every villager likes a SNACK unless they love or
+                           dislike it. Brains never buy snacks
                            festival contests (CTL-867, D-901, D-902, Contests.kt; Tunables.contest, ContestTunables: 12:00
                            to 18:00, prizes ₱800 / 400 / 200, × fiestaPrizePercent 200 at the Fiesta, reputation 3 / 2 / 1,
                            judged 10 min, played 60 min and 10 stamina, Auto 60, played ≤ 104, neighbours 35..85, judged =

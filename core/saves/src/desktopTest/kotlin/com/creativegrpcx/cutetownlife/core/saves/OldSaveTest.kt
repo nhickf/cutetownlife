@@ -53,7 +53,9 @@ import okio.fakefilesystem.FakeFileSystem
  * `saves/world-v23.json` is version 23's (the commit before CTL-880) the same way: no `daily` tunables, and its player
  * has no `daily` goals. `saves/world-v25.json` is version 25's (CTL-867's codec, written before CTL-886) the same way:
  * no `cooking` tunables. `saves/world-v26.json` is version 26's (CTL-886's codec, written before CTL-888) the same way:
- * no `storage` tunables, and its player has no `storage`.
+ * no `storage` tunables, and its player has no `storage`. `saves/world-v27.json` is version 27's (CTL-888's codec, the
+ * v26 fixture with its empty `storage` and the `storage` tunables added, before CTL-889): no `festivalFood` tunables,
+ * and its player has no `boost`.
  */
 class OldSaveTest {
     /**
@@ -125,10 +127,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v27.json")
+        assertEquals(27, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(28, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v27 -> 28 migration (CTL-889): nobody Refreshed, the food-cart numbers at the defaults.
+        assertTrue(loaded.state.players.all { it.boost == null })
+        assertEquals(Balance.DEFAULT.festivalFood, loaded.state.tunables.festivalFood)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion26SaveLoads() {
         val loaded = load("world-v26.json")
         assertEquals(26, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(27, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v26 -> 27 migration (CTL-888): empty storage, the storage numbers at the defaults.
         assertTrue(loaded.state.players.all { it.storage == Inventory() })

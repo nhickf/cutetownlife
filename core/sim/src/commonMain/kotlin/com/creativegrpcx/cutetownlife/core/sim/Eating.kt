@@ -108,6 +108,7 @@ internal fun GameState.orderMeal(actor: String, itemId: String, eatHere: Boolean
     }
 }
 
-/** [itemId] eaten: stamina up by [staminaFromMeal] and one more meal today. */
+/** [itemId] eaten: stamina up by [staminaFromMeal] and one more meal today; a snack makes the eater Refreshed. */
 private fun Player.ate(t: Tunables, itemId: String, quality: Quality = Quality.NORMAL): Player =
     copy(stamina = stamina + t.staminaFromMeal(this, itemId, quality), mealsToday = mealsToday + 1)
+        .let { if (isSnack(itemId)) it.ateSnack(t) else it }

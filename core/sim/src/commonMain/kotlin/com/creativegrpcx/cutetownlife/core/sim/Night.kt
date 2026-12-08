@@ -515,6 +515,7 @@ private class Night(private val evening: GameState) {
                     haggleDeals = emptyList(),
                     hagglePromptsToday = 0,
                     mealsToday = 0,
+                    boost = null,
                     fishing = player.fishing.copy(castsToday = 0, atSeaUntil = null),
                 )
                     .wokenUp(t, player.bedtime)

@@ -3106,6 +3106,10 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.EateryClosed -> "The eatery is closed."
 
+    is Rejection.NoFestivalToday -> "No food carts today."
+
+    is Rejection.CartClosed -> "The food carts sell from $opens to $closes."
+
     is Rejection.NotFood -> "You can't eat that."
 
     is Rejection.NotOnMenu -> "Mel doesn't cook that."
