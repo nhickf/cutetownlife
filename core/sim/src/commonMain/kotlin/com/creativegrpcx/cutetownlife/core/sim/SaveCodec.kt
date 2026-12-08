@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 34
+    const val CURRENT_VERSION = 35
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -73,7 +73,15 @@ object SaveCodec {
         31 to ::rings,
         32 to ::wedding,
         33 to ::chores,
+        34 to ::pets,
     )
+
+    /**
+     * Version 34 → 35: the pet (CTL-907). A world saved before has no pet ([Player.pet] null), no stray offered or
+     * answered, no [MorningSummary.petFind] and [PetTunables] at their defaults; all have defaults, so the JSON passes
+     * through unchanged. Its players get the stray the first morning on or after their [PetTunables.strayDay].
+     */
+    internal fun pets(state: JsonObject): JsonObject = state
 
     /**
      * Version 33 → 34: married life (CTL-905). A world saved before has no chore asked ([Spouse.chore] null, never done),

@@ -106,7 +106,7 @@ internal class DefaultGameRepository(
 
     override suspend fun newGame(slot: Int, setup: NewGame): OpenResult = withContext(dispatcher) {
         val seed = seeds()
-        val start = GameState.newSolo(seed = seed, role = setup.role)
+        val start = GameState.newSolo(seed = seed, role = setup.role, pet = setup.pet, petName = setup.petName)
         val human = start.players.first { it.human }.id
         val state = start.copy(players = start.players.map { if (it.id == human) it.copy(name = setup.name) else it })
         start(slot, state, setup.villageName, playedBefore = 0, setup.look, TutorialProgress())

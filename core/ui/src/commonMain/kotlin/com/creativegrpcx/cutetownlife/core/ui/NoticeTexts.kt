@@ -39,6 +39,13 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.CONTEST_RESULTS -> contestResults(args)
     NoticeKind.WEDDING_TOMORROW -> weddingTomorrow(args)
     NoticeKind.WEDDING_MOVED -> weddingMoved(args)
+    NoticeKind.PET_AT_PILAR -> petAtPilar(args)
+}
+
+/** "Mochi is staying with Grandma Pilar. Bring a pet treat to take Mochi home." (CTL-907; the words CTL-908's). */
+private fun petAtPilar(args: List<String>): String {
+    val name = args.arg(0)
+    return "$name is staying with Grandma Pilar. Bring a pet treat to take $name home."
 }
 
 private fun List<String>.arg(index: Int): String = getOrElse(index) { "" }

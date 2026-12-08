@@ -27,11 +27,11 @@ enum class Chore {
 data class ChoreResult(val chore: Chore, val done: Int, val short: Int = 0)
 
 /**
- * What happened to a player at the start of the day [date] (CTL-905, [Player.morning]): the spouse's [chore]. Null on
- * the player when nothing happened that morning.
+ * What happened to a player at the start of the day [date] (CTL-905, [Player.morning]): the spouse's [chore], and the
+ * item id the pet found ([petFind], CTL-907). Null on the player when nothing happened that morning.
  */
 @Serializable
-data class MorningSummary(val date: GameDate, val chore: ChoreResult? = null)
+data class MorningSummary(val date: GameDate, val chore: ChoreResult? = null, val petFind: String? = null)
 
 /** When the spouse does the chore: [RelationshipTunables.choreHour] (06:00). Set from then on, it runs tomorrow. */
 val RelationshipTunables.choreTime: Clock get() = Clock.at(choreHour, 0)

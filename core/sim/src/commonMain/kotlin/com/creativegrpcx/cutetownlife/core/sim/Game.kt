@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.common.NameProblem
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
@@ -328,8 +329,14 @@ data class Player(
     val bandsOrder: Int? = null,
     /** The villager this player married (CTL-902); null: not married. Only humans marry (AI neighbours never). */
     val spouse: Spouse? = null,
-    /** What happened at the start of today (CTL-905): the spouse's chore; null when nothing did. */
+    /** What happened at the start of today (CTL-905): the spouse's chore, the pet's find; null when nothing did. */
     val morning: MorningSummary? = null,
+    /** The player's pet (CTL-907); null: none. Only humans keep one (brains never adopt). */
+    val pet: Pet? = null,
+    /** The stray waiting by the door (CTL-907, [Action.AdoptStray] / [Action.DeclineStray]); null: none. */
+    val strayOffer: PetKind? = null,
+    /** True once a stray was adopted or declined (CTL-907): no other stray comes. */
+    val strayAnswered: Boolean = false,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -737,6 +744,21 @@ sealed interface Action {
 
     /** The spouse leaves (CTL-905, [separate]): friendship kept, nothing lost, no clock. */
     data object Separate : Action
+
+    /** Buys [amount] pet treats at the cooperative's animals counter (CTL-907, [buyPetTreat]). */
+    data class BuyPetTreat(val amount: Long) : Action
+
+    /** Feeds and pets the pet with one [itemId] of [quality] from the bag (CTL-907, [carePet]): once a day. */
+    data class CarePet(val itemId: String, val quality: Quality = Quality.NORMAL) : Action
+
+    /** Takes the stray offered in as the pet, named [name] (CTL-907, [adoptStray]). */
+    data class AdoptStray(val name: String) : Action
+
+    /** Sends the stray offered away for good (CTL-907, [declineStray]). */
+    data object DeclineStray : Action
+
+    /** Takes the pet home from Grandma Pilar with a pet treat (CTL-907, [bringPetHome]). */
+    data object BringPetHome : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -960,7 +982,7 @@ sealed interface Rejection {
     /** Contract [contractId] has reached its first delivery day: it can't be cancelled any more. */
     data class ContractStarted(val contractId: Int) : Rejection
 
-    /** [itemId] can't be eaten. */
+    /** [itemId] can't be eaten (by the player, or by the pet: CTL-907's pet treat, fish, chicken meat, pork). */
     data class NotFood(val itemId: String) : Rejection
 
     /** Stamina is already at the player's maximum [max]: food restores only up to it. */
@@ -1283,6 +1305,24 @@ sealed interface Rejection {
 
     /** The player keeps no animals (CTL-905): nothing for the spouse to feed. */
     data object NoAnimals : Rejection
+
+    /** The player has no pet (CTL-907). */
+    data object NoPet : Rejection
+
+    /** [name] stays with Grandma Pilar (CTL-907): bring it home first ([Action.BringPetHome]). */
+    data class PetAway(val name: String) : Rejection
+
+    /** [name] is home, not with Grandma Pilar (CTL-907): nothing to bring home. */
+    data class PetNotAway(val name: String) : Rejection
+
+    /** [name] was cared for today already (CTL-907): once a day. */
+    data class CaredToday(val name: String) : Rejection
+
+    /** No stray is waiting (CTL-907). */
+    data object NoStray : Rejection
+
+    /** The pet's name can't be used (CTL-907): core:common's [problem]. */
+    data class BadPetName(val problem: NameProblem) : Rejection
 }
 
 /**
@@ -1550,6 +1590,16 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SetChore -> state.setChore(actor, action.chore, action.everyDay)
 
         Action.Separate -> state.separate(actor)
+
+        is Action.BuyPetTreat -> state.buyPetTreat(actor, action.amount)
+
+        is Action.CarePet -> state.carePet(actor, action.itemId, action.quality)
+
+        is Action.AdoptStray -> state.adoptStray(actor, action.name)
+
+        Action.DeclineStray -> state.declineStray(actor)
+
+        Action.BringPetHome -> state.bringPetHome(actor)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

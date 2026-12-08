@@ -13,6 +13,9 @@ enum class ItemCategory {
 
     /** Jewelry (CTL-899): the friendship bracelet; a gift that asks a romance candidate out. Never traded. */
     JEWELRY,
+
+    /** Pet food (CTL-907): the pet treat, bought at the cooperative. Never traded (not in the village demand). */
+    PET_FOOD,
     GIFT,
     TOOL,
 }

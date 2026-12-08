@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
+import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import kotlinx.coroutines.flow.Flow
@@ -41,12 +42,17 @@ data class NeighborStep(val playerId: String, val from: Clock, val until: Clock,
 /** The game time a save holds: its [date] and the player's [clock] (the pause menu's "Saved Year 1, Dry 14, 06:40"). */
 data class SavedAt(val date: GameDate, val clock: Clock)
 
-/** A new game as character creation sets it up (CTL-607): who, where, which role, and the look's layer ids. */
+/**
+ * A new game as character creation sets it up (CTL-607): who, where, which role, and the look's layer ids; the [pet]
+ * and its [petName] (CTL-907; none by default, then a stray may come).
+ */
 data class NewGame(
     val name: String = GameRepository.DEFAULT_NAME,
     val villageName: String = GameRepository.DEFAULT_VILLAGE,
     val role: Role = Role.FARMER,
     val look: List<String> = emptyList(),
+    val pet: PetChoice = PetChoice.NONE,
+    val petName: String = "",
 )
 
 /**

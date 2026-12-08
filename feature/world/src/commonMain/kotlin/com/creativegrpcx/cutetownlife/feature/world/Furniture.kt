@@ -25,6 +25,7 @@ val FurnitureKind.label: String
         FurnitureKind.TABLE -> "Table"
         FurnitureKind.WARDROBE -> "Wardrobe"
         FurnitureKind.KITCHEN_COUNTER -> "Kitchen counter"
+        FurnitureKind.PET_BED -> "Pet bed"
     }
 
 /** "2 × 1": a piece's footprint in tiles, wide × deep. */

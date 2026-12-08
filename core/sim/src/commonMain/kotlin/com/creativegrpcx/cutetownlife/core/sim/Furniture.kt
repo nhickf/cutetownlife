@@ -6,7 +6,10 @@ import kotlinx.serialization.Serializable
 /** Furniture prices at the Hardware Store (CTL-854, D-805's starting values). Nested in [Tunables.furniture]. */
 @Serializable
 data class FurnitureTunables(
-    /** Each kind's price before inflation; a kind not here (the bed) isn't for sale. */
+    /**
+     * Each kind's price before inflation; a kind not here (the bed) isn't for sale. The pet bed's is
+     * [PetTunables.petBedPesos] (CTL-907), read through [furnitureBasePrice].
+     */
     val prices: Map<FurnitureKind, Long> = mapOf(
         FurnitureKind.CHAIR to 300,
         FurnitureKind.SMALL_PLANT to 300,
@@ -149,7 +152,7 @@ data class Furnishings(
         val starter = HouseRooms.starter(0).map { it.kind }
         return FurnitureKind.entries.sumOf { kind ->
             val count = (owned(kind) - starter.count { it == kind }).coerceAtLeast(0)
-            count * (t.furniture.prices[kind] ?: 0L)
+            count * (t.furnitureBasePrice(kind) ?: 0L)
         }
     }
 
@@ -204,8 +207,15 @@ private fun reachable(room: RoomGrid, blocked: Set<Tile>): Set<Tile> {
 
 private fun Tile.neighbours(): List<Tile> = listOf(Tile(x - 1, y), Tile(x + 1, y), Tile(x, y - 1), Tile(x, y + 1))
 
+/**
+ * [kind]'s price before inflation: [FurnitureTunables.prices], the pet bed's [PetTunables.petBedPesos] (CTL-907); null
+ * for a kind that isn't for sale (the bed).
+ */
+fun Tunables.furnitureBasePrice(kind: FurnitureKind): Long? =
+    if (kind == FurnitureKind.PET_BED) pets.petBedPesos else furniture.prices[kind]
+
 /** [kind]'s price today at the Hardware Store, after inflation; null for a kind that isn't for sale (the bed). */
-fun GameState.furniturePrice(kind: FurnitureKind): Long? = tunables.furniture.prices[kind]?.let { inflated(it) }
+fun GameState.furniturePrice(kind: FurnitureKind): Long? = tunables.furnitureBasePrice(kind)?.let { inflated(it) }
 
 /** [Action.BuyFurniture]: into the box, at the Hardware Store's hours and errand cost ([MoneyFlow.FURNITURE]). */
 internal fun GameState.buyFurniture(actor: String, kind: FurnitureKind): Outcome {

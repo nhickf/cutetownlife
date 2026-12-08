@@ -63,5 +63,6 @@
   { "id": "friendship_bracelet", "category": "JEWELRY", "unit": "PIECE", "basePrice": 250, "weightKg": 0.05 },
   { "id": "simple_ring", "category": "JEWELRY", "unit": "PIECE", "basePrice": 3000, "weightKg": 0.01 },
   { "id": "fine_ring", "category": "JEWELRY", "unit": "PIECE", "basePrice": 6000, "weightKg": 0.01 },
-  { "id": "wedding_bands", "category": "JEWELRY", "unit": "PIECE", "basePrice": 2500, "weightKg": 0.02 }
+  { "id": "wedding_bands", "category": "JEWELRY", "unit": "PIECE", "basePrice": 2500, "weightKg": 0.02 },
+  { "id": "pet_treat", "category": "PET_FOOD", "unit": "PIECE", "basePrice": 40, "weightKg": 0.1, "shelfDays": 30 }
 ]
