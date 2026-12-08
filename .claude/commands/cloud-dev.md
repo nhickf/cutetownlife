@@ -44,6 +44,11 @@ Differences from the Mac loop, which win over those files:
   "checked again" line and don't push: end with `LOOP: IDLE: <why in one line>`. Every push that changes
   docs/STATUS.md starts another dev run, so an idle status commit restarts the loop for nothing (34 such runs on
   2026-12-08).
+- **Maps are hand-made (CTL-913, CLAUDE.md):** neither you nor a subagent lays out a map (ground, buildings, props,
+  decor, collision, walkways, furniture) or runs a gen_*.py map script. A ticket that needs something new on a map adds
+  the need in feature:world's MapNeeds.kt, regenerates needs.json / NEEDS.md, drops one game object with
+  `placeholder=true` at a free spot, and lists it in the PR under "Placeholders for Nhick". A ticket that can't work
+  without a real layout change (a new building, a moved wall) is blocked for Nhick (above's way).
 - Never change .github/, fastlane/, build-logic/release-kit/, iosApp/Configuration/,
   gradle/libs.versions.toml or Gemfile*: CI holds such a PR for Nhick and the whole queue would stop.
   If a ticket needs one of those, treat it as blocked (above).

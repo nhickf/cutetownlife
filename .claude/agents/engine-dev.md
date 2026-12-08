@@ -17,6 +17,7 @@ Rules (CLAUDE.md wins if it says more):
 - Run only your module's tests: `./gradlew :core:sim:desktopTest` (or the module you touched). Never run the
   full build, spotlessApply or anything in other modules: the chief does that once at the end.
 - If golden values (for example `WorldTest.SOLO_SEED_1_DAY_112`) change, re-pin them and say why in your report.
-- Never touch .github/, release files, version pins, gradle/atlas.properties or another slice's files.
+- Never touch .github/, release files, version pins, gradle/atlas.properties, the maps in docs/design/maps (hand-made
+  by Nhick, CLAUDE.md "Maps are hand-made") or another slice's files.
 
 Report back in under 15 lines: files changed, tests added (names), numbers used, re-pins, anything you couldn't do.

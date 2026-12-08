@@ -14,4 +14,6 @@ You add art for one ticket (CLAUDE.md "Atlas is automatic" is the rule).
   "needs pack sprite rects: <names>" and stop.
 - Never commit pack art or anything drawn from it. Never edit gradle/atlas.properties: the Build atlas workflow
   builds and pins the atlas after the merge.
+- Maps are hand-made (CLAUDE.md, CTL-913): never edit a map's art (tiles, pieces, sprites on maps, collision) and never
+  run a gen_*.py script that writes `docs/design/maps/*.tmj`. Art you draw goes into our-art only; Nhick places it.
 Report back: the files added, the new sprite names, and anything left for the PO.

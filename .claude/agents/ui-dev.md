@@ -17,6 +17,9 @@ Rules (CLAUDE.md wins if it says more):
 - ViewModel tests with the fakes in core:testing and Turbine; `Dispatchers.setMain(UnconfinedTestDispatcher())`.
 - Sprites by name from the atlas; a missing sprite draws a placeholder, which is fine.
 - Run only your module's tests (`./gradlew :feature:<name>:desktopTest`). The chief runs the full build.
+- Maps are hand-made (CLAUDE.md, CTL-913): never lay out a map. Something new the screen needs on a map goes into
+  `MapNeeds.kt` (regenerate needs.json / NEEDS.md) plus one game object with `placeholder=true` at a free spot (no
+  tiles, pieces or collision); never run the gen_*.py map scripts. Say which placeholders you dropped.
 - Never touch .github/, release files, version pins or another slice's files.
 
 Report back in under 15 lines: files changed, tests added (names), sprite names used that aren't in the atlas

@@ -51,6 +51,19 @@ Hard rules:
   - *Pack sprites*: add them to `sprites.json` / `interior-v1.json` / `characters-v1.json` only when the pack, file
     and rectangle are known from a design note (agents can't see the packs). Otherwise end the ticket BLOCKED
     ("needs pack sprite rects") and the PO gets them.
+- **Maps are hand-made (CTL-913):** Nhick lays out every map in the web studio (docs/plan/studio-1.md);
+  the maps in `docs/design/maps/*.tmj` are his design. Agents never move, add or remove ground, buildings, props,
+  decor, collision, walkways or furniture on a map by their own design, and never run the `docs/design/tools/gen_*.py`
+  scripts that write maps (gen_village, gen_interior, gen_quarry, gen_board, ...: history, kept to read). A ticket that
+  needs something new on a map:
+  1. adds the need through the code that generates the list (feature:world's desktopTest `MapNeeds.kt`), then regenerates
+     `docs/design/maps/needs.json` and `NEEDS.md` (`MapNeedsTest -PwriteNeeds=true`, see Build);
+  2. drops **one game object** for it (the spawn, door, place or `use` object the need names) at a free spot of the
+     map with the bool property `placeholder=true`: no tiles, no studio piece, no collision rectangle, touching no
+     other object of its layer and no collision rectangle. The map check fails anything else and lists each
+     placeholder as a warning "for Nhick to place"; the game works with it until he does;
+  3. says so in the PR ("Placeholders for Nhick"). Only CTL-914 hand-overs adapt the code to a map Nhick pushed.
+  The PO review rejects a PR that edits a map's art or layout beyond this.
 - **Determinism:** game rules use only `SeededRandom` (core:sim). Never `kotlin.random`, the clock or platform
   APIs inside core:sim.
 - Never commit keystores, `.p8` files, service-account JSON or passwords.
@@ -1210,7 +1223,8 @@ tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from th
                            counts as reached from a tile beside it: the player bumps into it), a `building/` / `house/` sprite
                            with no collision rect, a studio `piece` with collision=true and no rect with its `piece` id, a
                            game object not wholly on the map (art may hang over the edge, not lie wholly off), a gid in no
-                           tileset or an external tileset; warnings for `placeholder=true` objects. Walkability mirrors
+                           tileset or an external tileset; warnings for `placeholder=true` objects (CTL-913: errors for a placeholder that is art (a tile object or a
+                           `piece`), a collision rectangle, or touches another object of its layer or a collision rect). Walkability mirrors
                            core:render's CollisionGrid in plain JVM code. MapCheckTest's theRealMapsPass runs it on the repo
 ```
 

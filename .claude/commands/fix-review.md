@@ -13,7 +13,7 @@ You are the dev on Cute Town Life, running unattended inside `scripts/sprint-loo
    work: `gh pr checks $ARGUMENTS`, then `gh run view <run-id> --log-failed`.
 2. `git fetch origin && git switch <the PR's branch> && git pull --ff-only`, then `git merge origin/develop` so the
    branch has the current ticket text (resolve conflicts in `docs/STATUS.md` by keeping both sides' rows).
-3. Fix every must-fix item, nothing else. Run `./gradlew spotlessApply desktopTest :tools:sim-bots:test` (and the
+3. Fix every must-fix item, nothing else (never by laying out a map: CLAUDE.md "Maps are hand-made"). Run `./gradlew spotlessApply desktopTest :tools:sim-bots:test` (and the
    iOS link task on macOS when shared code changed) until green.
 4. Commit `CTL-<id>: address PO review` and push, once, after the merge of step 2: never push while the branch
    still conflicts with develop. GitHub runs no CI on a conflicting PR, and the docs-only merge pushed after it

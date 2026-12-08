@@ -20,7 +20,9 @@ must be exactly one of the `LOOP:` lines below, because the script reads it.
    - The ticket can't be built without a decision only the PO or Nhick can make (it says "PO decides", or it needs
      a credential, a store, or files you can't reach): end with `LOOP: BLOCKED CTL-<id>: <why in one line>`.
 4. Build it exactly as `docs/plan/README.md` says (steps 2–5): branch `feat/CTL-<id>-<short-name>` from `develop`,
-   keep to the ticket's scope, follow CLAUDE.md. Before the PR run `./gradlew spotlessApply desktopTest
+   keep to the ticket's scope, follow CLAUDE.md. Maps are hand-made (CLAUDE.md, CTL-913): never lay out a map; a need
+   goes into MapNeeds.kt plus one `placeholder=true` game object at a free spot, listed in the PR under "Placeholders
+   for Nhick". Before the PR run `./gradlew spotlessApply desktopTest
    :tools:sim-bots:test`, and on macOS also `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
    iosSimulatorArm64Test` when shared code changed. Fix what fails. If Gradle itself can't run, say so in the PR.
 5. In the last commit on the branch, set the ticket to `in review` in `docs/STATUS.md` and set "Next ticket for

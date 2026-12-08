@@ -229,6 +229,52 @@ class MapCheckTest {
     }
 
     @Test
+    fun aPlaceholderThatIsArtIsAnError() {
+        // CTL-913: a tile object or a studio piece is art, never a placeholder.
+        val tile = """{"id":78,"name":"Bread stand","type":"","gid":2,"x":8,"y":72,"width":16,"height":16,""" +
+            """"properties":[${props(mapOf("placeholder" to true))}]}"""
+        check(village(extraObjects = listOf(tile))).assertError("village", "'Bread stand' (object 78)", "is art")
+        val piece = obj(79, "Stand", 8, 56, 16, 16, type = "piece", p = mapOf("placeholder" to true))
+        check(village(extraObjects = listOf(piece))).assertError("village", "'Stand' (object 79)", "is art")
+    }
+
+    @Test
+    fun aPlaceholderCollisionRectangleIsAnError() {
+        val wall = obj(80, "", 8, 56, 16, 16, p = mapOf("placeholder" to true))
+        check(village(collision = listOf(wall))).assertError("village", "object 80", "collision rectangle")
+    }
+
+    @Test
+    fun aPlaceholderMustStandAtAFreeSpot() {
+        val stall = obj(81, "Stall", 0, 56, 32, 16, p = mapOf("use" to "stall"))
+        val stand = obj(82, "Bread stand", 8, 56, 16, 16, p = mapOf("placeholder" to true))
+        check(village(extraObjects = listOf(stall, stand)))
+            .assertError("village", "'Bread stand' (object 82)", "free spot", "'Stall' (object 81)")
+        val wall = obj(83, "", 0, 56, 32, 16)
+        check(village(extraObjects = listOf(stand), collision = listOf(wall)))
+            .assertError("village", "'Bread stand' (object 82)", "free spot", "object 83 in collision")
+        // A spawn point on another spawn's spot isn't free either.
+        val spawn = obj(84, "celine", 24, 24, p = mapOf("placeholder" to true))
+        val onStart = map(
+            mapOf(
+                "spawns" to listOf(obj(1, "player-start", 24, 24), spawn),
+                "doors" to listOf(
+                    obj(
+                        12,
+                        "Market door",
+                        64,
+                        48,
+                        16,
+                        16,
+                        p = mapOf("target_map" to "house", "target_spawn" to "door"),
+                    ),
+                ),
+            ),
+        )
+        check(onStart).assertError("village", "'celine' (object 84)", "free spot", "'player-start' (object 1)")
+    }
+
+    @Test
     fun aBlockedTileUnderABridgeIsWalkable() {
         // Row 2 is water; the door sits on row 3, so the only way across is the bridge on column 4.
         val water = ground(water = setOf(2))
