@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# The map studio's setup (CTL-909), run once on the Mac (and again after a pack or our-art change):
+#   tools/studio/setup <path to a local clone of nhickf/cutetownlife-assets>
+# Unzips original/*.zip into docs/design/maps/.packs/ (git-ignored), copies our latest art there and writes the Tiled
+# tilesets (metadata only) into docs/design/maps/tilesets/. Commit tilesets/, never .packs/. See docs/design/maps/STUDIO.md.
+set -euo pipefail
+if [ $# -ne 1 ] || [ ! -d "$1/original" ]; then
+  echo "usage: tools/studio/setup <cutetownlife-assets clone>   (the folder that holds original/*.zip)" >&2
+  exit 1
+fi
+assets=$(cd "$1" && pwd)
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$repo"
+exec ./gradlew -q :tools:atlas:run --args="studio --assets '$assets'"

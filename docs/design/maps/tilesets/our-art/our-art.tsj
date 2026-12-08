@@ -1,0 +1,15 @@
+{
+ "columns": 32,
+ "image": "../../.packs/our-art/our-art.png",
+ "imageheight": 1227,
+ "imagewidth": 512,
+ "margin": 0,
+ "name": "our-art/our-art",
+ "spacing": 0,
+ "tilecount": 2432,
+ "tiledversion": "1.11.2",
+ "tileheight": 16,
+ "tilewidth": 16,
+ "type": "tileset",
+ "version": "1.10"
+}

@@ -79,6 +79,9 @@ Hard rules:
 ./gradlew :tools:atlas:run --args="build --packs <dir> --our-art <png> --out <dir>"   # sprite atlas from the packs
                                                   # (out stays outside the repo; prints the manifest SHA-256 to pin)
 ./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<cutetownlife-assets clone>/atlas   # pinned atlas -> app resources
+tools/studio/setup <cutetownlife-assets clone>    # the map studio (CTL-909, Mac): packs -> docs/design/maps/.packs/
+                                                  # (git-ignored), Tiled tilesets -> docs/design/maps/tilesets/ (commit
+                                                  # those); open docs/design/maps/cutetownlife.tiled-project; STUDIO.md
 ./gradlew :composeApp:run                         # desktop app
 ./gradlew :core:designsystem:run                  # design-system catalog window (Light and Dusk)
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test   # macOS only
@@ -619,6 +622,9 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            placeholders, coloured boxes), Sprite(atlas, name); TiledMap.parse (.tmj: tile layers, a
                            `tall` layer joins the depth sort, sprites, collision, doors, interactables = objects with
                            `use`, spawns, places, walkways = the `bridges` layer's rects, type bridge or pier, CTL-870);
+                           CTL-909: an `objects` object's class (`type`) is its use unless it is sprite / door / blocked /
+                           spawn / place / bridge / pier or a `use` property says otherwise; a tile layer of class `tall`
+                           is tall (the studio's Tiled project saves no class defaults);
                            CollisionGrid (a tile is blocked when a collision rect covers its centre or a tile has
                            `blocked` (every water tile, edges too: docs/design/tools/gen_water.py) and no walkway holds
                            its centre; doorAt / interactableAt); cameraOrigin (follows, clamps,
@@ -1189,6 +1195,14 @@ tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from th
                            from wet_terrain.py), interior.png, manifest.json (SHA-256s). Deterministic bytes. Lives on
                            Drive (Atlas/vN), never in git; gradle/atlas.properties pins the version and manifest SHA.
                            `fetch` verifies and copies it (what :composeApp:fetchAtlas runs). Tests draw fixtures.
+                           `studio` (CTL-909, Studio.kt; tools/studio/setup runs it): unzips the assets repo's
+                           original/*.zip (build-atlas.yml's zip -> pack names, StudioTest holds them equal) into the
+                           git-ignored docs/design/maps/.packs/, copies the highest our-art PNG to .packs/our-art/, writes
+                           a grid .tsj per sheet and a .objects.tsj (Tiled 1.9 sub-rectangle tiles, ids kept across reruns,
+                           list_name from the atlas lists) for whole-object sheets into docs/design/maps/tilesets/ (+
+                           README.md); a rerun keeps what Tiled added to a grid tileset. docs/design/maps/
+                           cutetownlife.tiled-project: a class per object kind the code reads (StudioProjectTest in
+                           feature:world reads Reach.kt's verbOf and the property reads); STUDIO.md is the how-to
 ```
 
 ## Dependency rules

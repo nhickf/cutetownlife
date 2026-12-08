@@ -1,0 +1,70 @@
+{
+ "columns": 0,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "margin": 0,
+ "name": "farm/tiles/tiles (objects)",
+ "spacing": 0,
+ "tilecount": 3,
+ "tiledversion": "1.11.2",
+ "tileheight": 71,
+ "tiles": [
+  {
+   "height": 16,
+   "id": 0,
+   "image": "../../../.packs/farm/tiles/tiles.png",
+   "imageheight": 800,
+   "imagewidth": 864,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "soil/tilled"
+    }
+   ],
+   "width": 16,
+   "x": 128,
+   "y": 144
+  },
+  {
+   "height": 70,
+   "id": 1,
+   "image": "../../../.packs/farm/tiles/tiles.png",
+   "imageheight": 800,
+   "imagewidth": 864,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "tree/round"
+    }
+   ],
+   "width": 30,
+   "x": 1,
+   "y": 384
+  },
+  {
+   "height": 71,
+   "id": 2,
+   "image": "../../../.packs/farm/tiles/tiles.png",
+   "imageheight": 800,
+   "imagewidth": 864,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "tree/pine"
+    }
+   ],
+   "width": 30,
+   "x": 65,
+   "y": 384
+  }
+ ],
+ "tilewidth": 30,
+ "type": "tileset",
+ "version": "1.10"
+}

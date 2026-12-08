@@ -1,0 +1,359 @@
+{
+ "columns": 0,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "margin": 0,
+ "name": "town/interior/interior (objects)",
+ "spacing": 0,
+ "tilecount": 20,
+ "tiledversion": "1.11.2",
+ "tileheight": 36,
+ "tiles": [
+  {
+   "height": 32,
+   "id": 0,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/rug-oval"
+    }
+   ],
+   "width": 48,
+   "x": 512,
+   "y": 416
+  },
+  {
+   "height": 25,
+   "id": 1,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/counter-shop"
+    }
+   ],
+   "width": 48,
+   "x": 1680,
+   "y": 432
+  },
+  {
+   "height": 15,
+   "id": 2,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/plant-small"
+    }
+   ],
+   "width": 16,
+   "x": 1840,
+   "y": 433
+  },
+  {
+   "height": 36,
+   "id": 3,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/counter-u"
+    }
+   ],
+   "width": 64,
+   "x": 1760,
+   "y": 492
+  },
+  {
+   "height": 18,
+   "id": 4,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/chest-wood"
+    }
+   ],
+   "width": 30,
+   "x": 322,
+   "y": 494
+  },
+  {
+   "height": 16,
+   "id": 5,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/chair-wood"
+    }
+   ],
+   "width": 13,
+   "x": 914,
+   "y": 496
+  },
+  {
+   "height": 15,
+   "id": 6,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/table-wood"
+    }
+   ],
+   "width": 32,
+   "x": 864,
+   "y": 497
+  },
+  {
+   "height": 25,
+   "id": 7,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/wardrobe"
+    }
+   ],
+   "width": 32,
+   "x": 368,
+   "y": 503
+  },
+  {
+   "height": 15,
+   "id": 8,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/barrel"
+    }
+   ],
+   "width": 11,
+   "x": 1890,
+   "y": 529
+  },
+  {
+   "height": 16,
+   "id": 9,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/cabinet-wall"
+    }
+   ],
+   "width": 25,
+   "x": 915,
+   "y": 624
+  },
+  {
+   "height": 32,
+   "id": 10,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/kitchen-stove"
+    }
+   ],
+   "width": 16,
+   "x": 976,
+   "y": 624
+  },
+  {
+   "height": 14,
+   "id": 11,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/deco-gloves"
+    }
+   ],
+   "width": 16,
+   "x": 608,
+   "y": 625
+  },
+  {
+   "height": 11,
+   "id": 12,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/deco-tongs"
+    }
+   ],
+   "width": 10,
+   "x": 562,
+   "y": 626
+  },
+  {
+   "height": 9,
+   "id": 13,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/deco-hammer"
+    }
+   ],
+   "width": 9,
+   "x": 595,
+   "y": 627
+  },
+  {
+   "height": 32,
+   "id": 14,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/bed-metal"
+    }
+   ],
+   "width": 27,
+   "x": 787,
+   "y": 640
+  },
+  {
+   "height": 16,
+   "id": 15,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/kitchen-counter"
+    }
+   ],
+   "width": 64,
+   "x": 912,
+   "y": 640
+  },
+  {
+   "height": 16,
+   "id": 16,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/kitchen-sink"
+    }
+   ],
+   "width": 16,
+   "x": 992,
+   "y": 640
+  },
+  {
+   "height": 24,
+   "id": 17,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/plant"
+    }
+   ],
+   "width": 16,
+   "x": 80,
+   "y": 712
+  },
+  {
+   "height": 32,
+   "id": 18,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/shelf-fruit"
+    }
+   ],
+   "width": 48,
+   "x": 240,
+   "y": 800
+  },
+  {
+   "height": 32,
+   "id": 19,
+   "image": "../../../.packs/town/interior/interior.png",
+   "imageheight": 1040,
+   "imagewidth": 2224,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "interior/shelf-veggie"
+    }
+   ],
+   "width": 48,
+   "x": 192,
+   "y": 832
+  }
+ ],
+ "tilewidth": 64,
+ "type": "tileset",
+ "version": "1.10"
+}

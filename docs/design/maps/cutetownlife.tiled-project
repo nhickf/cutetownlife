@@ -1,0 +1,1009 @@
+{
+ "automappingRulesFile": "",
+ "commands": [],
+ "compatibilityVersion": 1100,
+ "extensionsPath": "extensions",
+ "folders": [
+  "."
+ ],
+ "properties": [],
+ "propertyTypes": [
+  {
+   "name": "ContestAt",
+   "type": "enum",
+   "storageType": "string",
+   "values": [
+    "unset",
+    "plaza",
+    "indoor"
+   ],
+   "valuesAsFlags": false,
+   "id": 1
+  },
+  {
+   "name": "Festival",
+   "type": "enum",
+   "storageType": "string",
+   "values": [
+    "unset",
+    "bunting",
+    "parol",
+    "table",
+    "cart"
+   ],
+   "valuesAsFlags": false,
+   "id": 2
+  },
+  {
+   "name": "FishSpot",
+   "type": "enum",
+   "storageType": "string",
+   "values": [
+    "unset",
+    "POND",
+    "RIVER",
+    "COAST",
+    "DEEP_SEA"
+   ],
+   "valuesAsFlags": false,
+   "id": 3
+  },
+  {
+   "name": "FixSpot",
+   "type": "enum",
+   "storageType": "string",
+   "values": [
+    "unset",
+    "plaza-fence",
+    "market-roof",
+    "bridge-rail",
+    "hall-window",
+    "farm-fence"
+   ],
+   "valuesAsFlags": false,
+   "id": 4
+  },
+  {
+   "name": "Shop",
+   "type": "enum",
+   "storageType": "string",
+   "values": [
+    "unset",
+    "WHOLESALE_MARKET",
+    "HARDWARE_STORE",
+    "EATERY",
+    "COOP_ANIMALS",
+    "COOP_BANK"
+   ],
+   "valuesAsFlags": false,
+   "id": 5
+  },
+  {
+   "name": "Use",
+   "type": "enum",
+   "storageType": "string",
+   "values": [
+    "unset",
+    "sleep",
+    "storage",
+    "cook",
+    "shop",
+    "stall",
+    "plot",
+    "fish",
+    "traps",
+    "fix",
+    "stop",
+    "rock",
+    "cart",
+    "cave",
+    "chief-desk",
+    "blacksmith",
+    "junkshop",
+    "fund",
+    "jobs",
+    "board",
+    "coop",
+    "pen",
+    "contest",
+    "foodcart",
+    "council"
+   ],
+   "valuesAsFlags": false,
+   "id": 6
+  },
+  {
+   "name": "sprite",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff8fbc8f",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "at",
+     "type": "string",
+     "propertyType": "ContestAt",
+     "value": "unset"
+    },
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "festival",
+     "type": "string",
+     "propertyType": "Festival",
+     "value": "unset"
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "movable",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "node",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "plot",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "shop",
+     "type": "string",
+     "propertyType": "Shop",
+     "value": "unset"
+    },
+    {
+     "name": "spot",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "upgraded_sprite",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "upgraded_sprite_2",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "use",
+     "type": "string",
+     "propertyType": "Use",
+     "value": "unset"
+    }
+   ],
+   "id": 7
+  },
+  {
+   "name": "door",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ffe8b23a",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "target_map",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "target_spawn",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "upgraded_door_x_2",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "upgraded_map",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "upgraded_map_2",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 8
+  },
+  {
+   "name": "blocked",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ffd04040",
+   "drawFill": true,
+   "members": [],
+   "id": 9
+  },
+  {
+   "name": "spawn",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff3b82f6",
+   "drawFill": true,
+   "members": [],
+   "id": 10
+  },
+  {
+   "name": "place",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff9b59b6",
+   "drawFill": true,
+   "members": [],
+   "id": 11
+  },
+  {
+   "name": "bridge",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ffb5835a",
+   "drawFill": true,
+   "members": [],
+   "id": 12
+  },
+  {
+   "name": "pier",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ffb5835a",
+   "drawFill": true,
+   "members": [],
+   "id": 13
+  },
+  {
+   "name": "sleep",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "movable",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 14
+  },
+  {
+   "name": "storage",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "movable",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 15
+  },
+  {
+   "name": "cook",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "movable",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 16
+  },
+  {
+   "name": "shop",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "shop",
+     "type": "string",
+     "propertyType": "Shop",
+     "value": "unset"
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 17
+  },
+  {
+   "name": "stall",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 18
+  },
+  {
+   "name": "plot",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "plot",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 19
+  },
+  {
+   "name": "fish",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "spot",
+     "type": "string",
+     "propertyType": "FishSpot",
+     "value": "unset"
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 20
+  },
+  {
+   "name": "traps",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 21
+  },
+  {
+   "name": "fix",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "spot",
+     "type": "string",
+     "propertyType": "FixSpot",
+     "value": "unset"
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 22
+  },
+  {
+   "name": "stop",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 23
+  },
+  {
+   "name": "rock",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "node",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 24
+  },
+  {
+   "name": "cart",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 25
+  },
+  {
+   "name": "cave",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 26
+  },
+  {
+   "name": "chief-desk",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 27
+  },
+  {
+   "name": "blacksmith",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 28
+  },
+  {
+   "name": "junkshop",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 29
+  },
+  {
+   "name": "fund",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 30
+  },
+  {
+   "name": "jobs",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 31
+  },
+  {
+   "name": "board",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 32
+  },
+  {
+   "name": "coop",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 33
+  },
+  {
+   "name": "pen",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 34
+  },
+  {
+   "name": "contest",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "at",
+     "type": "string",
+     "propertyType": "ContestAt",
+     "value": "unset"
+    },
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "festival",
+     "type": "string",
+     "propertyType": "Festival",
+     "value": "unset"
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 35
+  },
+  {
+   "name": "foodcart",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "festival",
+     "type": "string",
+     "propertyType": "Festival",
+     "value": "unset"
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 36
+  },
+  {
+   "name": "council",
+   "type": "class",
+   "useAs": [
+    "object"
+   ],
+   "color": "#ff2eb8a6",
+   "drawFill": true,
+   "members": [
+    {
+     "name": "depth",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "name": "sprite",
+     "type": "string",
+     "value": ""
+    }
+   ],
+   "id": 37
+  },
+  {
+   "name": "tall",
+   "type": "class",
+   "useAs": [
+    "layer"
+   ],
+   "color": "#ff607d8b",
+   "drawFill": true,
+   "members": [],
+   "id": 38
+  }
+ ]
+}

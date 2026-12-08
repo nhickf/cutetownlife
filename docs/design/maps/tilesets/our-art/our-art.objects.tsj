@@ -1,0 +1,3810 @@
+{
+ "columns": 0,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "margin": 0,
+ "name": "our-art/our-art (objects)",
+ "spacing": 0,
+ "tilecount": 223,
+ "tiledversion": "1.11.2",
+ "tileheight": 132,
+ "tiles": [
+  {
+   "height": 16,
+   "id": 0,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Newspaper"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "height": 16,
+   "id": 1,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Board"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 0
+  },
+  {
+   "height": 16,
+   "id": 2,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Coin"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 0
+  },
+  {
+   "height": 16,
+   "id": 3,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Map"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 0
+  },
+  {
+   "height": 16,
+   "id": 4,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Envelope"
+    }
+   ],
+   "width": 16,
+   "x": 64,
+   "y": 0
+  },
+  {
+   "height": 16,
+   "id": 5,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Book"
+    }
+   ],
+   "width": 16,
+   "x": 80,
+   "y": 0
+  },
+  {
+   "height": 16,
+   "id": 6,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Calendar"
+    }
+   ],
+   "width": 16,
+   "x": 96,
+   "y": 0
+  },
+  {
+   "height": 7,
+   "id": 7,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Mark/Birthday"
+    }
+   ],
+   "width": 7,
+   "x": 0,
+   "y": 16
+  },
+  {
+   "height": 7,
+   "id": 8,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Mark/Festival"
+    }
+   ],
+   "width": 7,
+   "x": 8,
+   "y": 16
+  },
+  {
+   "height": 7,
+   "id": 9,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Mark/Payday"
+    }
+   ],
+   "width": 7,
+   "x": 16,
+   "y": 16
+  },
+  {
+   "height": 7,
+   "id": 10,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Mark/Storm"
+    }
+   ],
+   "width": 7,
+   "x": 24,
+   "y": 16
+  },
+  {
+   "height": 7,
+   "id": 11,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Mark/School"
+    }
+   ],
+   "width": 7,
+   "x": 32,
+   "y": 16
+  },
+  {
+   "height": 8,
+   "id": 12,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Glyph/Peso"
+    }
+   ],
+   "width": 8,
+   "x": 40,
+   "y": 16
+  },
+  {
+   "height": 64,
+   "id": 13,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Rain light"
+    }
+   ],
+   "width": 64,
+   "x": 0,
+   "y": 24
+  },
+  {
+   "height": 64,
+   "id": 14,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Rain heavy"
+    }
+   ],
+   "width": 64,
+   "x": 64,
+   "y": 24
+  },
+  {
+   "height": 64,
+   "id": 15,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Wind"
+    }
+   ],
+   "width": 64,
+   "x": 128,
+   "y": 24
+  },
+  {
+   "height": 8,
+   "id": 16,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Splash"
+    }
+   ],
+   "width": 32,
+   "x": 0,
+   "y": 88
+  },
+  {
+   "height": 8,
+   "id": 17,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Leaf"
+    }
+   ],
+   "width": 32,
+   "x": 32,
+   "y": 88
+  },
+  {
+   "height": 16,
+   "id": 18,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Puddle"
+    }
+   ],
+   "width": 16,
+   "x": 64,
+   "y": 88
+  },
+  {
+   "height": 16,
+   "id": 19,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Ripple"
+    }
+   ],
+   "width": 48,
+   "x": 80,
+   "y": 88
+  },
+  {
+   "height": 12,
+   "id": 20,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Drip"
+    }
+   ],
+   "width": 16,
+   "x": 128,
+   "y": 88
+  },
+  {
+   "height": 8,
+   "id": 21,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Seed"
+    }
+   ],
+   "width": 24,
+   "x": 64,
+   "y": 104
+  },
+  {
+   "height": 16,
+   "id": 22,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Pop"
+    }
+   ],
+   "width": 64,
+   "x": 88,
+   "y": 104
+  },
+  {
+   "height": 8,
+   "id": 23,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Grain"
+    }
+   ],
+   "width": 48,
+   "x": 152,
+   "y": 104
+  },
+  {
+   "height": 8,
+   "id": 24,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Sparkle"
+    }
+   ],
+   "width": 32,
+   "x": 200,
+   "y": 104
+  },
+  {
+   "height": 16,
+   "id": 25,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Chips wood"
+    }
+   ],
+   "width": 48,
+   "x": 232,
+   "y": 104
+  },
+  {
+   "height": 16,
+   "id": 26,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Chips stone"
+    }
+   ],
+   "width": 48,
+   "x": 280,
+   "y": 104
+  },
+  {
+   "height": 16,
+   "id": 27,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Door"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 120
+  },
+  {
+   "height": 16,
+   "id": 28,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Moon"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 120
+  },
+  {
+   "height": 16,
+   "id": 29,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Feed"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 120
+  },
+  {
+   "height": 16,
+   "id": 30,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Mark/Request"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 120
+  },
+  {
+   "height": 12,
+   "id": 31,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Deco/Bunting"
+    }
+   ],
+   "width": 48,
+   "x": 0,
+   "y": 136
+  },
+  {
+   "height": 16,
+   "id": 32,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Deco/Parol"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 136
+  },
+  {
+   "height": 16,
+   "id": 33,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Ribbon first"
+    }
+   ],
+   "width": 16,
+   "x": 64,
+   "y": 136
+  },
+  {
+   "height": 16,
+   "id": 34,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Ribbon second"
+    }
+   ],
+   "width": 16,
+   "x": 80,
+   "y": 136
+  },
+  {
+   "height": 16,
+   "id": 35,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Ribbon third"
+    }
+   ],
+   "width": 16,
+   "x": 96,
+   "y": 136
+  },
+  {
+   "height": 12,
+   "id": 36,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Deco/Bunting planting"
+    }
+   ],
+   "width": 48,
+   "x": 112,
+   "y": 136
+  },
+  {
+   "height": 12,
+   "id": 37,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Deco/Bunting harvest"
+    }
+   ],
+   "width": 48,
+   "x": 160,
+   "y": 136
+  },
+  {
+   "height": 12,
+   "id": 38,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Deco/Bunting christmas"
+    }
+   ],
+   "width": 48,
+   "x": 208,
+   "y": 136
+  },
+  {
+   "height": 16,
+   "id": 39,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Emote/Wave"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 152
+  },
+  {
+   "height": 16,
+   "id": 40,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Emote/Laugh"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 152
+  },
+  {
+   "height": 16,
+   "id": 41,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Emote/Thumbs up"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 152
+  },
+  {
+   "height": 16,
+   "id": 42,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Emote/Come here"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 152
+  },
+  {
+   "height": 16,
+   "id": 43,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Chat"
+    }
+   ],
+   "width": 16,
+   "x": 64,
+   "y": 152
+  },
+  {
+   "height": 16,
+   "id": 44,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Collection"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 168
+  },
+  {
+   "height": 16,
+   "id": 45,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Camera"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 168
+  },
+  {
+   "height": 16,
+   "id": 46,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Bangka"
+    }
+   ],
+   "width": 32,
+   "x": 0,
+   "y": 184
+  },
+  {
+   "height": 16,
+   "id": 47,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Crab trap"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 184
+  },
+  {
+   "height": 16,
+   "id": 48,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Bait"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 184
+  },
+  {
+   "height": 12,
+   "id": 49,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Mark/Bite"
+    }
+   ],
+   "width": 8,
+   "x": 64,
+   "y": 184
+  },
+  {
+   "height": 16,
+   "id": 50,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Mine cart"
+    }
+   ],
+   "width": 24,
+   "x": 0,
+   "y": 200
+  },
+  {
+   "height": 16,
+   "id": 51,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Quarry pass"
+    }
+   ],
+   "width": 16,
+   "x": 24,
+   "y": 200
+  },
+  {
+   "height": 16,
+   "id": 52,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Tile/Cave floor"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 216
+  },
+  {
+   "height": 16,
+   "id": 53,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Tile/Cave wall"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 216
+  },
+  {
+   "height": 16,
+   "id": 54,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Ladder down"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 216
+  },
+  {
+   "height": 24,
+   "id": 55,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Elevator"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 216
+  },
+  {
+   "height": 8,
+   "id": 56,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Mark/Ore glint"
+    }
+   ],
+   "width": 8,
+   "x": 64,
+   "y": 216
+  },
+  {
+   "height": 16,
+   "id": 57,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Dust"
+    }
+   ],
+   "width": 16,
+   "x": 72,
+   "y": 216
+  },
+  {
+   "height": 16,
+   "id": 58,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Hard hat"
+    }
+   ],
+   "width": 16,
+   "x": 88,
+   "y": 216
+  },
+  {
+   "height": 16,
+   "id": 59,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Lamp"
+    }
+   ],
+   "width": 16,
+   "x": 104,
+   "y": 216
+  },
+  {
+   "height": 16,
+   "id": 60,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Support beam"
+    }
+   ],
+   "width": 16,
+   "x": 120,
+   "y": 216
+  },
+  {
+   "height": 16,
+   "id": 61,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Copper bar"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 62,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Iron bar"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 63,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Steel bar"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 64,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Silver bar"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 65,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Gold bar"
+    }
+   ],
+   "width": 16,
+   "x": 64,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 66,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Copper ring"
+    }
+   ],
+   "width": 16,
+   "x": 80,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 67,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Engagement ring"
+    }
+   ],
+   "width": 16,
+   "x": 96,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 68,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Wedding bands"
+    }
+   ],
+   "width": 16,
+   "x": 112,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 69,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Plaque"
+    }
+   ],
+   "width": 16,
+   "x": 128,
+   "y": 240
+  },
+  {
+   "height": 16,
+   "id": 70,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Anvil"
+    }
+   ],
+   "width": 16,
+   "x": 144,
+   "y": 240
+  },
+  {
+   "height": 24,
+   "id": 71,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Display case"
+    }
+   ],
+   "width": 32,
+   "x": 0,
+   "y": 256
+  },
+  {
+   "height": 32,
+   "id": 72,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Hall of Fame"
+    }
+   ],
+   "width": 48,
+   "x": 32,
+   "y": 256
+  },
+  {
+   "height": 16,
+   "id": 73,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Museum"
+    }
+   ],
+   "width": 16,
+   "x": 80,
+   "y": 256
+  },
+  {
+   "height": 16,
+   "id": 74,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Cosmetic/Straw hat"
+    }
+   ],
+   "width": 16,
+   "x": 96,
+   "y": 256
+  },
+  {
+   "height": 16,
+   "id": 75,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Cosmetic/Fishing hat"
+    }
+   ],
+   "width": 16,
+   "x": 112,
+   "y": 256
+  },
+  {
+   "height": 16,
+   "id": 76,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Cosmetic/Miner helmet"
+    }
+   ],
+   "width": 16,
+   "x": 128,
+   "y": 256
+  },
+  {
+   "height": 16,
+   "id": 77,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Cosmetic/Leather apron"
+    }
+   ],
+   "width": 16,
+   "x": 144,
+   "y": 256
+  },
+  {
+   "height": 16,
+   "id": 78,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Furniture/Photo frame (small)"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 288
+  },
+  {
+   "height": 24,
+   "id": 79,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Furniture/Photo frame (large)"
+    }
+   ],
+   "width": 32,
+   "x": 16,
+   "y": 288
+  },
+  {
+   "height": 16,
+   "id": 80,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Dish/Fried egg with rice"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 312
+  },
+  {
+   "height": 16,
+   "id": 81,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Dish/Vegetable stew"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 312
+  },
+  {
+   "height": 16,
+   "id": 82,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Dish/Grilled fish"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 312
+  },
+  {
+   "height": 16,
+   "id": 83,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Dish/Fruit shake"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 312
+  },
+  {
+   "height": 16,
+   "id": 84,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Dish/Chicken soup"
+    }
+   ],
+   "width": 16,
+   "x": 64,
+   "y": 312
+  },
+  {
+   "height": 16,
+   "id": 85,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Friendship bracelet"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 328
+  },
+  {
+   "height": 16,
+   "id": 86,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Heart"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 328
+  },
+  {
+   "height": 16,
+   "id": 87,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Pet/Cat"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 344
+  },
+  {
+   "height": 16,
+   "id": 88,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Pet/Dog"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 344
+  },
+  {
+   "height": 16,
+   "id": 89,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Furniture/Pet bed"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 344
+  },
+  {
+   "height": 16,
+   "id": 90,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Item/Pet treat"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 344
+  },
+  {
+   "height": 24,
+   "id": 91,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Furniture/Crib (baby)"
+    }
+   ],
+   "width": 32,
+   "x": 64,
+   "y": 344
+  },
+  {
+   "height": 16,
+   "id": 92,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-kariton-right-0-back"
+    }
+   ],
+   "width": 24,
+   "x": 0,
+   "y": 368
+  },
+  {
+   "height": 16,
+   "id": 93,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-kariton-right-1-back"
+    }
+   ],
+   "width": 24,
+   "x": 25,
+   "y": 368
+  },
+  {
+   "height": 16,
+   "id": 94,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-kariton-down-0-back"
+    }
+   ],
+   "width": 16,
+   "x": 50,
+   "y": 368
+  },
+  {
+   "height": 16,
+   "id": 95,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-kariton-down-1-back"
+    }
+   ],
+   "width": 16,
+   "x": 67,
+   "y": 368
+  },
+  {
+   "height": 16,
+   "id": 96,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-kariton-up-0-back"
+    }
+   ],
+   "width": 16,
+   "x": 84,
+   "y": 368
+  },
+  {
+   "height": 16,
+   "id": 97,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-kariton-up-1-back"
+    }
+   ],
+   "width": 16,
+   "x": 101,
+   "y": 368
+  },
+  {
+   "height": 16,
+   "id": 98,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-kariton-icon"
+    }
+   ],
+   "width": 16,
+   "x": 118,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 99,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-right-0-back"
+    }
+   ],
+   "width": 32,
+   "x": 135,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 100,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-right-0-front"
+    }
+   ],
+   "width": 32,
+   "x": 168,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 101,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-right-1-back"
+    }
+   ],
+   "width": 32,
+   "x": 201,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 102,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-right-1-front"
+    }
+   ],
+   "width": 32,
+   "x": 234,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 103,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-down-0-back"
+    }
+   ],
+   "width": 16,
+   "x": 267,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 104,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-down-0-front"
+    }
+   ],
+   "width": 16,
+   "x": 284,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 105,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-down-1-back"
+    }
+   ],
+   "width": 16,
+   "x": 301,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 106,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-down-1-front"
+    }
+   ],
+   "width": 16,
+   "x": 318,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 107,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-up-0-back"
+    }
+   ],
+   "width": 16,
+   "x": 335,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 108,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-up-0-front"
+    }
+   ],
+   "width": 16,
+   "x": 352,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 109,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-up-1-back"
+    }
+   ],
+   "width": 16,
+   "x": 369,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 110,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-up-1-front"
+    }
+   ],
+   "width": 16,
+   "x": 386,
+   "y": 368
+  },
+  {
+   "height": 16,
+   "id": 111,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bicycle-icon"
+    }
+   ],
+   "width": 16,
+   "x": 403,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 112,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-right-0-back"
+    }
+   ],
+   "width": 36,
+   "x": 420,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 113,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-right-0-front"
+    }
+   ],
+   "width": 36,
+   "x": 457,
+   "y": 368
+  },
+  {
+   "height": 24,
+   "id": 114,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-right-1-back"
+    }
+   ],
+   "width": 36,
+   "x": 0,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 115,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-right-1-front"
+    }
+   ],
+   "width": 36,
+   "x": 37,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 116,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-down-0-back"
+    }
+   ],
+   "width": 18,
+   "x": 74,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 117,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-down-0-front"
+    }
+   ],
+   "width": 18,
+   "x": 93,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 118,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-down-1-back"
+    }
+   ],
+   "width": 18,
+   "x": 112,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 119,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-down-1-front"
+    }
+   ],
+   "width": 18,
+   "x": 131,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 120,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-up-0-back"
+    }
+   ],
+   "width": 18,
+   "x": 150,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 121,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-up-0-front"
+    }
+   ],
+   "width": 18,
+   "x": 169,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 122,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-up-1-back"
+    }
+   ],
+   "width": 18,
+   "x": 188,
+   "y": 393
+  },
+  {
+   "height": 24,
+   "id": 123,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-up-1-front"
+    }
+   ],
+   "width": 18,
+   "x": 207,
+   "y": 393
+  },
+  {
+   "height": 16,
+   "id": 124,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motorcycle-icon"
+    }
+   ],
+   "width": 16,
+   "x": 226,
+   "y": 393
+  },
+  {
+   "height": 32,
+   "id": 125,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-right-0-back"
+    }
+   ],
+   "width": 44,
+   "x": 243,
+   "y": 393
+  },
+  {
+   "height": 32,
+   "id": 126,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-right-0-front"
+    }
+   ],
+   "width": 44,
+   "x": 288,
+   "y": 393
+  },
+  {
+   "height": 32,
+   "id": 127,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-right-1-back"
+    }
+   ],
+   "width": 44,
+   "x": 333,
+   "y": 393
+  },
+  {
+   "height": 32,
+   "id": 128,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-right-1-front"
+    }
+   ],
+   "width": 44,
+   "x": 378,
+   "y": 393
+  },
+  {
+   "height": 32,
+   "id": 129,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-down-0-back"
+    }
+   ],
+   "width": 36,
+   "x": 423,
+   "y": 393
+  },
+  {
+   "height": 32,
+   "id": 130,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-down-0-front"
+    }
+   ],
+   "width": 36,
+   "x": 460,
+   "y": 393
+  },
+  {
+   "height": 32,
+   "id": 131,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-down-1-back"
+    }
+   ],
+   "width": 36,
+   "x": 0,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 132,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-down-1-front"
+    }
+   ],
+   "width": 36,
+   "x": 37,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 133,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-up-0-back"
+    }
+   ],
+   "width": 36,
+   "x": 74,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 134,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-up-0-front"
+    }
+   ],
+   "width": 36,
+   "x": 111,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 135,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-up-1-back"
+    }
+   ],
+   "width": 36,
+   "x": 148,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 136,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-up-1-front"
+    }
+   ],
+   "width": 36,
+   "x": 185,
+   "y": 426
+  },
+  {
+   "height": 16,
+   "id": 137,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-tricycle-icon"
+    }
+   ],
+   "width": 16,
+   "x": 222,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 138,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-multicab-right-0-back"
+    }
+   ],
+   "width": 48,
+   "x": 239,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 139,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-multicab-right-1-back"
+    }
+   ],
+   "width": 48,
+   "x": 288,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 140,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-multicab-down-0-back"
+    }
+   ],
+   "width": 28,
+   "x": 337,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 141,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-multicab-down-1-back"
+    }
+   ],
+   "width": 28,
+   "x": 366,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 142,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-multicab-up-0-back"
+    }
+   ],
+   "width": 28,
+   "x": 395,
+   "y": 426
+  },
+  {
+   "height": 32,
+   "id": 143,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-multicab-up-1-back"
+    }
+   ],
+   "width": 28,
+   "x": 424,
+   "y": 426
+  },
+  {
+   "height": 16,
+   "id": 144,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-multicab-icon"
+    }
+   ],
+   "width": 16,
+   "x": 453,
+   "y": 426
+  },
+  {
+   "height": 36,
+   "id": 145,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-jeepney-right-0-back"
+    }
+   ],
+   "width": 64,
+   "x": 0,
+   "y": 459
+  },
+  {
+   "height": 36,
+   "id": 146,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-jeepney-right-1-back"
+    }
+   ],
+   "width": 64,
+   "x": 65,
+   "y": 459
+  },
+  {
+   "height": 36,
+   "id": 147,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-jeepney-down-0-back"
+    }
+   ],
+   "width": 32,
+   "x": 130,
+   "y": 459
+  },
+  {
+   "height": 36,
+   "id": 148,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-jeepney-down-1-back"
+    }
+   ],
+   "width": 32,
+   "x": 163,
+   "y": 459
+  },
+  {
+   "height": 36,
+   "id": 149,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-jeepney-up-0-back"
+    }
+   ],
+   "width": 32,
+   "x": 196,
+   "y": 459
+  },
+  {
+   "height": 36,
+   "id": 150,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-jeepney-up-1-back"
+    }
+   ],
+   "width": 32,
+   "x": 229,
+   "y": 459
+  },
+  {
+   "height": 16,
+   "id": 151,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-jeepney-icon"
+    }
+   ],
+   "width": 16,
+   "x": 262,
+   "y": 459
+  },
+  {
+   "height": 16,
+   "id": 152,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bangka-right-0-back"
+    }
+   ],
+   "width": 48,
+   "x": 279,
+   "y": 459
+  },
+  {
+   "height": 16,
+   "id": 153,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bangka-right-0-front"
+    }
+   ],
+   "width": 48,
+   "x": 328,
+   "y": 459
+  },
+  {
+   "height": 16,
+   "id": 154,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bangka-right-1-back"
+    }
+   ],
+   "width": 48,
+   "x": 377,
+   "y": 459
+  },
+  {
+   "height": 16,
+   "id": 155,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bangka-right-1-front"
+    }
+   ],
+   "width": 48,
+   "x": 426,
+   "y": 459
+  },
+  {
+   "height": 16,
+   "id": 156,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-bangka-icon"
+    }
+   ],
+   "width": 16,
+   "x": 475,
+   "y": 459
+  },
+  {
+   "height": 20,
+   "id": 157,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motor-bangka-right-0-back"
+    }
+   ],
+   "width": 56,
+   "x": 0,
+   "y": 496
+  },
+  {
+   "height": 20,
+   "id": 158,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motor-bangka-right-0-front"
+    }
+   ],
+   "width": 56,
+   "x": 57,
+   "y": 496
+  },
+  {
+   "height": 20,
+   "id": 159,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motor-bangka-right-1-back"
+    }
+   ],
+   "width": 56,
+   "x": 114,
+   "y": 496
+  },
+  {
+   "height": 20,
+   "id": 160,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motor-bangka-right-1-front"
+    }
+   ],
+   "width": 56,
+   "x": 171,
+   "y": 496
+  },
+  {
+   "height": 16,
+   "id": 161,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "vehicle-motor-bangka-icon"
+    }
+   ],
+   "width": 16,
+   "x": 228,
+   "y": 496
+  },
+  {
+   "height": 80,
+   "id": 162,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Place/Chapel"
+    }
+   ],
+   "width": 64,
+   "x": 0,
+   "y": 516
+  },
+  {
+   "height": 132,
+   "id": 163,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Place/Region map"
+    }
+   ],
+   "width": 164,
+   "x": 65,
+   "y": 516
+  },
+  {
+   "height": 15,
+   "id": 164,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Sign/Health center"
+    }
+   ],
+   "width": 34,
+   "x": 0,
+   "y": 648
+  },
+  {
+   "height": 19,
+   "id": 165,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Sign/Barber shop"
+    }
+   ],
+   "width": 54,
+   "x": 35,
+   "y": 648
+  },
+  {
+   "height": 24,
+   "id": 166,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Trophy"
+    }
+   ],
+   "width": 16,
+   "x": 90,
+   "y": 648
+  },
+  {
+   "height": 56,
+   "id": 167,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Founder statue"
+    }
+   ],
+   "width": 32,
+   "x": 107,
+   "y": 648
+  },
+  {
+   "height": 24,
+   "id": 168,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Legacy plaque"
+    }
+   ],
+   "width": 24,
+   "x": 140,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 169,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/School"
+    }
+   ],
+   "width": 16,
+   "x": 165,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 170,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Health"
+    }
+   ],
+   "width": 16,
+   "x": 182,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 171,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Bank"
+    }
+   ],
+   "width": 16,
+   "x": 199,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 172,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Restaurant"
+    }
+   ],
+   "width": 16,
+   "x": 216,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 173,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Repair"
+    }
+   ],
+   "width": 16,
+   "x": 233,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 174,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Barber"
+    }
+   ],
+   "width": 16,
+   "x": 250,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 175,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Statue"
+    }
+   ],
+   "width": 16,
+   "x": 267,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 176,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Trophy"
+    }
+   ],
+   "width": 16,
+   "x": 284,
+   "y": 648
+  },
+  {
+   "height": 16,
+   "id": 177,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Plaque"
+    }
+   ],
+   "width": 16,
+   "x": 301,
+   "y": 648
+  },
+  {
+   "height": 32,
+   "id": 178,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-straw/walk-down"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 705
+  },
+  {
+   "height": 32,
+   "id": 179,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-straw/walk-up"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 737
+  },
+  {
+   "height": 32,
+   "id": 180,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-straw/walk-right"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 769
+  },
+  {
+   "height": 32,
+   "id": 181,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-straw/walk-left"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 801
+  },
+  {
+   "height": 32,
+   "id": 182,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-fishing/walk-down"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 834
+  },
+  {
+   "height": 32,
+   "id": 183,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-fishing/walk-up"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 866
+  },
+  {
+   "height": 32,
+   "id": 184,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-fishing/walk-right"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 898
+  },
+  {
+   "height": 32,
+   "id": 185,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-fishing/walk-left"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 930
+  },
+  {
+   "height": 32,
+   "id": 186,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-miner/walk-down"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 963
+  },
+  {
+   "height": 32,
+   "id": 187,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-miner/walk-up"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 995
+  },
+  {
+   "height": 32,
+   "id": 188,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-miner/walk-right"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 1027
+  },
+  {
+   "height": 32,
+   "id": 189,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "char/acc/hat-miner/walk-left"
+    }
+   ],
+   "width": 256,
+   "x": 0,
+   "y": 1059
+  },
+  {
+   "height": 16,
+   "id": 190,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Emote/Love"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 1091
+  },
+  {
+   "height": 16,
+   "id": 191,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Emote/Smile"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 1091
+  },
+  {
+   "height": 16,
+   "id": 192,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Emote/Flat"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 1091
+  },
+  {
+   "height": 16,
+   "id": 193,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Emote/Frown"
+    }
+   ],
+   "width": 16,
+   "x": 48,
+   "y": 1091
+  },
+  {
+   "height": 24,
+   "id": 194,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Contest table"
+    }
+   ],
+   "width": 32,
+   "x": 64,
+   "y": 1091
+  },
+  {
+   "height": 32,
+   "id": 195,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "prop/stall"
+    }
+   ],
+   "width": 32,
+   "x": 0,
+   "y": 1115
+  },
+  {
+   "height": 32,
+   "id": 196,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "town/jeep-stop"
+    }
+   ],
+   "width": 32,
+   "x": 32,
+   "y": 1115
+  },
+  {
+   "height": 32,
+   "id": 197,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "town/blacksmith"
+    }
+   ],
+   "width": 32,
+   "x": 64,
+   "y": 1115
+  },
+  {
+   "height": 32,
+   "id": 198,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "town/junkshop"
+    }
+   ],
+   "width": 32,
+   "x": 96,
+   "y": 1115
+  },
+  {
+   "height": 24,
+   "id": 199,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "farm/coop-door"
+    }
+   ],
+   "width": 32,
+   "x": 128,
+   "y": 1115
+  },
+  {
+   "height": 16,
+   "id": 200,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "farm/pen-gate"
+    }
+   ],
+   "width": 32,
+   "x": 160,
+   "y": 1115
+  },
+  {
+   "height": 32,
+   "id": 201,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "town/jobs-board"
+    }
+   ],
+   "width": 32,
+   "x": 192,
+   "y": 1115
+  },
+  {
+   "height": 32,
+   "id": 202,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "board/notice"
+    }
+   ],
+   "width": 16,
+   "x": 224,
+   "y": 1115
+  },
+  {
+   "height": 16,
+   "id": 203,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "quarry/rock"
+    }
+   ],
+   "width": 16,
+   "x": 240,
+   "y": 1115
+  },
+  {
+   "height": 8,
+   "id": 204,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Life/Bird"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 1147
+  },
+  {
+   "height": 8,
+   "id": 205,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Life/Bird fly"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 1147
+  },
+  {
+   "height": 8,
+   "id": 206,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Life/Butterfly"
+    }
+   ],
+   "width": 16,
+   "x": 32,
+   "y": 1147
+  },
+  {
+   "height": 8,
+   "id": 207,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Life/Firefly"
+    }
+   ],
+   "width": 32,
+   "x": 48,
+   "y": 1147
+  },
+  {
+   "height": 16,
+   "id": 208,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Life/Chicken"
+    }
+   ],
+   "width": 32,
+   "x": 80,
+   "y": 1147
+  },
+  {
+   "height": 8,
+   "id": 209,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Life/Window glow"
+    }
+   ],
+   "width": 8,
+   "x": 112,
+   "y": 1147
+  },
+  {
+   "height": 16,
+   "id": 210,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Life/Cat asleep"
+    }
+   ],
+   "width": 16,
+   "x": 120,
+   "y": 1147
+  },
+  {
+   "height": 16,
+   "id": 211,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Life/Dog asleep"
+    }
+   ],
+   "width": 16,
+   "x": 136,
+   "y": 1147
+  },
+  {
+   "height": 16,
+   "id": 212,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Dish/Braised pork"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 1163
+  },
+  {
+   "height": 32,
+   "id": 213,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Food cart"
+    }
+   ],
+   "width": 32,
+   "x": 0,
+   "y": 1179
+  },
+  {
+   "height": 32,
+   "id": 214,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Food cart christmas"
+    }
+   ],
+   "width": 32,
+   "x": 32,
+   "y": 1179
+  },
+  {
+   "height": 16,
+   "id": 215,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Snack/Halo-halo"
+    }
+   ],
+   "width": 16,
+   "x": 64,
+   "y": 1179
+  },
+  {
+   "height": 16,
+   "id": 216,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Snack/Bibingka"
+    }
+   ],
+   "width": 16,
+   "x": 80,
+   "y": 1179
+  },
+  {
+   "height": 16,
+   "id": 217,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Snack/Pork barbecue"
+    }
+   ],
+   "width": 16,
+   "x": 96,
+   "y": 1179
+  },
+  {
+   "height": 16,
+   "id": 218,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Snack/Puto bumbong"
+    }
+   ],
+   "width": 16,
+   "x": 112,
+   "y": 1179
+  },
+  {
+   "height": 8,
+   "id": 219,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Icon/Refreshed"
+    }
+   ],
+   "width": 8,
+   "x": 128,
+   "y": 1179
+  },
+  {
+   "height": 16,
+   "id": 220,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Broken fence"
+    }
+   ],
+   "width": 16,
+   "x": 0,
+   "y": 1211
+  },
+  {
+   "height": 16,
+   "id": 221,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "Prop/Broken roof"
+    }
+   ],
+   "width": 16,
+   "x": 16,
+   "y": 1211
+  },
+  {
+   "height": 16,
+   "id": 222,
+   "image": "../../.packs/our-art/our-art.png",
+   "imageheight": 1227,
+   "imagewidth": 512,
+   "properties": [
+    {
+     "name": "list_name",
+     "type": "string",
+     "value": "FX/Hammer"
+    }
+   ],
+   "width": 48,
+   "x": 32,
+   "y": 1211
+  }
+ ],
+ "tilewidth": 256,
+ "type": "tileset",
+ "version": "1.10"
+}

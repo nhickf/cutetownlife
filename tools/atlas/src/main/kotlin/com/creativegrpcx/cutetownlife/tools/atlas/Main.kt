@@ -9,7 +9,10 @@ private const val USAGE = """Usage:
         --sprites docs/design/atlas/sprites.json --sprites docs/design/atlas/interior-v1.json
         --sprites docs/design/atlas/characters-v1.json --our-art-json docs/design/atlas/our-art-v5.json
   fetch --from <atlas root> --version N --into <dir> [--manifest-sha256 <hex>]
-        Verifies <atlas root>/vN against its manifest (and the pinned manifest SHA-256), then copies it into <dir>."""
+        Verifies <atlas root>/vN against its manifest (and the pinned manifest SHA-256), then copies it into <dir>.
+  studio [--assets <cutetownlife-assets clone>] [--maps docs/design/maps] [--atlas-docs docs/design/atlas]
+        The map studio's setup (CTL-909): unzips the pack zips into <maps>/.packs/ (git-ignored), copies our latest
+        art there, and writes the Tiled tilesets (metadata only) into <maps>/tilesets/. See docs/design/maps/STUDIO.md."""
 
 private const val DEFAULT_OUR_ART_JSON = "docs/design/atlas/our-art-v5.json"
 private val DEFAULT_SPRITES = listOf(
@@ -61,6 +64,21 @@ private fun run(args: List<String>) {
                 into = File(required("into")),
             )
             println("Atlas fetched: ${copied.joinToString()}")
+        }
+
+        "studio" -> {
+            val maps = File(one("maps") ?: "docs/design/maps")
+            val report = Studio.setup(
+                assets = one("assets")?.let(::File),
+                maps = maps,
+                atlasDocs = File(one("atlas-docs") ?: "docs/design/atlas"),
+            )
+            println(
+                "Studio ready: ${report.sheets.size} sheets, ${report.tilesets.size} tilesets in ${maps.path}/tilesets",
+            )
+            println(
+                "Open ${maps.path}/cutetownlife.tiled-project in Tiled; commit ${maps.path}/tilesets/ (never .packs/).",
+            )
         }
 
         else -> throw AtlasException("unknown command \"$command\"\n$USAGE")

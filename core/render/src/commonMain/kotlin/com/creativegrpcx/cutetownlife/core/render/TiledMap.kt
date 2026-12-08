@@ -164,7 +164,8 @@ class TiledMap(
                         width = layer.int("width"),
                         height = layer.int("height"),
                         gids = IntArray(gids.size) { gids[it] and GID_MASK },
-                        tall = layer.properties()["tall"] == "true",
+                        // The studio's layer class `tall` (CTL-909) says the same as the bool property.
+                        tall = layer.properties()["tall"] == "true" || layer.string("class") == TALL_CLASS,
                     )
                 },
                 sprites = mapObjects.mapNotNull { o ->
@@ -186,7 +187,7 @@ class TiledMap(
                 },
                 interactables = mapObjects.mapNotNull { o ->
                     val props = o.properties()
-                    val use = props["use"] ?: return@mapNotNull null
+                    val use = props["use"] ?: o.classUse() ?: return@mapNotNull null
                     Interactable(o.int("id"), o.string("name"), use, o.rect(), props)
                 },
                 spawns = objects("spawns").associate { it.string("name") to PixelPoint(it.px("x"), it.px("y")) },
@@ -211,6 +212,21 @@ class TiledMap(
                 tileHeight = int("tileheight"),
                 blocked = blocked,
             )
+        }
+
+        /** A layer of this class is tall (the studio's project, CTL-909). */
+        const val TALL_CLASS = "tall"
+
+        /** Object classes that are not a use: a plain drawn sprite, and the other layers' kinds. */
+        private val NOT_A_USE = setOf("", "sprite", "door", "blocked", "spawn", "place", "bridge", "pier")
+
+        /**
+         * The studio's object classes name their use (CTL-909: class `plot` is `use: plot`), since Tiled saves a
+         * class member's value only when it differs from the class's default; an explicit `use` property wins.
+         */
+        private fun JsonObject.classUse(): String? = string("type").ifEmpty { string("class") }.takeIf {
+            it !in
+                NOT_A_USE
         }
 
         private fun JsonObject.array(key: String): JsonArray = getValue(key).jsonArray

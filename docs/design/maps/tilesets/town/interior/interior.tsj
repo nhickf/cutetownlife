@@ -1,0 +1,15 @@
+{
+ "columns": 139,
+ "image": "../../../.packs/town/interior/interior.png",
+ "imageheight": 1040,
+ "imagewidth": 2224,
+ "margin": 0,
+ "name": "town/interior/interior",
+ "spacing": 0,
+ "tilecount": 9035,
+ "tiledversion": "1.11.2",
+ "tileheight": 16,
+ "tilewidth": 16,
+ "type": "tileset",
+ "version": "1.10"
+}

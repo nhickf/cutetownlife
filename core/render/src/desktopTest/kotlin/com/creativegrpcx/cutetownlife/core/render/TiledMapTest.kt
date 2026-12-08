@@ -317,3 +317,44 @@ class TiledMapTest {
         return false
     }
 }
+
+/** CTL-909: a map saved by the studio's Tiled project, where a class names an object's use or a layer's kind. */
+class StudioClassesTest {
+    private val map = TiledMap.parse(
+        "studio",
+        """
+        {"width": 2, "height": 1, "tilewidth": 16, "tileheight": 16,
+         "tilesets": [],
+         "layers": [
+          {"type": "tilelayer", "name": "trees", "class": "tall", "width": 2, "height": 1, "data": [0, 0]},
+          {"type": "tilelayer", "name": "ground", "width": 2, "height": 1, "data": [0, 0]},
+          {"type": "objectgroup", "name": "objects", "objects": [
+           {"id": 1, "name": "Plot 3", "type": "plot", "x": 0, "y": 0, "width": 16, "height": 16,
+            "properties": [{"name": "plot", "type": "int", "value": 3}]},
+           {"id": 2, "name": "Tree", "type": "sprite", "x": 16, "y": 0, "width": 16, "height": 16,
+            "properties": [{"name": "sprite", "type": "string", "value": "tree/a"}]},
+           {"id": 3, "name": "Pond", "type": "fish", "x": 0, "y": 0, "width": 16, "height": 16,
+            "properties": [{"name": "use", "type": "string", "value": "traps"}]},
+           {"id": 4, "name": "Bench", "x": 0, "y": 0, "width": 16, "height": 16}
+          ]}
+         ]}
+        """.trimIndent(),
+    )
+
+    @Test
+    fun an_object_class_is_its_use_unless_a_use_property_says_otherwise() {
+        assertEquals(listOf("plot", "traps"), map.interactables.map { it.kind })
+        assertEquals("3", map.interactables.first().properties["plot"])
+    }
+
+    @Test
+    fun a_sprite_object_without_a_use_is_only_drawn() {
+        assertEquals(listOf("tree/a"), map.sprites.map { it.sprite })
+        assertTrue(map.interactables.none { it.name == "Tree" || it.name == "Bench" })
+    }
+
+    @Test
+    fun a_layer_of_class_tall_is_tall() {
+        assertEquals(listOf(true, false), map.layers.map { it.tall })
+    }
+}

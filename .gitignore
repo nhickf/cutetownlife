@@ -32,6 +32,8 @@ Pods/
 # Sprite atlas (CTL-401): built from the purchased packs, lives on Drive; never in git
 **/files/atlas/
 tools/atlas/build/
+# The map studio's packs (CTL-909): unzipped pack sheets for Tiled; only their tilesets (metadata) are committed
+docs/design/maps/.packs/
 
 # OS
 .DS_Store
