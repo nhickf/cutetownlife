@@ -78,3 +78,11 @@ loads each tileset's sheet by its image path; CTL-914 is triggered by commits on
 - When Nhick pushes redesigned maps, the loop adapts the code to them (renamed spawns, moved stalls, new doors) and
   never edits the maps' art: the map check is the contract. The PO writes this ticket per handover with the check's
   output.
+
+**New maps from the studio (2026-12-08):** the studio can start an empty map (village or interior, any size). Its map
+properties say `kind` (village / interior) and, when it takes another map's place, `replaces` (e.g. `village-v2`
+replaces `village-v1`). CTL-914's hand-over then points the game at the new map (the old one stays in git until the
+new one passes the map check), and a brand-new interior gets its door wired from the village. Layers of a new map:
+ground, paths, decor, tall (tall: true) for art; objects, collision, spawns, places, doors, bridges for the game
+(interiors: ground, walls, decor, tall; objects, collision, spawns, doors).
+
