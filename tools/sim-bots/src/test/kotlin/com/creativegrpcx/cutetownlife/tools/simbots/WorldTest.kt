@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
+import com.creativegrpcx.cutetownlife.core.sim.Family
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
@@ -145,6 +146,35 @@ class WorldTest {
     }
 
     @Test
+    fun familiesLeaveTheBrainsPlayAsItWas() {
+        // CTL-915: no brain starts a family; the save differs only by `family` in the tunables and in each player and
+        // version 36: without them it is byte for byte CTL-907's (BEFORE_CTL_915).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.family == Family() })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_915, sha256(withoutFamily(root).toString()))
+    }
+
+    /** [root] (a save) as version 35 wrote it: no `family` in the tunables or in any player, and no `childArrived` or `cribBoxed` in the night summary (CTL-915). */
+    private fun withoutFamily(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "family")
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "family") })
+        val lastNight = (state["lastNight"] as? JsonObject)?.let { night ->
+            val nightPlayers = night["players"]?.jsonArray?.map {
+                JsonObject(it.jsonObject - "childArrived" - "cribBoxed")
+            }
+            if (nightPlayers == null) night else JsonObject(night + ("players" to JsonArray(nightPlayers)))
+        }
+        val before = JsonObject(
+            state + ("tunables" to tunables) + ("players" to players) +
+                listOfNotNull(lastNight?.let { "lastNight" to it }),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(35)) + ("state" to before))
+    }
+
+    @Test
     fun petsLeaveTheBrainsPlayAsItWas() {
         // CTL-907: no brain adopts, cares for or buys for a pet; the bots' actors are humans, so each is offered the
         // stray on its third play day and leaves it waiting. Without `pets` in the tunables, each player's `pet`,
@@ -162,7 +192,7 @@ class WorldTest {
      * (CTL-907). Nobody keeps a pet in the bots' worlds, so no morning holds a `petFind`.
      */
     private fun withoutPets(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutFamily(root).getValue("state").jsonObject
         val tunables = JsonObject(state.getValue("tunables").jsonObject - "pets")
         val players = JsonArray(
             state.getValue("players").jsonArray.map {
@@ -806,7 +836,13 @@ class WorldTest {
         // brain keeps a pet (each is offered the stray and leaves it), so the play is unchanged
         // (petsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-905's, BEFORE_CTL_907). withoutChores
         // strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "5cda1136b33ab92ba3726d24d8265bca498677651919dd5068266b4f41879a77"
+        // CTL-915: save version 36, `family` in the tunables and each player's `family`; no brain starts a family, so the
+        // play is unchanged (familiesLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-907's,
+        // BEFORE_CTL_915). withoutPets strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "be6d71a42c5e0aec30cbf12dbbd68d746f4b11801f01aca21332df74a72265f9"
+
+        /** CTL-907's pin (the save before the family), which the save gives back with the family left out. */
+        const val BEFORE_CTL_915 = "5cda1136b33ab92ba3726d24d8265bca498677651919dd5068266b4f41879a77"
 
         /** CTL-905's pin (the save before pets), which the save gives back with the pets left out. */
         const val BEFORE_CTL_907 = "e9918830f2407bf2e8538ea7f819fe9b3693a050600abae588e6b2dcfdf5240a"

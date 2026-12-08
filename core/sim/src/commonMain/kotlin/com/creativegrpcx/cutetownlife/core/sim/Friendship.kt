@@ -146,6 +146,16 @@ object VillagerTastes {
         ),
     )
 
+    /**
+     * A child's tastes (CTL-915): loves halo-halo and bibingka, likes every snack and dish, dislikes every mined good
+     * (ore, bars' ore, stone).
+     */
+    val CHILD: Tastes = Tastes(
+        loves = items(ItemIds.HALO_HALO, ItemIds.BIBINGKA),
+        likes = listOf(every(ItemCategory.SNACK), every(ItemCategory.DISH)),
+        dislikes = listOf(every(ItemCategory.MINED)),
+    )
+
     /** What every villager likes unless their own tastes love or dislike it (CTL-889): festival snacks. */
     val DEFAULT_LIKES: List<Taste> = listOf(every(ItemCategory.SNACK))
 
@@ -158,22 +168,21 @@ object VillagerTastes {
  * (CTL-899); else loved, then disliked, then liked (their own, then
  * [VillagerTastes.DEFAULT_LIKES]), else neutral.
  */
-fun reactionTo(villager: Villager, itemId: String, quality: Quality = Quality.NORMAL): GiftReaction {
-    val tastes = VillagerTastes.of(villager.id)
-    return when {
-        // CTL-899: jewelry is loved by the romance candidates and liked by everyone else.
-        isJewelry(itemId) -> if (isRomanceCandidate(villager.id)) GiftReaction.LOVED else GiftReaction.LIKED
+fun reactionTo(villager: Villager, itemId: String, quality: Quality = Quality.NORMAL): GiftReaction =
+    // CTL-899: jewelry is loved by the romance candidates and liked by everyone else.
+    reactionTo(VillagerTastes.of(villager.id), itemId, quality, jewelryLoved = isRomanceCandidate(villager.id))
 
-        tastes.loves.any { it.matches(itemId, quality) } -> GiftReaction.LOVED
+/** How a child takes one [itemId] of [quality] (CTL-915): [VillagerTastes.CHILD]; jewelry is liked. */
+fun childReactionTo(itemId: String, quality: Quality = Quality.NORMAL): GiftReaction =
+    reactionTo(VillagerTastes.CHILD, itemId, quality, jewelryLoved = false)
 
-        tastes.dislikes.any { it.matches(itemId, quality) } -> GiftReaction.DISLIKED
-
-        tastes.likes.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
-
-        VillagerTastes.DEFAULT_LIKES.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
-
-        else -> GiftReaction.NEUTRAL
-    }
+private fun reactionTo(tastes: Tastes, itemId: String, quality: Quality, jewelryLoved: Boolean): GiftReaction = when {
+    isJewelry(itemId) -> if (jewelryLoved) GiftReaction.LOVED else GiftReaction.LIKED
+    tastes.loves.any { it.matches(itemId, quality) } -> GiftReaction.LOVED
+    tastes.dislikes.any { it.matches(itemId, quality) } -> GiftReaction.DISLIKED
+    tastes.likes.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
+    VillagerTastes.DEFAULT_LIKES.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
+    else -> GiftReaction.NEUTRAL
 }
 
 /** True for what can't be a gift: tools, bait and mining gear ([ItemCategory.TOOL]). */
@@ -227,6 +236,17 @@ internal fun presentVillager(villagerId: String): Villager? = Villagers.byId(vil
 
 /** [Action.Talk]: [villagerId] met; the day's first talk gives [FriendshipTunables.talk] points. No clock. */
 internal fun GameState.talk(actor: String, villagerId: String): Outcome {
+    // CTL-915: one of the player's own children; the day's first talk gives FamilyTunables.childTalkPoints.
+    if (player(actor).family.children.any { it.id == villagerId }) {
+        return Outcome(
+            updatePlayer(actor) { player ->
+                val before = player.friendshipWith(villagerId)
+                val gain = if (before.talkedOn == date.day) 0 else tunables.family.childTalkPoints
+                val after = before.copy(points = clampPoints(before.points + gain), met = true, talkedOn = date.day)
+                player.copy(friendship = player.friendship + (villagerId to after))
+            },
+        )
+    }
     presentVillager(villagerId) ?: return reject(Rejection.NotHere(villagerId))
     val today = date.day
     return Outcome(
@@ -249,8 +269,17 @@ internal fun GameState.talk(actor: String, villagerId: String): Outcome {
  * [Player.engaged] set; the ring is taken and its courting points apply.
  */
 internal fun GameState.giveGift(actor: String, villagerId: String, itemId: String, quality: Quality): Outcome {
-    val villager = presentVillager(villagerId) ?: return reject(Rejection.NotHere(villagerId))
     val player = player(actor)
+    val child = player.family.children.firstOrNull { it.id == villagerId }
+    // CTL-915: a baby takes no gifts; a child takes them like a villager, by their own tastes, never courting.
+    if (child != null && child.stage(date) == FamilyStage.BABY) return reject(Rejection.TooYoung(villagerId))
+    val villager = if (child !=
+        null
+    ) {
+        null
+    } else {
+        presentVillager(villagerId) ?: return reject(Rejection.NotHere(villagerId))
+    }
     val before = player.friendshipWith(villagerId)
     val held = player.inventory.batches[itemId].orEmpty().filter { it.quality == quality }.sumOf { it.quantity }
     return when {
@@ -261,12 +290,18 @@ internal fun GameState.giveGift(actor: String, villagerId: String, itemId: Strin
         held < 1 -> reject(Rejection.NotInBag(itemId, quality))
 
         else -> {
-            val askedOut = isAskingOut(actor, villagerId, itemId)
+            val askedOut = villager != null && isAskingOut(actor, villagerId, itemId)
             if (askedOut) askOutRefusal(actor, villagerId)?.let { return reject(it) }
             val courting = isJewelry(itemId) && player.partner?.villagerId == villagerId
-            val proposed = isProposing(actor, villagerId, itemId)
-            val reaction = reactionTo(villager, itemId, quality)
-            val birthday = villager.birthday.matches(date)
+            val proposed = villager != null && isProposing(actor, villagerId, itemId)
+            val reaction = if (villager !=
+                null
+            ) {
+                reactionTo(villager, itemId, quality)
+            } else {
+                childReactionTo(itemId, quality)
+            }
+            val birthday = villager?.birthday?.matches(date) ?: child!!.isBirthday(date)
             val base = tunables.friendship.pointsFor(reaction)
             val birthdayPoints = if (birthday && base > 0) base * tunables.friendship.birthdayPercent / 100 else base
             val points = if (courting && birthdayPoints > 0) {

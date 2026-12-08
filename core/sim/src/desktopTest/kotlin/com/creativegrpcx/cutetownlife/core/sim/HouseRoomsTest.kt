@@ -89,10 +89,14 @@ class HouseRoomsTest {
             val list = if (kind.sprite.startsWith("interior/")) sprites else ourSprites
             val width = list.getValue(kind.sprite).jsonObject.int("w")
             assertEquals((width + 15) / 16, kind.width, "${kind.name}: ${kind.sprite} is $width px wide")
-            assertEquals(if (kind == FurnitureKind.BED) 2 else 1, kind.depth, kind.name)
+            assertEquals(
+                if (kind == FurnitureKind.BED || kind == FurnitureKind.CHILD_BED) 2 else 1,
+                kind.depth,
+                kind.name,
+            )
         }
         assertEquals(
-            listOf(2 to 2, 2 to 1, 1 to 1, 1 to 1, 1 to 1, 2 to 1, 2 to 1, 4 to 1, 1 to 1),
+            listOf(2 to 2, 2 to 1, 1 to 1, 1 to 1, 1 to 1, 2 to 1, 2 to 1, 4 to 1, 1 to 1, 2 to 1, 1 to 2),
             listOf(
                 FurnitureKind.BED,
                 FurnitureKind.CHEST,
@@ -103,6 +107,8 @@ class HouseRoomsTest {
                 FurnitureKind.WARDROBE,
                 FurnitureKind.KITCHEN_COUNTER,
                 FurnitureKind.PET_BED,
+                FurnitureKind.CRIB,
+                FurnitureKind.CHILD_BED,
             ).map { it.width to it.depth },
         )
     }

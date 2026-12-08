@@ -94,6 +94,7 @@ class FurnitureViewModelTest {
                 FurnitureKind.PLANT,
                 FurnitureKind.TABLE,
                 FurnitureKind.CHEST,
+                FurnitureKind.CHILD_BED, // CTL-915: ₱1,200
                 FurnitureKind.WARDROBE,
                 FurnitureKind.KITCHEN_COUNTER,
             ).map { StoreItem.Furniture(it) },

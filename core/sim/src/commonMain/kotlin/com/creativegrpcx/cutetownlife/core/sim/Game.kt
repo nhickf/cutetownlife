@@ -337,6 +337,8 @@ data class Player(
     val strayOffer: PetKind? = null,
     /** True once a stray was adopted or declined (CTL-907): no other stray comes. */
     val strayAnswered: Boolean = false,
+    /** The player's children and the one on the way (CTL-915). Only humans start a family. */
+    val family: Family = Family(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -759,6 +761,12 @@ sealed interface Action {
 
     /** Takes the pet home from Grandma Pilar with a pet treat (CTL-907, [bringPetHome]). */
     data object BringPetHome : Action
+
+    /** Starts a family: a baby or an adoption on its way (CTL-915, [startFamily]). */
+    data class StartFamily(val kind: FamilyKind) : Action
+
+    /** Renames the child [childId] to [name] before its first birthday at home (CTL-915, [renameChild]). */
+    data class RenameChild(val childId: String, val name: String) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1323,6 +1331,27 @@ sealed interface Rejection {
 
     /** The pet's name can't be used (CTL-907): core:common's [problem]. */
     data class BadPetName(val problem: NameProblem) : Rejection
+
+    /** A child is already on the way (CTL-915). */
+    data object AlreadyExpecting : Rejection
+
+    /** The house holds [FamilyTunables.maxChildren] children already (CTL-915). */
+    data object FamilyFull : Rejection
+
+    /** One child more than the house level allows (CTL-915): children must stay under house level + 1. */
+    data object NeedBiggerHouse : Rejection
+
+    /** The player has no child [childId] (CTL-915). */
+    data class NoSuchChild(val childId: String) : Rejection
+
+    /** A name can't be used (CTL-915): core:common's [problem]. */
+    data class InvalidName(val problem: NameProblem) : Rejection
+
+    /** [childId] has had their first birthday at home: the name stays (CTL-915). */
+    data class TooOldToRename(val childId: String) : Rejection
+
+    /** [childId] is a baby (CTL-915): no gifts yet. */
+    data class TooYoung(val childId: String) : Rejection
 }
 
 /**
@@ -1600,6 +1629,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.DeclineStray -> state.declineStray(actor)
 
         Action.BringPetHome -> state.bringPetHome(actor)
+
+        is Action.StartFamily -> state.startFamily(actor, action.kind)
+
+        is Action.RenameChild -> state.renameChild(actor, action.childId, action.name)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

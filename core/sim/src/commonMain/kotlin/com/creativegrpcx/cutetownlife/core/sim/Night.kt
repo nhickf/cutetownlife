@@ -47,6 +47,10 @@ data class PlayerNight(
     val furnitureBoxed: Boolean = false,
     /** True when the spouse moved in tonight, their plant in the furniture box (CTL-902, [spouseMovesIn]). */
     val spouseMovedIn: Boolean = false,
+    /** The id of the child who arrives tomorrow morning (CTL-915, [withArrival]); null: none. */
+    val childArrived: String? = null,
+    /** True when the baby's crib went to the furniture box: the room had no free spot (CTL-915). */
+    val cribBoxed: Boolean = false,
 )
 
 /**
@@ -184,6 +188,7 @@ private class Night(private val evening: GameState) {
     private val insurancePayout = mutableMapOf<String, Long>()
     private val furnitureBoxed = mutableSetOf<String>()
     private val spouseMovedIn = mutableSetOf<String>()
+    private val arrivals = mutableMapOf<String, ChildArrival>()
     private var contest: ContestResult? = null
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
@@ -367,7 +372,10 @@ private class Night(private val evening: GameState) {
                 if (boxed) furnitureBoxed += player.id
                 val (home, movedIn) = moved.spouseMovesIn()
                 if (movedIn) spouseMovedIn += player.id
-                home
+                // A child arrives tomorrow morning (CTL-915).
+                val (family, arrival) = state.withArrival(home)
+                if (arrival != null) arrivals[player.id] = arrival
+                family
             }
 
             // Requests past their due day leave the board; a taken one tells its taker (CTL-865).
@@ -400,6 +408,12 @@ private class Night(private val evening: GameState) {
                 val (petsAway, gone) = state.neglectedPetsAway()
                 state = petsAway
                 gone.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PET_AT_PILAR, it.pet!!.name) }
+                // A child turning CHILD with no bed of their own to go to (CTL-915).
+                state.players.forEach { player ->
+                    state.childrenNeedingBeds(player).forEach {
+                        notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.NEEDS_BED, it.id, it.name)
+                    }
+                }
             }
 
             NightStep.YEAR_END -> Unit
@@ -521,6 +535,8 @@ private class Night(private val evening: GameState) {
                     insurancePayout = insurancePayout[player.id] ?: 0L,
                     furnitureBoxed = player.id in furnitureBoxed,
                     spouseMovedIn = player.id in spouseMovedIn,
+                    childArrived = arrivals[player.id]?.childId,
+                    cribBoxed = arrivals[player.id]?.cribBoxed == true,
                 )
             },
             weatherTomorrow = weather,

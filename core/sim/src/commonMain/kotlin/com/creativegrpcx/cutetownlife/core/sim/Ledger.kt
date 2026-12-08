@@ -133,6 +133,9 @@ enum class MoneyFlow {
 
     /** Pet treats bought at the cooperative (CTL-907): a sink. */
     PETS,
+
+    /** The Village Hall's adoption paperwork (CTL-915): a sink. */
+    FAMILY,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -147,7 +150,7 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS,
+            JEWELRY, PETS, FAMILY,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE -> FlowClass.TRANSFER

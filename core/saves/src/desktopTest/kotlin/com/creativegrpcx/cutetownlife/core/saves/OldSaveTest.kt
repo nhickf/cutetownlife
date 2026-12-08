@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Chore
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.Engagement
+import com.creativegrpcx.cutetownlife.core.sim.Family
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GoalKind
 import com.creativegrpcx.cutetownlife.core.sim.Inventory
@@ -143,10 +144,27 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v35.json")
+        assertEquals(35, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(36, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v35 -> 36 migration (CTL-915): the pet kept; no children, nobody expecting, the family numbers at their
+        // defaults.
+        val player = loaded.state.players.single()
+        assertEquals("Bantay", player.pet?.name)
+        assertEquals(Family(), player.family)
+        assertEquals(Balance.DEFAULT.family, loaded.state.tunables.family)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion34SaveLoads() {
         val loaded = load("world-v34.json")
         assertEquals(34, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(35, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v34 -> 35 migration (CTL-907): the spouse and the chore kept; no pet, no stray offered or answered, the
         // pet numbers at their defaults (the stray comes the next morning: play day 3).
@@ -157,9 +175,7 @@ class OldSaveTest {
         assertFalse(player.strayAnswered)
         assertEquals(Balance.DEFAULT.pets, loaded.state.tunables.pets)
         assertEquals(Balance.DEFAULT, loaded.state.tunables)
-        // A new save of it round-trips.
-        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
-        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+        assertEquals(Family(), player.family)
     }
 
     @Test
