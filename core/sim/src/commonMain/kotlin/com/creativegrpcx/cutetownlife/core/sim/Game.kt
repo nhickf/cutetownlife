@@ -650,9 +650,10 @@ sealed interface Action {
 
     /**
      * Hands over the goods of the player's request [requestId] (CTL-865): paid, friendship with the requester,
-     * reputation and XP ([finishRequest]). No clock or stamina; the screen checks reach.
+     * reputation and XP ([finishRequest]). No clock or stamina; the screen checks reach. A fix request (CTL-891) is
+     * done at its fix spot: the screen sends the [spot] the player stands at; it takes time and stamina.
      */
-    data class FinishRequest(val requestId: Int) : Action
+    data class FinishRequest(val requestId: Int, val spot: String? = null) : Action
 
     /**
      * Enters today's festival contest (CTL-867, D-901, D-902; [enterContest]), once a contest: a judged one with one
@@ -1072,7 +1073,10 @@ sealed interface Rejection {
     /** The chest can't go in the box: the other chests' slots can't hold what storage keeps (CTL-888). */
     data object StorageInUse : Rejection
 
-    /** The villager [villagerId] doesn't stand in the world (not present yet, or no such villager). */
+    /**
+     * The villager [villagerId] doesn't stand in the world (not present yet, or no such villager); for a fix request
+     * (CTL-891) [villagerId] is the fix spot the player has to be at.
+     */
     data class NotHere(val villagerId: String) : Rejection
 
     /** [villagerId] already had a gift from this player today. */
@@ -1360,7 +1364,7 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.DropRequest -> state.dropRequest(actor, action.requestId)
 
-        is Action.FinishRequest -> state.finishRequest(actor, action.requestId)
+        is Action.FinishRequest -> state.finishRequest(actor, action.requestId, action.spot)
 
         is Action.EnterContest -> state.enterContest(actor, action)
 

@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Request
+import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.openRequests
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
@@ -79,6 +80,8 @@ internal fun GameState.requestsView(player: Player): RequestsView {
 }
 
 private fun GameState.requestCard(player: Player, request: Request, mine: Boolean, blocked: String?): RequestCard? {
+    // Fix requests (CTL-891) get their cards with CTL-892; until then the board shows BRINGs only.
+    if (request.kind != RequestKind.BRING) return null
     val villager = Roster.byId(request.requester) ?: return null
     val held = player.inventory.count(request.itemId)
     val days = request.dueDay - date.day
@@ -108,9 +111,12 @@ private fun GameState.requestCard(player: Player, request: Request, mine: Boolea
  */
 internal fun GameState.requestMarks(player: Player): Set<String> {
     val taken = requestsTakenBy(player.id)
-    val open = if (taken.size < tunables.requests.maxTaken) openRequests().map { it.requester } else emptyList()
-    return (open + taken.map { it.requester }).toSet()
+    val open = if (taken.size < tunables.requests.maxTaken) openRequests().bring().map { it.requester } else emptyList()
+    return (open + taken.bring().map { it.requester }).toSet()
 }
+
+/** The BRING requests among these (CTL-891: fix requests reach the screen with CTL-892). */
+internal fun List<Request>.bring(): List<Request> = filter { it.kind == RequestKind.BRING }
 
 /** The mark's sprite (our art, CTL-863's sheet). */
 internal const val REQUEST_MARK = "Mark/Request"
@@ -120,6 +126,7 @@ internal const val REQUEST_MARK = "Mark/Request"
  * (request id, "Give 5 kg tomato"); null when there is none.
  */
 internal fun GameState.giveOffer(player: Player, villagerId: String): Pair<Int, String>? = requestsTakenBy(player.id)
+    .bring()
     .firstOrNull { it.requester == villagerId && player.inventory.count(it.itemId) >= it.count }
     ?.let { it.id to "Give ${requestAmount(it.itemId, it.count)}" }
 

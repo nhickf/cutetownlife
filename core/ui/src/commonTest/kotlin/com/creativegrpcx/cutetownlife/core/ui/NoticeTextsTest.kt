@@ -54,6 +54,11 @@ class NoticeTextsTest {
     fun requestExpired() {
         assertEquals("Mel found her tomato elsewhere.", text(NoticeKind.REQUEST_EXPIRED, "mel", "tomato"))
         assertEquals("Ramon found his egg elsewhere.", text(NoticeKind.REQUEST_EXPIRED, "ramon", "egg"))
+        // A fix request (CTL-891): no item, the spot third.
+        assertEquals(
+            "Rudy found someone else to fix the market roof.",
+            text(NoticeKind.REQUEST_EXPIRED, "rudy", "", "market-roof"),
+        )
     }
 
     @Test

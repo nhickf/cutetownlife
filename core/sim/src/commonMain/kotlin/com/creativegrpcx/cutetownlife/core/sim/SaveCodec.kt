@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 28
+    const val CURRENT_VERSION = 29
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -67,7 +67,14 @@ object SaveCodec {
         25 to ::cooking,
         26 to ::storage,
         27 to ::festivalFood,
+        28 to ::fixRequests,
     )
+
+    /**
+     * Version 28 → 29: fix requests (CTL-891). A saved request has no [Request.place] (null: a BRING) and isn't a storm
+     * one; [RequestTunables]' fix numbers take their defaults. All have defaults, so the JSON passes through unchanged.
+     */
+    internal fun fixRequests(state: JsonObject): JsonObject = state
 
     /**
      * Version 27 → 28: the festival food carts (CTL-889). A world saved before has [FestivalFoodTunables] at their
