@@ -16,11 +16,11 @@ class HeartEventTextsTest {
                 assertNotNull(heartScene(villager, event.hearts), "$villager at ${event.hearts} hearts has no scene")
             }
         }
-        // CTL-897 gave the six romance candidates their events; their words are CTL-898's, so until then exactly
-        // they have events without scenes (the talk box offers no scene without words). CTL-898 drops this line.
-        val awaitingWords = Villagers.ROMANCE.map { it.id }.toSet()
-        assertEquals(HeartEvents.BY_VILLAGER.keys - awaitingWords, VILLAGERS_WITH_HEART_SCENES.toSet())
-        assertTrue(awaitingWords.all { HeartEvents.of(it).isNotEmpty() && heartScene(it, 2) == null })
+        // CTL-898: all thirteen present villagers (the seven and the six romance candidates) have their words.
+        assertEquals(HeartEvents.BY_VILLAGER.keys, VILLAGERS_WITH_HEART_SCENES.toSet())
+        assertEquals(Villagers.ALL.filter { it.present }.map { it.id }.toSet(), VILLAGERS_WITH_HEART_SCENES.toSet())
+        assertEquals(13, VILLAGERS_WITH_HEART_SCENES.size)
+        assertTrue(Villagers.ROMANCE.all { heartScene(it.id, 2) != null && heartScene(it.id, 10) != null })
     }
 
     @Test
@@ -63,6 +63,14 @@ class HeartEventTextsTest {
                     )
                 }
             }
+        }
+    }
+
+    @Test
+    fun theCandidatesEightHintsAtTheBracelet() {
+        for (villager in Villagers.ROMANCE) {
+            val scene = checkNotNull(heartScene(villager.id, 8))
+            assertTrue(scene.all.any { "friendship bracelets" in it }, "${villager.id} at 8 hearts: no bracelet hint")
         }
     }
 
