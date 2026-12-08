@@ -38,7 +38,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   candidates in the village, the friendship bracelet and dating) → [plan/sprint-11.md](plan/sprint-11.md). They follow 892, 893.
 - **Sprint 12 (planned 2026-12-08, M3 village life part 4):** CTL-901 to CTL-908 (rings and the proposal, the
   wedding, married life and the spouse's chore, the pet) → [plan/sprint-12.md](plan/sprint-12.md). They follow 899, 900.
-- **Next ticket for the CLI:** CTL-903 (CTL-902 in review). Order (PO, 2026-12-08): 899, 900, then 901, 902, 903, 904, 905, 906, 907, 908. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
+- **Next ticket for the CLI:** CTL-909 (CTL-902 in review, approved, develop merged in). Order (PO, 2026-12-08): the map studio first (909, 910, 911, 912, 913), then 902, 903, 904, 905, 906, 907, 908. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -117,6 +117,16 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-611 | Inputs from players toward 40%: vendors' contract volume, butchers' feed corn from farmers (E4) | 521, 609 | done (PR #175) |
 | CTL-610 | The creator's options as palette swaps in the atlas (CTL-601 follow-up) | 601 | done (PR #163) |
 | CTL-612 | Plants on the farm: the crops' growth stages in the atlas | 602 | done (PR #176) |
+
+## Map studio → [plan/studio-1.md](plan/studio-1.md) (Nhick, 2026-12-08; goes first)
+
+| Id | Title | Depends on | Status |
+|---|---|---|---|
+| CTL-909 | The studio kit: Tiled project with game classes, the sprite tileset, STUDIO.md | — | todo |
+| CTL-910 | The game reads hand-placed tile objects as sprites; maps converted | 909 | todo |
+| CTL-911 | The map check and NEEDS.md (what each map needs) | 909 | todo |
+| CTL-912 | Live reload of maps on desktop | 910, 911 | todo |
+| CTL-913 | Agents stop laying out maps (needs + placeholders only) | 911 | todo |
 
 ## Playtest round 1 → [plan/playtest-1.md](plan/playtest-1.md) (goes first)
 
