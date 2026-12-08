@@ -93,3 +93,30 @@ on the grid. A dropped piece is written as its tiles on a tile layer (`tall` for
 `collision`) so the studio can move or delete it as one, plus a `collision` rectangle with an int property `piece`
 (the piece's object id). CTL-910: the game must ignore `piece` objects (they are editor bookkeeping; the tiles and
 the collision rectangle are what count) and keep reading collision rectangles with extra properties as blocked.
+
+## The studio's output feeds the app and, later, the server (Nhick, 2026-12-08)
+
+The studio stays internal (ours only). What it produces is a map file (.tmj): saved to `design/maps` for the app's
+build, or downloaded (**Download**) to hand to a server or a test build. Players never get the studio or the packs;
+they get maps, drawn with the art the app already ships.
+
+### CTL-915: Every studio sheet is in the atlas
+
+- The atlas carries every pack sheet the studio offers (its sections and its ground list: buildings, nature, town,
+  farm props, interior, beach, summer, winter, animals, the ground sheets), whole, not only the tiles today's maps
+  use. Then any map the studio makes, including one a server sends later, draws on every build of the app.
+- The sheet list is one file in the repo (`docs/design/atlas/studio-sheets.json`, the same paths as the studio's
+  SECTIONS and GROUND), read by tools/atlas; a test fails when a map names a sheet that isn't on it.
+- Note the app-size change in the PR (the atlas grows).
+
+### CTL-916: Load a map file at runtime (debug builds)
+
+- Debug builds get "Load map file" (desktop: a file picker; Android/iOS: the system file picker) that loads a .tmj
+  in place of the village or an interior, runs the map check, shows its problems, and plays it without a rebuild.
+  So a map from the studio can be tried on a phone the same day. Release builds never show it.
+
+### Later (with the multiplayer server): the server hands out the village
+
+- A server's config names its village map file; clients receive the map (tile data only) when they join and draw it
+  with their own atlas. The map check runs on the server at start; a map that fails it doesn't start.
+
