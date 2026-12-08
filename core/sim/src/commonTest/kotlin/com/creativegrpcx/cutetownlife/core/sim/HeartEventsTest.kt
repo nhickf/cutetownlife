@@ -54,7 +54,8 @@ class HeartEventsTest {
     @Test
     fun everyPresentVillagerHasFiveEventsOfTwoBeats() {
         val present = Villagers.ALL.filter { it.present }.map { it.id }
-        assertEquals(7, present.size)
+        // CTL-897: the seven and the six romance candidates, thirteen.
+        assertEquals(13, present.size)
         assertEquals(present.toSet(), HeartEvents.BY_VILLAGER.keys)
         present.forEach { id ->
             val events = HeartEvents.of(id)
@@ -67,6 +68,15 @@ class HeartEventsTest {
             }
         }
         assertTrue(HeartEvents.of("rosa").isEmpty())
+    }
+
+    @Test
+    fun aRomanceCandidatesEventIsDueAndPlays() {
+        val state = withPoints(200, villager = "ivy")
+        assertEquals(2, state.due("ivy"))
+        val played = state.act(Action.PlayHeartEvent("ivy", state.replies(better = 2, villager = "ivy")))
+        assertEquals(200 + t.heartEventPoints + 2 * t.goodReplyPoints, played.player.friendshipWith("ivy").points)
+        assertEquals(setOf(2), played.player.friendshipWith("ivy").heartEventsSeen)
     }
 
     @Test

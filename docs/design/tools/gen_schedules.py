@@ -15,6 +15,16 @@ edge of houses:
   home-ramon   west of the jeep stop, behind the forge
   home-joel    south of the junkshop, by the Library
 
+CTL-897 adds the six romance candidates' homes and posts:
+
+  home-dante, home-ivy, home-paolo, home-celine, home-mika  near the School, the Playground and the west houses
+  home-raf     in front of Raf's house
+  dante        outside the Hardware Store, beside its door
+  ivy          beside the Village Hall door (the health desk)
+  celine       on the plaza by the market stalls (the bread stand)
+  library      beside the Library place (Paolo's post)
+  bridge       at the bridge's foot (Raf's post)
+
 Every home is a walkable tile reachable from `player-start`, on no other spawn, door or `use` object (the same checks as
 gen_neighbours.py). Run from anywhere; safe to run twice (a spawn already there is left alone). Nothing else changes.
 """
@@ -34,6 +44,18 @@ NEAR = {
     "home-mel": (20, 27),
     "home-ramon": (25, 21),
     "home-joel": (34, 24),
+    # CTL-897: the six romance candidates
+    "home-dante": (17, 37),
+    "home-ivy": (35, 40),
+    "home-paolo": (14, 36),
+    "home-celine": (37, 40),
+    "home-raf": (53, 25),
+    "home-mika": (33, 39),
+    "dante": (43, 44),
+    "ivy": (24, 11),
+    "celine": (33, 13),
+    "library": (37, 23),
+    "bridge": (47, 31),
 }
 
 

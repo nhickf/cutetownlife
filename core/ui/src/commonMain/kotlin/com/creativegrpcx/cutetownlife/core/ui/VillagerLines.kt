@@ -127,6 +127,86 @@ private val JOEL = VillagerLines(
     possessive = "His",
 )
 
+// CTL-897: the six romance candidates. Friendly and warm; nothing romantic before dating (CTL-899).
+
+private val DANTE = VillagerLines(
+    clear = "Good light for sawing today. Teddy's got me on a new shed.",
+    rainy = "Rain swells the wood. I'll measure twice today.",
+    storm = "Storm's coming. I'll be up on roofs after it, count on it.",
+    loved = "Now that's a gift a carpenter remembers. Salamat.",
+    liked = "This'll come in handy. Thanks, really.",
+    neutral = "Thanks. I'll find a use for it somewhere.",
+    disliked = "Fish? Ah... I'll pass it to Raf. No offence.",
+    again = "One gift's plenty. Save the rest for yourself.",
+    birthday = "You remembered my birthday? Well, I'm touched.",
+    possessive = "His",
+)
+
+private val IVY = VillagerLines(
+    clear = "Morning! Drink water and wear a hat out in the field.",
+    rainy = "Rainy days bring coughs. Keep dry, okay?",
+    storm = "Storm warning. Stock up on water and stay indoors when it lands.",
+    loved = "Chicken soup! That's exactly what I needed. Thank you.",
+    liked = "Oh, this is lovely. Thank you for thinking of me.",
+    neutral = "Thank you. That's kind of you.",
+    disliked = "Coal? ...I'll wash my hands after. But thank you.",
+    again = "You've already been kind today. Save the rest.",
+    birthday = "A birthday visit! You just made my whole shift.",
+    possessive = "Her",
+)
+
+private val PAOLO = VillagerLines(
+    clear = "Library's wifi is up today. Small miracles, po.",
+    rainy = "Rain on the roof is the best background noise for coding.",
+    storm = "Storm's coming. I've backed up everything twice.",
+    loved = "A fruit shake? You just fixed my whole afternoon.",
+    liked = "Nice! Fuel for the next deadline. Thanks.",
+    neutral = "Oh, thanks. That's thoughtful.",
+    disliked = "Clay? My keyboard is scared. ...Thanks, though.",
+    again = "Two gifts a day? I can't keep up with that.",
+    birthday = "You came for my birthday? Okay, I'm logging off.",
+    possessive = "His",
+)
+
+private val CELINE = VillagerLines(
+    clear = "Pandesal's fresh! I was up at three, but it's worth it.",
+    rainy = "Rainy mornings sell the most bread. Everyone wants warm.",
+    storm = "Storm's coming. I'll bake extra for the evacuation centre.",
+    loved = "Eggs! Fresh ones too. You know a baker's heart.",
+    liked = "Ooh, I can bake with this. Thank you!",
+    neutral = "Thank you! That's sweet of you.",
+    disliked = "Fish near my dough? Oh no. ...Thank you, though.",
+    again = "Another one? Come by tomorrow, I'll save you a roll.",
+    birthday = "My birthday! Have a bun, I insist.",
+    possessive = "Her",
+)
+
+private val RAF = VillagerLines(
+    clear = "Need a ride? Kidding. The bridge is my office today.",
+    rainy = "Rain means fares. Everyone suddenly needs a tricycle.",
+    storm = "Storm's coming. I'll do one last run, then tie her down.",
+    loved = "Grilled fish! You're my favourite passenger now.",
+    liked = "Nice one. That's lunch sorted. Thanks!",
+    neutral = "Thanks, boss. Appreciate it.",
+    disliked = "Clay? My seats are clean, you know. ...Thanks.",
+    again = "Easy there. One gift a day, I'm not going anywhere.",
+    birthday = "You remembered! Free ride to the plaza, today only.",
+    possessive = "His",
+)
+
+private val MIKA = VillagerLines(
+    clear = "Any news for the Village Daily? I need a scoop by noon.",
+    rainy = "Rainy days are slow news days. Tell me something good.",
+    storm = "Storm's coming. I'm writing the warning for tomorrow's paper.",
+    loved = "Is this amethyst? It's beautiful. Front page beautiful.",
+    liked = "Ooh, thank you! That's going in my notes.",
+    neutral = "Thanks! I'll mention you in the paper. Maybe.",
+    disliked = "Coal... my notebook's all smudged now. Thanks?",
+    again = "Two gifts? People will start writing about you.",
+    birthday = "You came on my birthday! That's the headline today.",
+    possessive = "Her",
+)
+
 private val LINES: Map<String, VillagerLines> = mapOf(
     "pilar" to PILAR,
     "teddy" to TEDDY,
@@ -135,6 +215,12 @@ private val LINES: Map<String, VillagerLines> = mapOf(
     "mel" to MEL,
     "ramon" to RAMON,
     "joel" to JOEL,
+    "dante" to DANTE,
+    "ivy" to IVY,
+    "paolo" to PAOLO,
+    "celine" to CELINE,
+    "raf" to RAF,
+    "mika" to MIKA,
 )
 
 /** What [villagerId] says, or null for a villager who doesn't stand in the world yet. */

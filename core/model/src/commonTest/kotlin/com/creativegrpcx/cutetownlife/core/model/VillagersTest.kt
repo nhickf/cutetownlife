@@ -6,14 +6,26 @@ import kotlin.test.assertTrue
 
 class VillagersTest {
     @Test
-    fun idsAreUniqueAndTheSevenPresentAreTheRostersFirst() {
+    fun idsAreUniqueAndTheOriginalSevenAreTheRostersFirst() {
         assertEquals(20, Villagers.ALL.size)
         assertEquals(Villagers.ALL.size, Villagers.ALL.map { it.id }.toSet().size)
-        assertEquals(
-            listOf("pilar", "teddy", "rudy", "carmen", "mel", "ramon", "joel"),
-            Villagers.present.map { it.id },
-        )
+        val seven = listOf("pilar", "teddy", "rudy", "carmen", "mel", "ramon", "joel")
+        assertEquals(seven, Villagers.ALL.take(7).map { it.id })
+        // CTL-897: the six romance candidates are present too, after the seven in the roster's order.
+        assertEquals(seven + listOf("dante", "ivy", "paolo", "celine", "raf", "mika"), Villagers.present.map { it.id })
         assertEquals("Mel", Villagers.byId("mel")?.name)
+    }
+
+    @Test
+    fun theRomanceCandidatesAreTheSixVillagerCandidates() {
+        assertEquals(listOf("dante", "ivy", "paolo", "celine", "raf", "mika"), Villagers.ROMANCE.map { it.id })
+        assertTrue(Villagers.ROMANCE.all { it.present })
+        assertEquals(
+            listOf("rosa", "ben", "lita", "tomas", "iris", "joy", "nora"),
+            Villagers.ALL.filterNot {
+                it.present
+            }.map { it.id },
+        )
     }
 
     @Test

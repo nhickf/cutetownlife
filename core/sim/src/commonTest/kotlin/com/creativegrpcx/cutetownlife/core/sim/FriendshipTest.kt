@@ -73,6 +73,45 @@ class FriendshipTest {
     }
 
     @Test
+    fun theRomanceCandidatesTastes() {
+        // CTL-897's table: loves, likes and dislikes; a festival snack is liked unless loved or disliked.
+        val table = listOf(
+            Triple("dante", ItemIds.TOMATO, GiftReaction.NEUTRAL),
+            Triple("dante", ItemIds.STONE, GiftReaction.LIKED),
+            Triple("dante", ItemIds.CLAY, GiftReaction.LIKED),
+            Triple("dante", ItemIds.IRON_BAR, GiftReaction.LIKED),
+            Triple("dante", ItemIds.VEGETABLE_STEW, GiftReaction.LIKED),
+            Triple("dante", ItemIds.TILAPIA, GiftReaction.DISLIKED),
+            Triple("ivy", ItemIds.CHICKEN_SOUP, GiftReaction.LOVED),
+            Triple("ivy", ItemIds.FRIED_EGG_RICE, GiftReaction.LIKED),
+            Triple("ivy", ItemIds.EGG, GiftReaction.LIKED),
+            Triple("ivy", ItemIds.COAL, GiftReaction.DISLIKED),
+            Triple("ivy", ItemIds.STONE, GiftReaction.NEUTRAL),
+            Triple("paolo", ItemIds.FRUIT_SHAKE, GiftReaction.LOVED),
+            Triple("paolo", ItemIds.BRAISED_PORK, GiftReaction.LIKED),
+            Triple("paolo", ItemIds.CLAY, GiftReaction.DISLIKED),
+            Triple("paolo", ItemIds.TOMATO, GiftReaction.NEUTRAL),
+            Triple("celine", ItemIds.EGG, GiftReaction.LOVED),
+            Triple("celine", ItemIds.RICE, GiftReaction.LIKED),
+            Triple("celine", ItemIds.CORN, GiftReaction.LIKED),
+            Triple("celine", ItemIds.TILAPIA, GiftReaction.DISLIKED),
+            Triple("celine", ItemIds.GRILLED_FISH, GiftReaction.NEUTRAL),
+            Triple("raf", ItemIds.GRILLED_FISH, GiftReaction.LOVED),
+            Triple("raf", ItemIds.TILAPIA, GiftReaction.LIKED),
+            Triple("raf", ItemIds.PORK, GiftReaction.LIKED),
+            Triple("raf", ItemIds.CLAY, GiftReaction.DISLIKED),
+            Triple("mika", ItemIds.AMETHYST, GiftReaction.LOVED),
+            Triple("mika", ItemIds.QUARTZ, GiftReaction.LIKED),
+            Triple("mika", ItemIds.COAL, GiftReaction.DISLIKED),
+            Triple("mika", ItemIds.TOMATO, GiftReaction.NEUTRAL),
+        )
+        table.forEach { (id, itemId, expected) ->
+            assertEquals(expected, reactionTo(villager(id), itemId), "$id $itemId")
+        }
+        Villagers.ROMANCE.forEach { assertTrue(it.present, it.id) }
+    }
+
+    @Test
     fun melLovesAnyCropOfGoldQualityOnly() {
         val mel = villager("mel")
         assertEquals(GiftReaction.LOVED, reactionTo(mel, ItemIds.TOMATO, Quality.GOLD))

@@ -15,6 +15,8 @@ class VillagerLinesTest {
             assertNotNull(villagerLines(villager.id), "${villager.name} has no lines")
         }
         assertEquals(Villagers.present.map { it.id }.toSet(), VILLAGERS_WITH_LINES.toSet())
+        // CTL-897: the six romance candidates are among them.
+        assertTrue(Villagers.ROMANCE.all { it.id in VILLAGERS_WITH_LINES })
     }
 
     @Test
@@ -36,7 +38,7 @@ class VillagerLinesTest {
 
     @Test
     fun possessivesMatchTheRoster() {
-        val her = setOf("pilar", "carmen", "mel")
+        val her = setOf("pilar", "carmen", "mel", "ivy", "celine", "mika")
         for (id in VILLAGERS_WITH_LINES) {
             assertEquals(if (id in her) "Her" else "His", checkNotNull(villagerLines(id)).possessive, id)
         }

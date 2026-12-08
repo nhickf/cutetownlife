@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 280,
+ "nextobjectid": 291,
  "tilesets": [
   {
    "firstgid": 1,
@@ -6942,6 +6942,105 @@
      "name": "home-joel",
      "x": 552,
      "y": 392,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 280,
+     "name": "home-dante",
+     "x": 280,
+     "y": 600,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 281,
+     "name": "home-ivy",
+     "x": 568,
+     "y": 648,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 282,
+     "name": "home-paolo",
+     "x": 232,
+     "y": 584,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 283,
+     "name": "home-celine",
+     "x": 600,
+     "y": 648,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 284,
+     "name": "home-raf",
+     "x": 856,
+     "y": 408,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 285,
+     "name": "home-mika",
+     "x": 536,
+     "y": 632,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 286,
+     "name": "dante",
+     "x": 696,
+     "y": 712,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 287,
+     "name": "ivy",
+     "x": 392,
+     "y": 184,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 288,
+     "name": "celine",
+     "x": 536,
+     "y": 216,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 289,
+     "name": "library",
+     "x": 600,
+     "y": 376,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 290,
+     "name": "bridge",
+     "x": 760,
+     "y": 504,
      "width": 0,
      "height": 0,
      "point": true

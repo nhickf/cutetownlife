@@ -49,6 +49,26 @@ enum class Haunt(internal val dest: Dest, val work: Boolean = false, val counter
     PLAZA(Dest("plaza", "the plaza", "pilar")),
     EATERY(Dest("eatery", "the eatery", "eatery-door", room = "eatery")),
     HALL(Dest("hall", "the Village Hall", "hall-door", room = "village-hall")),
+
+    // CTL-897: the romance candidates' posts. None keeps a counter, so they are never behind one.
+
+    /** Dante's post outside the Hardware Store. */
+    DANTE_POST(Dest("dante-post", "outside the Hardware Store", "dante"), work = true),
+
+    /** Ivy's health desk, beside the Village Hall's door. */
+    IVY_POST(Dest("ivy-post", "the health desk", "ivy"), work = true),
+
+    /** Celine's bread stand by the market stalls on the plaza. */
+    CELINE_POST(Dest("celine-post", "the bread stand", "celine"), work = true),
+
+    /** Paolo's post beside the Library. */
+    LIBRARY(Dest("library", "the Library", "library"), work = true),
+
+    /** Raf's post at the bridge's foot. */
+    BRIDGE(Dest("bridge", "the bridge", "bridge"), work = true),
+
+    /** A visit to the market room (Mika's afternoon): no counter, drawn on the room's free tiles like lunch. */
+    MARKET_HALL(Dest("market", "the market", "market-door", room = "market")),
     ;
 
     /** Outdoors: the weather moves this stop indoors. */
@@ -80,7 +100,22 @@ fun GameState.dayKind(date: GameDate = this.date): DayKind = DayKind(
 )
 
 /** The villagers who walk their day, in the order they take spots (the first at a spot gets the spawn itself). */
-val SCHEDULED_VILLAGERS: List<String> = listOf("pilar", "teddy", "rudy", "carmen", "mel", "ramon", "joel")
+val SCHEDULED_VILLAGERS: List<String> = listOf(
+    "pilar",
+    "teddy",
+    "rudy",
+    "carmen",
+    "mel",
+    "ramon",
+    "joel",
+    // CTL-897: the romance candidates, in roster order
+    "dante",
+    "ivy",
+    "paolo",
+    "celine",
+    "raf",
+    "mika",
+)
 
 /** When a festival's gathering starts on the plaza (sprint 9's festival plaza is dressed from 12:00). */
 val FESTIVAL_FROM: Clock = Clock.at(12, 0)
@@ -174,6 +209,60 @@ fun baseSchedule(villagerId: String, restDay: Boolean): List<ScheduleStop>? = wh
         stop(13, 0, Haunt.EATERY),
         stop(14, 0, Haunt.JUNKSHOP),
         stop(17, 0, Haunt.PLAZA),
+        stop(20, 0, Haunt.HOME),
+    )
+
+    // Dante builds for Teddy: outside the Hardware Store 08:00-16:00, lunch 12:00-13:00, then the plaza.
+    "dante" -> sundayMorning(restDay) + listOf(
+        stop(8, 0, Haunt.DANTE_POST, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.DANTE_POST),
+        stop(16, 0, Haunt.PLAZA),
+        stop(20, 0, Haunt.HOME),
+    )
+
+    // Ivy's health desk at the Village Hall 08:00-17:00, lunch 12:00-13:00.
+    "ivy" -> sundayMorning(restDay) + listOf(
+        stop(8, 0, Haunt.IVY_POST, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.IVY_POST),
+        stop(17, 0, Haunt.PLAZA),
+        stop(20, 0, Haunt.HOME),
+    )
+
+    // Paolo at the Library 09:00-15:00, lunch 12:00-13:00.
+    "paolo" -> sundayMorning(restDay) + listOf(
+        stop(9, 0, Haunt.LIBRARY, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.LIBRARY),
+        stop(15, 0, Haunt.PLAZA),
+        stop(20, 0, Haunt.HOME),
+    )
+
+    // Celine's morning bread at the plaza stand from 06:00 (08:00 after Sunday's gathering), lunch, then home.
+    "celine" -> sundayMorning(restDay) + listOf(
+        stop(if (restDay) 8 else 6, 0, Haunt.CELINE_POST, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.HOME),
+    )
+
+    // Raf at the bridge from 06:00 (08:00 on Sunday), lunch, back to the bridge, the plaza at six.
+    "raf" -> sundayMorning(restDay) + listOf(
+        stop(if (restDay) 8 else 6, 0, Haunt.BRIDGE, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.BRIDGE),
+        stop(18, 0, Haunt.PLAZA),
+        stop(20, 0, Haunt.HOME),
+    )
+
+    // Mika wanders: the plaza, the Village Hall, lunch, the hall again, a look at the market, the plaza.
+    "mika" -> sundayMorning(restDay) + listOf(
+        stop(9, 0, Haunt.PLAZA, arriveBy = true),
+        stop(11, 0, Haunt.HALL),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.HALL),
+        stop(14, 0, Haunt.MARKET_HALL),
+        stop(16, 0, Haunt.PLAZA),
         stop(20, 0, Haunt.HOME),
     )
 
