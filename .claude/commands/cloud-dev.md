@@ -39,6 +39,11 @@ Differences from the Mac loop, which win over those files:
   the CLI" to the next `todo` whose dependencies are done, add a row to docs/plan/DECISIONS.md marked
   `held for Nhick`, commit `Status: CTL-<id> blocked` straight to develop and push, then stop. The
   daily PO check-in in claude.ai picks it up.
+- **Idle runs commit nothing.** When no `todo` ticket is buildable and STATUS.md already says why (the ticket
+  already `blocked`, "Next ticket for the CLI" already names what it waits for), don't edit STATUS.md, don't add a
+  "checked again" line and don't push: end with `LOOP: IDLE: <why in one line>`. Every push that changes
+  docs/STATUS.md starts another dev run, so an idle status commit restarts the loop for nothing (34 such runs on
+  2026-12-08).
 - Never change .github/, fastlane/, build-logic/release-kit/, iosApp/Configuration/,
   gradle/libs.versions.toml or Gemfile*: CI holds such a PR for Nhick and the whole queue would stop.
   If a ticket needs one of those, treat it as blocked (above).
