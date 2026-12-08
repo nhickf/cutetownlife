@@ -256,7 +256,8 @@ internal fun GameState.phoneCalendar(player: Player, page: Int, selected: Int?):
         canNext = shown < CALENDAR_LAST_PAGE,
         weekdays = Weekday.entries.map { it.short.take(2) },
         days = days,
-        legend = CalendarMark.entries.toList(),
+        // CTL-904: the wedding's mark joins the legend only while a wedding day is set (the portrait row fits four).
+        legend = CalendarMark.entries.filter { it != CalendarMark.Wedding || player.engaged?.day != null },
         detail = detail,
         nextPayday = nextPaydayLine(),
     )

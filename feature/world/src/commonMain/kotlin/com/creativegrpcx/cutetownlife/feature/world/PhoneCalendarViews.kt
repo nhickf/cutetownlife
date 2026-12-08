@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,6 +76,7 @@ internal fun PhoneCalendarView(calendar: PhoneCalendar, atlas: Atlas, onAction: 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAction) -> Unit) {
     val scale = CuteTown.scale
@@ -114,10 +117,11 @@ private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAc
             }
         }
     }
-    Row(
+    // CTL-904: the legend wraps (a fifth mark, the wedding, doesn't fit a phone's row).
+    FlowRow(
         Modifier.fillMaxWidth().padding(top = scale.dp(1)),
         horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
     ) {
         calendar.legend.forEach { mark ->
             Row(
