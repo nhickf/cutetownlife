@@ -144,12 +144,42 @@ class WorldTest {
         assertEquals(BEFORE_CTL_905, sha256(withoutChores(root).toString()))
     }
 
+    @Test
+    fun petsLeaveTheBrainsPlayAsItWas() {
+        // CTL-907: no brain adopts, cares for or buys for a pet; the bots' actors are humans, so each is offered the
+        // stray on its third play day and leaves it waiting. Without `pets` in the tunables, each player's `pet`,
+        // `strayOffer` and `strayAnswered` and save version 35 the save is byte for byte CTL-905's (BEFORE_CTL_907).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.pet == null && !it.strayAnswered && it.morning == null })
+        assertTrue(state.players.filter { it.human }.all { it.strayOffer != null })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_907, sha256(withoutPets(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 34 wrote it: no players' `pet`, `strayOffer` or `strayAnswered`, no `pets` tunables
+     * (CTL-907). Nobody keeps a pet in the bots' worlds, so no morning holds a `petFind`.
+     */
+    private fun withoutPets(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "pets")
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map {
+                JsonObject(it.jsonObject - "pet" - "strayOffer" - "strayAnswered")
+            },
+        )
+        val before = JsonObject(state + ("tunables" to tunables) + ("players" to players))
+        return JsonObject(root + ("version" to JsonPrimitive(34)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 33 wrote it: no players' `morning`, no `choreHour` in the `relationships` tunables
-     * (CTL-905). Nobody is married in the bots' worlds, so no `spouse` holds chore fields.
+     * (CTL-905). Nobody is married in the bots' worlds, so no `spouse` holds chore fields. CTL-907's fields left out
+     * first.
      */
     private fun withoutChores(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutPets(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val relationships = JsonObject(tunables.getValue("relationships").jsonObject - "choreHour")
         val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "morning") })
@@ -772,7 +802,14 @@ class WorldTest {
         // CTL-905: save version 34, `choreHour` in the `relationships` tunables and each player's `morning`; no brain
         // marries, so no chore runs and the play is unchanged (choresLeaveTheBrainsPlayAsItWas: without them the save
         // hashes to CTL-904's, BEFORE_CTL_905). withoutWedding strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "e9918830f2407bf2e8538ea7f819fe9b3693a050600abae588e6b2dcfdf5240a"
+        // CTL-907: save version 35, `pets` in the tunables and each player's `pet`, `strayOffer` and `strayAnswered`; no
+        // brain keeps a pet (each is offered the stray and leaves it), so the play is unchanged
+        // (petsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-905's, BEFORE_CTL_907). withoutChores
+        // strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "5cda1136b33ab92ba3726d24d8265bca498677651919dd5068266b4f41879a77"
+
+        /** CTL-905's pin (the save before pets), which the save gives back with the pets left out. */
+        const val BEFORE_CTL_907 = "e9918830f2407bf2e8538ea7f819fe9b3693a050600abae588e6b2dcfdf5240a"
 
         /** CTL-904's pin (the save before chores), which the save gives back with the chores left out. */
         const val BEFORE_CTL_905 = "aec51dc51f330cf286587a480905faee9537657e2b1fc8596bd7f0bf0c0f9df0"

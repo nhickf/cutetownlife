@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory.DISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.FISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.JEWELRY
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.MINED
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.PET_FOOD
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.SNACK
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.TOOL
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.KG
@@ -81,6 +82,8 @@ class CatalogTest {
         Item("simple_ring", JEWELRY, PIECE, 3000, 0.01, null),
         Item("fine_ring", JEWELRY, PIECE, 6000, 0.01, null),
         Item("wedding_bands", JEWELRY, PIECE, 2500, 0.02, null),
+        // Sprint 12 (CTL-907): the pet treat, pet food that keeps 30 days.
+        Item("pet_treat", PET_FOOD, PIECE, 40, 0.1, 30),
     )
 
     @Test

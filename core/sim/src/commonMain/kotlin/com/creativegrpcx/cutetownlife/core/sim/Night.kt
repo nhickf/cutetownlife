@@ -116,7 +116,7 @@ enum class NightStep {
 
     /**
      * Incidents such as theft or sickness (hook: none yet). Requests past their due day leave the board (CTL-865); a
-     * wedding missed today moves on (CTL-902);
+     * wedding missed today moves on (CTL-902); a pet left without care too long goes to Grandma Pilar (CTL-907);
      * the morning's new ones are rolled after the night, at the opening prices ([withRequestsRolled]).
      */
     INCIDENTS,
@@ -155,7 +155,8 @@ internal fun GameState.endDay(): GameState {
     NightStep.entries.forEach(night::run)
     // The morning's requests are rolled last, at the prices the market opens at (CTL-865).
     // The spouse's chore at 06:00, after the rain watered the plots (CTL-905).
-    return night.morning().withChoresDone().withTodayInHistory().withRequestsRolled(
+    // The pets' finds and the stray after them (CTL-907).
+    return night.morning().withChoresDone().withPetMornings().withTodayInHistory().withRequestsRolled(
         afterLandfall = stormToday != null,
         typhoonLanded = stormToday?.strength.let { it == StormStrength.TYPHOON || it == StormStrength.SUPER_TYPHOON },
     )
@@ -395,6 +396,10 @@ private class Night(private val evening: GameState) {
                         day.day,
                     )
                 }
+                // A pet left without care too long stays with Grandma Pilar (CTL-907).
+                val (petsAway, gone) = state.neglectedPetsAway()
+                state = petsAway
+                gone.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PET_AT_PILAR, it.pet!!.name) }
             }
 
             NightStep.YEAR_END -> Unit

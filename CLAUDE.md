@@ -300,7 +300,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            relationship tunables at their defaults; version 31: CTL-899, nobody dating, the dating
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
-                           wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6)
+                           wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
@@ -369,6 +370,24 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            without one. Asked before 06:00 on a day without one done, it runs at once as today's; from
                            06:00, tomorrow. Separate (NotMarried): spouse cleared, friendship kept (married false), nothing
                            charged, the plant stays in the box. Brains never ask chores
+                           the pet (CTL-907, Pets.kt; Tunables.pets, PetTunables: treatPesos 40, careMinutes 5, findChancePercent
+                           10, neglectDays 7, strayDay 3, petBedPesos 300): catalog pet_treat (PET_FOOD ₱40, keeps 30 days, not
+                           in the village demand); FurnitureKind.PET_BED (1 x 1, hasUse, our art `Furniture/Pet bed`), priced by
+                           petBedPesos through Tunables.furnitureBasePrice (not in furniture.prices). Player.pet = Pet(kind CAT |
+                           DOG, name, caredOn, lastCaredOn, atPilar); newSolo(pet: PetChoice, petName) and core:data's NewGame
+                           give the human one (Names rules, else PetKind.defaultName Mochi / Bantay) with a pet bed in the box.
+                           The stray: the morning step after the chores (withPetMornings) offers a human with no pet, none
+                           offered and none answered Player.strayOffer (strayKind: its own stream, world seed and player) from
+                           their strayDay-th play day (joinedDay counts 1; a migrated save's the next morning); AdoptStray(name)
+                           (NoStray, BadPetName) -> the pet with a bed, DeclineStray: strayAnswered, no other. BuyPetTreat(amount)
+                           at the cooperative's hours, an errand, inflated, MoneyFlow.PETS (a sink). CarePet(itemId, quality):
+                           1 pet treat, fish, chicken meat or pork (isPetFood), oldest of that quality; careMinutes, no stamina;
+                           careRefusal NoPet, PetAway, CaredToday, NotFood, NotInBag (TooLate from spend). The morning after a
+                           care day petFind (world seed, day, player) at findChancePercent: a dog 1 of DOG_FINDS (quartz, copper
+                           ore, amethyst), a cat 1 kg tilapia, into the bag and MorningSummary.petFind. INCIDENTS: neglectDays
+                           nights without care (the day's from lastCaredOn) -> atPilar and notice PET_AT_PILAR (name).
+                           BringPetHome (Pilar present, PetNotAway, a pet treat; counts as care, careMinutes). Brains never keep
+                           pets; sim-bots' actors are humans, so each is offered the stray and leaves it waiting
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,

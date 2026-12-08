@@ -72,6 +72,12 @@ enum class NoticeKind {
 
     /** The player's wedding was missed today and moved (CTL-902). Args: the partner's villager id, the new day. */
     WEDDING_MOVED,
+
+    /**
+     * The pet went [PetTunables.neglectDays] nights without care and stays with Grandma Pilar now (CTL-907). Args: the
+     * pet's name.
+     */
+    PET_AT_PILAR,
 }
 
 /**

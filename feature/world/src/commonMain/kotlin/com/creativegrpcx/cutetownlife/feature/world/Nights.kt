@@ -367,6 +367,7 @@ private fun MoneyFlow.label(): String = when (this) {
     MoneyFlow.DAILY_GOAL -> "Today's goals"
     MoneyFlow.CONTEST_PRIZE -> "Contest prize"
     MoneyFlow.JEWELRY -> "Jewelry"
+    MoneyFlow.PETS -> "Pet treats"
 }
 
 /** "5 kg tomato", "3 eggs" without the plural: "3 egg". */

@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.Chore
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.Engagement
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
@@ -29,6 +30,7 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
 import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -141,10 +143,29 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v34.json")
+        assertEquals(34, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(35, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v34 -> 35 migration (CTL-907): the spouse and the chore kept; no pet, no stray offered or answered, the
+        // pet numbers at their defaults (the stray comes the next morning: play day 3).
+        val player = loaded.state.players.single()
+        assertEquals(Chore.WATER_CROPS, player.spouse?.chore)
+        assertNull(player.pet)
+        assertNull(player.strayOffer)
+        assertFalse(player.strayAnswered)
+        assertEquals(Balance.DEFAULT.pets, loaded.state.tunables.pets)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion33SaveLoads() {
         val loaded = load("world-v33.json")
         assertEquals(33, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(34, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v33 -> 34 migration (CTL-905): the spouse kept, moved in, no chore asked, no morning, choreHour the
         // default.

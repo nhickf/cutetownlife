@@ -21,13 +21,22 @@ val SOLO_NEIGHBOR_ROLES: List<Role> = listOf(Role.VENDOR, Role.BUTCHER, Role.WOR
 /**
  * A new solo world: the human playing [role] (`p1`) and the 4 AI neighbors of [SOLO_NEIGHBOR_ROLES] (`p2`..`p5`) at
  * [difficulty], each with its role's starter kit; the village is sized for the one human (1.0, 120 residents).
+ * CTL-907: the human's [pet] chosen at character creation, named [petName] (core:common's Names; the kind's
+ * [PetKind.defaultName] when it can't be used), comes with a pet bed in the box; with [PetChoice.NONE] a stray may
+ * come on [PetTunables.strayDay].
  */
 fun GameState.Companion.newSolo(
     seed: Int,
     role: Role,
     difficulty: Difficulty = Difficulty.NORMAL,
     tunables: Tunables = Balance.DEFAULT,
-): GameState = newWorld(seed, listOf(role), SOLO_NEIGHBOR_ROLES, difficulty, tunables)
+    pet: PetChoice = PetChoice.NONE,
+    petName: String = "",
+): GameState {
+    val world = newWorld(seed, listOf(role), SOLO_NEIGHBOR_ROLES, difficulty, tunables)
+    val kind = pet.kind ?: return world
+    return world.updatePlayer(world.players.first { it.human }.id) { it.withNewPet(kind, petName, world.date.day) }
+}
 
 /**
  * A new server world: one human per entry of [humans] (`p1`..), then a neighbor at [difficulty] for every core role
