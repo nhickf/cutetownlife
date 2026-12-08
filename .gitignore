@@ -58,3 +58,6 @@ build/fastlane/
 *.ipa
 *.dSYM.zip
 # --- end mobile-release-kit ---
+
+# The studio's pack sheets (studio-1.md): unzipped from the purchased packs, never in git
+docs/design/maps/.packs/
