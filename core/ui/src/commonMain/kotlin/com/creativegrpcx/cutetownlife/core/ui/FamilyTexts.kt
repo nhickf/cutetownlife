@@ -1,0 +1,174 @@
+package com.creativegrpcx.cutetownlife.core.ui
+
+import com.creativegrpcx.cutetownlife.core.model.Pronoun
+import com.creativegrpcx.cutetownlife.core.sim.Child
+import com.creativegrpcx.cutetownlife.core.sim.FamilyStage
+import com.creativegrpcx.cutetownlife.core.sim.FamilyTunables
+import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
+
+/**
+ * The start-family card (CTL-916, D-1304): the [title] question, the [lines] that say how long each way takes, then
+ * [notNow] / [haveBaby] / [adopt] (the adoption fee on the button).
+ */
+data class StartFamilyCard(
+    val title: String,
+    val lines: List<String>,
+    val notNow: String,
+    val haveBaby: String,
+    val adopt: String,
+) {
+    /** Every line, for checks. */
+    val all: List<String> get() = listOf(title) + lines + listOf(notNow, haveBaby, adopt)
+}
+
+/**
+ * The morning a child arrives (CTL-916, D-1304): the [headline] ("A baby girl! Her name is Luz." or "Tala is home.
+ * Welcome to the family!"), the [rename] line, and for a baby the [crib] line (placed, or in the furniture box).
+ */
+data class ArrivalCard(val headline: String, val rename: String, val crib: String?) {
+    /** Every line, for checks. */
+    val all: List<String> get() = listOfNotNull(headline, rename, crib)
+}
+
+/** A stage as the People app and the child's talk box name it (CTL-916): Baby, Child, Teen, Young adult. */
+fun FamilyStage.title(): String = when (this) {
+    FamilyStage.BABY -> "Baby"
+    FamilyStage.CHILD -> "Child"
+    FamilyStage.TEEN -> "Teen"
+    FamilyStage.YOUNG_ADULT -> "Young adult"
+}
+
+/**
+ * The start-family card (CTL-916) for a player married to [spouseName]: the days from [family] (babyDays, adoptDays),
+ * the adoption fee on the button ([adoptionFee], the engine's inflated fee; the tunable's when not given).
+ */
+fun startFamilyCard(
+    spouseName: String,
+    family: FamilyTunables = FamilyTunables(),
+    adoptionFee: Long = family.adoptionFeePesos,
+): StartFamilyCard = StartFamilyCard(
+    title = "Start a family with $spouseName?",
+    lines = listOf(
+        "A baby arrives in ${family.babyDays} days.",
+        "Or adopt through the Village Hall: a child comes home in ${family.adoptDays}.",
+    ),
+    notNow = "Not now",
+    haveBaby = "Have a baby",
+    adopt = "Adopt · ${pesos(adoptionFee)}",
+)
+
+/**
+ * The arrival card for [child] (CTL-916): a baby's "A baby girl! Her name is Luz." (by the pronoun), an adopted
+ * child's "Tala is home. Welcome to the family!", the rename line (until the first birthday at home, as core:sim's
+ * renamable), and for a baby the crib line: "A crib was added to the house." or, when [cribBoxed], "A crib is in your
+ * furniture box."
+ */
+fun arrivalCard(child: Child, adopted: Boolean = child.adopted, cribBoxed: Boolean = false): ArrivalCard {
+    val headline = if (adopted) {
+        "${child.name} is home. Welcome to the family!"
+    } else {
+        val kind = if (child.pronoun == Pronoun.SHE) "girl" else "boy"
+        "A baby $kind! ${child.pronoun.possessive.cap()} name is ${child.name}."
+    }
+    val crib = when {
+        adopted -> null
+        cribBoxed -> "A crib is in your furniture box."
+        else -> "A crib was added to the house."
+    }
+    return ArrivalCard(
+        headline = headline,
+        rename = "You can rename ${child.pronoun.objective} until ${child.pronoun.possessive} first birthday.",
+        crib = crib,
+    )
+}
+
+/**
+ * What [child] says when you talk to them at [stage] (CTL-916), by the day's [weather] (as the spouse's greeting). A
+ * baby's lines are what they do, in brackets: "(Luz giggles and reaches for you.)".
+ */
+fun childGreeting(child: Child, stage: FamilyStage, weather: GreetingWeather): String =
+    GREETINGS.getValue(stage).getValue(weather).fill(child)
+
+/**
+ * What [child] says to a gift at [stage] (CTL-916), a line a [GiftReaction] as VillagerLines; null for a BABY (the
+ * engine refuses it as TooYoung).
+ */
+fun childGiftLine(child: Child, stage: FamilyStage, reaction: GiftReaction): String? =
+    GIFTS[stage]?.getValue(reaction)?.fill(child)
+
+/**
+ * The morning card's line the day [child] reaches [stage] (CTL-916): "Luz is a child now. She'll need a bed of her
+ * own.", "Luz is a teen now.", "Luz is a young adult now."; null for BABY (a child arrives as one, no stage-up).
+ */
+fun stageUpLine(child: Child, stage: FamilyStage): String? = when (stage) {
+    FamilyStage.BABY -> null
+    FamilyStage.CHILD -> "{name} is a child now. {Sub}'ll need a bed of {pos} own.".fill(child)
+    FamilyStage.TEEN -> "{name} is a teen now.".fill(child)
+    FamilyStage.YOUNG_ADULT -> "{name} is a young adult now.".fill(child)
+}
+
+/**
+ * The Village Hall's NEEDS_BED notice (CTL-916) for the child [name]: the notice carries only the id and the name, so
+ * it reads without a pronoun.
+ */
+fun needsBedNotice(name: String): String = "$name is a child now and needs a bed. Teddy sells one."
+
+/** The stages with gift lines: every one but BABY. */
+val STAGES_WITH_GIFT_LINES: List<FamilyStage> = FamilyStage.entries - FamilyStage.BABY
+
+private fun String.cap(): String = replaceFirstChar { it.uppercase() }
+
+/** {name}, {sub} / {Sub} (she, he), {obj} (her, him), {pos} / {Pos} (her, his) from [child]. */
+private fun String.fill(child: Child): String {
+    val p = child.pronoun
+    return replace("{name}", child.name)
+        .replace("{Sub}", p.subject.cap())
+        .replace("{sub}", p.subject)
+        .replace("{obj}", p.objective)
+        .replace("{Pos}", p.possessive.cap())
+        .replace("{pos}", p.possessive)
+}
+
+private val GREETINGS: Map<FamilyStage, Map<GreetingWeather, String>> = mapOf(
+    FamilyStage.BABY to mapOf(
+        GreetingWeather.CLEAR to "({name} giggles and reaches for you.)",
+        GreetingWeather.RAINY to "({name} watches the rain and claps {pos} hands.)",
+        GreetingWeather.STORM to "({name} hides {pos} face in your shoulder.)",
+    ),
+    FamilyStage.CHILD to mapOf(
+        GreetingWeather.CLEAR to "Can we go to the plaza later? Please?",
+        GreetingWeather.RAINY to "It's raining! Can I jump in the puddles?",
+        GreetingWeather.STORM to "The wind is so loud. Can I stay close to you?",
+    ),
+    FamilyStage.TEEN to mapOf(
+        GreetingWeather.CLEAR to "Morning. I'm meeting friends at the plaza, okay?",
+        GreetingWeather.RAINY to "Rain again. I'll be in my room, reading.",
+        GreetingWeather.STORM to "Storm's coming. I'll help bring things in.",
+    ),
+    FamilyStage.YOUNG_ADULT to mapOf(
+        GreetingWeather.CLEAR to "Morning! Need a hand with anything today?",
+        GreetingWeather.RAINY to "Rainy day. I'll cook tonight, you rest.",
+        GreetingWeather.STORM to "A storm's coming. I'll check the roof and the animals.",
+    ),
+)
+
+private val GIFTS: Map<FamilyStage, Map<GiftReaction, String>> = mapOf(
+    FamilyStage.CHILD to mapOf(
+        GiftReaction.LOVED to "For me?! This is the best day ever!",
+        GiftReaction.LIKED to "Yay, thank you! Can I have it now?",
+        GiftReaction.NEUTRAL to "Oh. Thank you. What is it for?",
+        GiftReaction.DISLIKED to "Eww. Do I have to? ...Thank you, I guess.",
+    ),
+    FamilyStage.TEEN to mapOf(
+        GiftReaction.LOVED to "No way. You remembered? Thanks. Really.",
+        GiftReaction.LIKED to "Oh, nice. Thanks.",
+        GiftReaction.NEUTRAL to "Thanks, I guess. I'll put it somewhere.",
+        GiftReaction.DISLIKED to "Um. That's... not really my thing.",
+    ),
+    FamilyStage.YOUNG_ADULT to mapOf(
+        GiftReaction.LOVED to "You still know what I love. Thank you.",
+        GiftReaction.LIKED to "That's sweet of you. Thanks.",
+        GiftReaction.NEUTRAL to "Thanks. You didn't have to.",
+        GiftReaction.DISLIKED to "Ah. I'll pass this one on, if that's okay.",
+    ),
+)
