@@ -10,11 +10,13 @@ release files).
 Sprint 10 is done but CTL-892 (Fix requests on screen) and the balance ticket CTL-893. Simulation 47949694728 (after
 CTL-888, the chest) read: every check and report line the same as 47924051488, as expected (brains never cook or
 store). The long-standing warns (Things to spend on, Inputs from players, Tycoon pace, Something to look forward to,
-Steady progress, No runaway in butcher-low-cash) wait for their systems or CTL-893.
+Steady progress, No runaway in butcher-low-cash) wait for their systems. Simulation 47954733508 (after CTL-890) read: unchanged.
+Watched, no ticket yet: CTL-893's 5 seeds × 2 years put solo's Roles even at 28% (the farmer on top) and the vendor's
+Bad luck super at 3.4; the Simulation workflow's runs don't show either failing. A ticket if they do.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Fix requests on screen; server-4 farmer climb, butcher event window | D-903; Simulation 47911667596 | M; S–M | yes | CTL-892, CTL-893 |
+| Fix requests on screen; server-4 farmer climb, butcher event window | D-903; Simulation 47911667596 | M; S–M | yes | CTL-892, CTL-893 (done: report only in servers, PO 2026-12-08) |
 | Heart events (2–10 hearts) for the seven present villagers: engine, text, screen | Design doc Relationships, D-1302 | M + M + M | yes | CTL-894, CTL-895, CTL-896 |
 | The six villager romance candidates in the village (tastes, lines, schedules, homes) | Design doc Romance candidates, sprint 9 roster | M | yes (looks in the atlas) | CTL-897 |
 | Their heart event scenes | D-1302 | M | yes | CTL-898 |

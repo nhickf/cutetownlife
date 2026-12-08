@@ -222,6 +222,13 @@ jobs:
                 -f ref=develop -f 'inputs[args]=world' -f 'inputs[balance]=true' \
                 || echo "::warning::Could not start the Simulation workflow."
             fi
+            # Same for build-atlas.yml: its push trigger on docs/design/atlas/** never fired after an auto-merge,
+            # so our-art v22-v24 (CTL-873, CTL-879, CTL-887) were never built and the app stayed on atlas v3.
+            if gh api "repos/$REPO/pulls/$PR/files" --paginate -q '.[].filename' \
+                | grep -qE '^docs/design/atlas/'; then
+              gh api -X POST "repos/$REPO/actions/workflows/build-atlas.yml/dispatches" -f ref=develop \
+                || echo "::warning::Could not start the Build atlas workflow."
+            fi
           else
             gh pr comment "$PR" --repo "$REPO" --body "Approved, but the automatic merge failed (conflict or branch rule). Nhick merges this one."
           fi

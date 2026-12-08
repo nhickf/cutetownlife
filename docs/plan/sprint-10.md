@@ -214,3 +214,12 @@ Steps:
   farmer climb, Income in every event (lowest, losing windows), No runaway, Roles even, Bad luck, Early targets.
 - [ ] server-4's farmer climb ≥ 2.5× and Income in every event passes, or the blocked note says why not.
 - [ ] Tests for any brain change; `:tools:sim-bots:test` green.
+
+**PO decision (claude.ai check-in, 2026-12-08), from [ctl-893-findings.md](ctl-893-findings.md):** option 1. The
+butcher's festival window already passes (its twin loses the same windows). The farmer's climb is structural: days
+24–30 are its 10-plot steady state and a bigger village pays its first week more, so the farmer's Early targets
+readings become report only in the same servers as the vendor's and the butcher's (CTL-849), via `reportOnlyIn` on the
+FARMER row of `tools/sim-bots/checks.json`. No band, `climbMin` or brain moves; solo still judges the climb (2.55×,
+passes). Option A (tier 2 tools in `plotsByStamina`) is rejected: it breaks Roles even everywhere. The PO made the
+one-line checks.json change itself (read at run time, the code already honours a role's `reportOnlyIn`); the ticket is
+done with no PR.
