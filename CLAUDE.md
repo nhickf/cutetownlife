@@ -579,6 +579,7 @@ core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atla
                            layer ids), CharacterPose (Idle = the walk's first frame, Walk, PickUp, Water, Hoe; the
                            pack's lift per pose), CharacterFacing; characterSprites() gives one MapSprite a layer
                            (char/<layer>/<animation>-<direction>), placeholder boxes without them; CharacterPortrait;
+                           CharacterFigure (CTL-896: the whole idle frame, any facing);
                            Atlas.looks = atlas.json's named looks (player, pilar, teddy, carmen, rudy, mel)
                            Palette swaps (CTL-610, Recolour.kt): Atlas.layers (creator layer id -> index sheet and
                            palette) and Atlas.creator (option groups; CharacterLook.of(creator, LookOption(family,
@@ -881,6 +882,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            seen (loves / likes / dislikes), "Gift given today", their day from THEIR_DAY_HEARTS (2): each
                            stop away from home today (scheduleOf, "At the Hardware Store, 8:00 to 12:00"), heart events
                            2..10 locked "Coming later". The morning card names a met villager's birthday (birthdayLines)
+                           Heart events on screen (CTL-896, D-1302; HeartScenes.kt, HeartSceneViews.kt): TalkUi.heart
+                           (HeartOfferUi: "Teddy looks like he wants to talk.", Spend time · 30 min on its own row, Disabled
+                           "Too late") while core:sim's heartEventDue has one, none played today and core:ui has its words;
+                           StartHeartScene sets WorldUiState.heartScene (HeartSceneUi: core:ui's HeartScene, SceneTint Day /
+                           Sunset from 17:00 / Dusk from 19:00): HUD and hotbar hide, holdsWalking, no pause, other actions
+                           wait (inHeartScene); HeartSceneView draws the tint, the setting band, both CharacterFigures and the
+                           text box; the line and replies are Compose state (HeartSceneRun, shownAt: opening, a step a beat,
+                           the closing that answers the last reply), tap / E / Space / Enter goes on, 1 / 2 reply; past the
+                           closing FinishHeartScene(replies) -> PlayHeartEvent, TalkUi.spent ("+0.8 hearts", the love
+                           bubble) and "Spent time with Teddy"; Back asks "Leave the scene?" (ConfirmLeaveScene, nothing
+                           sent). The People profile's heart events: Seen, Next, "At 6 hearts" (heartEventRows)
                            Talk and gifts (CTL-863, D-701 to D-703; Talk.kt, TalkViews.kt, Villagers.kt): one talk box for
                            every present villager (TalkUi: portrait look, name, role, "N of 10" hearts and a bar to the
                            next, the line, Gift unless gifted today, Shop / Menu only at a counter, Bye). Counter owners

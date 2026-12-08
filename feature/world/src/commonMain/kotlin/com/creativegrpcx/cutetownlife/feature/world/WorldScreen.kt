@@ -120,13 +120,14 @@ fun WorldRoute(
  * The one lock on walking (CTL-869): the night cards' overlays (pass-out, summary, late-sleep notice), the talk boxes
  * (a villager's and a neighbour's, CTL-877), a
  * haggler, a cast or its catch card, the shift card, the cave (its floor and a cave-in) and the pause menu. Each is a
- * field of the state, so the lock goes when the last of them closes; nothing else holds the joystick.
+ * field of the state, so the lock goes when the last of them closes; nothing else holds the joystick. A heart scene
+ * (CTL-896) holds it too.
  */
 internal val WorldUiState.holdsWalking: Boolean
     get() = night != null || wake != null || lateSleep != null || talk != null || neighbourTalk != null ||
         haggle != null ||
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
-        contest?.play != null
+        contest?.play != null || heartScene != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -254,6 +255,7 @@ fun WorldScreen(
                     val at = state.clerks.firstOrNull { it.villagerId == talk.villagerId }?.at
                     // A finished request pops the love bubble over the requester (D-903), a gift its reaction's.
                     talk.done?.let { d -> at?.let { EmotePop(REQUEST_DONE_EMOTE, d.serial, it) } }
+                        ?: talk.spent?.let { t -> at?.let { EmotePop(REQUEST_DONE_EMOTE, t.serial, it) } }
                         ?: talk.reaction?.let { r -> at?.let { EmotePop(r.emote, r.serial, it) } }
                 },
                 marks = state.requestMarks,
@@ -270,8 +272,13 @@ fun WorldScreen(
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(scale.dp(Spacing.Space1))) {
             val hud = state.hud
             when {
-                // Decorate mode hides the HUD (D-805).
+                // Decorate mode hides the HUD (D-805), and so does a heart scene (CTL-896).
                 decorate != null -> Unit
+
+                state.heartScene != null && !overlay -> ToastHost(
+                    toasts,
+                    Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)),
+                )
 
                 state.error != null -> PixelPanel(Modifier.align(Alignment.Center), padding = Spacing.Space3) {
                     Column(
@@ -447,6 +454,8 @@ fun WorldScreen(
                 )
             }
         }
+        // A heart scene over the world (CTL-896); never over a night card.
+        state.heartScene?.takeIf { !overlay }?.let { HeartSceneView(it, atlas, state.look, onAction) }
         state.wake?.let { PassOutScreen(it) { choice -> onAction(WorldAction.ChooseWake(choice)) } }
         state.lateSleep?.let { SleepQuestion(it, onAction) }
         if (state.skipConfirm) {
@@ -610,10 +619,7 @@ private fun Walker(
     // The player from their Cozy People layers (CTL-601): walk frames while moving, the walk's first frame standing.
     // Recoloured once a look (CTL-610), never per frame. The look made at character creation (CTL-607), else the default.
     val prepared = remember(atlas, look) {
-        atlas.prepare(
-            look.takeIf { it.isNotEmpty() }?.let(::CharacterLook) ?: CharacterLook.named(atlas, PLAYER_LOOK)
-                ?: DEFAULT_PLAYER_LOOK,
-        )
+        atlas.prepare(playerCharacterLook(atlas, look))
     }
     val pose = if (walk.moving && !frozen) CharacterPose.Walk else CharacterPose.Idle
     val player = characterSprites(-1, "player", prepared, pose, walk.facing, feet)
@@ -932,8 +938,8 @@ private const val HUD_FLOAT_Y = 12
  * The player's look until character creation (CTL-607): the atlas's named look "player" (characters-v1.json), or
  * these layers (the same) with an atlas from before v2, where they draw as a placeholder box.
  */
-private const val PLAYER_LOOK = "player"
-private val DEFAULT_PLAYER_LOOK = CharacterLook(
+internal const val PLAYER_LOOK = "player"
+internal val DEFAULT_PLAYER_LOOK = CharacterLook(
     listOf("body/5", "eyes/4", "clothes/pants-1", "clothes/basic-5", "clothes/shoes-3", "hair/wavy-0"),
 )
 private const val PLAYER_H = BOX_H

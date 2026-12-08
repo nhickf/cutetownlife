@@ -146,6 +146,41 @@ fun CharacterPortrait(atlas: Atlas, look: PreparedLook, modifier: Modifier = Mod
     }
 }
 
+/**
+ * A whole character standing (CTL-896's heart scenes): the idle frame facing [facing], uncropped (the 32 px cell),
+ * layer on layer, or a placeholder box when the atlas lacks the layers. Prepared once ([Atlas.prepare]).
+ */
+@Composable
+fun CharacterFigure(
+    atlas: Atlas,
+    look: PreparedLook,
+    modifier: Modifier = Modifier,
+    facing: CharacterFacing = CharacterFacing.Down,
+) {
+    val layers = look.look.sprites(CharacterPose.Idle, facing).mapNotNull { name ->
+        val own = look.recoloured(name)
+        if (own != null) look.image!! to own else atlas.image?.let { image -> atlas.sprites[name]?.let { image to it } }
+    }
+    if (layers.isEmpty()) {
+        Box(modifier.background(placeholderColor(look.look.layers.lastOrNull().orEmpty())))
+        return
+    }
+    Canvas(modifier) {
+        for ((image, s) in layers) {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset(s.x, s.y),
+                srcSize = IntSize(FIGURE_CELL, FIGURE_CELL),
+                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                filterQuality = FilterQuality.None,
+            )
+        }
+    }
+}
+
+/** A Cozy People cell's side, art px: a whole idle frame. */
+const val FIGURE_CELL = 32
+
 /** Empty rows under the feet in a 32 px Cozy People cell (a look number, measured by eye on the walk frames). */
 const val CELL_FOOT_PAD = 3
 

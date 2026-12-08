@@ -187,6 +187,9 @@ data class WorldUiState(
     val neighbours: List<NeighbourUi> = emptyList(),
     val neighbourTalk: NeighbourTalkUi? = null,
     val gift: GiftPicker? = null,
+
+    /** A heart scene playing (CTL-896, D-1302): the HUD and hotbar hide; everything else waits. */
+    val heartScene: HeartSceneUi? = null,
     val market: MarketSheet? = null,
     val store: StoreSheet? = null,
     val stall: StallSheet? = null,
@@ -324,6 +327,18 @@ sealed interface WorldAction {
 
     /** Back in the gift picker: the talk box again. */
     data object CloseGift : WorldAction
+
+    /** **Spend time · 30 min** in the talk box (CTL-896): the due heart scene starts; nothing is sent yet. */
+    data object StartHeartScene : WorldAction
+
+    /** The scene's closing line was passed with [replies] (one 0/1 a beat): sends the engine's PlayHeartEvent. */
+    data class FinishHeartScene(val replies: List<Int>) : WorldAction
+
+    /** Back / Esc in a scene: "Leave the scene? You can see it another day." */
+    data object LeaveHeartScene : WorldAction
+
+    /** The leave question's answer: [leave] ends the scene with nothing sent, else it plays on. */
+    data class ConfirmLeaveScene(val leave: Boolean) : WorldAction
 
     /** A tab of the gift picker. */
     data class ChooseGiftTab(val tab: GiftTab) : WorldAction
@@ -804,6 +819,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private var feedbacks = 0
     private var casts = 0
     private var reactions = 0
+    private var scenes = 0
     private var shifts = 0
 
     /** Where the last catch was landed: Cast again casts there. */
@@ -881,7 +897,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             neighbourTalk = talkingTo?.let { id -> everyone.firstOrNull { it.playerId == id } }
                 ?.let { world.neighbourTalkUi(it) },
             talk = visit?.takeIf { it.talking }
-                ?.let { world.talkUi(player, it.villagerId, it.counter, it.reaction, it.done) },
+                ?.let { world.talkUi(player, it.villagerId, it.counter, it.reaction, it.done, it.spent) },
             gift = visit?.takeIf { it.talking }?.let { v ->
                 v.gift?.let { world.giftPicker(player, v.villagerId, it.tab, it.selected) }
             },
@@ -1164,6 +1180,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         if (state.value.caveIn != null && !action.answersCaveIn()) return
         // The pause menu holds the world: walking and acting wait until it closes (D-802).
         if (paused.value != null && !action.whilePaused()) return
+        // A heart scene holds the world too (CTL-896): only its own actions and the screen's bookkeeping go through.
+        if (local.value.heartScene != null && !action.inHeartScene()) return
         when (action) {
             is WorldAction.Moved -> moved(action.tile)
 
@@ -1351,6 +1369,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             WorldAction.CloseGift -> shop.update { it?.copy(gift = null) }
+
+            WorldAction.StartHeartScene -> startHeartScene()
+
+            is WorldAction.FinishHeartScene -> finishHeartScene(action.replies)
+
+            WorldAction.LeaveHeartScene -> local.update { ui ->
+                ui.copy(heartScene = ui.heartScene?.copy(leaving = true))
+            }
+
+            is WorldAction.ConfirmLeaveScene -> local.update { ui ->
+                ui.copy(heartScene = if (action.leave) null else ui.heartScene?.copy(leaving = false))
+            }
 
             is WorldAction.ChooseGiftTab -> shop.update { it?.copy(gift = GiftVisit(tab = action.tab)) }
 
@@ -1695,6 +1725,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             menu != null -> paused.value = if (menu.controls && menu.fromMenu) Paused() else null
 
+            // A heart scene asks before it is left (CTL-896); Back again keeps watching.
+            ui.heartScene != null ->
+                onAction(
+                    if (ui.heartScene.leaving) WorldAction.ConfirmLeaveScene(false) else WorldAction.LeaveHeartScene,
+                )
+
             // Decorate mode closes (as Done) before the menu opens (CTL-856).
             decorating.value != null -> closeDecorate()
 
@@ -1748,7 +1784,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun canPause(): Boolean {
         val ui = state.value
         return ui.hud != null && ui.haggle == null && ui.caveIn == null && ui.wake == null && ui.night == null &&
-            ui.lateSleep == null && !ui.left
+            ui.lateSleep == null && ui.heartScene == null && !ui.left
     }
 
     /** Save and quit, or Quit to desktop: saved first; a save that fails keeps the game running and says so. */
@@ -2188,7 +2224,44 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 heartsChange = heartsChangeText(gift.pointsChange, per),
                 gain = gift.pointsChange > 0,
             )
-            shop.update { it?.copy(gift = null, reaction = reaction, done = null) }
+            shop.update { it?.copy(gift = null, reaction = reaction, done = null, spent = null) }
+        }
+    }
+
+    /**
+     * **Spend time** (CTL-896): the due heart scene of the villager in the talk box starts over the world. Nothing is
+     * sent until it ends; a scene that can't play now toasts why.
+     */
+    private fun startHeartScene() {
+        val visit = shop.value?.takeIf { it.talking && it.gift == null } ?: return
+        val running = game.game.value ?: return
+        val offer = running.state.heartOffer(running.player, visit.villagerId) ?: return
+        offer.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val scene = running.state.heartSceneUi(running.player, visit.villagerId, ++scenes) ?: return
+        local.update { it.copy(heartScene = scene, morning = null) }
+    }
+
+    /**
+     * The scene's closing line was passed: sends [Action.PlayHeartEvent] with [replies]. Accepted, the talk box shows
+     * the hearts it gave and the love bubble, and a toast "Spent time with Teddy"; refused, the engine's reason.
+     */
+    private fun finishHeartScene(replies: List<Int>) {
+        val scene = local.value.heartScene ?: return
+        local.update { it.copy(heartScene = null) }
+        viewModelScope.launch {
+            val outcome = game.act(Action.PlayHeartEvent(scene.villagerId, replies)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val result = outcome.heartEvent ?: return@launch
+            val per = outcome.state.tunables.friendship.pointsPerHeart
+            val spent = SpentTimeUi(++reactions, heartsChangeText(result.pointsChange, per))
+            shop.update { it?.copy(spent = spent, reaction = null, done = null) }
+            toast(spentTimeToast(scene.name), ToastType.Positive)
         }
     }
 
@@ -3154,6 +3227,7 @@ private data class ShopVisit(
     val gift: GiftVisit? = null,
     val reaction: ReactionUi? = null,
     val done: RequestDoneUi? = null,
+    val spent: SpentTimeUi? = null,
     val marketTab: MarketTab = MarketTab.Buy,
     val selected: String? = null,
     val quantity: Long? = null,
@@ -3451,6 +3525,11 @@ private fun hudOf(running: RunningGame): HudUi {
 private fun WorldAction.answersCaveIn(): Boolean = this is WorldAction.StepBack || this is WorldAction.ShoreUp ||
     this is WorldAction.KeepSwinging || this is WorldAction.FeedbackShown || this is WorldAction.ToastShown ||
     this is WorldAction.Quit
+
+/** What goes through while a heart scene plays (CTL-896): its own actions, Back and the screen's bookkeeping. */
+private fun WorldAction.inHeartScene(): Boolean = this is WorldAction.FinishHeartScene ||
+    this is WorldAction.LeaveHeartScene || this is WorldAction.ConfirmLeaveScene || this is WorldAction.Back ||
+    this is WorldAction.ToastShown || this is WorldAction.FeedbackShown || this is WorldAction.Quit
 
 /** What still goes through while the pause menu is open: the menu's own actions and the screen's bookkeeping. */
 private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||

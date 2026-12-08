@@ -209,11 +209,25 @@ private fun ProfileView(profile: PersonProfile, atlas: Atlas) {
         }
 
         ProfileSection("Heart events")
+        // Seen in green, the next one in the text colour, the rest locked (CTL-896).
         profile.heartEvents.forEach { event ->
+            val tone = when (event.status) {
+                HEART_EVENT_SEEN -> colors.statusPositive
+                HEART_EVENT_NEXT -> colors.textPrimary
+                else -> colors.textDisabled
+            }
             PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Inset) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PixelText(event.title, Modifier.weight(1f), color = colors.textDisabled)
-                    PixelText(event.status, color = colors.textDisabled)
+                    PixelText(
+                        event.title,
+                        Modifier.weight(1f),
+                        color = if (event.status == HEART_EVENT_SEEN || event.status == HEART_EVENT_NEXT) {
+                            colors.textPrimary
+                        } else {
+                            colors.textDisabled
+                        },
+                    )
+                    PixelText(event.status, color = tone)
                 }
             }
         }
