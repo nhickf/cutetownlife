@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 33
+    const val CURRENT_VERSION = 34
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -72,7 +72,15 @@ object SaveCodec {
         30 to ::dating,
         31 to ::rings,
         32 to ::wedding,
+        33 to ::chores,
     )
+
+    /**
+     * Version 33 → 34: married life (CTL-905). A world saved before has no chore asked ([Spouse.chore] null, never done),
+     * no [Player.morning] and [RelationshipTunables.choreHour] at its default; all have defaults, so the JSON passes
+     * through unchanged.
+     */
+    internal fun chores(state: JsonObject): JsonObject = state
 
     /**
      * Version 32 → 33: the wedding (CTL-902). A world saved before has nobody married ([Player.spouse] null), no

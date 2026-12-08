@@ -132,12 +132,40 @@ class WorldTest {
         assertEquals(BEFORE_CTL_902, sha256(withoutWedding(root).toString()))
     }
 
+    @Test
+    fun choresLeaveTheBrainsPlayAsItWas() {
+        // CTL-905: no brain marries, so nobody asks a chore or separates and no morning has a chore; without
+        // `choreHour` in `relationships`, each player's `morning` (null) and save version 34 the save is byte for byte
+        // CTL-904's (BEFORE_CTL_905).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.spouse == null && it.morning == null })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_905, sha256(withoutChores(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 33 wrote it: no players' `morning`, no `choreHour` in the `relationships` tunables
+     * (CTL-905). Nobody is married in the bots' worlds, so no `spouse` holds chore fields.
+     */
+    private fun withoutChores(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val relationships = JsonObject(tunables.getValue("relationships").jsonObject - "choreHour")
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "morning") })
+        val before = JsonObject(
+            state + ("tunables" to JsonObject(tunables + ("relationships" to relationships))) + ("players" to players),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(33)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 32 wrote it: no players' `spouse`, no friendships' `married`, no `spouseMovedIn` in
-     * the last night's players, no wedding numbers in the `relationships` tunables (CTL-902).
+     * the last night's players, no wedding numbers in the `relationships` tunables (CTL-902); CTL-905's fields left out
+     * first.
      */
     private fun withoutWedding(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutChores(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val weddingKeys = setOf(
             "weddingLeadDays",
@@ -741,7 +769,13 @@ class WorldTest {
         // CTL-902: save version 33, the wedding numbers in the `relationships` tunables, each player's `spouse` and the
         // night's `spouseMovedIn`; no brain marries, so the play is unchanged (weddingsLeaveTheBrainsPlayAsItWas: without
         // them the save hashes to CTL-901's, BEFORE_CTL_902). withoutRings strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "aec51dc51f330cf286587a480905faee9537657e2b1fc8596bd7f0bf0c0f9df0"
+        // CTL-905: save version 34, `choreHour` in the `relationships` tunables and each player's `morning`; no brain
+        // marries, so no chore runs and the play is unchanged (choresLeaveTheBrainsPlayAsItWas: without them the save
+        // hashes to CTL-904's, BEFORE_CTL_905). withoutWedding strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "e9918830f2407bf2e8538ea7f819fe9b3693a050600abae588e6b2dcfdf5240a"
+
+        /** CTL-904's pin (the save before chores), which the save gives back with the chores left out. */
+        const val BEFORE_CTL_905 = "aec51dc51f330cf286587a480905faee9537657e2b1fc8596bd7f0bf0c0f9df0"
 
         /** CTL-901's pin (the save before the wedding), which the save gives back with the wedding left out. */
         const val BEFORE_CTL_902 = "fb07f41981661baf9d6a2925b37232134de77ad04a1f8bf653b608c097d81ae2"

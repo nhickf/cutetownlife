@@ -14,6 +14,7 @@ import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
+import com.creativegrpcx.cutetownlife.core.sim.Spouse
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
@@ -140,10 +141,28 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v33.json")
+        assertEquals(33, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(34, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v33 -> 34 migration (CTL-905): the spouse kept, moved in, no chore asked, no morning, choreHour the
+        // default.
+        val player = loaded.state.players.single()
+        assertEquals(Spouse("ivy", since = GameDate(1), ring = RingTier.FINE, movedIn = true), player.spouse)
+        assertNull(player.spouse?.chore)
+        assertNull(player.morning)
+        assertEquals(Balance.DEFAULT.relationships, loaded.state.tunables.relationships)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion32SaveLoads() {
         val loaded = load("world-v32.json")
         assertEquals(32, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(33, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v32 -> 33 migration (CTL-902): the engagement and the band order kept, no wedding day set, nobody
         // married, the wedding numbers the defaults.

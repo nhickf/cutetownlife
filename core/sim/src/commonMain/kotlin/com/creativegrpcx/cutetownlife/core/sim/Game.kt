@@ -328,6 +328,8 @@ data class Player(
     val bandsOrder: Int? = null,
     /** The villager this player married (CTL-902); null: not married. Only humans marry (AI neighbours never). */
     val spouse: Spouse? = null,
+    /** What happened at the start of today (CTL-905): the spouse's chore; null when nothing did. */
+    val morning: MorningSummary? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -726,6 +728,15 @@ sealed interface Action {
      * and before [RelationshipTunables.weddingEndHour]; [RelationshipTunables.weddingMinutes].
      */
     data class HoldWedding(val place: WeddingPlace) : Action
+
+    /**
+     * Asks the moved-in spouse to do [chore] each morning ([everyDay]) or just once (CTL-905, [setChore]): at
+     * [RelationshipTunables.choreTime], today when asked before then, else tomorrow. No clock.
+     */
+    data class SetChore(val chore: Chore, val everyDay: Boolean) : Action
+
+    /** The spouse leaves (CTL-905, [separate]): friendship kept, nothing lost, no clock. */
+    data object Separate : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1260,6 +1271,18 @@ sealed interface Rejection {
 
     /** Weddings start before [ends] (CTL-902, [RelationshipTunables.weddingEndHour]). */
     data class TooLateForWedding(val ends: Clock) : Rejection
+
+    /** The player isn't married (CTL-905): no chore to ask, nobody to separate from. */
+    data object NotMarried : Rejection
+
+    /** [villagerId] hasn't moved in yet (CTL-905): they do chores from the morning after the wedding. */
+    data class NotMovedIn(val villagerId: String) : Rejection
+
+    /** No plot is planted (CTL-905): nothing for the spouse to water. */
+    data object NoCropsToWater : Rejection
+
+    /** The player keeps no animals (CTL-905): nothing for the spouse to feed. */
+    data object NoAnimals : Rejection
 }
 
 /**
@@ -1523,6 +1546,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SetWeddingDay -> state.setWeddingDay(actor, action.day, action.place)
 
         is Action.HoldWedding -> state.holdWedding(actor, action.place)
+
+        is Action.SetChore -> state.setChore(actor, action.chore, action.everyDay)
+
+        Action.Separate -> state.separate(actor)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }
