@@ -16,13 +16,10 @@ class HeartEventTextsTest {
                 assertNotNull(heartScene(villager, event.hearts), "$villager at ${event.hearts} hearts has no scene")
             }
         }
-        // CTL-898: the thirteen first present villagers (the seven and the six romance candidates) have their words.
-        // CTL-920 gives the last seven their events in the engine; their words come with CTL-923, and until then the
-        // screen offers no scene without words (TalkUi.heart).
-        val lastSeven = setOf("rosa", "ben", "lita", "tomas", "iris", "joy", "nora")
-        assertEquals(HeartEvents.BY_VILLAGER.keys - lastSeven, VILLAGERS_WITH_HEART_SCENES.toSet())
+        // CTL-923: all twenty present villagers have their words (CTL-898's thirteen and the last seven).
+        assertEquals(HeartEvents.BY_VILLAGER.keys, VILLAGERS_WITH_HEART_SCENES.toSet())
         assertEquals(Villagers.ALL.filter { it.present }.map { it.id }.toSet(), HeartEvents.BY_VILLAGER.keys)
-        assertEquals(13, VILLAGERS_WITH_HEART_SCENES.size)
+        assertEquals(20, VILLAGERS_WITH_HEART_SCENES.size)
         assertTrue(Villagers.ROMANCE.all { heartScene(it.id, 2) != null && heartScene(it.id, 10) != null })
     }
 
@@ -34,7 +31,8 @@ class HeartEventTextsTest {
                 assertNull(heartScene(villager, hearts), "$villager $hearts")
             }
         }
-        assertNull(heartScene("rosa", 2))
+        assertNull(heartScene("rosa", 3))
+        assertNull(heartScene("stranger", 2))
     }
 
     @Test
@@ -75,6 +73,43 @@ class HeartEventTextsTest {
             val scene = checkNotNull(heartScene(villager.id, 8))
             assertTrue(scene.all.any { "friendship bracelets" in it }, "${villager.id} at 8 hearts: no bracelet hint")
         }
+    }
+
+    @Test
+    fun theLastSevenHaveThirtyFiveScenes() {
+        val lastSeven = listOf("rosa", "ben", "lita", "tomas", "iris", "joy", "nora")
+        val scenes = lastSeven.flatMap { id -> listOf(2, 4, 6, 8, 10).mapNotNull { heartScene(id, it) } }
+        assertEquals(35, scenes.size)
+        // Friendship, not romance: none of them is a candidate, and no scene hints at the bracelet.
+        assertTrue(lastSeven.none { id -> Villagers.ROMANCE.any { it.id == id } })
+        assertTrue(scenes.none { scene -> scene.all.any { "bracelet" in it } })
+    }
+
+    @Test
+    fun theArcsThePoAskedFor() {
+        assertTrue(checkNotNull(heartScene("rosa", 10)).all.any { "keep this village going" in it })
+        assertTrue(checkNotNull(heartScene("ben", 8)).all.any { "never stopped being friends" in it })
+        assertTrue(checkNotNull(heartScene("lita", 10)).all.any { "village's health" in it })
+        assertTrue(checkNotNull(heartScene("tomas", 6)).all.any { "secret" in it })
+        assertTrue(checkNotNull(heartScene("tomas", 10)).setting.startsWith("The bridge at night"))
+        assertTrue(checkNotNull(heartScene("iris", 10)).all.any { "first display" in it })
+        assertTrue(checkNotNull(heartScene("joy", 4)).all.any { "Planting Festival" in it })
+        assertTrue(checkNotNull(heartScene("nora", 8)).all.any { "won't print it" in it })
+    }
+
+    @Test
+    fun joysLineWithAndWithoutAChild() {
+        val without = checkNotNull(heartScene("joy", 6))
+        val withChild = checkNotNull(heartScene("joy", 6, hasChild = true))
+        assertEquals(without, heartScene("joy", 6, hasChild = false))
+        val changed = (without.all zip withChild.all).filter { (a, b) -> a != b }
+        assertEquals(1, changed.size, "one line in two variants")
+        assertTrue("little one" in changed.single().second && "your" in changed.single().second)
+        assertTrue("your" !in changed.single().first)
+        withChild.all.forEach { assertTrue(it.length <= HeartScene.MAX_LINE, "'$it' is ${it.length} characters") }
+        // Only Joy's scene reads it; another villager's is the same either way.
+        for (hearts in listOf(2, 4, 8, 10)) assertEquals(heartScene("joy", hearts), heartScene("joy", hearts, true))
+        assertEquals(heartScene("rosa", 6), heartScene("rosa", 6, hasChild = true))
     }
 
     @Test

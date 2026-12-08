@@ -164,7 +164,7 @@ internal const val LEAVE_SCENE_BODY = "You can see it another day."
 internal fun GameState.heartOffer(player: Player, villagerId: String): HeartOfferUi? {
     val event = tunables.heartEventDue(player, villagerId) ?: return null
     if (player.heartEventOn == date.day) return null
-    heartScene(villagerId, event.hearts) ?: return null
+    heartScene(villagerId, event.hearts, player.family.children.isNotEmpty()) ?: return null
     val name = Roster.byId(villagerId)?.name ?: return null
     val endsAt = player.clock.minutes + tunables.relationships.heartEventMinutes
     return HeartOfferUi(
@@ -188,7 +188,7 @@ private const val DUSK_HOUR = 19
 internal fun GameState.heartSceneUi(player: Player, villagerId: String, serial: Int): HeartSceneUi? {
     heartOffer(player, villagerId)?.takeIf { it.blocked == null } ?: return null
     val event = tunables.heartEventDue(player, villagerId) ?: return null
-    val scene = heartScene(villagerId, event.hearts) ?: return null
+    val scene = heartScene(villagerId, event.hearts, player.family.children.isNotEmpty()) ?: return null
     val villager = Roster.byId(villagerId) ?: return null
     return HeartSceneUi(
         villagerId = villagerId,

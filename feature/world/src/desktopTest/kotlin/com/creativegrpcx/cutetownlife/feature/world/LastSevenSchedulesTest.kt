@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -243,7 +242,7 @@ class LastSevenSchedulesTest {
     }
 
     @Test
-    fun noneOfTheSevenIsEverBehindACounterNorHasAHeartOfferYet() {
+    fun noneOfTheSevenIsEverBehindACounterAndEachHasHeartScenes() {
         for (state in listOf(monday, saturday, sunday, rainy)) {
             for (m in 0 until Clock.DAY_LENGTH step 5) {
                 all(state, Clock(m)).filter { it.villagerId in seven }.forEach {
@@ -252,7 +251,7 @@ class LastSevenSchedulesTest {
             }
         }
         assertTrue(seven.none { id -> Counter.entries.any { shopkeeper(it).villagerId == id } })
-        // CTL-923 writes their scenes; until then no heart offer shows.
-        seven.forEach { assertNull(heartScene(it, 2), it) }
+        // CTL-923 wrote their scenes, so the heart offer shows for them too.
+        seven.forEach { assertNotNull(heartScene(it, 2), it) }
     }
 }
