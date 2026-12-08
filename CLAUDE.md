@@ -733,6 +733,13 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            line in after), WeddingPlace.title(), movedInLine, spouseGreeting(id, GreetingWeather),
                            choreLines(id, core:sim Chore) -> ChoreLines(asked, done, short), separationCard(id); the
                            WEDDING_TOMORROW / WEDDING_MOVED notice words. feature:world plays `after` from CTL-904
+                           family words (CTL-916, FamilyTexts.kt; core:sim's Child, FamilyStage): FamilyStage.title() (Baby,
+                           Child, Teen, Young adult), startFamilyCard(spouseName, FamilyTunables, adoptionFee) (the days and
+                           the fee from the tunables; Not now / Have a baby / Adopt · ₱500), arrivalCard(child, adopted,
+                           cribBoxed) (headline by pronoun, rename line, crib placed / boxed), childGreeting(child, stage,
+                           GreetingWeather) (every stage; a baby's in brackets), childGiftLine (a GiftReaction a stage past
+                           BABY, null for a baby), stageUpLine (the morning card's), needsBedNotice(name) (the NEEDS_BED
+                           notice, no pronoun in its args); templates {name} {Sub} {obj} {pos}; every line ≤ 70 characters
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
