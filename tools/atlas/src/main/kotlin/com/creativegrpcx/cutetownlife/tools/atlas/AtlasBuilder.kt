@@ -13,8 +13,9 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * Builds one atlas version folder (CTL-401): `atlas.png` + `atlas.json` (every sprite, shelf-packed),
  * `farm-terrain.png` and `farm-terrain-wet.png` (the map's tile sheet, dry and through the wet recipe),
- * `interior.png` (the interior maps' tile sheet) and `manifest.json` (size and SHA-256 of each, and the inputs).
- * The same inputs give byte-identical files.
+ * `interior.png` (the interior maps' tile sheet), every other pack sheet the maps' tilesets name (`sheet-*.png`,
+ * CTL-910; `atlas.json`'s `sheets` says which file is which tileset image) and `manifest.json` (size and SHA-256 of
+ * each, and the inputs). The same inputs give byte-identical files.
  */
 object AtlasBuilder {
     /** The Cozy Farm terrain sheet (the village map's tileset, `packs/farm/tiles/tiles.png`). */
@@ -38,7 +39,8 @@ object AtlasBuilder {
      * [packs]: the unzipped packs (`<packs>/farm/...`, `<packs>/town/...`, `<packs>/people/...`);
      * [packSpriteLists]: `sprites.json`, `interior-v1.json`, `characters-v1.json` (its looks, the creator's colour
      *   tables and option groups go into `atlas.json`);
-     * [ourArtJson] and [ourArtPng]: our art sheet; [out]: the version folder to write.
+     * [ourArtJson] and [ourArtPng]: our art sheet; [out]: the version folder to write;
+     * [maps]: the folder of `.tmj` maps whose tilesets' pack sheets are copied whole (CTL-910), or none.
      */
     fun build(
         version: Int,
@@ -47,6 +49,7 @@ object AtlasBuilder {
         ourArtJson: File,
         ourArtPng: File,
         out: File,
+        maps: File? = null,
     ): Map<String, String> {
         val inputs = mutableListOf<InputFile>()
         val sources = mutableListOf<SpriteSource>()
@@ -122,15 +125,47 @@ object AtlasBuilder {
         val interiorFile = Inputs.packFile(packs, INTERIOR_PACK, INTERIOR_FILE)
         load("$INTERIOR_PACK:$INTERIOR_FILE", interiorFile)
 
+        // Every pack sheet the maps' tilesets name (CTL-910), copied whole; all missing ones fail the build at once.
+        val used = maps?.let { MapSheets.used(it) }.orEmpty()
+        val missing = used.filterKeys { image ->
+            val (pack, file) = MapSheets.packPath(image)
+            runCatching { Inputs.packFile(packs, pack, file) }.isFailure
+        }
+        if (missing.isNotEmpty()) {
+            throw AtlasException(
+                "the maps use pack sheets the packs don't have:\n" +
+                    missing.entries.joinToString("\n") { (image, users) -> "  $image (${users.joinToString()})" },
+            )
+        }
+        val sheetFiles = sortedMapOf<String, ByteArray>()
+        val sheets = sortedMapOf<String, Pair<String, String?>>(
+            MapSheets.image(FARM_TERRAIN_PACK, FARM_TERRAIN_FILE) to (FARM_TERRAIN_PNG to FARM_TERRAIN_WET_PNG),
+            MapSheets.image(INTERIOR_PACK, INTERIOR_FILE) to (INTERIOR_PNG to null),
+        )
+        for (image in used.keys) {
+            if (image in sheets) continue
+            val (pack, file) = MapSheets.packPath(image)
+            val name = MapSheets.fileName(image)
+            sheets.entries.firstOrNull { it.value.first == name }?.let {
+                throw AtlasException("$image and ${it.key} would both be $name")
+            }
+            val source = Inputs.packFile(packs, pack, file)
+            load("$pack:$file", source)
+            sheetFiles[name] = source.readBytes()
+            sheets[image] = name to null
+        }
+
         val files = sortedMapOf(
             ATLAS_PNG to encodePng(atlas),
             ATLAS_JSON to
-                atlasJson(version, sources.sortedBy { it.name }, packing, looks, tables, creator).encodeToByteArray(),
+                atlasJson(version, sources.sortedBy { it.name }, packing, looks, tables, creator, sheets)
+                    .encodeToByteArray(),
             // The tile sheets ship as they are in the pack (same bytes), the wet one through the recipe.
             FARM_TERRAIN_PNG to farmFile.readBytes(),
             FARM_TERRAIN_WET_PNG to encodePng(WetTerrain.apply(farm)),
             INTERIOR_PNG to interiorFile.readBytes(),
         )
+        files.putAll(sheetFiles)
         val manifest = manifestJson(version, files, inputs, imageSha).encodeToByteArray()
 
         out.mkdirs()
@@ -155,6 +190,7 @@ object AtlasBuilder {
         looks: Map<String, List<String>>,
         tables: Map<String, Pair<String, List<Int>>>,
         creator: List<CreatorFamily>,
+        sheets: Map<String, Pair<String, String?>> = emptyMap(),
     ): String {
         val entries = LinkedHashMap<String, JsonElement>()
         for (s in sprites) {
@@ -205,6 +241,16 @@ object AtlasBuilder {
                     if (f.colourNames.isNotEmpty()) o["colourNames"] = JsonArray(f.colourNames.map(::JsonPrimitive))
                     o["layers"] = JsonArray(f.layers.map { row -> JsonArray(row.map(::JsonPrimitive)) })
                     f.id to JsonObject(o)
+                },
+            )
+        }
+        // The maps' tileset sheets (CTL-910): each tileset image -> its file here (and the wet one's).
+        if (sheets.isNotEmpty()) {
+            root["sheets"] = JsonObject(
+                sheets.toSortedMap().mapValues { (_, f) ->
+                    val o = linkedMapOf<String, JsonElement>("file" to JsonPrimitive(f.first))
+                    f.second?.let { o["wet"] = JsonPrimitive(it) }
+                    JsonObject(o)
                 },
             )
         }

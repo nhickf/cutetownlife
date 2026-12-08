@@ -40,6 +40,11 @@ data class Tileset(
     val tileHeight: Int,
     /** Local tile ids with the `blocked` property: never walkable wherever they lie. */
     val blocked: Set<Int> = emptySet(),
+    /**
+     * The sheet's path as the map names it (`packs/<pack>/<path inside the pack>`, CTL-910): what the atlas's
+     * `sheets` key it by, so any pack sheet a map uses finds its copy beside the atlas.
+     */
+    val image: String = "",
 ) {
     operator fun contains(gid: Int): Boolean = gid in firstGid until firstGid + tileCount
 }
@@ -210,6 +215,7 @@ class TiledMap(
                 tileWidth = int("tilewidth"),
                 tileHeight = int("tileheight"),
                 blocked = blocked,
+                image = string("image"),
             )
         }
 

@@ -178,7 +178,7 @@ private class MapPainter(private val scope: DrawScope, private val unit: Int, pr
 
     fun tile(map: TiledMap, atlas: Atlas, tile: PlacedTile, wet: Boolean) {
         val tileset = map.tilesetOf(tile.gid) ?: return
-        val sheet = atlas.sheet(tileset.name, wet)
+        val sheet = atlas.sheet(tileset, wet)
         val local = tile.gid - tileset.firstGid
         if (sheet == null) {
             box(placeholderTileColor(tileset, local, wet), tile.x, tile.y, tile.w, tile.h)
@@ -203,7 +203,7 @@ internal fun groundImage(map: TiledMap, atlas: Atlas, wet: Boolean): ImageBitmap
                 val tileset = map.tilesetOf(gid) ?: continue
                 val local = gid - tileset.firstGid
                 val dst = IntOffset(x * map.tileWidth, y * map.tileHeight)
-                val sheet = atlas.sheet(tileset.name, wet)
+                val sheet = atlas.sheet(tileset, wet)
                 if (sheet == null) {
                     fill.color = placeholderTileColor(tileset, local, wet)
                     canvas.drawRect(

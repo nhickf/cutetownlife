@@ -75,13 +75,14 @@ object Fixtures {
         return Inputs(packs, ourArt)
     }
 
-    fun build(inputs: Inputs, out: File): Map<String, String> = AtlasBuilder.build(
+    fun build(inputs: Inputs, out: File, maps: File? = null): Map<String, String> = AtlasBuilder.build(
         version = 1,
         packs = inputs.packs,
         packSpriteLists = packLists,
         ourArtJson = ourArtJson,
         ourArtPng = inputs.ourArtPng,
         out = out,
+        maps = maps,
     )
 
     fun sprites(file: File) = Json.parseToJsonElement(file.readText()).jsonObject.getValue("sprites").jsonObject
