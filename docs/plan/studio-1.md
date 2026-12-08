@@ -96,8 +96,16 @@ the collision rectangle are what count) and keep reading collision rectangles wi
 
 ## Idea only (Nhick, 2026-12-08; not planned, no tickets)
 
-The studio stays internal; its output is a map file (.tmj) that could one day be fed to the app or to a multiplayer
-server (a server handing its village map to the players who join). Not to be built until Nhick asks. If it is, two
-things would be needed: every studio sheet in the atlas (so any studio map draws on every build), and a way for a
-build or the server to load a map file at runtime with the map check.
+A studio for players: they design maps and interiors, the studio gives them a map file (.tmj), and the file is
+applied in the game (or handed out by a multiplayer server to the players who join). Not to be built until Nhick
+asks.
 
+- **Licence first:** the packs are licensed for use in the game only. A public web page that shows the pack art
+  sends the images to every visitor's browser, which is redistribution. So a public studio can't show the packs as
+  they are; our internal studio is fine (private, token-gated, only Nhick and his wife).
+- **Options, if it's built:** (1) the editor inside the game, using the art the app ships (clearly allowed);
+  (2) a public web studio that shows each piece as a labelled stand-in of the right size, with the game drawing the
+  real art from the file; (3) ask the artist (shubibubi) whether a public companion map editor with credit is
+  allowed; (4) only our own art online. Leaning: 2 + 3 first, 1 later.
+- **Needed either way:** every studio sheet in the atlas (so any map draws on every build); the game or server
+  loads a map file, runs the map check and size limits, and rejects a bad file (a map is only data).
