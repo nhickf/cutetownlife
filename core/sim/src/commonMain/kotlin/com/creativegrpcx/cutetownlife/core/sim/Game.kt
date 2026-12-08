@@ -318,6 +318,8 @@ data class Player(
     val storage: Inventory = Inventory(),
     /** A short boost (CTL-889): Refreshed from a festival snack until its time ([refreshed]); cleared at night. */
     val boost: Boost? = null,
+    /** The day ([GameDate.day]) of the player's last heart event (CTL-894): one a day; null when none yet. */
+    val heartEventOn: Int? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -661,6 +663,12 @@ sealed interface Action {
      */
     data class EnterContest(val itemId: String? = null, val quality: Quality = Quality.NORMAL, val score: Int? = null) :
         Action
+
+    /**
+     * Plays the heart event due with the villager [villagerId] (CTL-894, [playHeartEvent]): the screen played the
+     * scene and sends the [replies] picked, one 0/1 a beat. Once a day; [RelationshipTunables.heartEventMinutes].
+     */
+    data class PlayHeartEvent(val villagerId: String, val replies: List<Int>) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1132,12 +1140,21 @@ sealed interface Rejection {
 
     /** The bag lacks the ingredients for the batches of [recipe] asked for. */
     data class MissingIngredients(val recipe: String) : Rejection
+
+    /** No heart event is due with [villagerId] (CTL-894, [heartEventDue]). */
+    data class NoHeartEventDue(val villagerId: String) : Rejection
+
+    /** The player had a heart event today already: one a day (CTL-894). */
+    data object HeartEventToday : Rejection
+
+    /** The replies aren't one 0 or 1 for each of the event's [beats] (CTL-894). */
+    data class InvalidReplies(val beats: Int) : Rejection
 }
 
 /**
  * What [reduce] returns: the next state, or the same state and the [rejection] that refused the action.
  * [playerId] names the player whose action was refused when [reduce] was given a [PlayerAction]; [gift] says
- * what a gift did.
+ * what a gift did, [heartEvent] what a heart event did.
  */
 data class Outcome(
     val state: GameState,
@@ -1145,6 +1162,8 @@ data class Outcome(
     val playerId: String? = null,
     /** What an accepted [Action.GiveGift] did (CTL-862); null for every other action. */
     val gift: GiftResult? = null,
+    /** What an accepted [Action.PlayHeartEvent] did (CTL-894); null for every other action. */
+    val heartEvent: HeartEventResult? = null,
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -1367,6 +1386,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.FinishRequest -> state.finishRequest(actor, action.requestId, action.spot)
 
         is Action.EnterContest -> state.enterContest(actor, action)
+
+        is Action.PlayHeartEvent -> state.playHeartEvent(actor, action.villagerId, action.replies)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

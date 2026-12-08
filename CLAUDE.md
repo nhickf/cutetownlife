@@ -189,7 +189,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (13, CTL-867) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (9, CTL-894) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -279,7 +279,17 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            tunables at their defaults; version 26: CTL-886, cooking tunables at their defaults; version 27: CTL-888,
                            empty storage, storage tunables at their defaults; version 28: CTL-889, nobody Refreshed,
                            festivalFood tunables at their defaults; version 29: CTL-891, saved requests are BRINGs with no
-                           place, fix tunables at their defaults)
+                           place, fix tunables at their defaults; version 30: CTL-894, no heart events seen or played,
+                           relationship tunables at their defaults)
+                           heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
+                           heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
+                           HeartEvents.BY_VILLAGER (fixed data, the seven present villagers: HeartEvent(villager, hearts,
+                           beats 2, better = each beat's better reply index)); Friendship.heartEventsSeen (thresholds);
+                           Tunables.heartEventDue(player, villager): the lowest threshold ≤ hearts not seen, with an event,
+                           else null (hearts never wait). Action.PlayHeartEvent(villager, replies): NotHere, NoHeartEventDue,
+                           HeartEventToday (Player.heartEventOn, one a day), InvalidReplies(beats), TooLate; 30 min, no
+                           stamina, 20 + 30 a better reply (capped), the threshold seen; Outcome.heartEvent
+                           (HeartEventResult). Brains never play one
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,

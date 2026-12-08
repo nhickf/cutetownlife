@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 29
+    const val CURRENT_VERSION = 30
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -68,7 +68,15 @@ object SaveCodec {
         26 to ::storage,
         27 to ::festivalFood,
         28 to ::fixRequests,
+        29 to ::heartEvents,
     )
+
+    /**
+     * Version 29 → 30: heart events (CTL-894). A world saved before has no heart event seen
+     * ([Friendship.heartEventsSeen] empty, [Player.heartEventOn] null) and [RelationshipTunables] at their defaults;
+     * all have defaults, so the JSON passes through unchanged.
+     */
+    internal fun heartEvents(state: JsonObject): JsonObject = state
 
     /**
      * Version 28 → 29: fix requests (CTL-891). A saved request has no [Request.place] (null: a BRING) and isn't a storm

@@ -147,7 +147,8 @@ fun cantGive(itemId: String): Boolean = Catalog.item(itemId).category == ItemCat
 /**
  * A player's friendship with one villager (CTL-862): [points] 0..[FriendshipTunables.maxPoints], [met] once they
  * talked or gave a gift, the day ([com.creativegrpcx.cutetownlife.core.model.GameDate.day]) of the last talk
- * ([talkedOn]) and gift ([giftedOn]), and [seen]: per item id, the reaction this player last saw.
+ * ([talkedOn]) and gift ([giftedOn]), [seen]: per item id, the reaction this player last saw, and
+ * [heartEventsSeen]: the heart events' thresholds (hearts) this player has seen with them (CTL-894).
  */
 @Serializable
 data class Friendship(
@@ -156,6 +157,7 @@ data class Friendship(
     val talkedOn: Int? = null,
     val giftedOn: Int? = null,
     val seen: Map<String, GiftReaction> = emptyMap(),
+    val heartEventsSeen: Set<Int> = emptySet(),
 ) {
     /** Whole hearts: [points] / [FriendshipTunables.pointsPerHeart]. */
     fun hearts(t: Tunables): Int = points / t.friendship.pointsPerHeart
@@ -180,7 +182,7 @@ data class GiftResult(
 )
 
 /** The villager [villagerId] when they stand in the world, else null (unknown or not [Villager.present]). */
-private fun presentVillager(villagerId: String): Villager? = Villagers.byId(villagerId)?.takeIf { it.present }
+internal fun presentVillager(villagerId: String): Villager? = Villagers.byId(villagerId)?.takeIf { it.present }
 
 /** [Action.Talk]: [villagerId] met; the day's first talk gives [FriendshipTunables.talk] points. No clock. */
 internal fun GameState.talk(actor: String, villagerId: String): Outcome {

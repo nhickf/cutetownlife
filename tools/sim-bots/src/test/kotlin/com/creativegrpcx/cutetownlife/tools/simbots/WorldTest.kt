@@ -163,12 +163,51 @@ class WorldTest {
         assertEquals(BEFORE_CTL_891, sha256(withoutFixRequests(root).toString()))
     }
 
+    @Test
+    fun heartEventsLeaveTheBrainsPlayAsItWas() {
+        // CTL-894: no brain plays a heart event, so without the `relationships` tunables, each player's `heartEventOn`,
+        // each friendship's `heartEventsSeen` and save version 30 the save is byte for byte CTL-891's (BEFORE_CTL_894).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(
+            state.players.all { p ->
+                p.heartEventOn == null &&
+                    p.friendship.values.all { it.heartEventsSeen.isEmpty() }
+            },
+        )
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_894, sha256(withoutHeartEvents(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 29 wrote it: no `relationships` tunables, no players' `heartEventOn`, no friendships'
+     * `heartEventsSeen` (CTL-894).
+     */
+    private fun withoutHeartEvents(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { player ->
+                val p = player.jsonObject
+                val friendship = p["friendship"]?.jsonObject?.mapValues { (_, f) ->
+                    JsonObject(f.jsonObject - "heartEventsSeen")
+                }
+                JsonObject(
+                    p - "heartEventOn" +
+                        (if (friendship != null) mapOf("friendship" to JsonObject(friendship)) else emptyMap()),
+                )
+            },
+        )
+        val before = JsonObject(state + ("tunables" to JsonObject(tunables - "relationships")) + ("players" to players))
+        return JsonObject(root + ("version" to JsonPrimitive(29)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 28 wrote it: no requests' `place` or `storm`, no fix numbers in the request tunables
      * (CTL-891).
      */
     private fun withoutFixRequests(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutHeartEvents(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val requestTunables = JsonObject(tunables.getValue("requests").jsonObject.filterKeys { !it.startsWith("fix") })
         val requests =
@@ -540,7 +579,13 @@ class WorldTest {
         // on the board, so the solo world's requests and Today's goals move, but no brain takes one, so the play is
         // unchanged (fixRequestsLeaveTheBrainsPlayAsItWas: every player as with fixes off, and with fixes off and
         // their fields left out the save hashes to CTL-890's, BEFORE_CTL_891).
-        const val SOLO_SEED_1_DAY_112 = "be36fa794ed817a04598d2847c10c998ea7b7bc7ea0524c34fc3a98626116604"
+        // CTL-894: save version 30, the `relationships` tunables, each player's `heartEventOn` and each friendship's
+        // `heartEventsSeen`; no brain plays a heart event, so the play is unchanged (heartEventsLeaveTheBrainsPlayAsItWas:
+        // without them the save hashes to CTL-891's, BEFORE_CTL_894).
+        const val SOLO_SEED_1_DAY_112 = "02d6fbb0ac472afd4bf5693040c910b657f1c48dd9d2db4f49e3cefd5eaaab4e"
+
+        /** The pin before CTL-894 (CTL-891's and CTL-892's), which the save gives back with the heart events left out. */
+        const val BEFORE_CTL_894 = "be36fa794ed817a04598d2847c10c998ea7b7bc7ea0524c34fc3a98626116604"
 
         /** The pin before CTL-891 (CTL-889's and CTL-890's), which a fixes-off save gives back without their fields. */
         const val BEFORE_CTL_891 = "98f5ceadd3de24730ee820f286e53114d4befc4a3274ba702f9a621cb5dee761"
