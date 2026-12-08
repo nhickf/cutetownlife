@@ -5,42 +5,37 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-08: sprint 10 (M3 village life, part 2)
+## Round of 2026-12-08 (second): sprint 11 (M3 village life, part 3)
 
-Sprint 9 has CTL-864 in review and CTL-867, CTL-868 left; the playtest round 1 tickets (CTL-869 to CTL-880) and the
-balance tickets to CTL-885 are merged. Simulations 47861835800 (after CTL-865) and 47874306193 (after CTL-880) read:
-unchanged against 47848156533 (requests and Today's goals don't move the bots); solo's butcher days 24–30 reads
-₱1,872 against its band and server-4's farmer climb 2.47× (seed noise around 2.5×); the long-standing warns (Things to
-spend on, Inputs from players, Tycoon pace, Something to look forward to, Steady progress) wait for their systems.
-Simulation 47924051488 (after CTL-867, contests; brains never enter one) read 2026-12-08: every report line the same as
-47911667596, as expected; nothing new to queue.
-
-Simulation 47911667596 (after CTL-885, board-brain switches off) read by the next check-in: solo's butcher days 24–30
-now passes; server-4's farmer climb fell to 2.34× and Income in every event warns (butcher, festival_boom, −₱71);
-butcher-low-cash reads No runaway 3.1× and the vendor's super typhoon 3.1 → CTL-893 (diagnose, smallest fix), queued
-after CTL-892.
+Sprint 10 is done but CTL-892 (Fix requests on screen) and the balance ticket CTL-893. Simulation 47949694728 (after
+CTL-888, the chest) read: every check and report line the same as 47924051488, as expected (brains never cook or
+store). The long-standing warns (Things to spend on, Inputs from players, Tycoon pace, Something to look forward to,
+Steady progress, No runaway in butcher-low-cash) wait for their systems or CTL-893.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Cooking at the kitchen counter (recipes, Cooking skill, gold dishes) | Design doc Cooking, dish table | M + M | yes | CTL-886, CTL-887 |
-| The chest holds things | D-805 | M | yes | CTL-888 |
-| Festival food carts, snacks, the Refreshed boost | D-904 | M + M | yes | CTL-889, CTL-890 |
-| Fix requests (storm repair work) | D-903 | M + M | yes | CTL-891, CTL-892 |
-| server-4 farmer climb 2.34×, butcher event window | Simulation 47911667596 | S–M | yes | CTL-893 |
-| Heart events (2–10 hearts) for the seven present villagers | Design doc Relationships, D-1302 | L | yes (text scenes) | next batch |
-| Romance candidates in the world, dating | D-1302 | L | yes (looks from the atlas's layers) | next batch |
+| Fix requests on screen; server-4 farmer climb, butcher event window | D-903; Simulation 47911667596 | M; S–M | yes | CTL-892, CTL-893 |
+| Heart events (2–10 hearts) for the seven present villagers: engine, text, screen | Design doc Relationships, D-1302 | M + M + M | yes | CTL-894, CTL-895, CTL-896 |
+| The six villager romance candidates in the village (tastes, lines, schedules, homes) | Design doc Romance candidates, sprint 9 roster | M | yes (looks in the atlas) | CTL-897 |
+| Their heart event scenes | D-1302 | M | yes | CTL-898 |
+| The friendship bracelet, asking out, dates | D-1302, Jewelry | M + M | yes | CTL-899, CTL-900 |
+| The proposal and the wedding (rings, bands, the chapel), the spouse's chore | D-1303 | L | yes (rings need gold bars: crafting decision) | next batch |
+| The pet (cat or dog at creation, the stray), its bed and care | D-1304 | M | yes (our-art v16; walk frames by script) | next batch |
+| Children, school; the next generation | D-1304, D13 | L | yes | later M3 |
 | Festival stalls for players, the traveling jeweler | D-904 | L | yes | next batch |
 | Things to spend on, Tycoon pace: vehicles + fuel | D-1502, PR #261 Q1 | L | yes | transport batch |
 | More recipes (fruit shake, sweet rice cake, seafood platter, roast pig): their items | Design doc dish table | S each | yes | with the items |
+| The remaining seven villagers (Rosa, Ben, Lita, Tomas, Iris, Joy, Nora) | Roster | M | yes (Rosa, Nora looks; others need looks from layers) | with government |
 | Wardrobe and cosmetics | D-1301 | M | no until atlas v3 (hats; Nhick) | Nhick |
 | Village government, elections, Village Daily reporter | D14 | L | yes | later M3 |
-| Children, school; pets | D13 | L | yes | later M3 |
 | Controller | D-803 | L | no: gamepad library pin (Nhick) | Nhick |
 | Sound and music | D-1703 | M | cue list yes; packs need Nhick | design track |
-| Atlas v4 with our-art v22–v24 (Build atlas never ran after auto-merges) | PO check-in 2026-12-08, PR #294 | S | no (`.github/`; Nhick merges, then runs Build atlas once) | Nhick |
+| Atlas v4 with our-art v22–v24 | PR #294 | S | no (`.github/`; Nhick) | Nhick |
 | Atlas v3, village-v2; device pass | D-1701, D-1702, CTL-608 | S–M | no (Nhick) | Nhick |
 
 ## Earlier rounds
+
+- 2026-12-08 (first): sprint 10, CTL-886 to CTL-892 (cooking, the chest, food carts, Fix requests) and balance CTL-893; all done but 892, 893.
 
 - 2026-12-07 (second): M3 begins, sprint 9 (CTL-862 to CTL-868) and balance CTL-881 to CTL-885; all done but 864, 867, 868.
 - 2026-12-07 (second, follow-up): sprint-09.md was missing from that round's commit; committed by the next check-in, CTL-862 back to todo.
