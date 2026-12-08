@@ -51,6 +51,8 @@ data class PlayerNight(
     val childArrived: String? = null,
     /** True when the baby's crib went to the furniture box: the room had no free spot (CTL-915). */
     val cribBoxed: Boolean = false,
+    /** Tonight's festival stall sales (CTL-926, [festivalStallsSettled]), one a listing, each `festival = true`. */
+    val festivalSales: List<StallSale> = emptyList(),
 )
 
 /**
@@ -95,7 +97,8 @@ enum class NightStep {
     CONTESTS,
 
     /**
-     * Crop insurance pays for this morning's landfall (CTL-843), then the contest's prizes (CTL-867), then wages for the day's shifts (debt first), then
+     * The festival stalls sell (CTL-926, [festivalStallsSettled]: unsold goods home), then crop insurance pays for this
+     * morning's landfall (CTL-843), then the contest's prizes (CTL-867), then wages for the day's shifts (debt first), then
      * stall rent and, on a season's first night, plot rent, on its last
      * night land tax, then loan payments; then supply contracts deliver ([contractsOvernight], CTL-511), so the goods
      * are at the buyer's before the market opens.
@@ -177,6 +180,7 @@ private class Night(private val evening: GameState) {
     private val newSeason = tomorrow.season != date.season
     private val random = SeededRandom(evening.rngState)
     private var sales: List<StallSale> = emptyList()
+    private var festivalSales: List<StallSale> = emptyList()
     private var goods: List<GoodDay> = emptyList()
     private val rent = mutableMapOf<String, Long>()
     private val landTax = mutableMapOf<String, Long>()
@@ -239,6 +243,10 @@ private class Night(private val evening: GameState) {
             }
 
             NightStep.CASH_FLOWS -> {
+                // The festival stalls sell after the stall market, at its prices of the day (CTL-926).
+                val festival = state.festivalStallsSettled(goods)
+                state = festival.state
+                festivalSales = festival.sales
                 // Crop insurance pays for this morning's landfall at tonight's middles, before the bills (CTL-843).
                 val claims = state
                 // The day before the season's last night: the Village Hall says what the land tax will be (CTL-858).
@@ -540,6 +548,7 @@ private class Night(private val evening: GameState) {
                     spouseMovedIn = player.id in spouseMovedIn,
                     childArrived = arrivals[player.id]?.childId,
                     cribBoxed = arrivals[player.id]?.cribBoxed == true,
+                    festivalSales = festivalSales.filter { it.playerId == player.id },
                 )
             },
             weatherTomorrow = weather,

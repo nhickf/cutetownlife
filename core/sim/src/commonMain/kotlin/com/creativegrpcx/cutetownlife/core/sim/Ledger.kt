@@ -142,6 +142,9 @@ enum class MoneyFlow {
 
     /** Pantry goods (coconut milk, sugar) bought at the cooperative (CTL-924): a sink. */
     PANTRY,
+
+    /** A festival stall's rent (CTL-926): into the Village Fund ([FUND_INCOME]), a transfer as the ticket says. */
+    FESTIVAL_STALL_RENT,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -159,13 +162,23 @@ enum class MoneyFlow {
             JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY,
             -> FlowClass.SINK
 
-            PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE -> FlowClass.TRANSFER
+            PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,
+            -> FlowClass.TRANSFER
         }
 }
 
-/** The flows the Village Fund takes in each night (CTL-703): rent, taxes, permits and the board's fees. */
-val FUND_INCOME: Set<MoneyFlow> =
-    setOf(MoneyFlow.RENT, MoneyFlow.SALES_TAX, MoneyFlow.LAND_TAX, MoneyFlow.PERMITS, MoneyFlow.BOARD_FEE)
+/**
+ * The flows the Village Fund takes in each night (CTL-703): rent, taxes, permits, the board's fees and festival stall
+ * rent (CTL-926).
+ */
+val FUND_INCOME: Set<MoneyFlow> = setOf(
+    MoneyFlow.RENT,
+    MoneyFlow.SALES_TAX,
+    MoneyFlow.LAND_TAX,
+    MoneyFlow.PERMITS,
+    MoneyFlow.BOARD_FEE,
+    MoneyFlow.FESTIVAL_STALL_RENT,
+)
 
 /** How a [MoneyFlow] moves the town's money supply (every actor's cash and savings). */
 enum class FlowClass {

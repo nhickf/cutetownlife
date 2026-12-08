@@ -43,7 +43,8 @@ data class Stall(val listings: List<StallListing> = emptyList())
 /**
  * What one listing did in a day: units [sold] of the [stocked], gross [income] and the [tax] taken from it.
  * [soldOutInMorning] is true when it was on display in the morning wave and had nothing left when it ended (10:00).
- * [haggles] counts the hagglers among its buyers ([Haggling], settled at night).
+ * [haggles] counts the hagglers among its buyers ([Haggling], settled at night). [festival] marks a festival stall's
+ * sale (CTL-926, [festivalStallsSettled]).
  */
 @Serializable
 data class StallSale(
@@ -56,6 +57,7 @@ data class StallSale(
     val tax: Long,
     val soldOutInMorning: Boolean = false,
     val haggles: Int = 0,
+    val festival: Boolean = false,
 )
 
 /** The state after a day of stall sales, what each listing sold and, at night, the day's market per good. */

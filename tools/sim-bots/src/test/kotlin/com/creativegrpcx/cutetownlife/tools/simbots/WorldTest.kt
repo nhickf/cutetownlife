@@ -183,12 +183,56 @@ class WorldTest {
         assertEquals(BEFORE_CTL_924, sha256(withoutPantry(root).toString()))
     }
 
+    @Test
+    fun festivalStallsLeaveTheBrainsPlayAsItWas() {
+        // CTL-926: no brain rents a festival stall, so nothing sells there and the play is unchanged; the save differs
+        // only by the `festivalStalls` tunables, the empty `festivalStalls`, the night's `festivalSales` and each
+        // stall sale's `festival` (false) and version 39: without them it is byte for byte CTL-925's (BEFORE_CTL_926).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.none { (it.flowsSeason[MoneyFlow.FESTIVAL_STALL_RENT] ?: 0L) != 0L })
+        assertTrue(state.lastNight!!.players.all { it.festivalSales.isEmpty() })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_926, sha256(withoutFestivalStalls(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 38 wrote it: no `festivalStalls` in the state or the tunables, no `festivalSales` in
+     * the night summary's players and no `festival` in their stall sales (CTL-926). withoutPantry starts from it.
+     */
+    private fun withoutFestivalStalls(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "festivalStalls")
+        val night = state["lastNight"] as? JsonObject
+        val lastNight = night?.let {
+            val players = JsonArray(
+                it.getValue("players").jsonArray.map { player ->
+                    val p = player.jsonObject
+                    val sales =
+                        JsonArray(
+                            p.getValue("sales").jsonArray.map { sale ->
+                                JsonObject(sale.jsonObject - "festival")
+                            },
+                        )
+                    JsonObject(p - "festivalSales" + ("sales" to sales))
+                },
+            )
+            JsonObject(it + ("players" to players))
+        }
+        val before = JsonObject(
+            state - "festivalStalls" + ("tunables" to tunables) +
+                (lastNight?.let { mapOf("lastNight" to it) }.orEmpty()),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(38)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 37 wrote it: the `cooking` tunables' recipes without the sweet rice cake and the seafood
-     * platter (CTL-924). withoutSchool and withoutFamily, the strip chains' first steps, start from it since then.
+     * platter (CTL-924). withoutSchool and withoutFamily, the strip chains' first steps, start from it since then; it
+     * starts from withoutFestivalStalls (CTL-926).
      */
     private fun withoutPantry(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutFestivalStalls(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val cooking = tunables.getValue("cooking").jsonObject
         val recipes = JsonObject(cooking.getValue("recipes").jsonObject - CookingTunables.PANTRY_RECIPES.keys)
@@ -917,7 +961,14 @@ class WorldTest {
         // CTL-924: save version 38, two more recipes in the `cooking` tunables; no brain cooks or buys pantry goods, so
         // the play is unchanged (thePantryLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-923's,
         // BEFORE_CTL_924). withoutSchool and withoutFamily strip them first since then.
-        const val SOLO_SEED_1_DAY_112 = "7cf90305548243c730303b67dd865fba3c5c65998f73179f73f80ddce6825ac5"
+        // CTL-926: save version 39, the `festivalStalls` tunables, the state's `festivalStalls`, the night's
+        // `festivalSales` and each stall sale's `festival`; no brain rents a festival stall, so the play is unchanged
+        // (festivalStallsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-925's, BEFORE_CTL_926).
+        // withoutPantry strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "45cf0e1cf015dc93794a06409679bc93f671c0e8e8c208f2096fd28c5681cfb0"
+
+        /** CTL-925's pin (the save before festival stalls), which the save gives back with their fields left out. */
+        const val BEFORE_CTL_926 = "7cf90305548243c730303b67dd865fba3c5c65998f73179f73f80ddce6825ac5"
 
         /** CTL-923's pin (the save before the pantry), which the save gives back with the two recipes left out. */
         const val BEFORE_CTL_924 = "aee2e82d5a06f802311b09c26ee1f6264785b1040bcafd683c88c5f56008daab"

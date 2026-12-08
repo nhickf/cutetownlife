@@ -206,7 +206,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (7, CTL-915) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (6, CTL-926) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -539,6 +539,19 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            in DEFAULT_RECIPES). Tastes: Pilar and Rosa love the sweet rice cake (Pilar's rice and Rosa's bibingka
                            stand-ins became likes), Tomas dislikes it, every other villager likes it (VillagerTastes.DEFAULT_LIKES,
                            the "festival favorite"). Brains never cook or buy pantry goods
+                           festival stalls (CTL-926, D-904, FestivalStalls.kt; Tunables.festivalStalls, FestivalStallTunables: slots
+                           4, rentPesos 150, buyerPercent 170, poolPercent 30, ownGoodsPercent 170, ownGoods festival name -> item ids
+                           or category names, roastPigPool 2 / roastPigFiestaPool 4): on foodCartsToday() in the carts' hours;
+                           GameState.festivalStalls (FestivalStall(slot, playerId, listings)), cleared each night. RentFestivalStall(slot):
+                           festivalStallRefusal NoFestivalToday, StallClosed, NoSuchSlot, SlotTaken, AlreadyRented (one a player a day),
+                           NotEnoughCash; an errand, festivalStallRent() inflated, MoneyFlow.FESTIVAL_STALL_RENT (a transfer, in
+                           FUND_INCOME). StockFestivalStall(itemId, quantity, tier) as stockStall, no display limit (NoFestivalStall,
+                           StallClosed, NotSellable: festivalSellable = the village demand's goods and whole_roast_pig); UnstockFestivalStall
+                           (itemId) back to the bag, no clock. The night's CASH_FLOWS first (festivalStallsSettled): each good's
+                           festivalPool (day demand × the day's multiplier × 30% × 1.7, × 1.7 for isFestivalOwnGood; the roast pig fixed)
+                           split by stock (rounded down, the remainder to the earliest stocked) at the stall market's price of the day ×
+                           tier (the pig at its catalog price), stall tax; StallSale.festival, PlayerNight.festivalSales, TOWN_BUYERS and
+                           SALES_TAX; unsold home with their days. The player's own stall and the market are untouched. Brains never rent
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

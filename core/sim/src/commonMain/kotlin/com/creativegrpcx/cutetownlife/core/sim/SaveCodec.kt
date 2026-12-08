@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 38
+    const val CURRENT_VERSION = 39
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -77,7 +77,14 @@ object SaveCodec {
         35 to ::family,
         36 to ::school,
         37 to ::pantry,
+        38 to ::festivalStalls,
     )
+
+    /**
+     * Version 38 → 39: festival stalls (CTL-926). A world saved before has [FestivalStallTunables] at their defaults and
+     * no rented stalls ([GameState.festivalStalls] empty); both have defaults, so the JSON passes through unchanged.
+     */
+    internal fun festivalStalls(state: JsonObject): JsonObject = state
 
     /**
      * Version 37 → 38: the pantry and two new dishes (CTL-924). The sweet rice cake's and the seafood platter's recipes

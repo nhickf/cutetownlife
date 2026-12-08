@@ -88,6 +88,11 @@ data class GameState(
      * at night ([contestResults]). A save before version 25 has none.
      */
     val contestEntries: List<ContestEntry> = emptyList(),
+    /**
+     * Today's rented festival stalls (CTL-926, [Action.RentFestivalStall]), by slot; settled and cleared at night
+     * ([festivalStallsSettled]). A save before version 39 has none.
+     */
+    val festivalStalls: List<FestivalStall> = emptyList(),
 ) {
     companion object {
         /**
@@ -446,6 +451,15 @@ sealed interface Action {
 
     /** Buys [amount] of the snack [itemId] from a festival food cart (CTL-889, [buySnack]) into the bag. */
     data class BuySnack(val itemId: String, val amount: Long = 1) : Action
+
+    /** Rents festival stall [slot] on the plaza for the afternoon (CTL-926, [rentFestivalStall]). */
+    data class RentFestivalStall(val slot: Int) : Action
+
+    /** Puts [quantity] of [itemId] from the bag on the player's festival stall at [tier] (CTL-926). */
+    data class StockFestivalStall(val itemId: String, val quantity: Long, val tier: Tier) : Action
+
+    /** Takes every listing of [itemId] off the player's festival stall back to the bag (CTL-926). */
+    data class UnstockFestivalStall(val itemId: String) : Action
 
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
@@ -1018,6 +1032,24 @@ sealed interface Rejection {
     /** The food carts sell from [opens] while a visit ends by [closes] (CTL-889). */
     data class CartClosed(val opens: Clock, val closes: Clock) : Rejection
 
+    /** The festival stalls open from [opens] and a visit ends by [closes] (CTL-926): the food carts' hours. */
+    data class StallClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** There is no festival stall [slot] (CTL-926). */
+    data class NoSuchSlot(val slot: Int) : Rejection
+
+    /** Festival stall [slot] is already rented today (CTL-926). */
+    data class SlotTaken(val slot: Int) : Rejection
+
+    /** The player already rented a festival stall today (CTL-926): one a player a day. */
+    data object AlreadyRented : Rejection
+
+    /** The player hasn't rented a festival stall today (CTL-926). */
+    data object NoFestivalStall : Rejection
+
+    /** [itemId] can't be sold at a festival stall (CTL-926): goods never traded, and snacks. */
+    data class NotSellable(val itemId: String) : Rejection
+
     /** The first-season goals aren't all met, or the first season is over. */
     data object GoalsNotMet : Rejection
 
@@ -1492,6 +1524,12 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.OrderMeal -> state.orderMeal(actor, action.itemId, action.eatHere)
 
         is Action.BuySnack -> state.buySnack(actor, action.itemId, action.amount)
+
+        is Action.RentFestivalStall -> state.rentFestivalStall(actor, action.slot)
+
+        is Action.StockFestivalStall -> state.stockFestivalStall(actor, action.itemId, action.quantity, action.tier)
+
+        is Action.UnstockFestivalStall -> state.unstockFestivalStall(actor, action.itemId)
 
         is Action.ChooseWake -> state.chooseWake(actor, action.choice)
 

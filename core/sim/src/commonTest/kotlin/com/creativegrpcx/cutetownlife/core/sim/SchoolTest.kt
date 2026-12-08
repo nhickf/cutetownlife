@@ -80,7 +80,7 @@ class SchoolTest {
         assertEquals(15, family.teachXp)
         assertEquals(15, family.teachMinutes)
         assertEquals(Clock.at(15, 0), family.schoolEnds)
-        assertEquals(7, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(6, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-926 took one
     }
 
     @Test
@@ -351,7 +351,7 @@ class SchoolTest {
             .act(Action.Teach("child-2", Skill.FARMING))
             .act(Action.SetChore(Chore.WATER_CROPS, everyDay = true, childId = "child-3"))
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(38, SaveCodec.CURRENT_VERSION)
+        assertEquals(39, SaveCodec.CURRENT_VERSION)
         // A version 36 save: children without school fields, family tunables without the school's numbers.
         val root = Json.parseToJsonElement(SaveCodec.encode(home(6, Clock.at(9, 0), pupil))).jsonObject
         val state = root.getValue("state").jsonObject
