@@ -38,7 +38,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   candidates in the village, the friendship bracelet and dating) → [plan/sprint-11.md](plan/sprint-11.md). They follow 892, 893.
 - **Sprint 12 (planned 2026-12-08, M3 village life part 4):** CTL-901 to CTL-908 (rings and the proposal, the
   wedding, married life and the spouse's chore, the pet) → [plan/sprint-12.md](plan/sprint-12.md). They follow 899, 900.
-- **Next ticket for the CLI:** CTL-913. Order (PO, 2026-12-08): the map studio first (910, 911, 913, 915, 916), then 902, 903, 904, 905, 906, 907, 908. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
+- **Next ticket for the CLI:** CTL-913. Order (PO, 2026-12-08): the map studio first (910, 911, 913), then 902, 903, 904, 905, 906, 907, 908. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -127,8 +127,6 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-911 | The needs list (NEEDS.md) and the map check | 909 | done (PR #307) |
 | CTL-912 | Live preview → done by the web studio | — | done (web studio) |
 | CTL-913 | Agents stop laying out maps (needs + placeholders only) | 911 | todo |
-| CTL-915 | Every studio sheet in the atlas, so any studio map draws on any build | 910 | todo |
-| CTL-916 | Debug builds load a .tmj map file at runtime (map check, no rebuild) | 910, 911 | todo |
 | CTL-914 | Taking in maps from the studio (commits on `design/maps`): code adapts, art untouched | 910, 911 | todo (when design/maps has commits) |
 
 ## Playtest round 1 → [plan/playtest-1.md](plan/playtest-1.md) (goes first)
