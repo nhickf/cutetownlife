@@ -310,7 +310,7 @@ fun WorldScreen(
                         casting?.let { CastPanel(it, bar, onReel = reel, onAuto = auto) }
                     }
                     Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
-                        HudStatus(hud, { onAction(WorldAction.ShowStamina) })
+                        HudStatus(hud, { onAction(WorldAction.ShowStamina) }, atlas = atlas)
                         // Money and stamina costs rise from under the wallet and the bar (D-601).
                         FloatStack(
                             feedback.floats.filterNot { it.float.overHead },
@@ -475,6 +475,7 @@ fun WorldScreen(
             state.eatery?.let { EaterySheetView(it, onAction) }
             state.cook?.let { CookSheetView(it, atlas, onAction) }
             state.storage?.let { StorageSheetView(it, onAction) }
+            state.foodCart?.let { FoodCartSheetView(it, atlas, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
             state.phone?.let { PhoneSheetView(it, atlas, onAction = onAction) }

@@ -58,7 +58,9 @@ object TestMaps : WorldResources {
                 // (stand at (18, 1)).
                 festival(80, "Bunting", 96, 48, 48, 12, "Deco/Bunting", "bunting") +
                 festival(81, "Parol", 144, 48, 16, 16, "Deco/Parol", "parol") +
-                festival(82, "Contest table", 304, 0, 16, 16, "Prop/Contest table", "table", use = "contest"),
+                festival(82, "Contest table", 304, 0, 16, 16, "Prop/Contest table", "table", use = "contest") +
+                // The food cart (CTL-890): tiles (15..16, 3..4); stand at (17, 3).
+                festival(83, "Food cart", 240, 48, 32, 32, "Prop/Food cart", "cart", use = "foodcart"),
             places = listOf(
                 rect(60, 32, 0, 32, 16, "Market"),
                 rect(61, 144, 0, 16, 16, "Cooperative"),

@@ -18,6 +18,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
+import com.creativegrpcx.cutetownlife.core.sim.foodCartsToday
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.healerFee
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
@@ -222,6 +223,7 @@ internal fun morningCard(summary: NightSummary, morning: RunningGame): MorningCa
             add("${warning.strength.label()} on ${warning.landsOn.dayLabel}, in $days days")
         }
         state.eventsToday.filter { it.kind == EconomyEventKind.FESTIVAL_BOOM }.forEach { add("${it.title()} today") }
+        if (state.foodCartsToday()) add("Food carts at the plaza from ${state.tunables.festivalFood.opens.short()}.")
         birthdayLines(morning.player, date).forEach { add(it) }
         if (date.isPayday) add("Payday")
         summary.news.filter { it.what == NewsKind.STARTS && it.event.kind !in CALENDAR_KINDS }

@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,9 +67,18 @@ internal fun HudClock(hud: HudUi, modifier: Modifier = Modifier) {
     }
 }
 
+/** The Refreshed chip's icon (8 x 8 art px) and its node. */
+private const val REFRESHED_ICON = 8
+const val REFRESHED_CHIP_TAG = "refreshed-chip"
+
 /** HUD/Status (D-103): the wallet, then the heart and a 48 px stamina bar (a tap shows the number). */
 @Composable
-internal fun HudStatus(hud: HudUi, onStamina: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HudStatus(
+    hud: HudUi,
+    onStamina: () -> Unit,
+    modifier: Modifier = Modifier,
+    atlas: Atlas = Atlas.Placeholder,
+) {
     val scale = CuteTown.scale
     PixelPanel(modifier, padding = Spacing.Space1) {
         Column(
@@ -94,6 +104,17 @@ internal fun HudStatus(hud: HudUi, onStamina: () -> Unit, modifier: Modifier = M
                     contentDescription = "Stamina",
                     widthArtPx = 48,
                 )
+            }
+            // The Refreshed chip (CTL-890, D-904): the snack boost and when it ends.
+            hud.refreshedUntil?.let { until ->
+                Row(
+                    Modifier.testTag(REFRESHED_CHIP_TAG),
+                    horizontalArrangement = Arrangement.spacedBy(scale.dp(2)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Sprite(atlas, "Icon/Refreshed", Modifier.size(scale.dp(REFRESHED_ICON)))
+                    PixelText("Refreshed until $until", color = CuteTown.colors.textSecondary)
+                }
             }
         }
     }

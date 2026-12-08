@@ -77,6 +77,9 @@ enum class Verb(val label: String) {
 
     /** Your placed kitchen counter: the cook sheet (CTL-887). */
     Cook("Cook"),
+
+    /** The festival food cart on the plaza: its snack sheet (CTL-890). */
+    Snacks("Snacks"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -157,6 +160,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     JOBS -> Verb.Jobs
     MARKET_BOARD -> Verb.Board
     CONTEST -> Verb.Talk
+    FOOD_CART -> Verb.Snacks
     COOP, PEN -> Verb.FeedAll
     else -> Verb.Use
 }
