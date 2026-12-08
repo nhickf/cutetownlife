@@ -48,8 +48,8 @@ import kotlinx.coroutines.delay
  * The talk box (D-701) for any present villager: a 32 x 32 portrait, the name in the Title font with the role under
  * it, the hearts ("2 of 10", a heart and a bar to the next heart), after a gift the hearts change ("+0.8" green,
  * "−1" red), after a request what it paid (CTL-866), the line, **Give 5 kg tomato** while a request's goods are in the
- * bag (D-903), and one row of buttons: **Gift** (not after today's gift), **Shop** / **Menu** (at a counter)
- * and **Bye**. Full width (the caller's padding leaves 4 px a side) in portrait, 260 px wide in landscape and on
+ * bag (D-903), a due heart event's line (CTL-896), and one row of buttons: **Gift** (not after today's gift),
+ * **Spend time · 30 min** (a heart event due; Disabled "Too late"), **Shop** / **Menu** (at a counter) and **Bye**. Full width (the caller's padding leaves 4 px a side) in portrait, 260 px wide in landscape and on
  * desktop; the caller places it at the bottom.
  */
 @Composable
@@ -104,7 +104,24 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                     color = colors.statusPositive,
                 )
             }
+            talk.spent?.heartsChange?.let { change ->
+                PixelText(
+                    "$change hearts",
+                    modifier = Modifier.testTag(TALK_HEARTS_CHANGE_TAG),
+                    color = colors.statusPositive,
+                )
+            }
             PixelParagraph(talk.line, Modifier.testTag(TALK_LINE_TAG))
+            // A heart event is due (CTL-896): the heart line, and Spend time beside Gift and Bye.
+            talk.heart?.let { heart ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if ("Icon/Heart" in atlas.sprites) Sprite(atlas, "Icon/Heart", Modifier.size(scale.dp(HEART_SIZE)))
+                    PixelText(heart.line, Modifier.testTag(TALK_HEART_LINE_TAG), color = colors.statusPositive)
+                }
+            }
             // A request's goods in the bag: Give comes first (D-903).
             talk.give?.let { give ->
                 PixelButton(
@@ -115,6 +132,14 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
             }
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
                 if (talk.gift) PixelButton("Gift", { onAction(WorldAction.OpenGift) }, Modifier.weight(1f))
+                talk.heart?.let { heart ->
+                    PixelButton(
+                        heart.blocked ?: heart.button,
+                        { onAction(WorldAction.StartHeartScene) },
+                        Modifier.weight(2f).testTag(TALK_SPEND_TIME_TAG),
+                        enabled = heart.blocked == null,
+                    )
+                }
                 talk.shop?.let { PixelButton(it, { onAction(WorldAction.Shop) }, Modifier.weight(1f)) }
                 PixelButton("Bye", { onAction(WorldAction.CloseSheet) }, Modifier.weight(1f))
             }
@@ -227,6 +252,8 @@ const val TALK_HEARTS_TAG = "talk-hearts"
 const val TALK_HEARTS_CHANGE_TAG = "talk-hearts-change"
 const val TALK_GIVE_TAG = "talk-give"
 const val TALK_REQUEST_DONE_TAG = "talk-request-done"
+const val TALK_HEART_LINE_TAG = "talk-heart-line"
+const val TALK_SPEND_TIME_TAG = "talk-spend-time"
 const val GIFT_SHEET_TAG = "gift-sheet"
 const val GIFT_BANNER_TAG = "gift-banner"
 const val GIFT_SELECTED_TAG = "gift-selected"

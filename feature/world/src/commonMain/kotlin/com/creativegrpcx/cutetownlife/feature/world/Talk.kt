@@ -54,7 +54,8 @@ internal fun heartsChangeText(points: Int, pointsPerHeart: Int): String? {
  * [counter], else null. After a gift, [reaction] says what happened. While the gift picker is open ([WorldUiState.gift])
  * the talk box stays set and the screen shows the picker over it. CTL-866 (D-903): [give] ("Give 5 kg tomato") comes
  * first while the player took a request of theirs and the bag holds its goods ([giveRequest] its id); after handing
- * them over, [done] says what it paid.
+ * them over, [done] says what it paid. CTL-896 (D-1302): [heart] offers a due heart event (the heart line and
+ * **Spend time · 30 min**), and after one [spent] shows the hearts it gave.
  */
 data class TalkUi(
     val villagerId: String,
@@ -71,7 +72,15 @@ data class TalkUi(
     val give: String? = null,
     val giveRequest: Int? = null,
     val done: RequestDoneUi? = null,
+    val heart: HeartOfferUi? = null,
+    val spent: SpentTimeUi? = null,
 )
+
+/**
+ * A heart scene just played (CTL-896): the hearts it gave ([heartsChange], "+0.6"; null for none) fill the bar, and
+ * the `Emote/Love` bubble pops once per [serial].
+ */
+data class SpentTimeUi(val serial: Int, val heartsChange: String?)
 
 /**
  * A request just finished in the talk box (CTL-866, D-903): the [pay] and [hearts] floats ("+₱300", "+1 heart") over
@@ -94,6 +103,7 @@ internal fun GameState.talkUi(
     counter: Counter?,
     reaction: ReactionUi?,
     done: RequestDoneUi? = null,
+    spent: SpentTimeUi? = null,
 ): TalkUi? {
     val villager = Roster.byId(villagerId) ?: return null
     val lines = villagerLines(villagerId) ?: return null
@@ -135,6 +145,8 @@ internal fun GameState.talkUi(
         give = offer?.second,
         giveRequest = offer?.first,
         done = done,
+        heart = heartOffer(player, villagerId),
+        spent = spent,
     )
 }
 

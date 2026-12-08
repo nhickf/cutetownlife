@@ -104,6 +104,7 @@ internal fun tipLines(step: TutorialStep, player: Player, village: String, goals
 
         TutorialStep.PROJECT -> listOf(
             "The village grows together. Everyone's work fills the town project bar.",
+            "Friends have stories to share as your hearts grow.",
             "When a project is done, more people move in, and more people means more shoppers. That's all from me!",
         )
     }

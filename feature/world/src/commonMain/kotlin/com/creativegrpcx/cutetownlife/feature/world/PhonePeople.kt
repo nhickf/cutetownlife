@@ -33,14 +33,14 @@ data class PersonRow(
     val heartProgress: Float,
 )
 
-/** A heart event's row on a profile (D-704): at [hearts] hearts, locked until the events exist ("Coming later"). */
+/** A heart event's row on a profile (D-704, CTL-896): at [hearts] hearts, "Seen", "Next" or locked "At 6 hearts". */
 data class HeartEventRow(val hearts: Int, val title: String, val status: String)
 
 /**
  * A villager's profile (D-704): the [row]'s portrait, role, hearts and birthday; the gifts this player has seen them
  * take ([loved], [liked], [disliked], item names; [giftsEmpty] while none), [giftToday] ("Gift given today" or "No
  * gift today"); [day] where they stand and when today ("At the Hardware Store, 8:00 to 12:00") from
- * [THEIR_DAY_HEARTS] hearts, else [dayLocked]; the [heartEvents], all locked for now.
+ * [THEIR_DAY_HEARTS] hearts, else [dayLocked]; the [heartEvents] (seen, next, locked; CTL-896).
  */
 data class PersonProfile(
     val row: PersonRow,
@@ -63,13 +63,9 @@ internal const val THEIR_DAY_LOCKED = "Get to know them better to learn their da
 internal const val NO_GIFTS_SEEN = "Give them something to learn what they like."
 internal const val GIFT_GIVEN_TODAY = "Gift given today"
 internal const val NO_GIFT_TODAY = "No gift today"
-internal const val HEART_EVENT_LATER = "Coming later"
 
 /** The hearts from which a profile shows the villager's day (D-704). */
 internal const val THEIR_DAY_HEARTS = 2
-
-/** The hearts at which a heart event waits (D-704). */
-internal val HEART_EVENT_HEARTS = listOf(2, 4, 6, 8, 10)
 
 /**
  * The villagers who keep a shop or a counter, for the Shops tab: the market, the Hardware Store, the cooperative,
@@ -132,7 +128,7 @@ internal fun GameState.personProfile(player: Player, villager: Villager): Person
         giftToday = if (friend.giftedOn == date.day) GIFT_GIVEN_TODAY else NO_GIFT_TODAY,
         day = if (knows) theirDay(villager.id) else emptyList(),
         dayLocked = THEIR_DAY_LOCKED.takeIf { !knows },
-        heartEvents = HEART_EVENT_HEARTS.map { HeartEventRow(it, "$it hearts", HEART_EVENT_LATER) },
+        heartEvents = heartEventRows(player, villager.id),
     )
 }
 

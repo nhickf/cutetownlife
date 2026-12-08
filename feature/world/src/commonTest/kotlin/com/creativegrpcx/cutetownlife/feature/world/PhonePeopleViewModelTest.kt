@@ -123,7 +123,10 @@ class PhonePeopleViewModelTest {
         assertTrue(profile.day.isEmpty())
         assertEquals(THEIR_DAY_LOCKED, profile.dayLocked)
         assertEquals(listOf(2, 4, 6, 8, 10), profile.heartEvents.map { it.hearts })
-        assertTrue(profile.heartEvents.all { it.status == "Coming later" })
+        assertEquals(
+            listOf("Next", "At 4 hearts", "At 6 hearts", "At 8 hearts", "At 10 hearts"),
+            profile.heartEvents.map { it.status },
+        )
         assertEquals(NO_GIFTS_SEEN, profile.giftsEmpty)
         assertEquals(NO_GIFT_TODAY, profile.giftToday)
     }
