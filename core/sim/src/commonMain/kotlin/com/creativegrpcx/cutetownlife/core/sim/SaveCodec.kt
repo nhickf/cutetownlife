@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 36
+    const val CURRENT_VERSION = 37
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -75,7 +75,16 @@ object SaveCodec {
         33 to ::chores,
         34 to ::pets,
         35 to ::family,
+        36 to ::school,
     )
+
+    /**
+     * Version 36 → 37: school, teaching and the teen's chore (CTL-918). A world saved before has children with no school
+     * skills, never taught and no chore ([Child.skills] empty, [Child.taughtOn] and [Child.chore] null), no
+     * [MorningSummary.teenChores] and the new [FamilyTunables] at their defaults; all have defaults, so the JSON passes
+     * through unchanged.
+     */
+    internal fun school(state: JsonObject): JsonObject = state
 
     /**
      * Version 35 → 36: children (CTL-915). A world saved before has no children ([Player.family] empty, nobody

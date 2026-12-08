@@ -24,14 +24,26 @@ enum class Chore {
  * runs out). A rainy morning leaves the plots watered already, so WATER_CROPS does 0.
  */
 @Serializable
-data class ChoreResult(val chore: Chore, val done: Int, val short: Int = 0)
+data class ChoreResult(val chore: Chore, val done: Int, val short: Int = 0, val childId: String? = null) {
+    /** True when the spouse did it; else the teen [childId] did (CTL-918). */
+    val bySpouse: Boolean get() = childId == null
+}
 
 /**
- * What happened to a player at the start of the day [date] (CTL-905, [Player.morning]): the spouse's [chore], and the
- * item id the pet found ([petFind], CTL-907). Null on the player when nothing happened that morning.
+ * What happened to a player at the start of the day [date] (CTL-905, [Player.morning]): the spouse's [chore], the
+ * item id the pet found ([petFind], CTL-907) and each teen's chore ([teenChores], CTL-918, [ChoreResult.childId]).
+ * Null on the player when nothing happened that morning.
  */
 @Serializable
-data class MorningSummary(val date: GameDate, val chore: ChoreResult? = null, val petFind: String? = null)
+data class MorningSummary(
+    val date: GameDate,
+    val chore: ChoreResult? = null,
+    val petFind: String? = null,
+    val teenChores: List<ChoreResult> = emptyList(),
+) {
+    /** Every chore done this morning, the spouse's first, then the teens' in birth order (CTL-918). */
+    val chores: List<ChoreResult> get() = listOfNotNull(chore) + teenChores
+}
 
 /** When the spouse does the chore: [RelationshipTunables.choreHour] (06:00). Set from then on, it runs tomorrow. */
 val RelationshipTunables.choreTime: Clock get() = Clock.at(choreHour, 0)
@@ -46,6 +58,39 @@ fun choreRefusal(player: Player, chore: Chore): Rejection? {
         else -> null
     }
 }
+
+/**
+ * Why [player] can't ask their child [childId] to do [chore] on [today] (CTL-918), or null when they can:
+ * [Rejection.NoSuchChild], [Rejection.NotATeen], then [choreRefusal]'s [Rejection.NoCropsToWater] and
+ * [Rejection.NoAnimals]. A teen's chore needs no spouse.
+ */
+fun teenChoreRefusal(player: Player, chore: Chore, childId: String, today: GameDate): Rejection? {
+    val child = player.family.children.firstOrNull { it.id == childId } ?: return Rejection.NoSuchChild(childId)
+    return when {
+        child.stage(today) != FamilyStage.TEEN -> Rejection.NotATeen(childId)
+        chore == Chore.WATER_CROPS && player.plots.none { it !is Plot.Empty } -> Rejection.NoCropsToWater
+        chore == Chore.FEED_ANIMALS && player.animals.isEmpty() -> Rejection.NoAnimals
+        else -> null
+    }
+}
+
+/**
+ * [Action.SetChore] with a childId (CTL-918): asks the teen [childId] to do [chore] each morning ([everyDay]) or just
+ * once, after the spouse's. As the spouse's: asked before [choreTime] on a day they haven't done one, it runs at once.
+ */
+internal fun GameState.setTeenChore(actor: String, chore: Chore, everyDay: Boolean, childId: String): Outcome {
+    val player = player(actor)
+    teenChoreRefusal(player, chore, childId, date)?.let { return reject(it) }
+    val asked = updatePlayer(actor) { p ->
+        p.withChild(childId) { it.copy(chore = chore, choreEveryDay = everyDay) }
+    }
+    val child = player.family.children.first { it.id == childId }
+    val today = player.clock < tunables.relationships.choreTime && child.choreDoneOn != date
+    return Outcome(if (today) asked.updatePlayer(actor) { it.teenChoreDone(tunables, date, childId) } else asked)
+}
+
+private fun Player.withChild(childId: String, change: (Child) -> Child): Player =
+    copy(family = family.copy(children = family.children.map { if (it.id == childId) change(it) else it }))
 
 /**
  * [Action.SetChore]: asks the moved-in spouse to do [chore] each morning ([everyDay]) or just once (CTL-905). No clock.
@@ -78,18 +123,49 @@ internal fun GameState.separate(actor: String): Outcome {
 
 /**
  * The morning's chores (CTL-905), after the night and the rain: every player whose moved-in spouse has a chore gets it
- * done ([choreDone]); everyone else's [Player.morning] starts the day empty.
+ * done ([choreDone]); then each teen with a chore does theirs (CTL-918, [teenChoreDone]). [Player.morning] starts the
+ * day empty and holds what they did.
  */
 internal fun GameState.withChoresDone(): GameState = copy(
     players = players.map { player ->
         val spouse = player.spouse
-        if (spouse?.chore != null && spouse.movedIn && spouse.choreDoneOn != date) {
-            player.choreDone(tunables, date)
+        val afterSpouse = if (spouse?.chore != null && spouse.movedIn && spouse.choreDoneOn != date) {
+            player.copy(morning = null).choreDone(tunables, date)
         } else {
             player.copy(morning = null)
         }
+        afterSpouse.family.children
+            .filter { it.chore != null && it.stage(date) == FamilyStage.TEEN && it.choreDoneOn != date }
+            .fold(afterSpouse) { p, child -> p.teenChoreDone(tunables, date, child.id) }
     },
 )
+
+/** This morning's summary to add to: [Player.morning] when it is [today]'s, else a new one. */
+private fun Player.morningOf(today: GameDate): MorningSummary =
+    morning?.takeIf { it.date == today } ?: MorningSummary(today)
+
+/**
+ * The teen [childId] does today's chore on [today] (CTL-918): half (rounded up) of what is left, the plots not
+ * watered or the animals not fed after the spouse's chore; as the spouse would, otherwise. Just-today chores clear.
+ */
+internal fun Player.teenChoreDone(t: Tunables, today: GameDate, childId: String): Player {
+    val child = family.children.firstOrNull { it.id == childId } ?: return this
+    val chore = child.chore ?: return this
+    val left = when (chore) {
+        Chore.WATER_CROPS -> plots.count { it is Plot.Growing && !it.wateredToday }
+        Chore.FEED_ANIMALS -> animals.count { !it.fedToday }
+    }
+    val share = (left + 1) / 2
+    val (after, result) = when (chore) {
+        Chore.WATER_CROPS -> watered(t, share)
+        Chore.FEED_ANIMALS -> fed(t, share)
+    }
+    val done = after.withChild(childId) {
+        it.copy(chore = if (it.choreEveryDay) chore else null, choreDoneOn = today)
+    }
+    val morning = morningOf(today)
+    return done.copy(morning = morning.copy(teenChores = morning.teenChores + result.copy(childId = childId)))
+}
 
 /**
  * The spouse does today's chore on [today]: WATER_CROPS waters every growing plot not watered yet (the can wears as
@@ -107,14 +183,14 @@ private fun Player.choreDone(t: Tunables, today: GameDate): Player {
         chore = if (spouse.choreEveryDay) chore else null,
         choreDoneOn = today,
     )
-    return after.copy(spouse = done, morning = MorningSummary(today, result))
+    return after.copy(spouse = done, morning = morningOf(today).copy(chore = result))
 }
 
-private fun Player.watered(t: Tunables): Pair<Player, ChoreResult> {
+private fun Player.watered(t: Tunables, most: Int = Int.MAX_VALUE): Pair<Player, ChoreResult> {
     var player = this
     var done = 0
     plots.forEachIndexed { index, plot ->
-        if (plot is Plot.Growing && !plot.wateredToday) {
+        if (plot is Plot.Growing && !plot.wateredToday && done < most) {
             player = player.withPlot(index, plot.copy(wateredToday = true)).used(Tool.WATERING_CAN, t)
             done++
         }
@@ -122,14 +198,14 @@ private fun Player.watered(t: Tunables): Pair<Player, ChoreResult> {
     return player to ChoreResult(Chore.WATER_CROPS, done)
 }
 
-private fun Player.fed(t: Tunables): Pair<Player, ChoreResult> {
+private fun Player.fed(t: Tunables, most: Int = Int.MAX_VALUE): Pair<Player, ChoreResult> {
     var stock = feedGrams
     var done = 0
     var short = 0
     val herd = animals.map { animal ->
         val need = animal.feedGrams(t)
         when {
-            animal.fedToday -> animal
+            animal.fedToday || done + short >= most -> animal
 
             need <= stock -> {
                 stock -= need

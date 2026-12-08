@@ -144,10 +144,28 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v36.json")
+        assertEquals(36, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(37, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v36 -> 37 migration (CTL-918): the child kept, with no school skills, never taught and no chore; the
+        // school numbers at their defaults.
+        val child = loaded.state.players.single().family.children.single()
+        assertEquals("Luz", child.name)
+        assertEquals(emptyMap(), child.skills)
+        assertNull(child.taughtOn)
+        assertNull(child.chore)
+        assertEquals(Balance.DEFAULT.family, loaded.state.tunables.family)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion35SaveLoads() {
         val loaded = load("world-v35.json")
         assertEquals(35, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(36, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v35 -> 36 migration (CTL-915): the pet kept; no children, nobody expecting, the family numbers at their
         // defaults.

@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
@@ -407,6 +407,20 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            NEEDS_BED (args: child id, name) from VILLAGE_HALL the morning a child turns CHILD or an adopted one arrives
                            while placed child's beds < children past BABY; no penalty. Separate keeps the children. Brains never start
                            a family or buy a child's bed
+                           school and teaching (CTL-918, School.kt; FamilyTunables: schoolFeePesos 300, schoolStartHour 8, schoolEndHour
+                           15, schoolXp 10, teachXp 15, teachMinutes 15): isSchoolDay(date) Monday to Friday, never Calendar.festivalOn;
+                           Child.inSchool (CHILD or TEEN), Child.atSchool(date, clock, t) 08:00 up to 15:00 (Talk, GiveGift and Teach
+                           refuse AtSchool(id, until)); schoolSubject(date, player): Mon FARMING, Tue FISHING, Wed BUSINESS, Thu COOKING,
+                           Fri one of SCHOOL_SUBJECTS from its own stream (world seed, day, player); the night after a school day
+                           (OVERNIGHT_JOBS, withSchoolDay) each pupil gains schoolXp in it (Child.skills XP, Child.level by levelFor).
+                           schoolFee(player): inflated schoolFeePesos a pupil, on a season's first night in CASH_FLOWS (MoneyFlow.SCHOOL_FEE,
+                           a sink; what cash can't cover becomes debt). Teach(childId, skill), teachRefusal: NoSuchChild, NotSchoolAge,
+                           AtSchool, TaughtToday (Child.taughtOn), NothingToTeach (the player has 0 XP in it); TooLate from spend; 15 min, no
+                           stamina, +teachXp, and it is the day's talk (talkedWithChild: childTalkPoints unless talked today). The teen's
+                           chore: SetChore(chore, everyDay, childId) (setTeenChore; teenChoreRefusal NoSuchChild, NotATeen, NoCropsToWater,
+                           NoAnimals; no spouse needed); Child.chore / choreEveryDay / choreDoneOn; the morning step runs the spouse's,
+                           then each TEEN's: half (rounded up) of the plots not watered or animals not fed that are left; ChoreResult.childId
+                           (null = the spouse), MorningSummary.teenChores and .chores. Brains never teach or have children
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,

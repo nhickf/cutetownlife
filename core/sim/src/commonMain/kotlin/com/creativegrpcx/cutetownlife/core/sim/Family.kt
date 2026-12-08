@@ -21,6 +21,16 @@ data class FamilyTunables(
     val maxChildren: Int = 3,
     val childTalkPoints: Int = 20,
     val childBedPesos: Long = 1_200,
+    /** CTL-918: each CHILD or TEEN's school fee, on a season's first night, before inflation ([MoneyFlow.SCHOOL_FEE]). */
+    val schoolFeePesos: Long = 300,
+    /** CTL-918: a school day's hours, [schoolStartHour]:00 up to [schoolEndHour]:00 ([Child.atSchool]). */
+    val schoolStartHour: Int = 8,
+    val schoolEndHour: Int = 15,
+    /** CTL-918: XP a school day gives each pupil in the day's subject ([schoolSubject]). */
+    val schoolXp: Int = 10,
+    /** CTL-918: XP an [Action.Teach] gives the child, and the minutes it takes ([teachMinutes], no stamina). */
+    val teachXp: Int = 15,
+    val teachMinutes: Int = 15,
 )
 
 /** How a family grows (CTL-915): a baby is born ([FamilyTunables.babyDays]) or a child is adopted ([FamilyTunables.adoptDays]). */
@@ -48,6 +58,14 @@ data class Child(
     val birthday: GameDate,
     val adopted: Boolean,
     val ageAtArrival: Int,
+    /** CTL-918: XP per skill from school and teaching (levels by [levelFor], the players' table). */
+    val skills: Map<Skill, Int> = emptyMap(),
+    /** CTL-918: the [GameDate.day] the player last taught this child ([Action.Teach], once a day). */
+    val taughtOn: Int? = null,
+    /** CTL-918: a teen's chore, asked with [Action.SetChore]'s childId; runs each morning after the spouse's. */
+    val chore: Chore? = null,
+    val choreEveryDay: Boolean = false,
+    val choreDoneOn: GameDate? = null,
 ) {
     /** Whole years old on [today]. */
     fun ageYears(today: GameDate): Int =
@@ -63,6 +81,12 @@ data class Child(
     /** True while the name can still be changed: before the first anniversary at home (CTL-915). */
     fun renamable(today: GameDate): Boolean = today.day < birthday.day + GameDate.DAYS_PER_YEAR
 }
+
+/** CTL-918: the child's XP in [skill]. */
+fun Child.xp(skill: Skill): Int = skills[skill] ?: 0
+
+/** CTL-918: the child's level in [skill], 1..10, from the players' XP table. */
+fun Child.level(skill: Skill): Int = levelFor(xp(skill).toLong())
 
 /** The player's family (CTL-915): the [children] and the child [expecting], if any. */
 @Serializable
