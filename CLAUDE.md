@@ -1109,6 +1109,31 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            box has **Take Mochi home** on its own row (TalkUi.takeHome; Disabled "Needs a pet treat") ->
                            BringPetHome, toast "Mochi is home again.". People: the All tab's **Family** group (PhonePeople.family:
                            FamilyRowUi, the spouse then the pet with "Cared today" / "N days since care" / "With Grandma Pilar").
+                           Children on screen (CTL-917, D-1304; Family.kt, FamilyViews.kt): in your own house at your bed with the spouse
+                           moved in (Player.familyButtonShown; the Sleep target with a thing, never the door) WorldUiState.familyButton
+                           is **Family** above the context button -> OpenFamily -> WorldUiState.startFamily (StartFamilyUi from core:ui's
+                           startFamilyCard: title, lines, **Not now** / **Have a baby** / **Adopt · ₱500**, each of the last two Disabled
+                           with startFamilyRefusal's words "Needs a bigger house" / "Family is full" / "Not enough cash" / "Moves in
+                           tonight"; HaveBaby / Adopt -> Action.StartFamily, toast "Your baby arrives in 14 days."); while expecting the
+                           card is the expectingLine ("Your baby arrives in 5 days." / "Your child comes home tomorrow.", no name: it is
+                           rolled the night before) and **Close**; CalendarMark.Arrival (Icon/Heart) marks the day, its detail row
+                           "Your baby arrives" / "Your child comes home", in the legend only while expecting. The arrival: the morning
+                           card's first line is core:ui's arrivalCard headline (withFamily, which also adds stageUpLine for a stage change
+                           not on the arrival day), then WorldUiState.childArrival (ArrivalUi, after the night, landfall and morning
+                           cards and the stray's; ArrivalView = the typed name, its error, the welcomed ids and the night's cribBoxed,
+                           VM memory, not saved; Back doesn't answer it): name field -> **Rename** -> RenameChild (refused: the Names
+                           words under the field; accepted: toast "Renamed to Mara.") and **Welcome, Luz** (SetChildName, RenameChild,
+                           WelcomeChild). At home WorldUiState.homeChildren (HomeChildUi, Player.homeChildren): a BABY in the first
+                           placed crib is not drawn (the crib's sprite holds it; its footprint is the child's one interactable); a CHILD /
+                           TEEN / YOUNG_ADULT stands on the first free tile in front of the Nth placed CHILD_BED (petBedTiles) or beside
+                           your bed (not the wake tile, the pet's or another child's), one still frame (`Family/Child`, `Family/Teen`,
+                           child-1 and -3 plain, child-2 the "2"), a depth-sorted actor (childActors), never in the collision grid;
+                           atSchool(child) is the hook CTL-918 sets. In reach the context button is Verb.Talk (CHILD_KIND interactable, a
+                           tap beside too) -> the talk box (childTalkUi: TalkUi.figure as the portrait, role "Child", hearts "2 of 10",
+                           childGreeting or childGiftLine, **Gift** not for a baby, **Bye**; Talk / GiveGift by the child's id, the gift
+                           picker "A gift for Mara"). People: familyRows has FamilyKind.Child rows after the spouse ("Child · born Dry 3" /
+                           "Adopted · Child", "2 of 10"); a tap -> OpenPerson(child id) -> PhonePeople.child (ChildProfile: stage, "Born" /
+                           "Came home", hearts, "Grows up on Rainy 4"); the NEEDS_BED notice reaches Messages as any notice
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy

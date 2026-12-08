@@ -91,6 +91,11 @@ data class TalkUi(
     val takeHome: String? = null,
     /** CTL-908: why **Take home** is Disabled ("Needs a pet treat"); null when it works. */
     val takeHomeBlocked: String? = null,
+    /**
+     * CTL-917: a child's picture (our art `Family/Child`, `Family/Teen`, or the crib for a baby) drawn as the portrait
+     * instead of [look]; null for every villager.
+     */
+    val figure: String? = null,
 )
 
 /**
@@ -123,6 +128,8 @@ internal fun GameState.talkUi(
     spent: SpentTimeUi? = null,
     askLine: String? = null,
 ): TalkUi? {
+    // CTL-917: a child of the house has their own talk box (Family.kt).
+    if (player.family.children.any { it.id == villagerId }) return childTalkUi(player, villagerId, reaction)
     val villager = Roster.byId(villagerId) ?: return null
     val lines = villagerLines(villagerId) ?: return null
     val friend = player.friendshipWith(villagerId)
@@ -258,8 +265,10 @@ internal fun GameState.giftPicker(
     tab: GiftTab,
     selected: Pair<String, Quality>?,
 ): GiftPicker? {
-    val villager = Roster.byId(villagerId) ?: return null
-    val lines = villagerLines(villagerId) ?: return null
+    val child = player.family.children.firstOrNull { it.id == villagerId }
+    val villager = Roster.byId(villagerId)
+    val lines = villagerLines(villagerId)
+    if (child == null && (villager == null || lines == null)) return null
     val cells = Catalog.all.filter { tab.holds(it.category) }.flatMap { item ->
         val held = player.inventory.batches[item.id].orEmpty()
         Quality.entries.mapNotNull { quality ->
@@ -271,14 +280,18 @@ internal fun GameState.giftPicker(
         ?: cells.firstOrNull { it.enabled }
     return GiftPicker(
         villagerId = villagerId,
-        title = "A gift for ${villager.name}",
+        title = "A gift for ${child?.name ?: villager?.name}",
         tab = tab,
         cells = cells,
         selected = chosen,
-        banner = if (villager.birthday.matches(date)) {
-            "${lines.possessive} birthday today: a gift counts double"
-        } else {
-            null
+        banner = when {
+            child != null && child.isBirthday(date) ->
+                "${child.pronoun.possessive.replaceFirstChar { it.uppercase() }} birthday today: a gift counts double"
+
+            villager != null && lines != null && villager.birthday.matches(date) ->
+                "${lines.possessive} birthday today: a gift counts double"
+
+            else -> null
         },
         seen = chosen?.let { player.friendshipWith(villagerId).seen[it.itemId]?.seenLine() },
         empty = if (cells.isEmpty()) "Nothing here in your bag." else null,

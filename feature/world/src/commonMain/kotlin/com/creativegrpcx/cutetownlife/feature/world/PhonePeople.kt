@@ -74,7 +74,12 @@ data class PhonePeople(
     val open: PersonProfile?,
     /** CTL-908: the **Family** group above the All tab's list: the spouse, then the pet; empty with neither. */
     val family: List<FamilyRowUi> = emptyList(),
-)
+    /** CTL-917: a child's profile over the list (their row in the Family group opened); null otherwise. */
+    val child: ChildProfile? = null,
+) {
+    /** True while a profile (a villager's or a child's) is open over the list: Back goes to the list first. */
+    val isOpen: Boolean get() = open != null || child != null
+}
 
 internal const val PEOPLE_EMPTY = "Talk to people to meet them."
 internal const val PEOPLE_AI_LATER = "AI neighbours come later."
@@ -219,5 +224,6 @@ internal fun GameState.phonePeople(player: Player, tab: PeopleTab, open: String?
         empty = empty,
         open = met.firstOrNull { it.id == open }?.let { personProfile(player, it) },
         family = if (tab == PeopleTab.All) familyRows(player) else emptyList(),
+        child = open?.let { childProfile(player, it) },
     )
 }

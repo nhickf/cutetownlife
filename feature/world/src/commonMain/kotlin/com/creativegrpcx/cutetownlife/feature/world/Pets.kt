@@ -107,7 +107,7 @@ internal fun Player.homePet(map: TiledMap, grid: CollisionGrid, today: Int): Hom
 }
 
 /** The tiles around the pet bed's footprint, the row in front (below) first. */
-private fun petBedTiles(bed: Placement): List<Tile> {
+internal fun petBedTiles(bed: Placement): List<Tile> {
     val left = bed.tileX - 1
     val right = bed.tileX + bed.kind.width
     val top = bed.tileY - 1
@@ -369,11 +369,14 @@ data class FamilyRowUi(
     val sprite: String?,
     val villagerId: String?,
     val status: String?,
+    /** CTL-917: the child's id on a [FamilyKind.Child] row (a tap opens their profile); null otherwise. */
+    val childId: String? = null,
 )
 
-enum class FamilyKind { Spouse, Pet }
+/** What a Family row is: the spouse, a child (CTL-917) or the pet. */
+enum class FamilyKind { Spouse, Child, Pet }
 
-/** The People app's Family group: the spouse (CTL-906) first, then the pet; empty with neither. */
+/** The People app's Family group: the spouse (CTL-906) first, then the children (CTL-917), then the pet; empty with none. */
 internal fun GameState.familyRows(player: Player): List<FamilyRowUi> {
     val rows = mutableListOf<FamilyRowUi>()
     player.spouse?.let { spouse ->
@@ -387,6 +390,7 @@ internal fun GameState.familyRows(player: Player): List<FamilyRowUi> {
             status = null,
         )
     }
+    rows += childRows(player)
     player.pet?.let { pet ->
         rows += FamilyRowUi(
             kind = FamilyKind.Pet,
