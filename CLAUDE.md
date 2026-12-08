@@ -1282,6 +1282,20 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            NotEnoughCash line; the Refreshed note from the tunables). The HUD's Refreshed chip under the stamina bar
                            (HudUi.refreshedUntil "16:40", `Icon/Refreshed`); the bag's Food tab lists snacks (snackSprite); the morning card's
                            "Food carts at the plaza from 12:00." right after the festival boom line
+                           Festival stalls (CTL-927, D-904; FestivalStall.kt, FestivalStallViews.kt): the village's four map objects
+                           `use: festivalstall` `slot: 0..3` `festival: stall` (placeholders for Nhick on the plaza; MapNeeds names them),
+                           shown by withFestival while FestivalDress.cart and drawn as `prop/stall` while `placeholder=true`
+                           (festivalStallSprites). Verb.Rent (festivalStallVerb): a free slot asks (WorldUiState.rentStall, RentStallUi
+                           "Rent this stall for ₱150? Unsold goods come home tonight.", Not now / Rent · ₱150 -> RentFestivalStall, toast
+                           "Festival stall 1 is yours today for ₱150.", the sheet opens), Disabled "Taken" (an AI neighbour's: its name) /
+                           "Rented one" / the rent when cash is short / "Closed"; your slot is Verb.Stall -> the festival stall sheet
+                           (WorldUiState.festivalStallView / festivalStall from festivalStallSheet: hours, listings with Take back ->
+                           UnstockFestivalStall, the bag's festivalSellable goods with "≈ N buyers today" (festivalPool) and the "Festival
+                           goods sell more" tag (isFestivalOwnGood), tiers, stepper, Stock -> StockFestivalStall); a tap beside acts too.
+                           WorldUiState.festivalVendors: a still neighbour look behind each shown slot nobody rented (festivalVendorActors).
+                           The night summary's "Festival stall · Pork · 6 of 8" a good (festivalSaleLines, PlayerNight.festivalSales; unsold
+                           back to the bag), the rent "Festival stall rent"; the Calendar's festival detail and Today's festival line add
+                           "Rent a festival stall from 12:00" (FESTIVAL_STALL_LINE; Today only on a food-cart day)
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

@@ -251,6 +251,7 @@ fun WorldScreen(
                 feedback = feedback,
                 clerks = state.clerks,
                 neighbours = state.neighbours,
+                vendors = state.festivalVendors,
                 pet = state.homePet,
                 children = state.homeChildren,
                 emote = state.talk?.let { talk ->
@@ -510,6 +511,7 @@ fun WorldScreen(
             state.cook?.let { CookSheetView(it, atlas, onAction) }
             state.storage?.let { StorageSheetView(it, onAction) }
             state.foodCart?.let { FoodCartSheetView(it, atlas, onAction) }
+            state.festivalStall?.let { FestivalStallSheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
             state.phone?.let { PhoneSheetView(it, atlas, onAction = onAction) }
@@ -535,6 +537,7 @@ fun WorldScreen(
             state.propose?.let { ProposeDialog(it, onAction) }
             state.breakUp?.let { BreakUpDialog(it, onAction) }
             state.separate?.let { SeparateDialog(it, onAction) }
+            state.rentStall?.let { RentStallDialog(it, onAction) }
             state.takeDown?.let {
                 ConfirmDialog(
                     title = it.title,
@@ -596,6 +599,7 @@ private fun Walker(
     feedback: FeedbackState,
     clerks: List<ClerkUi>,
     neighbours: List<NeighbourUi>,
+    vendors: List<FestivalVendorUi> = emptyList(),
     pet: HomePetUi?,
     children: List<HomeChildUi>,
     emote: EmotePop?,
@@ -763,7 +767,7 @@ private fun Walker(
             marks = marks.takeIf { REQUEST_MARK in atlas.sprites }.orEmpty(),
             markFirstId = REQUEST_MARK_ID_BASE - clerks.size,
         )
-        val folks = neighbourActors(map, neighbours, atlas)
+        val folks = neighbourActors(map, neighbours, atlas) + festivalVendorActors(vendors, atlas)
         MapView(
             map,
             atlas,

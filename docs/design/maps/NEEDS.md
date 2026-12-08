@@ -7,7 +7,7 @@ code change: `./gradlew :feature:world:desktopTest --tests '*MapNeedsTest*' -Pwr
 A need is met by exactly one object in its layer whose name, type and properties all match
 (Match column), unless it says several are fine. Tiles are the expected size in 16 px tiles.
 
-## village-v1 (village, 115 needs)
+## village-v1 (village, 119 needs)
 
 | Need | Layer | Match | For | Building | Tiles |
 | --- | --- | --- | --- | --- | --- |
@@ -106,6 +106,10 @@ A need is met by exactly one object in its layer whose name, type and properties
 | jobs | objects | use = jobs | The jobs board: side-job shifts (Jobs.kt JOBS). | Jobs board | 2 x 1 |
 | contest plaza | objects | use = contest, at = plaza | The festival contest table on the plaza; shown only on a festival day (Festival.kt CONTEST, `at` plaza). | Plaza | 2 x 2 |
 | foodcart | objects | use = foodcart | The festival food cart on the plaza's east edge; shown from 12:00 on a festival day (FoodCart.kt, Festival.kt FOOD_CART). | Plaza | 2 x 2 |
+| festivalstall 0 stall | objects | use = festivalstall, slot = 0, festival = stall | Festival stall 1 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL). | Plaza | 2 x 1 |
+| festivalstall 1 stall | objects | use = festivalstall, slot = 1, festival = stall | Festival stall 2 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL). | Plaza | 2 x 1 |
+| festivalstall 2 stall | objects | use = festivalstall, slot = 2, festival = stall | Festival stall 3 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL). | Plaza | 2 x 1 |
+| festivalstall 3 stall | objects | use = festivalstall, slot = 3, festival = stall | Festival stall 4 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL). | Plaza | 2 x 1 |
 | fix plaza-fence | objects | use = fix, spot = plaza-fence | Fix request spot "the plaza fence": the repair you do for pilar (Requests.kt FIX, core:model FixSpots). | Village | 1 x 1 |
 | fix market-roof | objects | use = fix, spot = market-roof | Fix request spot "the market roof": the repair you do for rudy (Requests.kt FIX, core:model FixSpots). | Village | 1 x 1 |
 | fix bridge-rail | objects | use = fix, spot = bridge-rail | Fix request spot "the bridge rail": the repair you do for joel (Requests.kt FIX, core:model FixSpots). | Village | 1 x 1 |
