@@ -16,9 +16,9 @@ import kotlinx.serialization.json.jsonObject
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
- * The constructor has 10 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * The constructor has 9 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
  * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining],
- * [calendar], [insurance], [house], [furniture], [friendship], [requests], [daily], [boardBrains], [contest], [cooking], [storage], [festivalFood]), which take
+ * [calendar], [insurance], [house], [furniture], [friendship], [requests], [daily], [boardBrains], [contest], [cooking], [storage], [festivalFood], [relationships]), which take
  * one slot each.
  */
 @Serializable
@@ -547,6 +547,8 @@ data class Tunables(
     val storage: StorageTunables = StorageTunables(),
     /** The festival food carts and the Refreshed boost (CTL-889): hours, menu, the boost. Nested, as above. */
     val festivalFood: FestivalFoodTunables = FestivalFoodTunables(),
+    /** Heart events (CTL-894) and, later, dating: thresholds, minutes, points. Nested, as above. */
+    val relationships: RelationshipTunables = RelationshipTunables(),
     /** The cooperative opens for savings and loans at this time. */
     val cooperativeOpens: Clock = Clock.at(8, 0),
     /** The cooperative closes at this time: a visit must end by then. */
@@ -714,7 +716,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 10
+        const val CONSTRUCTOR_SLOTS_LEFT = 9
 
         private val JSON = Json { encodeDefaults = true }
 

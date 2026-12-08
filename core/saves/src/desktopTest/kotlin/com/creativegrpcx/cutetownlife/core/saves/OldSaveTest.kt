@@ -58,7 +58,9 @@ import okio.fakefilesystem.FakeFileSystem
  * v26 fixture with its empty `storage` and the `storage` tunables added, before CTL-889): no `festivalFood` tunables,
  * and its player has no `boost`. `saves/world-v28.json` is version 28's (CTL-889's codec: the v27 fixture with the
  * `festivalFood` tunables and each player's `boost` added, before CTL-891): its two BRING requests have no `place` or
- * `storm`, and its request tunables no fix numbers.
+ * `storm`, and its request tunables no fix numbers. `saves/world-v29.json` is version 29's (CTL-891's codec: the v28
+ * fixture written again, with a friendship with Teddy added, before CTL-894): its friendship has no `heartEventsSeen`,
+ * its player no `heartEventOn`, and its tunables no `relationships`.
  */
 class OldSaveTest {
     /**
@@ -130,10 +132,27 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v29.json")
+        assertEquals(29, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(30, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v29 -> 30 migration (CTL-894): no heart event seen or played, the relationship numbers at the defaults.
+        val teddy = loaded.state.players.single().friendship.getValue("teddy")
+        assertEquals(250, teddy.points)
+        assertTrue(teddy.heartEventsSeen.isEmpty())
+        assertTrue(loaded.state.players.all { it.heartEventOn == null })
+        assertEquals(Balance.DEFAULT.relationships, loaded.state.tunables.relationships)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion28SaveLoads() {
         val loaded = load("world-v28.json")
         assertEquals(28, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(29, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v28 -> 29 migration (CTL-891): the saved requests are BRINGs with no place, the fix numbers the defaults.
         assertEquals(listOf(RequestKind.BRING, RequestKind.BRING), loaded.state.requests.map { it.kind })
