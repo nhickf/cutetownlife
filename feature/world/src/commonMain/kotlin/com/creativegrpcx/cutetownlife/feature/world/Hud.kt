@@ -208,6 +208,7 @@ internal fun ContextButton(
                 Verb.Sleep -> "Icon/Moon"
                 Verb.Enter -> "Icon/Door"
                 Verb.Cook -> "Icon/Restaurant"
+                Verb.Fix -> "Icon/Repair"
                 else -> null
             }?.takeIf { it in atlas.sprites }
             ContextLabel(label, icon, atlas, textColor, outline = if (enabled) colors.textOnButtonOutline else null)

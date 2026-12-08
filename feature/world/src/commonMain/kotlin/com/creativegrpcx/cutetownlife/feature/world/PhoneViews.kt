@@ -78,7 +78,7 @@ internal fun PhoneSheetView(
             layout = layout,
             tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
         ) {
-            PhoneMapView(sheet.map, onAction)
+            PhoneMapView(sheet.map, onAction, atlas)
         }
 
         is PhoneSheet.CalendarApp -> AdaptiveSheet(

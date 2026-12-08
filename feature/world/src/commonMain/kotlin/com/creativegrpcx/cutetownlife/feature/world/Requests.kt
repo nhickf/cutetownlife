@@ -1,13 +1,22 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.model.FixSpots
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.Interactable
+import com.creativegrpcx.cutetownlife.core.render.MapSprite
+import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.sim.Cost
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Request
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
+import com.creativegrpcx.cutetownlife.core.sim.RequestTunables
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.fixRefusal
 import com.creativegrpcx.cutetownlife.core.sim.openRequests
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
 import com.creativegrpcx.cutetownlife.core.ui.itemName
@@ -36,6 +45,10 @@ data class RequestCard(
     val ready: Boolean,
     val canTake: Boolean,
     val takeBlocked: String?,
+    /** A fix request (CTL-892): [have] is its cost line, never "ready". */
+    val fix: Boolean = false,
+    /** A fix the storm broke: the card's Storm tag. */
+    val storm: Boolean = false,
 )
 
 /**
@@ -80,28 +93,31 @@ internal fun GameState.requestsView(player: Player): RequestsView {
 }
 
 private fun GameState.requestCard(player: Player, request: Request, mine: Boolean, blocked: String?): RequestCard? {
-    // Fix requests (CTL-891) get their cards with CTL-892; until then the board shows BRINGs only.
-    if (request.kind != RequestKind.BRING) return null
     val villager = Roster.byId(request.requester) ?: return null
-    val held = player.inventory.count(request.itemId)
+    val fix = request.kind == RequestKind.FIX
+    val spot = request.place?.let { FixSpots.byId(it) }
+    if (fix && spot == null) return null
+    val held = if (fix) 0 else player.inventory.count(request.itemId)
     val days = request.dueDay - date.day
     return RequestCard(
         requestId = request.id,
         requester = villager.id,
         name = villager.name,
         look = villager.id,
-        title = "Bring ${requestAmount(request.itemId, request.count)}",
+        title = if (fix) "Fix ${spot?.name}" else "Bring ${requestAmount(request.itemId, request.count)}",
         pay = pesos(request.pay),
-        have = "You have $held",
+        have = if (fix) fixCostLine(tunables.requests) else "You have $held",
         left = when {
             days <= 0 -> "Due today"
             days == 1 -> "Due tomorrow"
             else -> "$days days left"
         },
         mine = mine,
-        ready = held >= request.count,
+        ready = !fix && held >= request.count,
         canTake = !mine && blocked == null,
         takeBlocked = if (mine) null else blocked,
+        fix = fix,
+        storm = fix && request.storm,
     )
 }
 
@@ -111,12 +127,65 @@ private fun GameState.requestCard(player: Player, request: Request, mine: Boolea
  */
 internal fun GameState.requestMarks(player: Player): Set<String> {
     val taken = requestsTakenBy(player.id)
-    val open = if (taken.size < tunables.requests.maxTaken) openRequests().bring().map { it.requester } else emptyList()
-    return (open + taken.bring().map { it.requester }).toSet()
+    val open = if (taken.size < tunables.requests.maxTaken) openRequests().map { it.requester } else emptyList()
+    return (open + taken.map { it.requester }).toSet()
 }
 
-/** The BRING requests among these (CTL-891: fix requests reach the screen with CTL-892). */
+/** The BRING requests among these (a fix is done at its spot, not by handing goods over). */
 internal fun List<Request>.bring(): List<Request> = filter { it.kind == RequestKind.BRING }
+
+/** An interactable's `use` for a fix spot (CTL-892); its `spot` property is a core:model FixSpots id. */
+internal const val FIX = "fix"
+
+/** The fix spot id this map object is, or null. */
+val Interactable.fixSpot: String? get() = if (kind == FIX) properties["spot"] else null
+
+/** The spots of every FIX request on the board, taken or not (CTL-892): where the broken-thing decals stand. */
+internal fun GameState.fixSpotsShown(): Set<String> =
+    requests.filter { it.kind == RequestKind.FIX }.mapNotNull { it.place }.toSet()
+
+/** "1 h", "45 min", "1 h 30 min". */
+internal fun minutesLabel(minutes: Int): String = when {
+    minutes < 60 -> "$minutes min"
+    minutes % 60 == 0 -> "${minutes / 60} h"
+    else -> "${minutes / 60} h ${minutes % 60} min"
+}
+
+/** A fix's cost: "1 h · 15 stamina · Labor". */
+internal fun fixCostLine(t: RequestTunables): String = "${minutesLabel(t.fixMinutes)} · ${t.fixStamina} stamina · Labor"
+
+/** "Rudy's" (Grandma Pilar: "Pilar's"): whose request it is. */
+private fun requesterOf(request: Request): String =
+    Roster.byId(request.requester)?.name?.substringAfterLast(' ')?.let { "$it's" } ?: "that"
+
+/**
+ * The context button at a fix spot (CTL-892, D-602): **Fix** at a spot whose request [player] took, Disabled with
+ * why when too tired or too late; "Not taken" while the request is open, "Taken" when another player has it. A spot
+ * with no request on the board is hidden from reach altogether ([fixSpotsShown]); if asked anyway, it reads Not taken.
+ */
+internal fun GameState.fixVerb(player: Player, spotId: String): InReach {
+    val request = requests.firstOrNull { it.kind == RequestKind.FIX && it.place == spotId }
+    val t = tunables.requests
+    val blocked = when {
+        request == null -> Blocked("Not taken", "Nobody asked for a fix here.")
+
+        request.takenBy == null -> Blocked("Not taken", "Take ${requesterOf(request)} request at the jobs board first.")
+
+        request.takenBy != player.id -> Blocked("Taken", "Someone else is fixing this.")
+
+        else -> when (tunables.fixRefusal(player, request, spotId)) {
+            is Rejection.TooTired -> Blocked("Too tired", "Fixing takes ${t.fixStamina} stamina.")
+
+            is Rejection.TooLate -> Blocked(
+                "Too late",
+                "Fixing takes ${minutesLabel(t.fixMinutes)}; it's too late today.",
+            )
+
+            else -> null
+        }
+    }
+    return InReach(Verb.Fix, blocked = blocked, cost = costLabel(Cost(t.fixMinutes, t.fixStamina)))
+}
 
 /** The mark's sprite (our art, CTL-863's sheet). */
 internal const val REQUEST_MARK = "Mark/Request"
@@ -143,3 +212,34 @@ internal fun MorningCard.withExpiredRequests(player: Player, day: Int): MorningC
     if (lines.isEmpty()) return this
     return copy(today = (lines + today).take(MORNING_LINES))
 }
+
+/** The effect strip a finished fix plays on its spot (CTL-892, D-602; our art, 3 frames like FX/Chips wood). */
+internal const val FIX_FX = "FX/Hammer"
+
+/** Fix decals' sprite ids, clear of the others (crops −200…, effects −300…, soil −400…, rocks −600…, marks −800…, puddles −900…). */
+internal const val FIX_DECAL_ID_BASE = -1500
+
+/** The broken thing that shows at each fix spot while a request for it is on the board (our art, 16 x 16). */
+internal val FIX_DECALS: Map<String, String> = mapOf(
+    "plaza-fence" to "Prop/Broken fence",
+    "farm-fence" to "Prop/Broken fence",
+    "bridge-rail" to "Prop/Broken fence",
+    "market-roof" to "Prop/Broken roof",
+    "hall-window" to "Prop/Broken roof",
+)
+
+/**
+ * The decals for the fix spots on [map] whose request is on the board ([spots], [fixSpotsShown]): the sprite of
+ * [FIX_DECALS] on the object's rect, only when [has] knows the sprite (no placeholder boxes). Ground decals: under
+ * every actor.
+ */
+internal fun fixDecals(map: TiledMap, spots: Set<String>, has: (String) -> Boolean): List<MapSprite> =
+    map.interactables.filter { it.kind == FIX }.mapIndexedNotNull { i, thing ->
+        val spot = thing.fixSpot?.takeIf { it in spots } ?: return@mapIndexedNotNull null
+        val sprite = FIX_DECALS[spot]?.takeIf(has) ?: return@mapIndexedNotNull null
+        MapSprite(FIX_DECAL_ID_BASE - i, "fix-$spot", sprite, thing.rect)
+    }
+
+/** [fixDecals] with the [atlas]'s sprites. */
+internal fun fixDecals(map: TiledMap, spots: Set<String>, atlas: Atlas): List<MapSprite> =
+    fixDecals(map, spots) { it in atlas.sprites }

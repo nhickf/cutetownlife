@@ -7,12 +7,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -30,12 +33,19 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Primitives
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
+import com.creativegrpcx.cutetownlife.core.render.Sprite
 
 internal const val PHONE_MAP_TAG = "phone:map"
 
 /** Test tag of a place's label chip under the Map. */
 internal fun mapPlaceTag(name: String) = "phone:map:place:$name"
+
+/** Test tag of a fix spot's request mark on the Map app (CTL-892). */
+const val FIX_MARK_TAG = "phone:map:fix"
+
+private const val FIX_MARK_SIZE = 8
 
 /**
  * The Map app (CTL-820, D-202): the village drawn small from its Tiled map (flat colours by place, buildings and
@@ -44,11 +54,12 @@ internal fun mapPlaceTag(name: String) = "phone:map:place:$name"
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PhoneMapView(map: PhoneMap, onAction: (WorldAction) -> Unit) {
+internal fun PhoneMapView(map: PhoneMap, onAction: (WorldAction) -> Unit, atlas: Atlas = Atlas.Placeholder) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     val border = colors.selectedBorder
     val pin = colors.statusDanger
+    val fixDot = colors.statusWarning
     Box(
         Modifier
             .fillMaxWidth()
@@ -87,12 +98,33 @@ internal fun PhoneMapView(map: PhoneMap, onAction: (WorldAction) -> Unit) {
                     style = Stroke(width = line),
                 )
             }
+            // Fix spots you took (CTL-892): a warning dot unless the request mark is drawn over it below.
+            if (REQUEST_MARK !in atlas.sprites) {
+                map.fixMarks.forEach { spot ->
+                    val unit = scale.dpPerArtPx.toFloat() * density
+                    drawRect(fixDot, Offset(spot.x * k - 2 * unit, spot.y * k - 2 * unit), Size(4 * unit, 4 * unit))
+                }
+            }
             map.you?.let { you ->
                 val unit = scale.dpPerArtPx.toFloat() * density
                 val c = Offset(you.x * k, you.y * k)
                 // A pin: a square head over a one-pixel stem, its tip on your tile.
                 drawRect(pin, c + Offset(-2 * unit, -6 * unit), Size(4 * unit, 4 * unit))
                 drawRect(pin, c + Offset(-0.5f * unit, -2 * unit), Size(unit, 2 * unit))
+            }
+        }
+        if (REQUEST_MARK in atlas.sprites && map.fixMarks.isNotEmpty()) {
+            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(map.width.toFloat() / map.height)) {
+                val size = scale.dp(FIX_MARK_SIZE)
+                map.fixMarks.forEach { spot ->
+                    Sprite(
+                        atlas,
+                        REQUEST_MARK,
+                        Modifier.offset(maxWidth * spot.x / map.width - size / 2, maxWidth * spot.y / map.width - size)
+                            .size(size)
+                            .testTag(FIX_MARK_TAG),
+                    )
+                }
             }
         }
     }

@@ -25,9 +25,9 @@ private const val MAX_VILLAGE_LINES = 5
  */
 internal fun GameState.villageToday(player: Player): List<String> {
     val lines = buildList {
-        val open = openRequests().bring().size
+        val open = openRequests().size
         if (open > 0) add(if (open == 1) "1 request on the board" else "$open requests on the board")
-        val due = requestsTakenBy(player.id).bring().count { it.dueDay == date.day }
+        val due = requestsTakenBy(player.id).count { it.dueDay == date.day }
         if (due > 0) add(if (due == 1) "You have 1 request due today" else "You have $due requests due today")
         Calendar.birthdaysOn(date).filter { it.present }.forEach { add("It's ${it.name}'s birthday") }
         // No calendar events in a world with economy events off: no festival either (see festivalLine).
