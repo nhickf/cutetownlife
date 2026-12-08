@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory.DISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.FISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.JEWELRY
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.MINED
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.PANTRY
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.PET_FOOD
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.SNACK
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.TOOL
@@ -84,6 +85,11 @@ class CatalogTest {
         Item("wedding_bands", JEWELRY, PIECE, 2500, 0.02, null),
         // Sprint 12 (CTL-907): the pet treat, pet food that keeps 30 days.
         Item("pet_treat", PET_FOOD, PIECE, 40, 0.1, 30),
+        // Sprint 14 (CTL-924): two cooked dishes and the cooperative's pantry (coconut milk by the can, sugar by the kg).
+        Item("sweet_rice_cake", DISH, PIECE, 120, 0.3, 3, stamina = 20),
+        Item("seafood_platter", DISH, PIECE, 900, 1.0, 1, stamina = 50),
+        Item("coconut_milk", PANTRY, PIECE, 30, 0.4, 5),
+        Item("sugar", PANTRY, KG, 20, 1.0, 60),
     )
 
     @Test

@@ -76,8 +76,11 @@ object VillagerTastes {
 
     /** The tastes by villager id. */
     val BY_ID: Map<String, Tastes> = mapOf(
-        // Amethyst stands in for jade, rice for sweet rice cake.
-        "pilar" to Tastes(loves = items(ItemIds.AMETHYST, ItemIds.RICE), likes = listOf(every(ItemCategory.DISH))),
+        // Amethyst stands in for jade. CTL-924: the sweet rice cake is here; rice, its stand-in, became a like.
+        "pilar" to Tastes(
+            loves = items(ItemIds.AMETHYST, ItemIds.SWEET_RICE_CAKE),
+            likes = items(ItemIds.RICE) + every(ItemCategory.DISH),
+        ),
         "teddy" to Tastes(
             loves = items(ItemIds.IRON_BAR),
             likes = items(ItemIds.STONE, ItemIds.GRAVEL, ItemIds.CLAY, ItemIds.COPPER_BAR, ItemIds.SILVER_BAR),
@@ -108,12 +111,13 @@ object VillagerTastes {
             likes = items(ItemIds.SILVER_ORE, ItemIds.QUARTZ, ItemIds.AMETHYST),
             dislikes = items(ItemIds.PUMPKIN),
         ),
-        // CTL-920: the last seven, the roster's loves and dislikes and the PO's likes (DECISIONS 2026-12-09). Bibingka
-        // stands in for sweet rice cake, the fruit shake for coffee and mango, amethyst and quartz for fossils and old
-        // books; Rosa's "junk ore" is the raw ore, Lita's fried food fried egg rice and pork barbecue.
+        // CTL-920: the last seven, the roster's loves and dislikes and the PO's likes (DECISIONS 2026-12-09). The fruit
+        // shake for coffee and mango, amethyst and quartz for fossils and old
+        // books; Rosa's "junk ore" is the raw ore, Lita's fried food fried egg rice and pork barbecue. CTL-924: Rosa loves
+        // the sweet rice cake and keeps bibingka, its stand-in, as a like; Tomas dislikes it (sweet), Joy likes it.
         "rosa" to Tastes(
-            loves = items(ItemIds.BIBINGKA),
-            likes = items(ItemIds.RICE) + every(ItemCategory.DISH),
+            loves = items(ItemIds.SWEET_RICE_CAKE),
+            likes = items(ItemIds.BIBINGKA, ItemIds.RICE) + every(ItemCategory.DISH),
             dislikes = items(ItemIds.COPPER_ORE, ItemIds.IRON_ORE, ItemIds.COAL),
         ),
         "ben" to Tastes(
@@ -130,12 +134,12 @@ object VillagerTastes {
         "tomas" to Tastes(
             loves = items(ItemIds.GRILLED_FISH),
             likes = listOf(every(ItemCategory.FISH)) + items(ItemIds.PORK),
-            dislikes = listOf(every(ItemCategory.SNACK)),
+            dislikes = listOf(every(ItemCategory.SNACK)) + items(ItemIds.SWEET_RICE_CAKE),
         ),
         "iris" to Tastes(loves = items(ItemIds.AMETHYST, ItemIds.QUARTZ), likes = listOf(every(ItemCategory.DISH))),
         "joy" to Tastes(
             loves = items(ItemIds.FRUIT_SHAKE),
-            likes = listOf(every(ItemCategory.SNACK)) + items(ItemIds.EGG),
+            likes = listOf(every(ItemCategory.SNACK)) + items(ItemIds.EGG, ItemIds.SWEET_RICE_CAKE),
             dislikes = items(ItemIds.COAL),
         ),
         "nora" to Tastes(
@@ -186,8 +190,11 @@ object VillagerTastes {
         dislikes = listOf(every(ItemCategory.MINED)),
     )
 
-    /** What every villager likes unless their own tastes love or dislike it (CTL-889): festival snacks. */
-    val DEFAULT_LIKES: List<Taste> = listOf(every(ItemCategory.SNACK))
+    /**
+     * What every villager likes unless their own tastes love or dislike it: festival snacks (CTL-889) and the sweet
+     * rice cake, the design doc's "festival favorite" (CTL-924).
+     */
+    val DEFAULT_LIKES: List<Taste> = listOf(every(ItemCategory.SNACK)) + items(ItemIds.SWEET_RICE_CAKE)
 
     /** [villagerId]'s tastes; none for a villager not listed. */
     fun of(villagerId: String): Tastes = BY_ID[villagerId] ?: Tastes()

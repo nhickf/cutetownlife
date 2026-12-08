@@ -751,6 +751,12 @@ sealed interface Action {
     /** Buys [amount] pet treats at the cooperative's animals counter (CTL-907, [buyPetTreat]). */
     data class BuyPetTreat(val amount: Long) : Action
 
+    /**
+     * Buys [amount] of the pantry good [itemId] (coconut milk, sugar) at the cooperative (CTL-924, [buyPantry]): an
+     * errand in its hours, the catalog price after inflation, [MoneyFlow.PANTRY].
+     */
+    data class BuyPantry(val itemId: String, val amount: Long) : Action
+
     /** Feeds and pets the pet with one [itemId] of [quality] from the bag (CTL-907, [carePet]): once a day. */
     data class CarePet(val itemId: String, val quality: Quality = Quality.NORMAL) : Action
 
@@ -1644,6 +1650,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.Separate -> state.separate(actor)
 
         is Action.BuyPetTreat -> state.buyPetTreat(actor, action.amount)
+
+        is Action.BuyPantry -> state.buyPantry(actor, action.itemId, action.amount)
 
         is Action.CarePet -> state.carePet(actor, action.itemId, action.quality)
 

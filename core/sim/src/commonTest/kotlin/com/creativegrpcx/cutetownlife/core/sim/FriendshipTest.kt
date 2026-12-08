@@ -50,7 +50,8 @@ class FriendshipTest {
             assertEquals(expected, reactionTo(villager(id), itemId, quality), "$id $itemId $quality")
 
         check("pilar", ItemIds.AMETHYST, GiftReaction.LOVED)
-        check("pilar", ItemIds.RICE, GiftReaction.LOVED)
+        check("pilar", ItemIds.RICE, GiftReaction.LIKED) // CTL-924: the sweet rice cake took its place
+        check("pilar", ItemIds.SWEET_RICE_CAKE, GiftReaction.LOVED)
         check("pilar", ItemIds.FRIED_EGG_RICE, GiftReaction.LIKED)
         check("pilar", ItemIds.TOMATO, GiftReaction.NEUTRAL)
         check("teddy", ItemIds.IRON_BAR, GiftReaction.LOVED)
@@ -76,7 +77,8 @@ class FriendshipTest {
     fun theLastSevensTastes() {
         // CTL-920's table: loves, likes and dislikes (stand-ins: bibingka, the fruit shake, amethyst and quartz).
         val table = listOf(
-            Triple("rosa", ItemIds.BIBINGKA, GiftReaction.LOVED),
+            Triple("rosa", ItemIds.BIBINGKA, GiftReaction.LIKED), // CTL-924: the sweet rice cake took its place
+            Triple("rosa", ItemIds.SWEET_RICE_CAKE, GiftReaction.LOVED),
             Triple("rosa", ItemIds.RICE, GiftReaction.LIKED),
             Triple("rosa", ItemIds.VEGETABLE_STEW, GiftReaction.LIKED),
             Triple("rosa", ItemIds.COPPER_ORE, GiftReaction.DISLIKED),
@@ -331,7 +333,7 @@ class FriendshipTest {
 
     @Test
     fun aVersion20SaveLoadsWithNoFriendships() {
-        assertEquals(37, SaveCodec.CURRENT_VERSION)
+        assertEquals(38, SaveCodec.CURRENT_VERSION)
         val state = farmerOn()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":20")
             .replace(Regex("\"friendship\":\\{[^{}]*(\\{[^{}]*\\}[^{}]*)*\\},?"), "")

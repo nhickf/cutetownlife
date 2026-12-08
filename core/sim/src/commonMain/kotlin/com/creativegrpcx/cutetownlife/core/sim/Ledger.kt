@@ -139,6 +139,9 @@ enum class MoneyFlow {
 
     /** School fees: each child or teen's, on a season's first night (CTL-918). A sink; unpaid, it's debt. */
     SCHOOL_FEE,
+
+    /** Pantry goods (coconut milk, sugar) bought at the cooperative (CTL-924): a sink. */
+    PANTRY,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -153,7 +156,7 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS, FAMILY, SCHOOL_FEE,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE -> FlowClass.TRANSFER
