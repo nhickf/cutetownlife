@@ -81,6 +81,8 @@ class PhoneCalendarViewModelTest {
         val marked = calendar.days.filter { it.marks.isNotEmpty() }.associate { it.number to it.marks }
         assertEquals(
             mapOf(
+                // Raf's birthday is Rainy 1 (CTL-897).
+                1 to listOf(CalendarMark.Birthday),
                 3 to listOf(CalendarMark.Festival),
                 // Mel's birthday is Rainy 11 too (CTL-864): the storm first.
                 11 to listOf(CalendarMark.Storm, CalendarMark.Birthday),

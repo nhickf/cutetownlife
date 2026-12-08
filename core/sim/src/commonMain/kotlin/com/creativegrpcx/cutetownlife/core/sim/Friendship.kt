@@ -112,11 +112,38 @@ object VillagerTastes {
         "lita" to Tastes(loves = items(ItemIds.CHICKEN_SOUP)),
         "tomas" to Tastes(loves = items(ItemIds.GRILLED_FISH)),
         "joy" to Tastes(dislikes = items(ItemIds.COAL)),
-        "dante" to Tastes(dislikes = listOf(every(ItemCategory.FISH))),
-        "ivy" to Tastes(loves = items(ItemIds.CHICKEN_SOUP)),
-        "celine" to Tastes(loves = items(ItemIds.EGG), dislikes = listOf(every(ItemCategory.FISH))),
-        "raf" to Tastes(loves = items(ItemIds.GRILLED_FISH)),
-        "mika" to Tastes(loves = items(ItemIds.AMETHYST)),
+        // CTL-897: the six romance candidates, the roster's loves and dislikes and the PO's likes (DECISIONS
+        // 2026-12-08). Wood comes later (Dante loves nothing yet); the fruit shake stands in for coffee, corn for flour,
+        // amethyst for jade.
+        "dante" to Tastes(
+            likes = items(ItemIds.STONE, ItemIds.CLAY, ItemIds.IRON_BAR) + every(ItemCategory.DISH),
+            dislikes = listOf(every(ItemCategory.FISH)),
+        ),
+        "ivy" to Tastes(
+            loves = items(ItemIds.CHICKEN_SOUP),
+            likes = listOf(every(ItemCategory.DISH)) + items(ItemIds.EGG),
+            dislikes = items(ItemIds.COAL),
+        ),
+        "paolo" to Tastes(
+            loves = items(ItemIds.FRUIT_SHAKE),
+            likes = listOf(every(ItemCategory.SNACK)) + items(ItemIds.BRAISED_PORK),
+            dislikes = items(ItemIds.CLAY),
+        ),
+        "celine" to Tastes(
+            loves = items(ItemIds.EGG),
+            likes = items(ItemIds.RICE, ItemIds.CORN) + every(ItemCategory.SNACK),
+            dislikes = listOf(every(ItemCategory.FISH)),
+        ),
+        "raf" to Tastes(
+            loves = items(ItemIds.GRILLED_FISH),
+            likes = listOf(every(ItemCategory.FISH)) + items(ItemIds.PORK),
+            dislikes = items(ItemIds.CLAY),
+        ),
+        "mika" to Tastes(
+            loves = items(ItemIds.AMETHYST),
+            likes = items(ItemIds.QUARTZ) + every(ItemCategory.SNACK),
+            dislikes = items(ItemIds.COAL),
+        ),
     )
 
     /** What every villager likes unless their own tastes love or dislike it (CTL-889): festival snacks. */

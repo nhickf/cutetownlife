@@ -14,7 +14,10 @@ data class Villager(val id: String, val name: String, val role: String, val birt
 
 /** The village's named villagers (sprint 9's roster, decided by the PO 2026-12-07). Pure data, no rules. */
 object Villagers {
-    /** Every villager, in the roster's order: the seven present first. */
+    /**
+     * Every villager, in the roster's order: the original seven (CTL-862) first; the six romance candidates
+     * ([ROMANCE]) are present too since CTL-897.
+     */
     val ALL: List<Villager> = listOf(
         Villager("pilar", "Grandma Pilar", "Chapel caretaker", SeasonDay(Season.COOL, 16), present = true),
         Villager("teddy", "Teddy", "Hardware Store owner", SeasonDay(Season.TYPHOON, 19), present = true),
@@ -30,18 +33,23 @@ object Villagers {
         Villager("iris", "Iris", "Librarian", SeasonDay(Season.RAINY, 14), present = false),
         Villager("joy", "Joy", "Day care teacher", SeasonDay(Season.DRY, 13), present = false),
         Villager("nora", "Nora", "Village Daily editor", SeasonDay(Season.TYPHOON, 23), present = false),
-        Villager("dante", "Dante", "Carpenter", SeasonDay(Season.COOL, 5), present = false),
-        Villager("ivy", "Ivy", "Nurse", SeasonDay(Season.TYPHOON, 24), present = false),
-        Villager("paolo", "Paolo", "Freelance developer", SeasonDay(Season.TYPHOON, 27), present = false),
-        Villager("celine", "Celine", "Baker", SeasonDay(Season.COOL, 14), present = false),
-        Villager("raf", "Raf", "Tricycle driver", SeasonDay(Season.RAINY, 1), present = false),
-        Villager("mika", "Mika", "Junior reporter", SeasonDay(Season.COOL, 26), present = false),
+        Villager("dante", "Dante", "Carpenter", SeasonDay(Season.COOL, 5), present = true),
+        Villager("ivy", "Ivy", "Nurse", SeasonDay(Season.TYPHOON, 24), present = true),
+        Villager("paolo", "Paolo", "Freelance developer", SeasonDay(Season.TYPHOON, 27), present = true),
+        Villager("celine", "Celine", "Baker", SeasonDay(Season.COOL, 14), present = true),
+        Villager("raf", "Raf", "Tricycle driver", SeasonDay(Season.RAINY, 1), present = true),
+        Villager("mika", "Mika", "Junior reporter", SeasonDay(Season.COOL, 26), present = true),
     )
 
     private val byId: Map<String, Villager> = ALL.associateBy { it.id }
 
     /** The villagers who stand in the world now. */
     val present: List<Villager> = ALL.filter { it.present }
+
+    /** The six romance candidates who are villagers (CTL-897, design doc "Romance candidates"), in the roster's order. */
+    val ROMANCE: List<Villager> = listOf("dante", "ivy", "paolo", "celine", "raf", "mika").map { id ->
+        byId.getValue(id)
+    }
 
     /** The villager with [id], or null. */
     fun byId(id: String): Villager? = byId[id]

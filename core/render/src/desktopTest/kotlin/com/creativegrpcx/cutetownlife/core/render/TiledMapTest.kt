@@ -103,6 +103,18 @@ class TiledMapTest {
                 "home-mel",
                 "home-ramon",
                 "home-joel",
+                // CTL-897: the six romance candidates' homes and posts (gen_schedules.py).
+                "home-dante",
+                "home-ivy",
+                "home-paolo",
+                "home-celine",
+                "home-raf",
+                "home-mika",
+                "dante",
+                "ivy",
+                "celine",
+                "library",
+                "bridge",
             ),
             village.spawns.keys,
         )

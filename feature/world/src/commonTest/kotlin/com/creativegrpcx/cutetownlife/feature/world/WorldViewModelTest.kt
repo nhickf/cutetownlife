@@ -89,7 +89,8 @@ class WorldViewModelTest {
         // (5, 2) is next to the door at (6, 2).
         world.walkEast(4)
         assertEquals(Verb.Enter, world.ui.inReach?.verb)
-        game.act(Action.Wait(SLEEP_AT_DOOR_FROM.minutes))
+        // Late enough that nobody gathers on the plaza beside the door (CTL-897: thirteen walk their days).
+        game.act(Action.Wait(maxOf(SLEEP_AT_DOOR_FROM.minutes, Clock.at(21, 0).minutes)))
         assertEquals(Verb.Sleep, world.ui.inReach?.verb)
     }
 

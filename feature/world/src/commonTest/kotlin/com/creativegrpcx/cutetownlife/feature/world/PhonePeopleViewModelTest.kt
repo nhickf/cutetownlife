@@ -201,14 +201,14 @@ class PhonePeopleViewModelTest {
 
     @Test
     fun theCalendarMarksPresentVillagersBirthdaysMetOrNot() = runTest {
-        // Typhoon season holds two present birthdays: Teddy (19) and Carmen (26).
+        // Typhoon season holds four present birthdays: Teddy (19), Ivy (24), Carmen (26) and Paolo (27, CTL-897).
         fake.update { it.copy(date = GameDate(2 * GameDate.DAYS_PER_SEASON + 1)) }
         meet("teddy", seen = mapOf(ItemIds.CORN to GiftReaction.LOVED, ItemIds.RICE to GiftReaction.LIKED))
         val world = world()
         world.onAction(WorldAction.OpenPhone)
         world.onAction(WorldAction.OpenPhoneApp(PhoneApp.Calendar))
         val marked = world.calendar.days.filter { CalendarMark.Birthday in it.marks }.map { it.number }
-        assertEquals(listOf(19, 26), marked, "Ivy (24) and Paolo (27) aren't in the village yet")
+        assertEquals(listOf(19, 24, 26, 27), marked, "Ivy and Paolo are in the village since CTL-897")
         assertTrue(CalendarMark.Birthday in world.calendar.legend)
 
         val teddy = world.calendar.days.first { it.number == 19 }.day

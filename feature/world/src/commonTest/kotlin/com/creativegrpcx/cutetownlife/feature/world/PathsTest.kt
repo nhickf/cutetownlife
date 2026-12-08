@@ -48,6 +48,15 @@ class PathsTest {
     }
 
     @Test
+    fun theHouseDoorIsSleepFromExactly18() = runTest {
+        // The minute it turns (WorldViewModelTest checks the screen later, once the villagers have gone home).
+        val village = load("village-v1")
+        // (5, 2) is next to the door at (6, 2).
+        assertEquals(Verb.Enter, inReach(village, Tile(5, 2), Clock(SLEEP_AT_DOOR_FROM.minutes - 1))?.verb)
+        assertEquals(Verb.Sleep, inReach(village, Tile(5, 2), SLEEP_AT_DOOR_FROM)?.verb)
+    }
+
+    @Test
     fun theBedIsInReachBesideIt() = runTest {
         val house = load("house-1")
         assertEquals(Verb.Sleep, inReach(house, Tile(5, 3), Clock(0))?.verb)

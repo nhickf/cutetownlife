@@ -37,6 +37,13 @@ object HeartEvents {
         "mel" to listOf(listOf(0, 1), listOf(0, 0), listOf(1, 0), listOf(1, 1), listOf(0, 1)),
         "ramon" to listOf(listOf(1, 0), listOf(1, 1), listOf(0, 1), listOf(0, 0), listOf(1, 0)),
         "joel" to listOf(listOf(0, 0), listOf(1, 0), listOf(1, 1), listOf(0, 1), listOf(0, 1)),
+        // CTL-897: the six romance candidates (their words are CTL-898's).
+        "dante" to listOf(listOf(1, 0), listOf(0, 1), listOf(0, 0), listOf(1, 1), listOf(1, 0)),
+        "ivy" to listOf(listOf(0, 1), listOf(1, 1), listOf(1, 0), listOf(0, 0), listOf(0, 1)),
+        "paolo" to listOf(listOf(1, 1), listOf(0, 1), listOf(1, 0), listOf(0, 1), listOf(1, 0)),
+        "celine" to listOf(listOf(0, 0), listOf(1, 0), listOf(0, 1), listOf(1, 1), listOf(0, 0)),
+        "raf" to listOf(listOf(1, 0), listOf(0, 0), listOf(1, 1), listOf(0, 1), listOf(1, 1)),
+        "mika" to listOf(listOf(0, 1), listOf(1, 0), listOf(0, 0), listOf(1, 0), listOf(1, 1)),
     )
 
     /** The thresholds the events are written for, in order (the default [RelationshipTunables.heartEventHearts]). */

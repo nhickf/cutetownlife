@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.HeartEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,12 +11,16 @@ import kotlin.test.assertTrue
 class HeartEventTextsTest {
     @Test
     fun everyHeartEventHasItsScene() {
-        for ((villager, events) in HeartEvents.BY_VILLAGER) {
-            for (event in events) {
+        for (villager in VILLAGERS_WITH_HEART_SCENES) {
+            for (event in HeartEvents.of(villager)) {
                 assertNotNull(heartScene(villager, event.hearts), "$villager at ${event.hearts} hearts has no scene")
             }
         }
-        assertEquals(HeartEvents.BY_VILLAGER.keys, VILLAGERS_WITH_HEART_SCENES.toSet())
+        // CTL-897 gave the six romance candidates their events; their words are CTL-898's, so until then exactly
+        // they have events without scenes (the talk box offers no scene without words). CTL-898 drops this line.
+        val awaitingWords = Villagers.ROMANCE.map { it.id }.toSet()
+        assertEquals(HeartEvents.BY_VILLAGER.keys - awaitingWords, VILLAGERS_WITH_HEART_SCENES.toSet())
+        assertTrue(awaitingWords.all { HeartEvents.of(it).isNotEmpty() && heartScene(it, 2) == null })
     }
 
     @Test
@@ -31,8 +36,8 @@ class HeartEventTextsTest {
 
     @Test
     fun everySceneHasTwoBeatsOfTwoRepliesAndTheEnginesBetterReply() {
-        for ((villager, events) in HeartEvents.BY_VILLAGER) {
-            for (event in events) {
+        for (villager in VILLAGERS_WITH_HEART_SCENES) {
+            for (event in HeartEvents.of(villager)) {
                 val scene = checkNotNull(heartScene(villager, event.hearts))
                 val where = "$villager at ${event.hearts}"
                 assertEquals(event.beats, scene.beats.size, where)
