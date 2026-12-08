@@ -69,17 +69,18 @@ private fun festivalTomorrow(args: List<String>): String {
     return "$name is tomorrow: ${festivalContestPhrase(festival)} at ${festivalVenue(festival)} from 12:00."
 }
 
-/** "Your wedding with Ivy is tomorrow at the plaza, from 10:00." (CTL-902; CTL-903 writes the final words). */
+/** "Your wedding with Ivy is tomorrow at 10:00, at the plaza." (CTL-902, words CTL-903). */
 private fun weddingTomorrow(args: List<String>): String {
     val name = Villagers.byId(args.arg(0))?.name ?: args.arg(0)
     val place = if (args.arg(1) == "VILLAGE_HALL") "the Village Hall" else "the plaza"
-    return "Your wedding with $name is tomorrow at $place, from 10:00."
+    return "Your wedding with $name is tomorrow at 10:00, at $place."
 }
 
-/** "The wedding with Ivy moved to Dry 9." (CTL-902; CTL-903 writes the final words). */
+/** "Your wedding with Ivy was missed. It moved to Dry 9, 10:00." (CTL-902, words CTL-903). */
 private fun weddingMoved(args: List<String>): String {
     val name = Villagers.byId(args.arg(0))?.name ?: args.arg(0)
-    return "The wedding with $name moved to ${GameDate(args.number(1).toInt()).dayLabel}."
+    val day = GameDate(args.number(1).toInt()).dayLabel
+    return "Your wedding with $name was missed. It moved to $day, 10:00."
 }
 
 private fun birthdayTomorrow(args: List<String>): String {

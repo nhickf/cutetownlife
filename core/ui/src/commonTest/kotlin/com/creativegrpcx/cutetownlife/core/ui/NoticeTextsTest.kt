@@ -55,15 +55,15 @@ class NoticeTextsTest {
     fun weddingNotices() {
         // CTL-902's plain lines (CTL-903 writes the final words).
         assertEquals(
-            "Your wedding with Ivy is tomorrow at the Village Hall, from 10:00.",
+            "Your wedding with Ivy is tomorrow at 10:00, at the Village Hall.",
             text(NoticeKind.WEDDING_TOMORROW, "ivy", "VILLAGE_HALL"),
         )
         assertEquals(
-            "Your wedding with Ivy is tomorrow at the plaza, from 10:00.",
+            "Your wedding with Ivy is tomorrow at 10:00, at the plaza.",
             text(NoticeKind.WEDDING_TOMORROW, "ivy", "PLAZA"),
         )
         assertEquals(
-            "The wedding with Ivy moved to ${GameDate(9).dayLabel}.",
+            "Your wedding with Ivy was missed. It moved to ${GameDate(9).dayLabel}, 10:00.",
             text(NoticeKind.WEDDING_MOVED, "ivy", "9"),
         )
     }
