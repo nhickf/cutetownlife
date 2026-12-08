@@ -78,6 +78,8 @@ Hard rules:
 ./gradlew :tools:sim-bots:run --args="payback"    # the stall display's payback for a vendor alone
 ./gradlew :tools:atlas:run --args="build --packs <dir> --our-art <png> --out <dir>"   # sprite atlas from the packs
                                                   # (out stays outside the repo; prints the manifest SHA-256 to pin)
+./gradlew :tools:atlas:mapcheck                   # checks docs/design/maps against docs/design/maps/needs.json (CTL-911)
+./gradlew :feature:world:desktopTest --tests '*MapNeedsTest*' -PwriteNeeds=true   # regenerates needs.json + NEEDS.md
 ./gradlew :composeApp:fetchAtlas -PCTL_ATLAS_DIR=<cutetownlife-assets clone>/atlas   # pinned atlas -> app resources
 ./gradlew :composeApp:run                         # desktop app
 ./gradlew :core:designsystem:run                  # design-system catalog window (Light and Dusk)
@@ -1009,6 +1011,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            of Micro 5 11..7 art px that fits the circle (contextLabelScale, core:designsystem's
                            TextStyle.shrunkTo); "Not yours" is a lock glyph (NOT_YOURS; the toast explains). The test
                            measures every Verb, every Blocked("…") label in the sources and the held tools' names
+                           Map needs (CTL-911, desktopTest MapNeeds.kt, MapNeedsTest): what each map must hold, from the code's
+                           constants (spawns of Haunt / Dest, nb-*, home-<id>, clerk*, the doors and their return spawns, `use`
+                           objects with their keys, plots from cityPlotCap, quarry nodes from nodesPerDay, FixSpots, the places
+                           the code names, bridge and pier), written to docs/design/maps/needs.json (the map check's input) and
+                           NEEDS.md; the test fails when they differ (-PwriteNeeds=true rewrites them) or a need isn't met once
                            Ambient life (CTL-879, Ambient.kt, AmbientViews.kt): ambientLife(map, grid, worldSeed, day, clock, weather,
                            storm, inCave) -> AmbientLife (null in a room or the cave; WorldUiState.ambient, memoised by the VM per
                            hour), no engine state: each kind picked on open ground (walkable, no door, nothing to use, no plot, under no standing map sprite) from
@@ -1196,6 +1203,15 @@ tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from th
                            whole as `sheet-<pack>-<path>.png` (flat; the farm terrain and interior keep their names);
                            atlas.json `sheets`: image path -> { file, wet? }; sheets the packs lack fail the build, all
                            listed with their maps; an external tileset (`source`) fails too
+                           CTL-911 (MapCheck.kt): `mapcheck [--maps <dir>] [--needs <json>]` (`./gradlew :tools:atlas:mapcheck`)
+                           checks the maps against docs/design/maps/needs.json: errors for a need missing or there twice
+                           (`many` allows more), a door whose target map / spawn is missing, whose spawn is blocked or walks to
+                           no door back out, or that the map's entry spawn (player-start, door, arrive) can't walk to (a door
+                           counts as reached from a tile beside it: the player bumps into it), a `building/` / `house/` sprite
+                           with no collision rect, a studio `piece` with collision=true and no rect with its `piece` id, a
+                           game object not wholly on the map (art may hang over the edge, not lie wholly off), a gid in no
+                           tileset or an external tileset; warnings for `placeholder=true` objects. Walkability mirrors
+                           core:render's CollisionGrid in plain JVM code. MapCheckTest's theRealMapsPass runs it on the repo
 ```
 
 ## Dependency rules
