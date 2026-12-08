@@ -45,12 +45,14 @@ import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
+import com.creativegrpcx.cutetownlife.core.sim.cartOpen
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.contestCancelled
 import com.creativegrpcx.cutetownlife.core.sim.contestEntryOf
 import com.creativegrpcx.cutetownlife.core.sim.contestToday
 import com.creativegrpcx.cutetownlife.core.sim.dailyGoalsOf
+import com.creativegrpcx.cutetownlife.core.sim.foodCartsToday
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.houseLevel
@@ -58,6 +60,7 @@ import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
+import com.creativegrpcx.cutetownlife.core.sim.refreshed
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
@@ -110,6 +113,8 @@ data class HudUi(
     val stamina: Int,
     val maxStamina: Int,
     val wet: Boolean = weather == WeatherIcon.Rain,
+    /** "16:40" while Refreshed (CTL-890, D-904): the chip under the stamina bar; null otherwise. */
+    val refreshedUntil: String? = null,
 )
 
 /**
@@ -221,6 +226,9 @@ data class WorldUiState(
     /** The chest's sheet (CTL-888): [storageView] is the choice in it, [storage] what it shows; null while closed. */
     val storageView: StorageView? = null,
     val storage: StorageSheet? = null,
+    /** The festival food cart's sheet (CTL-890, D-904): [foodCartView] is the choice in it, [foodCart] what it shows. */
+    val foodCartView: FoodCartView? = null,
+    val foodCart: FoodCartSheet? = null,
     val fundTab: FundTab = FundTab.Sell,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
@@ -258,7 +266,7 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
-            catchCard != null || cook != null || storage != null
+            catchCard != null || cook != null || storage != null || foodCart != null
 }
 
 sealed interface WorldAction {
@@ -638,6 +646,15 @@ sealed interface WorldAction {
     /** A tap on the morning card (the first step dismisses it too). */
     data object DismissMorning : WorldAction
 
+    /** A snack picked on the food cart's sheet (CTL-890). */
+    data class SelectSnack(val itemId: String) : WorldAction
+
+    /** The food cart's stepper (CTL-890). */
+    data class SetSnackAmount(val amount: Int) : WorldAction
+
+    /** The food cart's **Buy**: the picked snack, the stepper's amount (CTL-890). */
+    data object BuySnack : WorldAction
+
     /** A bag row picked on the contest sheet (CTL-868). */
     data class SelectContestRow(val itemId: String, val quality: Quality) : WorldAction
 
@@ -930,6 +947,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             smelt = world.smeltSheet(player).takeIf { ui.orePlace == OrePlace.Blacksmith },
             cook = ui.cookBatches?.let { world.cookSheet(player, it) },
             storage = ui.storageView?.let { world.storageSheet(player, it) },
+            foodCart = ui.foodCartView?.let { world.foodCartSheet(player, it) },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
             jobs = if (ui.jobsOpen) {
@@ -952,7 +970,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             decorate = decor?.let { decorateView(player.furniture, it.held) },
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
-                visit == null && ui.cookBatches == null && ui.storageView == null &&
+                visit == null && ui.cookBatches == null && ui.storageView == null && ui.foodCartView == null &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
             fx = ui.map?.let {
@@ -1126,8 +1144,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     /** The dress for the player's clock and the date now. */
-    private fun dressNow(running: RunningGame): FestivalDress? =
-        festivalDress(running.state.date, running.player.clock, running.state.tunables.contest.opens)
+    private fun dressNow(running: RunningGame): FestivalDress? {
+        val state = running.state
+        val clock = running.player.clock
+        val food = state.tunables.festivalFood
+        // The food cart (CTL-890) stands from its opening to its closing on a day the carts run.
+        val carts = state.foodCartsToday() && clock >= food.opens && clock < food.closes
+        return festivalDress(state.date, clock, state.tunables.contest.opens, carts)
+    }
 
     fun onAction(action: WorldAction) {
         // A pending cave-in holds the clock and everything else: only its three answers go through (D-1103).
@@ -1162,6 +1186,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         orePlace = null,
                         cookBatches = null,
                         storageView = null,
+                        foodCartView = null,
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
@@ -1422,6 +1447,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             is WorldAction.CookRecipe -> cookRecipe(action.recipeId)
+
+            is WorldAction.SelectSnack -> local.update { ui ->
+                ui.copy(foodCartView = ui.foodCartView?.copy(itemId = action.itemId))
+            }
+
+            is WorldAction.SetSnackAmount -> local.update { ui ->
+                ui.copy(foodCartView = ui.foodCartView?.copy(amount = action.amount.coerceAtLeast(1)))
+            }
+
+            WorldAction.BuySnack -> buySnack()
 
             is WorldAction.SelectStorage -> local.update { ui ->
                 ui.copy(storageView = ui.storageView?.copy(action.itemId, action.quality, action.fromChest, amount = 1))
@@ -1893,6 +1928,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             Verb.Open -> local.update { it.copy(storageView = StorageView()) }
 
+            Verb.Snacks -> openFoodCart()
+
             else -> toast("${target.verb.label}: coming soon")
         }
     }
@@ -2203,6 +2240,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             openContest()
             return
         }
+        // The food cart beside you: a tap opens its sheet (CTL-890).
+        map.interactables.firstOrNull { it.kind == FOOD_CART && it.rect.intersects(map.rectOf(tile)) }?.let {
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            openFoodCart()
+            return
+        }
         val thing = map.interactables.firstOrNull {
             val index = it.plotIndex
             index != null && index < running.player.plots.size && it.rect.intersects(map.rectOf(tile))
@@ -2210,6 +2253,36 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         local.update { it.copy(facing = Facing.of(here, tile) ?: it.facing) }
         val held = ui.hotbar.getOrNull(ui.held)?.tool
         use(plotVerb(running.state, running.player, checkNotNull(thing.plotIndex), held).copy(interactable = thing))
+    }
+
+    /** The food cart's sheet (CTL-890); the engine's reason toasts when the carts don't stand or are closed. */
+    private fun openFoodCart() {
+        val running = game.game.value ?: return
+        val state = running.state
+        val refusal = when {
+            !state.foodCartsToday() -> Rejection.NoFestivalToday
+
+            !state.tunables.cartOpen(running.player.clock) ->
+                Rejection.CartClosed(state.tunables.festivalFood.opens, state.tunables.festivalFood.closes)
+
+            else -> null
+        }
+        if (refusal != null) {
+            toast(refusal.message(), ToastType.Warning)
+            return
+        }
+        local.update { it.copy(foodCartView = FoodCartView()) }
+    }
+
+    /** **Buy**: the picked snack by the stepper's amount; the engine's refusal toasts, else "Bought 2 halo-halo". */
+    private fun buySnack() {
+        val sheet = state.value.foodCart ?: return
+        val itemId = sheet.selected ?: return
+        val amount = sheet.amount
+        shopAct(Action.BuySnack(itemId, amount.toLong())) { _, _ ->
+            local.update { ui -> ui.copy(foodCartView = ui.foodCartView?.copy(amount = 1)) }
+            "Bought $amount ${itemName(itemId).lowercase()}"
+        }
     }
 
     /** The contest table's sheet (CTL-868); a day without a contest toasts it. */
@@ -2819,6 +2892,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 orePlace = null,
                 cookBatches = null,
                 storageView = null,
+                foodCartView = null,
                 animalsPlace = null,
                 jobsOpen = false,
                 boardView = null,
@@ -3324,6 +3398,7 @@ private fun hudOf(running: RunningGame): HudUi {
         stamina = player.stamina,
         maxStamina = player.maxStamina(running.state.tunables),
         wet = running.state.weather == Weather.RAIN || running.state.stormToday != null,
+        refreshedUntil = player.boost?.takeIf { player.refreshed() }?.until?.short(),
     )
 }
 

@@ -940,6 +940,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            batch that spoils tonight in red, "Spoils tonight" under the stepper); SelectStorage,
                            SetStorageAmount (the stepper, All), MoveStorage -> StoreItems / TakeItems; the engine's
                            storeRefusal / takeRefusal disable the button with why; the sheet stays open after a move
+                           The food cart (CTL-890, D-904; FoodCart.kt, FoodCartViews.kt; docs/design/tools/gen_food_cart_map.py): the village's
+                           map object "Food cart" (32 x 32 at (680, 232), the plaza's east edge, no collider) `use: foodcart` (not `cart`, the
+                           quarry's) `festival: cart`, shown by withFestival only while FestivalDress.cart (the VM's dressNow: foodCartsToday()
+                           and the clock 12:00 to 21:00, re-dressed as the clock passes either; the Rainy Day Bazaar's too, it stands outside);
+                           sprite `Prop/Food cart`, `Prop/Food cart christmas` at the Christmas Festival (cartSprite). Verb.Snacks ("Snacks";
+                           a tap beside it too) opens WorldUiState.foodCartView / foodCart (foodCartSheet: SnackRow a snackMenu() entry,
+                           `Snack/*` picture, "+12 stamina", price after inflation; SelectSnack, SetSnackAmount 1..cash (≤ 20), BuySnack ->
+                           Action.BuySnack, "Bought 2 halo-halo"; Buy · ₱N Disabled with the engine's NoFestivalToday / CartClosed /
+                           NotEnoughCash line; the Refreshed note from the tunables). The HUD's Refreshed chip under the stamina bar
+                           (HudUi.refreshedUntil "16:40", `Icon/Refreshed`); the bag's Food tab lists snacks (snackSprite); the morning card's
+                           "Food carts at the plaza from 12:00." right after the festival boom line
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

@@ -38,7 +38,16 @@ data class FestivalDress(
     val parols: Boolean,
     val plazaTable: Boolean,
     val indoorTable: Boolean,
+    /** The food cart stands on the plaza (CTL-890): a festival day, 12:00 to 21:00, carts running. */
+    val cart: Boolean = false,
 )
+
+/** The map object kind of the food cart (CTL-890, `use: foodcart`; `use: cart` is the quarry's storage cart). */
+internal const val FOOD_CART = "foodcart"
+
+/** The cart's sprite, and the Christmas Festival's with the red bow (CTL-890, our art v25). */
+internal fun cartSprite(festival: String): String =
+    if (festival == "Christmas Festival") "Prop/Food cart christmas" else "Prop/Food cart"
 
 /** The bunting sprite of [festival] (CTL-868): seasonal for planting, harvest and Christmas, else the plain one. */
 internal fun buntingOf(festival: String): String = when (festival) {
@@ -52,7 +61,12 @@ internal fun buntingOf(festival: String): String = when (festival) {
  * The dress for [date] at [clock]: only on a festival day from the hour the contest opens ([opens], 12:00), whenever the
  * engine holds a contest; null otherwise (a normal market morning).
  */
-fun festivalDress(date: GameDate, clock: Clock, opens: Clock = Clock.at(12, 0)): FestivalDress? {
+fun festivalDress(
+    date: GameDate,
+    clock: Clock,
+    opens: Clock = Clock.at(12, 0),
+    carts: Boolean = false,
+): FestivalDress? {
     val festival = Calendar.festivalOn(date) ?: return null
     if (clock < opens) return null
     val indoors = festival.name == INDOOR_FESTIVAL
@@ -62,6 +76,7 @@ fun festivalDress(date: GameDate, clock: Clock, opens: Clock = Clock.at(12, 0)):
         parols = festival.name == "Christmas Festival",
         plazaTable = !indoors,
         indoorTable = indoors,
+        cart = carts,
     )
 }
 
@@ -74,7 +89,8 @@ internal val TiledMap.hasFestival: Boolean get() = hasFestivalObjects()
 /**
  * The map on a festival day (CTL-868): without a [dress] every object tagged `festival` goes; with one, the bunting is
  * the festival's, the parols stay only at Christmas, and the table stays where the contest is held (`at: plaza`, or
- * `at: indoor` in the cooperative for the Rainy Day Bazaar). Pure; a map without festival objects comes back as it is.
+ * `at: indoor` in the cooperative for the Rainy Day Bazaar), and the food cart stays only while [FestivalDress.cart]
+ * (CTL-890; its sprite is the festival's). Pure; a map without festival objects comes back as it is.
  */
 internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
     if (!hasFestival) return this
@@ -91,6 +107,8 @@ internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
                 else -> dress.plazaTable
             }
 
+            "cart" -> dress.cart
+
             else -> true
         }
     }
@@ -104,7 +122,14 @@ internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
         tilesets = tilesets,
         layers = layers,
         sprites = sprites.filter { kept(it.properties) }.map {
-            if (dress != null && it.properties[FESTIVAL_PROPERTY] == "bunting") it.copy(sprite = dress.bunting) else it
+            when {
+                dress != null && it.properties[FESTIVAL_PROPERTY] == "bunting" -> it.copy(sprite = dress.bunting)
+
+                dress != null && it.properties[FESTIVAL_PROPERTY] == "cart" ->
+                    it.copy(sprite = cartSprite(dress.festival))
+
+                else -> it
+            }
         },
         collision = collision,
         doors = doors,

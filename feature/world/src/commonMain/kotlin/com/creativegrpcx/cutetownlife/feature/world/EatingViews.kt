@@ -114,7 +114,7 @@ internal fun BagSheetView(
                 description = "${row.name}, $quality${row.count}, ${row.stamina}",
                 onClick = { onAction(WorldAction.SelectFood(row.itemId, row.quality)) },
             ) {
-                dishSprite(row.itemId)?.let { FurnitureIcon(atlas, it) }
+                (dishSprite(row.itemId) ?: snackSprite(row.itemId))?.let { FurnitureIcon(atlas, it) }
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
                         PixelText(row.name)
@@ -139,7 +139,7 @@ private fun Quality.tier(): QualityTier = when (this) {
 
 /** A selectable row as on the market sheet (D-104): inset, or highlighted while [selected]. */
 @Composable
-private fun ChoiceRow(
+internal fun ChoiceRow(
     selected: Boolean,
     description: String,
     onClick: () -> Unit,

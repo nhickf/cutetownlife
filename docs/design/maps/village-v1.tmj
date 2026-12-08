@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 274,
+ "nextobjectid": 275,
  "tilesets": [
   {
    "firstgid": 1,
@@ -5903,6 +5903,34 @@
        "name": "at",
        "type": "string",
        "value": "plaza"
+      }
+     ]
+    },
+    {
+     "id": 274,
+     "name": "Food cart",
+     "type": "sprite",
+     "x": 680,
+     "y": 232,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "Prop/Food cart"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "foodcart"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "cart"
       }
      ]
     }
