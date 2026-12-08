@@ -119,17 +119,24 @@ object VillagerTastes {
         "mika" to Tastes(loves = items(ItemIds.AMETHYST)),
     )
 
+    /** What every villager likes unless their own tastes love or dislike it (CTL-889): festival snacks. */
+    val DEFAULT_LIKES: List<Taste> = listOf(every(ItemCategory.SNACK))
+
     /** [villagerId]'s tastes; none for a villager not listed. */
     fun of(villagerId: String): Tastes = BY_ID[villagerId] ?: Tastes()
 }
 
-/** How [villager] takes one [itemId] of [quality]: loved, then disliked, then liked, else neutral. */
+/**
+ * How [villager] takes one [itemId] of [quality]: loved, then disliked, then liked (their own, then
+ * [VillagerTastes.DEFAULT_LIKES]), else neutral.
+ */
 fun reactionTo(villager: Villager, itemId: String, quality: Quality = Quality.NORMAL): GiftReaction {
     val tastes = VillagerTastes.of(villager.id)
     return when {
         tastes.loves.any { it.matches(itemId, quality) } -> GiftReaction.LOVED
         tastes.dislikes.any { it.matches(itemId, quality) } -> GiftReaction.DISLIKED
         tastes.likes.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
+        VillagerTastes.DEFAULT_LIKES.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
         else -> GiftReaction.NEUTRAL
     }
 }

@@ -6,6 +6,9 @@ enum class ItemCategory {
     FISH,
     MINED,
     DISH,
+
+    /** Festival food-cart snacks (CTL-889): eaten like dishes, and they make the eater Refreshed. */
+    SNACK,
     CRAFTED,
     GIFT,
     TOOL,

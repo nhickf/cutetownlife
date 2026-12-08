@@ -91,7 +91,7 @@ class MiddleHistoryTest {
         // A good with no yesterday starts from today.
         assertEquals(listOf(played.wholesaleMiddle(ItemIds.RICE)), result.state.middleHistory(ItemIds.RICE))
         assertTrue("yesterdayMiddles" !in SaveCodec.encode(result.state))
-        assertEquals(27, SaveCodec.CURRENT_VERSION)
+        assertEquals(28, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

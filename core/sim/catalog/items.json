@@ -51,5 +51,13 @@
   { "id": "chicken_soup", "category": "DISH", "unit": "PIECE", "basePrice": 260, "weightKg": 0.6, "shelfDays": 2,
     "stamina": 35 },
   { "id": "braised_pork", "category": "DISH", "unit": "PIECE", "basePrice": 420, "weightKg": 0.6, "shelfDays": 2,
-    "stamina": 40 }
+    "stamina": 40 },
+  { "id": "halo_halo", "category": "SNACK", "unit": "PIECE", "basePrice": 60, "weightKg": 0.3, "shelfDays": 1,
+    "stamina": 12 },
+  { "id": "bibingka", "category": "SNACK", "unit": "PIECE", "basePrice": 50, "weightKg": 0.2, "shelfDays": 1,
+    "stamina": 10 },
+  { "id": "pork_bbq", "category": "SNACK", "unit": "PIECE", "basePrice": 80, "weightKg": 0.2, "shelfDays": 1,
+    "stamina": 15 },
+  { "id": "puto_bumbong", "category": "SNACK", "unit": "PIECE", "basePrice": 60, "weightKg": 0.2, "shelfDays": 1,
+    "stamina": 12 }
 ]

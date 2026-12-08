@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory.CROP
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.DISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.FISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.MINED
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.SNACK
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.TOOL
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.KG
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.PIECE
@@ -68,6 +69,11 @@ class CatalogTest {
         Item("chicken_soup", DISH, PIECE, 260, 0.6, 2, stamina = 35),
         // Sprint 10 (CTL-886): cooked at home only (not on Mel's menu); ₱420, +40 stamina.
         Item("braised_pork", DISH, PIECE, 420, 0.6, 2, stamina = 40),
+        // Sprint 10 (CTL-889): the festival food carts' snacks (D-904); they keep 1 day.
+        Item("halo_halo", SNACK, PIECE, 60, 0.3, 1, stamina = 12),
+        Item("bibingka", SNACK, PIECE, 50, 0.2, 1, stamina = 10),
+        Item("pork_bbq", SNACK, PIECE, 80, 0.2, 1, stamina = 15),
+        Item("puto_bumbong", SNACK, PIECE, 60, 0.2, 1, stamina = 12),
     )
 
     @Test

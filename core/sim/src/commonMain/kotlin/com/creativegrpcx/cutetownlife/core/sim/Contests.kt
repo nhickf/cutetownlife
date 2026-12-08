@@ -139,7 +139,8 @@ internal fun GameState.enterContest(actor: String, action: Action.EnterContest):
         contestEntryOf(actor) != null -> reject(Rejection.AlreadyEntered)
 
         contest.kind == ContestKind.PLAYED -> {
-            if (player.stamina < c.playedStamina) return reject(Rejection.TooTired(c.playedStamina, player.stamina))
+            val stamina = tunables.boostedStamina(player, c.playedStamina)
+            if (player.stamina < stamina) return reject(Rejection.TooTired(stamina, player.stamina))
             val entry = ContestEntry(actor, tunables.playedScore(action.score), player.clock)
             copy(contestEntries = contestEntries + entry).spend(Cost(c.playedMinutes, c.playedStamina), actor)
         }

@@ -316,6 +316,8 @@ data class Player(
      * so goods age and spoil there too.
      */
     val storage: Inventory = Inventory(),
+    /** A short boost (CTL-889): Refreshed from a festival snack until its time ([refreshed]); cleared at night. */
+    val boost: Boost? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -420,6 +422,9 @@ sealed interface Action {
 
     /** Order one [itemId] off the eatery's menu: eaten there when [eatHere], else taken away into the bag. */
     data class OrderMeal(val itemId: String, val eatHere: Boolean) : Action
+
+    /** Buys [amount] of the snack [itemId] from a festival food cart (CTL-889, [buySnack]) into the bag. */
+    data class BuySnack(val itemId: String, val amount: Long = 1) : Action
 
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
@@ -890,6 +895,12 @@ sealed interface Rejection {
     /** The eatery is closed (it takes orders from 06:00 that end by 21:00). */
     data object EateryClosed : Rejection
 
+    /** No food carts today (CTL-889): not a festival day, economy events off, or a typhoon landed. */
+    data object NoFestivalToday : Rejection
+
+    /** The food carts sell from [opens] while a visit ends by [closes] (CTL-889). */
+    data class CartClosed(val opens: Clock, val closes: Clock) : Rejection
+
     /** The first-season goals aren't all met, or the first season is over. */
     data object GoalsNotMet : Rejection
 
@@ -1225,6 +1236,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.OrderMeal -> state.orderMeal(actor, action.itemId, action.eatHere)
 
+        is Action.BuySnack -> state.buySnack(actor, action.itemId, action.amount)
+
         is Action.ChooseWake -> state.chooseWake(actor, action.choice)
 
         Action.BuyPermit -> state.buyPermit(actor)
@@ -1370,11 +1383,13 @@ internal fun GameState.spend(
     val player = player(actor)
     val endsAt = player.clock.minutes + cost.minutes
     if (endsAt > Clock.DAY_LENGTH) return reject(Rejection.TooLate(endsAt))
-    if (cost.stamina > player.stamina) return reject(Rejection.NotEnoughStamina(cost.stamina, player.stamina))
+    // CTL-889: Refreshed takes its share off every action's stamina, after the worn-tool rule.
+    val stamina = tunables.boostedStamina(player, cost.stamina)
+    if (stamina > player.stamina) return reject(Rejection.NotEnoughStamina(stamina, player.stamina))
     val after = effect(
         player.copy(
             clock = player.clock + cost.minutes,
-            stamina = player.stamina - cost.stamina,
+            stamina = player.stamina - stamina,
             activeMinutesToday = player.activeMinutesToday + if (active) cost.minutes else 0,
         ),
     )
