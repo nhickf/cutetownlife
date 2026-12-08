@@ -63,6 +63,15 @@ enum class NoticeKind {
      * the winner's score, the player's place ("0": didn't enter), the player's score, the prize paid to the player.
      */
     CONTEST_RESULTS,
+
+    /**
+     * The player's wedding is tomorrow (CTL-902): written two nights before, so it arrives on the eve, as
+     * [BIRTHDAY_TOMORROW]. Args: the partner's villager id, the [WeddingPlace] name.
+     */
+    WEDDING_TOMORROW,
+
+    /** The player's wedding was missed today and moved (CTL-902). Args: the partner's villager id, the new day. */
+    WEDDING_MOVED,
 }
 
 /**

@@ -183,7 +183,8 @@ fun cantGive(itemId: String): Boolean = Catalog.item(itemId).category == ItemCat
  * A player's friendship with one villager (CTL-862): [points] 0..[FriendshipTunables.maxPoints], [met] once they
  * talked or gave a gift, the day ([com.creativegrpcx.cutetownlife.core.model.GameDate.day]) of the last talk
  * ([talkedOn]) and gift ([giftedOn]), [seen]: per item id, the reaction this player last saw, and
- * [heartEventsSeen]: the heart events' thresholds (hearts) this player has seen with them (CTL-894).
+ * [heartEventsSeen]: the heart events' thresholds (hearts) this player has seen with them (CTL-894), and [married]
+ * once this player married them (CTL-902).
  */
 @Serializable
 data class Friendship(
@@ -193,6 +194,7 @@ data class Friendship(
     val giftedOn: Int? = null,
     val seen: Map<String, GiftReaction> = emptyMap(),
     val heartEventsSeen: Set<Int> = emptySet(),
+    val married: Boolean = false,
 ) {
     /** Whole hearts: [points] / [FriendshipTunables.pointsPerHeart]. */
     fun hearts(t: Tunables): Int = points / t.friendship.pointsPerHeart

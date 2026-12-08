@@ -284,7 +284,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            place, fix tunables at their defaults; version 30: CTL-894, no heart events seen or played,
                            relationship tunables at their defaults; version 31: CTL-899, nobody dating, the dating
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
-                           numbers at their defaults)
+                           numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
+                           wedding numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
@@ -326,6 +327,23 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            GiftResult.proposed; a ring elsewhere is jewelry (ask out or a gift). BreakUp (NoPartner):
                            partner and engagement cleared, friendship kept, the ring not returned, no clock. Brains never
                            buy rings or propose
+                           the wedding (CTL-902, Wedding.kt; Tunables.relationships: weddingLeadDays 7, weddingStartHour 10,
+                           weddingEndHour 12, weddingMinutes 120, simple / fine WeddingReputation 10 / 20 and WeddingGuests
+                           12 / 24, fineWeddingDemandPercent 115, weddingMissedDays 3): SetWeddingDay(day, WeddingPlace PLAZA |
+                           VILLAGE_HALL) while engaged, no clock, again to move it: NotEngaged, TooSoon(earliest: today + 7),
+                           FestivalDay (Calendar.festivalOn), BirthdayDay (the partner's), DayTaken (another player's wedding;
+                           one a world a day), NeedBands (wedding_bands in the bag); Engagement.day / .place; weddings(),
+                           weddingToday(id), weddingDayRefusal. HoldWedding(place) on the day: NotWeddingDay, NotHere(place),
+                           TooEarlyForWedding before 10:00, TooLateForWedding from 12:00, NeedBands; 120 min, no stamina, the
+                           bands taken, Player.spouse = Spouse(villager, since, ring, movedIn), partner and engagement cleared,
+                           reputation by the ring, Friendship.married; Outcome.wedding (WeddingResult: villager, ring, guests,
+                           reputation). A fine ring's day (set for today or held today, fineWeddingToday) multiplies the
+                           demand by 115 (demandMultiplierPercent, capped). INCIDENTS moves a wedding missed today to the
+                           first allowed day ≥ 3 on (notice WEDDING_MOVED: villager, day); WEATHER_QUEUE writes
+                           WEDDING_TOMORROW (villager, place) for its eve; OVERNIGHT_JOBS moves the spouse in the night after
+                           (movedIn, a PLANT in the furniture box, PlayerNight.spouseMovedIn; the bed shared). A married
+                           player asks nobody out, and nobody asks their spouse out (DatingSomeoneElse); jewelry to the spouse
+                           is a gift. Brains never marry
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,

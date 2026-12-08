@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 32
+    const val CURRENT_VERSION = 33
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -71,7 +71,15 @@ object SaveCodec {
         29 to ::heartEvents,
         30 to ::dating,
         31 to ::rings,
+        32 to ::wedding,
     )
+
+    /**
+     * Version 32 → 33: the wedding (CTL-902). A world saved before has nobody married ([Player.spouse] null), no
+     * wedding day set ([Engagement.day] and [Engagement.place] null), no friendship [Friendship.married] and the new
+     * [RelationshipTunables] at their defaults; all have defaults, so the JSON passes through unchanged.
+     */
+    internal fun wedding(state: JsonObject): JsonObject = state
 
     /**
      * Version 31 → 32: rings and the proposal (CTL-901). A world saved before has nobody engaged ([Player.engaged]

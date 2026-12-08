@@ -25,7 +25,8 @@ enum class Weather {
  * [MoneyFlow.PLAYER_TO_PLAYER] with the board's sales). [insurancePayout] is what crop insurance paid tonight for the
  * storm that landed this morning (CTL-843; in [flows] as [MoneyFlow.INSURANCE_PAYOUT]). [contracts] are tonight's
  * deliveries of the player's signed contracts, as the seller or the buyer (CTL-826). [furnitureBoxed]: the house grew
- * tonight and some furniture went back in the box (CTL-854).
+ * tonight and some furniture went back in the box (CTL-854). [spouseMovedIn]: the spouse married today moved in
+ * tonight (CTL-902).
  */
 @Serializable
 data class PlayerNight(
@@ -44,6 +45,8 @@ data class PlayerNight(
     val contracts: List<ContractNight> = emptyList(),
     /** True when a house upgrade built tonight sent furniture back to the box (CTL-854, [Furnishings.grownTo]). */
     val furnitureBoxed: Boolean = false,
+    /** True when the spouse moved in tonight, their plant in the furniture box (CTL-902, [spouseMovesIn]). */
+    val spouseMovedIn: Boolean = false,
 )
 
 /**
@@ -106,12 +109,14 @@ enum class NightStep {
 
     /**
      * Work that runs overnight: crab traps set today catch (CTL-701), the blacksmith smelts (CTL-703), the builders
-     * finish a house upgrade bought today and the furniture moves into the bigger room (CTL-854).
+     * finish a house upgrade bought today and the furniture moves into the bigger room (CTL-854), Ramon's ordered
+     * bands are ready (CTL-901), and a spouse married today moves in (CTL-902).
      */
     OVERNIGHT_JOBS,
 
     /**
-     * Incidents such as theft or sickness (hook: none yet). Requests past their due day leave the board (CTL-865);
+     * Incidents such as theft or sickness (hook: none yet). Requests past their due day leave the board (CTL-865); a
+     * wedding missed today moves on (CTL-902);
      * the morning's new ones are rolled after the night, at the opening prices ([withRequestsRolled]).
      */
     INCIDENTS,
@@ -176,6 +181,7 @@ private class Night(private val evening: GameState) {
     private var contractNights: Map<String, List<ContractNight>> = emptyMap()
     private val insurancePayout = mutableMapOf<String, Long>()
     private val furnitureBoxed = mutableSetOf<String>()
+    private val spouseMovedIn = mutableSetOf<String>()
     private var contest: ContestResult? = null
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
@@ -351,12 +357,15 @@ private class Night(private val evening: GameState) {
             }
 
             // Crab traps set today catch overnight (CTL-701); the blacksmith's bars are ready (CTL-703); a house
-            // upgrade is built and the furniture moves in (CTL-854); wedding bands ordered from Ramon are ready (CTL-901).
+            // upgrade is built and the furniture moves in (CTL-854); wedding bands ordered from Ramon are ready (CTL-901);
+            // the spouse married today moves in (CTL-902).
             NightStep.OVERNIGHT_JOBS -> players { player ->
                 val jobsDone = state.bandsOrderedOvernight(state.smeltedOvernight(state.trapsOvernight(player)))
                 val (moved, boxed) = jobsDone.furnitureGrown()
                 if (boxed) furnitureBoxed += player.id
-                moved
+                val (home, movedIn) = moved.spouseMovesIn()
+                if (movedIn) spouseMovedIn += player.id
+                home
             }
 
             // Requests past their due day leave the board; a taken one tells its taker (CTL-865).
@@ -371,6 +380,18 @@ private class Night(private val evening: GameState) {
                         request.requester,
                         request.itemId,
                         *listOfNotNull(request.place).toTypedArray(),
+                    )
+                }
+                // A wedding set for today and not held moves on; nothing is lost (CTL-902).
+                val (rescheduled, weddings) = state.missedWeddingsMoved()
+                state = rescheduled
+                weddings.forEach { (player, day) ->
+                    notify(
+                        player.id,
+                        NoticeFrom.VILLAGE_HALL,
+                        NoticeKind.WEDDING_MOVED,
+                        player.engaged!!.villagerId,
+                        day.day,
                     )
                 }
             }
@@ -425,6 +446,16 @@ private class Night(private val evening: GameState) {
                     state.players.filter { it.friendshipWith(villager.id).met }.forEach {
                         notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.BIRTHDAY_TOMORROW, villager.id)
                     }
+                }
+                // A wedding the day after tomorrow: the notice arrives on its eve (CTL-902).
+                state.weddings().filter { it.day == tomorrow.next() }.forEach {
+                    notify(
+                        it.playerId,
+                        NoticeFrom.VILLAGE_HALL,
+                        NoticeKind.WEDDING_TOMORROW,
+                        it.villagerId,
+                        it.place.name,
+                    )
                 }
                 state =
                     state.copy(
@@ -483,6 +514,7 @@ private class Night(private val evening: GameState) {
                     contracts = contractNights[player.id].orEmpty(),
                     insurancePayout = insurancePayout[player.id] ?: 0L,
                     furnitureBoxed = player.id in furnitureBoxed,
+                    spouseMovedIn = player.id in spouseMovedIn,
                 )
             },
             weatherTomorrow = weather,

@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
@@ -48,6 +49,23 @@ class NoticeTextsTest {
     @Test
     fun birthdayTomorrow() {
         assertEquals("Mel's birthday is tomorrow.", text(NoticeKind.BIRTHDAY_TOMORROW, "mel"))
+    }
+
+    @Test
+    fun weddingNotices() {
+        // CTL-902's plain lines (CTL-903 writes the final words).
+        assertEquals(
+            "Your wedding with Ivy is tomorrow at the Village Hall, from 10:00.",
+            text(NoticeKind.WEDDING_TOMORROW, "ivy", "VILLAGE_HALL"),
+        )
+        assertEquals(
+            "Your wedding with Ivy is tomorrow at the plaza, from 10:00.",
+            text(NoticeKind.WEDDING_TOMORROW, "ivy", "PLAZA"),
+        )
+        assertEquals(
+            "The wedding with Ivy moved to ${GameDate(9).dayLabel}.",
+            text(NoticeKind.WEDDING_MOVED, "ivy", "9"),
+        )
     }
 
     @Test

@@ -120,12 +120,64 @@ class WorldTest {
         assertEquals(BEFORE_CTL_901, sha256(withoutRings(root).toString()))
     }
 
+    @Test
+    fun weddingsLeaveTheBrainsPlayAsItWas() {
+        // CTL-902: no brain sets a wedding day or holds a wedding, so nobody marries and the fine ring's demand never
+        // fires; without the wedding numbers in `relationships`, each player's `spouse` (null), the night's
+        // `spouseMovedIn` (false) and save version 33 the save is byte for byte CTL-901's (BEFORE_CTL_902).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.spouse == null && it.engaged == null })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_902, sha256(withoutWedding(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 32 wrote it: no players' `spouse`, no friendships' `married`, no `spouseMovedIn` in
+     * the last night's players, no wedding numbers in the `relationships` tunables (CTL-902).
+     */
+    private fun withoutWedding(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val weddingKeys = setOf(
+            "weddingLeadDays",
+            "weddingStartHour",
+            "weddingEndHour",
+            "weddingMinutes",
+            "simpleWeddingReputation",
+            "fineWeddingReputation",
+            "simpleWeddingGuests",
+            "fineWeddingGuests",
+            "fineWeddingDemandPercent",
+            "weddingMissedDays",
+        )
+        val relationships = JsonObject(tunables.getValue("relationships").jsonObject.filterKeys { it !in weddingKeys })
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { player ->
+                val p = player.jsonObject
+                val friendship = p["friendship"]?.jsonObject?.let { all ->
+                    JsonObject(all.mapValues { (_, f) -> JsonObject(f.jsonObject - "married") })
+                }
+                JsonObject((p - "spouse") + listOfNotNull(friendship?.let { "friendship" to it }))
+            },
+        )
+        val lastNight = (state["lastNight"] as? JsonObject)?.let { night ->
+            val nightPlayers = night["players"]?.jsonArray?.map { JsonObject(it.jsonObject - "spouseMovedIn") }
+            JsonObject(night + listOfNotNull(nightPlayers?.let { "players" to JsonArray(it) }))
+        }
+        val before = JsonObject(
+            state + ("tunables" to JsonObject(tunables + ("relationships" to relationships))) + ("players" to players) +
+                listOfNotNull(lastNight?.let { "lastNight" to it }),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(32)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 31 wrote it: no players' `engaged` or `bandsOrder`, no ring numbers in the
-     * `relationships` tunables (CTL-901).
+     * `relationships` tunables (CTL-901); CTL-902's fields left out first.
      */
     private fun withoutRings(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutWedding(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val ringKeys = setOf(
             "proposeHearts",
@@ -686,7 +738,13 @@ class WorldTest {
         // CTL-901: save version 32, the ring numbers in the `relationships` tunables and each player's `engaged` and
         // `bandsOrder`; no brain buys a ring or proposes, so the play is unchanged (ringsLeaveTheBrainsPlayAsItWas:
         // without them the save hashes to CTL-900's, BEFORE_CTL_901). withoutDating strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "fb07f41981661baf9d6a2925b37232134de77ad04a1f8bf653b608c097d81ae2"
+        // CTL-902: save version 33, the wedding numbers in the `relationships` tunables, each player's `spouse` and the
+        // night's `spouseMovedIn`; no brain marries, so the play is unchanged (weddingsLeaveTheBrainsPlayAsItWas: without
+        // them the save hashes to CTL-901's, BEFORE_CTL_902). withoutRings strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "aec51dc51f330cf286587a480905faee9537657e2b1fc8596bd7f0bf0c0f9df0"
+
+        /** CTL-901's pin (the save before the wedding), which the save gives back with the wedding left out. */
+        const val BEFORE_CTL_902 = "fb07f41981661baf9d6a2925b37232134de77ad04a1f8bf653b608c097d81ae2"
 
         /** CTL-900's pin (the save before rings), which the save gives back with the rings left out. */
         const val BEFORE_CTL_901 = "148e4692492036d5a1ea6dbb210c47e86f9e718ee93ec8ced90baf1d58f1b63f"
