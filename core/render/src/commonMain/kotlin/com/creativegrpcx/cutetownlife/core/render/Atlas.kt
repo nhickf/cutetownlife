@@ -47,11 +47,18 @@ data class CreatorFamily(
 )
 
 /**
+ * A pack sheet copied beside the atlas for the maps' tilesets (CTL-910): its [file] name in the atlas folder and, for
+ * the farm terrain, its [wet] version's.
+ */
+data class TilesetSheet(val file: String, val wet: String? = null)
+
+/**
  * The sprite atlas the app draws from (CTL-401): the one `:composeApp:fetchAtlas` put in `files/atlas/`, or
  * [Placeholder] when none was fetched (CI, a new machine), which draws each sprite as a coloured box with its name.
  * [sheets] are the tileset sheets beside it (farm-terrain, farm-terrain-wet, interior) by file name; [looks] the
  * characters' named looks (CTL-601: layer ids in drawing order, see [CharacterLook]); [layers] the creator's layer
- * ids with their index sheet and colours, and [creator] its option groups (CTL-610).
+ * ids with their index sheet and colours, and [creator] its option groups (CTL-610). [tilesetSheets] (CTL-910): every
+ * pack sheet a map's tileset names (`packs/<pack>/<path>`) -> its copy beside the atlas, so a map may use any sheet.
  */
 class Atlas(
     val image: ImageBitmap?,
@@ -60,6 +67,7 @@ class Atlas(
     val looks: Map<String, List<String>> = emptyMap(),
     val layers: Map<String, AtlasLayer> = emptyMap(),
     val creator: List<CreatorFamily> = emptyList(),
+    val tilesetSheets: Map<String, TilesetSheet> = emptyMap(),
 ) {
     val isPlaceholder: Boolean get() = image == null
 
@@ -67,6 +75,16 @@ class Atlas(
     fun sheet(tileset: String, wet: Boolean): ImageBitmap? {
         val name = TILESET_SHEETS[tileset] ?: tileset
         return (if (wet) sheets["$name-wet"] else null) ?: sheets[name]
+    }
+
+    /**
+     * The sheet [tileset] draws from: the atlas's copy of its image (CTL-910), its wet version on rainy days when it
+     * has one; an atlas from before CTL-910 (no `sheets`) by the tileset's name, as [sheet] by name.
+     */
+    fun sheet(tileset: Tileset, wet: Boolean): ImageBitmap? {
+        val copy = tilesetSheets[tileset.image] ?: return sheet(tileset.name, wet)
+        return (if (wet) copy.wet?.let { sheets[it.removeSuffix(".png")] } else null)
+            ?: sheets[copy.file.removeSuffix(".png")]
     }
 
     companion object {
@@ -103,6 +121,18 @@ class Atlas(
         fun parseLooks(text: String): Map<String, List<String>> {
             val looks = Json.parseToJsonElement(text).jsonObject["looks"]?.jsonObject ?: return emptyMap()
             return looks.mapValues { (_, value) -> value.jsonArray.map { it.jsonPrimitive.content } }
+        }
+
+        /**
+         * The maps' tileset sheets in `atlas.json` (`sheets: { "packs/<pack>/<path>": { file, wet? } }`, CTL-910), or
+         * none (an atlas from before CTL-910).
+         */
+        fun parseSheets(text: String): Map<String, TilesetSheet> {
+            val sheets = Json.parseToJsonElement(text).jsonObject["sheets"]?.jsonObject ?: return emptyMap()
+            return sheets.mapValues { (_, value) ->
+                val o = value.jsonObject
+                TilesetSheet(o.getValue("file").jsonPrimitive.content, o["wet"]?.jsonPrimitive?.content)
+            }
         }
 
         /** The creator's layers in `atlas.json` (`layers: { id: { sheet, palette: [aarrggbb] } }`, CTL-610), or none. */
@@ -146,7 +176,11 @@ class Atlas(
             val text = read(JSON).decodeToString()
             val sprites = parse(text)
             val image = decode(read(PNG))
-            val sheets = SHEETS.mapNotNull { name ->
+            val tilesetSheets = parseSheets(text)
+            val named = SHEETS + tilesetSheets.values
+                .flatMap { listOfNotNull(it.file, it.wet) }
+                .map { it.removeSuffix(".png") }
+            val sheets = named.distinct().mapNotNull { name ->
                 try {
                     name to decode(read("$DIR/$name.png"))
                 } catch (e: CancellationException) {
@@ -155,7 +189,7 @@ class Atlas(
                     null
                 }
             }.toMap()
-            Atlas(image, sprites, sheets, parseLooks(text), parseLayers(text), parseCreator(text))
+            Atlas(image, sprites, sheets, parseLooks(text), parseLayers(text), parseCreator(text), tilesetSheets)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

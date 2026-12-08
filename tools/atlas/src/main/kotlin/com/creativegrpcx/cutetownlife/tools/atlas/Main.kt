@@ -5,12 +5,15 @@ import kotlin.system.exitProcess
 
 private const val USAGE = """Usage:
   build --packs <dir> --our-art <png> --out <dir> [--version N] [--our-art-json <json>] [--sprites <json>]...
-        Builds atlas version N (default 1) into <dir> (outside the repo). Defaults, from the repo root:
+        [--maps <dir>]
+        Builds atlas version N (default 1) into <dir> (outside the repo), with every pack sheet the maps' tilesets
+        name copied beside it (CTL-910; --maps docs/design/maps by default). Defaults, from the repo root:
         --sprites docs/design/atlas/sprites.json --sprites docs/design/atlas/interior-v1.json
         --sprites docs/design/atlas/characters-v1.json --our-art-json docs/design/atlas/our-art-v5.json
   fetch --from <atlas root> --version N --into <dir> [--manifest-sha256 <hex>]
         Verifies <atlas root>/vN against its manifest (and the pinned manifest SHA-256), then copies it into <dir>."""
 
+private const val DEFAULT_MAPS = "docs/design/maps"
 private const val DEFAULT_OUR_ART_JSON = "docs/design/atlas/our-art-v5.json"
 private val DEFAULT_SPRITES = listOf(
     "docs/design/atlas/sprites.json",
@@ -43,6 +46,7 @@ private fun run(args: List<String>) {
                 ourArtJson = File(one("our-art-json") ?: DEFAULT_OUR_ART_JSON),
                 ourArtPng = File(required("our-art")),
                 out = out,
+                maps = File(one("maps") ?: DEFAULT_MAPS).takeIf { it.isDirectory },
             )
             println("Atlas written to ${out.path}")
             val image = readPng(File(out, AtlasBuilder.ATLAS_PNG))

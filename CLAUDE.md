@@ -616,7 +616,9 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            font/*.ttf and files/licenses/<font>-OFL.txt (never edit the copies)
 core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atlas.load(read) with the app's Res reader:
                            atlas.png/json and the tileset sheets farm-terrain(-wet) and interior; anything missing ->
-                           placeholders, coloured boxes), Sprite(atlas, name); TiledMap.parse (.tmj: tile layers, a
+                           placeholders, coloured boxes; CTL-910: plus every sheet atlas.json's `sheets` names,
+                           Atlas.tilesetSheets, and sheet(tileset, wet) finds a tileset's by its Tileset.image, by name
+                           for an older atlas), Sprite(atlas, name); TiledMap.parse (.tmj: tile layers, a
                            `tall` layer joins the depth sort, sprites, collision, doors, interactables = objects with
                            `use`, spawns, places, walkways = the `bridges` layer's rects, type bridge or pier, CTL-870);
                            CollisionGrid (a tile is blocked when a collision rect covers its centre or a tile has
@@ -1189,6 +1191,11 @@ tools/atlas              ✓ JVM, no UI deps: builds the atlas (CTL-401) from th
                            from wet_terrain.py), interior.png, manifest.json (SHA-256s). Deterministic bytes. Lives on
                            Drive (Atlas/vN), never in git; gradle/atlas.properties pins the version and manifest SHA.
                            `fetch` verifies and copies it (what :composeApp:fetchAtlas runs). Tests draw fixtures.
+                           CTL-910 (MapSheets.kt): `build --maps <dir>` (default docs/design/maps) copies every pack sheet
+                           the maps' embedded tilesets name (`image: packs/<pack>/<path>`, as the web studio saves them)
+                           whole as `sheet-<pack>-<path>.png` (flat; the farm terrain and interior keep their names);
+                           atlas.json `sheets`: image path -> { file, wet? }; sheets the packs lack fail the build, all
+                           listed with their maps; an external tileset (`source`) fails too
 ```
 
 ## Dependency rules
