@@ -735,7 +735,9 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            2–4 opening SceneLines (SceneSpeaker VILLAGER / YOU), 2 SceneBeats (line, 2 replies, better =
                            core:sim's HeartEvent.better), closingBetter / closingOther picked by the last beat's reply,
                            closing(replies); the seven present villagers' 35 and, CTL-898, the six romance candidates' 30 (8 hints at
-                           Ramon's friendship bracelets, 10 the confession), every line ≤ 70 characters);
+                           Ramon's friendship bracelets, 10 the confession), CTL-923, the last seven's 35 (friendship;
+                           HeartEventTextsSeven.kt; heartScene(id, hearts, hasChild): Joy's 6 has one line in two variants,
+                           feature:world passes Player.family's children), every line ≤ 70 characters);
                            date words (CTL-900, DateTexts.kt): dateScene(villagerId, place, better) -> HeartScene (a place's
                            setting, 2 opening lines, 2 beats whose better reply names something the partner loves or likes,
                            placed at core:sim's dateBetter index; the closing), DatePlace.title(), ASK_OUT_YES, askOutNo;

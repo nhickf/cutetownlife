@@ -1687,10 +1687,23 @@ private val SCENES: Map<String, Map<Int, HeartScene>> = mapOf(
     "celine" to CELINE,
     "raf" to RAF,
     "mika" to MIKA,
+    // CTL-923: the last seven (HeartEventTextsSeven.kt).
+    "rosa" to ROSA_SCENES,
+    "ben" to BEN_SCENES,
+    "lita" to LITA_SCENES,
+    "tomas" to TOMAS_SCENES,
+    "iris" to IRIS_SCENES,
+    "joy" to JOY_SCENES,
+    "nora" to NORA_SCENES,
 )
 
-/** The words of [villagerId]'s heart event at [hearts] hearts (CTL-895, CTL-898), or null when none is written. */
-fun heartScene(villagerId: String, hearts: Int): HeartScene? = SCENES[villagerId]?.get(hearts)
+/**
+ * The words of [villagerId]'s heart event at [hearts] hearts (CTL-895, CTL-898, CTL-923), or null when none is
+ * written. [hasChild]: the player has a child (core:sim's Player.family); only Joy's 6 hearts scene reads it, with one
+ * line in two variants.
+ */
+fun heartScene(villagerId: String, hearts: Int, hasChild: Boolean = false): HeartScene? =
+    if (villagerId == "joy" && hasChild) JOY_SCENES_WITH_CHILD[hearts] else SCENES[villagerId]?.get(hearts)
 
 /** The villagers with heart scenes written, in the roster's order (for checks). */
 val VILLAGERS_WITH_HEART_SCENES: List<String> = SCENES.keys.toList()
