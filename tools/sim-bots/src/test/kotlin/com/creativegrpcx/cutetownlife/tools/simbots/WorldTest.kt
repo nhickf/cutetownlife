@@ -107,12 +107,52 @@ class WorldTest {
         assertEquals(BEFORE_CTL_899, sha256(withoutDating(root).toString()))
     }
 
+    @Test
+    fun ringsLeaveTheBrainsPlayAsItWas() {
+        // CTL-901: no brain buys, makes or orders a ring or the bands, proposes or breaks up, so nobody is engaged and
+        // no bands wait; without the ring numbers in `relationships`, each player's `engaged` and `bandsOrder` (null)
+        // and save version 32 the save is byte for byte CTL-900's (BEFORE_CTL_901).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.engaged == null && it.bandsOrder == null && it.partner == null })
+        assertTrue(state.players.all { (it.flowsSeason[MoneyFlow.JEWELRY] ?: 0L) == 0L })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_901, sha256(withoutRings(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 31 wrote it: no players' `engaged` or `bandsOrder`, no ring numbers in the
+     * `relationships` tunables (CTL-901).
+     */
+    private fun withoutRings(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val ringKeys = setOf(
+            "proposeHearts",
+            "simpleRingPesos",
+            "fineRingPesos",
+            "ringMiningLevel",
+            "ringMakePesos",
+            "ringMakeMinutes",
+            "bandsMakePesos",
+            "bandsOrderPesos",
+        )
+        val relationships = JsonObject(tunables.getValue("relationships").jsonObject.filterKeys { it !in ringKeys })
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "engaged" - "bandsOrder") },
+        )
+        val before = JsonObject(
+            state + ("tunables" to JsonObject(tunables + ("relationships" to relationships))) + ("players" to players),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(31)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 30 wrote it: no players' `partner`, only the heart events' numbers in the
-     * `relationships` tunables (CTL-899).
+     * `relationships` tunables (CTL-899); CTL-901's fields left out first.
      */
     private fun withoutDating(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutRings(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val heartEventKeys = setOf("heartEventHearts", "heartEventMinutes", "heartEventPoints", "goodReplyPoints")
         val relationships =
@@ -643,7 +683,13 @@ class WorldTest {
         // CTL-899: save version 31, the dating numbers in the `relationships` tunables and each player's `partner`; no
         // brain dates, so the play is unchanged (datingLeavesTheBrainsPlayAsItWas: without them the save hashes to
         // CTL-898's, BEFORE_CTL_899). The older "as it was" pins strip them first since then.
-        const val SOLO_SEED_1_DAY_112 = "148e4692492036d5a1ea6dbb210c47e86f9e718ee93ec8ced90baf1d58f1b63f"
+        // CTL-901: save version 32, the ring numbers in the `relationships` tunables and each player's `engaged` and
+        // `bandsOrder`; no brain buys a ring or proposes, so the play is unchanged (ringsLeaveTheBrainsPlayAsItWas:
+        // without them the save hashes to CTL-900's, BEFORE_CTL_901). withoutDating strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "fb07f41981661baf9d6a2925b37232134de77ad04a1f8bf653b608c097d81ae2"
+
+        /** CTL-900's pin (the save before rings), which the save gives back with the rings left out. */
+        const val BEFORE_CTL_901 = "148e4692492036d5a1ea6dbb210c47e86f9e718ee93ec8ced90baf1d58f1b63f"
 
         /** CTL-898's pin (the save before dating), which the save gives back with dating left out. */
         const val BEFORE_CTL_899 = "6d41648f95a7cc204feb3e67f4bfd305a4fdcb539bcf13802e63b3b53c2f27b9"
