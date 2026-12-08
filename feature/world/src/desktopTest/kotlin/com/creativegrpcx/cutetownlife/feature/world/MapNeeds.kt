@@ -242,6 +242,18 @@ internal object MapNeeds {
                 "use" to FOOD_CART,
             ),
         )
+        (0 until Balance.DEFAULT.festivalStalls.slots).forEach { slot ->
+            add(
+                obj(
+                    "Festival stall ${slot + 1} on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+                    "Plaza",
+                    2 to 1,
+                    "use" to FESTIVAL_STALL,
+                    "slot" to "$slot",
+                    "festival" to "stall",
+                ),
+            )
+        }
         FixSpots.ALL.forEach {
             add(
                 obj(

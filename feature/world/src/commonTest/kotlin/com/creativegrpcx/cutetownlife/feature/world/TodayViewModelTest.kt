@@ -227,7 +227,11 @@ class TodayViewModelTest {
         // Joel's birthday: Dry 1.
         assertEquals(listOf("It's Joel's birthday"), s0.copy(date = GameDate(1)).villageToday(me))
         // The Summer Fruit Fair: Dry 10.
-        assertEquals(listOf("Summer Fruit Fair today"), s0.copy(date = GameDate(10)).villageToday(me))
+        // CTL-927: on a food-cart day the festival stalls are for rent.
+        assertEquals(
+            listOf("Summer Fruit Fair today · rent a festival stall from 12:00"),
+            s0.copy(date = GameDate(10)).villageToday(me),
+        )
         // Payday: Dry 15.
         assertEquals(listOf("Payday: the market is busy"), s0.copy(date = GameDate(15)).villageToday(me))
         // Mel's birthday: Rainy 11 = day 39.

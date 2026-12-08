@@ -89,6 +89,9 @@ enum class Verb(val label: String) {
 
     /** Your pet at home: the care sheet (CTL-908). */
     Pet("Pet"),
+
+    /** A free festival stall slot on the plaza: the rent confirm (CTL-927). Your own slot is [Stall]. */
+    Rent("Rent"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -170,6 +173,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     MARKET_BOARD -> Verb.Board
     CONTEST -> Verb.Talk
     FOOD_CART -> Verb.Snacks
+    FESTIVAL_STALL -> Verb.Rent
     FIX -> Verb.Fix
     PET -> Verb.Pet
     CHILD_KIND -> Verb.Talk

@@ -116,8 +116,11 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             val what = "${itemName(sale.itemId)} · ${sale.tier.label} · ${sale.sold} of ${sale.stocked}"
             add(SummaryLine(what, sale.income, LineKind.Income))
         }
+        // The festival stall's goods (CTL-927), a line a good.
+        addAll(festivalSaleLines(me.festivalSales))
         // The sale lines are the stall's income; anything the ledger has besides them gets a line of its own.
-        val rest = (flows[MoneyFlow.TOWN_BUYERS] ?: 0L) - me.sales.sumOf { it.income }
+        val rest = (flows[MoneyFlow.TOWN_BUYERS] ?: 0L) - me.sales.sumOf { it.income } -
+            me.festivalSales.sumOf { it.income }
         if (rest != 0L) add(moneyLine(MoneyFlow.TOWN_BUYERS, rest))
         listOf(MoneyFlow.SALES_TAX, MoneyFlow.RENT).forEach { kind ->
             flows[kind]?.takeIf { it != 0L }?.let { add(moneyLine(kind, it)) }
@@ -136,7 +139,7 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
     val today = MoneyFlow.entries.filter { it !in STALL_FLOWS }
         .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts
     val goods = buildList {
-        me.sales.filter { it.stocked > it.sold }.forEach {
+        (me.sales + me.festivalSales).filter { it.stocked > it.sold }.forEach {
             add(SummaryLine("${units(it.itemId, it.stocked - it.sold)} back to the bag"))
         }
         me.spoiled.filterValues { it > 0 }.forEach { (itemId, gone) ->

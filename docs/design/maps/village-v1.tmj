@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 301,
+ "nextobjectid": 305,
  "tilesets": [
   {
    "firstgid": 1,
@@ -6046,6 +6046,138 @@
        "name": "spot",
        "type": "string",
        "value": "farm-fence"
+      }
+     ]
+    },
+    {
+     "id": 301,
+     "name": "Festival stall 1",
+     "type": "festivalstall",
+     "x": 400,
+     "y": 272,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "festivalstall"
+      },
+      {
+       "name": "slot",
+       "type": "int",
+       "value": 0
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 302,
+     "name": "Festival stall 2",
+     "type": "festivalstall",
+     "x": 568,
+     "y": 272,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "festivalstall"
+      },
+      {
+       "name": "slot",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 303,
+     "name": "Festival stall 3",
+     "type": "festivalstall",
+     "x": 608,
+     "y": 272,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "festivalstall"
+      },
+      {
+       "name": "slot",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 304,
+     "name": "Festival stall 4",
+     "type": "festivalstall",
+     "x": 648,
+     "y": 272,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "festivalstall"
+      },
+      {
+       "name": "slot",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
       }
      ]
     }

@@ -90,7 +90,8 @@ internal val TiledMap.hasFestival: Boolean get() = hasFestivalObjects()
  * The map on a festival day (CTL-868): without a [dress] every object tagged `festival` goes; with one, the bunting is
  * the festival's, the parols stay only at Christmas, and the table stays where the contest is held (`at: plaza`, or
  * `at: indoor` in the cooperative for the Rainy Day Bazaar), and the food cart stays only while [FestivalDress.cart]
- * (CTL-890; its sprite is the festival's). Pure; a map without festival objects comes back as it is.
+ * (CTL-890; its sprite is the festival's), and so do the festival stall slots, drawn as the market stall while they
+ * are placeholders (CTL-927). Pure; a map without festival objects comes back as it is.
  */
 internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
     if (!hasFestival) return this
@@ -109,9 +110,13 @@ internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
 
             "cart" -> dress.cart
 
+            // The festival stall slots (CTL-927) stand while the food carts do.
+            "stall" -> dress.cart
+
             else -> true
         }
     }
+    val shown = interactables.filter { kept(it.properties) }
     return TiledMap(
         id = id,
         width = width,
@@ -130,10 +135,10 @@ internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
 
                 else -> it
             }
-        },
+        } + festivalStallSprites(shown),
         collision = collision,
         doors = doors,
-        interactables = interactables.filter { kept(it.properties) },
+        interactables = shown,
         spawns = spawns,
         places = places,
         walkways = walkways,

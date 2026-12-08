@@ -243,6 +243,15 @@ data class WorldUiState(
     /** The festival food cart's sheet (CTL-890, D-904): [foodCartView] is the choice in it, [foodCart] what it shows. */
     val foodCartView: FoodCartView? = null,
     val foodCart: FoodCartSheet? = null,
+    /**
+     * The festival stalls (CTL-927, D-904): [rentStall] asks before renting a free slot, [festivalStallView] is the
+     * choice in your festival stall's sheet and [festivalStall] what it shows; [festivalVendors] stand at the slots
+     * nobody rented.
+     */
+    val rentStall: RentStallUi? = null,
+    val festivalStallView: FestivalStallView? = null,
+    val festivalStall: FestivalStallSheet? = null,
+    val festivalVendors: List<FestivalVendorUi> = emptyList(),
     val fundTab: FundTab = FundTab.Sell,
 
     /** Ramon's forge tab (CTL-900): Smelt or Jewelry. */
@@ -337,7 +346,8 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
-            catchCard != null || cook != null || storage != null || foodCart != null || petCare != null
+            catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
+            festivalStall != null
 }
 
 sealed interface WorldAction {
@@ -885,6 +895,24 @@ sealed interface WorldAction {
     /** The food cart's **Buy**: the picked snack, the stepper's amount (CTL-890). */
     data object BuySnack : WorldAction
 
+    /** The answer to [WorldUiState.rentStall] (CTL-927): rent the festival stall, or not now. */
+    data class ConfirmRentStall(val rent: Boolean) : WorldAction
+
+    /** A good picked on the festival stall sheet (CTL-927). */
+    data class SelectFestivalGood(val itemId: String) : WorldAction
+
+    /** The festival stall sheet's stepper (CTL-927). */
+    data class SetFestivalQuantity(val quantity: Long) : WorldAction
+
+    /** Cheap, Fair or Premium on the festival stall sheet (CTL-927). */
+    data class ChooseFestivalTier(val tier: Tier) : WorldAction
+
+    /** The festival stall sheet's **Stock** (CTL-927): the picked good, amount and tier. */
+    data object StockFestivalStall : WorldAction
+
+    /** **Take back** on a festival stall listing (CTL-927): every listing of [itemId] back to the bag. */
+    data class TakeBackFestivalGood(val itemId: String) : WorldAction
+
     /** A bag row picked on the contest sheet (CTL-868). */
     data class SelectContestRow(val itemId: String, val quality: Quality) : WorldAction
 
@@ -1223,6 +1251,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             cook = ui.cookBatches?.let { world.cookSheet(player, it) },
             storage = ui.storageView?.let { world.storageSheet(player, it) },
             foodCart = ui.foodCartView?.let { world.foodCartSheet(player, it) },
+            festivalStall = ui.festivalStallView?.let { world.festivalStallSheet(player, it) },
+            festivalVendors = ui.map?.let { world.festivalVendors(it) }.orEmpty(),
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
             jobs = if (ui.jobsOpen) {
@@ -1247,6 +1277,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
                 visit == null && ui.cookBatches == null && ui.storageView == null && ui.foodCartView == null &&
+                ui.festivalStallView == null &&
                 ui.petCareView == null && !ui.startFamilyOpen &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
@@ -1486,6 +1517,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         cookBatches = null,
                         storageView = null,
                         foodCartView = null,
+                        festivalStallView = null,
                         petCareView = null,
                         startFamilyOpen = false,
                         animalsPlace = null,
@@ -1961,6 +1993,28 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.BuySnack -> buySnack()
 
+            is WorldAction.ConfirmRentStall -> {
+                val ask = state.value.rentStall
+                local.update { it.copy(rentStall = null) }
+                if (action.rent && ask != null) rentFestivalStall(ask.slot)
+            }
+
+            is WorldAction.SelectFestivalGood -> local.update { ui ->
+                ui.copy(festivalStallView = ui.festivalStallView?.copy(selected = action.itemId, quantity = null))
+            }
+
+            is WorldAction.SetFestivalQuantity -> local.update { ui ->
+                ui.copy(festivalStallView = ui.festivalStallView?.copy(quantity = action.quantity.coerceAtLeast(1)))
+            }
+
+            is WorldAction.ChooseFestivalTier -> local.update { ui ->
+                ui.copy(festivalStallView = ui.festivalStallView?.copy(tier = action.tier))
+            }
+
+            WorldAction.StockFestivalStall -> stockFestivalStall()
+
+            is WorldAction.TakeBackFestivalGood -> takeBackFestivalGood(action.itemId)
+
             is WorldAction.SelectStorage -> local.update { ui ->
                 ui.copy(storageView = ui.storageView?.copy(action.itemId, action.quality, action.fromChest, amount = 1))
             }
@@ -2221,6 +2275,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.takeDown != null -> onAction(WorldAction.ConfirmTakeDown(takeDown = false))
 
+            ui.rentStall != null -> onAction(WorldAction.ConfirmRentStall(rent = false))
+
             ui.shift != null -> onAction(WorldAction.DismissShift)
 
             // The mini-game closes first (CTL-868), then the sheet under it.
@@ -2401,6 +2457,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     return running.state.fixVerb(player, spot).copy(interactable = thing)
                 }
 
+                // CTL-927: a festival stall slot is Rent (free), Stall (yours) or Disabled with why.
+                Verb.Rent -> thing?.festivalSlot?.let { slot ->
+                    return running.state.festivalStallVerb(player, slot).copy(interactable = thing)
+                }
+
                 else -> Unit
             }
             // A counter is Closed outside its owner's hours (D-702).
@@ -2435,7 +2496,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 if (who != null) startTalk(who, counter) else thing.neighbourId?.let(::startNeighbourTalk)
             }
 
-            Verb.Stall -> stallVisit.value = StallVisit()
+            Verb.Stall -> if (target.interactable?.kind == FESTIVAL_STALL) {
+                local.update { it.copy(festivalStallView = FestivalStallView()) }
+            } else {
+                stallVisit.value = StallVisit()
+            }
+
+            Verb.Rent -> target.interactable?.festivalSlot?.let { slot ->
+                val running = game.game.value ?: return@let
+                local.update { it.copy(rentStall = running.state.rentStallUi(slot)) }
+            }
 
             Verb.Plant -> pickerPlot.value = plot
 
@@ -3177,6 +3247,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             openContest()
             return
         }
+        // A festival stall slot beside you: a tap rents it or opens your stall, as the button would (CTL-927).
+        map.interactables.firstOrNull { it.festivalSlot != null && it.rect.intersects(map.rectOf(tile)) }?.let {
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            use(running.state.festivalStallVerb(running.player, checkNotNull(it.festivalSlot)).copy(interactable = it))
+            return
+        }
         // The food cart beside you: a tap opens its sheet (CTL-890).
         map.interactables.firstOrNull { it.kind == FOOD_CART && it.rect.intersects(map.rectOf(tile)) }?.let {
             local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
@@ -3219,6 +3295,48 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         shopAct(Action.BuySnack(itemId, amount.toLong())) { _, _ ->
             local.update { ui -> ui.copy(foodCartView = ui.foodCartView?.copy(amount = 1)) }
             "Bought $amount ${itemName(itemId).lowercase()}"
+        }
+    }
+
+    /** Rents festival stall [slot] (CTL-927); a refusal toasts, else the stall's sheet opens. */
+    private fun rentFestivalStall(slot: Int) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.RentFestivalStall(slot)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            val paid = pesos(before.player.cash - after.player.cash)
+            toast("Festival stall ${slot + 1} is yours today for $paid.", ToastType.Positive)
+            local.update { it.copy(festivalStallView = FestivalStallView()) }
+        }
+    }
+
+    /** Puts the festival stall sheet's selected good on your festival stall (CTL-927); a refusal toasts. */
+    private fun stockFestivalStall() {
+        val sheet = state.value.festivalStall ?: return
+        val itemId = sheet.selected ?: return
+        shopAct(Action.StockFestivalStall(itemId, sheet.quantity, sheet.tier)) { before, after ->
+            val shown = before.player.inventory.count(itemId) - after.player.inventory.count(itemId)
+            local.update { ui -> ui.copy(festivalStallView = ui.festivalStallView?.copy(quantity = null)) }
+            "$shown ${itemName(itemId).lowercase()} on the festival stall at ${sheet.tier.label}."
+        }
+    }
+
+    /** **Take back**: every listing of [itemId] on your festival stall back to the bag (CTL-927). */
+    private fun takeBackFestivalGood(itemId: String) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.UnstockFestivalStall(itemId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            val back = after.player.inventory.count(itemId) - before.player.inventory.count(itemId)
+            toast("$back ${itemName(itemId).lowercase()} back in the bag.")
         }
     }
 
@@ -3984,6 +4102,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 cookBatches = null,
                 storageView = null,
                 foodCartView = null,
+                festivalStallView = null,
+                rentStall = null,
                 petCareView = null,
                 startFamilyOpen = false,
                 petEmote = null,
@@ -4305,6 +4425,18 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NoFestivalToday -> "No food carts today."
 
     is Rejection.CartClosed -> "The food carts sell from $opens to $closes."
+
+    is Rejection.StallClosed -> "The festival stalls open from $opens to $closes."
+
+    is Rejection.NoSuchSlot -> "There is no festival stall there."
+
+    is Rejection.SlotTaken -> "Someone rented this stall today."
+
+    Rejection.AlreadyRented -> "You rented a festival stall today already."
+
+    Rejection.NoFestivalStall -> "Rent a festival stall first."
+
+    is Rejection.NotSellable -> "${itemName(itemId)} doesn't sell at a festival stall."
 
     is Rejection.NotFood -> "You can't eat that."
 

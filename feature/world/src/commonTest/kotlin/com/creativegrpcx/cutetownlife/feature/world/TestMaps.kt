@@ -11,7 +11,7 @@ package com.creativegrpcx.cutetownlife.feature.world
  * stand by the jeep stop and the fund is in the Village Hall): Ramon's forge at (1..2, 0), the junkshop at (5..6, 0),
  * the Village Fund at (9..10, 0), the market board at (10..11, 3) (in the game it is in the Village Hall; stand at
  * (11, 2); CTL-823), the arrival spawn at (1, 2) and the door back at (1, 3). The house (8 x 7): the starter bed at (5..6, 2..3) and chest at (2..3, 2), both movable (CTL-855), the wake spawn at (2, 2) (moved beside the bed), the door at (3, 6) with its spawn at
- * (3, 5). The market, the Hardware Store, the eatery and the cooperative (6 x 6 each): the counter at (2..3, 2), the
+ * (3, 5). The festival stall slots (CTL-927): slot 0 at (11..12, 5), slot 1 at (3..4, 5). The market, the Hardware Store, the eatery and the cooperative (6 x 6 each): the counter at (2..3, 2), the
  * clerk at (2, 1) (the cooperative's `clerk-animals`), the door spawn at (2, 3) beside the counter, the door at (2, 5).
  */
 object TestMaps : WorldResources {
@@ -66,7 +66,11 @@ object TestMaps : WorldResources {
                 // Fix spots (CTL-892): the plaza fence at tile (5, 1) (stand on (5, 1)), the market roof at (7, 3)
                 // (stand on (7, 3)).
                 fixSpot(90, "plaza-fence", 80, 16) +
-                fixSpot(91, "market-roof", 112, 48),
+                fixSpot(91, "market-roof", 112, 48) +
+                // The festival stall slots (CTL-927), placeholders: slot 0 at (11..12, 5) (stand at (11, 4)), slot 1
+                // at (3..4, 5).
+                festivalStall(95, 0, 176, 80) +
+                festivalStall(96, 1, 48, 80),
             places = listOf(
                 rect(60, 32, 0, 32, 16, "Market"),
                 rect(61, 144, 0, 16, 16, "Cooperative"),
@@ -210,6 +214,12 @@ object TestMaps : WorldResources {
     private fun rock(id: Int, node: Int, x: Int, y: Int) =
         """{"id":$id,"name":"Rock ${node + 1}","x":$x,"y":$y,"width":16,"height":16,"properties":[
             {"name":"use","type":"string","value":"rock"},{"name":"node","type":"int","value":$node}]}"""
+
+    private fun festivalStall(id: Int, slot: Int, x: Int, y: Int) =
+        """{"id":$id,"name":"Festival stall ${slot + 1}","type":"festivalstall","x":$x,"y":$y,"width":32,
+            "height":16,"properties":[{"name":"use","type":"string","value":"festivalstall"},
+            {"name":"slot","type":"int","value":$slot},{"name":"festival","type":"string","value":"stall"},
+            {"name":"placeholder","type":"bool","value":true}]}"""
 
     private fun fixSpot(id: Int, spot: String, x: Int, y: Int) =
         """{"id":$id,"name":"Fix: $spot","type":"fix","x":$x,"y":$y,"width":16,"height":16,"properties":[

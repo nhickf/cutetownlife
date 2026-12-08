@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.sim.EventFrequency
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.foodCartsToday
 import com.creativegrpcx.cutetownlife.core.sim.openRequests
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
 import com.creativegrpcx.cutetownlife.core.sim.weddingToday
@@ -33,7 +34,13 @@ internal fun GameState.villageToday(player: Player): List<String> {
         if (due > 0) add(if (due == 1) "You have 1 request due today" else "You have $due requests due today")
         Calendar.birthdaysOn(date).filter { it.present }.forEach { add("It's ${it.name}'s birthday") }
         // No calendar events in a world with economy events off: no festival either (see festivalLine).
-        if (tunables.economyEvents != EventFrequency.OFF) Calendar.festivalOn(date)?.let { add("${it.name} today") }
+        if (tunables.economyEvents != EventFrequency.OFF) {
+            Calendar.festivalOn(date)?.let {
+                // CTL-927: on a food-cart day the festival stalls are for rent from the carts' opening.
+                val stalls = if (foodCartsToday()) " · ${FESTIVAL_STALL_LINE.lowercase()}" else ""
+                add("${it.name} today$stalls")
+            }
+        }
         if (Calendar.isPayday(date)) add("Payday: the market is busy")
         priceSpike()?.let(::add)
         contractLine(player)?.let(::add)

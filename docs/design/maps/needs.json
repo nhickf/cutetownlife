@@ -1173,6 +1173,66 @@
         {
           "layer": "objects",
           "properties": {
+            "use": "festivalstall",
+            "slot": "0",
+            "festival": "stall"
+          },
+          "for": "Festival stall 1 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "festivalstall",
+            "slot": "1",
+            "festival": "stall"
+          },
+          "for": "Festival stall 2 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "festivalstall",
+            "slot": "2",
+            "festival": "stall"
+          },
+          "for": "Festival stall 3 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "festivalstall",
+            "slot": "3",
+            "festival": "stall"
+          },
+          "for": "Festival stall 4 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
             "use": "fix",
             "spot": "plaza-fence"
           },
