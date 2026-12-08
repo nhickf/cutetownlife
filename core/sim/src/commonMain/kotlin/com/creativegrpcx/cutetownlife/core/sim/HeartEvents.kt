@@ -3,9 +3,16 @@ package com.creativegrpcx.cutetownlife.core.sim
 import kotlinx.serialization.Serializable
 
 /**
- * Heart events' and (later, CTL-899) dating's numbers ([Tunables.relationships], design doc Relationships, CTL-894):
+ * Heart events' and dating's numbers ([Tunables.relationships], design doc Relationships, CTL-894, CTL-899):
  * a villager has a heart event at each of [heartEventHearts]; watching one takes [heartEventMinutes] (no stamina) and
  * gives [heartEventPoints], plus [goodReplyPoints] for each beat answered with the better reply.
+ *
+ * Dating (CTL-899, Dating.kt): jewelry given to a romance candidate at [askOutHearts] hearts or more asks them out;
+ * jewelry given to the partner gives [courtingGiftPercent] of its points. A date starts from [dateStartHour] until
+ * [dateEndHour], takes [dateMinutes] (no stamina) and gives [datePoints] + [goodReplyPoints] a better reply; dinner at
+ * the eatery costs [dinnerPesos]. Ramon sells the friendship bracelet for [braceletPesos]; with Mining
+ * [braceletMiningLevel] a player makes one from a quartz and [braceletThreadPesos] in [braceletMinutes]. Prices are
+ * before inflation.
  */
 @Serializable
 data class RelationshipTunables(
@@ -13,6 +20,17 @@ data class RelationshipTunables(
     val heartEventMinutes: Int = 30,
     val heartEventPoints: Int = 20,
     val goodReplyPoints: Int = 30,
+    val askOutHearts: Int = 8,
+    val courtingGiftPercent: Int = 150,
+    val datePoints: Int = 80,
+    val dateMinutes: Int = 120,
+    val dateStartHour: Int = 18,
+    val dateEndHour: Int = 21,
+    val dinnerPesos: Long = 190,
+    val braceletPesos: Long = 250,
+    val braceletThreadPesos: Long = 60,
+    val braceletMinutes: Int = 10,
+    val braceletMiningLevel: Int = 2,
 )
 
 /**

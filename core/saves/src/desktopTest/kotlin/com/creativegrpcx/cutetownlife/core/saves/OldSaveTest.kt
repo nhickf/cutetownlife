@@ -27,6 +27,7 @@ import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
@@ -132,10 +133,27 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v30.json")
+        assertEquals(30, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(31, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v30 -> 31 migration (CTL-899): the heart event seen kept, nobody dating, the dating numbers the defaults.
+        val player = loaded.state.players.single()
+        assertEquals(setOf(2), player.friendship.getValue("teddy").heartEventsSeen)
+        assertEquals(2, player.heartEventOn)
+        assertNull(player.partner)
+        assertEquals(Balance.DEFAULT.relationships, loaded.state.tunables.relationships)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion29SaveLoads() {
         val loaded = load("world-v29.json")
         assertEquals(29, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(30, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v29 -> 30 migration (CTL-894): no heart event seen or played, the relationship numbers at the defaults.
         val teddy = loaded.state.players.single().friendship.getValue("teddy")

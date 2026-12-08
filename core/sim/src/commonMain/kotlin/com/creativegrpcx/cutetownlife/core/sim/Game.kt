@@ -320,6 +320,8 @@ data class Player(
     val boost: Boost? = null,
     /** The day ([GameDate.day]) of the player's last heart event (CTL-894): one a day; null when none yet. */
     val heartEventOn: Int? = null,
+    /** The romance candidate this player dates (CTL-899); null: single. Only humans date (AI neighbours never). */
+    val partner: Partner? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -669,6 +671,21 @@ sealed interface Action {
      * scene and sends the [replies] picked, one 0/1 a beat. Once a day; [RelationshipTunables.heartEventMinutes].
      */
     data class PlayHeartEvent(val villagerId: String, val replies: List<Int>) : Action
+
+    /** Buys Ramon's friendship bracelet at the forge (CTL-899, [buyBracelet]): [braceletPrice], an errand. */
+    data object BuyBracelet : Action
+
+    /**
+     * Makes a friendship bracelet at the forge (CTL-899, [makeBracelet]): Mining 2, one quartz and the thread's
+     * [braceletThreadPrice]; [RelationshipTunables.braceletMinutes].
+     */
+    data object MakeBracelet : Action
+
+    /**
+     * A date with the partner [villagerId] at [place] (CTL-899, [goOnDate]): the screen played the scene and sends
+     * the [replies] picked, one 0/1 a beat. Once a day, 18:00 to 21:00; [RelationshipTunables.dateMinutes].
+     */
+    data class GoOnDate(val villagerId: String, val place: DatePlace, val replies: List<Int>) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1149,12 +1166,33 @@ sealed interface Rejection {
 
     /** The replies aren't one 0 or 1 for each of the event's [beats] (CTL-894). */
     data class InvalidReplies(val beats: Int) : Rejection
+
+    /**
+     * A kind no to an ask (CTL-899): the player dates [playerDates] already, or (null) [villagerId] dates another
+     * player. The jewelry stays in the bag and no gift is used today.
+     */
+    data class DatingSomeoneElse(val villagerId: String, val playerDates: String?) : Rejection
+
+    /** The player doesn't date [villagerId] (CTL-899). */
+    data class NotDating(val villagerId: String) : Rejection
+
+    /** [villagerId] keeps their post until [until] (CTL-899): no date before then. */
+    data class NotFree(val villagerId: String, val until: Clock) : Rejection
+
+    /** Dates start from [starts] (CTL-899, [RelationshipTunables.dateStartHour]). */
+    data class TooEarlyForDate(val starts: Clock) : Rejection
+
+    /** Dates start before [ends] (CTL-899, [RelationshipTunables.dateEndHour]). */
+    data class TooLateForDate(val ends: Clock) : Rejection
+
+    /** The player went on a date today already: one a day (CTL-899). */
+    data object DateToday : Rejection
 }
 
 /**
  * What [reduce] returns: the next state, or the same state and the [rejection] that refused the action.
  * [playerId] names the player whose action was refused when [reduce] was given a [PlayerAction]; [gift] says
- * what a gift did, [heartEvent] what a heart event did.
+ * what a gift did, [heartEvent] what a heart event did, [date] what a date did.
  */
 data class Outcome(
     val state: GameState,
@@ -1164,6 +1202,8 @@ data class Outcome(
     val gift: GiftResult? = null,
     /** What an accepted [Action.PlayHeartEvent] did (CTL-894); null for every other action. */
     val heartEvent: HeartEventResult? = null,
+    /** What an accepted [Action.GoOnDate] did (CTL-899); null for every other action. */
+    val date: DateResult? = null,
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -1388,6 +1428,12 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.EnterContest -> state.enterContest(actor, action)
 
         is Action.PlayHeartEvent -> state.playHeartEvent(actor, action.villagerId, action.replies)
+
+        Action.BuyBracelet -> state.buyBracelet(actor)
+
+        Action.MakeBracelet -> state.makeBracelet(actor)
+
+        is Action.GoOnDate -> state.goOnDate(actor, action.villagerId, action.place, action.replies)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

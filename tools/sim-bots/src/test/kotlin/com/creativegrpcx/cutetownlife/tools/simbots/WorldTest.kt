@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
@@ -90,7 +91,37 @@ class WorldTest {
         val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
         assertTrue(state.requests.any { r -> r.requester in Villagers.ROMANCE.map { it.id } }, "the six post too")
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_897, sha256(withoutRequesters(root).toString()))
+        assertEquals(BEFORE_CTL_897, sha256(withoutDating(withoutRequesters(root)).toString()))
+    }
+
+    @Test
+    fun datingLeavesTheBrainsPlayAsItWas() {
+        // CTL-899: no brain buys or makes a bracelet, gives jewelry or goes on a date, so nobody dates; without the new
+        // `relationships` numbers, each player's `partner` (null) and save version 31 the save is byte for byte
+        // CTL-898's (BEFORE_CTL_899).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.partner == null })
+        assertTrue(state.players.all { (it.flowsSeason[MoneyFlow.JEWELRY] ?: 0L) == 0L })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_899, sha256(withoutDating(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 30 wrote it: no players' `partner`, only the heart events' numbers in the
+     * `relationships` tunables (CTL-899).
+     */
+    private fun withoutDating(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val heartEventKeys = setOf("heartEventHearts", "heartEventMinutes", "heartEventPoints", "goodReplyPoints")
+        val relationships =
+            JsonObject(tunables.getValue("relationships").jsonObject.filterKeys { it in heartEventKeys })
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "partner") })
+        val before = JsonObject(
+            state + ("tunables" to JsonObject(tunables + ("relationships" to relationships))) + ("players" to players),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(30)) + ("state" to before))
     }
 
     /**
@@ -208,7 +239,7 @@ class WorldTest {
      * `heartEventsSeen` (CTL-894).
      */
     private fun withoutHeartEvents(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutDating(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val players = JsonArray(
             state.getValue("players").jsonArray.map { player ->
@@ -609,7 +640,13 @@ class WorldTest {
         // CTL-897: thirteen villagers present, so requests' requesters roll among thirteen; no brain takes a request,
         // so the play is unchanged (theRomanceCandidatesLeaveTheBrainsPlayAsItWas: without the requesters the save
         // hashes to CTL-896's, BEFORE_CTL_897). The older "as it was" pins below are without requesters since then.
-        const val SOLO_SEED_1_DAY_112 = "6d41648f95a7cc204feb3e67f4bfd305a4fdcb539bcf13802e63b3b53c2f27b9"
+        // CTL-899: save version 31, the dating numbers in the `relationships` tunables and each player's `partner`; no
+        // brain dates, so the play is unchanged (datingLeavesTheBrainsPlayAsItWas: without them the save hashes to
+        // CTL-898's, BEFORE_CTL_899). The older "as it was" pins strip them first since then.
+        const val SOLO_SEED_1_DAY_112 = "148e4692492036d5a1ea6dbb210c47e86f9e718ee93ec8ced90baf1d58f1b63f"
+
+        /** CTL-898's pin (the save before dating), which the save gives back with dating left out. */
+        const val BEFORE_CTL_899 = "6d41648f95a7cc204feb3e67f4bfd305a4fdcb539bcf13802e63b3b53c2f27b9"
 
         /** CTL-896's save with each request's requester left out (CTL-897). */
         const val BEFORE_CTL_897 = "d3956da20c909cccdf45a572374caf01897e0383422107156700e5bd7553c5a9"

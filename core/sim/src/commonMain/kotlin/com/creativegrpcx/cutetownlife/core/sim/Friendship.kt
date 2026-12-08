@@ -154,16 +154,24 @@ object VillagerTastes {
 }
 
 /**
- * How [villager] takes one [itemId] of [quality]: loved, then disliked, then liked (their own, then
+ * How [villager] takes one [itemId] of [quality]: jewelry is loved by a romance candidate and liked by the rest
+ * (CTL-899); else loved, then disliked, then liked (their own, then
  * [VillagerTastes.DEFAULT_LIKES]), else neutral.
  */
 fun reactionTo(villager: Villager, itemId: String, quality: Quality = Quality.NORMAL): GiftReaction {
     val tastes = VillagerTastes.of(villager.id)
     return when {
+        // CTL-899: jewelry is loved by the romance candidates and liked by everyone else.
+        isJewelry(itemId) -> if (isRomanceCandidate(villager.id)) GiftReaction.LOVED else GiftReaction.LIKED
+
         tastes.loves.any { it.matches(itemId, quality) } -> GiftReaction.LOVED
+
         tastes.dislikes.any { it.matches(itemId, quality) } -> GiftReaction.DISLIKED
+
         tastes.likes.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
+
         VillagerTastes.DEFAULT_LIKES.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
+
         else -> GiftReaction.NEUTRAL
     }
 }
@@ -195,8 +203,9 @@ fun Player.friendshipWith(villagerId: String): Friendship = friendship[villagerI
 
 /**
  * What a gift did (CTL-862, [Outcome.gift]): [villagerId]'s [reaction] to [itemId], the points it changed by
- * ([pointsChange], after the clamp), whole hearts [heartsBefore] and [heartsAfter], and whether it was their
- * [birthday].
+ * ([pointsChange], after the clamp), whole hearts [heartsBefore] and [heartsAfter], whether it was their
+ * [birthday], whether it asked them out and they said yes ([askedOut], CTL-899) and whether it was a courting gift to
+ * the partner ([courting]).
  */
 data class GiftResult(
     val villagerId: String,
@@ -206,6 +215,8 @@ data class GiftResult(
     val heartsBefore: Int,
     val heartsAfter: Int,
     val birthday: Boolean,
+    val askedOut: Boolean = false,
+    val courting: Boolean = false,
 )
 
 /** The villager [villagerId] when they stand in the world, else null (unknown or not [Villager.present]). */
@@ -228,7 +239,9 @@ internal fun GameState.talk(actor: String, villagerId: String): Outcome {
 /**
  * [Action.GiveGift]: one [itemId] of [quality] from the bag (the oldest such batch) to [villagerId], once a villager
  * a day; their reaction's points (× [FriendshipTunables.birthdayPercent] on their birthday when positive), clamped.
- * No clock or stamina.
+ * No clock or stamina. CTL-899: jewelry to a romance candidate at [RelationshipTunables.askOutHearts] hearts asks them
+ * out ([isAskingOut]): yes makes them the [Player.partner]; a kind no ([askOutRefusal]) is a refusal, so nothing is
+ * taken or counted. Jewelry to the partner gives [RelationshipTunables.courtingGiftPercent] of its points.
  */
 internal fun GameState.giveGift(actor: String, villagerId: String, itemId: String, quality: Quality): Outcome {
     val villager = presentVillager(villagerId) ?: return reject(Rejection.NotHere(villagerId))
@@ -243,10 +256,19 @@ internal fun GameState.giveGift(actor: String, villagerId: String, itemId: Strin
         held < 1 -> reject(Rejection.NotInBag(itemId, quality))
 
         else -> {
+            val askedOut = isAskingOut(actor, villagerId, itemId)
+            if (askedOut) askOutRefusal(actor, villagerId)?.let { return reject(it) }
+            val courting = isJewelry(itemId) && player.partner?.villagerId == villagerId
             val reaction = reactionTo(villager, itemId, quality)
             val birthday = villager.birthday.matches(date)
             val base = tunables.friendship.pointsFor(reaction)
-            val points = if (birthday && base > 0) base * tunables.friendship.birthdayPercent / 100 else base
+            val birthdayPoints = if (birthday && base > 0) base * tunables.friendship.birthdayPercent / 100 else base
+            val points = if (courting && birthdayPoints > 0) {
+                birthdayPoints * tunables.relationships.courtingGiftPercent / 100
+            } else {
+                birthdayPoints
+            }
+            val today = date
             val after = before.copy(
                 points = clampPoints(before.points + points),
                 met = true,
@@ -257,6 +279,7 @@ internal fun GameState.giveGift(actor: String, villagerId: String, itemId: Strin
                 it.copy(
                     inventory = it.inventory.takeOfQuality(itemId, quality, 1),
                     friendship = it.friendship + (villagerId to after),
+                    partner = if (askedOut) Partner(villagerId, since = today) else it.partner,
                 )
             }
             Outcome(
@@ -269,6 +292,8 @@ internal fun GameState.giveGift(actor: String, villagerId: String, itemId: Strin
                     heartsBefore = before.hearts(tunables),
                     heartsAfter = after.hearts(tunables),
                     birthday = birthday,
+                    askedOut = askedOut,
+                    courting = courting,
                 ),
             )
         }

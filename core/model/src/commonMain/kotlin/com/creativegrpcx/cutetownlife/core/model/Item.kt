@@ -10,6 +10,9 @@ enum class ItemCategory {
     /** Festival food-cart snacks (CTL-889): eaten like dishes, and they make the eater Refreshed. */
     SNACK,
     CRAFTED,
+
+    /** Jewelry (CTL-899): the friendship bracelet; a gift that asks a romance candidate out. Never traded. */
+    JEWELRY,
     GIFT,
     TOOL,
 }

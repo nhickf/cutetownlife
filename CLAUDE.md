@@ -281,7 +281,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            empty storage, storage tunables at their defaults; version 28: CTL-889, nobody Refreshed,
                            festivalFood tunables at their defaults; version 29: CTL-891, saved requests are BRINGs with no
                            place, fix tunables at their defaults; version 30: CTL-894, no heart events seen or played,
-                           relationship tunables at their defaults)
+                           relationship tunables at their defaults; version 31: CTL-899, nobody dating, the dating
+                           numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
@@ -291,6 +292,24 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            HeartEventToday (Player.heartEventOn, one a day), InvalidReplies(beats), TooLate; 30 min, no
                            stamina, 20 + 30 a better reply (capped), the threshold seen; Outcome.heartEvent
                            (HeartEventResult). Brains never play one
+                           dating (CTL-899, Dating.kt; Tunables.relationships: askOutHearts 8, courtingGiftPercent 150,
+                           datePoints 80, dateMinutes 120, dateStartHour 18, dateEndHour 21, dinnerPesos 190, braceletPesos
+                           250, braceletThreadPesos 60, braceletMinutes 10, braceletMiningLevel 2): catalog JEWELRY
+                           (friendship_bracelet ₱250, keeps forever, not in the village demand, so never traded);
+                           BuyBracelet (forge hours, an errand, braceletPrice after inflation) and MakeBracelet (Mining 2,
+                           1 quartz + braceletThreadPrice, 10 min; SkillTooLow, NotEnoughGoods), both MoneyFlow.JEWELRY (a
+                           sink and a want). reactionTo: JEWELRY loved by Villagers.ROMANCE, liked by the rest. GiveGift of
+                           jewelry by a human to a candidate at ≥ askOutHearts, not yet the partner, asks out
+                           (GiftResult.askedOut; Player.partner = Partner(villager, since, lastDate)); a kind no is the
+                           refusal DatingSomeoneElse(villager, playerDates: the player's partner, or null when another
+                           player dates them): nothing taken, no gift used. Jewelry to the partner: courting
+                           (GiftResult.courting, × courtingGiftPercent). GoOnDate(villager, DatePlace RIVERSIDE_SUNSET /
+                           EATERY_DINNER (dinnerPrice, MoneyFlow.MEALS, mealsToday + 1, the eatery's hours) /
+                           PLAZA_STROLL, replies): NotDating, DateToday (Partner.lastDate), TooEarlyForDate,
+                           TooLateForDate (starts before dateEndHour), NotFree (ROMANCE_POST_UNTIL, held to feature:world's
+                           schedules by SchedulesTest), EateryClosed, NotEnoughCash, InvalidReplies; 120 min, no stamina,
+                           datePoints + goodReplyPoints a reply matching dateBetter(seed, day, player, villager, place) (its
+                           own stream), capped; Outcome.date (DateResult). Brains never date
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,
