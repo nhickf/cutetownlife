@@ -16,6 +16,9 @@ enum class ItemCategory {
 
     /** Pet food (CTL-907): the pet treat, bought at the cooperative. Never traded (not in the village demand). */
     PET_FOOD,
+
+    /** Pantry goods (CTL-924): coconut milk and sugar, bought at the cooperative to cook with. Never traded. */
+    PANTRY,
     GIFT,
     TOOL,
 }

@@ -26,7 +26,8 @@ data class Recipe(val dish: String, val ingredients: List<Ingredient>, val porti
  * Cooking's numbers ([Tunables.cooking], CTL-886; DECISIONS 2026-12-08): a batch takes [minutes] and [stamina] (worn
  * tools don't matter), each portion pays [xpPerPortion] Cooking XP ([XpAction.COOK]); a GOLD dish restores
  * [goldStaminaPercent] of its stamina when eaten. [recipes] by id; portions set so a batch is about 1.6× its
- * ingredients at base prices. Stand-ins until the doc's items exist: cabbage for potato, carrot with it.
+ * ingredients at base prices. Stand-ins until the doc's items exist: cabbage for potato, carrot with it. CTL-924 added
+ * the sweet rice cake and the seafood platter (DECISIONS 2026-12-09).
  */
 @Serializable
 data class CookingTunables(
@@ -39,7 +40,10 @@ data class CookingTunables(
     companion object {
         private fun one(item: String, units: Long) = Ingredient(listOf(item), units)
 
-        /** The sprint 10 table: fried egg rice, vegetable stew, grilled fish, chicken soup, braised pork. */
+        /**
+         * The sprint 10 table: fried egg rice, vegetable stew, grilled fish, chicken soup, braised pork; and CTL-924's
+         * sweet rice cake and seafood platter ([PANTRY_RECIPES]).
+         */
         val DEFAULT_RECIPES: Map<String, Recipe> = mapOf(
             ItemIds.FRIED_EGG_RICE to Recipe(
                 ItemIds.FRIED_EGG_RICE,
@@ -71,7 +75,28 @@ data class CookingTunables(
                 portions = 3,
                 level = 4,
             ),
-        )
+        ) + PANTRY_RECIPES
+
+        /**
+         * CTL-924's recipes (DECISIONS 2026-12-09): sweet rice cake = 1 kg rice + 1 coconut milk + 1 kg sugar -> 4,
+         * Cooking 4; seafood platter = 1 kg each of squid, crab and round scad -> 2, Cooking 6. Save version 38 adds them
+         * to an older world's recipes.
+         */
+        val PANTRY_RECIPES: Map<String, Recipe>
+            get() = mapOf(
+                ItemIds.SWEET_RICE_CAKE to Recipe(
+                    ItemIds.SWEET_RICE_CAKE,
+                    listOf(one(ItemIds.RICE, 1), one(ItemIds.COCONUT_MILK, 1), one(ItemIds.SUGAR, 1)),
+                    portions = 4,
+                    level = 4,
+                ),
+                ItemIds.SEAFOOD_PLATTER to Recipe(
+                    ItemIds.SEAFOOD_PLATTER,
+                    listOf(one(ItemIds.SQUID, 1), one(ItemIds.CRAB, 1), one(ItemIds.ROUND_SCAD, 1)),
+                    portions = 2,
+                    level = 6,
+                ),
+            )
     }
 }
 

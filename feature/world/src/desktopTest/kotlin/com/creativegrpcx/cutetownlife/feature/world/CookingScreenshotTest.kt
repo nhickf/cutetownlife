@@ -162,8 +162,9 @@ class CookingScreenshotTest {
         val batches = mapOf(ItemIds.FRIED_EGG_RICE to 2)
         val ui = world(state, batches)
         val sheet = assertNotNull(ui.cook)
-        assertEquals(1, sheet.rows.count { it.locked })
-        assertEquals("Cooking 4", sheet.rows.single { it.locked }.lockLine)
+        // Braised pork and CTL-924's two: the sweet rice cake (Cooking 4) and the seafood platter (Cooking 6).
+        assertEquals(3, sheet.rows.count { it.locked })
+        assertEquals(listOf("Cooking 4", "Cooking 4", "Cooking 6"), sheet.rows.filter { it.locked }.map { it.lockLine })
         val atlas = dishAtlas()
         shot("sheet") { WorldScreen(ui, onAction = {}, loadAtlas = { atlas }) }
     }

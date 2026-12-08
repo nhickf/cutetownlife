@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 37
+    const val CURRENT_VERSION = 38
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -76,7 +76,24 @@ object SaveCodec {
         34 to ::pets,
         35 to ::family,
         36 to ::school,
+        37 to ::pantry,
     )
+
+    /**
+     * Version 37 → 38: the pantry and two new dishes (CTL-924). The sweet rice cake's and the seafood platter's recipes
+     * ([CookingTunables.PANTRY_RECIPES]) join an older world's `cooking.recipes` unless it has a recipe of that id; any
+     * other saved recipe or cooking number stays. Pantry goods and [MoneyFlow.PANTRY] need nothing.
+     */
+    internal fun pantry(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val cooking = tunables["cooking"] as? JsonObject ?: return state
+        val recipes = cooking["recipes"] as? JsonObject ?: return state
+        val added = CookingTunables.PANTRY_RECIPES.filterKeys { it !in recipes }
+            .mapValues { (_, recipe) -> json.encodeToJsonElement(Recipe.serializer(), recipe) }
+        if (added.isEmpty()) return state
+        val withRecipes = JsonObject(cooking + ("recipes" to JsonObject(recipes + added)))
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("cooking" to withRecipes))))
+    }
 
     /**
      * Version 36 → 37: school, teaching and the teen's chore (CTL-918). A world saved before has children with no school

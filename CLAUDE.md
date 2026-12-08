@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -529,6 +529,16 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            FurnitureKind.hasUse; CTL-871), the Decorate screen's green and red; NeedYourBed / NeedYourChest; a house upgrade's night (OVERNIGHT_JOBS) moves the
                            pieces into the bigger room by tile, the rest to the box (PlayerNight.furnitureBoxed); bought
                            furniture counts in net worth like an upgrade
+                           the pantry (CTL-924, Pantry.kt; DECISIONS 2026-12-09): catalog PANTRY coconut_milk (₱30 a can, keeps 5)
+                           and sugar (₱20 a kg, keeps 60), pantryGoods / isPantry, not in the village demand (never traded),
+                           stored and given (neutral unless a taste says otherwise); BuyPantry(itemId, amount) at the
+                           cooperative's hours, an errand, pantryPrice after inflation, MoneyFlow.PANTRY (a sink); pantryRefusal:
+                           NotOnMenu (not a pantry good), InvalidQuantity, CooperativeClosed, NotEnoughCash. Dishes sweet_rice_cake
+                           (₱120, +20, keeps 3) = 1 kg rice + 1 coconut milk + 1 kg sugar -> 4, Cooking 4, and seafood_platter
+                           (₱900, +50, keeps 1) = 1 kg each squid, crab, round scad -> 2, Cooking 6 (CookingTunables.PANTRY_RECIPES,
+                           in DEFAULT_RECIPES). Tastes: Pilar and Rosa love the sweet rice cake (Pilar's rice and Rosa's bibingka
+                           stand-ins became likes), Tomas dislikes it, every other villager likes it (VillagerTastes.DEFAULT_LIKES,
+                           the "festival favorite"). Brains never cook or buy pantry goods
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

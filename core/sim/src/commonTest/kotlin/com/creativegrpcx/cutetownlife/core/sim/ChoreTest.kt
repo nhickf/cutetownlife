@@ -245,7 +245,7 @@ class ChoreTest {
 
     @Test
     fun aVersion33SaveLoadsWithNoChores() {
-        assertEquals(37, SaveCodec.CURRENT_VERSION)
+        assertEquals(38, SaveCodec.CURRENT_VERSION)
         val state = farmer()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":33")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

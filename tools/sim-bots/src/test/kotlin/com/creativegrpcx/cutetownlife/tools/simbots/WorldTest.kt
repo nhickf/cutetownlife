@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.CookingTunables
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.Family
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -105,7 +106,7 @@ class WorldTest {
         val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
         val lastSeven = setOf("rosa", "ben", "lita", "tomas", "iris", "joy", "nora")
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_920, sha256(withoutRequesters(root).toString()))
+        assertEquals(BEFORE_CTL_920, sha256(withoutRequesters(withoutPantry(root)).toString()))
         assertTrue(state.requests.any { it.requester in lastSeven }, "the seven post too")
     }
 
@@ -171,6 +172,38 @@ class WorldTest {
     }
 
     @Test
+    fun thePantryLeavesTheBrainsPlayAsItWas() {
+        // CTL-924: no brain cooks, buys pantry goods or gives gifts, so the new dishes, the pantry and the tastes change
+        // nothing they do; the save differs only by the two new recipes in the `cooking` tunables and version 38:
+        // without them it is byte for byte CTL-923's (BEFORE_CTL_924).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.none { (it.flowsSeason[MoneyFlow.PANTRY] ?: 0L) != 0L })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_924, sha256(withoutPantry(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 37 wrote it: the `cooking` tunables' recipes without the sweet rice cake and the seafood
+     * platter (CTL-924). withoutSchool and withoutFamily, the strip chains' first steps, start from it since then.
+     */
+    private fun withoutPantry(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val cooking = tunables.getValue("cooking").jsonObject
+        val recipes = JsonObject(cooking.getValue("recipes").jsonObject - CookingTunables.PANTRY_RECIPES.keys)
+        val before =
+            JsonObject(
+                state + (
+                    "tunables" to JsonObject(
+                        tunables + ("cooking" to JsonObject(cooking + ("recipes" to recipes))),
+                    )
+                    ),
+            )
+        return JsonObject(root + ("version" to JsonPrimitive(37)) + ("state" to before))
+    }
+
+    @Test
     fun schoolLeavesTheBrainsPlayAsItWas() {
         // CTL-918: no brain has children, so nobody goes to school, is taught or does a teen's chore; the save differs
         // only by the school's numbers in the `family` tunables and version 37: without them it is CTL-915's
@@ -184,7 +217,7 @@ class WorldTest {
 
     /** [root] (a save) as version 36 wrote it: no school numbers in the `family` tunables (CTL-918). */
     private fun withoutSchool(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutPantry(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val school = setOf("schoolFeePesos", "schoolStartHour", "schoolEndHour", "schoolXp", "teachXp", "teachMinutes")
         val family = JsonObject(tunables.getValue("family").jsonObject - school)
@@ -194,7 +227,7 @@ class WorldTest {
 
     /** [root] (a save) as version 35 wrote it: no `family` in the tunables or in any player, and no `childArrived` or `cribBoxed` in the night summary (CTL-915). */
     private fun withoutFamily(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutPantry(root).getValue("state").jsonObject
         val tunables = JsonObject(state.getValue("tunables").jsonObject - "family")
         val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "family") })
         val lastNight = (state["lastNight"] as? JsonObject)?.let { night ->
@@ -881,7 +914,13 @@ class WorldTest {
         // so the play is unchanged (theLastSevenLeaveTheBrainsPlayAsItWas: without the requesters the save hashes to
         // CTL-919's, BEFORE_CTL_920). The pins from BEFORE_CTL_899 to BEFORE_CTL_918 are hashed with the requesters
         // left out since then (each recomputed on CTL-919's engine, develop at 353c865a).
-        const val SOLO_SEED_1_DAY_112 = "aee2e82d5a06f802311b09c26ee1f6264785b1040bcafd683c88c5f56008daab"
+        // CTL-924: save version 38, two more recipes in the `cooking` tunables; no brain cooks or buys pantry goods, so
+        // the play is unchanged (thePantryLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-923's,
+        // BEFORE_CTL_924). withoutSchool and withoutFamily strip them first since then.
+        const val SOLO_SEED_1_DAY_112 = "7cf90305548243c730303b67dd865fba3c5c65998f73179f73f80ddce6825ac5"
+
+        /** CTL-923's pin (the save before the pantry), which the save gives back with the two recipes left out. */
+        const val BEFORE_CTL_924 = "aee2e82d5a06f802311b09c26ee1f6264785b1040bcafd683c88c5f56008daab"
 
         /** CTL-919's save with each request's requester left out (CTL-920). */
         const val BEFORE_CTL_920 = "a9c7a91778279426492444325b836faff47e28e08841b54fb41e463688bb5c4d"

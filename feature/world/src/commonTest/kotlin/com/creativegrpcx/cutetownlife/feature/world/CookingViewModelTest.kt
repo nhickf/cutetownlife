@@ -150,7 +150,7 @@ class CookingViewModelTest {
 
         val expected = engine.tunables.cooking.recipes.entries.sortedBy { Catalog.item(it.value.dish).basePrice }
         assertEquals(expected.map { it.key }, sheet.rows.map { it.recipeId })
-        assertEquals(5, sheet.rows.size)
+        assertEquals(7, sheet.rows.size) // CTL-924 added the sweet rice cake and the seafood platter
         assertEquals("Cooking 2 · next recipe at 3", sheet.level)
 
         val rice = sheet.row(ItemIds.FRIED_EGG_RICE)
@@ -175,8 +175,11 @@ class CookingViewModelTest {
 
     @Test
     fun theEveryRecipeLearnedLine() = runTest {
+        // CTL-924: the seafood platter is learned at Cooking 6.
         kitchen(xp = 1_000)
-        assertEquals("Cooking 4 · every recipe learned", world().openKitchen().level)
+        assertEquals("Cooking 4 · next recipe at 6", world().openKitchen().level)
+        kitchen(xp = 7_500)
+        assertEquals("Cooking 6 · every recipe learned", world().openKitchen().level)
     }
 
     @Test
