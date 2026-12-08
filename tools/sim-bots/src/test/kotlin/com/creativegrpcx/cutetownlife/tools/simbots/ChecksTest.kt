@@ -417,33 +417,33 @@ class ChecksTest {
 
     @Test
     fun aServersOtherRolesAreStillJudged() {
-        // CTL-849: only the vendor and the butcher are report only; a farmer out of band in server-4 still warns, and
-        // the vendor in band beside it doesn't change that.
+        // CTL-849: the vendor and the butcher are report only in servers; CTL-893 (PO 2026-12-08) made the farmer
+        // report only there too. A fisher out of band in server-4 still warns, and the vendor in band beside it
+        // doesn't change that.
         val header = "day,actor,role,style,net_flow"
-        val seed = SeedTables(
+        fun seed(firstRole: String, week1: Int, lastWeek: Int) = SeedTables(
             30,
             daily = daily(
                 header,
                 *(
-                    (1..7).map { "$it,p1,FARMER,CAREFUL,300" } + (24..30).map { "$it,p1,FARMER,CAREFUL,2000" } +
+                    (1..7).map { "$it,p1,$firstRole,CAREFUL,$week1" } +
+                        (24..30).map { "$it,p1,$firstRole,CAREFUL,$lastWeek" } +
                         (1..7).map { "$it,p2,VENDOR,CAREFUL,1719" } + (24..30).map { "$it,p2,VENDOR,CAREFUL,1835" }
                     ).toTypedArray(),
             ),
             scenario = "server-4",
         )
-        assertEquals(Verdict.WARN, verdict("early_targets", seed))
-        val passing = SeedTables(
-            30,
-            daily = daily(
-                header,
-                *(
-                    (1..7).map { "$it,p1,FARMER,CAREFUL,750" } + (24..30).map { "$it,p1,FARMER,CAREFUL,2259" } +
-                        (1..7).map { "$it,p2,VENDOR,CAREFUL,1719" } + (24..30).map { "$it,p2,VENDOR,CAREFUL,1835" }
-                    ).toTypedArray(),
-            ),
-            scenario = "server-4",
+        assertEquals(Verdict.WARN, verdict("early_targets", seed("FISHER", 300, 2_000)))
+        assertEquals(
+            Verdict.PASS,
+            verdict("early_targets", seed("FISHER", 900, 1_500)),
+            "the vendor alone no longer warns in server-4",
         )
-        assertEquals(Verdict.PASS, verdict("early_targets", passing), "the vendor alone no longer warns in server-4")
+        assertEquals(
+            Verdict.REPORT,
+            verdict("early_targets", seed("FARMER", 300, 2_000)),
+            "the farmer is report only in server-4 (CTL-893)",
+        )
     }
 
     @Test
