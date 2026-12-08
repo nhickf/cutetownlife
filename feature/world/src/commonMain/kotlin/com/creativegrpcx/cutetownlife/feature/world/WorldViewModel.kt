@@ -29,6 +29,7 @@ import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
+import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
@@ -39,6 +40,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
+import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
@@ -46,6 +48,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
 import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.cartOpen
@@ -246,8 +249,17 @@ data class WorldUiState(
     /** The partner's date sheet over the talk box (CTL-900, D-1302); null while closed. */
     val dateSheet: DateSheetUi? = null,
 
+    /** The wedding sheet over the fiance(e)'s talk box (CTL-904, D-1303): place, day and bands; null while closed. */
+    val weddingSheet: WeddingSheetUi? = null,
+
     /** The ask-out card over the gift picker (CTL-900, D-1302): jewelry for a candidate at 8 hearts asks first. */
     val askOut: AskOutUi? = null,
+
+    /** The propose card over the gift picker (CTL-904, D-1303): a ring for the partner at 10 hearts asks first. */
+    val propose: ProposeUi? = null,
+
+    /** The break-up card over the People profile (CTL-904); null while closed. */
+    val breakUp: BreakUpUi? = null,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
     val jobs: JobsBoard? = null,
@@ -541,6 +553,27 @@ sealed interface WorldAction {
     /** **Make** on the forge's Jewelry tab (CTL-900): a bracelet from a quartz and thread. */
     data object MakeBracelet : WorldAction
 
+    /** **Buy** on a ring row of the forge's Jewelry tab (CTL-904): Ramon's ready-made ring of [tier]. */
+    data class BuyRing(val tier: RingTier) : WorldAction
+
+    /** **Make** the simple ring (CTL-904): 1 silver bar, 1 amethyst and the fee. */
+    data object MakeRing : WorldAction
+
+    /** **Make** the wedding bands (CTL-904): 2 silver bars and the fee. */
+    data object MakeBands : WorldAction
+
+    /** **Order** the wedding bands from Ramon (CTL-904): in the bag tomorrow morning. */
+    data object OrderBands : WorldAction
+
+    /** The propose card's answer (CTL-904): **Propose** sends the ring, **Not now** keeps the picker. */
+    data class ConfirmPropose(val propose: Boolean) : WorldAction
+
+    /** **Break up** on the partner's People profile (CTL-904): the card asks first. */
+    data class AskBreakUp(val villagerId: String) : WorldAction
+
+    /** The break-up card's answer (CTL-904): **Break up** sends [Action.BreakUp], **Not now** closes the card. */
+    data class ConfirmBreakUp(val breakUp: Boolean) : WorldAction
+
     /** **Date** in the partner's talk box (CTL-900): the date sheet opens. */
     data object OpenDate : WorldAction
 
@@ -552,6 +585,24 @@ sealed interface WorldAction {
 
     /** **Ask · Riverside at sunset** on the date sheet: the date scene starts; nothing is sent until it ends. */
     data object AskOnDate : WorldAction
+
+    /** **Wedding** in the fiance(e)'s talk box (CTL-904): the wedding sheet opens on the set day, else the earliest. */
+    data object OpenWedding : WorldAction
+
+    /** Back in the wedding sheet: the talk box again. */
+    data object CloseWedding : WorldAction
+
+    /** A place chip on the wedding sheet. */
+    data class ChooseWeddingPlace(val place: WeddingPlace) : WorldAction
+
+    /** A day on the wedding sheet's grid: an allowed day is picked, a dimmed one shows why. */
+    data class SelectWeddingDay(val day: Int) : WorldAction
+
+    /** `<` / `>` on the wedding sheet's grid: [delta] seasons, from this season to three on. */
+    data class PageWedding(val delta: Int) : WorldAction
+
+    /** **Set · Rainy 12, plaza** on the wedding sheet: sends [Action.SetWeddingDay]. */
+    data object SetWedding : WorldAction
 
     /** The ask-out card's answer (CTL-900): **Ask her out** sends the gift, **Not now** keeps the picker. */
     data class ConfirmAskOut(val ask: Boolean) : WorldAction
@@ -856,6 +907,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private var casts = 0
     private var reactions = 0
     private var scenes = 0
+
+    /** The talk box to come back to once the proposal scene is over (CTL-904). */
+    private var proposalVisit: ShopVisit? = null
     private var shifts = 0
 
     /** Where the last catch was landed: Cast again casts there. */
@@ -939,7 +993,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             dateSheet = visit?.takeIf { it.talking }?.let { v ->
                 v.date?.let { world.dateSheet(player, v.villagerId, it.place) }
             },
+            weddingSheet = visit?.takeIf { it.talking }?.let { v ->
+                v.wedding?.let { world.weddingSheet(player, it) }
+            },
             askOut = visit?.takeIf { it.talking && it.asking }?.let { world.askOutUi(it.villagerId) },
+            propose = visit?.takeIf { it.talking && it.proposing }?.let { world.proposeUi(it.villagerId) },
             gift = visit?.takeIf { it.talking }?.let { v ->
                 v.gift?.let { world.giftPicker(player, v.villagerId, it.tab, it.selected) }
             },
@@ -1116,7 +1174,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                                 night.players.any { p -> p.playerId == morning.player.id && p.furnitureBoxed },
                             )
                             // A request taken and not done by its day: the requester found it elsewhere (CTL-866).
-                            .withExpiredRequests(morning.player, morning.state.date.day),
+                            .withExpiredRequests(morning.player, morning.state.date.day)
+                            // The spouse married yesterday moved in overnight (CTL-904, D-1303).
+                            .withMovedIn(
+                                morning.player.spouse?.villagerId?.takeIf {
+                                    night.players.any { p -> p.playerId == morning.player.id && p.spouseMovedIn }
+                                },
+                            ),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
@@ -1350,6 +1414,33 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.MakeBracelet -> makeBracelet()
 
+            is WorldAction.BuyRing -> forgeRow(
+                if (action.tier == RingTier.SIMPLE) JewelryItem.SimpleRing else JewelryItem.FineRing,
+                Action.BuyRing(action.tier),
+            ) { "Bought a ${itemName(action.tier.itemId).lowercase()}" }
+
+            WorldAction.MakeRing -> forgeRow(JewelryItem.MakeRing, Action.MakeRing) { "Made a simple ring" }
+
+            WorldAction.MakeBands -> forgeRow(JewelryItem.MakeBands, Action.MakeBands) { "Made the wedding bands" }
+
+            WorldAction.OrderBands -> forgeRow(JewelryItem.OrderBands, Action.OrderBands) {
+                "Ordered the wedding bands: ready tomorrow morning"
+            }
+
+            is WorldAction.ConfirmPropose -> {
+                shop.update { it?.copy(proposing = false) }
+                if (action.propose) giveGift(asked = true)
+            }
+
+            is WorldAction.AskBreakUp -> {
+                val player = game.game.value?.player
+                if (player != null && player.canBreakUpWith(action.villagerId)) {
+                    local.update { it.copy(breakUp = breakUpUi(action.villagerId)) }
+                }
+            }
+
+            is WorldAction.ConfirmBreakUp -> confirmBreakUp(action.breakUp)
+
             WorldAction.OpenDate -> shop.update { visit ->
                 visit?.takeIf { it.talking && it.gift == null && it.dating(game.game.value) }
                     ?.copy(date = DateVisit(), askLine = null) ?: visit
@@ -1362,6 +1453,36 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             WorldAction.AskOnDate -> startDateScene()
+
+            WorldAction.OpenWedding -> shop.update { visit ->
+                val running = game.game.value
+                val open = running?.state?.openWeddingVisit(running.player)
+                if (visit != null && open != null && visit.talking && visit.gift == null &&
+                    running.player.engaged?.villagerId == visit.villagerId
+                ) {
+                    visit.copy(wedding = open, askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.CloseWedding -> shop.update { it?.copy(wedding = null) }
+
+            is WorldAction.ChooseWeddingPlace -> shop.update { visit ->
+                visit?.copy(wedding = visit.wedding?.copy(place = action.place))
+            }
+
+            is WorldAction.SelectWeddingDay -> selectWeddingDay(action.day)
+
+            is WorldAction.PageWedding -> shop.update { visit ->
+                visit?.copy(
+                    wedding = visit.wedding?.let {
+                        it.copy(page = (it.page + action.delta).coerceIn(0, CALENDAR_LAST_PAGE))
+                    },
+                )
+            }
+
+            WorldAction.SetWedding -> setWedding()
 
             is WorldAction.ConfirmAskOut -> if (action.ask) {
                 shop.update { it?.copy(asking = false) }
@@ -1446,8 +1567,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ui.copy(heartScene = ui.heartScene?.copy(leaving = true))
             }
 
-            is WorldAction.ConfirmLeaveScene -> local.update { ui ->
-                ui.copy(heartScene = if (action.leave) null else ui.heartScene?.copy(leaving = false))
+            is WorldAction.ConfirmLeaveScene -> {
+                val scene = local.value.heartScene
+                if (action.leave && scene?.proposal != null) {
+                    // The ring is already given: leaving the scene doesn't undo the engagement (CTL-904).
+                    finishProposal(scene)
+                } else {
+                    local.update { ui ->
+                        ui.copy(heartScene = if (action.leave) null else ui.heartScene?.copy(leaving = false))
+                    }
+                }
             }
 
             is WorldAction.ChooseGiftTab -> shop.update { it?.copy(gift = GiftVisit(tab = action.tab)) }
@@ -1842,7 +1971,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // The ask-out card is answered first (CTL-900), then the date sheet and the picker go back to the talk box.
             ui.askOut != null -> onAction(WorldAction.ConfirmAskOut(ask = false))
 
+            ui.propose != null -> onAction(WorldAction.ConfirmPropose(propose = false))
+
+            ui.breakUp != null -> onAction(WorldAction.ConfirmBreakUp(breakUp = false))
+
             ui.dateSheet != null -> onAction(WorldAction.CloseDate)
+
+            ui.weddingSheet != null -> onAction(WorldAction.CloseWedding)
 
             // The gift picker goes back to the talk box first (CTL-863).
             ui.gift != null -> onAction(WorldAction.CloseGift)
@@ -1919,7 +2054,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val grid = maps[map.id]?.second ?: return emptyList()
         val places = neighbourPlaces?.takeIf { it.village === village }
             ?: NeighbourPlaces(village, villageGrid).also { neighbourPlaces = it }
-        return villagersAt(running.state, places, map, grid, running.player.clock)
+        val spouse = running.player.spouse?.takeIf { it.movedIn }?.villagerId
+        return villagersAt(running.state, places, map, grid, running.player.clock, spouse)
     }
 
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
@@ -1939,6 +2075,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val hidden = { thing: Interactable ->
             thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true
         }
+        // CTL-904: on the wedding day at its place the Wedding verb wins over everything in reach for its two hours.
+        running.state.weddingVerb(player, map, tile)?.let { return it }
         inReach(map, tile, player.clock, hidden, people)?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
@@ -2054,6 +2192,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Snacks -> openFoodCart()
 
             Verb.Fix -> fixSpot(target)
+
+            Verb.Wedding -> startWedding()
 
             else -> toast("${target.verb.label}: coming soon")
         }
@@ -2290,6 +2430,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             shop.update { it?.copy(asking = true) }
             return
         }
+        if (!asked && running.state.proposes(running.player, visit.villagerId, cell.itemId)) {
+            shop.update { it?.copy(proposing = true) }
+            return
+        }
         viewModelScope.launch {
             val outcome = game.act(Action.GiveGift(visit.villagerId, cell.itemId, cell.quality)) ?: return@launch
             outcome.rejection?.let { rejection ->
@@ -2313,6 +2457,57 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             val line = ASK_OUT_YES.takeIf { gift.askedOut }
             shop.update { it?.copy(gift = null, reaction = reaction, done = null, spent = null, askLine = line) }
             if (gift.askedOut) toast(datingToast(villagerName(visit.villagerId)), ToastType.Positive)
+            if (gift.proposed) startProposal(visit, reaction, cell.itemId, outcome.state)
+        }
+    }
+
+    /**
+     * The ring was taken and the engagement is made (CTL-904): plays core:ui's proposal scene over the world. The gift
+     * is already sent, so the scene sends nothing; the talk box comes back with their love emote after it.
+     */
+    private fun startProposal(visit: ShopVisit, reaction: ReactionUi, itemId: String, state: GameState) {
+        val ring = RingTier.of(itemId) ?: return
+        val player = game.game.value?.player ?: return
+        val scene = state.proposalSceneUi(player, visit.villagerId, ring, ++scenes)
+        if (scene == null) {
+            toast(engagedToast(villagerName(visit.villagerId)), ToastType.Positive)
+            return
+        }
+        proposalVisit = visit.copy(gift = null, reaction = reaction, done = null, spent = null)
+        shop.value = null
+        local.update { it.copy(heartScene = scene, morning = null) }
+    }
+
+    /** The proposal scene is over or left (CTL-904): back to the talk box with the emote, and the engaged toast. */
+    private fun finishProposal(scene: HeartSceneUi) {
+        local.update { it.copy(heartScene = null) }
+        proposalVisit?.let { shop.value = it }
+        proposalVisit = null
+        toast(engagedToast(scene.name), ToastType.Positive)
+    }
+
+    /** A ring or bands row's button (CTL-904): Disabled toasts why, else sends [action] and toasts [done]. */
+    private fun forgeRow(item: JewelryItem, action: Action, done: () -> String) {
+        val button = state.value.smelt?.jewelry?.rows?.firstOrNull { it.item == item }?.button ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        shopAct(action) { _, _ -> done() }
+    }
+
+    /** The break-up card's answer (CTL-904). */
+    private fun confirmBreakUp(breakUp: Boolean) {
+        val card = local.value.breakUp ?: return
+        local.update { it.copy(breakUp = null) }
+        if (!breakUp) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.BreakUp) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(breakUpToast(villagerName(card.villagerId)), ToastType.Info)
         }
     }
 
@@ -2382,6 +2577,80 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** A day tapped on the wedding sheet's grid (CTL-904): an allowed day is picked, a dimmed one shows its why. */
+    private fun selectWeddingDay(day: Int) {
+        val running = game.game.value ?: return
+        shop.update { visit ->
+            val choice = visit?.wedding ?: return@update visit
+            val engaged = running.player.engaged ?: return@update visit
+            val why = running.state.weddingDayWhy(running.player, engaged.villagerId, day)
+            visit.copy(
+                wedding = if (why ==
+                    null
+                ) {
+                    choice.copy(selected = day, tapped = null)
+                } else {
+                    choice.copy(tapped = day)
+                },
+            )
+        }
+    }
+
+    /** **Set** on the wedding sheet (CTL-904): a blocked button toasts why, else sends [Action.SetWeddingDay]. */
+    private fun setWedding() {
+        val visit = shop.value?.takeIf { it.talking } ?: return
+        val choice = visit.wedding ?: return
+        val running = game.game.value ?: return
+        val sheet = running.state.weddingSheet(running.player, choice) ?: return
+        sheet.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val day = GameDate(sheet.selected ?: return)
+        viewModelScope.launch {
+            val outcome = game.act(Action.SetWeddingDay(day, choice.place)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.weddingMessage() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(wedding = null) }
+            toast(weddingSetToast(day, choice.place), ToastType.Positive)
+        }
+    }
+
+    /**
+     * **Wedding** at the place on the day (CTL-904): the scene starts over the world with the guests around. Nothing is
+     * sent until it ends.
+     */
+    private fun startWedding() {
+        val running = game.game.value ?: return
+        val map = local.value.map ?: return
+        val scene = running.state.weddingSceneUi(
+            running.player,
+            map,
+            maps[map.id]?.takeIf { it.first === map }?.second ?: CollisionGrid.of(map),
+            local.value.tile,
+            ++scenes,
+        ) ?: return
+        local.update { it.copy(heartScene = scene, morning = null) }
+    }
+
+    /** The wedding scene's last line was passed (CTL-904): [Action.HoldWedding]; "Married!" or the engine's reason. */
+    private fun finishWedding(scene: HeartSceneUi, place: WeddingPlace) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.HoldWedding(place)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.weddingMessage() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            if (after.state.date != before.state.date) return@launch
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
+            toast(MARRIED_TOAST, ToastType.Positive)
+        }
+    }
+
     /**
      * **Spend time** (CTL-896): the due heart scene of the villager in the talk box starts over the world. Nothing is
      * sent until it ends; a scene that can't play now toasts why.
@@ -2404,9 +2673,17 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
      */
     private fun finishHeartScene(replies: List<Int>) {
         val scene = local.value.heartScene ?: return
+        if (scene.proposal != null) {
+            finishProposal(scene)
+            return
+        }
         local.update { it.copy(heartScene = null) }
         scene.date?.let { place ->
             finishDate(scene, place, replies)
+            return
+        }
+        scene.wedding?.let { place ->
+            finishWedding(scene, place)
             return
         }
         viewModelScope.launch {
@@ -3390,8 +3667,12 @@ private data class ShopVisit(
     val askLine: String? = null,
     /** CTL-900: the ask-out card is up over the picker. */
     val asking: Boolean = false,
+    /** CTL-904: the propose card is up over the picker. */
+    val proposing: Boolean = false,
     /** CTL-900: the date sheet is open on this place. */
     val date: DateVisit? = null,
+    /** CTL-904: the wedding sheet is open with these choices. */
+    val wedding: WeddingVisit? = null,
     val marketTab: MarketTab = MarketTab.Buy,
     val selected: String? = null,
     val quantity: Long? = null,

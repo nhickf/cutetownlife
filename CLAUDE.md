@@ -1005,6 +1005,24 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            Not enough cash). Ask plays CTL-896's scene (HeartSceneUi.date, waitMinutes; core:ui dateScene at
                            dateBetter's indexes, Sunset tint at the riverside); past the closing Wait(n) then GoOnDate, toast
                            "Date with Ivy: hearts up". People: the partner first, "Dating you", the profile's datingLines
+                           The proposal and the wedding on screen (CTL-904, D-1303; Proposal.kt, ProposalViews.kt, Wedding.kt,
+                           WeddingViews.kt): the forge's Jewelry tab lists JewelrySheet.rows (bracelet, Simple / Fine ring ->
+                           BuyRing, Make a simple ring -> MakeRing, Make the bands -> MakeBands, Order the bands -> OrderBands,
+                           "Ordered" while Player.bandsOrder waits; Disabled with the engine's reasons). A ring given to the partner
+                           at proposeHearts (proposes(): isProposing's rule) asks first (WorldUiState.propose, "Propose to Ivy?"),
+                           then GiveGift and core:ui proposalScene as a HeartSceneUi (proposal = the ring; nothing sent after it),
+                           toast "You and Ivy are engaged". Scenes play HeartScene.after line by line and draw SceneSpeaker.OFFICIANT
+                           as Grandma Pilar (hasOfficiant). TalkUi.bond: Dating / Engaged / Married. The engaged partner's talk box
+                           has Wedding -> WorldUiState.weddingSheet (place chips, the season grid with days the lead or
+                           weddingDayRefusal refuses dimmed and why, the bands line, Set · Rainy 12, plaza -> SetWeddingDay).
+                           CalendarMark.Wedding (Icon/Heart; in the legend only while a day is set), the Calendar's and Today's
+                           "Your wedding with Ivy · 10:00, plaza". On the day Verb.Wedding wins the context button at the place
+                           (the village's `Plaza` place, or the village-hall room; Disabled "From 10:00" before) -> weddingScene with
+                           weddingGuests(ring) guests (weddingGuestTiles: open ground nearest the place, Ambient's rule) -> HoldWedding,
+                           "Married! You both wear the wedding bands now.". The morning card's movedInLine; a moved-in spouse's
+                           home is the `house-door` spawn (villagersAt(spouse)). People: the spouse first, "Married · since Rainy 12";
+                           the partner's profile has Break up (ConfirmDialog) -> BreakUp. Art: Item/Fine ring (our-art v27,
+                           gen_fine_ring.py)
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy

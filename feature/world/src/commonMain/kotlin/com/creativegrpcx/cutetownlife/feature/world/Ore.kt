@@ -4,7 +4,10 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.bandsMakePrice
+import com.creativegrpcx.cutetownlife.core.sim.bandsOrderPrice
 import com.creativegrpcx.cutetownlife.core.sim.blacksmithOpen
 import com.creativegrpcx.cutetownlife.core.sim.braceletPrice
 import com.creativegrpcx.cutetownlife.core.sim.braceletThreadPrice
@@ -14,6 +17,8 @@ import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.junkshopOpen
 import com.creativegrpcx.cutetownlife.core.sim.level
+import com.creativegrpcx.cutetownlife.core.sim.ringMakePrice
+import com.creativegrpcx.cutetownlife.core.sim.ringPrice
 import com.creativegrpcx.cutetownlife.core.sim.shopPrice
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -229,6 +234,24 @@ data class JewelrySheet(
     val intro: String,
     val buy: JewelryButton,
     val make: JewelryButton,
+    /** CTL-904: the rings and the wedding bands after the bracelet, one row each. */
+    val rows: List<JewelryRow> = emptyList(),
+)
+
+/** What a row of the Jewelry tab does (CTL-904): a ready-made ring, a made one, the bands made or ordered. */
+enum class JewelryItem { SimpleRing, FineRing, MakeRing, MakeBands, OrderBands }
+
+/**
+ * A ring or bands row on the Jewelry tab (CTL-904, D-1303): the [item], its [sprite], [title] ("Simple ring · ₱3,000"),
+ * the [detail] under it ("Mining 5 · 1 silver bar + 1 amethyst + ₱300") and its [button] (Buy, Make or Order; Disabled
+ * with the engine's reason in [JewelryButton.why]).
+ */
+data class JewelryRow(
+    val item: JewelryItem,
+    val sprite: String,
+    val title: String,
+    val detail: String?,
+    val button: JewelryButton,
 )
 
 /** The Jewelry tab for [player]: prices after inflation, the reasons in the engine's order (hours, level, quartz, cash). */
@@ -260,8 +283,92 @@ fun GameState.jewelrySheet(player: Player): JewelrySheet {
         intro = "Jewelry given at ${tunables.relationships.askOutHearts} hearts asks a villager to date you.",
         buy = JewelryButton("Buy · ${pesos(price)}", buyWhy == null, buyWhy),
         make = JewelryButton("Make · 1 quartz + ${pesos(thread)}", makeWhy == null, makeWhy),
+        rows = ringRows(player),
     )
 }
+
+private const val SILVER_BAR_NAME = "silver bar"
+
+/**
+ * The rings and bands rows (CTL-904): prices after inflation, each Disabled with the engine's reason in its order
+ * (Rings.kt: hours, Mining level, goods, cash; an order: hours, already ordered, cash).
+ */
+private fun GameState.ringRows(player: Player): List<JewelryRow> {
+    val t = tunables.relationships
+    val m = tunables.mining
+    val open = tunables.blacksmithOpen(player.clock)
+    val makeOpen =
+        player.clock >= m.blacksmithOpens && player.clock.minutes + t.ringMakeMinutes <= m.blacksmithCloses.minutes
+    val level = player.level(Skill.MINING) >= t.ringMiningLevel
+    val bars = player.inventory.count(ItemIds.SILVER_BAR)
+    fun buy(item: JewelryItem, tier: RingTier, sprite: String, name: String): JewelryRow {
+        val price = ringPrice(tier)
+        val why = when {
+            !open -> "Closed"
+            player.cash < price -> "Need ${pesos(price)}"
+            else -> null
+        }
+        return JewelryRow(item, sprite, "$name · ${pesos(price)}", null, JewelryButton("Buy", why == null, why))
+    }
+    val ringMake = ringMakePrice()
+    val makeRingWhy = when {
+        !makeOpen -> "Closed"
+        !level -> "Mining ${t.ringMiningLevel}"
+        bars < 1 -> "No $SILVER_BAR_NAME"
+        player.inventory.count(ItemIds.AMETHYST) < 1 -> "No amethyst"
+        player.cash < ringMake -> "Need ${pesos(ringMake)}"
+        else -> null
+    }
+    val bandsMake = bandsMakePrice()
+    val makeBandsWhy = when {
+        !makeOpen -> "Closed"
+        !level -> "Mining ${t.ringMiningLevel}"
+        bars < 1 -> "No $SILVER_BAR_NAME"
+        bars < 2 -> "Need 2 silver bars"
+        player.cash < bandsMake -> "Need ${pesos(bandsMake)}"
+        else -> null
+    }
+    val order = bandsOrderPrice()
+    val orderWhy = when {
+        !open -> "Closed"
+        player.bandsOrder != null -> BANDS_ORDERED
+        player.cash < order -> "Need ${pesos(order)}"
+        else -> null
+    }
+    return listOf(
+        buy(JewelryItem.SimpleRing, RingTier.SIMPLE, SIMPLE_RING_SPRITE, "Simple ring"),
+        buy(JewelryItem.FineRing, RingTier.FINE, FINE_RING_SPRITE, "Fine ring"),
+        JewelryRow(
+            JewelryItem.MakeRing,
+            SIMPLE_RING_SPRITE,
+            "Make a simple ring",
+            "Mining ${t.ringMiningLevel} · 1 silver bar + 1 amethyst + ${pesos(ringMake)}",
+            JewelryButton("Make", makeRingWhy == null, makeRingWhy),
+        ),
+        JewelryRow(
+            JewelryItem.MakeBands,
+            BANDS_SPRITE,
+            "Make the bands",
+            "Mining ${t.ringMiningLevel} · 2 silver bars + ${pesos(bandsMake)}",
+            JewelryButton("Make", makeBandsWhy == null, makeBandsWhy),
+        ),
+        JewelryRow(
+            JewelryItem.OrderBands,
+            BANDS_SPRITE,
+            "Order the bands · ${pesos(order)}",
+            "Ready tomorrow morning",
+            JewelryButton(if (player.bandsOrder != null) BANDS_ORDERED else "Order", orderWhy == null, orderWhy),
+        ),
+    )
+}
+
+/** The bands row's label and reason while an order waits (CTL-904). */
+internal const val BANDS_ORDERED = "Ordered"
+
+/** The rings' and the bands' pictures (our art; the fine ring arrives in v27). */
+internal const val SIMPLE_RING_SPRITE = "Item/Engagement ring"
+internal const val FINE_RING_SPRITE = "Item/Fine ring"
+internal const val BANDS_SPRITE = "Item/Wedding bands"
 
 /** The friendship bracelet's picture (our art v15). */
 internal const val BRACELET_SPRITE = "Item/Friendship bracelet"

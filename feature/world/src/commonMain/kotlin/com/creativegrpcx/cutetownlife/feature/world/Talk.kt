@@ -78,6 +78,13 @@ data class TalkUi(
     val dating: Boolean = false,
     /** CTL-900: the partner's **Date** button label (opens the date sheet); null for anyone else. */
     val date: String? = null,
+    /**
+     * CTL-904: what sits beside the hearts for a partner: "Dating", "Engaged" (the fiance(e)) or "Married" (the
+     * spouse); null for anyone else.
+     */
+    val bond: String? = null,
+    /** CTL-904: the fiance(e)'s **Wedding** button (opens the wedding sheet), beside Date; null for anyone else. */
+    val wedding: String? = null,
 )
 
 /**
@@ -157,8 +164,20 @@ internal fun GameState.talkUi(
         spent = spent,
         dating = partner,
         date = DATE_BUTTON.takeIf { partner },
+        wedding = WEDDING_BUTTON.takeIf { player.engaged?.villagerId == villagerId },
+        bond = when {
+            player.spouse?.villagerId == villagerId -> BOND_MARRIED
+            player.engaged?.villagerId == villagerId -> BOND_ENGAGED
+            partner -> BOND_DATING
+            else -> null
+        },
     )
 }
+
+/** The hearts row's words for a partner (CTL-900, CTL-904). */
+internal const val BOND_DATING = "Dating"
+internal const val BOND_ENGAGED = "Engaged"
+internal const val BOND_MARRIED = "Married"
 
 /** The partner's button in the talk box (CTL-900). */
 internal const val DATE_BUTTON = "Date"

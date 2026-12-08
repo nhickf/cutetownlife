@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.openRequests
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.sim.weddingToday
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
 import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
 import com.creativegrpcx.cutetownlife.core.ui.itemName
@@ -25,6 +26,7 @@ private const val MAX_VILLAGE_LINES = 5
  */
 internal fun GameState.villageToday(player: Player): List<String> {
     val lines = buildList {
+        weddingToday(player.id)?.let { add(weddingLine(it.villagerId, it.place, today = true)) }
         val open = openRequests().size
         if (open > 0) add(if (open == 1) "1 request on the board" else "$open requests on the board")
         val due = requestsTakenBy(player.id).count { it.dueDay == date.day }

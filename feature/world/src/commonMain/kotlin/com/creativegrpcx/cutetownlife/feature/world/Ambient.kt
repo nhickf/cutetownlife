@@ -115,7 +115,7 @@ internal fun ambientLife(
  * Open ground: walkable, no door, nothing to use (a plot is an interactable too), and under no standing map sprite
  * (a roof, a tree's crown): the layer draws above the map, so a creature there would sit on the roof.
  */
-private fun openTiles(map: TiledMap, grid: CollisionGrid): List<Tile> {
+internal fun openTiles(map: TiledMap, grid: CollisionGrid): List<Tile> {
     val standing = map.sprites.filter { !it.onGround }.map { it.rect }
     return buildList {
         for (y in 0 until map.height) {

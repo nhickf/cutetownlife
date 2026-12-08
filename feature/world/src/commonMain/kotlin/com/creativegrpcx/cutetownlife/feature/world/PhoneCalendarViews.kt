@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,6 +76,7 @@ internal fun PhoneCalendarView(calendar: PhoneCalendar, atlas: Atlas, onAction: 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAction) -> Unit) {
     val scale = CuteTown.scale
@@ -114,10 +117,11 @@ private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAc
             }
         }
     }
-    Row(
+    // CTL-904: the legend wraps (a fifth mark, the wedding, doesn't fit a phone's row).
+    FlowRow(
         Modifier.fillMaxWidth().padding(top = scale.dp(1)),
         horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
     ) {
         calendar.legend.forEach { mark ->
             Row(
@@ -132,7 +136,7 @@ private fun SeasonGrid(calendar: PhoneCalendar, atlas: Atlas, onAction: (WorldAc
 }
 
 @Composable
-private fun DayCell(day: CalendarDayUi, atlas: Atlas, modifier: Modifier, onClick: () -> Unit) {
+internal fun DayCell(day: CalendarDayUi, atlas: Atlas, modifier: Modifier, onClick: () -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     val fill = when {
@@ -228,12 +232,23 @@ private fun Marker(mark: CalendarMark, atlas: Atlas) {
             CalendarMark.Payday -> COIN_MARK to CuteTown.colors.statusPositive
             CalendarMark.Storm -> BOLT to CuteTown.colors.statusInfo
             CalendarMark.Birthday -> CAKE to CuteTown.colors.statusDanger
+            CalendarMark.Wedding -> HEART to CuteTown.colors.statusDanger
         }
         Glyph(rows, color)
     }
 }
 
 private const val DAYS_PER_WEEK = 7
+
+private val HEART = listOf(
+    ".##.##.",
+    "#######",
+    "#######",
+    "#######",
+    ".#####.",
+    "..###..",
+    "...#...",
+)
 
 private val FLAG = listOf(
     "#......",

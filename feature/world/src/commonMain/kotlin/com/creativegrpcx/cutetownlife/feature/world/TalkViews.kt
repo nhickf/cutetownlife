@@ -88,8 +88,8 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                         }
                         PixelText(talk.hearts, modifier = Modifier.testTag(TALK_HEARTS_TAG))
                     }
-                    if (talk.dating) {
-                        PixelText("Dating", Modifier.testTag(TALK_DATING_TAG), color = colors.statusPositive)
+                    talk.bond?.let {
+                        PixelText(it, Modifier.testTag(TALK_DATING_TAG), color = colors.statusPositive)
                     }
                     PixelProgressBar(talk.heartProgress, "Next heart", widthArtPx = HEART_BAR_WIDTH)
                 }
@@ -149,6 +149,12 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                 // The partner's Date takes the Shop slot (CTL-900): candidates have no counter.
                 talk.date?.let {
                     PixelButton(it, { onAction(WorldAction.OpenDate) }, Modifier.weight(1f).testTag(TALK_DATE_TAG))
+                }
+                // CTL-904: the fiance(e) can set the wedding day; Date stays.
+                talk.wedding?.let {
+                    PixelButton(it, {
+                        onAction(WorldAction.OpenWedding)
+                    }, Modifier.weight(1f).testTag(TALK_WEDDING_TAG))
                 }
                 PixelButton("Bye", { onAction(WorldAction.CloseSheet) }, Modifier.weight(1f))
             }
@@ -265,6 +271,7 @@ const val TALK_HEART_LINE_TAG = "talk-heart-line"
 const val TALK_SPEND_TIME_TAG = "talk-spend-time"
 const val TALK_DATING_TAG = "talk-dating"
 const val TALK_DATE_TAG = "talk-date"
+const val TALK_WEDDING_TAG = "talk-wedding"
 const val GIFT_SHEET_TAG = "gift-sheet"
 const val GIFT_BANNER_TAG = "gift-banner"
 const val GIFT_SELECTED_TAG = "gift-selected"

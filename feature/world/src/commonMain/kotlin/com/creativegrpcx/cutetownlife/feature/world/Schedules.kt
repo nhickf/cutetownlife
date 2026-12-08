@@ -336,9 +336,18 @@ private class VillagerResolved(
     val walk: Pair<List<Tile>, Double>?,
 )
 
-private fun homeDest(villagerId: String) = Dest("home", "home", "home-$villagerId", hidden = true)
+/**
+ * [villagerId]'s home: their own `home-<id>` spawn, or, once they moved in with the player ([spouse], CTL-904), the
+ * player's house door (they walk to it and go in: hidden, as at any home).
+ */
+private fun homeDest(villagerId: String, spouse: Boolean = false) =
+    Dest("home", "home", if (spouse) SPOUSE_HOME_SPAWN else "home-$villagerId", hidden = true)
 
-private fun destOf(villagerId: String, haunt: Haunt) = if (haunt == Haunt.HOME) homeDest(villagerId) else haunt.dest
+/** The village spawn where the player's house door is: a spouse who moved in goes home to it (CTL-904). */
+internal const val SPOUSE_HOME_SPAWN = "house-door"
+
+private fun destOf(villagerId: String, haunt: Haunt, spouse: Boolean = false) =
+    if (haunt == Haunt.HOME) homeDest(villagerId, spouse) else haunt.dest
 
 private fun resolveDay(
     places: NeighbourPlaces,
@@ -346,9 +355,10 @@ private fun resolveDay(
     stops: List<ScheduleStop>,
     rank: (Dest) -> Int,
     minutes: Int,
+    spouse: Boolean = false,
 ): VillagerResolved {
     fun tile(haunt: Haunt): Tile? {
-        val dest = destOf(villagerId, haunt)
+        val dest = destOf(villagerId, haunt, spouse)
         return places.tileOf(dest, if (dest.hidden || dest.room != null) 0 else rank(dest))
     }
     var place = stops.first().haunt
@@ -378,7 +388,8 @@ private fun centreOf(map: TiledMap, tile: Tile) =
  * Every scheduled villager of [state] at [clock] ([SCHEDULED_VILLAGERS], in that order): where they are, whether they
  * walk, and until when. [places] is the village; [current] and [currentGrid] the map being shown, the only one
  * [VillagerUi.at] is set for. Indoors (not behind a counter) they stand on the room's free tiles, from the far end of
- * the ones the neighbours take first. A place the map lacks (a home spawn, the fountain) means no walk to or from it:
+ * the ones the neighbours take first. [spouse] (CTL-904): the villager who moved in with the player; their home is the
+ * player's house door. A place the map lacks (a home spawn, the fountain) means no walk to or from it:
  * they are there at once. Deterministic.
  */
 fun villagersAt(
@@ -387,6 +398,7 @@ fun villagersAt(
     current: TiledMap,
     currentGrid: CollisionGrid,
     clock: Clock,
+    spouse: String? = null,
 ): List<VillagerUi> {
     val kind = state.dayKind()
     val days = SCHEDULED_VILLAGERS.mapNotNull { id ->
@@ -397,12 +409,14 @@ fun villagersAt(
 
     // A villager's rank among those whose day ever uses the same spot (the first gets the spot itself).
     fun rankOf(index: Int, dest: Dest): Int = (0 until index).count { other ->
-        days[other].second.any { destOf(days[other].first.id, it.haunt).spotKey == dest.spotKey }
+        days[other].second.any {
+            destOf(days[other].first.id, it.haunt, days[other].first.id == spouse).spotKey == dest.spotKey
+        }
     }
     val village = places.village
     return days.mapIndexed { index, (villager, stops) ->
-        val r = resolveDay(places, villager.id, stops, { rankOf(index, it) }, clock.minutes)
-        val dest = destOf(villager.id, r.haunt)
+        val r = resolveDay(places, villager.id, stops, { rankOf(index, it) }, clock.minutes, villager.id == spouse)
+        val dest = destOf(villager.id, r.haunt, villager.id == spouse)
         var mapId: String? = null
         var point: PixelPoint? = null
         var facing = CharacterFacing.Down
@@ -439,7 +453,14 @@ fun villagersAt(
                     val spots = places.spotsIn(current, currentGrid)
                     val ranked = (0 until index).count { other ->
                         val o = days[other]
-                        val there = resolveDay(places, o.first.id, o.second, { rankOf(other, it) }, clock.minutes)
+                        val there = resolveDay(
+                            places,
+                            o.first.id,
+                            o.second,
+                            { rankOf(other, it) },
+                            clock.minutes,
+                            o.first.id == spouse,
+                        )
                         there.walk == null && there.haunt == r.haunt
                     }
                     spots.getOrNull(spots.size - 1 - ranked % max(spots.size, 1))?.let { point = centreOf(current, it) }
