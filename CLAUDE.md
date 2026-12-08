@@ -596,7 +596,11 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            NoticeTexts.kt: Notice.text() a kind, English, wording shared with the night summary; CTL-862's
                            "Mel's birthday is tomorrow."; NoticeFrom.title,
                            subtitle, initial); what villagers say (CTL-863, VillagerLines.kt: villagerLines(id): greetings
-                           clear / rainy / storm, a line per GiftReaction, again, birthday, possessive; ≤ 70 characters)
+                           clear / rainy / storm, a line per GiftReaction, again, birthday, possessive; ≤ 70 characters);
+                           heart scenes (CTL-895, HeartEventTexts.kt: heartScene(id, hearts) -> HeartScene: setting,
+                           2–4 opening SceneLines (SceneSpeaker VILLAGER / YOU), 2 SceneBeats (line, 2 replies, better =
+                           core:sim's HeartEvent.better), closingBetter / closingOther picked by the last beat's reply,
+                           closing(replies); the seven present villagers' 35, every line ≤ 70 characters)
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
