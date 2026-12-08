@@ -45,7 +45,7 @@ data class CookRow(
     val why: String?,
 )
 
-/** The dish pictures in the atlas (our art v24, D-886), by item id; null for a dish without one. */
+/** The dish pictures in the atlas (our art v24, D-886; v30, CTL-925), by item id; null for a dish without one. */
 internal fun dishSprite(itemId: String): String? = when (itemId) {
     ItemIds.FRIED_EGG_RICE -> "Dish/Fried egg with rice"
     ItemIds.VEGETABLE_STEW -> "Dish/Vegetable stew"
@@ -53,6 +53,8 @@ internal fun dishSprite(itemId: String): String? = when (itemId) {
     ItemIds.FRUIT_SHAKE -> "Dish/Fruit shake"
     ItemIds.CHICKEN_SOUP -> "Dish/Chicken soup"
     ItemIds.BRAISED_PORK -> "Dish/Braised pork"
+    ItemIds.SWEET_RICE_CAKE -> "Dish/Sweet rice cake"
+    ItemIds.SEAFOOD_PLATTER -> "Dish/Seafood platter"
     else -> null
 }
 

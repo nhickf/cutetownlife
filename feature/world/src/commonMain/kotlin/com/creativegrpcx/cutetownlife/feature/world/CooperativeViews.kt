@@ -2,13 +2,16 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -26,7 +29,7 @@ import com.creativegrpcx.cutetownlife.core.render.Sprite
 
 /**
  * The cooperative's animals and feed counter (CTL-707, CTL-808): the hours line under the tabs **Animals · Feed ·
- * Bait · Treats**. Animals: the permit row and a Buy row per animal (or "Butchers keep animals"); Feed: the price, the corn
+ * Bait · Treats · Pantry**. Animals: the permit row and a Buy row per animal (or "Butchers keep animals"); Feed: the price, the corn
  * line, the kg stepper, the total and **Buy**; Bait: the tin from the atlas when it has one, the name, the price,
  * the stepper, the total and **Buy**.
  */
@@ -37,10 +40,17 @@ internal fun CoopSheetView(sheet: CoopSheet, atlas: Atlas, onAction: (WorldActio
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(COOP_SHEET_TAG),
         tabs = {
+            // "Bait · Treats · Pantry" makes the row wider than a phone's sheet (CTL-925): it scrolls, as the bank's
+            // does, and shows the chosen tab.
+            val scroll = rememberScrollState()
+            LaunchedEffect(sheet.tab) {
+                scroll.scrollTo(if (sheet.tab == CoopTab.Bait) scroll.maxValue else 0)
+            }
             PixelTabs(
                 CoopTab.entries.map { it.label },
                 sheet.tab.ordinal,
                 { onAction(WorldAction.ChooseCoopTab(CoopTab.entries[it])) },
+                Modifier.horizontalScroll(scroll),
             )
         },
     ) {
@@ -53,6 +63,7 @@ internal fun CoopSheetView(sheet: CoopSheet, atlas: Atlas, onAction: (WorldActio
             CoopTab.Bait -> {
                 CoopBaitTab(sheet.bait, sheet.canBuy, atlas, onAction)
                 CoopTreatsRows(sheet.treats, sheet.bait.cost, sheet.canBuy, atlas, onAction)
+                CoopPantryRows(sheet.pantry, sheet.bait.cost, atlas, onAction)
             }
         }
     }
@@ -201,6 +212,64 @@ private fun CoopTreatsRows(
     }
 }
 
+/**
+ * The Pantry section under the treats (CTL-925): a header, then a row per pantry good (picture, name, price, what the
+ * bag has), its own stepper and total, the cost line and **Buy · ₱N**, Disabled with the engine's reason under it.
+ */
+@Composable
+private fun CoopPantryRows(rows: List<PantryRow>, cost: String, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    if (rows.isEmpty()) return
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        Modifier.testTag(COOP_PANTRY_TAG),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        PixelText(PANTRY_HEADER, color = colors.textSecondary)
+        rows.forEach { row ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.selectedFill)
+                    .border(scale.dp(1), colors.selectedBorder)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "${row.name}, ${row.price}, ${row.has}"
+                    }
+                    .padding(scale.dp(Spacing.Space1)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+            ) {
+                row.icon?.takeIf { it in atlas.sprites }?.let {
+                    Sprite(atlas, it, Modifier.size(scale.dp(BAIT_ICON_SIZE)))
+                }
+                Column(Modifier.weight(1f)) {
+                    PixelText(row.name)
+                    PixelText(row.has, color = colors.textSecondary)
+                }
+                PixelText(row.price)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                QuantityStepper(
+                    value = row.quantity.toInt(),
+                    onValueChange = { onAction(WorldAction.SetPantryAmount(row.itemId, it.toLong())) },
+                    min = 1,
+                    max = row.maxQuantity.coerceIn(1, Int.MAX_VALUE.toLong()).toInt(),
+                    label = row.name,
+                )
+                PixelText("Total ${row.total}", Modifier.weight(1f).padding(start = scale.dp(Spacing.Space2)))
+            }
+            row.why?.let { PixelText(it, color = colors.statusWarning) }
+            PixelButton(
+                row.button,
+                { onAction(WorldAction.BuyPantry(row.itemId)) },
+                Modifier.fillMaxWidth().testTag("$COOP_PANTRY_BUY_TAG-${row.itemId}"),
+                enabled = row.canBuy,
+            )
+        }
+        PixelText(cost, color = colors.textSecondary)
+    }
+}
+
 /** The quantity stepper, the total, the cost line and **Buy** (the Feed and Bait tabs). */
 @Composable
 private fun BuyControls(
@@ -237,3 +306,10 @@ private const val BAIT_ICON_SIZE = 16
 const val COOP_SHEET_TAG = "coop-sheet"
 const val COOP_TREATS_TAG = "coop-treats"
 const val COOP_TREATS_BUY_TAG = "coop-treats-buy"
+const val COOP_PANTRY_TAG = "coop-pantry"
+
+/** A pantry row's Buy button is tagged "coop-pantry-buy-<item id>". */
+const val COOP_PANTRY_BUY_TAG = "coop-pantry-buy"
+
+/** The Pantry section's header on the cooperative's third tab (CTL-925). */
+internal const val PANTRY_HEADER = "Pantry"

@@ -685,6 +685,12 @@ sealed interface WorldAction {
     /** **Buy** on the pet treat row of the cooperative's Bait tab: sends [Action.BuyPetTreat] (CTL-908). */
     data object BuyPetTreat : WorldAction
 
+    /** A pantry good's stepper on the cooperative's Bait · Treats · Pantry tab (CTL-925). */
+    data class SetPantryAmount(val itemId: String, val amount: Long) : WorldAction
+
+    /** **Buy** on a pantry row of the cooperative: sends [Action.BuyPantry] with the row's amount (CTL-925). */
+    data class BuyPantry(val itemId: String) : WorldAction
+
     /** **Separate** on the spouse's People profile (CTL-906): the separation card asks first. */
     data class AskSeparate(val villagerId: String) : WorldAction
 
@@ -1158,7 +1164,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
                 ?.let { world.eaterySheet(player, it.selected) },
             coop = visit?.takeIf { !it.talking && it.counter == Counter.COOP_ANIMALS }
-                ?.let { world.coopSheet(player, it.coopTab, it.quantity, it.treatQuantity) },
+                ?.let { world.coopSheet(player, it.coopTab, it.quantity, it.treatQuantity, it.pantryQuantities) },
             bank = visit?.takeIf { !it.talking && it.counter == Counter.COOP_BANK }
                 ?.let { world.bankSheet(player, it.bankTab, it.quantity) },
             phone = when (phoneAt) {
@@ -1689,6 +1695,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.SetTreatAmount -> shop.update { it?.copy(treatQuantity = action.amount.coerceAtLeast(1)) }
 
             WorldAction.BuyPetTreat -> buyPetTreat()
+
+            is WorldAction.SetPantryAmount -> shop.update {
+                it?.copy(pantryQuantities = it.pantryQuantities + (action.itemId to action.amount.coerceAtLeast(1)))
+            }
+
+            is WorldAction.BuyPantry -> buyPantry(action.itemId)
 
             is WorldAction.AskSeparate -> {
                 val player = game.game.value?.player
@@ -3600,6 +3612,23 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     /**
+     * Buys the pantry row's amount of [itemId] (CTL-925): a Disabled row toasts why; a refusal toasts the engine's
+     * reason; else "Bought 2 coconut milk for ₱60.".
+     */
+    private fun buyPantry(itemId: String) {
+        val row = state.value.coop?.pantry?.firstOrNull { it.itemId == itemId } ?: return
+        row.why?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val count = row.quantity
+        shopAct(Action.BuyPantry(itemId, count), refusal = { it.pantryReason() ?: it.message() }) { before, after ->
+            shop.update { it?.copy(pantryQuantities = it.pantryQuantities - itemId) }
+            pantryBoughtToast(itemId, count, before.player.cash - after.player.cash)
+        }
+    }
+
+    /**
      * **Feed and pet** on the care sheet (CTL-908): a blocked sheet toasts why; else [Action.CarePet] with the selected
      * food. Accepted: the sheet closes, the love emote pops over the pet and "Mochi purrs. Petted and fed today:
      * happy." toasts (a dog wags).
@@ -4196,6 +4225,8 @@ private data class ShopVisit(
     val coopTab: CoopTab = CoopTab.Animals,
     /** CTL-908: the pet treat stepper on the cooperative's Bait tab (null: 1). */
     val treatQuantity: Long? = null,
+    /** CTL-925: each pantry good's stepper on the cooperative's Bait · Treats · Pantry tab (missing: 1). */
+    val pantryQuantities: Map<String, Long> = emptyMap(),
     val bankTab: BankTab = BankTab.Save,
 )
 
