@@ -525,6 +525,7 @@ fun WorldScreen(
             state.dateSheet?.let { DateSheetView(it, onAction) }
             state.weddingSheet?.let { WeddingSheetView(it, atlas, onAction) }
             state.choreSheet?.let { ChoreSheetView(it, onAction) }
+            state.teachSheet?.let { TeachSheetView(it, onAction) }
             state.petCare?.let { PetCareSheetView(it, atlas, onAction) }
             state.animals?.let { AnimalsSheetView(it, onAction) }
             state.jobs?.let { JobsSheet(it, atlas, onAction = onAction) }

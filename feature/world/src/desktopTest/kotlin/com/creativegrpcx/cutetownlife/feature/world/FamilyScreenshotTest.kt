@@ -155,7 +155,8 @@ class FamilyScreenshotTest {
     private fun home(state: GameState, player: Player, change: (WorldUiState) -> WorldUiState): WorldUiState {
         val map = map("house-1").withFurniture(player.furniture.placed)
         val grid = CollisionGrid.of(map)
-        val kids = player.homeChildren(map, grid, state.date, null)
+        // CTL-919: home from school (day 40 is a Friday), so the children are drawn.
+        val kids = player.copy(clock = Clock.at(16, 0)).homeChildren(map, grid, state.date, null)
         return change(
             WorldUiState(
                 loading = false,

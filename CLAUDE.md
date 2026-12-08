@@ -1148,6 +1148,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            picker "A gift for Mara"). People: familyRows has FamilyKind.Child rows after the spouse ("Child · born Dry 3" /
                            "Adopted · Child", "2 of 10"); a tap -> OpenPerson(child id) -> PhonePeople.child (ChildProfile: stage, "Born" /
                            "Came home", hearts, "Grows up on Rainy 4"); the NEEDS_BED notice reaches Messages as any notice
+                           School on screen (CTL-919, School.kt, SchoolViews.kt): a CHILD / TEEN at school (core:sim
+                           Child.atSchool, the player's clock) isn't in homeChildren (not drawn, nothing to talk to; a talk
+                           toasts "At school until 15:00"). Their talk box has **Teach** (TalkUi.teach) -> WorldAction.OpenTeach
+                           -> WorldUiState.teachSheet (TeachSheetUi from teachSheet: "Teach Luz", a TeachRowUi per skill the
+                           player has XP in: the child's level and bar, "+15 XP · 15 min", Disabled "Taught today" / "At school
+                           until 15:00" / "Too late") -> TeachSkill(skill) -> Action.Teach, toast "Taught Luz Farming · +15 XP".
+                           A TEEN's box has **Chore** -> the CTL-906 chore sheet ("A chore for Luz", teenChoreRefusal's reasons)
+                           -> SetChore(childId). withChore adds a line a teen chore ("Luz watered 3 plots."). The child's
+                           profile: ChildProfile.school (SchoolProfileUi: the four subjects' rows, "School fee ₱300 a season",
+                           the teen's chore line, "At young adult: helper or her own life"). The night's SCHOOL_FEE reads
+                           "School fees"
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy

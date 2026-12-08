@@ -161,6 +161,10 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
                 if (talk.gift) PixelButton("Gift", { onAction(WorldAction.OpenGift) }, Modifier.weight(1f))
                 talk.shop?.let { PixelButton(it, { onAction(WorldAction.Shop) }, Modifier.weight(1f)) }
+                // CTL-919: a child's or teen's Teach.
+                talk.teach?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenTeach) }, Modifier.weight(1f).testTag(TALK_TEACH_TAG))
+                }
                 // The partner's Date takes the Shop slot (CTL-900): candidates have no counter.
                 talk.date?.let {
                     PixelButton(it, { onAction(WorldAction.OpenDate) }, Modifier.weight(1f).testTag(TALK_DATE_TAG))
@@ -292,6 +296,7 @@ const val TALK_DATING_TAG = "talk-dating"
 const val TALK_DATE_TAG = "talk-date"
 const val TALK_WEDDING_TAG = "talk-wedding"
 const val TALK_CHORE_TAG = "talk-chore"
+const val TALK_TEACH_TAG = "talk-teach"
 const val TALK_TAKE_HOME_TAG = "talk-take-home"
 const val GIFT_SHEET_TAG = "gift-sheet"
 const val GIFT_BANNER_TAG = "gift-banner"

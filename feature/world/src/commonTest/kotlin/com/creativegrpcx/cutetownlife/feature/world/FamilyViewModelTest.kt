@@ -125,8 +125,8 @@ class FamilyViewModelTest {
         game.sent.clear()
     }
 
-    /** At home with the world open, at [clock] (08:00). */
-    private suspend fun TestScope.home(clock: Clock = Clock.at(8, 0)): WorldViewModel {
+    /** At home with the world open, at [clock] (16:00: day 40 is a school day, and the children are home by then). */
+    private suspend fun TestScope.home(clock: Clock = Clock.at(16, 0)): WorldViewModel {
         at(clock)
         val world = world()
         world.onAction(WorldAction.Moved(HOUSE_DOOR))
@@ -499,8 +499,6 @@ class FamilyViewModelTest {
         val world = home()
         val pet = assertNotNull(world.ui.homePet)
         assertTrue(world.ui.homeChildren.single().tile != pet.tile)
-
-        assertFalse(atSchool(kid(1)), "CTL-918 sets it")
     }
 
     @Test

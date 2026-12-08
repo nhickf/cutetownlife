@@ -221,6 +221,7 @@ internal fun ChildProfileView(profile: ChildProfile, atlas: Atlas) {
                 PixelText(it, Modifier.testTag(CHILD_PROFILE_GROWS_TAG))
             }
         }
+        profile.school?.let { SchoolProfileView(it) }
     }
 }
 

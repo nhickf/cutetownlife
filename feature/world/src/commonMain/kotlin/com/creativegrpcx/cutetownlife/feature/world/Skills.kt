@@ -124,7 +124,7 @@ private fun List<SkillUnlock>.latestOfEachLadder(): List<SkillUnlock> =
     filter { u -> u.ladder == null || u == last { it.ladder == u.ladder } }
 
 /** "112 / 350 XP to Lv 3" and the bar's fill (total XP over the next level's), or "Max level" and a full bar. */
-private fun progressOf(xp: Long, level: Int): Pair<String, Float> {
+internal fun progressOf(xp: Long, level: Int): Pair<String, Float> {
     val next = Balance.XP_FOR_LEVEL.getOrNull(level) ?: return "Max level · $xp XP" to 1f
     return "$xp / $next XP to Lv ${level + 1}" to (xp.toFloat() / next).coerceIn(0f, 1f)
 }

@@ -91,6 +91,10 @@ internal fun GameState.choreSheet(
     selected: Chore?,
     everyDay: Boolean?,
 ): ChoreSheetUi? {
+    // CTL-919: a teen's chore sheet is asked of the teen.
+    player.family.children.firstOrNull { it.id == villagerId }?.let { child ->
+        return if (canAskTeen(player, villagerId)) teenChoreSheet(player, child, selected, everyDay) else null
+    }
     if (!player.canAskChoreOf(villagerId)) return null
     val spouse = player.spouse ?: return null
     val villager = Roster.byId(villagerId) ?: return null
@@ -125,7 +129,7 @@ internal fun GameState.spouseLine(player: Player, villagerId: String): String? =
 /** What the spouse says when asked for [chore] (core:ui's choreLines' asked). */
 internal fun choreAskedLine(villagerId: String, chore: Chore): String? = choreLines(villagerId, chore)?.asked
 
-private fun count(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+internal fun count(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
 
 /**
  * The morning card's line for the spouse's chore (CTL-906): their done line and what it did ("Watered 6 plots.",
@@ -150,12 +154,18 @@ internal fun choreMorningLine(villagerId: String, result: ChoreResult): String? 
     }
 }
 
-/** The morning's chore line comes first (CTL-906), the lines at most [MORNING_LINES]. */
+/**
+ * The morning's chore lines come first (CTL-906, CTL-919): the spouse's, then a line for each teen's chore, the lines
+ * at most [MORNING_LINES].
+ */
 internal fun MorningCard.withChore(player: Player, date: GameDate): MorningCard {
-    val spouse = player.spouse ?: return this
-    val result = player.morning?.takeIf { it.date == date }?.chore ?: return this
-    val line = choreMorningLine(spouse.villagerId, result) ?: return this
-    return copy(today = (listOf(line) + today).take(MORNING_LINES))
+    val summary = player.morning?.takeIf { it.date == date } ?: return this
+    val spouseLine = player.spouse?.let { spouse -> summary.chore?.let { choreMorningLine(spouse.villagerId, it) } }
+    val teenLines = summary.teenChores.mapNotNull { result ->
+        player.family.children.firstOrNull { it.id == result.childId }?.let { teenChoreMorningLine(it.name, result) }
+    }
+    val lines = listOfNotNull(spouseLine) + teenLines
+    return if (lines.isEmpty()) this else copy(today = (lines + today).take(MORNING_LINES))
 }
 
 /** The profile's chore line for the spouse (CTL-906): what they were asked, or that nothing was. */

@@ -96,6 +96,8 @@ data class TalkUi(
      * instead of [look]; null for every villager.
      */
     val figure: String? = null,
+    /** CTL-919: a child's or teen's **Teach** button (opens the teach sheet); null for anyone else. */
+    val teach: String? = null,
 )
 
 /**
@@ -129,7 +131,7 @@ internal fun GameState.talkUi(
     askLine: String? = null,
 ): TalkUi? {
     // CTL-917: a child of the house has their own talk box (Family.kt).
-    if (player.family.children.any { it.id == villagerId }) return childTalkUi(player, villagerId, reaction)
+    if (player.family.children.any { it.id == villagerId }) return childTalkUi(player, villagerId, reaction, askLine)
     val villager = Roster.byId(villagerId) ?: return null
     val lines = villagerLines(villagerId) ?: return null
     val friend = player.friendshipWith(villagerId)
