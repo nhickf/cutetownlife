@@ -326,6 +326,8 @@ data class Player(
     val engaged: Engagement? = null,
     /** The day ([GameDate.day]) the wedding bands were ordered from Ramon (CTL-901); null: no order waiting. */
     val bandsOrder: Int? = null,
+    /** The villager this player married (CTL-902); null: not married. Only humans marry (AI neighbours never). */
+    val spouse: Spouse? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -711,6 +713,19 @@ sealed interface Action {
 
     /** Ends dating or an engagement (CTL-901, [breakUp]): nothing lost, no clock. */
     data object BreakUp : Action
+
+    /**
+     * Sets or moves the wedding to [day] at [place] while engaged (CTL-902, [setWeddingDay]): at least
+     * [RelationshipTunables.weddingLeadDays] days out, never a festival, the partner's birthday or a day taken, the
+     * bands in the bag. No clock.
+     */
+    data class SetWeddingDay(val day: GameDate, val place: WeddingPlace) : Action
+
+    /**
+     * Holds the wedding at [place] on its day (CTL-902, [holdWedding]): from [RelationshipTunables.weddingStartHour]
+     * and before [RelationshipTunables.weddingEndHour]; [RelationshipTunables.weddingMinutes].
+     */
+    data class HoldWedding(val place: WeddingPlace) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1218,6 +1233,33 @@ sealed interface Rejection {
 
     /** The player dates nobody (CTL-901): nothing to break up. */
     data object NoPartner : Rejection
+
+    /** The player isn't engaged (CTL-902): no wedding to set or hold. */
+    data object NotEngaged : Rejection
+
+    /** The wedding is set at least [RelationshipTunables.weddingLeadDays] days out: [earliest] or later (CTL-902). */
+    data class TooSoon(val earliest: GameDate) : Rejection
+
+    /** [festival] falls on that day (CTL-902): no wedding on a festival day. */
+    data class FestivalDay(val festival: String) : Rejection
+
+    /** That day is [villagerId]'s birthday (CTL-902): no wedding then. */
+    data class BirthdayDay(val villagerId: String) : Rejection
+
+    /** Another player's wedding is set for [day] (CTL-902): one a world a day. */
+    data class DayTaken(val day: GameDate) : Rejection
+
+    /** The wedding bands aren't in the bag (CTL-902): needed to set the day and to hold the wedding. */
+    data object NeedBands : Rejection
+
+    /** The wedding isn't today (CTL-902): it is set for [day], or not set (null). */
+    data class NotWeddingDay(val day: GameDate?) : Rejection
+
+    /** Weddings start from [starts] (CTL-902, [RelationshipTunables.weddingStartHour]). */
+    data class TooEarlyForWedding(val starts: Clock) : Rejection
+
+    /** Weddings start before [ends] (CTL-902, [RelationshipTunables.weddingEndHour]). */
+    data class TooLateForWedding(val ends: Clock) : Rejection
 }
 
 /**
@@ -1235,6 +1277,8 @@ data class Outcome(
     val heartEvent: HeartEventResult? = null,
     /** What an accepted [Action.GoOnDate] did (CTL-899); null for every other action. */
     val date: DateResult? = null,
+    /** What an accepted [Action.HoldWedding] did (CTL-902); null for every other action. */
+    val wedding: WeddingResult? = null,
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -1475,6 +1519,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.OrderBands -> state.orderBands(actor)
 
         Action.BreakUp -> state.breakUp(actor)
+
+        is Action.SetWeddingDay -> state.setWeddingDay(actor, action.day, action.place)
+
+        is Action.HoldWedding -> state.holdWedding(actor, action.place)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

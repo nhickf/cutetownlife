@@ -18,6 +18,11 @@ import kotlinx.serialization.Serializable
  * [fineRingPesos]; with Mining [ringMiningLevel] a player makes a simple ring (a silver bar, an amethyst and
  * [ringMakePesos]) or the wedding bands (two silver bars and [bandsMakePesos]) in [ringMakeMinutes]; anyone orders the
  * bands for [bandsOrderPesos], ready the next morning. A ring given to the partner at [proposeHearts] hearts proposes.
+ *
+ * The wedding (CTL-902, Wedding.kt): set at least [weddingLeadDays] days out, held from [weddingStartHour] and before
+ * [weddingEndHour] for [weddingMinutes]; reputation [simpleWeddingReputation] / [fineWeddingReputation] and
+ * [simpleWeddingGuests] / [fineWeddingGuests] guests by the ring; a fine ring's day lifts the village's demand to
+ * [fineWeddingDemandPercent]; a missed wedding moves at least [weddingMissedDays] days on.
  */
 @Serializable
 data class RelationshipTunables(
@@ -44,6 +49,16 @@ data class RelationshipTunables(
     val ringMakeMinutes: Int = 30,
     val bandsMakePesos: Long = 200,
     val bandsOrderPesos: Long = 2_500,
+    val weddingLeadDays: Int = 7,
+    val weddingStartHour: Int = 10,
+    val weddingEndHour: Int = 12,
+    val weddingMinutes: Int = 120,
+    val simpleWeddingReputation: Int = 10,
+    val fineWeddingReputation: Int = 20,
+    val simpleWeddingGuests: Int = 12,
+    val fineWeddingGuests: Int = 24,
+    val fineWeddingDemandPercent: Int = 115,
+    val weddingMissedDays: Int = 3,
 )
 
 /**

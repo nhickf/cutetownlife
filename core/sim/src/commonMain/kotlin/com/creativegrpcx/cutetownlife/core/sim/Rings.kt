@@ -25,10 +25,16 @@ enum class RingTier(
 
 /**
  * A player's engagement (CTL-901, [Player.engaged]): to the partner [villagerId], with a [ring] of that tier, since the
- * day of the proposal ([since]).
+ * day of the proposal ([since]). CTL-902: the wedding's [day] and [place] once set ([Action.SetWeddingDay]), else null.
  */
 @Serializable
-data class Engagement(val villagerId: String, val ring: RingTier, val since: GameDate)
+data class Engagement(
+    val villagerId: String,
+    val ring: RingTier,
+    val since: GameDate,
+    val day: GameDate? = null,
+    val place: WeddingPlace? = null,
+)
 
 /** True for an engagement ring ([RingTier]). */
 fun isRing(itemId: String): Boolean = RingTier.of(itemId) != null

@@ -37,6 +37,8 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.BIRTHDAY_TOMORROW -> birthdayTomorrow(args)
     NoticeKind.REQUEST_EXPIRED -> requestExpired(args)
     NoticeKind.CONTEST_RESULTS -> contestResults(args)
+    NoticeKind.WEDDING_TOMORROW -> weddingTomorrow(args)
+    NoticeKind.WEDDING_MOVED -> weddingMoved(args)
 }
 
 private fun List<String>.arg(index: Int): String = getOrElse(index) { "" }
@@ -65,6 +67,19 @@ private fun festivalTomorrow(args: List<String>): String {
     val name = args.arg(0)
     val festival = festivalNamed(name) ?: return "$name is tomorrow."
     return "$name is tomorrow: ${festivalContestPhrase(festival)} at ${festivalVenue(festival)} from 12:00."
+}
+
+/** "Your wedding with Ivy is tomorrow at the plaza, from 10:00." (CTL-902; CTL-903 writes the final words). */
+private fun weddingTomorrow(args: List<String>): String {
+    val name = Villagers.byId(args.arg(0))?.name ?: args.arg(0)
+    val place = if (args.arg(1) == "VILLAGE_HALL") "the Village Hall" else "the plaza"
+    return "Your wedding with $name is tomorrow at $place, from 10:00."
+}
+
+/** "The wedding with Ivy moved to Dry 9." (CTL-902; CTL-903 writes the final words). */
+private fun weddingMoved(args: List<String>): String {
+    val name = Villagers.byId(args.arg(0))?.name ?: args.arg(0)
+    return "The wedding with $name moved to ${GameDate(args.number(1).toInt()).dayLabel}."
 }
 
 private fun birthdayTomorrow(args: List<String>): String {

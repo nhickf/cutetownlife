@@ -152,19 +152,24 @@ internal fun GameState.makeBracelet(actor: String): Outcome {
 internal fun GameState.isAskingOut(actor: String, villagerId: String, itemId: String): Boolean {
     val player = player(actor)
     return player.human && isJewelry(itemId) && isRomanceCandidate(villagerId) &&
-        player.partner?.villagerId != villagerId &&
+        player.partner?.villagerId != villagerId && player.spouse?.villagerId != villagerId &&
         player.friendshipWith(villagerId).hearts(tunables) >= tunables.relationships.askOutHearts
 }
 
 /**
- * Why an ask ([isAskingOut]) gets a kind no, or null for a yes: the player dates another villager, or the villager
- * dates another player.
+ * Why an ask ([isAskingOut]) gets a kind no, or null for a yes: the player dates or married another villager, or the
+ * villager dates or married another player (CTL-902).
  */
 internal fun GameState.askOutRefusal(actor: String, villagerId: String): Rejection? {
-    val mine = player(actor).partner
+    val mine = player(actor).partner ?: player(actor).spouse?.let { Partner(it.villagerId, it.since) }
     return when {
         mine != null -> Rejection.DatingSomeoneElse(villagerId, playerDates = mine.villagerId)
+
         datedBy(villagerId, except = actor) != null -> Rejection.DatingSomeoneElse(villagerId, playerDates = null)
+
+        players.any { it.id != actor && it.spouse?.villagerId == villagerId } ->
+            Rejection.DatingSomeoneElse(villagerId, playerDates = null)
+
         else -> null
     }
 }

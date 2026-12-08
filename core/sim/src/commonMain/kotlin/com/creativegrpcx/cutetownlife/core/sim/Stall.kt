@@ -551,13 +551,15 @@ fun GameState.displayRoom(playerId: String, itemId: String): Long {
 /**
  * The day's demand multiplier in percent: every multiplier of the day multiplied together, capped at
  * [Tunables.maxDemandMultiplierPercent]: a payday's ([CalendarTunables.paydayDemandPercent], CTL-821), a storm's
- * ([Tunables.stormBuyerPercent]) and a festival boom's ([festivalPercent]).
+ * ([Tunables.stormBuyerPercent]), a festival boom's ([festivalPercent]) and a fine ring's wedding day's
+ * ([RelationshipTunables.fineWeddingDemandPercent], [fineWeddingToday], CTL-902).
  */
 fun GameState.demandMultiplierPercent(): Int = tunables.combinedMultiplierPercent(
     listOfNotNull(
         tunables.calendar.paydayDemandPercent.takeIf { Calendar.isPayday(date) },
         if (stormToday?.strength == StormStrength.STORM) tunables.stormBuyerPercent else null,
         festivalPercent(),
+        tunables.relationships.fineWeddingDemandPercent.takeIf { fineWeddingToday() },
     ),
 )
 

@@ -6,10 +6,12 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
+import com.creativegrpcx.cutetownlife.core.sim.Engagement
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GoalKind
 import com.creativegrpcx.cutetownlife.core.sim.Inventory
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
+import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
@@ -64,6 +66,9 @@ import okio.fakefilesystem.FakeFileSystem
  * its player no `heartEventOn`, and its tunables no `relationships`.
  * `saves/world-v31.json` is version 31's (CTL-899's codec: the v30 fixture with a `partner` (Ivy) and the dating
  * tunables added, before CTL-901): its player has no `engaged` or `bandsOrder`, and its relationships no ring numbers.
+ * `saves/world-v32.json` is version 32's (CTL-901's codec: the v31 fixture with an engagement to Ivy (a fine ring, no
+ * day set), a band order and the ring numbers added, before CTL-902): its player has no `spouse`, its engagement no
+ * `day` or `place`, and its relationships no wedding numbers.
  */
 class OldSaveTest {
     /**
@@ -135,10 +140,29 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v32.json")
+        assertEquals(32, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(33, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v32 -> 33 migration (CTL-902): the engagement and the band order kept, no wedding day set, nobody
+        // married, the wedding numbers the defaults.
+        val player = loaded.state.players.single()
+        assertEquals("ivy", player.partner?.villagerId)
+        assertEquals(Engagement("ivy", RingTier.FINE, since = GameDate(2)), player.engaged)
+        assertEquals(2, player.bandsOrder)
+        assertNull(player.spouse)
+        assertEquals(Balance.DEFAULT.relationships, loaded.state.tunables.relationships)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion31SaveLoads() {
         val loaded = load("world-v31.json")
         assertEquals(31, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(32, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v31 -> 32 migration (CTL-901): the partner kept, nobody engaged, no bands ordered, the ring numbers the
         // defaults.
