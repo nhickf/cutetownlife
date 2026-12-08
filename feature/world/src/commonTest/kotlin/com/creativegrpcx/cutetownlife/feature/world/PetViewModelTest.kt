@@ -293,7 +293,7 @@ class PetViewModelTest {
         world.onAction(WorldAction.Shop)
         world.onAction(WorldAction.ChooseCoopTab(CoopTab.Bait))
 
-        assertEquals("Bait · Treats", CoopTab.Bait.label)
+        assertEquals("Bait · Treats · Pantry", CoopTab.Bait.label)
         val treats = assertNotNull(world.ui.coop).treats
         assertEquals("Pet treat", treats.name)
         assertEquals("Item/Pet treat", treats.icon)

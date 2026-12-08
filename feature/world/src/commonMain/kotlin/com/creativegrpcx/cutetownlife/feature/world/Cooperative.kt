@@ -14,11 +14,11 @@ import com.creativegrpcx.cutetownlife.core.sim.livestockPermitRenewal
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
-/** The cooperative counter's tabs (D-203): animals, feed, and bait with the pet treat (CTL-908). */
+/** The cooperative counter's tabs (D-203): animals, feed, and bait with the pet treat (CTL-908) and the pantry (CTL-925). */
 enum class CoopTab(val label: String) {
     Animals("Animals"),
     Feed("Feed"),
-    Bait("Bait · Treats"),
+    Bait("Bait · Treats · Pantry"),
 }
 
 /**
@@ -93,10 +93,21 @@ data class CoopSheet(
     val bait: CoopBait,
     /** CTL-908: the pet treat row under the bait, for every role. */
     val treats: CoopTreats,
+    /** CTL-925: a row per pantry good under the treats, for every role. */
+    val pantry: List<PantryRow> = emptyList(),
 )
 
-/** The animals and feed counter for [player] on [tab], with the [quantity] they set (null: 1). */
-fun GameState.coopSheet(player: Player, tab: CoopTab, quantity: Long?, treatQuantity: Long? = null): CoopSheet {
+/**
+ * The animals and feed counter for [player] on [tab], with the [quantity] they set (null: 1), the treat stepper's
+ * [treatQuantity] and each pantry good's [pantryQuantities] (missing: 1).
+ */
+fun GameState.coopSheet(
+    player: Player,
+    tab: CoopTab,
+    quantity: Long?,
+    treatQuantity: Long? = null,
+    pantryQuantities: Map<String, Long> = emptyMap(),
+): CoopSheet {
     val open = isOpen(Counter.COOP_ANIMALS, player.clock)
     val amount = (quantity ?: 1).coerceAtLeast(1)
     val hours = if (open) {
@@ -114,6 +125,7 @@ fun GameState.coopSheet(player: Player, tab: CoopTab, quantity: Long?, treatQuan
         feed = coopFeed(player, amount, cost),
         bait = coopBait(player, amount, cost),
         treats = coopTreats(player, (treatQuantity ?: 1).coerceAtLeast(1)),
+        pantry = pantryRows(player, pantryQuantities),
     )
 }
 

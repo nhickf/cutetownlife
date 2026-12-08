@@ -379,6 +379,77 @@ class CookingViewModelTest {
         assertEquals(FURNITURE_IN_BOX, boxed.note, "the box note wins")
     }
 
+    // CTL-925: the sweet rice cake (Cooking 4) and the seafood platter (Cooking 6) on the Kitchen sheet.
+
+    @Test
+    fun theNewDishesAreLockedWithTheirLevels() = runTest {
+        kitchen(xp = 100)
+        val sheet = world().openKitchen()
+
+        val cake = sheet.row(ItemIds.SWEET_RICE_CAKE)
+        assertTrue(cake.locked)
+        assertEquals("Cooking 4", cake.lockLine)
+        assertNull(cake.why, "the lock line says it")
+        assertFalse(cake.canCook)
+        val platter = sheet.row(ItemIds.SEAFOOD_PLATTER)
+        assertTrue(platter.locked)
+        assertEquals("Cooking 6", platter.lockLine)
+        assertFalse(platter.canCook)
+        // Cheapest dish first: the cake (₱120) before the platter (₱900), the platter last.
+        val ids = sheet.rows.map { it.recipeId }
+        assertTrue(ids.indexOf(ItemIds.SWEET_RICE_CAKE) < ids.indexOf(ItemIds.SEAFOOD_PLATTER))
+        assertEquals(ItemIds.SEAFOOD_PLATTER, ids.last())
+    }
+
+    @Test
+    fun cookingFourUnlocksTheCakeAndSixThePlatter() = runTest {
+        kitchen(xp = 1_000) {
+            it.stock(ItemIds.RICE to 1, ItemIds.COCONUT_MILK to 1, ItemIds.SUGAR to 1)
+        }
+        val world = world()
+        val sheet = world.openKitchen()
+        val cake = sheet.row(ItemIds.SWEET_RICE_CAKE)
+        assertFalse(cake.locked)
+        assertNull(cake.lockLine)
+        assertEquals("Sweet rice cake", cake.name)
+        assertEquals("Dish/Sweet rice cake", cake.sprite)
+        assertEquals("+20 stamina · 4 portions", cake.summary)
+        assertEquals(listOf("Rice 1 / 1 kg", "Coconut milk 1 / 1", "Sugar 1 / 1 kg"), cake.lines.map { it.text })
+        assertTrue(cake.canCook)
+        assertTrue(sheet.row(ItemIds.SEAFOOD_PLATTER).locked, "Cooking 4 is short of the platter's 6")
+        world.onAction(WorldAction.CloseSheet)
+
+        human {
+            it.copy(
+                skillMilliXp = mapOf(Skill.COOKING to 7_500_000L),
+                inventory = it.inventory.stock(ItemIds.SQUID to 1, ItemIds.CRAB to 1, ItemIds.ROUND_SCAD to 1),
+            )
+        }
+        val platter = world.openAgain().row(ItemIds.SEAFOOD_PLATTER)
+        assertFalse(platter.locked)
+        assertEquals("Seafood platter", platter.name)
+        assertEquals("Dish/Seafood platter", platter.sprite)
+        assertEquals("+50 stamina · 2 portions", platter.summary)
+        assertTrue(platter.canCook)
+    }
+
+    @Test
+    fun theBagListsTheNewDishes() = runTest {
+        human {
+            it.copy(
+                stamina = 20,
+                inventory = it.inventory
+                    .add(ItemIds.SWEET_RICE_CAKE, 2, engine.date)
+                    .add(ItemIds.SEAFOOD_PLATTER, 1, engine.date),
+            )
+        }
+        val world = world()
+        world.onAction(WorldAction.OpenBag)
+        val rows = assertNotNull(world.ui.bag).rows.map { Triple(it.itemId, it.quality, it.stamina) }
+        assertTrue(Triple(ItemIds.SWEET_RICE_CAKE, Quality.NORMAL, "+20 stamina") in rows, rows.toString())
+        assertTrue(Triple(ItemIds.SEAFOOD_PLATTER, Quality.NORMAL, "+50 stamina") in rows, rows.toString())
+    }
+
     @Test
     fun theKitchenCounterIsTheOnlyPieceThatCooks() {
         assertEquals("cook", FurnitureKind.KITCHEN_COUNTER.use)

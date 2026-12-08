@@ -1245,6 +1245,13 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            per food and quality (QualityStar; gold stamina from mealValue) and Eat sends the quality. The
                            Hardware Store's counter row notes "Cook at home". Art: Dish/Braised pork (our-art v24,
                            docs/design/tools/gen_braised_pork.py)
+                           The pantry (CTL-925, Pantry.kt): the cooperative's third tab "Bait · Treats · Pantry" (the tab
+                           row scrolls on phones) lists a PantryRow a pantry good under the treats (pantryRows: price a can /
+                           a kg after inflation, its own stepper SetPantryAmount, Buy · ₱N -> BuyPantry, Disabled with the
+                           engine's pantryRefusal), toast "Bought 2 coconut milk for ₱60."; the Kitchen sheet lists the sweet
+                           rice cake (Cooking 4) and the seafood platter (Cooking 6); pantry goods sit in the gift picker's
+                           Goods tab and the chest. Art: Dish/Sweet rice cake, Dish/Seafood platter, Item/Coconut milk,
+                           Item/Sugar (our-art v30, gen_pantry_art.py)
                            The chest (CTL-888, Storage.kt, StorageViews.kt): a placed chest's `use: storage` is Verb.Open,
                            which opens the chest sheet (WorldUiState.storageView / storage from storageSheet(player, view)):
                            "Chest · 12 of 24 slots" and its cells, then Bag (a cell an item and quality; tools dimmed, a
