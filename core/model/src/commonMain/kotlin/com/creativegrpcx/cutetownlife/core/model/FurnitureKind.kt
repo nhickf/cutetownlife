@@ -32,4 +32,10 @@ enum class FurnitureKind(val sprite: String, val width: Int, val depth: Int = 1,
 
     /** The pet's bed (CTL-907, our art): the pet stands in front of it, so the door keeps a path to it. */
     PET_BED("Furniture/Pet bed", width = 1, hasUse = true),
+
+    /** The baby's crib (CTL-915, our art v16): comes with a baby, never sold; 2 x 1. */
+    CRIB("Furniture/Crib (baby)", width = 2),
+
+    /** A child's bed (CTL-915, our art): 1 x 2, sold at the Hardware Store; each child from the CHILD stage needs one. */
+    CHILD_BED("Furniture/Child bed", width = 1, depth = 2),
 }

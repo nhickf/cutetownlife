@@ -206,7 +206,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (9, CTL-894) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (7, CTL-915) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
@@ -388,6 +388,25 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            nights without care (the day's from lastCaredOn) -> atPilar and notice PET_AT_PILAR (name).
                            BringPetHome (Pilar present, PetNotAway, a pet treat; counts as care, careMinutes). Brains never keep
                            pets; sim-bots' actors are humans, so each is offered the stray and leaves it waiting
+                           children (CTL-915, Family.kt; Tunables.family, FamilyTunables: babyDays 14, adoptDays 7, adoptionFeePesos
+                           500, maxChildren 3, childTalkPoints 20, childBedPesos 1,200): Player.family = Family(children: List<Child>,
+                           expecting: Expecting(kind BABY | ADOPT, arrivesOn: day)); Child(id "child-N", name, pronoun, birthday = the
+                           arrival day, adopted, ageAtArrival 0 or 1); ageYears / stage(today) FamilyStage BABY, CHILD, TEEN, YOUNG_ADULT
+                           (a year is 112 days; an adopted child is CHILD on arrival), isBirthday, renamable. StartFamily(kind): refusals
+                           in order NotMarried, NotMovedIn, AlreadyExpecting, FamilyFull, NeedBiggerHouse (children >= houseLevel + 1),
+                           NotEnoughCash (ADOPT: inflated fee, MoneyFlow.FAMILY, a sink, paid once now); startFamilyRefusal for the screen;
+                           no clock or stamina. The night before arrivesOn (OVERNIGHT_JOBS, withArrival) the child joins: pronoun then a
+                           name from core:model's FamilyNames (6 + 6, not one of the player's children's) from its own stream (world seed,
+                           arrival day, player); PlayerNight.childArrived (id); a baby brings FurnitureKind.CRIB (2 x 1, never sold) on the
+                           first spot that passes placementRefusal (row by row from the top-left) else the box (PlayerNight.cribBoxed).
+                           RenameChild(id, name): NoSuchChild, InvalidName(problem), TooOldToRename from the first birthday at home.
+                           Talk / GiveGift take a child's id (checked before villagers; friendship kept under it): talk gives
+                           childTalkPoints once a day; gifts by VillagerTastes.CHILD (loves halo-halo and bibingka, likes SNACK and DISH,
+                           dislikes MINED; childReactionTo), TooYoung for a BABY, the child's birthday doubles, never courting.
+                           FurnitureKind.CHILD_BED (1 x 2, childBedPesos via furnitureBasePrice, no use); the night writes NoticeKind
+                           NEEDS_BED (args: child id, name) from VILLAGE_HALL the morning a child turns CHILD or an adopted one arrives
+                           while placed child's beds < children past BABY; no penalty. Separate keeps the children. Brains never start
+                           a family or buy a child's bed
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,

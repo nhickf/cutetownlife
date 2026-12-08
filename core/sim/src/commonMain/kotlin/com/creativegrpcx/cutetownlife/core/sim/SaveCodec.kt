@@ -36,7 +36,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 35
+    const val CURRENT_VERSION = 36
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -74,7 +74,14 @@ object SaveCodec {
         32 to ::wedding,
         33 to ::chores,
         34 to ::pets,
+        35 to ::family,
     )
+
+    /**
+     * Version 35 → 36: children (CTL-915). A world saved before has no children ([Player.family] empty, nobody
+     * expecting) and [FamilyTunables] at their defaults; all have defaults, so the JSON passes through unchanged.
+     */
+    internal fun family(state: JsonObject): JsonObject = state
 
     /**
      * Version 34 → 35: the pet (CTL-907). A world saved before has no pet ([Player.pet] null), no stray offered or

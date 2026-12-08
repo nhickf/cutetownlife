@@ -40,6 +40,7 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.WEDDING_TOMORROW -> weddingTomorrow(args)
     NoticeKind.WEDDING_MOVED -> weddingMoved(args)
     NoticeKind.PET_AT_PILAR -> petAtPilar(args)
+    NoticeKind.NEEDS_BED -> "${args.arg(1)} is a child now and needs a bed of their own."
 }
 
 /** "Mochi is staying with Grandma Pilar. Bring a pet treat to take Mochi home." (CTL-907; the words CTL-908's). */

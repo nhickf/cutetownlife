@@ -78,6 +78,12 @@ enum class NoticeKind {
      * pet's name.
      */
     PET_AT_PILAR,
+
+    /**
+     * A child needs a bed of their own (CTL-915): the morning they turn CHILD (or an adopted child arrives) with fewer
+     * child's beds placed than children past BABY. Args: the child's id, the child's name.
+     */
+    NEEDS_BED,
 }
 
 /**

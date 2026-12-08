@@ -211,8 +211,11 @@ private fun Tile.neighbours(): List<Tile> = listOf(Tile(x - 1, y), Tile(x + 1, y
  * [kind]'s price before inflation: [FurnitureTunables.prices], the pet bed's [PetTunables.petBedPesos] (CTL-907); null
  * for a kind that isn't for sale (the bed).
  */
-fun Tunables.furnitureBasePrice(kind: FurnitureKind): Long? =
-    if (kind == FurnitureKind.PET_BED) pets.petBedPesos else furniture.prices[kind]
+fun Tunables.furnitureBasePrice(kind: FurnitureKind): Long? = when (kind) {
+    FurnitureKind.PET_BED -> pets.petBedPesos
+    FurnitureKind.CHILD_BED -> family.childBedPesos
+    else -> furniture.prices[kind]
+}
 
 /** [kind]'s price today at the Hardware Store, after inflation; null for a kind that isn't for sale (the bed). */
 fun GameState.furniturePrice(kind: FurnitureKind): Long? = tunables.furnitureBasePrice(kind)?.let { inflated(it) }
