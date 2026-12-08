@@ -32,6 +32,8 @@ object TestMaps : WorldResources {
                 spawn("pilar", 48, 48),
                 spawn("ramon", 64, 64),
                 spawn("joel", 96, 64),
+                // Ivy's post, the health desk (CTL-900): she stands at (9, 2) from 08:00 to 17:00.
+                spawn("ivy", 144, 32),
             ),
             doors = listOf(
                 door(1, "Your house", 96, 32, "house-1", "door"),

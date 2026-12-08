@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
+import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 
@@ -31,6 +32,8 @@ data class PersonRow(
     val birthday: String,
     val hearts: String,
     val heartProgress: Float,
+    /** "Dating you" while this villager is the player's partner (CTL-900), else null. */
+    val dating: String? = null,
 )
 
 /** A heart event's row on a profile (D-704, CTL-896): at [hearts] hearts, "Seen", "Next" or locked "At 6 hearts". */
@@ -52,6 +55,8 @@ data class PersonProfile(
     val day: List<String>,
     val dayLocked: String?,
     val heartEvents: List<HeartEventRow>,
+    /** The partner's lines (CTL-900): "Dating you · since Rainy 4", "Last date: Rainy 9" or "No date yet". */
+    val datingLines: List<String> = emptyList(),
 )
 
 /** The People app (CTL-864): the [tab]'s [rows] (met villagers only), why it is [empty], or a profile [open] over it. */
@@ -94,6 +99,20 @@ private fun GameState.personRow(player: Player, villager: Villager): PersonRow {
         birthday = villager.birthday.label,
         hearts = hearts,
         heartProgress = progress,
+        dating = DATING_YOU.takeIf { player.partner?.villagerId == villager.id },
+    )
+}
+
+/** The People app's partner lines (CTL-900, D-1302). */
+internal const val DATING_YOU = "Dating you"
+internal const val NO_DATE_YET = "No date yet"
+
+/** [villager]'s dating lines when they are [player]'s partner: since when, and the last date. */
+private fun datingLines(player: Player, villager: Villager): List<String> {
+    val partner = player.partner?.takeIf { it.villagerId == villager.id } ?: return emptyList()
+    return listOf(
+        "$DATING_YOU · since ${partner.since.dayLabel}",
+        partner.lastDate?.let { "Last date: ${it.dayLabel}" } ?: NO_DATE_YET,
     )
 }
 
@@ -129,6 +148,7 @@ internal fun GameState.personProfile(player: Player, villager: Villager): Person
         day = if (knows) theirDay(villager.id) else emptyList(),
         dayLocked = THEIR_DAY_LOCKED.takeIf { !knows },
         heartEvents = heartEventRows(player, villager.id),
+        datingLines = datingLines(player, villager),
     )
 }
 
@@ -137,7 +157,9 @@ internal fun GameState.personProfile(player: Player, villager: Villager): Person
  * id shows the list). Rows only for met villagers, in the roster's order; the AI tab is empty until neighbours show.
  */
 internal fun GameState.phonePeople(player: Player, tab: PeopleTab, open: String?): PhonePeople {
+    // The partner first (CTL-900), then the roster's order.
     val met = Roster.ALL.filter { player.friendshipWith(it.id).met }
+        .sortedBy { if (it.id == player.partner?.villagerId) 0 else 1 }
     val shown = when (tab) {
         PeopleTab.All -> met
         PeopleTab.Shops -> met.filter { it.id in SHOPKEEPERS }

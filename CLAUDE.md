@@ -118,7 +118,8 @@ core/model               ✓ pure data: calendar (GameDate.weekday, derived: eve
                            action clock, items, ids; FurnitureKind (CTL-854: sprite, footprint width x depth,
                            hasUse). Villagers (CTL-862): Villager(id, name, role, birthday: SeasonDay, present),
                            Villagers.ALL (the sprint 9 roster, 20; the original 7 first; CTL-897: 13 present, the six romance
-                           candidates too, Villagers.ROMANCE: dante, ivy, paolo, celine, raf, mika), Calendar.birthdays /
+                           candidates too, Villagers.ROMANCE: dante, ivy, paolo, celine, raf, mika; CTL-900: Villager.pronoun,
+                           Pronoun SHE / HE with subject, objective, possessive), Calendar.birthdays /
                            birthdaysOn(season, day | date). No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities; Names (CTL-607): a character's and a village's
                            name, 1–16 letters and spaces, no word from a small blocked list
@@ -622,7 +623,10 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            2–4 opening SceneLines (SceneSpeaker VILLAGER / YOU), 2 SceneBeats (line, 2 replies, better =
                            core:sim's HeartEvent.better), closingBetter / closingOther picked by the last beat's reply,
                            closing(replies); the seven present villagers' 35 and, CTL-898, the six romance candidates' 30 (8 hints at
-                           Ramon's friendship bracelets, 10 the confession), every line ≤ 70 characters)
+                           Ramon's friendship bracelets, 10 the confession), every line ≤ 70 characters);
+                           date words (CTL-900, DateTexts.kt): dateScene(villagerId, place, better) -> HeartScene (a place's
+                           setting, 2 opening lines, 2 beats whose better reply names something the partner loves or likes,
+                           placed at core:sim's dateBetter index; the closing), DatePlace.title(), ASK_OUT_YES, askOutNo
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
@@ -932,6 +936,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            BRIDGE at the village spawns dante, ivy, celine, library, bridge; MARKET_HALL a visit to the
                            market room, no counter; homes home-<id>, gen_schedules.py); they talk and take gifts (core:ui
                            VillagerLines), no Shop button; their heart events are data in core:sim, the words core:ui's (CTL-898)
+                           Dating on screen (CTL-900, D-1302; Dating.kt, DatingViews.kt): Ramon's sheet has tabs Smelt · Jewelry
+                           (ForgeTab; jewelrySheet: the bracelet, Buy · ₱250 -> BuyBracelet, Make · 1 quartz + ₱60 ->
+                           MakeBracelet, Disabled "Mining 2" / "No quartz" / cash / closed). Give of jewelry to a candidate at
+                           ≥ askOutHearts not yet the partner (asksOut) first shows WorldUiState.askOut (AskOutDialog: "Ask Ivy
+                           out?", Not now / Ask her out, Villager.pronoun); a yes puts ASK_OUT_YES in the box and toasts "You and
+                           Ivy are dating", DatingSomeoneElse puts askOutNo there (bracelet kept). The partner's talk box: "Dating"
+                           by the hearts, "Nurse · dating you", Date in the Shop slot -> WorldUiState.dateSheet (DateSheetUi: three
+                           places, "Meet at 18:00" before then, Ask · <place>, Disabled Date today / Too late / Eatery closed /
+                           Not enough cash). Ask plays CTL-896's scene (HeartSceneUi.date, waitMinutes; core:ui dateScene at
+                           dateBetter's indexes, Sunset tint at the riverside); past the closing Wait(n) then GoOnDate, toast
+                           "Date with Ivy: hearts up". People: the partner first, "Dating you", the profile's datingLines
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy
