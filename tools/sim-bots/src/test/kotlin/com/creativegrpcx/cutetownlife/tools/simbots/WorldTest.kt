@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
@@ -81,6 +82,29 @@ class WorldTest {
     }
 
     @Test
+    fun theRomanceCandidatesLeaveTheBrainsPlayAsItWas() {
+        // CTL-897: thirteen villagers are present, so a request's requester is rolled among thirteen instead of seven
+        // (one draw either way, so the item, count, pay and days after it are the same). No brain takes a request, so
+        // the play is unchanged: with each request's requester left out the save is byte for byte CTL-896's.
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.requests.any { r -> r.requester in Villagers.ROMANCE.map { it.id } }, "the six post too")
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_897, sha256(withoutRequesters(root).toString()))
+    }
+
+    /**
+     * [root] (a save) with each request's `requester` left out (CTL-897): the only thing the six romance candidates
+     * changed in a world the brains play. The "leave the play as it was" pins from before CTL-897 are re-taken on
+     * CTL-896's develop with this applied (each test's own fields still left out as before).
+     */
+    private fun withoutRequesters(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val requests = JsonArray(state.getValue("requests").jsonArray.map { JsonObject(it.jsonObject - "requester") })
+        return JsonObject(root + ("state" to JsonObject(state + ("requests" to requests))))
+    }
+
+    @Test
     fun requestsLeaveTheBrainsPlayAsItWas() {
         // CTL-865: the solo actors are humans, so villagers post requests every morning, but no brain takes one and
         // they roll on their own stream: without the requests, their tunables and save version 23 the save is byte
@@ -105,7 +129,7 @@ class WorldTest {
         val root = Json.parseToJsonElement(save).jsonObject
         val players = root.getValue("state").jsonObject.getValue("players").jsonArray
         assertTrue(players.any { it.jsonObject["daily"] != JsonNull })
-        assertEquals(BEFORE_CTL_880, sha256(withoutDailyGoals(root).toString()))
+        assertEquals(BEFORE_CTL_880, sha256(withoutDailyGoals(withoutRequesters(root)).toString()))
     }
 
     @Test
@@ -119,7 +143,7 @@ class WorldTest {
         val root = Json.parseToJsonElement(save).jsonObject
         val players = root.getValue("state").jsonObject.getValue("players").jsonArray
         assertTrue(players.all { it.jsonObject.getValue("ribbons").jsonArray.isEmpty() })
-        assertEquals(BEFORE_CTL_867, sha256(withoutContests(root).toString()))
+        assertEquals(BEFORE_CTL_867, sha256(withoutContests(withoutRequesters(root)).toString()))
     }
 
     @Test
@@ -133,7 +157,7 @@ class WorldTest {
         val root = Json.parseToJsonElement(save).jsonObject
         val players = root.getValue("state").jsonObject.getValue("players").jsonArray
         assertTrue(players.all { it.jsonObject.getValue("boost") is JsonNull })
-        assertEquals(BEFORE_CTL_889, sha256(withoutFestivalFood(root).toString()))
+        assertEquals(BEFORE_CTL_889, sha256(withoutFestivalFood(withoutRequesters(root)).toString()))
     }
 
     /**
@@ -160,7 +184,7 @@ class WorldTest {
         assertTrue(on.nextRequestId != off.nextRequestId || on.requests != off.requests, "fixes were posted")
         // With fixes off and their fields left out, the save is byte for byte CTL-890's (BEFORE_CTL_891).
         val root = Json.parseToJsonElement(SaveCodec.encode(off)).jsonObject
-        assertEquals(BEFORE_CTL_891, sha256(withoutFixRequests(root).toString()))
+        assertEquals(BEFORE_CTL_891, sha256(withoutFixRequests(withoutRequesters(root)).toString()))
     }
 
     @Test
@@ -176,7 +200,7 @@ class WorldTest {
             },
         )
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_894, sha256(withoutHeartEvents(root).toString()))
+        assertEquals(BEFORE_CTL_894, sha256(withoutHeartEvents(withoutRequesters(root)).toString()))
     }
 
     /**
@@ -235,7 +259,7 @@ class WorldTest {
             soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
-        assertEquals(BEFORE_CTL_888, sha256(withoutStorage(root).toString()))
+        assertEquals(BEFORE_CTL_888, sha256(withoutStorage(withoutRequesters(root)).toString()))
     }
 
     /** [root] (a save) as version 26 wrote it: no `storage` tunables, no players' `storage` (CTL-888), no carts. */
@@ -255,7 +279,7 @@ class WorldTest {
             soloYear(),
         )
         val root = Json.parseToJsonElement(save).jsonObject
-        assertEquals(BEFORE_CTL_886, sha256(withoutCooking(root).toString()))
+        assertEquals(BEFORE_CTL_886, sha256(withoutCooking(withoutRequesters(root)).toString()))
     }
 
     /** [root] (a save) as version 25 wrote it: no `cooking` tunables (CTL-886), nor storage. */
@@ -582,28 +606,34 @@ class WorldTest {
         // CTL-894: save version 30, the `relationships` tunables, each player's `heartEventOn` and each friendship's
         // `heartEventsSeen`; no brain plays a heart event, so the play is unchanged (heartEventsLeaveTheBrainsPlayAsItWas:
         // without them the save hashes to CTL-891's, BEFORE_CTL_894).
-        const val SOLO_SEED_1_DAY_112 = "02d6fbb0ac472afd4bf5693040c910b657f1c48dd9d2db4f49e3cefd5eaaab4e"
+        // CTL-897: thirteen villagers present, so requests' requesters roll among thirteen; no brain takes a request,
+        // so the play is unchanged (theRomanceCandidatesLeaveTheBrainsPlayAsItWas: without the requesters the save
+        // hashes to CTL-896's, BEFORE_CTL_897). The older "as it was" pins below are without requesters since then.
+        const val SOLO_SEED_1_DAY_112 = "6d41648f95a7cc204feb3e67f4bfd305a4fdcb539bcf13802e63b3b53c2f27b9"
+
+        /** CTL-896's save with each request's requester left out (CTL-897). */
+        const val BEFORE_CTL_897 = "d3956da20c909cccdf45a572374caf01897e0383422107156700e5bd7553c5a9"
 
         /** The pin before CTL-894 (CTL-891's and CTL-892's), which the save gives back with the heart events left out. */
-        const val BEFORE_CTL_894 = "be36fa794ed817a04598d2847c10c998ea7b7bc7ea0524c34fc3a98626116604"
+        const val BEFORE_CTL_894 = "1ea5bea16e06172feef9f5251ca5637437d1240a149cd45c2e0da65cdf5f5bc3"
 
         /** The pin before CTL-891 (CTL-889's and CTL-890's), which a fixes-off save gives back without their fields. */
-        const val BEFORE_CTL_891 = "98f5ceadd3de24730ee820f286e53114d4befc4a3274ba702f9a621cb5dee761"
+        const val BEFORE_CTL_891 = "61f1e69902e59c14b3acc7adf6e39a453ef55ff7dac010cc4c9c2fbf6d28f95a"
 
         /** The pin before CTL-889 (CTL-888's), which the save gives back with the food carts left out. */
-        const val BEFORE_CTL_889 = "90105f92282411384d271d196ae7282f3548ad9453b90a3a51cd4c64f144c8ad"
+        const val BEFORE_CTL_889 = "b5b46a0d8633ee25b427b7ecd5300859e4808e7b921dd700084371943c57f10c"
 
         /** The pin before CTL-888 (CTL-886's), which the save gives back with the storage left out. */
-        const val BEFORE_CTL_888 = "10474c1634637fe7655b8638bdaf462db2cc1efdd327e5caa251dbbf1f14dc72"
+        const val BEFORE_CTL_888 = "a810b456d9a6b76013ec316272f69a687e0c8124b557de74b8b2fe1fb32ece1e"
 
         /** The pin before CTL-886 (CTL-867's), which the save gives back with the cooking tunables left out. */
-        const val BEFORE_CTL_886 = "d5615115d6e014e909fe9e3aa935aae54ca568a8d7546e2c3ddaf31daea2b918"
+        const val BEFORE_CTL_886 = "c11162f2a3c779f377b05773d36ecf37820d8c7d356477b3c447c437927ec25b"
 
         /** The pin before CTL-867 (CTL-880's), which the save gives back with the contests left out. */
-        const val BEFORE_CTL_867 = "8f9da46a9800f6c7d50cb441ed9d8bf4a8832b724ae25175352334ec68317fd4"
+        const val BEFORE_CTL_867 = "99ae98fd291d9d41c24bcd8aeba8482a4e3720eb668098a9bb2440ac0af670c5"
 
         /** The pin before CTL-880 (CTL-866's), which the save gives back with Today's goals left out. */
-        const val BEFORE_CTL_880 = "88dbbef288edf951d808225a2fe00ae9b212e03f5b28f71730f907e360a6c7b5"
+        const val BEFORE_CTL_880 = "609538906bbe9eb41eb33b69130aaadfc55f07dc0d53e2f14badb507a3d7a75a"
 
         /** The pin before CTL-865 (CTL-884's), which the save gives back with the requests left out. */
         const val BEFORE_CTL_865 = "6fa0ea728e72b17cf66a40b024d3a34183ce9a8c13efde685371cecdbad496cb"

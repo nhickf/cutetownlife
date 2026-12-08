@@ -117,7 +117,8 @@ core/model               ✓ pure data: calendar (GameDate.weekday, derived: eve
                            never on a payday; Calendar.paydays 15 and 28, festivalOn(date), isPayday(date)) and
                            action clock, items, ids; FurnitureKind (CTL-854: sprite, footprint width x depth,
                            hasUse). Villagers (CTL-862): Villager(id, name, role, birthday: SeasonDay, present),
-                           Villagers.ALL (the sprint 9 roster, 20; the 7 present first), Calendar.birthdays /
+                           Villagers.ALL (the sprint 9 roster, 20; the original 7 first; CTL-897: 13 present, the six romance
+                           candidates too, Villagers.ROMANCE: dante, ivy, paolo, celine, raf, mika), Calendar.birthdays /
                            birthdaysOn(season, day | date). No project deps   <- the center
 core/common              ✓ AppFeatures flags and small utilities; Names (CTL-607): a character's and a village's
                            name, 1–16 letters and spaces, no word from a small blocked list
@@ -283,7 +284,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            relationship tunables at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
-                           HeartEvents.BY_VILLAGER (fixed data, the seven present villagers: HeartEvent(villager, hearts,
+                           HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
                            beats 2, better = each beat's better reply index)); Friendship.heartEventsSeen (thresholds);
                            Tunables.heartEventDue(player, villager): the lowest threshold ≤ hearts not seen, with an event,
                            else null (hearts never wait). Action.PlayHeartEvent(villager, replies): NotHere, NoHeartEventDue,
@@ -906,6 +907,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            line) -> GiveGift; the reaction (ReactionUi: Emote/Love | Smile | Flat | Frown popped 1.5 s
                            over their head by EmoteBubble, "+0.8" / "−1" hearts, their reaction line) shows in the box.
                            The words are core:ui's VillagerLines
+                           The six romance candidates (CTL-897): Dante, Ivy, Paolo, Celine, Raf and Mika walk their days
+                           too (SCHEDULED_VILLAGERS after the seven; Haunt DANTE_POST, IVY_POST, CELINE_POST, LIBRARY,
+                           BRIDGE at the village spawns dante, ivy, celine, library, bridge; MARKET_HALL a visit to the
+                           market room, no counter; homes home-<id>, gen_schedules.py); they talk and take gifts (core:ui
+                           VillagerLines), no Shop button; their heart events are data in core:sim, the words CTL-898's
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy
