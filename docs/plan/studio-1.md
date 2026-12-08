@@ -12,6 +12,15 @@ paths) are committed; the sheets live in the private assets repo and in a git-ig
 
 Order: CTL-909 to CTL-914 go first (before CTL-902). From CTL-913 agents never lay out maps.
 
+**Update (2026-12-08, later): the studio is a web app, built by the PO in claude.ai, not Tiled.** It lives in the
+private assets repo (`studio/`), published by GitHub Pages (only that folder; the packs load in the browser through
+the GitHub API with the designer's token). It saves maps as .tmj to the `design/maps` branch of this repo. New pack
+sheets appear in a map as **embedded tilesets** named `<pack>/<sheet>` with `image: packs/<pack>/<path inside the
+pack>` (the same form as `farm-terrain` and `town-interior` today), on tile layers; extra tile layers may carry the
+`tall` bool. So **CTL-909 and CTL-912 are done by the web studio (closed)**; CTL-910 becomes: the atlas build copies
+every pack sheet any map's tilesets name (whole sheets, like farm-terrain.png and interior.png now), and the game
+loads each tileset's sheet by its image path; CTL-914 is triggered by commits on `design/maps`.
+
 ## CTL-909: The studio kit (Tiled project, the packs as tilesets, game object classes)
 
 - `tools/studio/setup` (a Gradle task or script, run once on the Mac): unzips the original pack zips from a local

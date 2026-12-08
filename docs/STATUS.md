@@ -38,7 +38,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   candidates in the village, the friendship bracelet and dating) → [plan/sprint-11.md](plan/sprint-11.md). They follow 892, 893.
 - **Sprint 12 (planned 2026-12-08, M3 village life part 4):** CTL-901 to CTL-908 (rings and the proposal, the
   wedding, married life and the spouse's chore, the pet) → [plan/sprint-12.md](plan/sprint-12.md). They follow 899, 900.
-- **Next ticket for the CLI:** CTL-909 (CTL-902 done). Order (PO, 2026-12-08): the map studio first (909, 910, 911, 912, 913), then 902, 903, 904, 905, 906, 907, 908. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
+- **Next ticket for the CLI:** CTL-909 (CTL-902 done). Order (PO, 2026-12-08): the map studio first (910, 911, 913), then 902, 903, 904, 905, 906, 907, 908. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -122,12 +122,12 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-909 | The studio kit: Tiled project, the packs as tilesets (metadata only in git), game object classes, STUDIO.md | — | todo |
-| CTL-910 | The atlas comes from the maps: every pack tile a map uses is cut into the atlas; the game draws any tileset | 909 | todo |
+| CTL-909 | The studio kit → replaced by the web studio (assets repo `studio/`, by the PO) | — | done (web studio) |
+| CTL-910 | The atlas copies every pack sheet the maps' tilesets name; the game loads tilesets by image path (any number of tile layers, `tall`) | — | todo |
 | CTL-911 | The needs list (NEEDS.md) and the map check | 909 | todo |
-| CTL-912 | Live preview on desktop straight from the packs | 910, 911 | todo |
+| CTL-912 | Live preview → done by the web studio | — | done (web studio) |
 | CTL-913 | Agents stop laying out maps (needs + placeholders only) | 911 | todo |
-| CTL-914 | Taking in Nhick's hand-made maps (code adapts, art untouched) | 911 | todo (when Nhick pushes maps) |
+| CTL-914 | Taking in maps from the studio (commits on `design/maps`): code adapts, art untouched | 910, 911 | todo (when design/maps has commits) |
 
 ## Playtest round 1 → [plan/playtest-1.md](plan/playtest-1.md) (goes first)
 
