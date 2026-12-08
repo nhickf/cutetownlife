@@ -249,7 +249,10 @@ internal fun GameState.moveFurniture(actor: String, index: Int, tileX: Int, tile
     )
 }
 
-/** [Action.StoreFurniture]: placed piece [index] back to the box; never the bed or the last chest. No clock. */
+/**
+ * [Action.StoreFurniture]: placed piece [index] back to the box; never the bed or the last chest, nor a chest the
+ * storage still needs ([Rejection.StorageInUse], CTL-888). No clock.
+ */
 internal fun GameState.storeFurniture(actor: String, index: Int): Outcome {
     val furniture = player(actor).furniture
     val piece = furniture.placed.getOrNull(index) ?: return reject(Rejection.NoSuchPiece(index))
@@ -258,6 +261,8 @@ internal fun GameState.storeFurniture(actor: String, index: Int): Outcome {
 
         piece.kind == FurnitureKind.CHEST && furniture.placed.count { it.kind == FurnitureKind.CHEST } == 1 ->
             reject(Rejection.NeedYourChest)
+
+        player(actor).storageOverflowsWithout(index, tunables) -> reject(Rejection.StorageInUse)
 
         else -> Outcome(
             updatePlayer(actor) {
