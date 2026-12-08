@@ -122,11 +122,12 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 
 | Id | Title | Depends on | Status |
 |---|---|---|---|
-| CTL-909 | The studio kit: Tiled project with game classes, the sprite tileset, STUDIO.md | — | todo |
-| CTL-910 | The game reads hand-placed tile objects as sprites; maps converted | 909 | todo |
-| CTL-911 | The map check and NEEDS.md (what each map needs) | 909 | todo |
-| CTL-912 | Live reload of maps on desktop | 910, 911 | todo |
+| CTL-909 | The studio kit: Tiled project, the packs as tilesets (metadata only in git), game object classes, STUDIO.md | — | todo |
+| CTL-910 | The atlas comes from the maps: every pack tile a map uses is cut into the atlas; the game draws any tileset | 909 | todo |
+| CTL-911 | The needs list (NEEDS.md) and the map check | 909 | todo |
+| CTL-912 | Live preview on desktop straight from the packs | 910, 911 | todo |
 | CTL-913 | Agents stop laying out maps (needs + placeholders only) | 911 | todo |
+| CTL-914 | Taking in Nhick's hand-made maps (code adapts, art untouched) | 911 | todo (when Nhick pushes maps) |
 
 ## Playtest round 1 → [plan/playtest-1.md](plan/playtest-1.md) (goes first)
 
