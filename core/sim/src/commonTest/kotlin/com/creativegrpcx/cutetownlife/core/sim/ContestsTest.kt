@@ -60,7 +60,7 @@ class ContestsTest {
         val expected = listOf(
             Triple("Summer Fruit Fair", "Best fruit", "rudy"),
             Triple("Village Fiesta", "Best meat or eggs", "mel"),
-            Triple("Planting Festival", "Rice-planting race", "pilar"),
+            Triple("Planting Festival", "Rice-planting race", "joy"),
             Triple("Rainy Day Bazaar", "Best catch", "carmen"),
             Triple("Rice Harvest Thanksgiving", "Best rice", "pilar"),
             Triple("Neighbors' Day", "Repair-and-help", "teddy"),

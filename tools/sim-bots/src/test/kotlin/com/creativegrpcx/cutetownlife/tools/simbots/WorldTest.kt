@@ -96,6 +96,20 @@ class WorldTest {
     }
 
     @Test
+    fun theLastSevenLeaveTheBrainsPlayAsItWas() {
+        // CTL-920: all twenty villagers are present, so a request's requester is rolled among twenty instead of
+        // thirteen (one draw either way, as CTL-897's). No brain takes a request, talks, gives gifts or enters a
+        // contest, so the play is unchanged: with each request's requester left out the save is byte for byte
+        // CTL-919's (BEFORE_CTL_920).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val lastSeven = setOf("rosa", "ben", "lita", "tomas", "iris", "joy", "nora")
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_920, sha256(withoutRequesters(root).toString()))
+        assertTrue(state.requests.any { it.requester in lastSeven }, "the seven post too")
+    }
+
+    @Test
     fun datingLeavesTheBrainsPlayAsItWas() {
         // CTL-899: no brain buys or makes a bracelet, gives jewelry or goes on a date, so nobody dates; without the new
         // `relationships` numbers, each player's `partner` (null) and save version 31 the save is byte for byte
@@ -105,7 +119,7 @@ class WorldTest {
         assertTrue(state.players.all { it.partner == null })
         assertTrue(state.players.all { (it.flowsSeason[MoneyFlow.JEWELRY] ?: 0L) == 0L })
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_899, sha256(withoutDating(root).toString()))
+        assertEquals(BEFORE_CTL_899, sha256(withoutRequesters(withoutDating(root)).toString()))
     }
 
     @Test
@@ -118,7 +132,7 @@ class WorldTest {
         assertTrue(state.players.all { it.engaged == null && it.bandsOrder == null && it.partner == null })
         assertTrue(state.players.all { (it.flowsSeason[MoneyFlow.JEWELRY] ?: 0L) == 0L })
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_901, sha256(withoutRings(root).toString()))
+        assertEquals(BEFORE_CTL_901, sha256(withoutRequesters(withoutRings(root)).toString()))
     }
 
     @Test
@@ -130,7 +144,7 @@ class WorldTest {
         val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
         assertTrue(state.players.all { it.spouse == null && it.engaged == null })
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_902, sha256(withoutWedding(root).toString()))
+        assertEquals(BEFORE_CTL_902, sha256(withoutRequesters(withoutWedding(root)).toString()))
     }
 
     @Test
@@ -142,7 +156,7 @@ class WorldTest {
         val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
         assertTrue(state.players.all { it.spouse == null && it.morning == null })
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_905, sha256(withoutChores(root).toString()))
+        assertEquals(BEFORE_CTL_905, sha256(withoutRequesters(withoutChores(root)).toString()))
     }
 
     @Test
@@ -153,7 +167,7 @@ class WorldTest {
         val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
         assertTrue(state.players.all { it.family == Family() })
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_915, sha256(withoutFamily(root).toString()))
+        assertEquals(BEFORE_CTL_915, sha256(withoutRequesters(withoutFamily(root)).toString()))
     }
 
     @Test
@@ -165,7 +179,7 @@ class WorldTest {
         val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
         assertTrue(state.players.all { it.family == Family() })
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_918, sha256(withoutSchool(root).toString()))
+        assertEquals(BEFORE_CTL_918, sha256(withoutRequesters(withoutSchool(root)).toString()))
     }
 
     /** [root] (a save) as version 36 wrote it: no school numbers in the `family` tunables (CTL-918). */
@@ -206,7 +220,7 @@ class WorldTest {
         assertTrue(state.players.all { it.pet == null && !it.strayAnswered && it.morning == null })
         assertTrue(state.players.filter { it.human }.all { it.strayOffer != null })
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
-        assertEquals(BEFORE_CTL_907, sha256(withoutPets(root).toString()))
+        assertEquals(BEFORE_CTL_907, sha256(withoutRequesters(withoutPets(root)).toString()))
     }
 
     /**
@@ -863,28 +877,35 @@ class WorldTest {
         // BEFORE_CTL_915). withoutPets strips them first since then.
         // CTL-918: save version 37, the school's numbers in the `family` tunables; no brain has children, so the play is
         // unchanged (schoolLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-915's, BEFORE_CTL_918).
-        const val SOLO_SEED_1_DAY_112 = "8619d0d54edbda932aa6b524c231e3b66ccb6584097562e356fb2278336bf2f4"
+        // CTL-920: all twenty villagers present, so requests' requesters are rolled among twenty; no brain takes one,
+        // so the play is unchanged (theLastSevenLeaveTheBrainsPlayAsItWas: without the requesters the save hashes to
+        // CTL-919's, BEFORE_CTL_920). The pins from BEFORE_CTL_899 to BEFORE_CTL_918 are hashed with the requesters
+        // left out since then (each recomputed on CTL-919's engine, develop at 353c865a).
+        const val SOLO_SEED_1_DAY_112 = "aee2e82d5a06f802311b09c26ee1f6264785b1040bcafd683c88c5f56008daab"
+
+        /** CTL-919's save with each request's requester left out (CTL-920). */
+        const val BEFORE_CTL_920 = "a9c7a91778279426492444325b836faff47e28e08841b54fb41e463688bb5c4d"
 
         /** CTL-915's pin (the save before school), which the save gives back with the school's numbers left out. */
-        const val BEFORE_CTL_918 = "be6d71a42c5e0aec30cbf12dbbd68d746f4b11801f01aca21332df74a72265f9"
+        const val BEFORE_CTL_918 = "eaf0b6feb7e09fc61491aaf3736dce531118b6ee627c67efde37489af7a29c34"
 
         /** CTL-907's pin (the save before the family), which the save gives back with the family left out. */
-        const val BEFORE_CTL_915 = "5cda1136b33ab92ba3726d24d8265bca498677651919dd5068266b4f41879a77"
+        const val BEFORE_CTL_915 = "ec3778394593fec83fadc4cbb90e981e5ef284e6e613d62ea111e15f538b403f"
 
         /** CTL-905's pin (the save before pets), which the save gives back with the pets left out. */
-        const val BEFORE_CTL_907 = "e9918830f2407bf2e8538ea7f819fe9b3693a050600abae588e6b2dcfdf5240a"
+        const val BEFORE_CTL_907 = "213ccdca2ca8815a72eb03285d19403e07654ee0b66075028aaf4aa7e4d979da"
 
         /** CTL-904's pin (the save before chores), which the save gives back with the chores left out. */
-        const val BEFORE_CTL_905 = "aec51dc51f330cf286587a480905faee9537657e2b1fc8596bd7f0bf0c0f9df0"
+        const val BEFORE_CTL_905 = "8edfa5c414a3ba66ff909922ba6f6ea6787b47efee1cab453fcfb8611d81c76e"
 
         /** CTL-901's pin (the save before the wedding), which the save gives back with the wedding left out. */
-        const val BEFORE_CTL_902 = "fb07f41981661baf9d6a2925b37232134de77ad04a1f8bf653b608c097d81ae2"
+        const val BEFORE_CTL_902 = "4d9c769445047b0f5f6655c5fb97167f32bc914a0a0d061699947757966759a3"
 
         /** CTL-900's pin (the save before rings), which the save gives back with the rings left out. */
-        const val BEFORE_CTL_901 = "148e4692492036d5a1ea6dbb210c47e86f9e718ee93ec8ced90baf1d58f1b63f"
+        const val BEFORE_CTL_901 = "c4b5e192af56f21ced3fe764ecb459a2a43105b1e2fcc216fdd7215c9253c559"
 
-        /** CTL-898's pin (the save before dating), which the save gives back with dating left out. */
-        const val BEFORE_CTL_899 = "6d41648f95a7cc204feb3e67f4bfd305a4fdcb539bcf13802e63b3b53c2f27b9"
+        /** CTL-898's pin (the save before dating), which the save gives back with dating left out (requesters left out, CTL-920). */
+        const val BEFORE_CTL_899 = "d3956da20c909cccdf45a572374caf01897e0383422107156700e5bd7553c5a9"
 
         /** CTL-896's save with each request's requester left out (CTL-897). */
         const val BEFORE_CTL_897 = "d3956da20c909cccdf45a572374caf01897e0383422107156700e5bd7553c5a9"

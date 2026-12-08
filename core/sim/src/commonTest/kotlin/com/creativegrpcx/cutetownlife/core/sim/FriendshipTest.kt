@@ -73,6 +73,61 @@ class FriendshipTest {
     }
 
     @Test
+    fun theLastSevensTastes() {
+        // CTL-920's table: loves, likes and dislikes (stand-ins: bibingka, the fruit shake, amethyst and quartz).
+        val table = listOf(
+            Triple("rosa", ItemIds.BIBINGKA, GiftReaction.LOVED),
+            Triple("rosa", ItemIds.RICE, GiftReaction.LIKED),
+            Triple("rosa", ItemIds.VEGETABLE_STEW, GiftReaction.LIKED),
+            Triple("rosa", ItemIds.COPPER_ORE, GiftReaction.DISLIKED),
+            Triple("rosa", ItemIds.IRON_ORE, GiftReaction.DISLIKED),
+            Triple("rosa", ItemIds.COAL, GiftReaction.DISLIKED),
+            Triple("rosa", ItemIds.SILVER_ORE, GiftReaction.NEUTRAL),
+            Triple("rosa", ItemIds.HALO_HALO, GiftReaction.LIKED),
+            Triple("ben", ItemIds.BRAISED_PORK, GiftReaction.LOVED),
+            Triple("ben", ItemIds.FRUIT_SHAKE, GiftReaction.LOVED),
+            Triple("ben", ItemIds.PORK, GiftReaction.LIKED),
+            Triple("ben", ItemIds.PORK_BBQ, GiftReaction.LIKED),
+            Triple("ben", ItemIds.PUMPKIN, GiftReaction.DISLIKED),
+            Triple("ben", ItemIds.TOMATO, GiftReaction.NEUTRAL),
+            Triple("lita", ItemIds.CHICKEN_SOUP, GiftReaction.LOVED),
+            Triple("lita", ItemIds.VEGETABLE_STEW, GiftReaction.LIKED),
+            Triple("lita", ItemIds.GRILLED_FISH, GiftReaction.LIKED),
+            Triple("lita", ItemIds.EGG, GiftReaction.LIKED),
+            Triple("lita", ItemIds.FRIED_EGG_RICE, GiftReaction.DISLIKED),
+            Triple("lita", ItemIds.PORK_BBQ, GiftReaction.DISLIKED),
+            Triple("lita", ItemIds.BIBINGKA, GiftReaction.LIKED),
+            Triple("tomas", ItemIds.GRILLED_FISH, GiftReaction.LOVED),
+            Triple("tomas", ItemIds.TILAPIA, GiftReaction.LIKED),
+            Triple("tomas", ItemIds.PORK, GiftReaction.LIKED),
+            Triple("tomas", ItemIds.HALO_HALO, GiftReaction.DISLIKED),
+            Triple("tomas", ItemIds.BIBINGKA, GiftReaction.DISLIKED),
+            Triple("tomas", ItemIds.PORK_BBQ, GiftReaction.DISLIKED),
+            Triple("tomas", ItemIds.TOMATO, GiftReaction.NEUTRAL),
+            Triple("iris", ItemIds.AMETHYST, GiftReaction.LOVED),
+            Triple("iris", ItemIds.QUARTZ, GiftReaction.LOVED),
+            Triple("iris", ItemIds.CHICKEN_SOUP, GiftReaction.LIKED),
+            Triple("iris", ItemIds.COAL, GiftReaction.NEUTRAL),
+            Triple("joy", ItemIds.FRUIT_SHAKE, GiftReaction.LOVED),
+            Triple("joy", ItemIds.HALO_HALO, GiftReaction.LIKED),
+            Triple("joy", ItemIds.EGG, GiftReaction.LIKED),
+            Triple("joy", ItemIds.COAL, GiftReaction.DISLIKED),
+            Triple("joy", ItemIds.TOMATO, GiftReaction.NEUTRAL),
+            Triple("nora", ItemIds.FRUIT_SHAKE, GiftReaction.LOVED),
+            Triple("nora", ItemIds.GRILLED_FISH, GiftReaction.LIKED),
+            Triple("nora", ItemIds.PUTO_BUMBONG, GiftReaction.LIKED),
+            Triple("nora", ItemIds.STONE, GiftReaction.NEUTRAL),
+        )
+        table.forEach { (id, itemId, expected) ->
+            assertEquals(expected, reactionTo(villager(id), itemId), "$id $itemId")
+        }
+        listOf("rosa", "ben", "lita", "tomas", "iris", "joy", "nora").forEach { id ->
+            assertTrue(villager(id).present, id)
+            assertTrue(Villagers.ROMANCE.none { it.id == id }, id)
+        }
+    }
+
+    @Test
     fun theRomanceCandidatesTastes() {
         // CTL-897's table: loves, likes and dislikes; a festival snack is liked unless loved or disliked.
         val table = listOf(
@@ -226,9 +281,10 @@ class FriendshipTest {
     @Test
     fun everyRefusal() {
         val state = farmerOn()
-        assertEquals(Rejection.NotHere("rosa"), reduce(state, Action.Talk("rosa")).rejection)
+        // CTL-920: all twenty stand in the world, so only an unknown id is not here.
+        assertNull(reduce(state, Action.Talk("rosa")).rejection)
         assertEquals(Rejection.NotHere("nobody"), reduce(state, Action.Talk("nobody")).rejection)
-        assertEquals(Rejection.NotHere("rosa"), reduce(state, Action.GiveGift("rosa", ItemIds.TOMATO)).rejection)
+        assertEquals(Rejection.NotHere("nobody"), reduce(state, Action.GiveGift("nobody", ItemIds.TOMATO)).rejection)
         assertEquals(Rejection.CantGive(ItemIds.BAIT), reduce(state, Action.GiveGift("mel", ItemIds.BAIT)).rejection)
         assertEquals(
             Rejection.NotInBag(ItemIds.TOMATO, Quality.SILVER),

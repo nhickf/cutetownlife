@@ -16,9 +16,12 @@ class HeartEventTextsTest {
                 assertNotNull(heartScene(villager, event.hearts), "$villager at ${event.hearts} hearts has no scene")
             }
         }
-        // CTL-898: all thirteen present villagers (the seven and the six romance candidates) have their words.
-        assertEquals(HeartEvents.BY_VILLAGER.keys, VILLAGERS_WITH_HEART_SCENES.toSet())
-        assertEquals(Villagers.ALL.filter { it.present }.map { it.id }.toSet(), VILLAGERS_WITH_HEART_SCENES.toSet())
+        // CTL-898: the thirteen first present villagers (the seven and the six romance candidates) have their words.
+        // CTL-920 gives the last seven their events in the engine; their words come with CTL-923, and until then the
+        // screen offers no scene without words (TalkUi.heart).
+        val lastSeven = setOf("rosa", "ben", "lita", "tomas", "iris", "joy", "nora")
+        assertEquals(HeartEvents.BY_VILLAGER.keys - lastSeven, VILLAGERS_WITH_HEART_SCENES.toSet())
+        assertEquals(Villagers.ALL.filter { it.present }.map { it.id }.toSet(), HeartEvents.BY_VILLAGER.keys)
         assertEquals(13, VILLAGERS_WITH_HEART_SCENES.size)
         assertTrue(Villagers.ROMANCE.all { heartScene(it.id, 2) != null && heartScene(it.id, 10) != null })
     }
