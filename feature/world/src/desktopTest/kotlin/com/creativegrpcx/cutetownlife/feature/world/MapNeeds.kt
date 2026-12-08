@@ -310,6 +310,14 @@ internal object MapNeeds {
             ),
         )
         add(place("Your farm", "The Map app draws it as a field (PhoneMap.kt placeKind).", "Farm", 16 to 20))
+        add(
+            place(
+                Haunt.PLAYGROUND.dest.place!!,
+                "Where Joy takes the children after school: its walkable tile nearest the centre (Schedules.kt Haunt.PLAYGROUND).",
+                "Playground",
+                5 to 5,
+            ),
+        )
 
         add(
             Need(
@@ -430,7 +438,11 @@ internal object MapNeeds {
         "interior",
         listOf(
             spawn("door", "Where you stand coming in from the village.", "Village Hall"),
-            spawn("chief", "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK).", "Village Hall"),
+            spawn(
+                Haunt.CHIEF.roomSpawn!!,
+                "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK): Rosa in her hours (Schedules.kt Haunt.CHIEF).",
+                "Village Hall",
+            ),
             obj(
                 "The Chief's desk: the quarry pass sheet (Quarry.kt CHIEF_DESK).",
                 "Village Hall",

@@ -156,8 +156,8 @@ class SchedulesTest {
     /** CTL-897: the six walk after the seven, in the roster's order. */
     @Test
     fun theSixRomanceCandidatesWalkAfterTheSeven() {
-        assertEquals(romance, SCHEDULED_VILLAGERS.drop(7))
-        assertEquals(13, all(monday, Clock.at(10, 0)).size)
+        assertEquals(romance, SCHEDULED_VILLAGERS.subList(7, 13))
+        assertEquals(SCHEDULED_VILLAGERS.size, all(monday, Clock.at(10, 0)).size)
     }
 
     /** Every stop of the six's days (all day kinds) has its spawn on the real map and a path from the one before. */
@@ -289,7 +289,8 @@ class SchedulesTest {
         // At 18:00 Teddy shuts the store and walks over; the others are already there.
         val six = all(monday, Clock.at(18, 0))
         assertEquals(
-            setOf("rudy", "carmen", "ramon", "joel", "dante", "ivy", "paolo", "mika"),
+            setOf("rudy", "carmen", "ramon", "joel", "dante", "ivy", "paolo", "mika") +
+                setOf("rosa", "ben", "lita", "iris", "joy"),
             six.filter { it.haunt == Haunt.PLAZA && !it.walking }.map { it.villagerId }.toSet(),
         )
         assertTrue(
@@ -297,24 +298,27 @@ class SchedulesTest {
                 it.villagerId == "teddy"
             }.let { it.walking && it.haunt == Haunt.PLAZA && it.at != null },
         )
+        // CTL-922: Rosa, Ben, Lita, Iris and Joy too; Tomas is at his watch, Nora at supper in the eatery.
+        val evening = setOf("teddy", "rudy", "carmen", "ramon", "joel", "dante", "ivy", "paolo", "raf", "mika") +
+            setOf("rosa", "ben", "lita", "iris", "joy")
         val folks = all(monday, Clock.at(18, 30))
         val fountain = village.tileAt(village.spawns.getValue("pilar"))
         val there = folks.filter { it.haunt == Haunt.PLAZA && !it.walking }
         assertEquals(
-            setOf("teddy", "rudy", "carmen", "ramon", "joel", "dante", "ivy", "paolo", "raf", "mika"),
+            evening,
             there.map { it.villagerId }.toSet(),
         )
         val tiles = there.map { village.tileAt(checkNotNull(it.at)) }
         assertEquals(tiles.size, tiles.toSet().size, "each on a tile of their own: $tiles")
         tiles.forEach { assertTrue(abs(it.x - fountain.x) + abs(it.y - fountain.y) <= 4, "$it near the fountain") }
-        // The screen draws them all as standing villagers.
-        assertEquals(10, standingOn(village, folks).size)
+        // The screen draws them all as standing villagers, and Tomas at his post.
+        assertEquals(evening.size + 1, standingOn(village, folks).size)
 
         // On a rainy evening they are inside the eatery instead, each on a free tile there.
         val eatery = room("eatery")
         val inside = all(rainy, Clock.at(18, 30), eatery).filter { it.haunt == Haunt.EATERY && it.at != null }
         assertEquals(
-            setOf("teddy", "rudy", "carmen", "ramon", "joel", "dante", "ivy", "paolo", "raf", "mika"),
+            evening + "nora",
             inside.map { it.villagerId }.toSet(),
         )
         assertEquals(inside.size, inside.map { it.at }.toSet().size)
@@ -375,7 +379,8 @@ class SchedulesTest {
         val eatery = room("eatery")
         val lunch = monday.clerksOn(eatery, Clock.at(12, 30), all(monday, Clock.at(12, 30), eatery))
         assertEquals(
-            setOf("mel", "pilar", "teddy", "rudy", "ramon", "dante", "ivy", "paolo", "celine", "raf", "mika"),
+            setOf("mel", "pilar", "teddy", "rudy", "ramon", "dante", "ivy", "paolo", "celine", "raf", "mika") +
+                setOf("rosa", "ben", "lita", "iris", "joy", "nora"),
             lunch.map { it.villagerId }.toSet(),
         )
         assertEquals(1, lunch.count { !it.standing }, "Mel behind her counter, the rest at tables")

@@ -120,6 +120,8 @@ class NeighbourPlaces(val village: TiledMap, val grid: CollisionGrid) {
         val base = when {
             dest.objectName != null -> objectTile(dest.objectName)
 
+            dest.place != null -> placeTile(dest.place)
+
             dest.spawn != null -> spawnTile(dest.spawn)?.let { spawn ->
                 val moved = Tile(spawn.x + dest.dx, spawn.y + dest.dy)
                 if ((dest.dx != 0 || dest.dy != 0) && moved in reachable) moved else spawn
@@ -142,6 +144,14 @@ class NeighbourPlaces(val village: TiledMap, val grid: CollisionGrid) {
             }
         }
         found.sortedWith(compareBy({ abs(it.x - base.x) + abs(it.y - base.y) }, { it.y }, { it.x }))
+    }
+
+    /** The reachable tile nearest the centre of the village's place called [name] (ties by row, then column). */
+    private fun placeTile(name: String): Tile? {
+        val r = village.places[name] ?: return null
+        val centre = village.tileAt(PixelPoint(r.x + r.w / 2, r.y + r.h / 2))
+        return reachable.filter { grid.doorAt(it) == null }
+            .minWithOrNull(compareBy({ abs(it.x - centre.x) + abs(it.y - centre.y) }, { it.y }, { it.x }))
     }
 
     /** The tile a neighbour stands on to use the village object called [name]: the first walkable one beside it. */
@@ -207,7 +217,8 @@ internal fun roomSpotsOf(room: TiledMap, grid: CollisionGrid): List<Tile> {
 /**
  * A place a neighbour goes to. Outdoors it is a [spawn] of the village (or the tile beside the [objectName] object, moved
  * [dx], [dy] tiles); with a [room] it is a building (or the quarry) entered at the village's [spawn] door and stood in
- * on that map; [hidden] places (home, the cave) draw nothing.
+ * on that map; [hidden] places (home, the cave) draw nothing. A [place] (CTL-922) is one of the village's `places`
+ * rectangles, stood in at its walkable tile nearest the rectangle's centre.
  */
 internal data class Dest(
     val key: String,
@@ -218,9 +229,10 @@ internal data class Dest(
     val dy: Int = 0,
     val room: String? = null,
     val hidden: Boolean = false,
+    val place: String? = null,
 ) {
     /** What decides who shares a spot: neighbours at the same one stand on different tiles. */
-    val spotKey: String get() = room ?: "$spawn/$objectName/$dx/$dy"
+    val spotKey: String get() = room ?: "$spawn/$objectName/$dx/$dy/$place"
 }
 
 private val AT_MARKET = Dest("market", "the market", "market-door", room = "market")
