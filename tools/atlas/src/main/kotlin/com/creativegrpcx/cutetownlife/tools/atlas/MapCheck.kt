@@ -46,6 +46,7 @@ object MapCheck {
         val w: Int,
         val h: Int,
         val props: Map<String, String>,
+        val gid: Int = 0,
     ) {
         val right get() = x + w
         val bottom get() = y + h
@@ -55,6 +56,14 @@ object MapCheck {
         fun intersects(o: Obj) = intersects(o.x, o.y, o.w, o.h)
 
         fun holds(px: Int, py: Int) = px in x until right && py in y until bottom
+
+        /** True when this and [o] share any spot: rectangles that overlap, or a point inside (or on) the other. */
+        fun touches(o: Obj): Boolean = when {
+            w == 0 && h == 0 && o.w == 0 && o.h == 0 -> x == o.x && y == o.y
+            w == 0 && h == 0 -> o.holds(x, y)
+            o.w == 0 && o.h == 0 -> holds(o.x, o.y)
+            else -> intersects(o)
+        }
 
         fun label() = if (name.isEmpty()) "object $id" else "'$name' (object $id)"
     }
@@ -178,11 +187,7 @@ object MapCheck {
                 buildings(map)
                 bounds(map)
                 tiles(map)
-                for (o in map.objects) {
-                    if (o.props["placeholder"] == "true") {
-                        warnings += "$id: ${o.label()} is a placeholder: for Nhick to place"
-                    }
-                }
+                placeholders(map)
             }
             return MapReport(errors, warnings, checked.size)
         }
@@ -299,6 +304,37 @@ object MapCheck {
             }
         }
 
+        /**
+         * CTL-913: agents never lay out maps. What a ticket needs on a map before Nhick places it is one game object
+         * with `placeholder=true` at a free spot: never a tile or a studio piece (art), never a collision rectangle,
+         * never on top of another object of its layer or of a collision rectangle. Each one warns, for Nhick to place.
+         */
+        fun placeholders(map: MapData) {
+            val collision = map.collision
+            for (o in map.objects.filter { it.props["placeholder"] == "true" }) {
+                val who = "${map.id}: placeholder ${o.label()} in ${o.layer}"
+                when {
+                    o.gid != 0 || o.type == "piece" ->
+                        errors += "$who is art (a tile or a studio piece): a placeholder is one game object; " +
+                            "agents never add art to a map"
+
+                    o.layer == "collision" ->
+                        errors += "$who is a collision rectangle: agents never add collision to a map"
+
+                    else -> {
+                        val sameLayer = map.layer(o.layer).filter { it !== o && it.touches(o) }
+                        val walls = if (o.layer == "places") emptyList() else collision.filter { it.touches(o) }
+                        val taken = sameLayer + walls
+                        if (taken.isNotEmpty()) {
+                            errors += "$who at ${o.x},${o.y} (${o.w} x ${o.h}) isn't at a free spot: it touches " +
+                                taken.joinToString(", ") { "${it.label()} in ${it.layer}" }
+                        }
+                    }
+                }
+                warnings += "${map.id}: ${o.label()} is a placeholder: for Nhick to place"
+            }
+        }
+
         fun bounds(map: MapData) {
             val maxX = map.width * map.tw
             val maxY = map.height * map.th
@@ -365,6 +401,7 @@ object MapCheck {
                         w = o.px("width"),
                         h = o.px("height"),
                         props = props(o),
+                        gid = ((o["gid"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L).toInt() and GID_MASK,
                     )
                 }
             }

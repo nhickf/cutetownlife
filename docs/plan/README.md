@@ -24,6 +24,8 @@ tab's in [design-review-1.md](design-review-1.md), and fishing and mining in [fi
    - **Acceptance criteria**, each one ticked, with the test that proves it
    - **Numbers used**, any value that isn't in the ticket (marked tunable)
    - **Questions for PO**, **Follow-ups**
+   - **Placeholders for Nhick**, when the ticket needs something new on a map: each `placeholder=true` object
+     dropped (map, layer, name) and what it is for. Maps are hand-made (CLAUDE.md, CTL-913): nothing else on a map changes.
 6. When CI is green, set the ticket to `in review` in STATUS.md. CI's **PO review** job then reviews the PR against its ticket
    and posts one comment: a verdict per acceptance criterion, any must-fix items, answers to your questions and,
    when approved, the exact prompt for the next ticket.
