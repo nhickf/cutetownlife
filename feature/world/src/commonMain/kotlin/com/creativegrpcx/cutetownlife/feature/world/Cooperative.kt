@@ -14,11 +14,11 @@ import com.creativegrpcx.cutetownlife.core.sim.livestockPermitRenewal
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
-/** The cooperative counter's tabs (D-203): animals, feed and bait. */
+/** The cooperative counter's tabs (D-203): animals, feed, and bait with the pet treat (CTL-908). */
 enum class CoopTab(val label: String) {
     Animals("Animals"),
     Feed("Feed"),
-    Bait("Bait"),
+    Bait("Bait · Treats"),
 }
 
 /**
@@ -91,10 +91,12 @@ data class CoopSheet(
     val animals: CoopAnimals,
     val feed: CoopFeed,
     val bait: CoopBait,
+    /** CTL-908: the pet treat row under the bait, for every role. */
+    val treats: CoopTreats,
 )
 
 /** The animals and feed counter for [player] on [tab], with the [quantity] they set (null: 1). */
-fun GameState.coopSheet(player: Player, tab: CoopTab, quantity: Long?): CoopSheet {
+fun GameState.coopSheet(player: Player, tab: CoopTab, quantity: Long?, treatQuantity: Long? = null): CoopSheet {
     val open = isOpen(Counter.COOP_ANIMALS, player.clock)
     val amount = (quantity ?: 1).coerceAtLeast(1)
     val hours = if (open) {
@@ -111,6 +113,7 @@ fun GameState.coopSheet(player: Player, tab: CoopTab, quantity: Long?): CoopShee
         animals = coopAnimals(player),
         feed = coopFeed(player, amount, cost),
         bait = coopBait(player, amount, cost),
+        treats = coopTreats(player, (treatQuantity ?: 1).coerceAtLeast(1)),
     )
 }
 

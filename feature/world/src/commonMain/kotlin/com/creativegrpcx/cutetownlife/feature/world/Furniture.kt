@@ -38,8 +38,14 @@ val FurnitureKind.footprintLabel: String get() = "$width × $depth"
 internal val FurnitureKind.use: String?
     get() = when (this) {
         FurnitureKind.BED -> "sleep"
+
         FurnitureKind.CHEST -> "storage"
+
         FurnitureKind.KITCHEN_COUNTER -> "cook"
+
+        // CTL-908: standing by the pet bed reaches the pet (Pets.kt; hidden while the pet isn't home).
+        FurnitureKind.PET_BED -> PET
+
         else -> null
     }
 
@@ -144,14 +150,18 @@ private fun TiledMap.footprintRect(piece: Placement) = PixelRect(
  */
 private fun TiledMap.besideBed(bed: Placement): PixelPoint? {
     val grid = CollisionGrid.of(this)
+    val free = bedSideTiles(bed).firstOrNull { grid.isWalkable(it) && grid.doorAt(it) == null } ?: return null
+    return PixelPoint(free.x * tileWidth + tileWidth / 2, free.y * tileHeight + tileHeight / 2)
+}
+
+/** The tiles beside [bed], in the order a person (and the pet, CTL-908) takes them: see [besideBed]. */
+internal fun bedSideTiles(bed: Placement): List<Tile> {
     val left = bed.tileX - 1
     val right = bed.tileX + bed.kind.width
     val bottom = bed.tileY + bed.kind.depth - 1
-    val candidates = listOf(Tile(left, bottom), Tile(right, bottom)) +
+    return listOf(Tile(left, bottom), Tile(right, bottom)) +
         (bed.tileX until right).map { Tile(it, bottom + 1) } +
         (bed.tileY until bottom).flatMap { listOf(Tile(left, it), Tile(right, it)) }
-    val free = candidates.firstOrNull { grid.isWalkable(it) && grid.doorAt(it) == null } ?: return null
-    return PixelPoint(free.x * tileWidth + tileWidth / 2, free.y * tileHeight + tileHeight / 2)
 }
 
 private fun TiledMap.withSpawn(name: String, at: PixelPoint) = TiledMap(

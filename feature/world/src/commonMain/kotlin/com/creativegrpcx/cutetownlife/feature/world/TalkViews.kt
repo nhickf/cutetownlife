@@ -143,6 +143,16 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                     Modifier.fillMaxWidth().testTag(TALK_GIVE_TAG),
                 )
             }
+            // CTL-908: Pilar keeps a neglected pet until a treat fetches it (its own row, like Spend time).
+            talk.takeHome?.let { label ->
+                talk.takeHomeBlocked?.let { PixelText(it, color = colors.statusWarning) }
+                PixelButton(
+                    label,
+                    { onAction(WorldAction.TakePetHome) },
+                    Modifier.fillMaxWidth().testTag(TALK_TAKE_HOME_TAG),
+                    enabled = talk.takeHomeBlocked == null,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
                 if (talk.gift) PixelButton("Gift", { onAction(WorldAction.OpenGift) }, Modifier.weight(1f))
                 talk.shop?.let { PixelButton(it, { onAction(WorldAction.Shop) }, Modifier.weight(1f)) }
@@ -277,6 +287,7 @@ const val TALK_DATING_TAG = "talk-dating"
 const val TALK_DATE_TAG = "talk-date"
 const val TALK_WEDDING_TAG = "talk-wedding"
 const val TALK_CHORE_TAG = "talk-chore"
+const val TALK_TAKE_HOME_TAG = "talk-take-home"
 const val GIFT_SHEET_TAG = "gift-sheet"
 const val GIFT_BANNER_TAG = "gift-banner"
 const val GIFT_SELECTED_TAG = "gift-selected"

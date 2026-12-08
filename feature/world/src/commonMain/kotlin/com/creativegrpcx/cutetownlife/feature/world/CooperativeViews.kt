@@ -26,7 +26,7 @@ import com.creativegrpcx.cutetownlife.core.render.Sprite
 
 /**
  * The cooperative's animals and feed counter (CTL-707, CTL-808): the hours line under the tabs **Animals · Feed ·
- * Bait**. Animals: the permit row and a Buy row per animal (or "Butchers keep animals"); Feed: the price, the corn
+ * Bait · Treats**. Animals: the permit row and a Buy row per animal (or "Butchers keep animals"); Feed: the price, the corn
  * line, the kg stepper, the total and **Buy**; Bait: the tin from the atlas when it has one, the name, the price,
  * the stepper, the total and **Buy**.
  */
@@ -47,8 +47,13 @@ internal fun CoopSheetView(sheet: CoopSheet, atlas: Atlas, onAction: (WorldActio
         PixelText(sheet.hours, color = sheet.tone.color())
         when (sheet.tab) {
             CoopTab.Animals -> CoopAnimalsTab(sheet.animals, sheet.canBuy, onAction)
+
             CoopTab.Feed -> CoopFeedTab(sheet.feed, sheet.canBuy, onAction)
-            CoopTab.Bait -> CoopBaitTab(sheet.bait, sheet.canBuy, atlas, onAction)
+
+            CoopTab.Bait -> {
+                CoopBaitTab(sheet.bait, sheet.canBuy, atlas, onAction)
+                CoopTreatsRows(sheet.treats, sheet.bait.cost, sheet.canBuy, atlas, onAction)
+            }
         }
     }
 }
@@ -141,6 +146,61 @@ private fun CoopBaitTab(bait: CoopBait, canBuy: Boolean, atlas: Atlas, onAction:
     BuyControls(bait.quantity, bait.maxQuantity, bait.total, bait.cost, canBuy, WorldAction.BuyBait, onAction)
 }
 
+/** The pet treat row and its own stepper under the bait (CTL-908): the treat's picture, price, what the bag has. */
+@Composable
+private fun CoopTreatsRows(
+    treats: CoopTreats,
+    cost: String,
+    canBuy: Boolean,
+    atlas: Atlas,
+    onAction: (WorldAction) -> Unit,
+) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        Modifier.testTag(COOP_TREATS_TAG),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(colors.selectedFill)
+                .border(scale.dp(1), colors.selectedBorder)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "${treats.name}, ${treats.price}, ${treats.has}"
+                }
+                .padding(scale.dp(Spacing.Space1)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        ) {
+            if (treats.icon in atlas.sprites) Sprite(atlas, treats.icon, Modifier.size(scale.dp(BAIT_ICON_SIZE)))
+            Column(Modifier.weight(1f)) {
+                PixelText(treats.name)
+                PixelText(treats.has, color = colors.textSecondary)
+            }
+            PixelText(treats.price)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QuantityStepper(
+                value = treats.quantity.toInt(),
+                onValueChange = { onAction(WorldAction.SetTreatAmount(it.toLong())) },
+                min = 1,
+                max = treats.maxQuantity.coerceIn(1, Int.MAX_VALUE.toLong()).toInt(),
+                label = "Pet treats",
+                enabled = canBuy,
+            )
+            PixelText("Total ${treats.total}", Modifier.weight(1f).padding(start = scale.dp(Spacing.Space2)))
+        }
+        PixelText(cost, color = colors.textSecondary)
+        PixelButton(
+            "Buy",
+            { onAction(WorldAction.BuyPetTreat) },
+            Modifier.fillMaxWidth().testTag(COOP_TREATS_BUY_TAG),
+            enabled = canBuy,
+        )
+    }
+}
+
 /** The quantity stepper, the total, the cost line and **Buy** (the Feed and Bait tabs). */
 @Composable
 private fun BuyControls(
@@ -175,3 +235,5 @@ private const val BAIT_ICON_SIZE = 16
 
 /** The cooperative counter's sheet node (UI tests). */
 const val COOP_SHEET_TAG = "coop-sheet"
+const val COOP_TREATS_TAG = "coop-treats"
+const val COOP_TREATS_BUY_TAG = "coop-treats-buy"

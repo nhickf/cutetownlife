@@ -1061,6 +1061,28 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            ChoreResult (choreMorningLine: the done line and "Watered 6 plots." / "Fed 3 animals.", or the short line
                            and "Fed 1, 2 without feed."). People: the spouse's profile adds "Chore: ..." / "No chore asked" and
                            Separate -> SeparateDialog (core:ui separationCard) -> Action.Separate, toast "Ivy went back home."
+                           The pet on screen (CTL-908, D-1304; Pets.kt, PetViews.kt): in your own house the pet (Player.homePet ->
+                           WorldUiState.homePet: HomePetUi) stands on the first free tile in front of the placed pet bed (or beside
+                           your bed, not on the wake tile, while the bed is in the box), `Pet/Cat` / `Pet/Dog` as one depth-sorted
+                           still actor (never in the collision grid, never blocking; none in the village or while atPilar); the pet
+                           bed's `use` is `pet` (hidden while the pet isn't home) and the pet's tile is a one-tile PET interactable.
+                           Verb.Pet ("Pet", 5 min; Disabled "Cared today", a tap beside it too) opens WorldUiState.petCare (PetCareUi
+                           from petCareSheet: a row per pet food in the bag, treats then fish then meat, SelectPetFood; **Feed and pet
+                           · 5 min** -> CarePet, Disabled "Cared today" / "No pet food"); on accept the sheet closes, `Emote/Love` pops
+                           over the pet (WorldUiState.petEmote) and "Mochi purrs. Petted and fed today: happy." toasts ("Bantay wags.").
+                           The cooperative's third tab is "Bait · Treats": a pet treat row under the bait with its own stepper
+                           (SetTreatAmount, BuyPetTreat, "Bought 3 pet treats for ₱120."), every role. The Furniture tab lists the
+                           pet bed (₱300). The stray: the morning card's first line "A stray dog is waiting by your door.", then (the
+                           night and morning cards away) WorldUiState.stray (StrayUi: picture, name field prefilled with the default,
+                           **Name it** -> AdoptStray, a refused name under the field, toast "Bantay is home."; **Not now**: the first
+                           time the card goes for the day and returns the next morning with "It won't wait another day.", then it
+                           sends DeclineStray; the day is VM memory (StrayView.postponedOn), not saved, so a restart shows the card
+                           as new; it holds walking). The morning card's pet lines (withPet, before the chore's): "Bantay dug up an
+                           amethyst." / "Mochi brought you a tilapia." from Player.morning.petFind, and every morning while the pet
+                           stays with her "Mochi is staying with Grandma Pilar. Bring a pet treat to take Mochi home.". Pilar's talk
+                           box has **Take Mochi home** on its own row (TalkUi.takeHome; Disabled "Needs a pet treat") ->
+                           BringPetHome, toast "Mochi is home again.". People: the All tab's **Family** group (PhonePeople.family:
+                           FamilyRowUi, the spouse then the pet with "Cared today" / "N days since care" / "With Grandma Pilar").
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy

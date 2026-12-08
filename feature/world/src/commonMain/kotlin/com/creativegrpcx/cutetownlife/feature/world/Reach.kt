@@ -86,6 +86,9 @@ enum class Verb(val label: String) {
 
     /** Your wedding at its place, from 10:00 to 12:00 on the day (CTL-904): the scene, then HoldWedding. */
     Wedding("Wedding"),
+
+    /** Your pet at home: the care sheet (CTL-908). */
+    Pet("Pet"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -168,6 +171,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     CONTEST -> Verb.Talk
     FOOD_CART -> Verb.Snacks
     FIX -> Verb.Fix
+    PET -> Verb.Pet
     COOP, PEN -> Verb.FeedAll
     else -> Verb.Use
 }

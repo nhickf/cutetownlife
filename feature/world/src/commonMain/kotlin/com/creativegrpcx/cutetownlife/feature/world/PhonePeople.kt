@@ -67,7 +67,14 @@ data class PersonProfile(
 )
 
 /** The People app (CTL-864): the [tab]'s [rows] (met villagers only), why it is [empty], or a profile [open] over it. */
-data class PhonePeople(val tab: PeopleTab, val rows: List<PersonRow>, val empty: String?, val open: PersonProfile?)
+data class PhonePeople(
+    val tab: PeopleTab,
+    val rows: List<PersonRow>,
+    val empty: String?,
+    val open: PersonProfile?,
+    /** CTL-908: the **Family** group above the All tab's list: the spouse, then the pet; empty with neither. */
+    val family: List<FamilyRowUi> = emptyList(),
+)
 
 internal const val PEOPLE_EMPTY = "Talk to people to meet them."
 internal const val PEOPLE_AI_LATER = "AI neighbours come later."
@@ -211,5 +218,6 @@ internal fun GameState.phonePeople(player: Player, tab: PeopleTab, open: String?
         rows = shown.map { personRow(player, it) },
         empty = empty,
         open = met.firstOrNull { it.id == open }?.let { personProfile(player, it) },
+        family = if (tab == PeopleTab.All) familyRows(player) else emptyList(),
     )
 }

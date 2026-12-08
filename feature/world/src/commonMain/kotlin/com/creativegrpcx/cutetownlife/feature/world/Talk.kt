@@ -87,6 +87,10 @@ data class TalkUi(
     val wedding: String? = null,
     /** CTL-906: the moved-in spouse's **Chore** button (opens the chore sheet), in the Date slot; null for anyone else. */
     val chore: String? = null,
+    /** CTL-908: Grandma Pilar's "Take Mochi home" while the pet stays with her (its own row); null otherwise. */
+    val takeHome: String? = null,
+    /** CTL-908: why **Take home** is Disabled ("Needs a pet treat"); null when it works. */
+    val takeHomeBlocked: String? = null,
 )
 
 /**
@@ -172,6 +176,8 @@ internal fun GameState.talkUi(
         date = DATE_BUTTON.takeIf { partner },
         wedding = WEDDING_BUTTON.takeIf { player.engaged?.villagerId == villagerId },
         chore = CHORE_BUTTON.takeIf { player.canAskChoreOf(villagerId) },
+        takeHome = player.takeHomeButton(villagerId),
+        takeHomeBlocked = player.takeHomeBlocked().takeIf { player.takeHomeButton(villagerId) != null },
         bond = when {
             player.spouse?.villagerId == villagerId -> BOND_MARRIED
             player.engaged?.villagerId == villagerId -> BOND_ENGAGED
