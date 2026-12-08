@@ -5,21 +5,22 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-09: sprint 14 (M3 village life, part 6)
+## Round of 2026-12-09 (second): sprint 15 (M3 village life, part 7)
 
-Sprint 13 is done but CTL-918 and CTL-919 (school). Simulation 48101301569 (after CTL-915) read: unchanged against
-48081609993 (the long-standing warns Tycoon pace, Steady progress, Something to look forward to, Inputs from players,
-Things to spend on, Trade between players (report) wait for their systems).
+Sprint 14 is done but CTL-924 (PR #324) and CTL-925. Simulation 48142408087 (after CTL-920) read: unchanged (the
+long-standing warns Tycoon pace, Steady progress, Something to look forward to, Inputs from players, Things to spend
+on, Trade between players (report) wait for their systems).
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| School, teaching, the teen's chore | D-1304, Children | M + M | yes | CTL-918, CTL-919 |
-| The remaining seven villagers (Rosa, Ben, Lita, Tomas, Iris, Joy, Nora) | Roster | M + S + M + M | yes (5 looks from layer ids) | CTL-920 to CTL-923 |
 | Sweet rice cake, seafood platter (pantry) | Design doc dish table | M + M | yes | CTL-924, CTL-925 |
-| Whole roast pig, festival stalls for players, the traveling jeweler (gold, rubies) | D-904, Jewelry | L | yes | next batch |
+| Festival stalls for players | D-904, Comfort spending | M + M | yes | CTL-926, CTL-927 |
+| The traveling jeweler, gold bars and rubies | D-904, D-1104, "You don't have to mine" | M + M | yes | CTL-928, CTL-929 |
+| Whole roast pig | Design doc dish table | S + S | yes | CTL-930, CTL-931 |
+| Village government, elections, Village Daily reporter (Rosa, Ben, Nora present) | D14 | L | yes | next batch |
 | Young adult's choice, the next generation (retire) | D-1304, Next generation | L | yes | M5 batch |
-| Village government, elections, Village Daily reporter (Rosa, Ben, Nora now present) | D14 | L | yes | later M3 |
 | Things to spend on, Tycoon pace: vehicles + fuel | D-1502, PR #261 Q1 | L | yes | transport batch |
+| Cave floors 21–40 (jade, gold, ruby, fossils) | Mining, M13 | M | yes | later |
 | Wardrobe and cosmetics (the bands as worn) | D-1301 | M | no until atlas v3 (hats; Nhick) | Nhick |
 | Controller | D-803 | L | no: gamepad library pin (Nhick) | Nhick |
 | Sound and music | D-1703 | M | cue list yes; packs need Nhick | design track |
@@ -27,6 +28,7 @@ Things to spend on, Trade between players (report) wait for their systems).
 
 ## Earlier rounds
 
+- 2026-12-09 (first): sprint 14, CTL-920 to CTL-925 (the last seven villagers, the pantry dishes); all done but 924, 925.
 - 2026-12-08 (fourth): sprint 13, CTL-915 to CTL-919 (children, school); all done but 918, 919.
 - 2026-12-08 (third): sprint 12, CTL-901 to CTL-908 (proposal, wedding, married life, the pet); all done but 907, 908.
 - 2026-12-08 (second): sprint 11, CTL-894 to CTL-900 (heart events, the six candidates, dating); all done but 899, 900.
