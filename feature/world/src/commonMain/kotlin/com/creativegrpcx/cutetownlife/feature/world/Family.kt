@@ -16,10 +16,13 @@ import com.creativegrpcx.cutetownlife.core.sim.Child
 import com.creativegrpcx.cutetownlife.core.sim.Expecting
 import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
 import com.creativegrpcx.cutetownlife.core.sim.FamilyStage
+import com.creativegrpcx.cutetownlife.core.sim.FamilyTunables
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.atSchool
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
+import com.creativegrpcx.cutetownlife.core.sim.inSchool
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.startFamilyRefusal
 import com.creativegrpcx.cutetownlife.core.ui.arrivalCard
@@ -61,12 +64,6 @@ internal const val CHILD_ID_PREFIX = "child-"
 
 /** The child a [CHILD_KIND] interactable stands for. */
 val Interactable.childId: String? get() = if (kind == CHILD_KIND) properties[CHILD_PROPERTY] else null
-
-/**
- * True while [child] is away at school (CTL-918 sets it: school comes later). An away child isn't drawn at home and
- * can't be talked to there.
- */
-internal fun atSchool(child: Child): Boolean = false
 
 /** A child's number from their id: "child-2" is 2. */
 private fun Child.number(): Int = id.removePrefix(CHILD_ID_PREFIX).toIntOrNull() ?: 1
@@ -310,6 +307,7 @@ internal fun Player.homeChildren(
     grid: CollisionGrid,
     today: GameDate,
     petTile: Tile?,
+    school: FamilyTunables = FamilyTunables(),
 ): List<HomeChildUi> {
     if (map.id != furniture.room.map) return emptyList()
     val placed = furniture.placed
@@ -326,7 +324,7 @@ internal fun Player.homeChildren(
         val stage = child.stage(today)
         if (stage == FamilyStage.BABY) {
             val crib = cribs.getOrNull(babies++)
-            if (crib == null || atSchool(child)) continue
+            if (crib == null) continue
             val tiles = (crib.tileY until crib.tileY + crib.kind.depth).flatMap { y ->
                 (crib.tileX until crib.tileX + crib.kind.width).map { Tile(it, y) }
             }
@@ -347,7 +345,7 @@ internal fun Player.homeChildren(
             continue
         }
         val bed = beds.getOrNull(grown++)
-        if (atSchool(child)) continue
+        if (child.atSchool(today, clock, school)) continue
         val around = bed?.let(::petBedTiles).orEmpty() + playerBed?.let(::bedSideTiles).orEmpty()
         val open = around.filter { free(it) && it !in taken }
         val tile = open.firstOrNull { it != wake } ?: open.firstOrNull() ?: continue
@@ -410,13 +408,18 @@ private const val CHILD_SPRITE_ID = -3_100
  * [childGiftLine] after a gift), **Gift** (not for a BABY, not after today's gift) and **Bye**: no Shop, Date or Chore.
  * [TalkUi.figure] is the portrait; null when [childId] isn't one of [player]'s children.
  */
-internal fun GameState.childTalkUi(player: Player, childId: String, reaction: ReactionUi?): TalkUi? {
+internal fun GameState.childTalkUi(
+    player: Player,
+    childId: String,
+    reaction: ReactionUi?,
+    askLine: String? = null,
+): TalkUi? {
     val child = player.family.children.firstOrNull { it.id == childId } ?: return null
     val stage = child.stage(date)
     val friend = player.friendshipWith(childId)
     val per = tunables.friendship.pointsPerHeart
     val max = tunables.friendship.maxPoints
-    val line = reaction?.let { childGiftLine(child, stage, it.reaction) }
+    val line = askLine ?: reaction?.let { childGiftLine(child, stage, it.reaction) }
         ?: childGreeting(child, stage, greetingWeather())
     return TalkUi(
         villagerId = childId,
@@ -431,6 +434,8 @@ internal fun GameState.childTalkUi(player: Player, childId: String, reaction: Re
         shop = null,
         reaction = reaction,
         figure = child.picture(stage),
+        teach = TEACH_BUTTON.takeIf { child.inSchool(date) },
+        chore = CHORE_BUTTON.takeIf { stage == FamilyStage.TEEN },
     )
 }
 
@@ -469,6 +474,8 @@ data class ChildProfile(
     val hearts: String,
     val heartProgress: Float,
     val growsUp: String?,
+    /** CTL-919: school skills (see [SchoolProfileUi]); null for a baby. */
+    val school: SchoolProfileUi? = null,
 )
 
 /** "Rainy 7, Year 2": a profile's date (a birthday falls on the same season day every year). */
@@ -494,5 +501,6 @@ internal fun GameState.childProfile(player: Player, childId: String): ChildProfi
         hearts = hearts,
         heartProgress = progress,
         growsUp = child.growsUpOn(date)?.let { "Grows up on ${it.withYear()}" },
+        school = schoolProfile(child),
     )
 }

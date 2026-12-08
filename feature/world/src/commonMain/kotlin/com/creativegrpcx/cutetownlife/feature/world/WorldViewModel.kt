@@ -266,6 +266,9 @@ data class WorldUiState(
     /** The chore sheet over the spouse's talk box (CTL-906): which chore, how often; null while closed. */
     val choreSheet: ChoreSheetUi? = null,
 
+    /** CTL-919: the teach sheet over a child's talk box; null while closed. */
+    val teachSheet: TeachSheetUi? = null,
+
     /** The separation card over the spouse's People profile (CTL-906); null while closed. */
     val separate: SeparateUi? = null,
 
@@ -624,6 +627,15 @@ sealed interface WorldAction {
 
     /** **Ask** on the chore sheet: sends [Action.SetChore]; the spouse's asked line shows in the talk box. */
     data object AskChore : WorldAction
+
+    /** **Teach** in a child's or teen's talk box (CTL-919): the teach sheet opens. */
+    data object OpenTeach : WorldAction
+
+    /** Back in the teach sheet: the talk box again. */
+    data object CloseTeach : WorldAction
+
+    /** **Teach** on a row of the teach sheet: sends [Action.Teach]. */
+    data class TeachSkill(val skill: Skill) : WorldAction
 
     /** A food row on the pet's care sheet (CTL-908). */
     data class SelectPetFood(val itemId: String, val quality: Quality) : WorldAction
@@ -1075,7 +1087,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val folk = villagersNow(running, ui.map)
         val grid = ui.map?.let { m -> maps[m.id]?.takeIf { it.first === m }?.second ?: CollisionGrid.of(m) }
         val homePet = ui.map?.let { m -> grid?.let { player.homePet(m, it, world.date.day) } }
-        val homeChildren = ui.map?.let { m -> grid?.let { player.homeChildren(m, it, world.date, homePet?.tile) } }
+        val homeChildren = ui.map?.let { m ->
+            grid?.let { player.homeChildren(m, it, world.date, homePet?.tile, world.tunables.family) }
+        }
             .orEmpty()
         // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
         val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null && ui.landfall == null &&
@@ -1129,6 +1143,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             choreSheet = visit?.takeIf { it.talking }?.let { v ->
                 v.chore?.let { world.choreSheet(player, v.villagerId, it.chore, it.everyDay) }
             },
+            teachSheet = visit?.takeIf { it.talking && it.teach }?.let { world.teachSheet(player, it.villagerId) },
             askOut = visit?.takeIf { it.talking && it.asking }?.let { world.askOutUi(it.villagerId) },
             propose = visit?.takeIf { it.talking && it.proposing }?.let { world.proposeUi(it.villagerId) },
             gift = visit?.takeIf { it.talking }?.let { v ->
@@ -1594,7 +1609,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.OpenChore -> shop.update { visit ->
                 val player = game.game.value?.player
                 if (visit != null && player != null && visit.talking && visit.gift == null &&
-                    player.canAskChoreOf(visit.villagerId)
+                    (player.canAskChoreOf(visit.villagerId) || canAskTeenOf(visit.villagerId))
                 ) {
                     visit.copy(chore = ChoreVisit(), askLine = null)
                 } else {
@@ -1613,6 +1628,21 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             WorldAction.AskChore -> askChore()
+
+            WorldAction.OpenTeach -> shop.update { visit ->
+                val running = game.game.value
+                if (visit != null && visit.talking && visit.gift == null && running != null &&
+                    running.state.teachSheet(running.player, visit.villagerId) != null
+                ) {
+                    visit.copy(teach = true, askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.CloseTeach -> shop.update { it?.copy(teach = false) }
+
+            is WorldAction.TeachSkill -> teachSkill(action.skill)
 
             is WorldAction.SelectPetFood -> local.update { ui ->
                 ui.copy(petCareView = ui.petCareView?.copy(selected = action.itemId to action.quality))
@@ -2211,6 +2241,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.separate != null -> onAction(WorldAction.ConfirmSeparate(separate = false))
 
+            ui.teachSheet != null -> onAction(WorldAction.CloseTeach)
+
             ui.choreSheet != null -> onAction(WorldAction.CloseChore)
 
             ui.dateSheet != null -> onAction(WorldAction.CloseDate)
@@ -2652,6 +2684,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
      * day's first talk sends [Action.Talk] (the heart); later ones the same day send nothing (D-701).
      */
     private fun startTalk(villagerId: String, counter: Counter?) {
+        // CTL-919: a child at school isn't there to talk to.
+        game.game.value?.let { running ->
+            if (running.state.childAtSchool(running.player, villagerId)) {
+                toast(running.state.atSchoolLine(), ToastType.Info)
+                return
+            }
+        }
         shop.value = ShopVisit(villagerId, counter)
         val running = game.game.value ?: return
         if (running.player.friendshipWith(villagerId).talkedOn == running.state.date.day) return
@@ -2772,13 +2811,48 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             toast(it, ToastType.Warning)
             return
         }
+        // CTL-919: a teen's chore is asked of the teen (the child's id), the spouse's of the spouse.
+        val teen = running.player.family.children.any { it.id == visit.villagerId }
         viewModelScope.launch {
-            val outcome = game.act(Action.SetChore(sheet.selected, sheet.everyDay)) ?: return@launch
+            val ask = Action.SetChore(sheet.selected, sheet.everyDay, childId = visit.villagerId.takeIf { teen })
+            val outcome = game.act(ask) ?: return@launch
             outcome.rejection?.let {
                 toast(it.choreReason() ?: it.message(), ToastType.Warning)
                 return@launch
             }
-            shop.update { it?.copy(chore = null, askLine = choreAskedLine(visit.villagerId, sheet.selected)) }
+            val line = if (teen) TEEN_CHORE_ASKED else choreAskedLine(visit.villagerId, sheet.selected)
+            shop.update { it?.copy(chore = null, askLine = line) }
+        }
+    }
+
+    /** True while [childId] is a teen of the player in play (CTL-919: the talk box's Chore). */
+    private fun canAskTeenOf(childId: String): Boolean {
+        val running = game.game.value ?: return false
+        return running.state.canAskTeen(running.player, childId)
+    }
+
+    /**
+     * **Teach** on the teach sheet (CTL-919): a blocked row toasts why, else sends [Action.Teach]; the sheet closes, the
+     * toast says what was taught and the talk box shows again.
+     */
+    private fun teachSkill(skill: Skill) {
+        val visit = shop.value?.takeIf { it.talking && it.teach } ?: return
+        val running = game.game.value ?: return
+        val sheet = running.state.teachSheet(running.player, visit.villagerId) ?: return
+        val row = sheet.rows.firstOrNull { it.skill == skill } ?: return
+        row.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val xp = running.state.tunables.family.teachXp
+        viewModelScope.launch {
+            val outcome = game.act(Action.Teach(visit.villagerId, skill)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.schoolReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(teach = false) }
+            toast(taughtToast(sheet.name, skill, xp), ToastType.Info)
         }
     }
 
@@ -4113,6 +4187,8 @@ private data class ShopVisit(
     val wedding: WeddingVisit? = null,
     /** CTL-906: the chore sheet is open with these choices. */
     val chore: ChoreVisit? = null,
+    /** CTL-919: the teach sheet is open over a child's talk box. */
+    val teach: Boolean = false,
     val marketTab: MarketTab = MarketTab.Buy,
     val selected: String? = null,
     val quantity: Long? = null,
