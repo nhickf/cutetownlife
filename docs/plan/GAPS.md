@@ -37,6 +37,7 @@ after CTL-892.
 | Children, school; pets | D13 | L | yes | later M3 |
 | Controller | D-803 | L | no: gamepad library pin (Nhick) | Nhick |
 | Sound and music | D-1703 | M | cue list yes; packs need Nhick | design track |
+| Atlas v4 with our-art v22–v24 (Build atlas never ran after auto-merges) | PO check-in 2026-12-08, PR #294 | S | no (`.github/`; Nhick merges, then runs Build atlas once) | Nhick |
 | Atlas v3, village-v2; device pass | D-1701, D-1702, CTL-608 | S–M | no (Nhick) | Nhick |
 
 ## Earlier rounds
