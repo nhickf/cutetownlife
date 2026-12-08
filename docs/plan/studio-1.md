@@ -93,3 +93,11 @@ on the grid. A dropped piece is written as its tiles on a tile layer (`tall` for
 `collision`) so the studio can move or delete it as one, plus a `collision` rectangle with an int property `piece`
 (the piece's object id). CTL-910: the game must ignore `piece` objects (they are editor bookkeeping; the tiles and
 the collision rectangle are what count) and keep reading collision rectangles with extra properties as blocked.
+
+## Idea only (Nhick, 2026-12-08; not planned, no tickets)
+
+The studio stays internal; its output is a map file (.tmj) that could one day be fed to the app or to a multiplayer
+server (a server handing its village map to the players who join). Not to be built until Nhick asks. If it is, two
+things would be needed: every studio sheet in the atlas (so any studio map draws on every build), and a way for a
+build or the server to load a map file at runtime with the map check.
+
