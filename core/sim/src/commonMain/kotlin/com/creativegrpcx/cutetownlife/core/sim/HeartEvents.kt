@@ -93,6 +93,14 @@ object HeartEvents {
         "celine" to listOf(listOf(0, 0), listOf(1, 0), listOf(0, 1), listOf(1, 1), listOf(0, 0)),
         "raf" to listOf(listOf(1, 0), listOf(0, 0), listOf(1, 1), listOf(0, 1), listOf(1, 1)),
         "mika" to listOf(listOf(0, 1), listOf(1, 0), listOf(0, 0), listOf(1, 0), listOf(1, 1)),
+        // CTL-920: the last seven, friendship events (their words are CTL-923's).
+        "rosa" to listOf(listOf(1, 0), listOf(0, 0), listOf(1, 1), listOf(0, 1), listOf(1, 0)),
+        "ben" to listOf(listOf(0, 1), listOf(1, 1), listOf(0, 0), listOf(1, 0), listOf(0, 1)),
+        "lita" to listOf(listOf(1, 1), listOf(0, 1), listOf(1, 0), listOf(0, 0), listOf(1, 1)),
+        "tomas" to listOf(listOf(0, 0), listOf(1, 0), listOf(0, 1), listOf(1, 1), listOf(0, 0)),
+        "iris" to listOf(listOf(1, 0), listOf(1, 1), listOf(0, 0), listOf(0, 1), listOf(1, 0)),
+        "joy" to listOf(listOf(0, 1), listOf(0, 0), listOf(1, 1), listOf(1, 0), listOf(0, 1)),
+        "nora" to listOf(listOf(1, 1), listOf(1, 0), listOf(0, 1), listOf(0, 0), listOf(1, 0)),
     )
 
     /** The thresholds the events are written for, in order (the default [RelationshipTunables.heartEventHearts]). */

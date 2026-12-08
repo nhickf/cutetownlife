@@ -108,10 +108,40 @@ object VillagerTastes {
             likes = items(ItemIds.SILVER_ORE, ItemIds.QUARTZ, ItemIds.AMETHYST),
             dislikes = items(ItemIds.PUMPKIN),
         ),
-        "ben" to Tastes(loves = items(ItemIds.PORK), dislikes = items(ItemIds.PUMPKIN)),
-        "lita" to Tastes(loves = items(ItemIds.CHICKEN_SOUP)),
-        "tomas" to Tastes(loves = items(ItemIds.GRILLED_FISH)),
-        "joy" to Tastes(dislikes = items(ItemIds.COAL)),
+        // CTL-920: the last seven, the roster's loves and dislikes and the PO's likes (DECISIONS 2026-12-09). Bibingka
+        // stands in for sweet rice cake, the fruit shake for coffee and mango, amethyst and quartz for fossils and old
+        // books; Rosa's "junk ore" is the raw ore, Lita's fried food fried egg rice and pork barbecue.
+        "rosa" to Tastes(
+            loves = items(ItemIds.BIBINGKA),
+            likes = items(ItemIds.RICE) + every(ItemCategory.DISH),
+            dislikes = items(ItemIds.COPPER_ORE, ItemIds.IRON_ORE, ItemIds.COAL),
+        ),
+        "ben" to Tastes(
+            loves = items(ItemIds.BRAISED_PORK, ItemIds.FRUIT_SHAKE),
+            likes = items(ItemIds.PORK, ItemIds.PORK_BBQ),
+            dislikes = items(ItemIds.PUMPKIN),
+        ),
+        "lita" to Tastes(
+            loves = items(ItemIds.CHICKEN_SOUP),
+            likes = items(ItemIds.VEGETABLE_STEW, ItemIds.GRILLED_FISH, ItemIds.EGG),
+            dislikes = items(ItemIds.FRIED_EGG_RICE, ItemIds.PORK_BBQ),
+        ),
+        // "Anything sweet": every snack, which wins over DEFAULT_LIKES (dislikes come first).
+        "tomas" to Tastes(
+            loves = items(ItemIds.GRILLED_FISH),
+            likes = listOf(every(ItemCategory.FISH)) + items(ItemIds.PORK),
+            dislikes = listOf(every(ItemCategory.SNACK)),
+        ),
+        "iris" to Tastes(loves = items(ItemIds.AMETHYST, ItemIds.QUARTZ), likes = listOf(every(ItemCategory.DISH))),
+        "joy" to Tastes(
+            loves = items(ItemIds.FRUIT_SHAKE),
+            likes = listOf(every(ItemCategory.SNACK)) + items(ItemIds.EGG),
+            dislikes = items(ItemIds.COAL),
+        ),
+        "nora" to Tastes(
+            loves = items(ItemIds.FRUIT_SHAKE),
+            likes = listOf(every(ItemCategory.DISH), every(ItemCategory.SNACK)),
+        ),
         // CTL-897: the six romance candidates, the roster's loves and dislikes and the PO's likes (DECISIONS
         // 2026-12-08). Wood comes later (Dante loves nothing yet); the fruit shake stands in for coffee, corn for flour,
         // amethyst for jade.

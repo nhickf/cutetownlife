@@ -132,7 +132,7 @@ core/model               ✓ pure data: calendar (GameDate.weekday, derived: eve
                            never on a payday; Calendar.paydays 15 and 28, festivalOn(date), isPayday(date)) and
                            action clock, items, ids; FurnitureKind (CTL-854: sprite, footprint width x depth,
                            hasUse). Villagers (CTL-862): Villager(id, name, role, birthday: SeasonDay, present),
-                           Villagers.ALL (the sprint 9 roster, 20; the original 7 first; CTL-897: 13 present, the six romance
+                           Villagers.ALL (the sprint 9 roster, 20; the original 7 first; CTL-897: 13 present; CTL-920: all 20 present, the Planting contest run by Joy; the six romance
                            candidates too, Villagers.ROMANCE: dante, ivy, paolo, celine, raf, mika; CTL-900: Villager.pronoun,
                            Pronoun SHE / HE with subject, objective, possessive), Calendar.birthdays /
                            birthdaysOn(season, day | date). No project deps   <- the center
@@ -304,7 +304,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
-                           HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
+                           HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
                            beats 2, better = each beat's better reply index)); Friendship.heartEventsSeen (thresholds);
                            Tunables.heartEventDue(player, villager): the lowest threshold ≤ hearts not seen, with an event,
                            else null (hearts never wait). Action.PlayHeartEvent(villager, replies): NotHere, NoHeartEventDue,

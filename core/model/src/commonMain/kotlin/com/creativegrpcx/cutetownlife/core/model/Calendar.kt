@@ -57,7 +57,7 @@ object Calendar {
             "Village Fiesta",
             judged("Best meat or eggs", "mel", "egg", "chicken_meat", "pork").copy(fiesta = true),
         ),
-        Festival(Season.RAINY, 3, "Planting Festival", Contest(ContestKind.PLAYED, "Rice-planting race", "pilar")),
+        Festival(Season.RAINY, 3, "Planting Festival", Contest(ContestKind.PLAYED, "Rice-planting race", "joy")),
         Festival(
             Season.RAINY,
             18,

@@ -118,11 +118,12 @@ class PhonePeopleScreenshotTest {
 
     @Test
     fun rendersTheCalendarWithTwoBirthdays() {
-        // Typhoon 1: Teddy's birthday on the 19th, Ivy's the 24th, Carmen's the 26th, Paolo's the 27th.
+        // Typhoon 1: Tomas's birthday on the 4th, Teddy's the 19th, Nora's the 23rd, Ivy's the 24th, Carmen's the 26th,
+        // Paolo's the 27th (Tomas and Nora since CTL-920).
         val (state, player) = world(date = 2 * GameDate.DAYS_PER_SEASON + 1)
         val calendar = state.phoneCalendar(player, page = 0, selected = 2 * GameDate.DAYS_PER_SEASON + 19)
         assertEquals(
-            listOf(19, 24, 26, 27),
+            listOf(4, 19, 23, 24, 26, 27),
             calendar.days.filter {
                 CalendarMark.Birthday in it.marks
             }.map { it.number },

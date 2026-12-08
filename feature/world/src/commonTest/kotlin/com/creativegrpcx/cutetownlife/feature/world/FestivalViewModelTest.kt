@@ -261,7 +261,7 @@ class FestivalViewModelTest {
         val sheet = assertNotNull(world.ui.contest)
         assertEquals(ContestKind.PLAYED, sheet.kind)
         assertEquals("Rice-planting race", sheet.title)
-        assertEquals("Planting Festival · run by Grandma Pilar", sheet.subtitle)
+        assertEquals("Planting Festival · run by Joy", sheet.subtitle)
         assertEquals("Tap when the marker is over the zone. Ten beats.", sheet.rule)
         assertEquals("60 min · 10 stamina", sheet.cost)
         assertEquals("Auto (score 60)", sheet.autoLabel)
@@ -415,7 +415,7 @@ class FestivalViewModelTest {
         val result = ContestResult(
             festival = "Planting Festival",
             contest = "Rice-planting race",
-            organiser = "pilar",
+            organiser = "joy",
             ranking = listOf(
                 ContestPlace("a", "Ana", 90, 1, 800, 3),
                 ContestPlace("p1", "Juan", 78, 2, 400, 2),

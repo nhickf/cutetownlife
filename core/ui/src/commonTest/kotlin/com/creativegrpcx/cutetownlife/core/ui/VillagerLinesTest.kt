@@ -17,11 +17,12 @@ class VillagerLinesTest {
         assertEquals(Villagers.present.map { it.id }.toSet(), VILLAGERS_WITH_LINES.toSet())
         // CTL-897: the six romance candidates are among them.
         assertTrue(Villagers.ROMANCE.all { it.id in VILLAGERS_WITH_LINES })
+        // CTL-920: all twenty, in the roster's order.
+        assertEquals(Villagers.ALL.map { it.id }, VILLAGERS_WITH_LINES)
     }
 
     @Test
-    fun absentVillagersHaveNone() {
-        assertNull(villagerLines("rosa"))
+    fun unknownVillagersHaveNone() {
         assertNull(villagerLines("nobody"))
     }
 
@@ -38,7 +39,7 @@ class VillagerLinesTest {
 
     @Test
     fun possessivesMatchTheRoster() {
-        val her = setOf("pilar", "carmen", "mel", "ivy", "celine", "mika")
+        val her = setOf("pilar", "carmen", "mel", "rosa", "lita", "iris", "joy", "nora", "ivy", "celine", "mika")
         for (id in VILLAGERS_WITH_LINES) {
             assertEquals(if (id in her) "Her" else "His", checkNotNull(villagerLines(id)).possessive, id)
             // CTL-900: the roster's pronoun says the same.
