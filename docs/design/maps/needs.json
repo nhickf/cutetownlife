@@ -1,0 +1,2058 @@
+{
+  "generatedBy": "feature:world MapNeedsTest (./gradlew :feature:world:desktopTest --tests '*MapNeedsTest*' -PwriteNeeds=true)",
+  "maps": [
+    {
+      "map": "village-v1",
+      "kind": "village",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "player-start",
+          "for": "Where a new game and a wake-up in the village start (WorldViewModel VILLAGE_START).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "house-door",
+          "for": "The house door's tile: where you come out of your house, and where the cat's bed goes (Ambient.kt CAT_SPAWN).",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "market-door",
+          "for": "Where you stand coming out of the market (Schedules.kt Haunt.MARKET).",
+          "building": "Market",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "hardware-door",
+          "for": "Where you stand coming out of the Hardware Store (Haunt.HARDWARE).",
+          "building": "Hardware Store",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "coop-door",
+          "for": "Where you stand coming out of the cooperative (Haunt.COOPERATIVE).",
+          "building": "Cooperative",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "eatery-door",
+          "for": "Where you stand coming out of the eatery (Haunt.EATERY_COUNTER).",
+          "building": "Eatery",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "hall-door",
+          "for": "Where you stand coming out of the Village Hall (Haunt.HALL).",
+          "building": "Village Hall",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "stop-door",
+          "for": "Where you land back in the village from the quarry, by the jeep stop (Quarry.kt STOP_SPAWN).",
+          "building": "Jeep stop",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "ramon",
+          "for": "Where villagers stand: FORGE (the forge) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "joel",
+          "for": "Where villagers stand: JUNKSHOP (the junkshop) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "pilar",
+          "for": "Where villagers stand: FOUNTAIN (the fountain); PLAZA (the plaza) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "dante",
+          "for": "Where villagers stand: DANTE_POST (outside the Hardware Store) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "ivy",
+          "for": "Where villagers stand: IVY_POST (the health desk) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "celine",
+          "for": "Where villagers stand: CELINE_POST (the bread stand) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "library",
+          "for": "Where villagers stand: LIBRARY (the Library) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "bridge",
+          "for": "Where villagers stand: BRIDGE (the bridge) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-pilar",
+          "for": "Where pilar walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-teddy",
+          "for": "Where teddy walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-rudy",
+          "for": "Where rudy walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-carmen",
+          "for": "Where carmen walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-mel",
+          "for": "Where mel walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-ramon",
+          "for": "Where ramon walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-joel",
+          "for": "Where joel walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-dante",
+          "for": "Where dante walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-ivy",
+          "for": "Where ivy walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-paolo",
+          "for": "Where paolo walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-celine",
+          "for": "Where celine walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-raf",
+          "for": "Where raf walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-mika",
+          "for": "Where mika walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-stall-1",
+          "for": "Stall 1 of 4 where an AI neighbour tends a stall (Neighbours.kt stallOf).",
+          "building": "Plaza",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-stall-2",
+          "for": "Stall 2 of 4 where an AI neighbour tends a stall (Neighbours.kt stallOf).",
+          "building": "Plaza",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-stall-3",
+          "for": "Stall 3 of 4 where an AI neighbour tends a stall (Neighbours.kt stallOf).",
+          "building": "Plaza",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-stall-4",
+          "for": "Stall 4 of 4 where an AI neighbour tends a stall (Neighbours.kt stallOf).",
+          "building": "Plaza",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-home-1",
+          "for": "Home spot 1 of 4 where an AI neighbour goes at night (Neighbours.kt homeOf).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-home-2",
+          "for": "Home spot 2 of 4 where an AI neighbour goes at night (Neighbours.kt homeOf).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-home-3",
+          "for": "Home spot 3 of 4 where an AI neighbour goes at night (Neighbours.kt homeOf).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-home-4",
+          "for": "Home spot 4 of 4 where an AI neighbour goes at night (Neighbours.kt homeOf).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-farm",
+          "for": "Where AI neighbours work the field (Neighbours.kt AT_FARM).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-animals",
+          "for": "Where AI neighbours tend animals (Neighbours.kt AT_ANIMALS).",
+          "building": "Animal pens",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-jobs",
+          "for": "Where AI neighbours take side jobs (Neighbours.kt AT_JOBS).",
+          "building": "Jobs board",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-pond",
+          "for": "Where AI neighbours fish the pond (Neighbours.kt AT_POND).",
+          "building": "Pond",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-river",
+          "for": "Where AI neighbours fish the river (Neighbours.kt AT_RIVER).",
+          "building": "River",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "nb-pier",
+          "for": "Where AI neighbours fish from the pier (Neighbours.kt AT_PIER).",
+          "building": "Fishing dock",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "0"
+          },
+          "for": "Farm plot 0: the player's plot 0 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "1"
+          },
+          "for": "Farm plot 1: the player's plot 1 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "2"
+          },
+          "for": "Farm plot 2: the player's plot 2 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "3"
+          },
+          "for": "Farm plot 3: the player's plot 3 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "4"
+          },
+          "for": "Farm plot 4: the player's plot 4 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "5"
+          },
+          "for": "Farm plot 5: the player's plot 5 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "6"
+          },
+          "for": "Farm plot 6: the player's plot 6 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "7"
+          },
+          "for": "Farm plot 7: the player's plot 7 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "8"
+          },
+          "for": "Farm plot 8: the player's plot 8 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "9"
+          },
+          "for": "Farm plot 9: the player's plot 9 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "10"
+          },
+          "for": "Farm plot 10: the player's plot 10 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "11"
+          },
+          "for": "Farm plot 11: the player's plot 11 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "12"
+          },
+          "for": "Farm plot 12: the player's plot 12 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "13"
+          },
+          "for": "Farm plot 13: the player's plot 13 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "14"
+          },
+          "for": "Farm plot 14: the player's plot 14 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "15"
+          },
+          "for": "Farm plot 15: the player's plot 15 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "16"
+          },
+          "for": "Farm plot 16: the player's plot 16 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "17"
+          },
+          "for": "Farm plot 17: the player's plot 17 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "18"
+          },
+          "for": "Farm plot 18: the player's plot 18 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "19"
+          },
+          "for": "Farm plot 19: the player's plot 19 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "20"
+          },
+          "for": "Farm plot 20: the player's plot 20 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "21"
+          },
+          "for": "Farm plot 21: the player's plot 21 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "22"
+          },
+          "for": "Farm plot 22: the player's plot 22 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "23"
+          },
+          "for": "Farm plot 23: the player's plot 23 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "24"
+          },
+          "for": "Farm plot 24: the player's plot 24 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "25"
+          },
+          "for": "Farm plot 25: the player's plot 25 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "26"
+          },
+          "for": "Farm plot 26: the player's plot 26 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "27"
+          },
+          "for": "Farm plot 27: the player's plot 27 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "28"
+          },
+          "for": "Farm plot 28: the player's plot 28 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "plot",
+            "plot": "29"
+          },
+          "for": "Farm plot 29: the player's plot 29 once leased (Farming.kt PLOT; Tunables.cityPlotCap is the most a player can lease).",
+          "building": "Farm",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "stall"
+          },
+          "for": "Your market stall: the stall sheet (Selling.kt STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "fish",
+            "spot": "POND"
+          },
+          "for": "Fishing in the pond (Fishing.kt FISH; FishingSpot.POND). The rectangle is the water the rod can cast into.",
+          "building": "Pond",
+          "tiles": [
+            10,
+            11
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "fish",
+            "spot": "RIVER"
+          },
+          "for": "Fishing in the river (FishingSpot.RIVER; needs Fishing 2 and the bangka). The rectangle is the river's water.",
+          "building": "River",
+          "tiles": [
+            6,
+            48
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "name": "Crab traps",
+          "properties": {
+            "use": "traps"
+          },
+          "for": "The crab traps' sheet; neighbours walk to it by its name (Fishing.kt TRAPS, Neighbours.kt AT_TRAPS).",
+          "building": "River bank",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "stop"
+          },
+          "for": "The jeep stop: the trip sheet to the quarry (Quarry.kt STOP).",
+          "building": "Jeep stop",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "name": "Blacksmith",
+          "properties": {
+            "use": "blacksmith"
+          },
+          "for": "Ramon's forge: smelting and jewelry; neighbours walk to it by its name (Ore.kt BLACKSMITH, AT_FORGE).",
+          "building": "Forge",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "name": "Junkshop",
+          "properties": {
+            "use": "junkshop"
+          },
+          "for": "Joel's junkshop: selling ore; neighbours walk to it by its name (Ore.kt JUNKSHOP, AT_JUNKSHOP).",
+          "building": "Junkshop",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "coop"
+          },
+          "for": "The coop door: Carmen's animal counter and feeding the coop (Animals.kt COOP; Ambient.kt puts the chickens within 3 tiles).",
+          "building": "Coop",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "pen"
+          },
+          "for": "The pen gate: feeding and butchering the pigs (Animals.kt PEN).",
+          "building": "Pen",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "jobs"
+          },
+          "for": "The jobs board: side-job shifts (Jobs.kt JOBS).",
+          "building": "Jobs board",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "contest",
+            "at": "plaza"
+          },
+          "for": "The festival contest table on the plaza; shown only on a festival day (Festival.kt CONTEST, `at` plaza).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "foodcart"
+          },
+          "for": "The festival food cart on the plaza's east edge; shown from 12:00 on a festival day (FoodCart.kt, Festival.kt FOOD_CART).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "fix",
+            "spot": "plaza-fence"
+          },
+          "for": "Fix request spot \"the plaza fence\": the repair you do for pilar (Requests.kt FIX, core:model FixSpots).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "fix",
+            "spot": "market-roof"
+          },
+          "for": "Fix request spot \"the market roof\": the repair you do for rudy (Requests.kt FIX, core:model FixSpots).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "fix",
+            "spot": "bridge-rail"
+          },
+          "for": "Fix request spot \"the bridge rail\": the repair you do for joel (Requests.kt FIX, core:model FixSpots).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "fix",
+            "spot": "hall-window"
+          },
+          "for": "Fix request spot \"the hall window\": the repair you do for teddy (Requests.kt FIX, core:model FixSpots).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "fix",
+            "spot": "farm-fence"
+          },
+          "for": "Fix request spot \"the farm fence\": the repair you do for carmen (Requests.kt FIX, core:model FixSpots).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "house-1",
+            "target_spawn": "door"
+          },
+          "for": "Your house's door. House.kt withHouse also reads upgraded_map (house-2), upgraded_map_2 (house-3), upgraded_sprite, upgraded_sprite_2 and upgraded_door_x_2 from the house's sprite and this door.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "hardware-store",
+            "target_spawn": "door"
+          },
+          "for": "The Hardware Store's door.",
+          "building": "Hardware Store",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "market",
+            "target_spawn": "door"
+          },
+          "for": "The market's door.",
+          "building": "Market",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "cooperative",
+            "target_spawn": "door"
+          },
+          "for": "The cooperative's door.",
+          "building": "Cooperative",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "eatery",
+            "target_spawn": "door"
+          },
+          "for": "The eatery's door.",
+          "building": "Eatery",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-hall",
+            "target_spawn": "door"
+          },
+          "for": "The Village Hall's door.",
+          "building": "Village Hall",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Plaza",
+          "for": "The plaza: the Map app's stall count and the ambient cat, dog and birds (PhoneMap.kt PLAZA, Ambient.kt).",
+          "building": "Plaza",
+          "tiles": [
+            28,
+            12
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Market",
+          "for": "The Map app's card with the market's hours (PhoneMap.kt PLACE_COUNTERS).",
+          "building": "Market",
+          "tiles": [
+            6,
+            6
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Hardware Store",
+          "for": "The Map app's card with the Hardware Store's hours (PhoneMap.kt PLACE_COUNTERS).",
+          "building": "Hardware Store",
+          "tiles": [
+            7,
+            8
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Eatery",
+          "for": "The Map app's card with the eatery's hours (PhoneMap.kt PLACE_COUNTERS).",
+          "building": "Eatery",
+          "tiles": [
+            6,
+            7
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Cooperative",
+          "for": "The Map app's card with the cooperative's hours (PhoneMap.kt PLACE_COUNTERS).",
+          "building": "Cooperative",
+          "tiles": [
+            9,
+            8
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Your farm",
+          "for": "The Map app draws it as a field (PhoneMap.kt placeKind).",
+          "building": "Farm",
+          "tiles": [
+            16,
+            20
+          ],
+          "many": false
+        },
+        {
+          "layer": "bridges",
+          "type": "bridge",
+          "for": "Walkable bridge over the river: walking and the tricycle's road (core:render walkways, Ambient.kt).",
+          "building": "Bridge",
+          "tiles": [
+            6,
+            3
+          ],
+          "many": false
+        },
+        {
+          "layer": "bridges",
+          "type": "pier",
+          "for": "Walkable fishing pier; the coast spot is fished from it (core:render walkways, nb-pier).",
+          "building": "Fishing dock",
+          "tiles": [
+            2,
+            7
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "quarry",
+      "kind": "outdoor",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "arrive",
+          "for": "Where you stand when the trip arrives (Quarry.kt QUARRY_SPAWN).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "0"
+          },
+          "for": "Rock node 0 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "1"
+          },
+          "for": "Rock node 1 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "2"
+          },
+          "for": "Rock node 2 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "3"
+          },
+          "for": "Rock node 3 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "4"
+          },
+          "for": "Rock node 4 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "5"
+          },
+          "for": "Rock node 5 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "6"
+          },
+          "for": "Rock node 6 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "7"
+          },
+          "for": "Rock node 7 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "8"
+          },
+          "for": "Rock node 8 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "rock",
+            "node": "9"
+          },
+          "for": "Rock node 9 of 10 (Tunables.mining.nodesPerDay): MineNode (Quarry.kt ROCK).",
+          "building": "Quarry",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "stop"
+          },
+          "for": "The quarry exit: the trip back to the village (Quarry.kt STOP).",
+          "building": "Quarry",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "cart"
+          },
+          "for": "The mine cart: quarry storage (Quarry.kt CART).",
+          "building": "Quarry",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "cave"
+          },
+          "for": "The cave mouth: enter the cave (Cave.kt CAVE).",
+          "building": "Quarry",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "cooperative",
+      "kind": "interior",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "door",
+          "for": "Where you stand coming in from the village.",
+          "building": "Cooperative",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "clerk-animals",
+          "for": "Where the shopkeeper stands behind the counter (Shops.kt Counter.clerkSpawn).",
+          "building": "Cooperative",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "clerk-bank",
+          "for": "Where the shopkeeper stands behind the counter (Shops.kt Counter.clerkSpawn).",
+          "building": "Cooperative",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "shop",
+            "shop": "COOP_ANIMALS"
+          },
+          "for": "The COOP_ANIMALS counter: the talk box and its sheet (Shops.kt SHOP, Counter.COOP_ANIMALS).",
+          "building": "Cooperative",
+          "tiles": [
+            3,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "shop",
+            "shop": "COOP_BANK"
+          },
+          "for": "The COOP_BANK counter: the talk box and its sheet (Shops.kt SHOP, Counter.COOP_BANK).",
+          "building": "Cooperative",
+          "tiles": [
+            3,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "contest",
+            "at": "indoor"
+          },
+          "for": "The Rainy Day Bazaar's contest table (Festival.kt CONTEST, `at` indoor); shown on that festival day only.",
+          "building": "Cooperative",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-v1",
+            "target_spawn": "coop-door"
+          },
+          "for": "The way out: back to the village door spawn coop-door.",
+          "building": "Cooperative",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "eatery",
+      "kind": "interior",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "door",
+          "for": "Where you stand coming in from the village.",
+          "building": "Eatery",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "clerk",
+          "for": "Where the shopkeeper stands behind the counter (Shops.kt Counter.clerkSpawn).",
+          "building": "Eatery",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "shop",
+            "shop": "EATERY"
+          },
+          "for": "The EATERY counter: the talk box and its sheet (Shops.kt SHOP, Counter.EATERY).",
+          "building": "Eatery",
+          "tiles": [
+            3,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-v1",
+            "target_spawn": "eatery-door"
+          },
+          "for": "The way out: back to the village door spawn eatery-door.",
+          "building": "Eatery",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "hardware-store",
+      "kind": "interior",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "door",
+          "for": "Where you stand coming in from the village.",
+          "building": "Hardware Store",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "clerk",
+          "for": "Where the shopkeeper stands behind the counter (Shops.kt Counter.clerkSpawn).",
+          "building": "Hardware Store",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "shop",
+            "shop": "HARDWARE_STORE"
+          },
+          "for": "The HARDWARE_STORE counter: the talk box and its sheet (Shops.kt SHOP, Counter.HARDWARE_STORE).",
+          "building": "Hardware Store",
+          "tiles": [
+            3,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-v1",
+            "target_spawn": "hardware-door"
+          },
+          "for": "The way out: back to the village door spawn hardware-door.",
+          "building": "Hardware Store",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "house-1",
+      "kind": "interior",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "door",
+          "for": "Where you stand coming in from the village.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "wake",
+          "for": "Where you wake up (WorldViewModel WAKE_SPAWN): beside the bed.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "sleep",
+            "movable": "true"
+          },
+          "for": "The starter bed, a `movable` piece: Decorate placements replace it (Furniture.kt, FurnitureKind.BED); Sleep ends the day.",
+          "building": "Your house",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "storage",
+            "movable": "true"
+          },
+          "for": "The starter chest, a `movable` piece: Decorate placements replace it (FurnitureKind.CHEST); opens the storage sheet.",
+          "building": "Your house",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-v1",
+            "target_spawn": "house-door"
+          },
+          "for": "The way out: back to the village's house-door spawn.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "house-2",
+      "kind": "interior",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "door",
+          "for": "Where you stand coming in from the village.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "wake",
+          "for": "Where you wake up (WorldViewModel WAKE_SPAWN): beside the bed.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "sleep",
+            "movable": "true"
+          },
+          "for": "The starter bed, a `movable` piece: Decorate placements replace it (Furniture.kt, FurnitureKind.BED); Sleep ends the day.",
+          "building": "Your house",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "storage",
+            "movable": "true"
+          },
+          "for": "The starter chest, a `movable` piece: Decorate placements replace it (FurnitureKind.CHEST); opens the storage sheet.",
+          "building": "Your house",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-v1",
+            "target_spawn": "house-door"
+          },
+          "for": "The way out: back to the village's house-door spawn.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "house-3",
+      "kind": "interior",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "door",
+          "for": "Where you stand coming in from the village.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "wake",
+          "for": "Where you wake up (WorldViewModel WAKE_SPAWN): beside the bed.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "sleep",
+            "movable": "true"
+          },
+          "for": "The starter bed, a `movable` piece: Decorate placements replace it (Furniture.kt, FurnitureKind.BED); Sleep ends the day.",
+          "building": "Your house",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "storage",
+            "movable": "true"
+          },
+          "for": "The starter chest, a `movable` piece: Decorate placements replace it (FurnitureKind.CHEST); opens the storage sheet.",
+          "building": "Your house",
+          "tiles": [
+            2,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-v1",
+            "target_spawn": "house-door"
+          },
+          "for": "The way out: back to the village's house-door spawn.",
+          "building": "Your house",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "market",
+      "kind": "interior",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "door",
+          "for": "Where you stand coming in from the village.",
+          "building": "Market",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "clerk",
+          "for": "Where the shopkeeper stands behind the counter (Shops.kt Counter.clerkSpawn).",
+          "building": "Market",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "shop",
+            "shop": "WHOLESALE_MARKET"
+          },
+          "for": "The WHOLESALE_MARKET counter: the talk box and its sheet (Shops.kt SHOP, Counter.WHOLESALE_MARKET).",
+          "building": "Market",
+          "tiles": [
+            4,
+            3
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-v1",
+            "target_spawn": "market-door"
+          },
+          "for": "The way out: back to the village door spawn market-door.",
+          "building": "Market",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        }
+      ]
+    },
+    {
+      "map": "village-hall",
+      "kind": "interior",
+      "needs": [
+        {
+          "layer": "spawns",
+          "name": "door",
+          "for": "Where you stand coming in from the village.",
+          "building": "Village Hall",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "chief",
+          "for": "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK).",
+          "building": "Village Hall",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "chief-desk"
+          },
+          "for": "The Chief's desk: the quarry pass sheet (Quarry.kt CHIEF_DESK).",
+          "building": "Village Hall",
+          "tiles": [
+            3,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "fund"
+          },
+          "for": "The records shelf: the village fund's sell and donate sheet (Ore.kt FUND).",
+          "building": "Village Hall",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "board"
+          },
+          "for": "The marketplace board: orders and contracts (MarketBoard.kt MARKET_BOARD).",
+          "building": "Village Hall",
+          "tiles": [
+            1,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "doors",
+          "properties": {
+            "target_map": "village-v1",
+            "target_spawn": "hall-door"
+          },
+          "for": "The way out: back to the village's hall-door spawn.",
+          "building": "Village Hall",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        }
+      ]
+    }
+  ]
+}

@@ -11,7 +11,11 @@ private const val USAGE = """Usage:
         --sprites docs/design/atlas/sprites.json --sprites docs/design/atlas/interior-v1.json
         --sprites docs/design/atlas/characters-v1.json --our-art-json docs/design/atlas/our-art-v5.json
   fetch --from <atlas root> --version N --into <dir> [--manifest-sha256 <hex>]
-        Verifies <atlas root>/vN against its manifest (and the pinned manifest SHA-256), then copies it into <dir>."""
+        Verifies <atlas root>/vN against its manifest (and the pinned manifest SHA-256), then copies it into <dir>.
+  mapcheck [--maps <dir>] [--needs <json>]
+        Checks the maps (CTL-911) against what the game needs of them: missing or doubled spawns, objects and doors,
+        blocked paths through doors, buildings without collision, objects off the map, tiles whose sheet isn't
+        listed; warns on placeholders. Defaults docs/design/maps and docs/design/maps/needs.json; exits 1 on errors."""
 
 private const val DEFAULT_MAPS = "docs/design/maps"
 private const val DEFAULT_OUR_ART_JSON = "docs/design/atlas/our-art-v5.json"
@@ -65,6 +69,20 @@ private fun run(args: List<String>) {
                 into = File(required("into")),
             )
             println("Atlas fetched: ${copied.joinToString()}")
+        }
+
+        "mapcheck" -> {
+            val report = MapCheck.check(
+                File(one("maps") ?: DEFAULT_MAPS),
+                File(one("needs") ?: "$DEFAULT_MAPS/needs.json"),
+            )
+            report.warnings.forEach { println("warning: $it") }
+            report.errors.forEach { println("error: $it") }
+            println(
+                "${report.mapsChecked} maps checked: ${report.errors.size} errors, " +
+                    "${report.warnings.size} warnings",
+            )
+            if (report.errors.isNotEmpty()) exitProcess(1)
         }
 
         else -> throw AtlasException("unknown command \"$command\"\n$USAGE")

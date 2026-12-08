@@ -34,6 +34,17 @@ tasks.named<JavaExec>("run") {
     workingDir = rootDir
 }
 
+// The map check (CTL-911): docs/design/maps against docs/design/maps/needs.json; fails on errors.
+//   ./gradlew :tools:atlas:mapcheck
+tasks.register<JavaExec>("mapcheck") {
+    group = "verification"
+    description = "Checks the maps against what the game needs of them (needs.json)."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "com.creativegrpcx.cutetownlife.tools.atlas.MainKt"
+    args("mapcheck")
+    workingDir = rootDir
+}
+
 // Tests read the repo's sprite lists (docs/design/atlas/) and draw their own fixture images.
 // Their temp folders stay under build/ (git-ignored), never next to the system's.
 tasks.test {

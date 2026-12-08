@@ -24,6 +24,10 @@ kotlin {
 // Screenshot tests (CTL-804) write their PNGs here; the PR commits them.
 tasks.withType<Test>().configureEach {
     systemProperty("screenshotsOut", rootProject.layout.projectDirectory.dir("docs/screenshots").asFile.absolutePath)
+    // CTL-911: `-PwriteNeeds=true` makes MapNeedsTest rewrite docs/design/maps/needs.json and NEEDS.md.
+    val writeNeeds = providers.gradleProperty("writeNeeds").orElse("false")
+    inputs.property("writeNeeds", writeNeeds)
+    systemProperty("writeNeeds", writeNeeds.get())
     // Tests read the maps and the atlas lists (InteriorPathsTest, CTL-873's SpriteNamesTest): rerun when they change.
     val docs = rootProject.layout.projectDirectory.dir("docs/design")
     inputs.dir(docs.dir("maps")).withPropertyName("designMaps").withPathSensitivity(PathSensitivity.RELATIVE)
