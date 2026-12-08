@@ -71,6 +71,15 @@ internal fun HeartSceneView(
         atlas.prepare(CharacterLook.named(atlas, scene.look) ?: CharacterLook(listOf("look/${scene.look}")))
     }
     val you = remember(atlas, playerLook) { atlas.prepare(playerCharacterLook(atlas, playerLook)) }
+    // CTL-904: a wedding's officiant, Grandma Pilar, stands between them (only when the scene has her lines).
+    val hasOfficiant = remember(scene.scene) { scene.scene.hasOfficiant() }
+    val pilar = remember(atlas, hasOfficiant) {
+        if (hasOfficiant) {
+            atlas.prepare(CharacterLook.named(atlas, OFFICIANT_LOOK) ?: CharacterLook(listOf("look/$OFFICIANT_LOOK")))
+        } else {
+            null
+        }
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(scene.serial) { runCatching { focus.requestFocus() } }
     val finish: (List<Int>?) -> Unit = { replies -> replies?.let { onAction(WorldAction.FinishHeartScene(it)) } }
@@ -112,6 +121,14 @@ internal fun HeartSceneView(
                 Modifier.size(scale.dp(FIGURE_CELL * FIGURE_ZOOM)).testTag(HEART_SCENE_VILLAGER_TAG),
                 facing = CharacterFacing.Right,
             )
+            pilar?.let {
+                CharacterFigure(
+                    atlas,
+                    it,
+                    Modifier.size(scale.dp(FIGURE_CELL * FIGURE_ZOOM)).testTag(HEART_SCENE_OFFICIANT_TAG),
+                    facing = CharacterFacing.Down,
+                )
+            }
             CharacterFigure(
                 atlas,
                 you,
@@ -138,7 +155,7 @@ internal fun HeartSceneView(
                     Modifier.fillMaxWidth().safeDrawingPadding().padding(scale.dp(Spacing.Space1)),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
-                    SceneTextBox(line, scene, villager, you, atlas, onReply = { finish(run.reply(it)) })
+                    SceneTextBox(line, scene, villager, you, pilar, atlas, onReply = { finish(run.reply(it)) })
                 }
             }
         }
@@ -163,11 +180,13 @@ private fun SceneTextBox(
     scene: HeartSceneUi,
     villager: PreparedLook,
     you: PreparedLook,
+    pilar: PreparedLook?,
     atlas: Atlas,
     onReply: (Int) -> Unit,
 ) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
+    val officiant = shown.speaker == SceneSpeaker.OFFICIANT && pilar != null
     val villagerSpeaks = shown.speaker == SceneSpeaker.VILLAGER
     PixelPanel(
         Modifier.widthIn(max = scale.dp(TALK_WIDTH)).fillMaxWidth().testTag(HEART_SCENE_BOX_TAG),
@@ -181,12 +200,24 @@ private fun SceneTextBox(
                 PixelPanel(style = PanelStyle.Inset, padding = 0) {
                     CharacterPortrait(
                         atlas,
-                        if (villagerSpeaks) villager else you,
+                        if (officiant) {
+                            checkNotNull(pilar)
+                        } else if (villagerSpeaks) {
+                            villager
+                        } else {
+                            you
+                        },
                         Modifier.size(scale.dp(TALK_PORTRAIT)),
                     )
                 }
                 PixelText(
-                    if (villagerSpeaks) scene.name else scene.playerName,
+                    if (officiant) {
+                        OFFICIANT_NAME
+                    } else if (villagerSpeaks) {
+                        scene.name
+                    } else {
+                        scene.playerName
+                    },
                     Modifier.testTag(HEART_SCENE_SPEAKER_TAG),
                     style = CuteTown.type.title,
                 )
@@ -216,6 +247,15 @@ private fun SceneTextBox(
     }
 }
 
+/** True when any line or beat of the scene is the officiant's (CTL-904). */
+internal fun com.creativegrpcx.cutetownlife.core.ui.HeartScene.hasOfficiant(): Boolean =
+    opening.any { it.speaker == SceneSpeaker.OFFICIANT } || beats.any { it.speaker == SceneSpeaker.OFFICIANT } ||
+        after.any { it.speaker == SceneSpeaker.OFFICIANT }
+
+/** The officiant at a wedding (CTL-903): Grandma Pilar, her look in the atlas and her name in the text box. */
+internal const val OFFICIANT_LOOK = "pilar"
+internal const val OFFICIANT_NAME = "Grandma Pilar"
+
 /** The player's look as the world draws it (CTL-607): the layers made at creation, else the atlas's "player". */
 internal fun playerCharacterLook(atlas: Atlas, look: List<String>): CharacterLook =
     look.takeIf { it.isNotEmpty() }?.let(::CharacterLook) ?: CharacterLook.named(atlas, PLAYER_LOOK)
@@ -229,6 +269,7 @@ const val HEART_SCENE_SPEAKER_TAG = "heart-scene-speaker"
 const val HEART_SCENE_LINE_TAG = "heart-scene-line"
 const val HEART_SCENE_REPLY_TAG = "heart-scene-reply"
 const val HEART_SCENE_VILLAGER_TAG = "heart-scene-villager"
+const val HEART_SCENE_OFFICIANT_TAG = "heart-scene-officiant"
 
 /** The two figures are drawn at twice the world's size. */
 private const val FIGURE_ZOOM = 2

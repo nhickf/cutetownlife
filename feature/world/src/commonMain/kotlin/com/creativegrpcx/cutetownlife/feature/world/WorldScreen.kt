@@ -504,6 +504,8 @@ fun WorldScreen(
             state.board?.let { BoardSheetView(it, onAction) }
             state.contest?.let { ContestSheetView(it, runState, onAction) }
             state.askOut?.let { AskOutDialog(it, onAction) }
+            state.propose?.let { ProposeDialog(it, onAction) }
+            state.breakUp?.let { BreakUpDialog(it, onAction) }
             state.takeDown?.let {
                 ConfirmDialog(
                     title = it.title,

@@ -88,8 +88,8 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                         }
                         PixelText(talk.hearts, modifier = Modifier.testTag(TALK_HEARTS_TAG))
                     }
-                    if (talk.dating) {
-                        PixelText("Dating", Modifier.testTag(TALK_DATING_TAG), color = colors.statusPositive)
+                    talk.bond?.let {
+                        PixelText(it, Modifier.testTag(TALK_DATING_TAG), color = colors.statusPositive)
                     }
                     PixelProgressBar(talk.heartProgress, "Next heart", widthArtPx = HEART_BAR_WIDTH)
                 }

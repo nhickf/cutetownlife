@@ -41,6 +41,9 @@ internal const val PERSON_PROFILE_TAG = "phone:people:profile"
 /** Test tag of the partner's "Dating you" lines (CTL-900). */
 internal const val PERSON_DATING_TAG = "phone:people:dating"
 
+/** Test tag of the profile's Break up button (CTL-904). */
+internal const val PERSON_BREAK_UP_TAG = "phone:people:break-up"
+
 /**
  * The phone's People app (CTL-864, D-704) in its sheet: tabs All · Shops · AI and a row per met villager, or a
  * villager's profile (no tabs then). Back goes to the list first, then home. [layout] forces one sheet layout, for the
@@ -87,7 +90,7 @@ internal fun PhonePeopleSheetView(
 internal fun PhonePeopleView(people: PhonePeople, atlas: Atlas, onAction: (WorldAction) -> Unit) {
     val open = people.open
     if (open != null) {
-        ProfileView(open, atlas)
+        ProfileView(open, atlas, onAction)
     } else {
         people.empty?.let { PixelText(it, color = CuteTown.colors.textSecondary) }
         people.rows.forEach { row -> PersonRowView(row, atlas) { onAction(WorldAction.OpenPerson(row.villagerId)) } }
@@ -165,7 +168,7 @@ private fun ProfileSection(title: String) {
 }
 
 @Composable
-private fun ProfileView(profile: PersonProfile, atlas: Atlas) {
+private fun ProfileView(profile: PersonProfile, atlas: Atlas, onAction: (WorldAction) -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     val row = profile.row
@@ -197,6 +200,14 @@ private fun ProfileView(profile: PersonProfile, atlas: Atlas) {
                     }
                 }
             }
+        }
+
+        profile.breakUp?.let {
+            PixelButton(
+                it,
+                { onAction(WorldAction.AskBreakUp(row.villagerId)) },
+                Modifier.fillMaxWidth().testTag(PERSON_BREAK_UP_TAG),
+            )
         }
 
         ProfileSection("Gifts")

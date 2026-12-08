@@ -170,7 +170,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-901 | Rings, bands and the proposal in the engine | 899 | done (PR #304) |
 | CTL-902 | The wedding in the engine (the day, moving in) | 901 | done (PR #305) |
 | CTL-903 | Proposal and wedding words (text) | 901 | done (PR #309) |
-| CTL-904 | The proposal and the wedding on screen (D-1303) | 900, 902, 903 | todo |
+| CTL-904 | The proposal and the wedding on screen (D-1303) | 900, 902, 903 | in progress |
 | CTL-905 | Married life in the engine: the spouse's chore, separation | 902 | todo |
 | CTL-906 | Married life on screen | 904, 905 | todo |
 | CTL-907 | The pet in the engine | — | todo |

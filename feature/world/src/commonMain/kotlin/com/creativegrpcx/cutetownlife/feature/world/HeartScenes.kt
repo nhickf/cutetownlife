@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.heartEventDue
 import com.creativegrpcx.cutetownlife.core.ui.HeartScene
@@ -43,6 +44,11 @@ data class HeartSceneUi(
     val date: DatePlace? = null,
     /** CTL-900: the minutes to wait for the meeting time before the date is sent (0: none). */
     val waitMinutes: Int = 0,
+    /**
+     * CTL-904: the ring of a proposal scene (the gift was sent before it starts, so finishing it sends nothing to the
+     * engine and only toasts "You and Ivy are engaged"); null for a heart event or a date.
+     */
+    val proposal: RingTier? = null,
 )
 
 /** What the scene's text box shows at one step: a line, or a beat's line with its two reply chips. */
@@ -55,24 +61,38 @@ sealed interface SceneShown {
     data class Line(override val speaker: SceneSpeaker, override val text: String, val closing: Boolean = false) :
         SceneShown
 
-    /** The villager's line at beat [beat]; the player picks one of [replies]. */
-    data class Beat(override val text: String, val beat: Int, val replies: List<String>) : SceneShown {
-        override val speaker: SceneSpeaker get() = SceneSpeaker.VILLAGER
-    }
+    /** The line at beat [beat], said by [speaker] (the villager, or the officiant at a wedding); the player picks one of [replies]. */
+    data class Beat(
+        override val text: String,
+        val beat: Int,
+        val replies: List<String>,
+        override val speaker: SceneSpeaker = SceneSpeaker.VILLAGER,
+    ) : SceneShown
 }
 
 /**
  * What [HeartScene] shows at step [index] with [replies] picked so far: the opening lines, then a step a beat, then
- * the closing line (answering the last reply). Null past the closing line.
+ * the closing line (answering the last reply), then the [HeartScene.after] lines one a step (CTL-904: a proposal's and
+ * a wedding's last words). Null past the last line.
  */
 internal fun HeartScene.shownAt(index: Int, replies: List<Int>): SceneShown? {
     val beatsFrom = opening.size
     val closingAt = beatsFrom + beats.size
     return when {
         index < 0 -> null
+
         index < beatsFrom -> opening[index].let { SceneShown.Line(it.speaker, it.text) }
-        index < closingAt -> (index - beatsFrom).let { SceneShown.Beat(beats[it].line, it, beats[it].replies) }
-        index == closingAt -> SceneShown.Line(SceneSpeaker.VILLAGER, closing(replies), closing = true)
+
+        index < closingAt -> (index - beatsFrom).let {
+            SceneShown.Beat(beats[it].line, it, beats[it].replies, beats[it].speaker)
+        }
+
+        index == closingAt -> SceneShown.Line(SceneSpeaker.VILLAGER, closing(replies), closing = after.isEmpty())
+
+        index - closingAt - 1 in after.indices -> (index - closingAt - 1).let {
+            SceneShown.Line(after[it].speaker, after[it].text, closing = it == after.lastIndex)
+        }
+
         else -> null
     }
 }
