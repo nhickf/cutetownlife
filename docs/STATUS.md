@@ -42,7 +42,9 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   growing up, family words, the child at home, school, teaching and the teen's chore) → [plan/sprint-13.md](plan/sprint-13.md).
 - **Sprint 14 (planned 2026-12-09, M3 village life part 6):** CTL-920 to CTL-925 (the last seven villagers: engine,
   looks, their days, heart scenes; sweet rice cake, seafood platter and the pantry) → [plan/sprint-14.md](plan/sprint-14.md).
-- **Next ticket for the CLI:** CTL-925 (CTL-924 in review; CTL-914 waits for commits on `design/maps`, none yet). Order (PO, 2026-12-09): 918, 919, then sprint 14: 920, 921, 922, 923, 924, 925. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
+- **Sprint 15 (planned 2026-12-09, M3 village life part 7):** CTL-926 to CTL-931 (festival stalls for players, the
+  traveling jeweler with gold bars and rubies, the whole roast pig) → [plan/sprint-15.md](plan/sprint-15.md). They follow 924, 925.
+- **Next ticket for the CLI:** CTL-925 once CTL-924 (PR #324) merges, else CTL-926 (CTL-914 waits for commits on `design/maps`, none yet). Order (PO, 2026-12-09): 924, 925, then sprint 15: 926, 927, 928, 929, 930, 931. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -187,6 +189,17 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-923 | Heart event scenes for the seven (text) | 920 | done (PR #323) |
 | CTL-924 | Sweet rice cake, seafood platter and the pantry (engine) | — | in review |
 | CTL-925 | The new dishes and the pantry on screen | 924 | todo |
+
+## Sprint 15 tickets → [plan/sprint-15.md](plan/sprint-15.md)
+
+| Id | Title | Depends on | Status |
+|---|---|---|---|
+| CTL-926 | Festival stalls in the engine | — | todo |
+| CTL-927 | Festival stalls on screen | 926 | todo |
+| CTL-928 | The traveling jeweler in the engine (gold bars and rubies) | — | todo |
+| CTL-929 | The traveling jeweler on screen | 928 | todo |
+| CTL-930 | The whole roast pig in the engine | 926 | todo |
+| CTL-931 | The whole roast pig on screen | 927, 930 | todo |
 
 ## Sprint 12 tickets → [plan/sprint-12.md](plan/sprint-12.md)
 
