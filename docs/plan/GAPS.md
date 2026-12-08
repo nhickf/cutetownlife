@@ -10,7 +10,7 @@ release files).
 Sprint 10 is done but CTL-892 (Fix requests on screen) and the balance ticket CTL-893. Simulation 47949694728 (after
 CTL-888, the chest) read: every check and report line the same as 47924051488, as expected (brains never cook or
 store). The long-standing warns (Things to spend on, Inputs from players, Tycoon pace, Something to look forward to,
-Steady progress, No runaway in butcher-low-cash) wait for their systems. Simulation 47954733508 (after CTL-890) read: unchanged. Simulation 47965292789 (after CTL-891) read: unchanged.
+Steady progress, No runaway in butcher-low-cash) wait for their systems. Simulation 47954733508 (after CTL-890) read: unchanged. Simulation 47965292789 (after CTL-891) read: unchanged. Simulation 47973808617 (after the CTL-893 decision) read: unchanged; the farmer's server Early targets now print as report. CI on develop after the atlas v4 pin failed once on AmbientWalkTest (a timing flake: the PR runs after it passed); watched.
 Watched, no ticket yet: CTL-893's 5 seeds × 2 years put solo's Roles even at 28% (the farmer on top) and the vendor's
 Bad luck super at 3.4; the Simulation workflow's runs don't show either failing. A ticket if they do.
 
