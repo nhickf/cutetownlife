@@ -135,7 +135,7 @@ internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
 
                 else -> it
             }
-        } + festivalStallSprites(shown),
+        } + festivalStallSprites(shown) + jewelerSprites(shown),
         collision = collision,
         doors = doors,
         interactables = shown,

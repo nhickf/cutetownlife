@@ -252,6 +252,7 @@ fun WorldScreen(
                 clerks = state.clerks,
                 neighbours = state.neighbours,
                 vendors = state.festivalVendors,
+                jewelerAt = state.jewelerAt,
                 pet = state.homePet,
                 children = state.homeChildren,
                 emote = state.talk?.let { talk ->
@@ -511,6 +512,7 @@ fun WorldScreen(
             state.cook?.let { CookSheetView(it, atlas, onAction) }
             state.storage?.let { StorageSheetView(it, onAction) }
             state.foodCart?.let { FoodCartSheetView(it, atlas, onAction) }
+            state.jeweler?.let { JewelerSheetView(it, atlas, onAction) }
             state.festivalStall?.let { FestivalStallSheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
@@ -600,6 +602,7 @@ private fun Walker(
     clerks: List<ClerkUi>,
     neighbours: List<NeighbourUi>,
     vendors: List<FestivalVendorUi> = emptyList(),
+    jewelerAt: PixelPoint? = null,
     pet: HomePetUi?,
     children: List<HomeChildUi>,
     emote: EmotePop?,
@@ -767,7 +770,9 @@ private fun Walker(
             marks = marks.takeIf { REQUEST_MARK in atlas.sprites }.orEmpty(),
             markFirstId = REQUEST_MARK_ID_BASE - clerks.size,
         )
-        val folks = neighbourActors(map, neighbours, atlas) + festivalVendorActors(vendors, atlas)
+        val folks =
+            neighbourActors(map, neighbours, atlas) + festivalVendorActors(vendors, atlas) +
+                jewelerActor(jewelerAt, atlas)
         MapView(
             map,
             atlas,

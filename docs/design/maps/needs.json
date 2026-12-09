@@ -1173,6 +1173,20 @@
         {
           "layer": "objects",
           "properties": {
+            "use": "jeweler",
+            "festival": "cart"
+          },
+          "for": "The traveling jeweler's stand on the plaza (32 x 16, a placeholder drawn as Prop/Jeweler stand); shown from 12:00 on a festival day with the food cart (Jeweler.kt JEWELER).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
             "use": "festivalstall",
             "slot": "0",
             "festival": "stall"

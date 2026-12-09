@@ -1305,6 +1305,18 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            The night summary's "Festival stall · Pork · 6 of 8" a good (festivalSaleLines, PlayerNight.festivalSales; unsold
                            back to the bag), the rent "Festival stall rent"; the Calendar's festival detail and Today's festival line add
                            "Rent a festival stall from 12:00" (FESTIVAL_STALL_LINE; Today only on a food-cart day)
+                           The traveling jeweler (CTL-929, D-904, D-1104; Jeweler.kt, JewelerViews.kt): the village's map object
+                           "Jeweler" `use: jeweler` `festival: cart` (a placeholder for Nhick on the plaza; MapNeeds names it), shown
+                           by withFestival while FestivalDress.cart and drawn as `Prop/Jeweler stand` while `placeholder=true`
+                           (jewelerSprites; our-art v31, gen_jeweler_art.py, with `Item/Ruby`); the jeweler (atlas look `jeweler`,
+                           characters-v1.json; not a villager: no talk, no hearts, never blocking) stands behind it
+                           (WorldUiState.jewelerAt, jewelerFeet, jewelerActor). Verb.Jeweler (a tap beside too; outside its hours
+                           it toasts the engine's NoFestivalToday / JewelerClosed) opens WorldUiState.jewelerView / jeweler
+                           (jewelerSheet: tabs JewelerTab.Rings (bracelet, simple and fine ring, wedding bands, the note "Ramon makes
+                           these for less. Mining 2 and 5 make your own.") and Gems (gold bar, ruby); a JewelRow each with picture,
+                           what it is for, jewelerPrice; SelectJewelerTab, SelectJewel, SetJewelAmount 1..cash (≤ MAX_JEWELS 10),
+                           BuyJewel -> Action.BuyFromJeweler, Disabled with jewelerRefusal's words); toast "Bought a simple ring for
+                           ₱4,500." (jewelerBoughtToast). The gift picker's Mining tab lists gold bars and rubies
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
