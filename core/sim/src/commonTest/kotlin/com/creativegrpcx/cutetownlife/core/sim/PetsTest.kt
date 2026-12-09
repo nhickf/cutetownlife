@@ -64,7 +64,7 @@ class PetsTest {
         assertEquals(30, treat.shelfDays)
         // Never traded: not in the village demand.
         assertFalse(ItemIds.PET_TREAT in Balance.DEFAULT.villageDemand)
-        assertEquals(3, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-944 took one more
+        assertEquals(2, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-950 took one more
     }
 
     @Test
@@ -341,7 +341,7 @@ class PetsTest {
 
     @Test
     fun aVersion34SaveLoadsWithNoPetAndGetsTheStray() {
-        assertEquals(49, SaveCodec.CURRENT_VERSION)
+        assertEquals(50, SaveCodec.CURRENT_VERSION)
         // A world on day 10 whose player never had a stray offered.
         val state = farmer().copy(date = GameDate(10))
         val text = SaveCodec.encode(state)

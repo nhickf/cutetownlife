@@ -403,6 +403,10 @@ data class Player(
     val setsComplete: Map<CollectionSet, Int> = emptyMap(),
     /** The Hall of Fame's plaques earned, each with the day ([GameDate.day]) it was earned (CTL-949); never taken back. */
     val plaques: Map<Plaque, Int> = emptyMap(),
+    /** The player's photos (CTL-950), oldest first, at most [PhotoTunables.albumMax]; metadata only. */
+    val album: List<Photo> = emptyList(),
+    /** Photos taken so far: the next is "photo-(N+1)", so ids never repeat after a delete. */
+    val photosTaken: Int = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -783,6 +787,32 @@ sealed interface Action {
      * still needs (CTL-888). No clock.
      */
     data class StoreFurniture(val index: Int) : Action
+
+    /**
+     * Takes a photo (CTL-950, D-1203) on [map] in [place], with [people] in the shot (the screen sends them), [frame],
+     * [filter] and [stickers]; the engine adds the day, the clock and the festival. No clock or stamina. The outcome's
+     * [Outcome.photoId] names the PNG.
+     */
+    data class TakePhoto(
+        val map: String,
+        val place: String? = null,
+        val people: List<String> = emptyList(),
+        val frame: PhotoFrame = PhotoFrame.NONE,
+        val filter: PhotoFilter = PhotoFilter.NONE,
+        val stickers: Int = 0,
+    ) : Action
+
+    /** Deletes [photoId] from the album, unless it is in use (framed). No clock (CTL-950). */
+    data class DeletePhoto(val photoId: String) : Action
+
+    /** Orders a [size] frame for [photoId] from the album (CTL-950, D-1204); in the furniture box next morning. */
+    data class FramePhoto(val photoId: String, val size: FrameSize) : Action
+
+    /** Hangs the arrived frame [frameId] on the back wall at ([tileX], [tileY]), or moves it there. No clock. */
+    data class HangFrame(val frameId: String, val tileX: Int, val tileY: Int) : Action
+
+    /** Takes the frame [frameId] off the wall into the furniture box. No clock. */
+    data class StoreFrame(val frameId: String) : Action
 
     /** Moves [amount] of [itemId] of [quality] from the bag into the house's chests (CTL-888, [storeItems]). */
     data class StoreItems(val itemId: String, val quality: Quality, val amount: Long) : Action
@@ -1319,6 +1349,27 @@ sealed interface Rejection {
     /** No placed piece at [index]. */
     data class NoSuchPiece(val index: Int) : Rejection
 
+    /** A framed photo hangs only on the back wall, and a floor piece never does (CTL-950). */
+    data object WallOnly : Rejection
+
+    /** The album holds [PhotoTunables.albumMax] photos already (CTL-950). */
+    data object AlbumFull : Rejection
+
+    /** The photo's fields aren't allowed: [problem] says which (CTL-950). */
+    data class InvalidPhoto(val problem: PhotoProblem) : Rejection
+
+    /** No photo [photoId] in the album (CTL-950). */
+    data class NoSuchPhoto(val photoId: String) : Rejection
+
+    /** Photo [photoId] is framed, so it stays in the album (CTL-950). */
+    data class PhotoInUse(val photoId: String) : Rejection
+
+    /** Photo [photoId] already has a [size] frame, made or on order (CTL-950). */
+    data class FramedAlready(val photoId: String, val size: FrameSize) : Rejection
+
+    /** No arrived frame [frameId] (CTL-950): on order frames come the next morning. */
+    data class NoSuchFrame(val frameId: String) : Rejection
+
     /** A piece stands only on the floor: not on a wall, the wall face, the door tile or outside the room. */
     data object NotOnFloor : Rejection
 
@@ -1674,6 +1725,8 @@ data class Outcome(
     val found: List<NewFind> = emptyList(),
     /** The collection sets this accepted action completed (CTL-944). */
     val setsCompleted: List<CollectionSet> = emptyList(),
+    /** The id of the photo an accepted [Action.TakePhoto] took (CTL-950), for its PNG; null for every other action. */
+    val photoId: String? = null,
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -1916,6 +1969,16 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.MoveFurniture -> state.moveFurniture(actor, action.index, action.tileX, action.tileY, action.flipped)
 
         is Action.StoreFurniture -> state.storeFurniture(actor, action.index)
+
+        is Action.TakePhoto -> state.takePhoto(actor, action)
+
+        is Action.DeletePhoto -> state.deletePhoto(actor, action.photoId)
+
+        is Action.FramePhoto -> state.framePhoto(actor, action.photoId, action.size)
+
+        is Action.HangFrame -> state.hangFrame(actor, action.frameId, action.tileX, action.tileY)
+
+        is Action.StoreFrame -> state.storeFrame(actor, action.frameId)
 
         is Action.StoreItems -> state.storeItems(actor, action.itemId, action.quality, action.amount)
 

@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.saves
 
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -109,6 +110,8 @@ import okio.fakefilesystem.FakeFileSystem
  * entry `approvedBy`, and the government tunables without CTL-947's numbers.
  * `saves/world-v48.json` is version 48's (the v47 fixture with CTL-947's migration applied, which writes nothing, before
  * CTL-949): no player `plaques`.
+ * `saves/world-v49.json` is version 49's (the v48 fixture with CTL-949's migration applied, which writes nothing, before
+ * CTL-950): no player `album` or `photosTaken`, no furniture `framed`, `framing` or `nextFrame`, no `photos` tunables.
  */
 class OldSaveTest {
     /**
@@ -183,10 +186,27 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v49.json")
+        assertEquals(49, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(50, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v49 -> 50 migration (CTL-950): empty albums, no frames made or on order, the photo numbers at defaults.
+        assertEquals(true, loaded.state.players.all { it.album.isEmpty() && it.photosTaken == 0 })
+        assertEquals(
+            true,
+            loaded.state.players.all { it.furniture.framed.isEmpty() && it.furniture.framing.isEmpty() },
+        )
+        assertEquals(mapOf(FurnitureKind.PLANT to 1), loaded.state.players.single().furniture.box)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion48SaveLoads() {
         val loaded = load("world-v48.json")
         assertEquals(48, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(49, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v48 -> 49 migration (CTL-949): no plaques for anyone.
         assertEquals(true, loaded.state.players.all { it.plaques.isEmpty() })

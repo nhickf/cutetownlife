@@ -55,6 +55,8 @@ data class PlayerNight(
     val festivalSales: List<StallSale> = emptyList(),
     /** The Hall of Fame plaques this player earned tonight (CTL-949, [plaquesEarned]), for the morning card. */
     val plaques: List<Plaque> = emptyList(),
+    /** The frames ordered yesterday that came into the furniture box tonight (CTL-950, [framesArrived]). */
+    val framesArrived: List<String> = emptyList(),
 )
 
 /**
@@ -254,6 +256,7 @@ private class Night(private val evening: GameState) {
     private val termEnds = evening.date.day == evening.offices.termEnds
     private var termChief: String? = null
     private val plaquesTonight = mutableMapOf<String, List<Plaque>>()
+    private val framesTonight = mutableMapOf<String, List<String>>()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -545,7 +548,10 @@ private class Night(private val evening: GameState) {
                 val jobsDone = state.bandsOrderedOvernight(state.smeltedOvernight(state.trapsOvernight(player)))
                 val (moved, boxed) = jobsDone.furnitureGrown()
                 if (boxed) furnitureBoxed += player.id
-                val (home, movedIn) = moved.spouseMovesIn()
+                // Frames ordered from the album come into the box (CTL-950).
+                val (framedIn, frames) = moved.framesArrived()
+                if (frames.isNotEmpty()) framesTonight[player.id] = frames
+                val (home, movedIn) = framedIn.spouseMovesIn()
                 if (movedIn) spouseMovedIn += player.id
                 // A school day's XP for the pupils (CTL-918), then a child arrives tomorrow morning (CTL-915).
                 val (family, arrival) = state.withArrival(state.withSchoolDay(home))
@@ -765,6 +771,7 @@ private class Night(private val evening: GameState) {
                     cribBoxed = arrivals[player.id]?.cribBoxed == true,
                     festivalSales = festivalSales.filter { it.playerId == player.id },
                     plaques = plaquesTonight[player.id].orEmpty(),
+                    framesArrived = framesTonight[player.id].orEmpty(),
                 )
             },
             weatherTomorrow = weather,

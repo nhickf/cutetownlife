@@ -206,7 +206,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (3, CTL-944) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (2, CTL-950) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults; version 45: CTL-938, rates 100, nothing pending, no proposal, nothing skipped, the council numbers at their defaults; version 46: CTL-941, nobody a reporter, no stories, each player's harvestMark at its harvest tally, news tunables at their defaults; version 47: CTL-944, an empty book and no sets complete for every player, collection tunables at their defaults; version 48: CTL-947, fiesta budget 0, Carmen Treasurer, no recall or askers, no election kept, the new government numbers at their defaults; version 49: CTL-949, no plaques)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults; version 45: CTL-938, rates 100, nothing pending, no proposal, nothing skipped, the council numbers at their defaults; version 46: CTL-941, nobody a reporter, no stories, each player's harvestMark at its harvest tally, news tunables at their defaults; version 47: CTL-944, an empty book and no sets complete for every player, collection tunables at their defaults; version 48: CTL-947, fiesta budget 0, Carmen Treasurer, no recall or askers, no election kept, the new government numbers at their defaults; version 49: CTL-949, no plaques; version 50: CTL-950, empty albums, no frames, photo tunables at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -693,6 +693,25 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            NoticeKind.PLAQUE_EARNED (args: the Plaque name; from VILLAGE_HALL, to humans, one a plaque) and
                            PlayerNight.plaques (tonight's, for the morning card); GameState.plaqueHolders(plaque) -> (Player, day)
                            pairs, earliest day first then id. Brains ignore it; AI neighbours earn plaques too
+                           photos (CTL-950, D-1203, D-1204, Photos.kt; Tunables.photos, PhotoTunables: albumMax 500, maxStickers 8,
+                           frameSmallPesos 150, frameLargePesos 400): metadata only, never pixels (a PNG per id in the save slot, later
+                           tickets). Photo(id "photo-N" from Player.photosTaken, day, clock, map, place?, festival?, people, frame
+                           PhotoFrame NONE | PLAIN | BUNTING | FESTIVAL, filter PhotoFilter NONE | SEASON | OLD, stickers); Player.album
+                           oldest first. TakePhoto(map, place, people, frame, filter, stickers): no clock or stamina; the engine adds day,
+                           clock and festival (photoFestival: photoFestivalDay() = Calendar.festivalOn with economy events on, on
+                           VILLAGE_MAP "village-v1" from festivalFood.opens 12:00); photoRefusal AlbumFull, then InvalidPhoto(PhotoProblem
+                           MAP | STICKERS | FESTIVAL_FRAME (off a festival day) | PERSON: not a player, present villager, the player's
+                           child or Photo.PET "pet" with a pet, or twice); Outcome.photoId. DeletePhoto(id): NoSuchPhoto, PhotoInUse while
+                           framed or on order (photoInUse). FramePhoto(id, FrameSize SMALL | LARGE): framePrice inflated, MoneyFlow.FURNITURE,
+                           no clock; NoSuchPhoto, FramedAlready (that photo and size, made or on order), NotEnoughCash; into
+                           Furnishings.framing, OVERNIGHT_JOBS moves it to Furnishings.framed (FramedPhoto(frameId "frame-N", size,
+                           photoId, placement?); null = in the box; never in box / placed) and PlayerNight.framesArrived.
+                           FurnitureKind.PHOTO_FRAME_SMALL (1 x 1) / _LARGE (2 x 1), onWall, never sold (furnitureBasePrice null).
+                           RoomGrid.wall: the row above the first floor row, above floor tiles, not the door's column. HangFrame(frameId,
+                           x, y) / StoreFrame(frameId) (NoSuchFrame; no clock); placementRefusal(..., hung): a wall piece off the wall
+                           and a floor piece on it are WallOnly, wall pieces SpotTaken only by each other, never blocking a floor piece
+                           or a path. grownTo keeps frames by tile, the rest to the box (furnitureBoxed). Furnishings.bought counts
+                           frames (made or on order) at their base price. Brains never take, frame or hang photos
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

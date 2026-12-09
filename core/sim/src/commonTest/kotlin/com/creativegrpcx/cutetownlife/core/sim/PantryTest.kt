@@ -244,7 +244,7 @@ class PantryTest {
 
     @Test
     fun aVersion37SaveGetsTheTwoRecipes() {
-        assertEquals(49, SaveCodec.CURRENT_VERSION)
+        assertEquals(50, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val result = SaveCodec.decode(asVersion37(played) { JsonObject(it - setOf(SWEET_RICE_CAKE, SEAFOOD_PLATTER)) })
         assertIs<DecodeResult.Ok>(result)

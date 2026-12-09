@@ -85,7 +85,7 @@ class CollectionTest {
 
     @Test
     fun theTunablesCarryOneMoreNestedGroup() {
-        assertEquals(3, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(2, Tunables.CONSTRUCTOR_SLOTS_LEFT)
         assertEquals(CollectionTunables(5, 5, 110, 110), Balance.DEFAULT.collection)
     }
 
@@ -406,7 +406,7 @@ class CollectionTest {
 
     @Test
     fun aVersion46SaveLoadsWithAnEmptyBookAndTheDefaults() {
-        assertEquals(49, SaveCodec.CURRENT_VERSION)
+        assertEquals(50, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 3)
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
         val stateJson = root.getValue("state").jsonObject
