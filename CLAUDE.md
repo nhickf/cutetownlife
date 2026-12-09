@@ -206,7 +206,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (4, CTL-941) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (3, CTL-944) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults; version 45: CTL-938, rates 100, nothing pending, no proposal, nothing skipped, the council numbers at their defaults; version 46: CTL-941, nobody a reporter, no stories, each player's harvestMark at its harvest tally, news tunables at their defaults)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults; version 45: CTL-938, rates 100, nothing pending, no proposal, nothing skipped, the council numbers at their defaults; version 46: CTL-941, nobody a reporter, no stories, each player's harvestMark at its harvest tally, news tunables at their defaults; version 47: CTL-944, an empty book and no sets complete for every player, collection tunables at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -650,6 +650,19 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            credibility, bold) = inflated base × min(100 + 5 × cred, 150)% × 120% if bold, half up, MoneyFlow.STORY_PAY (a
                            faucet), +15 Public Service XP; then credibility +1, or −2 for a bold story with one piece, in 0..10; notice
                            STORY_RUNS (lead kind, subject, page, pesos) from NoticeFrom.DAILY (the Village Daily, Nora). Brains never report
+                           the collection book (CTL-944, D-1201, Collection.kt; Tunables.collection, CollectionTunables:
+                           cropSeedDiscountPercent 5, fishRarePercent 5, minedFindPercent 110, dishStaminaPercent 110):
+                           CollectionSet CROPS (catalog CROP, 7), FISH (catalog FISH, 7), MINED (the node and floor tables'
+                           finds, 9: no bars, gold bar or ruby), DISHES (the default recipes' dishes, 8 with the roast pig;
+                           no fruit shake); collectionEntries(set), collectionSetOf(id). Player.book (id -> BookEntry(
+                           firstFoundOn, best, count)) and Player.setsComplete (set -> day), written only by bookFound from
+                           Harvest / EarlyHarvest, a cast's or trap's landed fish (the creel's kg join count at night),
+                           MineNode / MineRock finds (storage overflow too) and Cook; never a purchase, trade, gift or pet
+                           find. Outcome.found (NewFind) and setsCompleted from act()'s before/after diff. Bonuses while the
+                           player's set is complete: seedPrice(player, crop) 95% half up (plant), +5 on rare rows' weight
+                           (pickCatch), mined finds × 1.1 rounded down (Mining's found), DISH and SNACK stamina × 1.1 rounded
+                           down after the gold rule and before the meal cap (mealValue). collectionProgress(player, set),
+                           bookEntry(player, id). Brains never read it; it records for them too
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

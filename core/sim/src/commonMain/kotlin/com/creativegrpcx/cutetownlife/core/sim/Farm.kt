@@ -89,7 +89,7 @@ internal fun GameState.plant(actor: String, plot: Int, cropId: String): Outcome 
     if (player.level(Skill.FARMING) < needed) return reject(Rejection.SkillTooLow(Skill.FARMING, needed))
     val current = player.plots.getOrNull(plot) ?: return reject(Rejection.NoSuchPlot(plot))
     if (current != Plot.Empty) return reject(Rejection.PlotNotEmpty(plot))
-    val price = seedPrice(cropId)
+    val price = seedPrice(player, cropId)
     if (player.cash < price) return reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
     val growing = Plot.Growing(
         cropId = cropId,
@@ -139,6 +139,7 @@ internal fun GameState.harvest(actor: String, plot: Int): Outcome {
         player.copy(inventory = player.inventory.add(current.cropId, units, on = date, quality = quality))
             .withPlot(plot, after).gainXp(tunables, XpAction.HARVEST).used(Tool.HOE, tunables)
             .harvested(current.cropId, units)
+            .let { if (units > 0) it.bookFound(current.cropId, quality, units, date.day) else it }
     }
     return if (outcome.accepted) outcome.copy(state = outcome.state.copy(rngState = random.state)) else outcome
 }
@@ -191,6 +192,7 @@ internal fun GameState.earlyHarvest(actor: String, plot: Int): Outcome {
         player.copy(inventory = player.inventory.add(current.cropId, units, on = date))
             .withPlot(plot, Plot.Empty).gainXp(tunables, XpAction.HARVEST).used(Tool.HOE, tunables)
             .harvested(current.cropId, units)
+            .let { if (units > 0) it.bookFound(current.cropId, Quality.NORMAL, units, date.day) else it }
     }
 }
 

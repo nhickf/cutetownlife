@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 46
+    const val CURRENT_VERSION = 47
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -87,7 +87,15 @@ object SaveCodec {
         43 to ::offices,
         44 to ::council,
         45 to ::reporter,
+        46 to ::collection,
     )
+
+    /**
+     * Version 46 → 47: the collection book (CTL-944). A world saved before has an empty [Player.book] and no
+     * [Player.setsComplete] for every player (nothing is rebuilt from tallies) and the collection tunables at their
+     * defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun collection(state: JsonObject): JsonObject = state
 
     /**
      * Version 45 → 46: the reporter (CTL-941). A world saved before has nobody a reporter, no stories

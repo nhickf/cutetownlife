@@ -126,12 +126,37 @@ class WorldTest {
         assertEquals(BEFORE_CTL_941, sha256(withoutNews(root).toString()))
     }
 
+    @Test
+    fun theBookLeavesTheBrainsPlayAsItWas() {
+        // CTL-944: the book records every player's harvests, catches, finds and dishes, but no brain reads it, and in
+        // the solo year no actor completes a set, so no bonus applies; the save differs only by each player's `book`
+        // and `setsComplete`, the `collection` tunables and version 47: without them it is byte for byte CTL-941's
+        // (BEFORE_CTL_944).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.any { it.book.isNotEmpty() })
+        assertTrue(state.players.all { it.setsComplete.isEmpty() })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_944, sha256(withoutBook(root).toString()))
+    }
+
+    /** [root] (a save) as version 46 wrote it: no player `book` or `setsComplete`, no `collection` tunables. */
+    private fun withoutBook(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "book" - "setsComplete") },
+        )
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "collection")
+        val before = JsonObject(state + ("players" to players) + ("tunables" to tunables))
+        return JsonObject(root + ("version" to JsonPrimitive(46)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 45 wrote it: no `stories`, no player `reporter` or `harvestMark` and no `news`
      * tunables. withoutCouncil starts from it.
      */
     private fun withoutNews(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutBook(root).getValue("state").jsonObject
         val players = JsonArray(
             state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "reporter" - "harvestMark") },
         )
@@ -1215,7 +1240,13 @@ class WorldTest {
         // CTL-941: save version 46, the stories, each player's reporter and harvest mark and the news numbers; no brain
         // reports, so the play is unchanged (theReporterLeavesTheBrainsPlayAsItWas: without them the save hashes to
         // CTL-938's, BEFORE_CTL_941). withoutCouncil strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "8e8de05def1afa0825dccee5eb399186403c004c7b86c9a22a1ec7a536a549af"
+        // CTL-944: save version 47, each player's book and sets complete and the collection numbers; no brain reads the
+        // book and no solo actor completes a set in the year, so the play is unchanged (theBookLeavesTheBrainsPlayAsItWas:
+        // without them the save hashes to CTL-941's, BEFORE_CTL_944). withoutNews strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "7e4ac6bdf0947b74e908a03ced4a95727f2cb6ab3b14a9a2e957b2d8aa1e6522"
+
+        /** CTL-941's pin (the save before the collection book), which the save gives back with it left out. */
+        const val BEFORE_CTL_944 = "8e8de05def1afa0825dccee5eb399186403c004c7b86c9a22a1ec7a536a549af"
 
         /** CTL-938's pin (the save before the reporter), which the save gives back with it left out. */
         const val BEFORE_CTL_941 = "2ed06acb70628b8f85b468d6023023815bcc837aa32b77d6ee902e6c73471469"

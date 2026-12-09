@@ -169,6 +169,7 @@ internal fun GameState.cook(actor: String, recipeId: String, batches: Int): Outc
     val cost = Cost(tunables.cooking.minutesOf(recipe) * batches, tunables.cooking.staminaOf(recipe) * batches)
     return spend(cost, actor) { player ->
         var inventory = player.inventory
+        var booked = player
         repeat(batches) {
             var quality = Quality.GOLD
             recipe.ingredients.forEach { line ->
@@ -177,8 +178,9 @@ internal fun GameState.cook(actor: String, recipeId: String, batches: Int): Outc
                 taken.forEach { if (it.quality.ordinal < quality.ordinal) quality = it.quality }
             }
             inventory = inventory.add(recipe.dish, recipe.portions.toLong(), date, quality)
+            booked = booked.bookFound(recipe.dish, quality, recipe.portions.toLong(), date.day)
         }
-        player.copy(inventory = inventory).gainXp(tunables, XpAction.COOK, recipe.portions * batches)
+        booked.copy(inventory = inventory).gainXp(tunables, XpAction.COOK, recipe.portions * batches)
     }
 }
 
