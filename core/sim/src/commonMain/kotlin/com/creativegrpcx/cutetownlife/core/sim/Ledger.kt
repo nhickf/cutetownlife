@@ -154,7 +154,7 @@ enum class MoneyFlow {
 
     /**
      * The Village Fund's pesos moving into the running town project at night (CTL-932, [projectOvernight]): a transfer
-     * out of the fund. The fund keeps no ledger of its own yet (the Fund book is CTL-934), so no player's flows carry it.
+     * out of the fund. No player's flows carry it: the fund's own book does ([FundLine.PROJECTS], CTL-934).
      */
     PROJECT_FUNDING,
     ;

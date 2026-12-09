@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -37,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 42
+    const val CURRENT_VERSION = 43
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -82,7 +83,19 @@ object SaveCodec {
         39 to ::jeweler,
         40 to ::roastPig,
         41 to ::townProjects,
+        42 to ::fundBook,
     )
+
+    /**
+     * Version 42 → 43: the Fund book (CTL-934). A world saved before gets an empty book whose season opens at the fund
+     * as loaded ([FundBook.opened]: no lines, no entries, no last season).
+     */
+    internal fun fundBook(state: JsonObject): JsonObject {
+        if ("fundBook" in state) return state
+        val fund = state["villageFund"]?.jsonPrimitive?.longOrNull ?: MiningTunables().villageFundStart
+        val day = state["date"]?.jsonPrimitive?.int ?: GameDate.FIRST.day
+        return JsonObject(state + ("fundBook" to json.encodeToJsonElement(FundBook.opened(fund, GameDate(day)))))
+    }
 
     /**
      * Version 41 → 42: town projects (CTL-932). A world saved before has no project running ([GameState.townProject]

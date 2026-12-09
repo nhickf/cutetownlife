@@ -101,12 +101,30 @@ class WorldTest {
         assertEquals(BEFORE_CTL_932, sha256(withoutTownProjects(root).toString()))
     }
 
+    @Test
+    fun theFundBookLeavesTheBrainsPlayAsItWas() {
+        // CTL-934: the Fund book only writes down what the Village Fund already did; the fund moves by the same pesos
+        // in the same steps, so the save differs only by `fundBook` and version 43: without them it is byte for byte
+        // CTL-932's (BEFORE_CTL_934). The book agrees with the fund to the peso.
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertEquals(state.villageFund, state.fundBook.thisSeason.closing)
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_934, sha256(withoutFundBook(root).toString()))
+    }
+
+    /** [root] (a save) as version 42 wrote it: no `fundBook` (CTL-934). withoutTownProjects starts from it. */
+    private fun withoutFundBook(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        return JsonObject(root + ("version" to JsonPrimitive(42)) + ("state" to JsonObject(state - "fundBook")))
+    }
+
     /**
      * [root] (a save) as version 41 wrote it: no `government` tunables, no `townProject` and no `projectFinished` in the
      * night summary (CTL-932). withoutRoastPig starts from it.
      */
     private fun withoutTownProjects(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutFundBook(root).getValue("state").jsonObject
         val tunables = JsonObject(state.getValue("tunables").jsonObject - "government")
         val lastNight = state["lastNight"]?.let { night ->
             if (night is JsonObject) JsonObject(night - "projectFinished") else night
@@ -1077,7 +1095,13 @@ class WorldTest {
         // CTL-930: save version 41, the whole roast pig's recipe and each recipe's `maxBatches`, `minutes` and `stamina`;
         // no brain cooks, so the play is unchanged (theRoastPigLeavesTheBrainsPlayAsItWas: without them the save hashes
         // to CTL-929's, BEFORE_CTL_930). withoutJeweler strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "ad2c6753060416d4976c31745853c63140ca6dd5d718bddf3677fc6cee919203"
+        // CTL-934: save version 43 and the Fund book; it only writes down the fund's moves, so the play is unchanged
+        // (theFundBookLeavesTheBrainsPlayAsItWas: without it the save hashes to CTL-932's, BEFORE_CTL_934).
+        // withoutTownProjects strips it first since then.
+        const val SOLO_SEED_1_DAY_112 = "b2c1602bdd909094c96dc75755673b727e9e5eb50b7fff1cc7c492de231a3e03"
+
+        /** CTL-932's pin (the save before the Fund book), which the save gives back with it left out. */
+        const val BEFORE_CTL_934 = "ad2c6753060416d4976c31745853c63140ca6dd5d718bddf3677fc6cee919203"
 
         /** CTL-930's pin (the save before town projects), which the save gives back with their fields left out. */
         const val BEFORE_CTL_932 = "739eaad7f1526a3e7cba67f613b584c3e87edd5df8eaedefa5baa9ddd3778936"
