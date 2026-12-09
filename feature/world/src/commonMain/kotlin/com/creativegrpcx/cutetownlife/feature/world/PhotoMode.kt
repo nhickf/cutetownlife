@@ -9,11 +9,15 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.sim.Evidence
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.Lead
+import com.creativegrpcx.cutetownlife.core.sim.LeadKind
 import com.creativegrpcx.cutetownlife.core.sim.Photo
 import com.creativegrpcx.cutetownlife.core.sim.PhotoFilter
 import com.creativegrpcx.cutetownlife.core.sim.PhotoFrame
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.noteEvidenceRefusal
 import com.creativegrpcx.cutetownlife.core.sim.photoFestivalDay
 import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
 import com.creativegrpcx.cutetownlife.core.ui.PhotoSticker
@@ -35,7 +39,13 @@ data class PhotoOption<T>(val value: T, val title: String)
  * The card after the shutter (D-1203): the saved photo ([photoId], its [png] for the picture) with [line], or only the
  * refusal's [line] when nothing was taken ([photoId] null).
  */
-class PhotoCardUi(val photoId: String?, val png: ByteArray?, val line: String) {
+class PhotoCardUi(
+    val photoId: String?,
+    val png: ByteArray?,
+    val line: String,
+    /** CTL-961: the open scandal lead this shot proves (its id), shown as **Use as evidence**; null: no button. */
+    val evidence: String? = null,
+) {
     /** Whether a photo was saved: the card shows it and says "Saved to your album.". */
     val saved: Boolean get() = photoId != null
 
@@ -43,9 +53,14 @@ class PhotoCardUi(val photoId: String?, val png: ByteArray?, val line: String) {
     val albumEnabled: Boolean get() = true
 
     override fun equals(other: Any?): Boolean = other is PhotoCardUi && other.photoId == photoId &&
-        other.line == line && (other.png?.contentEquals(png ?: ByteArray(0)) ?: (png == null))
+        other.line == line && other.evidence == evidence &&
+        (other.png?.contentEquals(png ?: ByteArray(0)) ?: (png == null))
 
-    override fun hashCode(): Int = 31 * (photoId?.hashCode() ?: 0) + line.hashCode()
+    override fun hashCode(): Int =
+        31 * (31 * (photoId?.hashCode() ?: 0) + line.hashCode()) + (evidence?.hashCode() ?: 0)
+
+    /** A copy of this card with [evidence] set (null once the piece is noted). */
+    fun withEvidence(evidence: String?) = PhotoCardUi(photoId, png, line, evidence)
 }
 
 /**
@@ -92,7 +107,17 @@ internal fun photoModeFor(state: GameState, player: Player): PhotoModeUi {
 }
 
 /** The card for a saved photo. */
-internal fun savedCard(id: String, png: ByteArray) = PhotoCardUi(id, png, SAVED_TO_ALBUM)
+internal fun savedCard(id: String, png: ByteArray, evidence: String? = null) =
+    PhotoCardUi(id, png, SAVED_TO_ALBUM, evidence)
+
+/**
+ * The open scandal lead the photo [photoId] proves for [player] and isn't noted on yet (CTL-961), or null: a reporter
+ * with a SCANDAL lead for which core:sim's photoProofRefusal and noteEvidenceRefusal both pass.
+ */
+internal fun GameState.proofLead(player: Player, photoId: String): Lead? = player.reporter?.leads?.firstOrNull {
+    openLead(it) && it.kind == LeadKind.SCANDAL &&
+        noteEvidenceRefusal(player, it.id, Evidence.PHOTO, null, photoId) == null
+}
 
 /** The emote over the player's head for [pose]; STAND shows none. */
 internal fun PhotoPose.emoteSprite(): String? = when (this) {

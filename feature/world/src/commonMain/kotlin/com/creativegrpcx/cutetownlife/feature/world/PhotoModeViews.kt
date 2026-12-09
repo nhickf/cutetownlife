@@ -88,6 +88,7 @@ import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
 import com.creativegrpcx.cutetownlife.core.ui.PhotoSticker
 import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
 import com.creativegrpcx.cutetownlife.core.ui.TAKE_ANOTHER
+import com.creativegrpcx.cutetownlife.core.ui.USE_AS_EVIDENCE
 import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
 import com.creativegrpcx.cutetownlife.core.ui.title
 import kotlin.math.ceil
@@ -684,6 +685,13 @@ internal fun PhotoCardView(card: PhotoCardUi, onAction: (WorldAction) -> Unit, m
                 )
             }
             PixelText(card.line, Modifier.testTag(PHOTO_CARD_LINE_TAG))
+            if (card.evidence != null) {
+                PixelButton(
+                    USE_AS_EVIDENCE,
+                    { onAction(WorldAction.UsePhotoAsEvidence) },
+                    Modifier.testTag(PHOTO_EVIDENCE_TAG),
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
                 PixelButton(TAKE_ANOTHER, { onAction(WorldAction.TakeAnother) }, Modifier.testTag(PHOTO_ANOTHER_TAG))
                 PixelButton(
@@ -712,6 +720,7 @@ internal const val PHOTO_CARD_LINE_TAG = "photo:card:line"
 internal const val PHOTO_PICTURE_TAG = "photo:card:picture"
 internal const val PHOTO_ANOTHER_TAG = "photo:card:another"
 internal const val PHOTO_ALBUM_TAG = "photo:card:album"
+internal const val PHOTO_EVIDENCE_TAG = "photo:card:evidence"
 
 /** The shot's margin from the screen's edge, art px. */
 private const val SHOT_INSET = 8

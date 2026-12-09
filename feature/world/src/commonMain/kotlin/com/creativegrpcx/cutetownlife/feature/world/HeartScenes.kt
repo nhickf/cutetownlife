@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.HearingResult
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
@@ -58,6 +59,8 @@ data class HeartSceneUi(
     val guests: List<WeddingGuestUi> = emptyList(),
     /** CTL-937: the oath after an election win (Rosa's scene; nothing is sent, finishing toasts); null otherwise. */
     val oath: OathUi? = null,
+    /** CTL-961: the scandal's hearing for a player official (nothing is sent, finishing toasts the outcome). */
+    val hearing: HearingResult? = null,
 )
 
 /** What the scene's text box shows at one step: a line, or a beat's line with its two reply chips. */

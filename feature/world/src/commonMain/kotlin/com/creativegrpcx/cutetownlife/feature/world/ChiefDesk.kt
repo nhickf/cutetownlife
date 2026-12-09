@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.ProjectSize
 import com.creativegrpcx.cutetownlife.core.sim.Proposal
 import com.creativegrpcx.cutetownlife.core.sim.Rate
@@ -24,7 +25,11 @@ import com.creativegrpcx.cutetownlife.core.sim.proposeRefusal
 import com.creativegrpcx.cutetownlife.core.sim.rateNext
 import com.creativegrpcx.cutetownlife.core.sim.rateNow
 import com.creativegrpcx.cutetownlife.core.sim.rateSeasonEstimate
+import com.creativegrpcx.cutetownlife.core.sim.skimPesos
+import com.creativegrpcx.cutetownlife.core.sim.skimRefusal
 import com.creativegrpcx.cutetownlife.core.sim.treasurerEligible
+import com.creativegrpcx.cutetownlife.core.ui.KEEP_IT_CLEAN
+import com.creativegrpcx.cutetownlife.core.ui.PROJECT_FUNDS_ROW
 import com.creativegrpcx.cutetownlife.core.ui.councilResultLine
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.fiestaBudgetLine
@@ -32,6 +37,8 @@ import com.creativegrpcx.cutetownlife.core.ui.fiestaBuyersLine
 import com.creativegrpcx.cutetownlife.core.ui.fiestaNotes
 import com.creativegrpcx.cutetownlife.core.ui.nextFestivalLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.skimButton
+import com.creativegrpcx.cutetownlife.core.ui.skimCardLines
 import com.creativegrpcx.cutetownlife.core.ui.subject
 import com.creativegrpcx.cutetownlife.core.ui.text
 import com.creativegrpcx.cutetownlife.core.ui.title
@@ -78,7 +85,7 @@ internal val ProjectSize.title: String
     }
 
 /** Which page of the desk is open: the rows, a rate, the next project, the fiesta budget or the Treasurer (CTL-948). */
-enum class DeskPage { Home, Rate, Project, Fiesta, Treasurer }
+enum class DeskPage { Home, Rate, Project, Fiesta, Treasurer, Skim }
 
 /**
  * What the desk remembers while it is open (VM memory, not saved): the [page], the [rate] being set and its [percent]
@@ -116,6 +123,12 @@ data class FiestaSheetUi(
     val notes: List<String>,
     val send: OfficeButton,
 )
+
+/**
+ * The skim card (CTL-961, D-1404): its [lines] (core:ui's skimCardLines), **Keep it clean** ([keep], first, the default:
+ * it only closes the card) and **Skim ₱1,500** ([skim], Disabled with why from the engine's skimRefusal).
+ */
+data class SkimSheetUi(val lines: List<String>, val keep: OfficeButton, val skim: OfficeButton)
 
 /** Someone who may be named Treasurer: the [holder], [name], [detail] (a villager's role, a player's reputation). */
 data class TreasurerPickRow(val holder: Holder, val name: String, val detail: String, val selected: Boolean)
@@ -178,10 +191,32 @@ data class ChiefDeskUi(
     val project: ProjectPickUi?,
     val fiesta: FiestaSheetUi? = null,
     val treasurer: TreasurerSheetUi? = null,
+    val skim: SkimSheetUi? = null,
 )
 
 /** Whether [player] holds the Chief's seat: only then the desk shows **Chief's desk**. */
 internal fun GameState.isPlayerChief(player: Player): Boolean = offices.chief == Holder.Player(player.id)
+
+/**
+ * True when the desk shows **Project funds** (CTL-961): [player] is the Chief, a project is being built and not
+ * skimmed yet, and the world's politics is Drama. Not in Clean or AI only, nor once skimmed.
+ */
+internal fun GameState.skimRowShown(player: Player): Boolean {
+    val run = townProject ?: return false
+    return isPlayerChief(player) && run.building && run.doneOn != null && run.skim == null &&
+        tunables.drama.politics == Politics.DRAMA
+}
+
+private fun GameState.skimSheet(player: Player): SkimSheetUi? {
+    val run = townProject ?: return null
+    val pesos = skimPesos(run.project)
+    val refusal = skimRefusal(player)
+    return SkimSheetUi(
+        lines = skimCardLines(run.project, pesos, tunables.drama),
+        keep = OfficeButton(KEEP_IT_CLEAN),
+        skim = OfficeButton(skimButton(pesos), refusal == null, refusal?.let { deskWhy(it) }),
+    )
+}
 
 /** The first day of the season after [date]'s: "Typhoon 1". */
 internal fun nextSeasonStart(date: GameDate): GameDate =
@@ -301,10 +336,12 @@ private fun GameState.openLine(proposal: Proposal, player: Player): String {
 
 /** The Chief's desk for [player] at [view]. */
 fun GameState.chiefDesk(player: Player, view: ChiefDeskView): ChiefDeskUi {
+    val skimRow = townProject?.takeIf { skimRowShown(player) }
+        ?.let { listOf(DeskRowUi(DeskPage.Skim, null, PROJECT_FUNDS_ROW, it.project.title)) }.orEmpty()
     val rows = listOf(DeskRowUi(DeskPage.Project, null, "Next project", nextProjectLine())) +
         Rate.entries.map { DeskRowUi(DeskPage.Rate, it, it.title, rateValue(it)) } +
         DeskRowUi(DeskPage.Fiesta, null, FIESTA_BUDGET, "${pesos(fiestaBudget)} a festival") +
-        DeskRowUi(DeskPage.Treasurer, null, TREASURER, treasurerName(offices.treasurer))
+        DeskRowUi(DeskPage.Treasurer, null, TREASURER, treasurerName(offices.treasurer)) + skimRow
     return ChiefDeskUi(
         page = view.page,
         fund = "Village Fund ${pesos(villageFund)}",
@@ -314,6 +351,7 @@ fun GameState.chiefDesk(player: Player, view: ChiefDeskView): ChiefDeskUi {
         project = projectPick(player, view).takeIf { view.page == DeskPage.Project },
         fiesta = fiestaSheet(player, view.budget).takeIf { view.page == DeskPage.Fiesta },
         treasurer = treasurerSheet(player, view.treasurer).takeIf { view.page == DeskPage.Treasurer },
+        skim = skimSheet(player).takeIf { view.page == DeskPage.Skim && skimRowShown(player) },
     )
 }
 
@@ -479,7 +517,7 @@ private fun GameState.projectPick(player: Player, view: ChiefDeskView): ProjectP
 
 /** The change [view] would send: the drafted rate, or the picked project while it is shown. */
 internal fun GameState.deskChange(view: ChiefDeskView): Change? = when (view.page) {
-    DeskPage.Home -> null
+    DeskPage.Home, DeskPage.Skim -> null
 
     DeskPage.Rate -> view.rate?.let { Change.Rate(it, draftPercent(it, view.percent)) }
 

@@ -22,6 +22,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.ui.PROJECT_FUNDS_ROW
 
 /**
  * The Chief's desk (CTL-939, D-1402): the Fund's balance, the open proposal, a row each for the next project and the
@@ -37,6 +38,7 @@ internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, 
             DeskPage.Project -> "Next project"
             DeskPage.Fiesta -> FIESTA_BUDGET
             DeskPage.Treasurer -> TREASURER
+            DeskPage.Skim -> PROJECT_FUNDS_ROW
         },
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(CHIEF_DESK_TAG),
@@ -51,6 +53,7 @@ internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, 
             DeskPage.Project -> desk.project?.let { ProjectPage(it, onAction) }
             DeskPage.Fiesta -> desk.fiesta?.let { FiestaPage(it, onAction) }
             DeskPage.Treasurer -> desk.treasurer?.let { TreasurerPage(it, onAction) }
+            DeskPage.Skim -> desk.skim?.let { SkimPage(it, onAction) }
         }
     }
 }
@@ -63,6 +66,7 @@ private fun DeskRow(row: DeskRowUi, onAction: (WorldAction) -> Unit) {
         DeskPage.Rate -> row.rate?.let { WorldAction.OpenDeskRate(it) }
         DeskPage.Fiesta -> WorldAction.OpenDeskFiesta
         DeskPage.Treasurer -> WorldAction.OpenDeskTreasurer
+        DeskPage.Skim -> WorldAction.OpenDeskSkim
         else -> null
     } ?: WorldAction.OpenDeskProject
     val key = row.rate?.name ?: row.page.name.lowercase()
@@ -192,6 +196,36 @@ private fun TreasurerPage(page: TreasurerSheetUi, onAction: (WorldAction) -> Uni
     SendButton(page.send, onAction)
 }
 
+/**
+ * The skim card (CTL-961, D-1404): the lines, **Keep it clean** first (the default, it closes the card) and **Skim ₱N**
+ * with its Disabled reason above it.
+ */
+@Composable
+private fun SkimPage(page: SkimSheetUi, onAction: (WorldAction) -> Unit) {
+    val colors = CuteTown.colors
+    page.lines.forEachIndexed { i, line ->
+        if (i == 0) {
+            PixelText(line, Modifier.testTag(CHIEF_DESK_SKIM_TAG), style = CuteTown.type.title)
+        } else {
+            PixelParagraph(line, color = colors.textSecondary)
+        }
+    }
+    PixelButton(
+        page.keep.label,
+        { onAction(WorldAction.ChiefDeskBack) },
+        Modifier.fillMaxWidth().testTag(CHIEF_DESK_KEEP_TAG),
+    )
+    page.skim.why?.let {
+        PixelText(it, Modifier.testTag("$CHIEF_DESK_SKIM_TAG-why"), color = colors.statusWarning)
+    }
+    PixelButton(
+        page.skim.label,
+        { onAction(WorldAction.SkimProject) },
+        Modifier.fillMaxWidth().testTag("$CHIEF_DESK_SKIM_TAG-button"),
+        enabled = page.skim.enabled,
+    )
+}
+
 /** **Send to the council**, with its Disabled reason above it. */
 @Composable
 private fun SendButton(button: OfficeButton, onAction: (WorldAction) -> Unit) {
@@ -256,4 +290,6 @@ const val CHIEF_DESK_BUDGET_TAG = "chief-desk-budget"
 const val CHIEF_DESK_FESTIVAL_TAG = "chief-desk-festival"
 const val CHIEF_DESK_BUYERS_TAG = "chief-desk-buyers"
 const val CHIEF_DESK_TREASURER_TAG = "chief-desk-treasurer"
+const val CHIEF_DESK_SKIM_TAG = "chief-desk-skim"
+const val CHIEF_DESK_KEEP_TAG = "chief-desk-keep"
 const val CHIEF_DESK_PICK_TAG = "chief-desk-pick"

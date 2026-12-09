@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.FundSeason
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.ui.NO_RECEIPT
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -126,6 +127,7 @@ internal fun GameState.fundEntryText(entry: FundEntry, viewer: Player): String =
     pesos(entry.pesos),
     fundWho(entry, viewer),
     entry.approvedBy?.takeIf { it != entry.who }?.let { "approved by ${fundName(it, viewer)}" },
+    NO_RECEIPT.takeUnless { entry.receipt },
 ).joinToString(" · ")
 
 /** The Fund board for [viewer] at [view] (the last season falls back to this one while there is none). */

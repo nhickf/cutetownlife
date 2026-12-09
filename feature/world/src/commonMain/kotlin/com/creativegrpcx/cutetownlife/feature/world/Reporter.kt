@@ -9,17 +9,24 @@ import com.creativegrpcx.cutetownlife.core.sim.Page
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Story
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.fileStoryRefusal
 import com.creativegrpcx.cutetownlife.core.sim.noteEvidenceRefusal
+import com.creativegrpcx.cutetownlife.core.sim.scandalStoryPay
 import com.creativegrpcx.cutetownlife.core.sim.storyPay
 import com.creativegrpcx.cutetownlife.core.ui.BOLD_NOTE
+import com.creativegrpcx.cutetownlife.core.ui.NORA_BYLINE
 import com.creativegrpcx.cutetownlife.core.ui.NORA_PITCH
+import com.creativegrpcx.cutetownlife.core.ui.NewsFacts
 import com.creativegrpcx.cutetownlife.core.ui.leadNotebookLine
 import com.creativegrpcx.cutetownlife.core.ui.newsFacts
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.scandalEvidenceLine
+import com.creativegrpcx.cutetownlife.core.ui.scandalStrong
 import com.creativegrpcx.cutetownlife.core.ui.storyBody
 import com.creativegrpcx.cutetownlife.core.ui.storyByline
 import com.creativegrpcx.cutetownlife.core.ui.storyHeadline
+import com.creativegrpcx.cutetownlife.core.ui.title
 import com.creativegrpcx.cutetownlife.core.ui.witnessLine
 
 /*
@@ -84,6 +91,8 @@ data class LeadUi(
     val daysLeft: String,
     val chips: List<EvidenceChipUi>,
     val selected: Boolean = false,
+    /** A scandal lead's line under the chips: "2 of 3 for a fair story, 3 for a strong one." (CTL-961). */
+    val note: String? = null,
 )
 
 /** The builder's choices: the lead and the headline (VM memory; null lead: the first one with evidence). */
@@ -120,9 +129,13 @@ internal fun GameState.witnessLead(player: Player, villagerId: String): Lead? = 
 }
 
 /** The first open project lead without the Fund book noted, for a reporter; else null. */
-internal fun GameState.ledgerLead(player: Player): Lead? = player.reporter?.leads?.firstOrNull {
-    openLead(it) &&
-        noteEvidenceRefusal(player, it.id, Evidence.LEDGER, null) == null
+internal fun GameState.ledgerLead(player: Player, project: TownProject? = null): Lead? {
+    val fits = player.reporter?.leads?.filter {
+        openLead(it) && noteEvidenceRefusal(player, it.id, Evidence.LEDGER, null) == null
+    } ?: return null
+    // CTL-961: a scandal lead on the entry's own project first.
+    return fits.firstOrNull { project != null && it.kind == LeadKind.SCANDAL && it.project == project }
+        ?: fits.firstOrNull()
 }
 
 /** True while [lead] can still be worked on: not filed and not expired. */
@@ -130,16 +143,30 @@ internal fun GameState.openLead(lead: Lead): Boolean = !lead.done && lead.expire
 
 private fun GameState.playerName(id: String): String = players.firstOrNull { it.id == id }?.name ?: id
 
-private fun GameState.factsOf(kind: LeadKind, subject: String) =
-    newsFacts(kind, subject, ::playerName, tunables.news.recordHarvestKg)
+private fun GameState.factsOf(kind: LeadKind, subject: String, project: TownProject? = null, pesos: Long = 0) =
+    newsFacts(kind, subject, ::playerName, tunables.news.recordHarvestKg, project, pesos)
+
+private fun GameState.factsOf(lead: Lead) = factsOf(lead.kind, lead.subject, lead.project, lead.pesos)
+
+/** A story's facts (CTL-961): a scandal's from [GameState.scandals] by the story's project. */
+private fun GameState.factsOf(story: Story): NewsFacts {
+    val scandal = story.project?.let { project -> scandals.firstOrNull { it.project == project } }
+    return factsOf(story.leadKind, story.subject, story.project, scandal?.pesos ?: 0)
+}
+
+/** True when a scandal [story] has enough evidence to be strong (the hearing claws the money back). */
+private fun GameState.strongStory(story: Story): Boolean =
+    story.leadKind == LeadKind.SCANDAL && scandalStrong(story.evidence, tunables.drama)
+
+private fun GameState.bylineOf(story: Story): String =
+    if (story.by == NORA) NORA_BYLINE else storyByline(playerName(story.by))
 
 /** The notebook line of [lead]: "Record harvest at Juan's · easy". */
-internal fun GameState.leadLine(lead: Lead): String =
-    leadNotebookLine(lead.kind, factsOf(lead.kind, lead.subject), lead.subject)
+internal fun GameState.leadLine(lead: Lead): String = leadNotebookLine(lead.kind, factsOf(lead), lead.subject)
 
 /** What a witness says when noted on [lead]. */
 internal fun GameState.witnessSays(lead: Lead, villagerId: String): String =
-    witnessLine(lead.kind, villagerId, factsOf(lead.kind, lead.subject))
+    witnessLine(lead.kind, villagerId, factsOf(lead))
 
 /** "3 days left", "1 day left" or "Last day". */
 internal fun GameState.daysLeft(lead: Lead): String = when (val days = lead.expires - date.day) {
@@ -152,6 +179,10 @@ private fun GameState.leadUi(lead: Lead, selected: Boolean = false): LeadUi {
     val kinds = buildList {
         add(Evidence.WITNESS)
         if (lead.kind == LeadKind.PROJECT_STARTED || lead.kind == LeadKind.PROJECT_FINISHED) add(Evidence.LEDGER)
+        if (lead.kind == LeadKind.SCANDAL) {
+            add(0, Evidence.LEDGER)
+            add(Evidence.PHOTO)
+        }
     }
     return LeadUi(
         id = lead.id,
@@ -160,10 +191,11 @@ private fun GameState.leadUi(lead: Lead, selected: Boolean = false): LeadUi {
         daysLeft = daysLeft(lead),
         chips = kinds.map {
             val noted = it in lead.evidence
-            val name = if (it == Evidence.WITNESS) "Witness" else "Ledger"
+            val name = it.title
             EvidenceChipUi(it, if (noted) "$name ✓" else name, noted)
         },
         selected = selected,
+        note = scandalEvidenceLine(tunables.drama).takeIf { lead.kind == LeadKind.SCANDAL },
     )
 }
 
@@ -201,8 +233,17 @@ internal fun GameState.storyBuilder(player: Player, visit: StoryVisit): StoryBui
         selected = chosen?.id,
         bold = visit.bold,
         boldNote = BOLD_NOTE,
-        pay = chosen?.let { "Pays ${pesos(storyPay(page, reporter.credibility, visit.bold))}" },
-        where = chosen?.let { if (page == Page.ONE) "Runs on page one tomorrow" else "Runs inside tomorrow" },
+        pay = chosen?.let {
+            val pay = if (it.kind == LeadKind.SCANDAL) {
+                scandalStoryPay(reporter.credibility, visit.bold)
+            } else {
+                storyPay(page, reporter.credibility, visit.bold)
+            }
+            "Pays ${pesos(pay)}"
+        },
+        where = chosen?.let {
+            if (page == Page.ONE || it.kind == LeadKind.SCANDAL) "Runs on page one tomorrow" else "Runs inside tomorrow"
+        },
         send = SEND_STORY_BUTTON,
         blocked = blocked,
         quit = QUIT_JOB_BUTTON,
@@ -243,7 +284,13 @@ internal fun GameState.phoneNotebook(player: Player, tab: NotebookTab): PhoneNot
     val open = reporter.leads.filter { openLead(it) }
     val mine = stories.filter { it.by == player.id }.sortedByDescending { it.day }
     val storiesPublished = mine.map { story ->
-        val headline = storyHeadline(story.leadKind, story.bold, factsOf(story.leadKind, story.subject), story.subject)
+        val headline = storyHeadline(
+            story.leadKind,
+            story.bold,
+            factsOf(story),
+            story.subject,
+            strongStory(story),
+        )
         PublishedUi(headline, storyDetail(story))
     }
     // A filed lead whose story left the paper's seven days still has its line.
@@ -286,12 +333,13 @@ data class PaperStoryUi(
 internal fun GameState.paperStories(): List<PaperStoryUi> = stories.filter { it.day == date.day }
     .sortedBy { it.page.ordinal }
     .map { story ->
-        val facts = factsOf(story.leadKind, story.subject)
+        val facts = factsOf(story)
+        val strong = strongStory(story)
         PaperStoryUi(
             section = story.pageName(),
-            headline = storyHeadline(story.leadKind, story.bold, facts, story.subject),
-            byline = storyByline(playerName(story.by)),
-            body = storyBody(story.leadKind, facts),
+            headline = storyHeadline(story.leadKind, story.bold, facts, story.subject, strong),
+            byline = bylineOf(story),
+            body = storyBody(story.leadKind, facts, strong),
             bold = story.bold,
         )
     }

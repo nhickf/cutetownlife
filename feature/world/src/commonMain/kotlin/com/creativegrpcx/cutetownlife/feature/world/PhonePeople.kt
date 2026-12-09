@@ -6,9 +6,12 @@ import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.Friendship
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
+import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.caughtOut
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
+import com.creativegrpcx.cutetownlife.core.ui.WONT_RUN_AGAIN
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
@@ -64,6 +67,8 @@ data class PersonProfile(
     val breakUp: String? = null,
     /** CTL-906: the **Separate** button's label for the spouse, else null. */
     val separate: String? = null,
+    /** CTL-961: "Won't run again" for an AI official the hearings caught twice (caughtOut), else null. */
+    val caught: String? = null,
 )
 
 /** The People app (CTL-864): the [tab]'s [rows] (met villagers only), why it is [empty], or a profile [open] over it. */
@@ -191,6 +196,7 @@ internal fun GameState.personProfile(player: Player, villager: Villager): Person
         datingLines = datingLines(player, villager),
         breakUp = BREAK_UP.takeIf { player.canBreakUpWith(villager.id) },
         separate = SEPARATE.takeIf { player.spouse?.villagerId == villager.id },
+        caught = WONT_RUN_AGAIN.takeIf { caughtOut(Holder.Villager(villager.id)) },
     )
 }
 

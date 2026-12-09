@@ -40,8 +40,10 @@ import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
+import com.creativegrpcx.cutetownlife.core.sim.HearingResult
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Job
+import com.creativegrpcx.cutetownlife.core.sim.LeadKind
 import com.creativegrpcx.cutetownlife.core.sim.NORA
 import com.creativegrpcx.cutetownlife.core.sim.NewFind
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
@@ -94,6 +96,7 @@ import com.creativegrpcx.cutetownlife.core.sim.photoInUse
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.sim.skimPesos
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
@@ -103,6 +106,7 @@ import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
 import com.creativegrpcx.cutetownlife.core.ui.DELETE_PHOTO_NOTE
 import com.creativegrpcx.cutetownlife.core.ui.FEELING_BETTER
 import com.creativegrpcx.cutetownlife.core.ui.FRAMED_OVERNIGHT
+import com.creativegrpcx.cutetownlife.core.ui.HEARING_TONIGHT
 import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
 import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
 import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
@@ -128,6 +132,8 @@ import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
 import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
+import com.creativegrpcx.cutetownlife.core.ui.scandalEvidenceToast
+import com.creativegrpcx.cutetownlife.core.ui.skimToast
 import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
@@ -317,6 +323,15 @@ data class WorldUiState(
     val chiefDeskButton: Boolean = false,
     /** The council's result (CTL-939), toasted once the night's and the morning's cards are away. */
     val councilToast: ToastMessage? = null,
+
+    /** "Hearing tonight at the Hall." (CTL-961): toasted after [councilToast], when the cards are away. */
+    val hearingToast: ToastMessage? = null,
+
+    /**
+     * The hearing of a scandal whose official is you (CTL-961): pending until the night summary, the results and the
+     * set cards are away, then it becomes the hearing scene ([heartScene]) before the landfall and morning cards.
+     */
+    val hearing: HearingResult? = null,
 
     /** The election's results after the night (CTL-937): between the contest results and the landfall card. */
     val electionResults: ElectionResultsCard? = null,
@@ -776,6 +791,12 @@ sealed interface WorldAction {
 
     /** The desk's Treasurer row (CTL-948): its page. */
     data object OpenDeskTreasurer : WorldAction
+
+    /** The desk's **Project funds** row (CTL-961): the skim card. */
+    data object OpenDeskSkim : WorldAction
+
+    /** **Skim ₱N** on the skim card (CTL-961): the engine's SkimProject. **Keep it clean** is ChiefDeskBack. */
+    data object SkimProject : WorldAction
 
     /** **−₱500** / **+₱500** on the fiesta budget's page (view state only; CTL-948). */
     data class StepDeskBudget(val up: Boolean) : WorldAction
@@ -1341,6 +1362,9 @@ sealed interface WorldAction {
     /** The card's Take another. */
     data object TakeAnother : WorldAction
 
+    /** The card's **Use as evidence** (CTL-961): the shot becomes the PHOTO piece of the scandal lead it proves. */
+    data object UsePhotoAsEvidence : WorldAction
+
     /** The card's Album (and the thumbnail at the shutter's left): opens the album (CTL-954). */
     data object PhotoCardAlbum : WorldAction
 
@@ -1553,7 +1577,7 @@ class WorldViewModel(
             .orEmpty()
         // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
         val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null &&
-            ui.photoContestResults == null &&
+            ui.photoContestResults == null && ui.hearing == null &&
             ui.electionResults == null && ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null &&
             !player.mustChooseWake &&
             player.bedtime == null &&
@@ -1717,7 +1741,7 @@ class WorldViewModel(
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
             tip = if (ui.map == null || ui.night != null || ui.contestResults != null ||
-                ui.photoContestResults != null || ui.electionResults != null ||
+                ui.photoContestResults != null || ui.electionResults != null || ui.hearing != null ||
                 ui.setComplete.isNotEmpty() || ui.landfall != null || ui.morning != null ||
                 player.mustChooseWake
             ) {
@@ -1728,7 +1752,7 @@ class WorldViewModel(
             // CTL-946: the first-find card never shows over a night card.
             firstFind = ui.firstFind?.takeIf {
                 ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
-                    ui.electionResults == null &&
+                    ui.electionResults == null && ui.hearing == null &&
                     ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null
             },
             goals = goalsFor(running),
@@ -1864,8 +1888,16 @@ class WorldViewModel(
                         setComplete = morning.player.setsComplete
                             .filterValues { day -> day == night.night.day }.keys
                             .map { set -> setCompleteUi(set, morning.state.tunables.collection) },
+                        // The hearing of your own scandal (CTL-961): the scene starts when the cards before it are away.
+                        hearing = hearingFor(night.hearing, morning.player),
                         officesView = null,
                         chiefDeskView = null,
+                        // The morning a scandal story runs (CTL-961): the hearing is tonight.
+                        hearingToast = if (morning.player.human && morning.state.scandalStoryRunsToday()) {
+                            ToastMessage(HEARING_TONIGHT, ToastType.Info)
+                        } else {
+                            null
+                        },
                         // The council's vote (CTL-939): its toast waits for the cards to go.
                         // CTL-948: a recall's result the same way, when no council vote took the slot.
                         councilToast = night.councilVote?.takeIf { morning.player.human }?.let { vote ->
@@ -1936,14 +1968,24 @@ class WorldViewModel(
         viewModelScope.launch {
             // The council's result (CTL-939) shows once the night summary, the results and the morning card are away.
             local.collect { ui ->
-                val message = ui.councilToast ?: return@collect
-                if (ui.night != null || ui.contestResults != null || ui.photoContestResults != null ||
-                    ui.electionResults != null ||
-                    ui.setComplete.isNotEmpty() || ui.landfall != null || ui.morning != null
+                if (ui.hearing != null && ui.heartScene == null && ui.night == null && ui.contestResults == null &&
+                    ui.photoContestResults == null && ui.electionResults == null && ui.setComplete.isEmpty()
                 ) {
+                    startHearing(ui.hearing)
                     return@collect
                 }
-                local.update { it.copy(councilToast = null, toast = message) }
+                val cardsAway = ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
+                    ui.electionResults == null && ui.hearing == null && ui.heartScene == null &&
+                    ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null
+                if (!cardsAway) return@collect
+                val message = ui.councilToast
+                if (message != null) {
+                    local.update { it.copy(councilToast = null, toast = message) }
+                    return@collect
+                }
+                // CTL-961: "Hearing tonight at the Hall." comes after the council's toast was shown and gone.
+                val later = ui.hearingToast ?: return@collect
+                if (ui.toast == null) local.update { it.copy(hearingToast = null, toast = later) }
             }
         }
         viewModelScope.launch {
@@ -2228,6 +2270,10 @@ class WorldViewModel(
             WorldAction.OpenDeskFiesta -> deskViewed { it.copy(page = DeskPage.Fiesta, budget = null) }
 
             WorldAction.OpenDeskTreasurer -> deskViewed { it.copy(page = DeskPage.Treasurer, treasurer = null) }
+
+            WorldAction.OpenDeskSkim -> deskViewed { it.copy(page = DeskPage.Skim) }
+
+            WorldAction.SkimProject -> skimProject()
 
             is WorldAction.StepDeskBudget -> stepDeskBudget(action.up)
 
@@ -2586,7 +2632,10 @@ class WorldViewModel(
 
             is WorldAction.ConfirmLeaveScene -> {
                 val scene = local.value.heartScene
-                if (action.leave && scene?.oath != null) {
+                if (action.leave && scene?.hearing != null) {
+                    // The hearing was held in the night: leaving it only skips the scene (CTL-961).
+                    finishHearing(scene.hearing)
+                } else if (action.leave && scene?.oath != null) {
                     // The term starts anyway: leaving the oath only skips it (CTL-937).
                     finishOath(scene.oath)
                 } else if (action.leave && scene?.proposal != null) {
@@ -2992,6 +3041,8 @@ class WorldViewModel(
             WorldAction.ClosePhotoMode -> local.update { it.copy(photo = null) }
 
             is WorldAction.SelectPhotoTab -> selectPhotoTab(action.tab)
+
+            WorldAction.UsePhotoAsEvidence -> usePhotoAsEvidence()
 
             WorldAction.CyclePhotoTab ->
                 local.value.photo?.let {
@@ -3980,7 +4031,14 @@ class WorldViewModel(
                 return@launch
             }
             shop.update { it?.copy(askLine = says, reaction = null, done = null, spent = null) }
-            toast(WITNESS_NOTED_TOAST, ToastType.Positive)
+            toast(
+                if (lead.kind == LeadKind.SCANDAL) {
+                    scandalEvidenceToast(Evidence.WITNESS, lead.evidence.size + 1, running.state.tunables.drama)
+                } else {
+                    WITNESS_NOTED_TOAST
+                },
+                ToastType.Positive,
+            )
         }
     }
 
@@ -3991,14 +4049,22 @@ class WorldViewModel(
     private fun noteLedger() {
         if (phoneScreen.value is PhoneScreen.FundBoard || local.value.fundBoardView == null) return
         val running = game.game.value ?: return
-        val lead = running.state.ledgerLead(running.player) ?: return
+        val skimmed = running.state.fundBook.entries.lastOrNull { !it.receipt }?.project
+        val lead = running.state.ledgerLead(running.player, skimmed) ?: return
         viewModelScope.launch {
             val outcome = game.act(Action.NoteEvidence(lead.id, Evidence.LEDGER, null)) ?: return@launch
             outcome.rejection?.let {
                 toast(it.reporterReason() ?: it.message(), ToastType.Warning)
                 return@launch
             }
-            toast(LEDGER_NOTED_TOAST, ToastType.Positive)
+            toast(
+                if (lead.kind == LeadKind.SCANDAL) {
+                    scandalEvidenceToast(Evidence.LEDGER, lead.evidence.size + 1, running.state.tunables.drama)
+                } else {
+                    LEDGER_NOTED_TOAST
+                },
+                ToastType.Positive,
+            )
         }
     }
 
@@ -4179,6 +4245,10 @@ class WorldViewModel(
      */
     private fun finishHeartScene(replies: List<Int>) {
         val scene = local.value.heartScene ?: return
+        scene.hearing?.let {
+            finishHearing(it)
+            return
+        }
         scene.oath?.let {
             finishOath(it)
             return
@@ -5408,12 +5478,35 @@ class WorldViewModel(
         }
     }
 
+    /**
+     * **Skim ₱N** (CTL-961): a Disabled button toasts why; else SkimProject, back to the desk's rows and "₱1,500 is in
+     * your pocket." (the row is gone once skimmed).
+     */
+    private fun skimProject() {
+        val button = state.value.chiefDesk?.skim?.skim ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val pesos = game.game.value?.state?.let { world -> world.townProject?.let { world.skimPesos(it.project) } }
+            ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.SkimProject) ?: return@launch
+            outcome.rejection?.let {
+                toast(outcome.state.deskWhy(it), ToastType.Warning)
+                return@launch
+            }
+            deskViewed { ChiefDeskView() }
+            toast(skimToast(pesos), ToastType.Positive)
+        }
+    }
+
     /** **Send to the council** (CTL-939): ProposeChange with the page's change, a toast, back to the rows. */
     private fun sendToCouncil() {
         val view = local.value.chiefDeskView ?: return
         val desk = state.value.chiefDesk ?: return
         val button = when (view.page) {
-            DeskPage.Home -> null
+            DeskPage.Home, DeskPage.Skim -> null
             DeskPage.Rate -> desk.rate?.send
             DeskPage.Project -> desk.project?.send
             DeskPage.Fiesta -> desk.fiesta?.send
@@ -5518,6 +5611,29 @@ class WorldViewModel(
         local.update { it.copy(heartScene = scene, electionResults = null) }
     }
 
+    /** The hearing's scene starts (CTL-961): the senior councilor reads the outcome; the landfall and morning cards wait. */
+    private fun startHearing(hearing: HearingResult) {
+        val running = game.game.value
+        val scene = running?.let { it.state.hearingSceneUi(it.player, hearing, ++scenes) }
+        local.update { it.copy(hearing = null, heartScene = scene) }
+        if (scene == null) hearingToasts(hearing)
+    }
+
+    /** The hearing is over or skipped (CTL-961): the scene goes, the outcome toasts, then the stall-sales toast. */
+    private fun finishHearing(hearing: HearingResult) {
+        local.update { it.copy(heartScene = null) }
+        hearingToasts(hearing)
+    }
+
+    private fun hearingToasts(hearing: HearingResult) {
+        val toasts = game.game.value?.state?.hearingToasts(hearing) ?: return
+        toast(toasts[0], ToastType.Warning)
+        viewModelScope.launch {
+            delay(HEARING_TOAST_GAP_MS)
+            toast(toasts[1], ToastType.Warning)
+        }
+    }
+
     /** The oath is over or skipped (CTL-937): the scene goes, the toast says the seat and the term. */
     private fun finishOath(oath: OathUi) {
         local.update { it.copy(heartScene = null) }
@@ -5610,7 +5726,7 @@ class WorldViewModel(
         firstFindJob = viewModelScope.launch {
             local.first {
                 it.night == null && it.contestResults == null && it.photoContestResults == null &&
-                    it.electionResults == null &&
+                    it.electionResults == null && it.hearing == null &&
                     it.setComplete.isEmpty() && it.landfall == null && it.morning == null
             }
             local.update { it.copy(firstFind = card) }
@@ -5903,8 +6019,13 @@ class WorldViewModel(
                     )
                 }
 
-                id != null && png != null && photos.save(slot, id, png) ->
-                    photoUpdate { it.copy(taking = false, card = savedCard(id, png), last = PhotoBytes(id, png)) }
+                id != null && png != null && photos.save(slot, id, png) -> {
+                    val now = game.game.value
+                    val proof = now?.state?.proofLead(now.player, id)?.id
+                    photoUpdate {
+                        it.copy(taking = false, card = savedCard(id, png, proof), last = PhotoBytes(id, png))
+                    }
+                }
 
                 else -> {
                     // The file wasn't written: the photo goes back out of the album.
@@ -5913,6 +6034,29 @@ class WorldViewModel(
                     toast(PHOTO_NOT_SAVED, ToastType.Warning)
                 }
             }
+        }
+    }
+
+    /**
+     * **Use as evidence** on the shutter's card (CTL-961): NoteEvidence(PHOTO) on the scandal lead the shot proves, a
+     * toast with the count, and the button goes. No clock, so it passes photo mode's filter.
+     */
+    private fun usePhotoAsEvidence() {
+        val card = local.value.photo?.card?.takeIf { it.evidence != null } ?: return
+        val photoId = card.photoId ?: return
+        val running = game.game.value ?: return
+        val lead = running.state.proofLead(running.player, photoId) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.NoteEvidence(lead.id, Evidence.PHOTO, null, photoId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            photoUpdate { it.copy(card = it.card?.withEvidence(null)) }
+            toast(
+                scandalEvidenceToast(Evidence.PHOTO, lead.evidence.size + 1, running.state.tunables.drama),
+                ToastType.Positive,
+            )
         }
     }
 
@@ -6103,6 +6247,9 @@ class WorldViewModel(
 
         /** The new-entry toast waits this long so it doesn't replace the action's own toast (CTL-946). */
         const val FIND_TOAST_DELAY_MS = 1_200L
+
+        /** The hearing's second toast waits this long after its first (CTL-961). */
+        const val HEARING_TOAST_GAP_MS = 2_500L
         const val VILLAGE = "village-v1"
         const val VILLAGE_START = "player-start"
         const val WAKE_SPAWN = "wake"
@@ -6516,7 +6663,8 @@ private fun WorldAction.inPhotoMode(): Boolean = this is WorldAction.ClosePhotoM
     this is WorldAction.MoveSticker || this is WorldAction.ResizeSticker || this is WorldAction.SelectSticker ||
     this is WorldAction.RemoveSticker || this is WorldAction.HidePhotoControls ||
     this is WorldAction.ShowPhotoControls || this is WorldAction.Shutter || this is WorldAction.TakeAnother ||
-    this is WorldAction.PhotoCardAlbum || this.inAlbum() || this is WorldAction.Back ||
+    this is WorldAction.PhotoCardAlbum || this is WorldAction.UsePhotoAsEvidence || this.inAlbum() ||
+    this is WorldAction.Back ||
     this is WorldAction.ToastShown || this is WorldAction.FeedbackShown || this is WorldAction.Quit
 
 /**

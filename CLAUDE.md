@@ -1733,6 +1733,19 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            interactable on each FIND's place tile (NeighbourPlaces.placeTile: the walkable tile nearest the place's
                            centre) -> Verb.Search (findVerb: Not taken / Taken / Too tired / Too late) -> FinishRequest(id, place),
                            FX/Sparkle, the pay float, findDoneToast; the Map app marks a taken FIND's tile (findMarks)
+                           Scandals on screen (CTL-961, Hearing.kt, ChiefDesk.kt, Reporter.kt): a player Chief's desk in DRAMA, a
+                           project building and unskimmed, has the last row Project funds -> OpenDeskSkim -> DeskPage.Skim
+                           (ChiefDeskUi.skim: SkimSheetUi, skimCardLines; Keep it clean = ChiefDeskBack, Skim ₱N -> SkimProject,
+                           skimToast). A SCANDAL lead's chips Ledger / Witness / Photo and LeadUi.note (scandalEvidenceLine);
+                           scandal facts carry the lead's / story's project and the scandal's pesos, strong by evidence, Nora's
+                           stories NORA_BYLINE; scandalEvidenceToast for its pieces; the Fund board tags receipt-less entries
+                           No receipt and Note it prefers that project's lead. Photo mode's card has Use as evidence
+                           (PhotoCardUi.evidence) when the shot proves an open SCANDAL lead -> UsePhotoAsEvidence ->
+                           NoteEvidence(PHOTO, photoId). The morning a scandal story runs toasts HEARING_TONIGHT (WorldUiState
+                           .hearingToast, after the council toast). NightSummary.hearing for the player official waits as
+                           WorldUiState.hearing until the summary, results and set cards are gone, then plays hearingScene as a
+                           HeartSceneUi (hearing set: nothing sent; the senior villager councilor, else Rosa), then the outcome
+                           and scandalSalesToast. People: PersonProfile.caught (WONT_RUN_AGAIN) for caughtOut villagers
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
