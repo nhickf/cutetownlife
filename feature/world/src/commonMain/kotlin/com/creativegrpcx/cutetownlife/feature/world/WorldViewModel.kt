@@ -87,6 +87,7 @@ import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -1002,6 +1003,9 @@ sealed interface WorldAction {
     /** Back from an opened thread to the Messages list (CTL-858). */
     data object CloseMessagesThread : WorldAction
 
+    /** **No** / **Yes** on the council vote card in Messages (CTL-940): CouncilVote on the open proposal. */
+    data class VoteOnProposal(val yes: Boolean) : WorldAction
+
     /** A tab of the phone's People app (CTL-864). */
     data class SelectPeopleTab(val tab: PeopleTab) : WorldAction
 
@@ -1382,13 +1386,15 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                 is PhoneScreen.Guide -> PhoneSheet.GuideApp(phoneGuide(running, phoneAt.open))
 
-                is PhoneScreen.Messages -> PhoneSheet.MessagesApp(phoneMessages(player, phoneAt.open))
+                is PhoneScreen.Messages ->
+                    PhoneSheet.MessagesApp(phoneMessages(player, phoneAt.open, world.councilVoteCard(player)))
 
                 is PhoneScreen.People -> PhoneSheet.PeopleApp(world.phonePeople(player, phoneAt.tab, phoneAt.open))
 
                 null -> null
             },
-            phoneGlow = read != world.date.day,
+            // CTL-940: a council vote card not voted yet glows the phone too.
+            phoneGlow = read != world.date.day || world.councilVoteWaiting(player),
             bag = bag?.let { world.bagSheet(player, it.selected, it.quality).copy(tab = it.tab) },
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
@@ -2395,6 +2401,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.OpenGuideDay -> openGuideDay(action.day)
 
             is WorldAction.OpenMessagesThread -> openMessagesThread(action.from)
+
+            is WorldAction.VoteOnProposal -> voteOnProposal(action.yes)
 
             is WorldAction.SelectPeopleTab -> if (phoneScreen.value is PhoneScreen.People) {
                 phoneScreen.value = PhoneScreen.People(action.tab, open = null)
@@ -4709,10 +4717,25 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun openMessagesThread(from: NoticeFrom) {
         if (phoneScreen.value !is PhoneScreen.Messages) return
         val running = game.game.value ?: return
-        if (running.player.inbox.none { it.from == from }) return
+        val vote = from == NoticeFrom.VILLAGE_HALL && running.state.councilVoteCard(running.player) != null
+        if (running.player.inbox.none { it.from == from } && !vote) return
         phoneScreen.value = PhoneScreen.Messages(open = from)
         if (running.player.unreadNotices(from).isNotEmpty()) {
             viewModelScope.launch { game.act(Action.ReadNotices(from)) }
+        }
+    }
+
+    /** **No** / **Yes** on the council vote card (CTL-940): CouncilVote; the card then says "You voted yes.". */
+    private fun voteOnProposal(yes: Boolean) {
+        val running = game.game.value ?: return
+        val card = running.state.councilVoteCard(running.player)?.takeIf { it.canVote } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.CouncilVote(card.proposalId, yes)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(youVotedLine(yes), ToastType.Positive)
         }
     }
 

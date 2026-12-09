@@ -1439,6 +1439,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            WorldUiState.councilToast waits for the night, results, landfall and morning cards, then toasts the
                            COUNCIL_RESULT words (+ " From Typhoon 1." for a passed rate; councilResultToast); a rate's first night
                            adds NightSheet.village "New rates: stall rent 110%" (newRatesLine)
+                           Council votes (CTL-940, D-1402; CouncilVotes.kt, core:ui CouncilTexts.kt): a player Councilor gets
+                           councilVoteCard (CouncilVoteCard: "Council vote.", "Chief Rosa proposes the covered market: ₱40,000
+                           from the Fund." / "... stall rent 110% from next season.", "Votes close tonight; 1 of 3 has voted.")
+                           pinned on top of Messages' Village Hall thread (the thread exists for it alone), **No** / **Yes** ->
+                           VoteOnProposal -> CouncilVote, then "You voted yes."; unvoted it counts one unread (messagesBadge,
+                           the thread row) and glows the phone (councilVoteWaiting); Today in the village "Council vote today:
+                           the covered market" (councilVoteToday); OfficesUi.proposal (proposalRows) for anyone: the vote,
+                           the proposal and "Votes so far: 1 yes, 0 no · 2 to vote tonight"
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
