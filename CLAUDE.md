@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -594,6 +594,28 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            PROJECTS by the donor (donationBooked: the fund unchanged). The night that turns the season rolls the book
                            (rolled: this season to last, the new one opens at its closing). FundBookRunTest (core:ai): 30 solo days,
                            the book's closing equals villageFund every night
+                           offices and elections (CTL-936, D-1401, Elections.kt; GovernmentTunables: councilSeats 3, startingChief
+                           rosa, startingCouncil ben / iris / dante, hallOpens 08:00, hallCloses 17:00, daysToRun 30, filingCloseDay 14,
+                           pollsOpen 06:00, pollsClose 18:00, voteNoise 10, promiseBonus 10, aiChiefScore 40, aiCouncilScore 20,
+                           chiefHonorariumPesos 700, councilorHonorariumPesos 400): GameState.offices = Offices(chief, council: Holder
+                           (Holder.Villager(id) | Holder.Player(id)), termEnds = the year's last day, candidates: Candidacy(playerId,
+                           Seat CHIEF | COUNCILOR, promise?, filedOn), ballots: Ballot); Player.office = Office(seat, termEnds).
+                           FileForOffice(seat, promise) (fileRefusal: NotHere("village-hall") at the quarry, HallClosed, TooNew(daysInVillage,
+                           today counted), FilingClosed after filingCloses() (Cool 14), AlreadyFiled, NotAProject (built or unknown)),
+                           WithdrawCandidacy (NotFiled, FilingClosed), CastVote(chief?, council) (voteRefusal: HumansOnly, NotHere,
+                           NotVotingDay (votingToday(): the term's last day with a player filed), PollsClosed, AlreadyVoted,
+                           NotACandidate (off ballotFor(seat) or twice), TooManyVotes); all free, no clock or stamina. ballotFor(seat): the
+                           race's AI incumbents (kept while fewer players filed than 1 + councilSeats, or fewer run in the race than its
+                           seats), then the filed players. The night's ELECTION step (after CONTESTS) on the term's last day: election()
+                           (null with nobody filed): each present villager rolls 0..voteNoise per candidate from its own stream (world seed,
+                           year, villager; voteRoll) on the score (reputation + promiseBonus when the promise is built; Rosa 40, AI
+                           councilors 20), a Chief and councilSeats councilors; human ballots one vote each; ties to the incumbent, then
+                           the earlier filing; NightSummary.election (ElectionResult: RaceResult a seat, CandidateVotes with percent of
+                           the voters), notice ELECTION_RESULTS to every human. YEAR_END (withNewTerm): the winners seated (an unwon seat
+                           back to its starting villager), else the incumbents stay; termEnds + 112; Player.office follows. Sunday nights
+                           in CASH_FLOWS (honorariaPaid, after the contest prizes): out of the fund, the Chief first, to player holders only
+                           (MoneyFlow.HONORARIUM, a transfer; FundLine.HONORARIA). A player Chief has no desk powers yet (the AI order
+                           still picks projects). Brains never file or vote
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

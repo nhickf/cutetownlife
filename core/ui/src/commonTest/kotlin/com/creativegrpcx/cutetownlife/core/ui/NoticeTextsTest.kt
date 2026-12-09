@@ -150,4 +150,24 @@ class NoticeTextsTest {
         assertEquals("The health center is finished.", text(NoticeKind.PROJECT_FINISHED, "HEALTH_CENTER"))
         assertEquals("Road repair", TownProject.QUARRY_ROAD.title)
     }
+
+    @Test
+    fun electionResults() {
+        assertEquals(
+            "You won a council seat. Chief: Rosa (58%).",
+            text(NoticeKind.ELECTION_RESULTS, "rosa", "58", "COUNCILOR", "41", "p1", "ben", "iris"),
+        )
+        assertEquals(
+            "You were elected Chief (55%).",
+            text(NoticeKind.ELECTION_RESULTS, "p1", "55", "CHIEF", "55", "ben", "iris", "dante"),
+        )
+        assertEquals(
+            "The votes are counted. Chief: Rosa (100%).",
+            text(NoticeKind.ELECTION_RESULTS, "rosa", "100", "", "0", "ben", "iris", "dante"),
+        )
+        assertEquals(
+            "The votes are counted. Chief: a neighbour (52%).",
+            text(NoticeKind.ELECTION_RESULTS, "p2", "52", "", "48", "ben", "iris", "dante"),
+        )
+    }
 }

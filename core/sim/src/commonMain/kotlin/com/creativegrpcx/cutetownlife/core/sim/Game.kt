@@ -105,6 +105,11 @@ data class GameState(
      * book at the fund as loaded.
      */
     val fundBook: FundBook = FundBook.opened(villageFund, date),
+    /**
+     * The village government (CTL-936, [Offices]): the Chief, the council, the term's last day, this term's candidates
+     * and ballots. A save before version 44 starts with the starting holders to its year's last day, nobody filed.
+     */
+    val offices: Offices = Offices.starting(tunables.government, date),
 ) {
     companion object {
         /**
@@ -356,6 +361,8 @@ data class Player(
     val strayAnswered: Boolean = false,
     /** The player's children and the one on the way (CTL-915). Only humans start a family. */
     val family: Family = Family(),
+    /** The seat this player holds and its term's last day (CTL-936); null: no office. */
+    val office: Office? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -475,6 +482,21 @@ sealed interface Action {
 
     /** Gives [kg] of stone or gravel to the running town project at the fund's price (CTL-932, [donateGoods]). */
     data class DonateGoods(val itemId: String, val kg: Long) : Action
+
+    /**
+     * Files to run for [seat] in this term's election at the chief desk (CTL-936, [fileForOffice]), promising the town
+     * project [promise] (or none).
+     */
+    data class FileForOffice(val seat: Seat, val promise: TownProject? = null) : Action
+
+    /** Takes the player's candidacy back before filing closes (CTL-936, [withdrawCandidacy]). */
+    data object WithdrawCandidacy : Action
+
+    /**
+     * Casts a ballot on voting day at the hall (CTL-936, [castVote]): [chief] (or none) and up to
+     * [GovernmentTunables.councilSeats] [council] candidates.
+     */
+    data class CastVote(val chief: Holder? = null, val council: List<Holder> = emptyList()) : Action
 
     /** Rents festival stall [slot] on the plaza for the afternoon (CTL-926, [rentFestivalStall]). */
     data class RentFestivalStall(val slot: Int) : Action
@@ -1445,6 +1467,39 @@ sealed interface Rejection {
 
     /** [childId] isn't a teen (CTL-918): only a TEEN takes a chore. */
     data class NotATeen(val childId: String) : Rejection
+
+    /** The chief desk is open from [opens] up to [closes] (CTL-936). */
+    data class HallClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** A player runs after [needed] days in the village; they have lived [days] (CTL-936). */
+    data class TooNew(val needed: Int, val days: Int) : Rejection
+
+    /** Filing for this term's election closed after [closedOn] (CTL-936). */
+    data class FilingClosed(val closedOn: GameDate) : Rejection
+
+    /** The player filed already this term (CTL-936): one seat a year. */
+    data object AlreadyFiled : Rejection
+
+    /** The player hasn't filed this term (CTL-936): nothing to withdraw. */
+    data object NotFiled : Rejection
+
+    /** [project] can't be promised: it is built already, or not a project of the list (CTL-936). */
+    data class NotAProject(val project: TownProject) : Rejection
+
+    /** Voting is on [day], the term's last, and only when a player filed (CTL-936). */
+    data class NotVotingDay(val day: GameDate) : Rejection
+
+    /** The polls are open from [opens] up to [closes] (CTL-936). */
+    data class PollsClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** The player voted already this election (CTL-936). */
+    data object AlreadyVoted : Rejection
+
+    /** [id] isn't on that race's ballot, or was chosen twice (CTL-936). */
+    data class NotACandidate(val id: String) : Rejection
+
+    /** At most [max] council votes a ballot (CTL-936). */
+    data class TooManyVotes(val max: Int) : Rejection
 }
 
 /**
@@ -1566,6 +1621,12 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.Donate -> state.donate(actor, action.pesos)
 
         is Action.DonateGoods -> state.donateGoods(actor, action.itemId, action.kg)
+
+        is Action.FileForOffice -> state.fileForOffice(actor, action.seat, action.promise)
+
+        Action.WithdrawCandidacy -> state.withdrawCandidacy(actor)
+
+        is Action.CastVote -> state.castVote(actor, action.chief, action.council)
 
         is Action.RentFestivalStall -> state.rentFestivalStall(actor, action.slot)
 

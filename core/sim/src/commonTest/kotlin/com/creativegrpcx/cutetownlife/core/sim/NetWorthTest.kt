@@ -85,6 +85,8 @@ class NetWorthTest {
                 // Into the Village Fund (CTL-926: "a transfer", as the ticket says).
                 MoneyFlow.FESTIVAL_STALL_RENT,
                 MoneyFlow.PROJECT_FUNDING,
+                // Out of the Village Fund to player office holders (CTL-936).
+                MoneyFlow.HONORARIUM,
             ),
             byClass[FlowClass.TRANSFER],
         )
