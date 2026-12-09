@@ -1323,6 +1323,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            what it is for, jewelerPrice; SelectJewelerTab, SelectJewel, SetJewelAmount 1..cash (≤ MAX_JEWELS 10),
                            BuyJewel -> Action.BuyFromJeweler, Disabled with jewelerRefusal's words); toast "Bought a simple ring for
                            ₱4,500." (jewelerBoughtToast). The gift picker's Mining tab lists gold bars and rubies
+                           The whole roast pig (CTL-931, Cooking.kt, Eating.kt): the Kitchen lists it last ("4 h · 20 stamina ·
+                           sells at festival stalls", locked "Cooking 8"; maxBatches honours Recipe.maxBatches and the recipe's own
+                           minutes / stamina, so the stepper stays at 1; "Cook · 4 h"); the bag's Food tab shows it (FoodRow.edible
+                           false, NOT_EATEN_LINE) with no Eat (BagSheet.eatShown); the gift picker's Food tab holds ROAST; the
+                           festival stall sheet lists it with the Fiesta's tag. Art: Dish/Whole roast pig (our-art v32, gen_roast_pig.py)
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

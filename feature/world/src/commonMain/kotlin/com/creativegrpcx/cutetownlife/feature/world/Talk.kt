@@ -209,7 +209,7 @@ enum class GiftTab(val label: String) {
     /** Crops, eggs, meat and fish (and any crafted good or ready-made gift). */
     Goods("Goods"),
 
-    /** Mel's dishes and the festival snacks. */
+    /** Mel's dishes, the festival snacks and the whole roast pig (CTL-931). */
     Food("Food"),
 
     /** What the quarry gives: stone, ores, bars, gems. */
@@ -220,7 +220,7 @@ enum class GiftTab(val label: String) {
     ;
 
     internal fun holds(category: ItemCategory): Boolean = when (category) {
-        ItemCategory.DISH, ItemCategory.SNACK -> this == Food
+        ItemCategory.DISH, ItemCategory.SNACK, ItemCategory.ROAST -> this == Food
         ItemCategory.MINED -> this == Mining
         ItemCategory.TOOL -> this == Tools
         else -> this == Goods

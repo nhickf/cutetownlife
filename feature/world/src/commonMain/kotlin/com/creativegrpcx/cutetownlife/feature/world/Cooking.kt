@@ -15,7 +15,9 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.cookRefusal
 import com.creativegrpcx.cutetownlife.core.sim.foodStamina
 import com.creativegrpcx.cutetownlife.core.sim.level
+import com.creativegrpcx.cutetownlife.core.sim.minutesOf
 import com.creativegrpcx.cutetownlife.core.sim.nextOfAnyOf
+import com.creativegrpcx.cutetownlife.core.sim.staminaOf
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 
 /** The kitchen counter's sheet (CTL-887): the [level] line and a [CookRow] per recipe, cheapest dish first. */
@@ -45,7 +47,7 @@ data class CookRow(
     val why: String?,
 )
 
-/** The dish pictures in the atlas (our art v24, D-886; v30, CTL-925), by item id; null for a dish without one. */
+/** The dish pictures in the atlas (our art v24, D-886; v30, CTL-925; v32, CTL-931), by item id; null for one without. */
 internal fun dishSprite(itemId: String): String? = when (itemId) {
     ItemIds.FRIED_EGG_RICE -> "Dish/Fried egg with rice"
     ItemIds.VEGETABLE_STEW -> "Dish/Vegetable stew"
@@ -55,6 +57,7 @@ internal fun dishSprite(itemId: String): String? = when (itemId) {
     ItemIds.BRAISED_PORK -> "Dish/Braised pork"
     ItemIds.SWEET_RICE_CAKE -> "Dish/Sweet rice cake"
     ItemIds.SEAFOOD_PLATTER -> "Dish/Seafood platter"
+    ItemIds.WHOLE_ROAST_PIG -> "Dish/Whole roast pig"
     else -> null
 }
 
@@ -73,12 +76,31 @@ internal fun GameState.cookVerb(player: Player): InReach {
     return InReach(Verb.Cook, blocked = blocked, cost = costLabel(Cost(cooking.minutes, cooking.stamina)))
 }
 
-/** The most batches of [recipe] [player] can start now: the ingredients, the stamina and the clock each limit it. */
+/**
+ * The most batches of [recipe] [player] can start now: the ingredients, the stamina and the clock each limit it (the
+ * recipe's own minutes and stamina, CTL-930), and so does its [Recipe.maxBatches] (the roast pig's 1).
+ */
 internal fun GameState.maxBatches(player: Player, recipe: Recipe): Int {
     val cooking = tunables.cooking
-    val byStamina = player.stamina / cooking.stamina
-    val byClock = (Clock.DAY_LENGTH - player.clock.minutes) / cooking.minutes
-    return minOf(batchesHeld(player, recipe), byStamina.toLong(), byClock.toLong()).coerceAtLeast(0).toInt()
+    val byStamina = player.stamina / cooking.staminaOf(recipe)
+    val byClock = (Clock.DAY_LENGTH - player.clock.minutes) / cooking.minutesOf(recipe)
+    val cap = recipe.maxBatches?.toLong() ?: Long.MAX_VALUE
+    return minOf(batchesHeld(player, recipe), byStamina.toLong(), byClock.toLong(), cap).coerceAtLeast(0).toInt()
+}
+
+/** "30 min", or whole hours for a recipe with its own time ("4 h", the roast pig's, CTL-931). */
+private fun cookTime(recipe: Recipe, minutes: Int): String =
+    if (recipe.minutes != null && minutes % 60 == 0) "${minutes / 60} h" else "$minutes min"
+
+/**
+ * What a batch of [recipe] gives: "+25 stamina · 4 portions"; a dish that isn't eaten (the whole roast pig, CTL-931)
+ * says its time and stamina and where it sells: "4 h · 20 stamina · sells at festival stalls".
+ */
+private fun GameState.cookSummary(recipe: Recipe): String {
+    val stamina = tunables.foodStamina(recipe.dish, Quality.NORMAL)
+    if (stamina > 0) return "+$stamina stamina · ${recipe.portions} portions"
+    val cooking = tunables.cooking
+    return "${cookTime(recipe, cooking.minutesOf(recipe))} · ${cooking.staminaOf(recipe)} stamina · $SELLS_AT_FESTIVAL"
 }
 
 /** "Cooking 2 · next recipe at 3", or "Cooking 4 · every recipe learned". */
@@ -111,13 +133,13 @@ fun GameState.cookSheet(player: Player, batches: Map<String, Int>): CookSheet {
                 dishId = recipe.dish,
                 sprite = dishSprite(recipe.dish),
                 name = itemName(recipe.dish),
-                summary = "+${tunables.foodStamina(recipe.dish, Quality.NORMAL)} stamina · ${recipe.portions} portions",
+                summary = cookSummary(recipe),
                 lines = recipe.ingredients.map { player.ingredientLine(it, chosen) },
                 locked = locked,
                 lockLine = if (locked) "Cooking ${recipe.level}" else null,
                 batches = chosen,
                 maxBatches = max,
-                button = "Cook · ${tunables.cooking.minutes * chosen} min",
+                button = "Cook · ${cookTime(recipe, tunables.cooking.minutesOf(recipe) * chosen)}",
                 canCook = refusal == null,
                 why = if (locked) null else refusal?.message(),
             )
@@ -130,3 +152,6 @@ internal fun cookedToast(dishId: String, portions: Long, xp: Long): String =
     "Cooked $portions ${itemName(dishId).lowercase()} · +$xp Cooking XP"
 
 private const val ANY_FISH = "Fish"
+
+/** Where a dish that isn't eaten goes (the whole roast pig, CTL-931): the Kitchen row's and the bag's line. */
+internal const val SELLS_AT_FESTIVAL = "sells at festival stalls"
