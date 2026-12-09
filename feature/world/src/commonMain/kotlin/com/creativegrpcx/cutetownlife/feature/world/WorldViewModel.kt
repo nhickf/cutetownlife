@@ -2067,7 +2067,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.OpenSkill -> bagVisit.update { it?.copy(skill = action.skill) }
 
-            WorldAction.EatFood -> state.value.bag?.let { bag ->
+            WorldAction.EatFood -> state.value.bag?.takeIf { it.eatShown }?.let { bag ->
                 bag.selected?.let { askThenEat(Action.Eat(it, bag.selectedQuality), it, bag.selectedQuality) }
             }
 

@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Quality
@@ -35,7 +36,7 @@ data class EaterySheet(
 
 /**
  * One food of one [quality] in the bag (D-1301's Food tab, CTL-887): its [name], how many are held ([count]) and its
- * [stamina] now.
+ * [stamina] now. A dish that isn't eaten (the whole roast pig, CTL-931) is not [edible]: [stamina] says where it sells.
  */
 data class FoodRow(
     val itemId: String,
@@ -43,12 +44,14 @@ data class FoodRow(
     val count: String,
     val stamina: String,
     val quality: Quality = Quality.NORMAL,
+    val edible: Boolean = true,
 )
 
 /**
  * The bag's Food tab (D-1301): the [meals] count, the food held, the [selected] one, and Eat ([eat] is "Eat", or
- * "Stamina is full" while [canEat] is false); [empty] says what to do when there is no food. [tab] is the bag's tab
- * on show (the Skills tab's panel is [WorldUiState.skills], CTL-811).
+ * "Stamina is full" while [canEat] is false; no Eat at all while [eatShown] is false: the selected dish isn't eaten,
+ * CTL-931); [empty] says what to do when there is no food. [tab] is the bag's tab on show (the Skills tab's panel is
+ * [WorldUiState.skills], CTL-811).
  */
 data class BagSheet(
     val meals: String,
@@ -59,6 +62,7 @@ data class BagSheet(
     val empty: String?,
     val tab: BagTab = BagTab.Food,
     val selectedQuality: Quality = Quality.NORMAL,
+    val eatShown: Boolean = true,
 )
 
 /** The fourth meal asks first (D-1301): its [message], then Not now / Eat anyway. */
@@ -119,15 +123,21 @@ fun GameState.eaterySheet(player: Player, selected: String?): EaterySheet {
  * one row for each food and quality held (CTL-887), its stamina by [mealValue] (a gold dish gives more).
  */
 fun GameState.bagSheet(player: Player, selected: String?, quality: Quality = Quality.NORMAL): BagSheet {
-    val rows = Catalog.all.map { it.id }.filter { isFood(it) && player.inventory.count(it) > 0 }.flatMap { id ->
+    val inBag = Catalog.all.filter {
+        (isFood(it.id) || it.category == ItemCategory.ROAST) &&
+            player.inventory.count(it.id) > 0
+    }
+    val rows = inBag.map { it.id }.flatMap { id ->
         val held = player.inventory.batches[id].orEmpty().filter { it.quantity > 0 }
+        val edible = isFood(id)
         held.map { it.quality }.distinct().sortedBy { it.ordinal }.map { q ->
             FoodRow(
                 id,
                 itemName(id),
                 "×${held.filter { it.quality == q }.sumOf { it.quantity }}",
-                "+${tunables.mealValue(player, id, q)} stamina",
+                if (edible) "+${tunables.mealValue(player, id, q)} stamina" else NOT_EATEN_LINE,
                 q,
+                edible,
             )
         }
     }
@@ -138,11 +148,15 @@ fun GameState.bagSheet(player: Player, selected: String?, quality: Quality = Qua
         rows = rows,
         selected = chosen?.itemId,
         eat = if (full) "Stamina is full" else "Eat",
-        canEat = chosen != null && !full,
+        canEat = chosen != null && chosen.edible && !full,
         empty = if (rows.isEmpty()) "No food in the bag. Mel's eatery sells meals to take away." else null,
         selectedQuality = chosen?.quality ?: Quality.NORMAL,
+        eatShown = chosen?.edible != false,
     )
 }
+
+/** The bag's line for a dish that isn't eaten (the whole roast pig, CTL-931). */
+internal const val NOT_EATEN_LINE = "Not for eating · sells at festival stalls"
 
 /**
  * The question before a meal past the day's full ones (D-1301), or null when it gives its full value: "Already had
