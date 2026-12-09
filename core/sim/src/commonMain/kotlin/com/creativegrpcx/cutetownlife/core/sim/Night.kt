@@ -53,6 +53,8 @@ data class PlayerNight(
     val cribBoxed: Boolean = false,
     /** Tonight's festival stall sales (CTL-926, [festivalStallsSettled]), one a listing, each `festival = true`. */
     val festivalSales: List<StallSale> = emptyList(),
+    /** The Hall of Fame plaques this player earned tonight (CTL-949, [plaquesEarned]), for the morning card. */
+    val plaques: List<Plaque> = emptyList(),
 )
 
 /**
@@ -250,6 +252,8 @@ private class Night(private val evening: GameState) {
     private var recall: RecallResult? = null
     private var fiestaPaid: Long = 0
     private val termEnds = evening.date.day == evening.offices.termEnds
+    private var termChief: String? = null
+    private val plaquesTonight = mutableMapOf<String, List<Plaque>>()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -588,7 +592,11 @@ private class Night(private val evening: GameState) {
             }
 
             // The term's last night: the new term starts tomorrow (CTL-936).
-            NightStep.YEAR_END -> if (termEnds) state = state.withNewTerm(election)
+            NightStep.YEAR_END -> if (termEnds) {
+                // Who sits as Chief at the term's end earns the plaque, before the seats change (CTL-949).
+                termChief = (state.offices.chief as? Holder.Player)?.id
+                state = state.withNewTerm(election)
+            }
 
             NightStep.TOWN_PROJECT -> {
                 // The Village Fund takes in the day's rent, taxes, permits and fees (CTL-703).
@@ -617,6 +625,17 @@ private class Night(private val evening: GameState) {
                             run.project.name,
                             run.doneOn!!,
                         )
+                    }
+                }
+                // The Hall of Fame: plaques met tonight, last of all (CTL-949).
+                val held = state.players.associate { it.id to it.plaques.keys }
+                state = state.plaquesEarned(termChief)
+                state.players.forEach { player ->
+                    val earned = player.plaques.keys.filter { it !in held.getValue(player.id) }
+                    if (earned.isEmpty()) return@forEach
+                    plaquesTonight[player.id] = earned
+                    if (player.human) {
+                        earned.forEach { notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PLAQUE_EARNED, it.name) }
                     }
                 }
             }
@@ -745,6 +764,7 @@ private class Night(private val evening: GameState) {
                     childArrived = arrivals[player.id]?.childId,
                     cribBoxed = arrivals[player.id]?.cribBoxed == true,
                     festivalSales = festivalSales.filter { it.playerId == player.id },
+                    plaques = plaquesTonight[player.id].orEmpty(),
                 )
             },
             weatherTomorrow = weather,

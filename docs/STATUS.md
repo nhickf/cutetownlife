@@ -452,7 +452,7 @@ Open: M2, M4–M6, M9–M15, N1, N2.
 | CTL-946 | The Collection app on screen | 944, 945 | done (PR #346) |
 | CTL-947 | Fiesta budget, Treasurer and recall in the engine | 938 | done (PR #347) |
 | CTL-948 | The fiesta budget, the Treasurer and recall on screen | 939, 940, 947 | done (PR #348) |
-| CTL-949 | The Hall of Fame | 944, 936 | todo |
+| CTL-949 | The Hall of Fame | 944, 936 | in progress |
 
 ## Sprint 19 tickets → [plan/sprint-19.md](plan/sprint-19.md)
 

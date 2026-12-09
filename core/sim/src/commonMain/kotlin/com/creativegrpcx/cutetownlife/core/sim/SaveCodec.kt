@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 48
+    const val CURRENT_VERSION = 49
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -89,7 +89,14 @@ object SaveCodec {
         45 to ::reporter,
         46 to ::collection,
         47 to ::fiestaTreasurerRecall,
+        48 to ::hallOfFame,
     )
+
+    /**
+     * Version 48 → 49: the Hall of Fame (CTL-949). No plaques for anyone; the night after loading awards what is already
+     * met. Nothing needs writing.
+     */
+    internal fun hallOfFame(state: JsonObject): JsonObject = state
 
     /**
      * Version 47 → 48: the fiesta budget, the Treasurer and recall (CTL-947). A world saved before has a fiesta budget of

@@ -133,6 +133,9 @@ enum class NoticeKind {
      * keep votes, the new Chief's holder id ("" when kept).
      */
     RECALL_RESULT,
+
+    /** A plaque was earned tonight (CTL-949), one notice each, to every human. Args: the [Plaque] name. */
+    PLAQUE_EARNED,
 }
 
 /**
