@@ -441,8 +441,11 @@ private class Night(private val evening: GameState) {
 
             NightStep.TOWN_PROJECT -> {
                 // The Village Fund takes in the day's rent, taxes, permits and fees (CTL-703).
-                val fundIncome = state.players.sumOf { p -> FUND_INCOME.sumOf { -(p.flowsToday[it] ?: 0L) } }
-                state = state.copy(villageFund = state.villageFund + fundIncome)
+                // Each flow on its own line of the Fund book (CTL-934).
+                FUND_INCOME_LINES.forEach { (flow, line) ->
+                    val pesos = state.players.sumOf { p -> -(p.flowsToday[flow] ?: 0L) }
+                    state = state.fundMoved(line, pesos, FundBook.VILLAGE)
+                }
                 val night = state.projectOvernight()
                 state = night.state
                 projectFinished = night.finished
@@ -608,6 +611,8 @@ private class Night(private val evening: GameState) {
             lastNight = summary,
             storms = landed.storms.filter { it.landsOn > tomorrow },
             stormToday = landfall,
+            // The season turns: the Fund book's this season becomes last season (CTL-934).
+            fundBook = if (newSeason) landed.fundBook.rolled(tomorrow.day) else landed.fundBook,
             players = landed.players.map { player ->
                 val rain = weather == Weather.RAIN
                 val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots

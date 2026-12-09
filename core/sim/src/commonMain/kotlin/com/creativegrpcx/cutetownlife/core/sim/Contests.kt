@@ -241,8 +241,8 @@ internal fun GameState.contestResults(): Pair<GameState, ContestResult?> {
 internal fun GameState.contestPrizesPaid(result: ContestResult): GameState {
     val paid = result.ranking.filter { it.prize > 0 }
     if (paid.isEmpty()) return this
-    return copy(
-        villageFund = villageFund - paid.sumOf { it.prize },
+    val booked = paid.fold(this) { s, place -> s.fundMoved(FundLine.CONTEST_PRIZES, place.prize, place.playerId) }
+    return booked.copy(
         players = players.map { player ->
             val prize = paid.firstOrNull { it.playerId == player.id }?.prize ?: return@map player
             player.earn(prize).flow(MoneyFlow.CONTEST_PRIZE, prize)

@@ -184,6 +184,7 @@ private fun GameState.withDonation(actor: String, pesos: Long): GameState {
     val step = tunables.government.donationReputationPesos.coerceAtLeast(1)
     val points = (after / step - before / step).toInt()
     return copy(townProject = run.copy(funded = run.funded + pesos, donors = run.donors + (actor to after)))
+        .donationBooked(actor, pesos, run.project)
         .updatePlayer(actor) { it.copy(reputation = it.reputation + points) }
 }
 
@@ -231,7 +232,7 @@ internal fun GameState.projectOvernight(): ProjectNight {
         funded = funding
     }
     return ProjectNight(
-        state.copy(villageFund = state.villageFund - moved, townProject = funding),
+        state.fundMoved(FundLine.PROJECTS, moved, FundBook.VILLAGE, run.project).copy(townProject = funding),
         started = started,
         funded = funded,
     )

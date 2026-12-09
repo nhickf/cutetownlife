@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -585,6 +585,15 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            missing; both no clock or stamina; reputation +1 per 1,000 of the donor's running total to the project.
                            projectProgress() (funded, cost, percent, buildingDaysLeft, donors by amount), projectsNext(). Brains never
                            donate; sim-bots worlds have the AI Chief off unless a scenario's overrides turn it on
+                           the Fund book (CTL-934, D-1402, FundBook.kt): GameState.fundBook = FundBook(thisSeason, lastSeason, entries):
+                           FundSeason(firstDay, opening, lines: FundLine -> pesos; totalIn, totalOut, closing); FundLine In RENT, PERMITS,
+                           SALES_TAX, LAND_TAX, BOARD_FEES, FESTIVAL_STALL_RENT (FUND_INCOME_LINES, totals only), DONATIONS; Out
+                           STONE_AND_GRAVEL, CONTEST_PRIZES, PROJECTS, HONORARIA (CTL-936); the Out lines and donations keep FundEntry(day,
+                           line, pesos, who: player id or FundBook.VILLAGE, project?), the newest MAX_ENTRIES 50. Every change to
+                           villageFund goes through fundMoved(line, pesos, who, project?); a donation is in on DONATIONS and out on
+                           PROJECTS by the donor (donationBooked: the fund unchanged). The night that turns the season rolls the book
+                           (rolled: this season to last, the new one opens at its closing). FundBookRunTest (core:ai): 30 solo days,
+                           the book's closing equals villageFund every night
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

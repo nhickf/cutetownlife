@@ -553,7 +553,7 @@ internal fun GameState.sellToFund(actor: String, itemId: String, kg: Long): Outc
         else -> spend(tunables.errandCost, actor) {
             it.copy(inventory = it.inventory.take(itemId, kg).first).earn(paid).flow(MoneyFlow.FUND_SALES, paid)
         }.let { out ->
-            if (out.accepted) out.copy(state = out.state.copy(villageFund = out.state.villageFund - paid)) else out
+            if (out.accepted) out.copy(state = out.state.fundMoved(FundLine.STONE_AND_GRAVEL, paid, actor)) else out
         }
     }
 }

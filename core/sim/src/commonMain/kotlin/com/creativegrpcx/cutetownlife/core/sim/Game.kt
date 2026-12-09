@@ -99,6 +99,12 @@ data class GameState(
      * none runs. A save before version 42 has none.
      */
     val townProject: ProjectRun? = null,
+    /**
+     * The Village Fund's public book (CTL-934, [FundBook]): this and last season's lines, opening and closing, and the
+     * newest payments. Every change to [villageFund] writes it ([fundMoved]). A save before version 43 opens an empty
+     * book at the fund as loaded.
+     */
+    val fundBook: FundBook = FundBook.opened(villageFund, date),
 ) {
     companion object {
         /**

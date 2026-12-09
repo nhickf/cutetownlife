@@ -292,7 +292,7 @@ class ProjectsTest {
     fun theProjectIsSavedAndAVersion41SaveMigrates() {
         val running = world().running(TownProject.FISHING_PIER, funded = 9_000, donors = mapOf("p1" to 1_000))
         assertEquals(DecodeResult.Ok(running, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(running)))
-        assertEquals(42, SaveCodec.CURRENT_VERSION)
+        assertEquals(43, SaveCodec.CURRENT_VERSION)
         // A version 41 save: no `townProject`, no `government` tunables, the road already built.
         val built = world().copy(projects = setOf(TownProject.QUARRY_ROAD))
         val root = Json.parseToJsonElement(SaveCodec.encode(built)).jsonObject
