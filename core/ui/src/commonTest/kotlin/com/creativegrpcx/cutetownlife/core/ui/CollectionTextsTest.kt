@@ -124,14 +124,27 @@ class CollectionTextsTest {
     }
 
     @Test
+    fun theAppsLines() {
+        assertEquals("Crop log · 5 of 7", bookSetLine(CollectionSet.CROPS, 5, 7))
+        assertEquals("Complete: seeds cost 5% less", bookCompleteLine(CollectionSet.CROPS, defaults))
+        assertEquals("First found Dry 9, year 1", firstFoundLine(9))
+        assertEquals("You have grown 120 kg", bookCountLine("tomato", 120))
+        assertEquals("You have caught 12 kg", bookCountLine("tilapia", 12))
+        assertEquals("You have cooked 8", bookCountLine("vegetable_stew", 8))
+    }
+
+    @Test
     fun everyLineFits() {
         val lines = CollectionSet.entries.flatMap { set ->
-            listOf(set.title(), setBonusLine(set, defaults)) +
+            listOf(set.title(), setBonusLine(set, defaults), bookCompleteLine(set, defaults), BOOK_NOT_YET) +
                 setCompleteCard(set, defaults).let { listOf(it.title, it.bonus) }
         } + everyEntry.flatMap { (set, id) ->
             val card = firstFindCard(NewFind(id, set, Quality.GOLD), CollectionProgress(99, 99, 99))
             listOf(
                 entryKind(id),
+                bookCountLine(id, 999_999),
+                firstFoundLine(448),
+                bookSetLine(set, 99, 99),
                 notFoundHint(id),
                 firstFindToast(id),
                 card.title,

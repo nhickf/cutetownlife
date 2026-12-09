@@ -80,6 +80,7 @@ class GameRepositoryTest {
             skipped = true,
             guideRead = setOf(1, 2),
             fundBoardSeen = true,
+            bookSeenDay = 5, // CTL-946: the day the Collection app was last opened
         )
         repository.updateTutorial(progress)
         assertTrue(repository.save())

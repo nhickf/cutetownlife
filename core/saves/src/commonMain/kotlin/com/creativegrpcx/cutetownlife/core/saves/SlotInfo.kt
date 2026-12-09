@@ -10,7 +10,8 @@ import kotlinx.serialization.Serializable
  * [portraitLayers] are the character's atlas layer ids (its look, from character creation; empty before CTL-607).
  * [tutorialSeen] and [tutorialSkipped] are Grandma Pilar's tips shown so far (CTL-607); [guideRead] the play days
  * opened in the phone's Village Guide (CTL-857; older cards have none); [fundBoardSeen] once the Fund board was looked
- * at in the Village Hall (CTL-935; false on older cards).
+ * at in the Village Hall (CTL-935; false on older cards); [bookSeenDay] the day the Collection app was last opened
+ * (CTL-946; null on older cards).
  */
 @Serializable
 data class SlotInfo(
@@ -26,6 +27,7 @@ data class SlotInfo(
     val tutorialSkipped: Boolean = false,
     val guideRead: List<Int> = emptyList(),
     val fundBoardSeen: Boolean = false,
+    val bookSeenDay: Int? = null,
 ) {
     companion object {
         /** The card for [state]: its first human player (or its first player), with what the world doesn't hold. */
@@ -44,6 +46,7 @@ data class SlotInfo(
                 tutorialSkipped = meta.tutorialSkipped,
                 guideRead = meta.guideRead,
                 fundBoardSeen = meta.fundBoardSeen,
+                bookSeenDay = meta.bookSeenDay,
             )
         }
     }
@@ -58,4 +61,5 @@ data class SaveMeta(
     val tutorialSkipped: Boolean = false,
     val guideRead: List<Int> = emptyList(),
     val fundBoardSeen: Boolean = false,
+    val bookSeenDay: Int? = null,
 )

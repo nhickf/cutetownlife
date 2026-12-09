@@ -357,6 +357,15 @@ fun WorldScreen(
                         )
                     }
                     ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
+                    // CTL-946: the first find of a set, under the toast for 3 seconds; play goes on under it.
+                    state.firstFind?.let { find ->
+                        FirstFindPanel(
+                            find,
+                            atlas,
+                            { onAction(WorldAction.OpenFirstFind) },
+                            Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP + FIRST_FIND_BELOW)),
+                        )
+                    }
                     val talk = state.talk
                     val neighbourTalk = state.neighbourTalk
                     if (talking && neighbourTalk != null) {
@@ -474,6 +483,7 @@ fun WorldScreen(
             val night = state.night
             val results = state.contestResults
             val election = state.electionResults
+            val setComplete = state.setComplete.firstOrNull()
             val landfall = state.landfall
             val morning = state.morning
             when {
@@ -498,6 +508,13 @@ fun WorldScreen(
                 election != null && hud != null -> ElectionResultsPanel(
                     election,
                     onAction,
+                    Modifier.align(Alignment.Center),
+                )
+
+                // CTL-946: a collection set completed on the day that ended.
+                setComplete != null && hud != null -> SetCompletePanel(
+                    setComplete,
+                    { onAction(WorldAction.DismissSetComplete) },
                     Modifier.align(Alignment.Center),
                 )
 
@@ -1028,6 +1045,9 @@ private const val SPEED = 64f
 private const val MAX_FRAME_MS = 100L
 private const val DEAD_ZONE = 0.2f
 private const val TOAST_TOP = 40
+
+/** The first-find card sits this far under the toast, art px (CTL-946). */
+private const val FIRST_FIND_BELOW = 24
 
 /** Grandma Pilar's tip, art px above the bottom edge: the hotbar's height and a gap. */
 private const val TIP_ABOVE_HOTBAR = 30

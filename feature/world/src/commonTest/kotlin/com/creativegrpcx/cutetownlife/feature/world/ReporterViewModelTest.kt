@@ -438,13 +438,13 @@ class ReporterViewModelTest {
     fun theNotebookTileIsMutedForANonReporterAndOpensForAReporter() = runTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
-        assertTrue((world.ui.phone as PhoneSheet.Home).home.tiles.last().muted)
+        assertTrue((world.ui.phone as PhoneSheet.Home).home.tiles.first { it.app == PhoneApp.Notebook }.muted)
         world.onAction(WorldAction.OpenPhoneApp(PhoneApp.Notebook))
         assertTrue(world.ui.phone is PhoneSheet.Home, "still on the home")
         assertEquals("Coming soon", world.ui.toast?.message)
 
         reporter()
-        assertFalse((world.ui.phone as PhoneSheet.Home).home.tiles.last().muted)
+        assertFalse((world.ui.phone as PhoneSheet.Home).home.tiles.first { it.app == PhoneApp.Notebook }.muted)
         world.onAction(WorldAction.OpenPhoneApp(PhoneApp.Notebook))
         assertEquals(NotebookTab.Open, world.notebook.tab)
     }
