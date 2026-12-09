@@ -925,6 +925,10 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            from the catalog, catch tables, the river's traps, node and floor bands, recipes), notFoundHint(id)
                            (never the name; the rarest fish "???"), firstFindToast, firstFindCard(NewFind, CollectionProgress),
                            setCompleteCard(set, tunables), Quality.title(); every line ≤ COLLECTION_MAX_LINE 70
+                           Hall of Fame words (CTL-949, HallOfFameTexts.kt; core:sim's Plaque): Plaque.title() ("Gold harvest", "Every fish
+                           caught", "A term as Chief", ...), earnedBy(), COMING_LATER, plaqueMorningLine ("A plaque for you at the Hall of
+                           Fame: every fish caught."; also the PLAQUE_EARNED notice), plaqueWhoLine(name, date) ("Mara · Rainy 9, year 1");
+                           every line ≤ HALL_MAX_LINE 70
                            family words (CTL-916, FamilyTexts.kt; core:sim's Child, FamilyStage): FamilyStage.title() (Baby,
                            Child, Teen, Young adult), startFamilyCard(spouseName, FamilyTunables, adoptionFee) (the days and
                            the fee from the tunables; Not now / Have a baby / Adopt · ₱500), arrivalCard(child, adopted,
@@ -1562,6 +1566,16 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            FIRST_FIND_MS, held while night cards are up; OpenFirstFind opens its entry). The sets completed on the day
                            that ended (Player.setsComplete) become WorldUiState.setComplete after the election results and before
                            the landfall and morning cards (DismissSetComplete, or the first step)
+                           The Hall of Fame (CTL-949, D-1201; HallOfFame.kt, HallOfFameViews.kt): the village's map object "Hall of Fame"
+                           `use: halloffame` (48 x 32, a placeholder for Nhick in the Plaza, no `festival` property: it stands every day;
+                           MapNeeds names it), drawn as `Prop/Hall of Fame` while `placeholder=true` (hallOfFameSprites). Verb.Read ("Read";
+                           a tap beside too) -> WorldUiState.hallOfFameView / hallOfFame (GameState.hallOfFameSheet(viewer, HallOfFameView(tab,
+                           plaque)) -> HallOfFameUi): tabs Everyone · Yours (SelectHallTab), a PlaqueRowUi per Plaque in enum order (title,
+                           earnedBy, status: the first holder "Mara · Rainy 9, year 1 · +1 more" ("You" for the viewer), "Nobody yet"; Yours:
+                           your day or "Not yet"; the three comingLater "Coming later"; not held = dimmed); SelectPlaque opens every holder
+                           (plaqueHolders, earliest first) in place of the list, Back / Esc to the list first, then closes; read only, no
+                           engine action. The morning card's first lines are plaqueMorningLine for each plaque in PlayerNight.plaques
+                           (withPlaques). HallOfFameSheetView(ui, onAction, layout) is the composable the screenshots render
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
