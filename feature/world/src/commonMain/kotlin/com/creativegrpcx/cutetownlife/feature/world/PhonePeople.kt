@@ -113,7 +113,7 @@ private fun GameState.personRow(player: Player, villager: Villager): PersonRow {
     return PersonRow(
         villagerId = villager.id,
         name = villager.name,
-        role = villager.role,
+        role = roleWithOffice(villager.id, villager.role),
         look = villager.id,
         birthday = villager.birthday.label,
         hearts = hearts,
