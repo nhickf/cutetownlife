@@ -76,6 +76,10 @@ data class NightSummary(
     val projectFinished: TownProject? = null,
     /** Tonight's election results (CTL-936), null when no election was held. */
     val election: ElectionResult? = null,
+    /** How the council voted tonight (CTL-938), null when no proposal closed. */
+    val councilVote: CouncilResult? = null,
+    /** The rates that took effect tonight, on a season's first night (CTL-938), each a percent of its default. */
+    val newRates: Map<Rate, Int> = emptyMap(),
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -88,7 +92,12 @@ data class Forecast(val date: GameDate, val weather: Weather)
  * reordering the night.
  */
 enum class NightStep {
-    /** AI neighbors and helpers act (hook until CTL-313). */
+    /**
+     * AI neighbors and helpers act (hook until CTL-313). On a season's first night it also puts the rates the council
+     * passed into force ([pendingRatesApplied], CTL-938), before the day's stall sales and its rent: a rate passed on
+     * day N applies from the next season's first night (that day's sales tax, rent and plot rent, and that season's land
+     * tax).
+     */
     AI_AND_HELPERS,
 
     /** Stall sales settle, wave by wave: income less tax, unsold goods back to the inventory, stalls cleared. */
@@ -105,6 +114,14 @@ enum class NightStep {
      * player filed; the results go in the summary and the notices, and the new term starts in [YEAR_END].
      */
     ELECTION,
+
+    /**
+     * The council's vote (CTL-938, [councilVoteClosed]): the proposal whose day is tonight closes, the AI councilors vote
+     * by the village's mood and a player councilor who didn't vote abstains. A passed rate waits for the next season's
+     * first night ([GameState.pendingRates]); a passed project becomes the next to start, in [TOWN_PROJECT] tonight if
+     * none runs. Every human gets the result as a notice.
+     */
+    COUNCIL,
 
     /**
      * The festival stalls sell (CTL-926, [festivalStallsSettled]: unsold goods home), then crop insurance pays for this
@@ -216,6 +233,8 @@ private class Night(private val evening: GameState) {
     private var contest: ContestResult? = null
     private var projectFinished: TownProject? = null
     private var election: ElectionResult? = null
+    private var councilVote: CouncilResult? = null
+    private var newRates: Map<Rate, Int> = emptyMap()
     private val termEnds = evening.date.day == evening.offices.termEnds
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
@@ -227,7 +246,11 @@ private class Night(private val evening: GameState) {
 
     fun run(step: NightStep) {
         when (step) {
-            NightStep.AI_AND_HELPERS -> Unit
+            NightStep.AI_AND_HELPERS -> {
+                val (applied, rates) = state.pendingRatesApplied()
+                state = applied
+                newRates = rates
+            }
 
             NightStep.STALL_SALES -> {
                 val day = StallSales.resolve(state, withGoods = true)
@@ -287,6 +310,35 @@ private class Night(private val evening: GameState) {
                 }
             }
 
+            NightStep.COUNCIL -> {
+                val (voted, result) = state.councilVoteClosed()
+                state = voted
+                councilVote = result
+                result?.let { vote ->
+                    val kind = if (vote.change is Change.Rate) "rate" else "project"
+                    val what = when (val change = vote.change) {
+                        is Change.Rate -> change.rate.name
+                        is Change.NextProject -> change.project.name
+                    }
+                    val percent = (vote.change as? Change.Rate)?.percent?.toString().orEmpty()
+                    state.players.filter { it.human }.forEach { player ->
+                        notify(
+                            player.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.COUNCIL_RESULT,
+                            kind,
+                            what,
+                            percent,
+                            vote.yes,
+                            vote.no,
+                            vote.abstained,
+                            if (vote.passed) "passed" else "rejected",
+                            vote.by,
+                        )
+                    }
+                }
+            }
+
             NightStep.CASH_FLOWS -> {
                 // The festival stalls sell after the stall market, at its prices of the day (CTL-926).
                 val festival = state.festivalStallsSettled(goods)
@@ -312,9 +364,9 @@ private class Night(private val evening: GameState) {
                 // Sunday's honoraria to player office holders, out of the Village Fund (CTL-936).
                 state = state.honorariaPaid()
                 players { player ->
-                    val due = if (player.stall != null) t.stallRent else 0L
+                    val due = if (player.stall != null) state.stallRentNow() else 0L
                     // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
-                    val plotRent = if (date.dayOfSeason == 1) t.plotRentPerSeason * player.plots.size else 0L
+                    val plotRent = if (date.dayOfSeason == 1) state.plotRentNow() * player.plots.size else 0L
                     rent[player.id] = due + plotRent
                     // Land tax (CTL-407): on a season's last night, on the property as it stands; unpaid, it's debt.
                     val tax = if (newSeason) state.landTax(player) else 0L
@@ -637,6 +689,8 @@ private class Night(private val evening: GameState) {
             contest = contest,
             projectFinished = projectFinished,
             election = election,
+            councilVote = councilVote,
+            newRates = newRates,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

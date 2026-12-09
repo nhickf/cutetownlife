@@ -224,7 +224,7 @@ internal fun GameState.festivalStallsSettled(goods: List<GoodDay>): FestivalNigh
             goods.firstOrNull { it.itemId == listing.itemId }?.price ?: 0.0
         }
         val income = t.valueOf(splitOldest(listing.batches, units).second, price * listing.tier.priceFactor(t))
-        val tax = (income * t.salesTaxPercent + 50) / 100
+        val tax = t.salesTax(income, ratePercent(Rate.SALES_TAX))
         val sale =
             StallSale(playerId, listing.itemId, listing.tier, listing.quantity, units, income, tax, festival = true)
         Triple(listing, units, sale)

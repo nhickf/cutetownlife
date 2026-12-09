@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults; version 45: CTL-938, rates 100, nothing pending, no proposal, nothing skipped, the council numbers at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -616,6 +616,20 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            in CASH_FLOWS (honorariaPaid, after the contest prizes): out of the fund, the Chief first, to player holders only
                            (MoneyFlow.HONORARIUM, a transfer; FundLine.HONORARIA). A player Chief has no desk powers yet (the AI order
                            still picks projects). Brains never file or vote
+                           the Chief's desk and the council (CTL-938, D-1402, Council.kt; GovernmentTunables: rateStepPercent 10,
+                           rateMinPercent 80, rateMaxPercent 120, aiYesProsperity 40, aiRaiseBelowFund 5,000, rateReputationPerStep 1):
+                           Rate STALL_RENT, PLOT_RENT, SALES_TAX, LAND_TAX, PERMITS (livestock permit, renewal, quarry pass);
+                           GameState.rates (percent of the default, 100 each), pendingRates; rated(rate, pesos) half up, then inflation as
+                           before (stallRentNow, plotRentNow, quarryPassPrice, Tunables.salesTax(income, ratePercent), landTax: bit-identical
+                           at 100); rateNow / rateNext / rateSeasonEstimate(rate, percent) -> RateEstimate(pesos, payers). ProposeChange(Change.Rate
+                           | Change.NextProject) by the player Chief (proposeRefusal: NotChief, NotHere, HallClosed, ProposalOpen, OutOfRange,
+                           NotAProject); GameState.proposal (Proposal: id, change, by, day, votes); CouncilVote(proposalId, yes) by a player
+                           Councilor, any hour (councilVoteRefusal: HumansOnly, NotCouncilor, NoSuchProposal, AlreadyVoted). NightStep.COUNCIL
+                           after ELECTION (councilVoteClosed): AI councilors by mood, unvoted players abstain, a tie passes; a passed rate is
+                           pending until the next season's first night (applied in AI_AND_HELPERS, NightSummary.newRates), the player Chief's
+                           reputation −1 a step up, +1 down; a passed project is chosenProject (starts when none runs), a rejected one
+                           skippedOnce; NightSummary.councilVote (CouncilResult), notice COUNCIL_RESULT. An AI Chief with a player on the
+                           council proposes its next project (voted the next night) instead of starting it. Brains never propose or vote
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

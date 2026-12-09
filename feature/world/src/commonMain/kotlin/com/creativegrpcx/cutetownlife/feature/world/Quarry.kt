@@ -11,6 +11,7 @@ import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.deliveryPrice
 import com.creativegrpcx.cutetownlife.core.sim.inflated
+import com.creativegrpcx.cutetownlife.core.sim.quarryPassPrice
 import com.creativegrpcx.cutetownlife.core.sim.swingCost
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -94,7 +95,7 @@ fun GameState.stopVerb(player: Player): InReach {
 
         !player.mining.pass -> Blocked(
             "No pass",
-            "You need a quarry pass: ${pesos(inflated(tunables.mining.passPrice))}, at the Village Hall.",
+            "You need a quarry pass: ${pesos(quarryPassPrice())}, at the Village Hall.",
         )
 
         player.mining.injured -> Blocked("Hurt", "You're hurt. Rest a day or see the healer before you mine again.")
@@ -168,7 +169,7 @@ data class PassSheet(val price: String, val note: String, val status: String?, v
 
 /** The pass sheet for [player]. */
 fun GameState.passSheet(player: Player): PassSheet {
-    val price = inflated(tunables.mining.passPrice)
+    val price = quarryPassPrice()
     val status = when {
         player.mining.pass -> "Yours for good."
         player.cash < price -> "You need ${pesos(price)}; you have ${pesos(player.cash)}."

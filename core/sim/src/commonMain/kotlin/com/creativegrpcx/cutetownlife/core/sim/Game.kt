@@ -110,6 +110,21 @@ data class GameState(
      * and ballots. A save before version 44 starts with the starting holders to its year's last day, nobody filed.
      */
     val offices: Offices = Offices.starting(tunables.government, date),
+    /**
+     * The rates the village charges (CTL-938, [Rate]), each a percent of its default: 100 is the default, within
+     * [GovernmentTunables.rateMinPercent]..[GovernmentTunables.rateMaxPercent]. A rate missing reads 100.
+     */
+    val rates: Map<Rate, Int> = Rate.entries.associateWith { 100 },
+    /** Rates the council passed that start on the next season's first night (CTL-938), then join [rates]. */
+    val pendingRates: Map<Rate, Int> = emptyMap(),
+    /** The change the council votes on tonight (CTL-938), or null when none is open. */
+    val proposal: Proposal? = null,
+    /** The id the next [Proposal] gets (CTL-938). */
+    val nextProposalId: Int = 1,
+    /** A project the council chose to start next, ahead of the order (CTL-938); starts when none runs. */
+    val chosenProject: TownProject? = null,
+    /** Projects the council turned down, skipped once in the AI Chief's order (CTL-938). */
+    val skippedOnce: Set<TownProject> = emptySet(),
 ) {
     companion object {
         /**
@@ -491,6 +506,15 @@ sealed interface Action {
 
     /** Takes the player's candidacy back before filing closes (CTL-936, [withdrawCandidacy]). */
     data object WithdrawCandidacy : Action
+
+    /**
+     * The player Chief proposes [change] to the council at the chief desk in hall hours (CTL-938, [proposeChange]); it
+     * is voted on tonight. No clock or stamina.
+     */
+    data class ProposeChange(val change: Change) : Action
+
+    /** A player councilor votes on the open proposal [proposalId], at any hour (CTL-938, [councilVote]). */
+    data class CouncilVote(val proposalId: Int, val yes: Boolean) : Action
 
     /**
      * Casts a ballot on voting day at the hall (CTL-936, [castVote]): [chief] (or none) and up to
@@ -1492,8 +1516,26 @@ sealed interface Rejection {
     /** The polls are open from [opens] up to [closes] (CTL-936). */
     data class PollsClosed(val opens: Clock, val closes: Clock) : Rejection
 
-    /** The player voted already this election (CTL-936). */
+    /** The player voted already this election (CTL-936) or on this proposal (CTL-938). */
     data object AlreadyVoted : Rejection
+
+    /** Only the player Chief proposes changes to the council (CTL-938). */
+    data object NotChief : Rejection
+
+    /** A proposal is open already (CTL-938): one at a time. */
+    data object ProposalOpen : Rejection
+
+    /**
+     * [percent] isn't a rate for [rate] (CTL-938): it is outside [min]..[max], not a multiple of [step] from 100, or the
+     * rate is at [percent] already.
+     */
+    data class OutOfRange(val rate: Rate, val percent: Int, val min: Int, val max: Int, val step: Int) : Rejection
+
+    /** Only a player councilor votes on a proposal (CTL-938). */
+    data object NotCouncilor : Rejection
+
+    /** No open proposal has the id [id] (CTL-938). */
+    data class NoSuchProposal(val id: Int) : Rejection
 
     /** [id] isn't on that race's ballot, or was chosen twice (CTL-936). */
     data class NotACandidate(val id: String) : Rejection
@@ -1627,6 +1669,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.WithdrawCandidacy -> state.withdrawCandidacy(actor)
 
         is Action.CastVote -> state.castVote(actor, action.chief, action.council)
+
+        is Action.ProposeChange -> state.proposeChange(actor, action.change)
+
+        is Action.CouncilVote -> state.councilVote(actor, action.proposalId, action.yes)
 
         is Action.RentFestivalStall -> state.rentFestivalStall(actor, action.slot)
 

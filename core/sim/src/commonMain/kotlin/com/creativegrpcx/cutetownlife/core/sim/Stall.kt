@@ -274,8 +274,9 @@ object StallSales {
             }
             if (wave.end == morningEnd) goods.forEach { it.leftAtMorningEnd = it.sellers.map { s -> s.remaining } }
         }
-        val days = goods.map { it.day(t, morningEnd) }
-        return trimToBudget(t, days, state.householdBudget())
+        val taxRate = state.ratePercent(Rate.SALES_TAX)
+        val days = goods.map { it.day(t, morningEnd, taxRate) }
+        return trimToBudget(t, days, state.householdBudget(), taxRate)
     }
 
     /**
@@ -318,7 +319,7 @@ object StallSales {
      * Whole units round half up, so a day's pay can pass the budget by a few units' price: those units go unsold,
      * the dearest offers first, until what the buyers pay is within [budget].
      */
-    private fun trimToBudget(t: Tunables, days: List<ItemDay>, budget: Long): List<ItemDay> {
+    private fun trimToBudget(t: Tunables, days: List<ItemDay>, budget: Long, taxRate: Int): List<ItemDay> {
         fun paid(of: List<ItemDay>) = of.sumOf { day ->
             day.sales.sumOf { it.second.income } + total(day.price * Tier.FAIR.priceFactor(t), day.npcSold)
         }
@@ -346,7 +347,7 @@ object StallSales {
                         pair
                     } else {
                         pair.first to
-                            pair.first.saleOf(t, pair.second, pair.second.sold - 1, day.price)
+                            pair.first.saleOf(t, pair.second, pair.second.sold - 1, day.price, taxRate)
                     }
                 }
                 ItemDay(sales, day.price, day.npcBrought, day.npcSold, day.itemId)
@@ -356,9 +357,9 @@ object StallSales {
     }
 
     /** [sale] with only [sold] units sold, its income and tax recomputed at the day's [price]. */
-    private fun StallListing.saleOf(t: Tunables, sale: StallSale, sold: Long, price: Double): StallSale {
+    private fun StallListing.saleOf(t: Tunables, sale: StallSale, sold: Long, price: Double, taxRate: Int): StallSale {
         val income = t.valueOf(splitOldest(batches, sold).second, price * tier.priceFactor(t))
-        return sale.copy(sold = sold, income = income, tax = (income * t.salesTaxPercent + 50) / 100)
+        return sale.copy(sold = sold, income = income, tax = t.salesTax(income, taxRate))
     }
 
     /** One good in the day's [market]: its sellers (the players' listings and the NPC vendors) at fixed prices. */
@@ -389,13 +390,13 @@ object StallSales {
         var npcBrought = 0.0
         var leftAtMorningEnd: List<Double>? = null
 
-        fun day(t: Tunables, morningEnd: Clock): ItemDay {
+        fun day(t: Tunables, morningEnd: Clock, taxRate: Int): ItemDay {
             val sales = listings.zip(sellers).mapIndexed { i, (pair, seller) ->
                 val (player, listing) = pair
                 val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
                 val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
                 val sale = StallSale(player.id, itemId, listing.tier, listing.quantity, 0, 0, 0, outInMorning)
-                listing to listing.saleOf(t, sale, sold, price)
+                listing to listing.saleOf(t, sale, sold, price, taxRate)
             }
             return ItemDay(sales, price, npcBrought, floor(npc.sold + 0.5).toLong(), itemId)
         }
@@ -408,6 +409,7 @@ object StallSales {
         listings: List<Pair<Player, StallListing>>,
         until: Clock,
         multiplierPercent: Int,
+        taxRate: Int = 100,
     ): ItemDay {
         // D: the day's demand × the day's multiplier (a storm keeps buyers home). NPC supply and price use it too.
         val demand = t.dailyDemand(itemId, population) * multiplierPercent / 100.0
@@ -443,7 +445,7 @@ object StallSales {
             val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
             // The units sold leave oldest first; silver and gold ones sell for more (CTL-310).
             val income = t.valueOf(splitOldest(listing.batches, sold).second, price * listing.tier.priceFactor(t))
-            val tax = (income * t.salesTaxPercent + 50) / 100
+            val tax = t.salesTax(income, taxRate)
             val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
             listing to StallSale(player.id, itemId, listing.tier, listing.quantity, sold, income, tax, outInMorning)
         }

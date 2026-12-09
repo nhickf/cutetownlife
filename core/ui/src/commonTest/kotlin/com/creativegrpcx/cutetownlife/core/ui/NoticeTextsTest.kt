@@ -170,4 +170,19 @@ class NoticeTextsTest {
             text(NoticeKind.ELECTION_RESULTS, "p2", "52", "", "48", "ben", "iris", "dante"),
         )
     }
+
+    @Test
+    fun councilResult() {
+        assertEquals(
+            "The council approved stall rent 110% (2–1).",
+            text(NoticeKind.COUNCIL_RESULT, "rate", "STALL_RENT", "110", "2", "1", "0", "passed", "p1"),
+        )
+        assertEquals(
+            "The council turned down the waiting shed (1–2).",
+            text(NoticeKind.COUNCIL_RESULT, "project", "WAITING_SHED", "", "1", "2", "0", "rejected", "rosa"),
+        )
+        assertTrue(
+            text(NoticeKind.COUNCIL_RESULT, "rate", "SALES_TAX", "90", "3", "0", "0", "passed", "p1").length <= 70,
+        )
+    }
 }
