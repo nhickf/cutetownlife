@@ -32,6 +32,7 @@ data class MessageThread(
     val unread: Int,
     val days: List<MessageDay>,
     val vote: CouncilVoteCard? = null,
+    val recall: RecallCard? = null,
 )
 
 /**
@@ -49,29 +50,48 @@ internal fun Player.noticeToday(today: GameDate): String? = inbox.lastOrNull { i
  * The Messages app for [player] with [open] (a sender with notices or the [vote] card) over the list, or the list
  * alone. [vote] is the player's council vote card ([councilVoteCard]; CTL-940), in the Village Hall's thread.
  */
-internal fun phoneMessages(player: Player, open: NoticeFrom?, vote: CouncilVoteCard? = null): PhoneMessages {
+internal fun phoneMessages(
+    player: Player,
+    open: NoticeFrom?,
+    vote: CouncilVoteCard? = null,
+    recall: RecallCard? = null,
+): PhoneMessages {
     val unread = player.unreadNotices().toSet()
     val threads = NoticeFrom.entries.mapNotNull { from ->
         val notices = player.inbox.filter { it.from == from }
         val card = vote.takeIf { from == NoticeFrom.VILLAGE_HALL }
+        val recallCard = recall.takeIf { from == NoticeFrom.VILLAGE_HALL }
         val newest = notices.lastOrNull()
-        if (newest == null && card == null) return@mapNotNull null
+        if (newest == null && card == null && recallCard == null) return@mapNotNull null
         val waiting = card?.canVote == true
+        val recallWaiting = recallCard?.canVote == true
+        // The row's line: a vote waiting first, then a recall waiting, then the newest notice, else a card's line.
+        val pinned = (card?.lines ?: recallCard?.lines)?.drop(1)?.first()
         MessageThread(
             from = from,
             title = from.title,
             initial = from.initial,
             subtitle = from.subtitle,
-            dayLabel = if (card != null) card.day else GameDate(newest!!.day).dayLabel,
-            lastLine = if (waiting || newest == null) card!!.lines.drop(1).first() else newest.text(),
-            unread = notices.count { it in unread } + if (waiting) 1 else 0,
+            dayLabel = card?.day ?: recallCard?.day ?: GameDate(newest!!.day).dayLabel,
+            lastLine = when {
+                waiting -> card!!.lines.drop(1).first()
+                recallWaiting -> recallCard!!.lines.drop(1).first()
+                newest == null -> pinned!!
+                else -> newest.text()
+            },
+            unread = notices.count { it in unread } + (if (waiting) 1 else 0) + if (recallWaiting) 1 else 0,
             days = notices.groupBy { it.day }.map { (day, group) ->
                 MessageDay(GameDate(day).dayLabel, group.map { MessageBubble(it.text(), it in unread) })
             },
             vote = card,
+            recall = recallCard,
         )
     }.sortedByDescending { thread ->
-        if (thread.vote != null) Int.MAX_VALUE else player.inbox.last { it.from == thread.from }.day
+        if (thread.vote != null || thread.recall != null) {
+            Int.MAX_VALUE
+        } else {
+            player.inbox.last { it.from == thread.from }.day
+        }
     }
     return PhoneMessages(
         threads = threads,

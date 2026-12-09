@@ -152,11 +152,21 @@ class ChiefDeskViewModelTest {
         assertEquals("Village Fund ₱20,000", desk.fund)
         assertNull(desk.open)
         assertEquals(
-            listOf("Next project", "Stall rent", "Plot rent", "Sales tax", "Land tax", "Permits"),
+            // CTL-948 added the fiesta budget and the Treasurer after the rates.
+            listOf(
+                "Next project",
+                "Stall rent",
+                "Plot rent",
+                "Sales tax",
+                "Land tax",
+                "Permits",
+                "Fiesta budget",
+                "Treasurer",
+            ),
             desk.rows.map { it.title },
         )
         assertEquals("Rosa's order: Road repair", desk.rows.first().value)
-        assertEquals(List(5) { "100%" }, desk.rows.drop(1).map { it.value })
+        assertEquals(List(5) { "100%" }, desk.rows.drop(1).take(5).map { it.value })
     }
 
     @Test

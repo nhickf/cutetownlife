@@ -29,6 +29,8 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
+import com.creativegrpcx.cutetownlife.core.ui.RECALL_KEEP
+import com.creativegrpcx.cutetownlife.core.ui.RECALL_RECALL
 
 /** Test tag of a sender's row in the Messages list. */
 internal fun messagesThreadTag(from: NoticeFrom) = "phone:messages:thread:${from.name}"
@@ -37,6 +39,11 @@ internal fun messagesThreadTag(from: NoticeFrom) = "phone:messages:thread:${from
 internal const val MESSAGES_VOTE_CARD_TAG = "phone:messages:vote"
 internal const val MESSAGES_VOTE_NO_TAG = "phone:messages:vote:no"
 internal const val MESSAGES_VOTE_YES_TAG = "phone:messages:vote:yes"
+
+/** Test tags of the recall card and its buttons (CTL-948). */
+internal const val MESSAGES_RECALL_CARD_TAG = "phone:messages:recall"
+internal const val MESSAGES_RECALL_KEEP_TAG = "phone:messages:recall:keep"
+internal const val MESSAGES_RECALL_RECALL_TAG = "phone:messages:recall:recall"
 
 /** Test tag of an opened conversation. */
 internal const val MESSAGES_CONVERSATION_TAG = "phone:messages:conversation"
@@ -198,6 +205,8 @@ private fun Conversation(thread: MessageThread, onAction: (WorldAction) -> Unit)
         }
         // CTL-940: an open council vote is pinned on top, where it is seen without scrolling.
         thread.vote?.let { VoteCard(it, onAction) }
+        // CTL-948: an open recall is pinned there too, for every human.
+        thread.recall?.let { RecallVoteCard(it, onAction) }
         thread.days.forEach { day ->
             PixelText(
                 day.label,
@@ -242,6 +251,37 @@ private fun VoteCard(vote: CouncilVoteCard, onAction: (WorldAction) -> Unit) {
                     }
                 }
                 vote.voted?.let { PixelText(it, color = colors.statusPositive) }
+            }
+        }
+    }
+}
+
+/** The recall card (CTL-948): its lines, then **Keep** / **Recall**, or "You voted to keep." once voted. */
+@Composable
+private fun RecallVoteCard(card: RecallCard, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Row(Modifier.fillMaxWidth()) {
+        PixelPanel(Modifier.fillMaxWidth(BUBBLE_WIDTH).testTag(MESSAGES_RECALL_CARD_TAG), style = PanelStyle.Inset) {
+            Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                card.lines.forEachIndexed { i, line ->
+                    PixelText(line, color = if (i == 0) colors.statusWarning else colors.textPrimary)
+                }
+                if (card.canVote) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                        PixelButton(
+                            RECALL_KEEP,
+                            { onAction(WorldAction.VoteOnRecall(keep = true)) },
+                            Modifier.weight(1f).testTag(MESSAGES_RECALL_KEEP_TAG),
+                        )
+                        PixelButton(
+                            RECALL_RECALL,
+                            { onAction(WorldAction.VoteOnRecall(keep = false)) },
+                            Modifier.weight(1f).testTag(MESSAGES_RECALL_RECALL_TAG),
+                        )
+                    }
+                }
+                card.voted?.let { PixelText(it, color = colors.statusPositive) }
             }
         }
     }

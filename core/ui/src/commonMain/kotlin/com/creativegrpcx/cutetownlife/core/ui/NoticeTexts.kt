@@ -126,8 +126,7 @@ private fun councilResult(args: List<String>): String {
 
         else -> "the ${projectName(args.drop(1))}"
     }
-    val verb = if (args.arg(6) == "passed") "approved" else "turned down"
-    return "The council $verb $what (${args.arg(3)}–${args.arg(4)})."
+    return councilResultLine(what, args.arg(6) == "passed", args.number(3).toInt(), args.number(4).toInt())
 }
 
 /**

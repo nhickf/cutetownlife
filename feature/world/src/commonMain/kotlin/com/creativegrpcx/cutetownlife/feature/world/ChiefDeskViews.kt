@@ -35,6 +35,8 @@ internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, 
             DeskPage.Home -> CHIEF_DESK_TITLE
             DeskPage.Rate -> desk.rate?.title ?: CHIEF_DESK_TITLE
             DeskPage.Project -> "Next project"
+            DeskPage.Fiesta -> FIESTA_BUDGET
+            DeskPage.Treasurer -> TREASURER
         },
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(CHIEF_DESK_TAG),
@@ -47,6 +49,8 @@ internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, 
             DeskPage.Home -> desk.rows.forEach { DeskRow(it, onAction) }
             DeskPage.Rate -> desk.rate?.let { RatePage(it, onAction) }
             DeskPage.Project -> desk.project?.let { ProjectPage(it, onAction) }
+            DeskPage.Fiesta -> desk.fiesta?.let { FiestaPage(it, onAction) }
+            DeskPage.Treasurer -> desk.treasurer?.let { TreasurerPage(it, onAction) }
         }
     }
 }
@@ -55,11 +59,17 @@ internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, 
 private fun DeskRow(row: DeskRowUi, onAction: (WorldAction) -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
-    val action = row.rate?.let { WorldAction.OpenDeskRate(it) } ?: WorldAction.OpenDeskProject
+    val action = when (row.page) {
+        DeskPage.Rate -> row.rate?.let { WorldAction.OpenDeskRate(it) }
+        DeskPage.Fiesta -> WorldAction.OpenDeskFiesta
+        DeskPage.Treasurer -> WorldAction.OpenDeskTreasurer
+        else -> null
+    } ?: WorldAction.OpenDeskProject
+    val key = row.rate?.name ?: row.page.name.lowercase()
     Column(
         Modifier
             .fillMaxWidth()
-            .testTag("$CHIEF_DESK_ROW_TAG-${row.rate?.name ?: "project"}")
+            .testTag("$CHIEF_DESK_ROW_TAG-$key")
             .background(colors.insetFill)
             .border(scale.dp(1), colors.insetBorder)
             .semantics { contentDescription = "${row.title}: ${row.value}" }
@@ -129,6 +139,59 @@ private fun ProjectPage(page: ProjectPickUi, onAction: (WorldAction) -> Unit) {
     SendButton(page.send, onAction)
 }
 
+/** The fiesta budget's page (CTL-948): the amounts, **−₱500** / **+₱500**, the next festival, its buyers, the notes. */
+@Composable
+private fun FiestaPage(page: FiestaSheetUi, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    PixelButton("Back", { onAction(WorldAction.ChiefDeskBack) }, contentDescription = "Back")
+    PixelText(page.amounts, Modifier.testTag(CHIEF_DESK_BUDGET_TAG), style = CuteTown.type.title)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelButton(
+            page.down.label,
+            { onAction(WorldAction.StepDeskBudget(up = false)) },
+            Modifier.weight(1f).testTag(CHIEF_DESK_DOWN_TAG),
+            enabled = page.down.enabled,
+        )
+        PixelButton(
+            page.up.label,
+            { onAction(WorldAction.StepDeskBudget(up = true)) },
+            Modifier.weight(1f).testTag(CHIEF_DESK_UP_TAG),
+            enabled = page.up.enabled,
+        )
+    }
+    page.limit?.let { PixelText(it, Modifier.testTag(CHIEF_DESK_LIMIT_TAG), color = colors.statusWarning) }
+    PixelText(page.festival, Modifier.testTag(CHIEF_DESK_FESTIVAL_TAG))
+    PixelText(page.buyers, Modifier.testTag(CHIEF_DESK_BUYERS_TAG), color = colors.statusPositive)
+    page.notes.forEach { PixelParagraph(it, color = colors.textSecondary) }
+    SendButton(page.send, onAction)
+}
+
+/** The Treasurer's page (CTL-948): who it is now, a row each for who may be named, the note. */
+@Composable
+private fun TreasurerPage(page: TreasurerSheetUi, onAction: (WorldAction) -> Unit) {
+    val colors = CuteTown.colors
+    PixelButton("Back", { onAction(WorldAction.ChiefDeskBack) }, contentDescription = "Back")
+    PixelText(page.now, Modifier.testTag(CHIEF_DESK_TREASURER_TAG), style = CuteTown.type.title)
+    page.empty?.let { PixelParagraph(it, color = colors.textSecondary) }
+    page.rows.forEach { row ->
+        DeskChip(
+            row.name,
+            row.detail.takeIf { it.isNotEmpty() },
+            row.selected,
+            true,
+            "$CHIEF_DESK_PICK_TAG-${row.holder.id}",
+            Modifier.fillMaxWidth(),
+        ) { onAction(WorldAction.SelectDeskTreasurer(row.holder)) }
+    }
+    PixelParagraph(page.note, color = colors.textSecondary)
+    SendButton(page.send, onAction)
+}
+
 /** **Send to the council**, with its Disabled reason above it. */
 @Composable
 private fun SendButton(button: OfficeButton, onAction: (WorldAction) -> Unit) {
@@ -189,3 +252,8 @@ const val CHIEF_DESK_LIMIT_TAG = "chief-desk-limit"
 const val CHIEF_DESK_CHIP_TAG = "chief-desk-chip"
 const val CHIEF_DESK_PROJECT_TAG = "chief-desk-project"
 const val CHIEF_DESK_SEND_TAG = "chief-desk-send"
+const val CHIEF_DESK_BUDGET_TAG = "chief-desk-budget"
+const val CHIEF_DESK_FESTIVAL_TAG = "chief-desk-festival"
+const val CHIEF_DESK_BUYERS_TAG = "chief-desk-buyers"
+const val CHIEF_DESK_TREASURER_TAG = "chief-desk-treasurer"
+const val CHIEF_DESK_PICK_TAG = "chief-desk-pick"

@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.FundBook
 import com.creativegrpcx.cutetownlife.core.sim.FundEntry
 import com.creativegrpcx.cutetownlife.core.sim.FundLine
@@ -97,26 +98,33 @@ internal val FundSeason.seasonTitle: String
 internal fun FundSeason.holds(entry: FundEntry): Boolean =
     entry.day >= firstDay && entry.day < firstDay + GameDate.DAYS_PER_SEASON
 
+/** A name on the board: the fund's own share "the Chief", [viewer] "you", a player's or a villager's name, else the id. */
+private fun GameState.fundName(id: String, viewer: Player): String = when (id) {
+    FundBook.VILLAGE -> "the Chief"
+    viewer.id -> "you"
+    else -> players.firstOrNull { it.id == id }?.name ?: Roster.byId(id)?.name ?: id
+}
+
 /**
- * Who paid or was paid, as the board says it: the fund's own share "the Chief", [viewer] "you", else the player's
- * name (their id when unknown). Money in and into a project is "by"; the rest of the money out is "to".
+ * Who paid or was paid, as the board says it ([fundName]). Money in, into a project and the fiesta budget (paid by the
+ * Treasurer, CTL-947) is "by"; the rest of the money out is "to".
  */
 internal fun GameState.fundWho(entry: FundEntry, viewer: Player): String {
-    val name = when (entry.who) {
-        FundBook.VILLAGE -> "the Chief"
-        viewer.id -> "you"
-        else -> players.firstOrNull { it.id == entry.who }?.name ?: entry.who
-    }
-    val by = entry.line.inflow || entry.line == FundLine.PROJECTS
+    val name = fundName(entry.who, viewer)
+    val by = entry.line.inflow || entry.line == FundLine.PROJECTS || entry.line == FundLine.FIESTA
     return if (by) "by $name" else "to $name"
 }
 
-/** One payment as a line of text: "Dry 12 · road repair · ₱6,400 · by the Chief" (no project: no middle part). */
+/**
+ * One payment as a line of text: "Dry 12 · road repair · ₱6,400 · by the Chief", and "approved by Carmen" on money out
+ * the Treasurer approved (CTL-948; not when the Treasurer is the one named). No project: no middle part.
+ */
 internal fun GameState.fundEntryText(entry: FundEntry, viewer: Player): String = listOfNotNull(
     GameDate(entry.day).dayLabel,
     entry.project?.title?.lowercase(),
     pesos(entry.pesos),
     fundWho(entry, viewer),
+    entry.approvedBy?.takeIf { it != entry.who }?.let { "approved by ${fundName(it, viewer)}" },
 ).joinToString(" · ")
 
 /** The Fund board for [viewer] at [view] (the last season falls back to this one while there is none). */

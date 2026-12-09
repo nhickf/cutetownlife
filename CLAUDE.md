@@ -1512,6 +1512,18 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            the thread row) and glows the phone (councilVoteWaiting); Today in the village "Council vote today:
                            the covered market" (councilVoteToday); OfficesUi.proposal (proposalRows) for anyone: the vote,
                            the proposal and "Votes so far: 1 yes, 0 no · 2 to vote tonight"
+                           The fiesta budget, the Treasurer and recall (CTL-948, D-1402; ChiefDesk.kt, CouncilVotes.kt, Offices.kt,
+                           core:ui CouncilTexts.kt): the desk's last rows **Fiesta budget** ("₱1,000 a festival") and **Treasurer**
+                           ("Carmen"); DeskPage.Fiesta (FiestaSheetUi: "₱0 → ₱1,500 a festival", −₱500 / +₱500 StepDeskBudget, Disabled
+                           "₱0 to ₱5,000" at the ends, nextFestival() "Next festival: …", "+3% buyers that day", Send) and
+                           DeskPage.Treasurer (TreasurerSheetUi: "Now: Carmen", treasurerChoices(): players with the reputation, most
+                           first, then present villagers; SelectDeskTreasurer, Send). Council words name a player Treasurer
+                           (treasurerOf; Change.subject(treasurer)); the Offices sheet's "Treasurer: Carmen" and, under a player
+                           Chief, its Recall box ("2 of 3 have asked", **Ask for a recall** -> AskRecall, Disabled with the engine's
+                           reason; "Recall vote open · closes Rainy 19"). recallCard: pinned in the Village Hall thread for every human
+                           (Keep / Recall -> VoteOnRecall -> RecallVote, "You voted to keep."; the Chief's card has no buttons),
+                           counted in the badge and the glow; the morning toast recallResultToast when no council result took the
+                           slot. The Fund board's FIESTA entries read "by Carmen", money out "· approved by Carmen" (FundEntry.approvedBy)
                            The reporter on screen (CTL-943, D-1403; Reporter.kt, ReporterViews.kt): Nora's talk box has **Work** (TalkUi.work, no
                            reporter job) -> the pitch in the box (TalkUi.pitch, NORA_PITCH, **Take the job** / **Not now**) -> TakeReporterJob; a
                            reporter's has **Story** (TalkUi.story) -> WorldUiState.storyBuilder (GameState.storyBuilder(player, StoryVisit(selected,
