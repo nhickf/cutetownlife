@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 44
+    const val CURRENT_VERSION = 45
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -85,7 +85,16 @@ object SaveCodec {
         41 to ::townProjects,
         42 to ::fundBook,
         43 to ::offices,
+        44 to ::council,
     )
+
+    /**
+     * Version 44 → 45: the council (CTL-938). A world saved before has every rate at 100%, nothing pending, no proposal
+     * ([GameState.rates], [GameState.pendingRates], [GameState.proposal], [GameState.nextProposalId],
+     * [GameState.chosenProject], [GameState.skippedOnce] all have defaults) and the government's new numbers at their
+     * defaults, so the JSON passes through unchanged.
+     */
+    internal fun council(state: JsonObject): JsonObject = state
 
     /**
      * Version 43 → 44: offices and elections (CTL-936). A world saved before gets the starting government (Chief Rosa,

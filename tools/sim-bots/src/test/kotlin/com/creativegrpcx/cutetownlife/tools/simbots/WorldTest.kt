@@ -114,6 +114,49 @@ class WorldTest {
     }
 
     @Test
+    fun theCouncilLeavesTheBrainsPlayAsItWas() {
+        // CTL-938: no brain proposes or votes and no player holds an office, so every rate stays at 100% and the AI
+        // Chief never asks the council; the save differs only by `rates`, `pendingRates`, `proposal`, `nextProposalId`,
+        // `chosenProject`, `skippedOnce`, the night's `councilVote` and `newRates`, the government's new numbers and
+        // version 45: without them it is byte for byte CTL-936's (BEFORE_CTL_938).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.rates.values.all { it == 100 } && state.pendingRates.isEmpty())
+        assertEquals(null, state.proposal)
+        assertEquals(1, state.nextProposalId)
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_938, sha256(withoutCouncil(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 44 wrote it: none of CTL-938's state, night summary fields or government numbers.
+     * withoutOffices starts from it.
+     */
+    private fun withoutCouncil(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val government = JsonObject(
+            tunables.getValue("government").jsonObject - setOf(
+                "rateStepPercent",
+                "rateMinPercent",
+                "rateMaxPercent",
+                "aiYesProsperity",
+                "aiRaiseBelowFund",
+                "rateReputationPerStep",
+            ),
+        )
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night is JsonObject) JsonObject(night - "councilVote" - "newRates") else night
+        }
+        val before = JsonObject(
+            state - setOf("rates", "pendingRates", "proposal", "nextProposalId", "chosenProject", "skippedOnce") +
+                ("tunables" to JsonObject(tunables + ("government" to government))) +
+                listOfNotNull(lastNight?.let { "lastNight" to it }),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(44)) + ("state" to before))
+    }
+
+    @Test
     fun officesLeaveTheBrainsPlayAsItWas() {
         // CTL-936: no brain files or votes, so no election is held and no player holds an office (no honorarium); the
         // save differs only by `offices`, each player's `office` (null), the night's `election` (null), the government's
@@ -132,7 +175,7 @@ class WorldTest {
      * the government tunables without CTL-936's numbers. withoutFundBook starts from it.
      */
     private fun withoutOffices(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutCouncil(root).getValue("state").jsonObject
         val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "office") })
         val tunables = state.getValue("tunables").jsonObject
         val government = JsonObject(
@@ -1139,7 +1182,13 @@ class WorldTest {
         // CTL-936: save version 44, the offices and the government's new numbers; no brain files or votes, so the
         // play is unchanged (officesLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-934's,
         // BEFORE_CTL_936). withoutFundBook strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "37583177d7d3867277dcd929d1e8379141b91bafc41f9edda094493e8ffbb7c6"
+        // CTL-938: save version 45, the rates, the proposal and the government's new numbers; no brain proposes or
+        // votes, so the play is unchanged (theCouncilLeavesTheBrainsPlayAsItWas: without them the save hashes to
+        // CTL-936's, BEFORE_CTL_938). withoutOffices strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "2ed06acb70628b8f85b468d6023023815bcc837aa32b77d6ee902e6c73471469"
+
+        /** CTL-936's pin (the save before the council), which the save gives back with it left out. */
+        const val BEFORE_CTL_938 = "37583177d7d3867277dcd929d1e8379141b91bafc41f9edda094493e8ffbb7c6"
 
         /** CTL-934's pin (the save before offices), which the save gives back with them left out. */
         const val BEFORE_CTL_936 = "b2c1602bdd909094c96dc75755673b727e9e5eb50b7fff1cc7c492de231a3e03"

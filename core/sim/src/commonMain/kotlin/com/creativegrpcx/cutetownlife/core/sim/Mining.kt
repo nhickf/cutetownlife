@@ -234,7 +234,7 @@ val Player.carriedGrams: Long get() = mining.trip.entries.sumOf { (id, units) ->
 /** [Action.BuyQuarryPass] at the village hall: [MiningTunables.passPrice] after inflation, [MoneyFlow.PERMITS]. */
 internal fun GameState.buyQuarryPass(actor: String): Outcome {
     val player = player(actor)
-    val price = inflated(tunables.mining.passPrice)
+    val price = quarryPassPrice()
     return when {
         player.mining.pass -> reject(Rejection.AlreadyHasQuarryPass)
 

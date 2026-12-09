@@ -222,4 +222,5 @@ fun GameState.propertyValue(player: Player): Long {
 }
 
 /** [player]'s land tax for a season: [Tunables.landTaxPermille] of the [propertyValue], rounded half up. */
-fun GameState.landTax(player: Player): Long = roundDiv(propertyValue(player) * tunables.landTaxPermille, 1_000)
+fun GameState.landTax(player: Player): Long =
+    roundDiv(propertyValue(player) * tunables.landTaxPermille * ratePercent(Rate.LAND_TAX), 100_000)

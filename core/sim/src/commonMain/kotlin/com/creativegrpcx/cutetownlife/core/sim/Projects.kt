@@ -53,6 +53,18 @@ data class GovernmentTunables(
     val chiefHonorariumPesos: Long = 700,
     /** A player councilor's honorarium each Sunday night, out of the fund (CTL-936). */
     val councilorHonorariumPesos: Long = 400,
+    /** A rate moves in steps of this many percent (CTL-938, D-1402). */
+    val rateStepPercent: Int = 10,
+    /** The lowest a rate goes, in percent of its default (CTL-938). */
+    val rateMinPercent: Int = 80,
+    /** The highest a rate goes, in percent of its default (CTL-938). */
+    val rateMaxPercent: Int = 120,
+    /** An AI councilor votes yes on a project while the last night's prosperity is at least this (CTL-938). */
+    val aiYesProsperity: Int = 40,
+    /** An AI councilor votes yes on a raise while the Village Fund holds less than this, on a cut while it holds at least (CTL-938). */
+    val aiRaiseBelowFund: Long = 5_000,
+    /** A player Chief's reputation falls this much for each step a passed rate is raised, and rises as much for a cut (CTL-938). */
+    val rateReputationPerStep: Int = 1,
 ) {
     companion object {
         /** The Village level's list (Town projects, decided; PO 2026-12-09: the road priced small, its jump medium). */
@@ -225,6 +237,8 @@ internal data class ProjectNight(
     val started: TownProject? = null,
     val funded: ProjectRun? = null,
     val finished: TownProject? = null,
+    /** The project the AI Chief put to the council tonight, voted tomorrow night (CTL-938), or null. */
+    val proposed: TownProject? = null,
 )
 
 /**
@@ -241,15 +255,35 @@ internal fun GameState.projectOvernight(): ProjectNight {
     if (running?.doneOn != null && today >= running.doneOn) {
         val spec = g.projects.getValue(running.project)
         val built = build(running.project).completeProject(spec.size).copy(townProject = null)
-        return ProjectNight(built, finished = running.project)
+        // The AI Chief puts the next one to a council with a player on it the night this one finishes (CTL-938).
+        val asked = built.aiChiefProposal()
+        val project = (asked?.proposal?.change as? Change.NextProject)?.project
+        return ProjectNight(asked ?: built, finished = running.project, proposed = project)
     }
     var state = this
     var started: TownProject? = null
     if (running == null) {
-        if (!g.aiChiefBuilds) return ProjectNight(this)
-        val next = g.projectOrder.firstOrNull { it !in projects && it in g.projects } ?: return ProjectNight(this)
+        // A project the council chose starts whatever the AI Chief does; the AI order needs [aiChiefBuilds].
+        val next = if (chosenProject != null) {
+            nextToStart()
+        } else if (g.aiChiefBuilds) {
+            nextToStart()
+        } else {
+            null
+        }
+        next ?: return ProjectNight(this)
+        // With a player on the council the AI Chief proposes it and the council votes tomorrow night (CTL-938).
+        if (chosenProject == null && aiChiefMustAsk()) {
+            if (proposal != null) return ProjectNight(this)
+            val proposed = aiChiefProposal() ?: return ProjectNight(this)
+            return ProjectNight(proposed, proposed = next)
+        }
         started = next
-        state = state.copy(townProject = ProjectRun(project = next, startedOn = today))
+        state = state.copy(
+            townProject = ProjectRun(project = next, startedOn = today),
+            chosenProject = null,
+            skippedOnce = emptySet(),
+        )
     }
     val run = state.townProject!!
     if (run.building) return ProjectNight(state, started = started)
@@ -267,4 +301,25 @@ internal fun GameState.projectOvernight(): ProjectNight {
         started = started,
         funded = funded,
     )
+}
+
+/** True when the Chief is an AI villager, a player holds a council seat and the AI Chief builds (CTL-938): it asks first. */
+private fun GameState.aiChiefMustAsk(): Boolean =
+    tunables.government.aiChiefBuilds && offices.chief is Holder.Villager && offices.council.any { it is Holder.Player }
+
+/**
+ * The AI Chief's proposal (CTL-938): the next project to start put to the council, voted tomorrow night, or null when it
+ * need not ask (it starts directly), a proposal is open already, a council chose one, or no project is left. A list where
+ * every unbuilt project was turned down once starts over.
+ */
+private fun GameState.aiChiefProposal(): GameState? {
+    if (!aiChiefMustAsk() || proposal != null || chosenProject != null) return null
+    val next = nextToStart() ?: return null
+    val open = Proposal(nextProposalId, Change.NextProject(next), by = offices.chief.id, day = date.day + 1)
+    val fresh = if (skippedOnce.containsAll(tunables.government.projectOrder.filter { it !in projects })) {
+        emptySet()
+    } else {
+        skippedOnce
+    }
+    return copy(proposal = open, nextProposalId = nextProposalId + 1, skippedOnce = fresh)
 }

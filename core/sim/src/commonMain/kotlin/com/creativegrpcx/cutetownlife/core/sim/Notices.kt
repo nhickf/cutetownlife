@@ -103,6 +103,13 @@ enum class NoticeKind {
      * ran ("0" when they didn't run), then the councilors' holder ids in seat order.
      */
     ELECTION_RESULTS,
+
+    /**
+     * The council voted on the Chief's proposal tonight (CTL-938), to every human. Args: "rate" or "project", the [Rate]
+     * name or the [TownProject] name, the new percent ("" for a project), yes votes, no votes, abstentions,
+     * "passed" or "rejected", the proposer's id (a player or villager id).
+     */
+    COUNCIL_RESULT,
 }
 
 /**

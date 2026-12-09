@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
+import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
@@ -65,6 +66,23 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.PROJECT_FINISHED -> "The ${projectName(args)} is finished.".replaceFirstChar { it.uppercase() }
 
     NoticeKind.ELECTION_RESULTS -> electionResults(args)
+
+    NoticeKind.COUNCIL_RESULT -> councilResult(args)
+}
+
+/**
+ * "The council approved stall rent 110% (2–1)." or "The council turned down the waiting shed (1–2)." (CTL-938). Args:
+ * "rate" or "project", the rate's or project's name, the percent, yes, no, abstained, "passed" or "rejected".
+ */
+private fun councilResult(args: List<String>): String {
+    val what = if (args.arg(0) == "rate") {
+        val rate = Rate.entries.firstOrNull { it.name == args.arg(1) }?.let { it.name.lowercase().replace('_', ' ') }
+        "${rate ?: "a rate"} ${args.arg(2)}%"
+    } else {
+        "the ${projectName(args.drop(1))}"
+    }
+    val verb = if (args.arg(6) == "passed") "approved" else "turned down"
+    return "The council $verb $what (${args.arg(3)}–${args.arg(4)})."
 }
 
 /**
