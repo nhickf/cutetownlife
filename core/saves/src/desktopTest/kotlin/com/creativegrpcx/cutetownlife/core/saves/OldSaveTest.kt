@@ -191,10 +191,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v52.json")
+        assertEquals(52, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(53, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v52 -> 53 migration (CTL-957): no FIND requests, the drama's lost-thing numbers at their defaults.
+        assertEquals(DramaTunables(), loaded.state.tunables.drama)
+        assertEquals(true, loaded.state.requests.none { it.kind == RequestKind.FIND })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion51SaveLoads() {
         val loaded = load("world-v51.json")
         assertEquals(51, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(52, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v51 -> 52 migration (CTL-956): the drama numbers at their defaults, nobody sick, no door lock.
         assertEquals(DramaTunables(), loaded.state.tunables.drama)

@@ -7,7 +7,7 @@ code change: `./gradlew :feature:world:desktopTest --tests '*MapNeedsTest*' -Pwr
 A need is met by exactly one object in its layer whose name, type and properties all match
 (Match column), unless it says several are fine. Tiles are the expected size in 16 px tiles.
 
-## village-v1 (village, 121 needs)
+## village-v1 (village, 123 needs)
 
 | Need | Layer | Match | For | Building | Tiles |
 | --- | --- | --- | --- | --- | --- |
@@ -130,6 +130,8 @@ A need is met by exactly one object in its layer whose name, type and properties
 | Cooperative | places | name = Cooperative | The Map app's card with the cooperative's hours (PhoneMap.kt PLACE_COUNTERS). | Cooperative | 9 x 8 |
 | Your farm | places | name = Your farm | The Map app draws it as a field (PhoneMap.kt placeKind). | Farm | 16 x 20 |
 | Playground | places | name = Playground | Where Joy takes the children after school: its walkable tile nearest the centre (Schedules.kt Haunt.PLAYGROUND). | Playground | 5 x 5 |
+| River | places | name = River | Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES). | River | 4 x 48 |
+| Fishing dock | places | name = Fishing dock | Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES). | Fishing dock | 8 x 9 |
 | bridge | bridges | type = bridge | Walkable bridge over the river: walking and the tricycle's road (core:render walkways, Ambient.kt). | Bridge | 6 x 3 |
 | pier | bridges | type = pier | Walkable fishing pier; the coast spot is fished from it (core:render walkways, nb-pier). | Fishing dock | 2 x 7 |
 

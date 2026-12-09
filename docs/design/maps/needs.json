@@ -1489,6 +1489,28 @@
           "many": false
         },
         {
+          "layer": "places",
+          "name": "River",
+          "for": "Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES).",
+          "building": "River",
+          "tiles": [
+            4,
+            48
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Fishing dock",
+          "for": "Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES).",
+          "building": "Fishing dock",
+          "tiles": [
+            8,
+            9
+          ],
+          "many": false
+        },
+        {
           "layer": "bridges",
           "type": "bridge",
           "for": "Walkable bridge over the river: walking and the tricycle's road (core:render walkways, Ambient.kt).",

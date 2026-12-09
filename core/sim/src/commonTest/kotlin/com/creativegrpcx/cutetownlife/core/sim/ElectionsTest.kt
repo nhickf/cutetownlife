@@ -398,7 +398,7 @@ class ElectionsTest {
             .act(Action.CastVote(me, listOf(ben)))
             .withPlayer { it.copy(office = Office(Seat.COUNCILOR, 112)) }
         assertEquals(DecodeResult.Ok(s, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(s)))
-        assertEquals(52, SaveCodec.CURRENT_VERSION)
+        assertEquals(53, SaveCodec.CURRENT_VERSION)
         // A version 43 save on day 150 (year 2): no `offices`, no player `office`.
         val old43 = world(day = 150)
         val root = Json.parseToJsonElement(SaveCodec.encode(old43)).jsonObject

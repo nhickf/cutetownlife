@@ -50,13 +50,31 @@ enum class RequestKind {
 
     /** Mend the fix spot [Request.place] (CTL-891): time and stamina at the spot, no goods. */
     FIX,
+
+    /**
+     * Find what the requester lost (CTL-957, D-1404): [Request.itemId] is one of [LOST_THINGS] (not a catalog item),
+     * [Request.place] one of [FIND_PLACES]; time and stamina at the place, no goods.
+     */
+    FIND,
 }
+
+/** What a villager can lose (CTL-957): a [RequestKind.FIND]'s [Request.itemId]. Not catalog items; core:ui names them. */
+val LOST_THINGS: List<String> = listOf("camera", "keys", "hat", "scarf", "notebook", "ball")
+
+/**
+ * Where a lost thing is found (CTL-957): names of the village map's `places` (feature:world's MapNeeds holds the map to
+ * them, so a missing place fails a test, not the game). A FIND's [Request.place] and the `spot` of its
+ * [Action.FinishRequest]. The map has no place for the pond, so the river and the fishing dock stand for the water.
+ */
+val FIND_PLACES: List<String> = listOf("Plaza", "Playground", "River", "Fishing dock")
 
 /**
  * A villager's request on the board (CTL-865, D-903): [requester] (a present villager's id) wants [count] of [itemId]
  * and pays [pay] pesos for them. Posted the morning of [postedOn] ([GameDate.day]), it leaves the board the night of
  * [dueDay]. [takenBy] is the player who took it (null: open to anyone). A [RequestKind.FIX] (CTL-891) names the fix
  * spot [place] ([FixSpots]) instead of an item ([itemId] empty, [count] 0); [storm] when posted after a typhoon landfall.
+ * A [RequestKind.FIND] (CTL-957) names the lost thing in [itemId] ([LOST_THINGS], [count] 0) and the place to look in
+ * [place] ([FIND_PLACES]).
  */
 @Serializable
 data class Request(
@@ -95,16 +113,61 @@ internal fun GameState.requestSeed(on: GameDate): Int = mix(mix(worldSeed, REQUE
 /** Salt for the fix requests' rolls inside the request stream (CTL-891), so they never move a BRING's rolls. */
 private const val FIX_STREAM = 0x0F15_5EED
 
+/** Salt for the lost things' rolls inside the request stream (CTL-957), so they never move a FIX's or a BRING's. */
+private const val FIND_STREAM = 0x0F1D_7057
+
 /**
  * This morning's new requests (CTL-865), rolled from [requestSeed] of today: first the fix requests
- * ([withFixRequestsRolled]; [typhoonLanded]: a typhoon or super typhoon landed yesterday), then
+ * ([withFixRequestsRolled]; [typhoonLanded]: a typhoon or super typhoon landed yesterday), then a lost thing
+ * ([withFindRequestRolled], CTL-957), then
  * [RequestTunables.perDayMin]..[RequestTunables.perDayMax] BRINGs, [RequestTunables.afterLandfall] more when
  * [afterLandfall], up to [RequestTunables.maxOpen] on the board. Each BRING: a present villager, a good the wholesale
  * market trades, a count, the due day, the pay at today's middle. None in a world without a human player.
  */
 internal fun GameState.withRequestsRolled(afterLandfall: Boolean, typhoonLanded: Boolean = false): GameState {
     if (players.none { it.human }) return this
-    return withFixRequestsRolled(typhoonLanded).withBringRequestsRolled(afterLandfall)
+    return withFixRequestsRolled(typhoonLanded).withFindRequestRolled().withBringRequestsRolled(afterLandfall)
+}
+
+/**
+ * The chance (percent) of a lost thing this morning (CTL-957): [DramaTunables.lostChancePercent], halved (rounded down)
+ * while incidents are [IncidentLevel.LOW], 0 while they are OFF.
+ */
+fun Tunables.lostChancePercent(): Int = when (drama.incidents) {
+    IncidentLevel.NORMAL -> drama.lostChancePercent
+    IncidentLevel.LOW -> drama.lostChancePercent / 2
+    IncidentLevel.OFF -> 0
+}
+
+/**
+ * This morning's lost thing (CTL-957, D-1404), from its own stream inside [requestSeed]: at [lostChancePercent], while no
+ * FIND is on the board and [RequestTunables.maxOpen] leaves room, one FIND: a present villager, a thing of
+ * [LOST_THINGS], a place of [FIND_PLACES], pay in whole ₱10 in [DramaTunables.findPayMin]..[DramaTunables.findPayMax],
+ * due in [DramaTunables.findDueDaysMin]..[DramaTunables.findDueDaysMax] days (the posting day counted).
+ */
+private fun GameState.withFindRequestRolled(): GameState {
+    val d = tunables.drama
+    if (requests.any { it.kind == RequestKind.FIND } || requests.size >= tunables.requests.maxOpen) return this
+    val random = SeededRandom(mix(requestSeed(date), FIND_STREAM))
+    if (random.nextInt(0, 100) >= tunables.lostChancePercent()) return this
+    val villagers = Villagers.ALL.filter { it.present }
+    val requester = villagers[random.nextInt(0, villagers.size)].id
+    val thing = LOST_THINGS[random.nextInt(0, LOST_THINGS.size)]
+    val place = FIND_PLACES[random.nextInt(0, FIND_PLACES.size)]
+    val pay = random.nextInt((d.findPayMin / 10).toInt(), (d.findPayMax / 10).toInt() + 1) * 10L
+    val days = random.nextInt(d.findDueDaysMin, d.findDueDaysMax + 1)
+    val request = Request(
+        id = nextRequestId,
+        kind = RequestKind.FIND,
+        requester = requester,
+        itemId = thing,
+        count = 0,
+        pay = pay,
+        postedOn = date.day,
+        dueDay = date.day + days - 1,
+        place = place,
+    )
+    return copy(requests = requests + request, nextRequestId = nextRequestId + 1)
 }
 
 /**
@@ -207,11 +270,12 @@ internal fun GameState.dropRequest(actor: String, requestId: Int): Outcome {
 /**
  * Why [player] can't finish the fix request [request] at the fix spot [spot] now (CTL-891), or null when they can:
  * [Rejection.NotHere] at another spot (its id is the request's place), [Rejection.TooTired] (Refreshed counted),
- * [Rejection.TooLate] past 02:00.
+ * [Rejection.TooLate] past 02:00. A FIND (CTL-957) the same at its place, with its own minutes and stamina.
  */
 fun Tunables.fixRefusal(player: Player, request: Request, spot: String?): Rejection? {
-    val stamina = boostedStamina(player, requests.fixStamina)
-    val endsAt = player.clock.minutes + requests.fixMinutes
+    val cost = placeCost(request)
+    val stamina = boostedStamina(player, cost.stamina)
+    val endsAt = player.clock.minutes + cost.minutes
     return when {
         spot != request.place -> Rejection.NotHere(request.place.orEmpty())
         stamina > player.stamina -> Rejection.TooTired(stamina, player.stamina)
@@ -220,17 +284,28 @@ fun Tunables.fixRefusal(player: Player, request: Request, spot: String?): Reject
     }
 }
 
+/** What a request done at its place takes: a FIX's or a FIND's (CTL-957) minutes and stamina. */
+fun Tunables.placeCost(request: Request): Cost = if (request.kind == RequestKind.FIND) {
+    Cost(drama.findMinutes, drama.findStamina)
+} else {
+    Cost(requests.fixMinutes, requests.fixStamina)
+}
+
 /**
  * [Action.FinishRequest]: [actor] hands over the request's goods from the bag (any quality, oldest first) and is paid
  * ([MoneyFlow.REQUEST_PAY], a faucet; debt first), gets [FriendshipTunables.request] points with the requester (met),
  * +1 reputation and [RequestTunables.xp] XP in their core skill. The request leaves the board. No clock or stamina.
  * A FIX (CTL-891) is done at its spot ([spot], [fixRefusal]) instead: [RequestTunables.fixMinutes] and
- * [RequestTunables.fixStamina], the same pay, points and reputation, and [RequestTunables.fixXp] Labor XP.
+ * [RequestTunables.fixStamina], the same pay, points and reputation, and [RequestTunables.fixXp] Labor XP. A FIND
+ * (CTL-957) at its place ([spot] the place's name): [DramaTunables.findMinutes] and [DramaTunables.findStamina], the
+ * same pay, points and reputation, [DramaTunables.findXp] XP in the core skill, and a TIP lead about the requester for
+ * every reporter ([tipLeadsWritten]).
  */
 internal fun GameState.finishRequest(actor: String, requestId: Int, spot: String? = null): Outcome {
     val request = requests.firstOrNull { it.id == requestId } ?: return reject(Rejection.RequestGone(requestId))
     if (request.takenBy != actor) return reject(Rejection.NotYourRequest(requestId))
     if (request.kind == RequestKind.FIX) return finishFix(actor, request, spot)
+    if (request.kind == RequestKind.FIND) return finishFind(actor, request, spot)
     val held = player(actor).inventory.count(request.itemId)
     if (held < request.count) return reject(Rejection.NeedItems(request.itemId, request.count, held))
     val t = tunables
@@ -250,6 +325,19 @@ private fun GameState.finishFix(actor: String, request: Request, spot: String?):
     return left.spend(Cost(t.requests.fixMinutes, t.requests.fixStamina), actor) { player ->
         player.rewarded(t, request).gainBonusXp(t, Skill.LABOR, t.requests.fixXp)
     }
+}
+
+private fun GameState.finishFind(actor: String, request: Request, spot: String?): Outcome {
+    val t = tunables
+    t.fixRefusal(player(actor), request, spot)?.let { return reject(it) }
+    val left = copy(requests = requests.filter { it.id != request.id })
+    val outcome = left.spend(t.placeCost(request), actor) { player ->
+        val paid = player.rewarded(t, request)
+        val core = player.role?.let { Balance.CORE_SKILL[it] }
+        if (core != null) paid.gainBonusXp(t, core, t.drama.findXp) else paid
+    }
+    if (outcome.rejection != null) return outcome
+    return outcome.copy(state = outcome.state.tipLeadsWritten(request.requester))
 }
 
 /** A finished request's reward: [Request.pay] (debt first), friendship points with the requester (met), +1 reputation. */

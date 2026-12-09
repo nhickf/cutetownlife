@@ -94,6 +94,8 @@ internal fun GameState.requestsView(player: Player): RequestsView {
 
 private fun GameState.requestCard(player: Player, request: Request, mine: Boolean, blocked: String?): RequestCard? {
     val villager = Roster.byId(request.requester) ?: return null
+    // A lost thing (CTL-957) has no card until CTL-960 puts it on screen.
+    if (request.kind == RequestKind.FIND) return null
     val fix = request.kind == RequestKind.FIX
     val spot = request.place?.let { FixSpots.byId(it) }
     if (fix && spot == null) return null
