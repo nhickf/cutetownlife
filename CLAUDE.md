@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -552,6 +552,15 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            split by stock (rounded down, the remainder to the earliest stocked) at the stall market's price of the day ×
                            tier (the pig at its catalog price), stall tax; StallSale.festival, PlayerNight.festivalSales, TOWN_BUYERS and
                            SALES_TAX; unsold home with their days. The player's own stall and the market are untouched. Brains never rent
+                           the traveling jeweler (CTL-928, D-904, D-1104; Jeweler.kt): catalog MINED gold_bar (₱2,200) and ruby (₱900),
+                           nothing mines them yet, never traded (not in the village demand), the junkshop buys both at its 60%
+                           (junkshopBuys, junkshopReducedGoods); jewelerStockToday() = foodCartsToday(); JEWELER_GOODS (bracelet, simple
+                           and fine ring, wedding bands, gold bar, ruby), jewelerPrice = FestivalStallTunables.jewelerPercent (150) of the
+                           catalog price, rounded, after inflation; jewelerMenu(). BuyFromJeweler(itemId, amount), jewelerRefusal:
+                           NoFestivalToday, JewelerClosed (the carts' hours, cartOpen), NotOnMenu, InvalidQuantity, NotEnoughCash; an errand,
+                           MoneyFlow.JEWELRY. Its rings and bands are Ramon's items (ask out, propose, wed). Tastes: Ramon loves the gold
+                           bar (silver bar a like), Celine and Ivy love the ruby, DEFAULT_LIKES has both (a child still dislikes MINED).
+                           Brains never buy from it
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

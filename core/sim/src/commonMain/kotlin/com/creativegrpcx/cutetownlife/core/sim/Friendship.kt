@@ -94,10 +94,11 @@ object VillagerTastes {
             likes = listOf(every(ItemCategory.DISH)) + items(ItemIds.EGG, ItemIds.CHICKEN_MEAT, ItemIds.PORK),
             dislikes = items(ItemIds.CLAY),
         ),
-        // The silver bar stands in for gold bars.
+        // CTL-928: the gold bar is here; the silver bar, its stand-in, became a like.
         "ramon" to Tastes(
-            loves = items(ItemIds.SILVER_BAR),
+            loves = items(ItemIds.GOLD_BAR),
             likes = items(
+                ItemIds.SILVER_BAR,
                 ItemIds.COPPER_ORE,
                 ItemIds.IRON_ORE,
                 ItemIds.SILVER_ORE,
@@ -154,7 +155,7 @@ object VillagerTastes {
             dislikes = listOf(every(ItemCategory.FISH)),
         ),
         "ivy" to Tastes(
-            loves = items(ItemIds.CHICKEN_SOUP),
+            loves = items(ItemIds.CHICKEN_SOUP, ItemIds.RUBY),
             likes = listOf(every(ItemCategory.DISH)) + items(ItemIds.EGG),
             dislikes = items(ItemIds.COAL),
         ),
@@ -164,7 +165,7 @@ object VillagerTastes {
             dislikes = items(ItemIds.CLAY),
         ),
         "celine" to Tastes(
-            loves = items(ItemIds.EGG),
+            loves = items(ItemIds.EGG, ItemIds.RUBY),
             likes = items(ItemIds.RICE, ItemIds.CORN) + every(ItemCategory.SNACK),
             dislikes = listOf(every(ItemCategory.FISH)),
         ),
@@ -192,9 +193,10 @@ object VillagerTastes {
 
     /**
      * What every villager likes unless their own tastes love or dislike it: festival snacks (CTL-889) and the sweet
-     * rice cake, the design doc's "festival favorite" (CTL-924).
+     * rice cake, the design doc's "festival favorite" (CTL-924); the jeweler's gold bars and rubies (CTL-928).
      */
-    val DEFAULT_LIKES: List<Taste> = listOf(every(ItemCategory.SNACK)) + items(ItemIds.SWEET_RICE_CAKE)
+    val DEFAULT_LIKES: List<Taste> =
+        listOf(every(ItemCategory.SNACK)) + items(ItemIds.SWEET_RICE_CAKE, ItemIds.GOLD_BAR, ItemIds.RUBY)
 
     /** [villagerId]'s tastes; none for a villager not listed. */
     fun of(villagerId: String): Tastes = BY_ID[villagerId] ?: Tastes()

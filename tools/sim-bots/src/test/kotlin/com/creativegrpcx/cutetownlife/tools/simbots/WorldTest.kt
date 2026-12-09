@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +27,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class WorldTest {
     private val farmer = ActorSpec(Kind.HUMAN, Role.FARMER)
@@ -184,6 +186,48 @@ class WorldTest {
     }
 
     @Test
+    fun theJewelerLeavesTheBrainsPlayAsItWas() {
+        // CTL-928: no brain buys from the jeweler, holds a gold bar or a ruby, or gives a gift, so the play is unchanged;
+        // the save differs only by the `festivalStalls` tunables' `jewelerPercent`, the junkshop's two new goods and
+        // version 40: without them it is byte for byte CTL-927's (BEFORE_CTL_928).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.none { it.inventory.count(ItemIds.GOLD_BAR) + it.inventory.count(ItemIds.RUBY) > 0 })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_928, sha256(withoutJeweler(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 39 wrote it: no `jewelerPercent` in the `festivalStalls` tunables, and the `mining`
+     * tunables' junkshop lists without the gold bar and the ruby (CTL-928). withoutFestivalStalls starts from it.
+     */
+    private fun withoutJeweler(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val stalls = JsonObject(tunables.getValue("festivalStalls").jsonObject - "jewelerPercent")
+        val newGoods = setOf(ItemIds.GOLD_BAR, ItemIds.RUBY)
+        val mining = listOf("junkshopBuys", "junkshopReducedGoods").fold(tunables.getValue("mining").jsonObject) {
+                m,
+                key,
+            ->
+            JsonObject(
+                m + (
+                    key to JsonArray(
+                        m.getValue(key).jsonArray.filter {
+                            it.jsonPrimitive.content !in newGoods
+                        },
+                    )
+                    ),
+            )
+        }
+        val before =
+            JsonObject(
+                state + ("tunables" to JsonObject(tunables + ("festivalStalls" to stalls) + ("mining" to mining))),
+            )
+        return JsonObject(root + ("version" to JsonPrimitive(39)) + ("state" to before))
+    }
+
+    @Test
     fun festivalStallsLeaveTheBrainsPlayAsItWas() {
         // CTL-926: no brain rents a festival stall, so nothing sells there and the play is unchanged; the save differs
         // only by the `festivalStalls` tunables, the empty `festivalStalls`, the night's `festivalSales` and each
@@ -198,10 +242,11 @@ class WorldTest {
 
     /**
      * [root] (a save) as version 38 wrote it: no `festivalStalls` in the state or the tunables, no `festivalSales` in
-     * the night summary's players and no `festival` in their stall sales (CTL-926). withoutPantry starts from it.
+     * the night summary's players and no `festival` in their stall sales (CTL-926). withoutPantry starts from it; it
+     * starts from withoutJeweler (CTL-928).
      */
     private fun withoutFestivalStalls(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutJeweler(root).getValue("state").jsonObject
         val tunables = JsonObject(state.getValue("tunables").jsonObject - "festivalStalls")
         val night = state["lastNight"] as? JsonObject
         val lastNight = night?.let {
@@ -965,7 +1010,13 @@ class WorldTest {
         // `festivalSales` and each stall sale's `festival`; no brain rents a festival stall, so the play is unchanged
         // (festivalStallsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-925's, BEFORE_CTL_926).
         // withoutPantry strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "45cf0e1cf015dc93794a06409679bc93f671c0e8e8c208f2096fd28c5681cfb0"
+        // CTL-928: save version 40, `jewelerPercent` in the `festivalStalls` tunables, the gold bar and the ruby in the
+        // junkshop's lists; no brain buys from the jeweler, so the play is unchanged (theJewelerLeavesTheBrainsPlayAsItWas:
+        // without them the save hashes to CTL-927's, BEFORE_CTL_928). withoutFestivalStalls strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "12da99f266f6cd07153bc71237cc6fa694336243c8cd1fb9eff33a90665f7cb3"
+
+        /** CTL-927's pin (the save before the jeweler), which the save gives back with its fields left out. */
+        const val BEFORE_CTL_928 = "45cf0e1cf015dc93794a06409679bc93f671c0e8e8c208f2096fd28c5681cfb0"
 
         /** CTL-925's pin (the save before festival stalls), which the save gives back with their fields left out. */
         const val BEFORE_CTL_926 = "7cf90305548243c730303b67dd865fba3c5c65998f73179f73f80ddce6825ac5"

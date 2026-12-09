@@ -4428,6 +4428,8 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.StallClosed -> "The festival stalls open from $opens to $closes."
 
+    is Rejection.JewelerClosed -> "The jeweler sells from $opens to $closes."
+
     is Rejection.NoSuchSlot -> "There is no festival stall there."
 
     is Rejection.SlotTaken -> "Someone rented this stall today."

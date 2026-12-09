@@ -65,7 +65,9 @@ class FriendshipTest {
         check("carmen", ItemIds.STONE, GiftReaction.NEUTRAL)
         check("mel", ItemIds.EGG, GiftReaction.LIKED)
         check("mel", ItemIds.CLAY, GiftReaction.DISLIKED)
-        check("ramon", ItemIds.SILVER_BAR, GiftReaction.LOVED)
+        check("ramon", ItemIds.GOLD_BAR, GiftReaction.LOVED)
+        // CTL-928: the silver bar, the gold bar's stand-in, is a like now.
+        check("ramon", ItemIds.SILVER_BAR, GiftReaction.LIKED)
         check("ramon", ItemIds.COAL, GiftReaction.LIKED)
         check("ramon", ItemIds.TOMATO, GiftReaction.NEUTRAL)
         check("joel", ItemIds.GRILLED_FISH, GiftReaction.LOVED)
@@ -333,7 +335,7 @@ class FriendshipTest {
 
     @Test
     fun aVersion20SaveLoadsWithNoFriendships() {
-        assertEquals(39, SaveCodec.CURRENT_VERSION)
+        assertEquals(40, SaveCodec.CURRENT_VERSION)
         val state = farmerOn()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":20")
             .replace(Regex("\"friendship\":\\{[^{}]*(\\{[^{}]*\\}[^{}]*)*\\},?"), "")

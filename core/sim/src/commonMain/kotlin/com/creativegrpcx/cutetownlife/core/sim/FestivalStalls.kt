@@ -12,6 +12,7 @@ import kotlinx.serialization.Serializable
  * hours. At night each good's pool is its day demand × [poolPercent] × [buyerPercent] (× [ownGoodsPercent] for the
  * festival's [ownGoods]: festival name -> item ids or [com.creativegrpcx.cutetownlife.core.model.ItemCategory] names).
  * The whole roast pig has no day demand: [roastPigPool] a festival, [roastPigFiestaPool] at the Village Fiesta.
+ * CTL-928: the traveling jeweler sells at [jewelerPercent] of the catalog price ([jewelerPrice]).
  */
 @Serializable
 data class FestivalStallTunables(
@@ -30,6 +31,7 @@ data class FestivalStallTunables(
     ),
     val roastPigPool: Long = 2,
     val roastPigFiestaPool: Long = 4,
+    val jewelerPercent: Int = 150,
 ) {
     companion object {
         /** The whole roast pig's id (CTL-930 adds it to the catalog); its festival pool is fixed. */

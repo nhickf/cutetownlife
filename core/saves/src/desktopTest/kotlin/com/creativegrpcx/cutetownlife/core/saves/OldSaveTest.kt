@@ -79,6 +79,8 @@ import okio.fakefilesystem.FakeFileSystem
  * cooking recipes are the five without the sweet rice cake and the seafood platter.
  * `saves/world-v38.json` is version 38's (CTL-924's codec: the v37 fixture read and written again, before CTL-926): no
  * `festivalStalls` in the state or the tunables, and its night summary's players no `festivalSales`.
+ * `saves/world-v39.json` is version 39's (CTL-926's codec: the v38 fixture read and written again, before CTL-928): its
+ * festival stall numbers have no `jewelerPercent`, and the junkshop's lists no gold bar or ruby.
  */
 class OldSaveTest {
     /**
@@ -120,11 +122,14 @@ class OldSaveTest {
     /** The default numbers as a fishing world saved before CTL-802 has them: catches land 4x the rolled grams. */
     private val beforeFishKgPercent = beforeRolesEven.copy(fishing = Balance.DEFAULT.fishing.copy(fishKgPercent = 400))
 
-    /** The numbers of a v11 save, written before CTL-803: no buyer for clay, silver ore, quartz or amethyst. */
+    /**
+     * The numbers of a v11 save, written before CTL-803: no buyer for clay, silver ore, quartz or amethyst. The v39 -> 40
+     * migration (CTL-928) adds the gold bar and the ruby to the junkshop's saved lists.
+     */
     private val beforeMinedBuyers = beforeFishKgPercent.copy(
         mining = beforeFishKgPercent.mining.copy(
             hardwareBuys = listOf("stone", "gravel", "copper_bar", "iron_bar", "silver_bar"),
-            junkshopBuys = listOf("copper_ore", "iron_ore"),
+            junkshopBuys = listOf("copper_ore", "iron_ore", "gold_bar", "ruby"),
             junkshopReducedGoods = beforeFishKgPercent.mining.junkshopReducedGoods,
             junkshopPricePercent = beforeFishKgPercent.mining.junkshopPricePercent,
         ),
@@ -150,10 +155,25 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v39.json")
+        assertEquals(39, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(40, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v39 -> 40 migration (CTL-928): the child kept; the jeweler at 150%, the junkshop buys gold bars and rubies.
+        assertEquals("Luz", loaded.state.players.single().family.children.single().name)
+        assertEquals(150, loaded.state.tunables.festivalStalls.jewelerPercent)
+        assertTrue(ItemIds.GOLD_BAR in loaded.state.tunables.mining.junkshopBuys)
+        assertTrue(ItemIds.RUBY in loaded.state.tunables.mining.junkshopReducedGoods)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion38SaveLoads() {
         val loaded = load("world-v38.json")
         assertEquals(38, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(39, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v38 -> 39 migration (CTL-926): the child kept; the festival stall numbers at their defaults, none rented.
         assertEquals("Luz", loaded.state.players.single().family.children.single().name)

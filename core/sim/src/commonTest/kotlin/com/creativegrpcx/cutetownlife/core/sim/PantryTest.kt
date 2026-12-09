@@ -243,7 +243,7 @@ class PantryTest {
 
     @Test
     fun aVersion37SaveGetsTheTwoRecipes() {
-        assertEquals(39, SaveCodec.CURRENT_VERSION)
+        assertEquals(40, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val result = SaveCodec.decode(asVersion37(played) { JsonObject(it - setOf(SWEET_RICE_CAKE, SEAFOOD_PLATTER)) })
         assertIs<DecodeResult.Ok>(result)
@@ -275,6 +275,6 @@ class PantryTest {
         // A current world passes through the migration unchanged.
         val state = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject.getValue("state").jsonObject
         assertEquals(state, SaveCodec.pantry(state))
-        assertEquals(DecodeResult.Ok(played, 39), SaveCodec.decode(SaveCodec.encode(played)))
+        assertEquals(DecodeResult.Ok(played, 40), SaveCodec.decode(SaveCodec.encode(played)))
     }
 }
