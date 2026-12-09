@@ -50,6 +50,9 @@ enum class FundLine(val inflow: Boolean, val entries: Boolean) {
 
     /** A player Treasurer's Sunday salary (CTL-947, [MoneyFlow.HONORARIUM]). */
     SALARIES(inflow = false, entries = true),
+
+    /** What a scandal's hearing made an official pay back: the skim and its fine (CTL-958, [MoneyFlow.FINE]). */
+    FINES(inflow = true, entries = true),
 }
 
 /** The day rent, taxes, permits and fees ([FUND_INCOME]) reach the fund: each [MoneyFlow] and its [FundLine]. */
@@ -76,6 +79,8 @@ data class FundEntry(
     val who: String,
     val project: TownProject? = null,
     val approvedBy: String? = null,
+    /** False for a payment with no receipt behind it: a skim (CTL-958), the ledger's evidence. Saved entries have one. */
+    val receipt: Boolean = true,
 )
 
 /**
@@ -111,6 +116,7 @@ data class FundBook(
         who: String,
         project: TownProject? = null,
         approvedBy: String? = null,
+        receipt: Boolean = true,
     ): FundBook {
         if (pesos == 0L) return this
         val season = thisSeason.copy(lines = thisSeason.lines + (line to thisSeason.total(line) + pesos))
@@ -123,6 +129,7 @@ data class FundBook(
                     who,
                     project,
                     approvedBy.takeIf { !line.inflow },
+                    receipt,
                 )
                 ).takeLast(MAX_ENTRIES)
         } else {
@@ -152,11 +159,17 @@ data class FundBook(
  * [pesos] on [line] into the Village Fund (an inflow) or out of it, written in the [GameState.fundBook] in the same
  * step, by [who] on today's date, money out approved by the Treasurer. Every change to [GameState.villageFund] goes through here.
  */
-internal fun GameState.fundMoved(line: FundLine, pesos: Long, who: String, project: TownProject? = null): GameState {
+internal fun GameState.fundMoved(
+    line: FundLine,
+    pesos: Long,
+    who: String,
+    project: TownProject? = null,
+    receipt: Boolean = true,
+): GameState {
     if (pesos == 0L) return this
     return copy(
         villageFund = if (line.inflow) villageFund + pesos else villageFund - pesos,
-        fundBook = fundBook.written(line, pesos, date.day, who, project, offices.treasurer.id),
+        fundBook = fundBook.written(line, pesos, date.day, who, project, offices.treasurer.id, receipt),
     )
 }
 

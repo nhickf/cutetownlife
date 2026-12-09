@@ -87,6 +87,8 @@ class NetWorthTest {
                 MoneyFlow.PROJECT_FUNDING,
                 // Out of the Village Fund to player office holders (CTL-936).
                 MoneyFlow.HONORARIUM,
+                // A player Chief's skim out of the Village Fund (CTL-958).
+                MoneyFlow.SKIM,
             ),
             byClass[FlowClass.TRANSFER],
         )

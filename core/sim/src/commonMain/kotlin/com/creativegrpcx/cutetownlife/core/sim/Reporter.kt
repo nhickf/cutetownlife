@@ -58,16 +58,25 @@ enum class LeadKind {
 
     /** A villager's tip about their own doing. Subject and witness: the villager's id. */
     TIP,
+
+    /**
+     * A skim of a town project (CTL-958). Subject: the official's holder id (a villager or player id); [Lead.project]
+     * and [Lead.pesos] name it. Witness: [skimWitness]. Evidence: LEDGER, WITNESS and PHOTO.
+     */
+    SCANDAL,
 }
 
-/** A piece of evidence on a [Lead] (CTL-941). Photos come later (D-1203). */
+/** A piece of evidence on a [Lead] (CTL-941). */
 @Serializable
 enum class Evidence {
     /** The lead's witness said so (talk to them). */
     WITNESS,
 
-    /** The Fund book shows it (project leads only). */
+    /** The Fund book shows it (project and scandal leads only). */
     LEDGER,
+
+    /** A photo at the Village Hall taken after the skim (CTL-958, scandal leads only; [photoProofRefusal]). */
+    PHOTO,
 }
 
 /**
@@ -85,6 +94,10 @@ data class Lead(
     val expires: Int,
     val evidence: Set<Evidence> = emptySet(),
     val done: Boolean = false,
+    /** A SCANDAL lead's project (CTL-958), null for the rest. */
+    val project: TownProject? = null,
+    /** A SCANDAL lead's pesos skimmed (CTL-958), 0 for the rest. */
+    val pesos: Long = 0,
 )
 
 /**
@@ -119,6 +132,8 @@ data class Story(
     val bold: Boolean = false,
     val evidence: Int = 0,
     val pesos: Long = 0,
+    /** A SCANDAL story's project (CTL-958), null for the rest. */
+    val project: TownProject? = null,
 )
 
 /** The villager who officiates and sees every harvest and wedding: the engine has no villager positions (CTL-941). */
@@ -166,16 +181,25 @@ internal fun GameState.quitReporterJob(actor: String): Outcome {
 /**
  * Why [player] can't note [evidence] on [leadId] now, or null (CTL-941, [Action.NoteEvidence]), in order: not a
  * reporter, no open lead (unknown, done or expired), WITNESS from anyone but the lead's witness, LEDGER on a lead that
- * isn't a project's, the piece is noted already.
+ * isn't a project's or a scandal's, PHOTO that isn't proof ([photoProofRefusal], CTL-958), the piece is noted already.
  */
-fun GameState.noteEvidenceRefusal(player: Player, leadId: String, evidence: Evidence, villager: String?): Rejection? {
+fun GameState.noteEvidenceRefusal(
+    player: Player,
+    leadId: String,
+    evidence: Evidence,
+    villager: String?,
+    photoId: String? = null,
+): Rejection? {
     val reporter = player.reporter ?: return Rejection.NotAReporter
     val lead = reporter.openLead(leadId, date.day) ?: return Rejection.NoSuchLead(leadId)
     return when {
         evidence == Evidence.WITNESS && villager != lead.witness -> Rejection.WrongWitness(leadId, lead.witness)
 
         evidence == Evidence.LEDGER && lead.kind != LeadKind.PROJECT_STARTED &&
-            lead.kind != LeadKind.PROJECT_FINISHED -> Rejection.NotALedgerLead(leadId)
+            lead.kind != LeadKind.PROJECT_FINISHED && lead.kind != LeadKind.SCANDAL -> Rejection.NotALedgerLead(leadId)
+
+        evidence == Evidence.PHOTO -> photoProofRefusal(player, lead, photoId)
+            ?: if (evidence in lead.evidence) Rejection.AlreadyNoted(leadId, evidence) else null
 
         evidence in lead.evidence -> Rejection.AlreadyNoted(leadId, evidence)
 
@@ -184,8 +208,14 @@ fun GameState.noteEvidenceRefusal(player: Player, leadId: String, evidence: Evid
 }
 
 /** [Action.NoteEvidence]: one more piece on the lead. No clock or stamina; the screen checks where the player is. */
-internal fun GameState.noteEvidence(actor: String, leadId: String, evidence: Evidence, villager: String?): Outcome {
-    noteEvidenceRefusal(player(actor), leadId, evidence, villager)?.let { return reject(it) }
+internal fun GameState.noteEvidence(
+    actor: String,
+    leadId: String,
+    evidence: Evidence,
+    villager: String?,
+    photoId: String? = null,
+): Outcome {
+    noteEvidenceRefusal(player(actor), leadId, evidence, villager, photoId)?.let { return reject(it) }
     return Outcome(
         updatePlayer(actor) { player ->
             val reporter = player.reporter!!
@@ -208,14 +238,16 @@ internal fun GameState.noteEvidence(actor: String, leadId: String, evidence: Evi
 
 /**
  * Why [player] can't file a story on [leadId] now, or null (CTL-941, [Action.FileStory]), in order: not a reporter,
- * Nora isn't there, no open lead, no evidence (good news needs one piece; nothing is charged), a story filed today.
+ * Nora isn't there, no open lead, too little evidence (good news needs one piece, a scandal
+ * [DramaTunables.scandalFairPieces], CTL-958; nothing is charged), a story filed today.
  */
 fun GameState.fileStoryRefusal(player: Player, leadId: String, villager: String): Rejection? {
     val reporter = player.reporter ?: return Rejection.NotAReporter
     if (villager != NORA || presentVillager(villager) == null) return Rejection.NotHere(villager)
     val lead = reporter.openLead(leadId, date.day) ?: return Rejection.NoSuchLead(leadId)
+    val needed = if (lead.kind == LeadKind.SCANDAL) tunables.drama.scandalFairPieces else 1
     return when {
-        lead.evidence.isEmpty() -> Rejection.NotEnoughEvidence(1, 0)
+        lead.evidence.size < needed -> Rejection.NotEnoughEvidence(needed, lead.evidence.size)
         reporter.storyToday == date.day -> Rejection.StoryToday
         else -> null
     }
@@ -223,14 +255,17 @@ fun GameState.fileStoryRefusal(player: Player, leadId: String, villager: String)
 
 /**
  * [Action.FileStory]: the lead is done and a [Story] joins [GameState.stories] for tomorrow's paper, on page one when
- * no other story runs tomorrow, else inside. The pay comes in tonight's CASH_FLOWS ([storiesPaid]). No clock or stamina.
+ * no other story runs tomorrow, else inside; a scandal always on page one (CTL-958: [scandalFiled] marks it, every
+ * reporter's lead on it is done and its hearing is tomorrow night). The pay comes in tonight's CASH_FLOWS
+ * ([storiesPaid]). No clock or stamina.
  */
 internal fun GameState.fileStory(actor: String, leadId: String, bold: Boolean, villager: String): Outcome {
     fileStoryRefusal(player(actor), leadId, villager)?.let { return reject(it) }
     val tomorrow = date.day + 1
     val lead = player(actor).reporter!!.leads.first { it.id == leadId }
-    val page = if (stories.any { it.day == tomorrow }) Page.INSIDE else Page.ONE
-    val story = Story(tomorrow, lead.kind, lead.subject, actor, page, bold, lead.evidence.size)
+    val scandal = lead.kind == LeadKind.SCANDAL
+    val page = if (scandal || stories.none { it.day == tomorrow }) Page.ONE else Page.INSIDE
+    val story = Story(tomorrow, lead.kind, lead.subject, actor, page, bold, lead.evidence.size, project = lead.project)
     val filed = updatePlayer(actor) { player ->
         val reporter = player.reporter!!
         player.copy(
@@ -240,7 +275,8 @@ internal fun GameState.fileStory(actor: String, leadId: String, bold: Boolean, v
             ),
         )
     }
-    return Outcome(filed.copy(stories = (stories + story).filter { it.day > tomorrow - STORIES_KEPT_DAYS }))
+    val withStory = filed.copy(stories = (stories + story).filter { it.day > tomorrow - STORIES_KEPT_DAYS })
+    return Outcome(if (scandal) withStory.scandalFiled(lead.project!!, tomorrow, lead.evidence.size) else withStory)
 }
 
 /** The page's base pay after inflation (CTL-941): [NewsTunables.pageOnePesos] or [NewsTunables.insidePesos]. */
@@ -260,6 +296,13 @@ fun GameState.storyPay(page: Page, credibility: Int, bold: Boolean): Long {
 }
 
 /**
+ * What a scandal story pays at [credibility] (CTL-958): [DramaTunables.scandalPayPercent] of the page-one pay
+ * ([storyPay] on [Page.ONE]), rounded half up.
+ */
+fun GameState.scandalStoryPay(credibility: Int, bold: Boolean): Long =
+    roundDiv(storyPay(Page.ONE, credibility, bold) * tunables.drama.scandalPayPercent, 100)
+
+/**
  * The night's pay ([NightStep.CASH_FLOWS], CTL-941): each story that runs tomorrow and hasn't been paid pays its filer
  * [storyPay] at the credibility they have now ([MoneyFlow.STORY_PAY], a faucet; debt first) and
  * [NewsTunables.storyXp] Public Service XP; then the credibility moves: +1, or [NewsTunables.boldWeakCredibility] for a
@@ -273,7 +316,12 @@ internal fun GameState.storiesPaid(): Pair<GameState, List<Story>> {
     val paid = mutableListOf<Story>()
     stories.filter { it.day == tomorrow && it.pesos == 0L }.forEach { story ->
         val filer = state.players.firstOrNull { it.id == story.by } ?: return@forEach
-        val pesos = state.storyPay(story.page, filer.reporter?.credibility ?: 0, story.bold)
+        val credibility = filer.reporter?.credibility ?: 0
+        val pesos = if (story.leadKind == LeadKind.SCANDAL) {
+            state.scandalStoryPay(credibility, story.bold)
+        } else {
+            state.storyPay(story.page, credibility, story.bold)
+        }
         val weak = story.bold && story.evidence <= 1
         val move = if (weak) n.boldWeakCredibility else 1
         state = state.updatePlayer(story.by) { player ->
@@ -291,14 +339,30 @@ internal fun GameState.storiesPaid(): Pair<GameState, List<Story>> {
     return state to paid
 }
 
-/** A lead before it gets its id and days. */
-private data class LeadSeed(val kind: LeadKind, val subject: String, val witness: String)
+/** A lead before it gets its id and days ([days]: how long it stays open, null for [NewsTunables.leadDays]). */
+private data class LeadSeed(
+    val kind: LeadKind,
+    val subject: String,
+    val witness: String,
+    val days: Int? = null,
+    val project: TownProject? = null,
+    val pesos: Long = 0,
+)
 
 /** Drops what expired, adds [seeds] (ids from [Reporter.nextLead]) and keeps at most [max] open leads, oldest dropped. */
 private fun Reporter.withLeads(seeds: List<LeadSeed>, today: Int, n: NewsTunables): Reporter {
     var next = nextLead
     val added = seeds.map { seed ->
-        Lead("lead-${next++}", seed.kind, seed.subject, seed.witness, today, today + n.leadDays)
+        Lead(
+            "lead-${next++}",
+            seed.kind,
+            seed.subject,
+            seed.witness,
+            today,
+            today + (seed.days ?: n.leadDays),
+            project = seed.project,
+            pesos = seed.pesos,
+        )
     }
     var all = leads + added
     var open = all.count { !it.done }
@@ -372,6 +436,24 @@ internal fun GameState.projectLeadsWritten(started: TownProject?, finished: Town
         finished?.let { LeadSeed(LeadKind.PROJECT_FINISHED, it.name, ROSA) },
         started?.let { LeadSeed(LeadKind.PROJECT_STARTED, it.name, ROSA) },
     )
+    if (seeds.isEmpty()) return this
+    return copy(
+        players = players.map { player ->
+            val reporter = player.reporter ?: return@map player
+            player.copy(reporter = reporter.withLeads(seeds, date.day, tunables.news))
+        },
+    )
+}
+
+/**
+ * Tonight's scandal leads (CTL-958): for each skim made today, a [LeadKind.SCANDAL] lead for every reporter (subject the
+ * official, witness [Scandal.witness], the project and pesos), open [DramaTunables.scandalLeadDays] days. Written from
+ * TOWN_PROJECT, the night's last step, so it applies the cap ([NewsTunables.maxLeads]) itself.
+ */
+internal fun GameState.scandalLeadsWritten(): GameState {
+    val seeds = scandals.filter { it.day == date.day && it.storyOn == null }.map {
+        LeadSeed(LeadKind.SCANDAL, it.official.id, it.witness, tunables.drama.scandalLeadDays, it.project, it.pesos)
+    }
     if (seeds.isEmpty()) return this
     return copy(
         players = players.map { player ->

@@ -63,6 +63,9 @@ fun newsFacts(kind: LeadKind, subject: String, playerName: (String) -> String, k
     LeadKind.RECORD_HARVEST -> NewsFacts(name = playerName(subject), kg = kg)
 
     LeadKind.TIP -> NewsFacts(villager = Villagers.byId(subject)?.name ?: "A neighbour")
+
+    // CTL-958: the official is a villager or a player. Placeholder words; CTL-959 writes the real ones.
+    LeadKind.SCANDAL -> NewsFacts(name = Villagers.byId(subject)?.name ?: playerName(subject))
 }
 
 /** The words of a lead kind: the Notebook's line, the witness's line, the paper's two headlines and two-line body. */
@@ -133,6 +136,17 @@ private val KIND_TEXTS: Map<LeadKind, KindTexts> = mapOf(
         body = listOf(
             "{villager} told the Daily all about it.",
             "Ask {villager} yourself next time you pass.",
+        ),
+    ),
+    // Placeholder words for CTL-958's scandal leads; CTL-959 writes the real ones (a headline per strength).
+    LeadKind.SCANDAL to KindTexts(
+        notebook = "A gap in the Fund's ledger",
+        witness = "I saw it with my own eyes. Write it down.",
+        headline = "{name} skimmed the town fund",
+        boldHeadline = "{NAME} SKIMMED THE FUND!",
+        body = listOf(
+            "Money for a town project left the Fund.",
+            "The ledger shows no receipt for it.",
         ),
     ),
 )
@@ -272,7 +286,8 @@ private fun tip(villagerId: String): TipTexts? = TIPS[villagerId]
  */
 fun leadNotebookLine(kind: LeadKind, facts: NewsFacts, villagerId: String? = null): String {
     val topic = if (kind == LeadKind.TIP) villagerId?.let(::tip)?.topic else null
-    return "${topic ?: fill(KIND_TEXTS.getValue(kind).notebook, facts)} · easy"
+    val effort = if (kind == LeadKind.SCANDAL) "hard" else "easy"
+    return "${topic ?: fill(KIND_TEXTS.getValue(kind).notebook, facts)} · $effort"
 }
 
 /**
@@ -312,6 +327,8 @@ internal fun storyTopic(kind: LeadKind, subject: String): String = when (kind) {
     LeadKind.WEDDING -> "the wedding"
 
     LeadKind.TIP -> (Villagers.byId(subject)?.name?.let { "$it's" } ?: "a") + " tip"
+
+    LeadKind.SCANDAL -> "the skimmed fund"
 }
 
 private fun fill(template: String, facts: NewsFacts): String {

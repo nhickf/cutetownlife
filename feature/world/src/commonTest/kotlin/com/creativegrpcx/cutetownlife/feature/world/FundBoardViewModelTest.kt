@@ -101,11 +101,20 @@ class FundBoardViewModelTest {
         assertEquals("Rainy · Year 1", board.season)
         assertEquals("Opened with ₱10,100", board.opening)
         assertEquals(
-            listOf("Rent", "Permits", "Sales tax", "Land tax", "Board fees", "Festival stall rent", "Donations"),
+            listOf(
+                "Rent",
+                "Permits",
+                "Sales tax",
+                "Land tax",
+                "Board fees",
+                "Festival stall rent",
+                "Donations",
+                "Fines",
+            ),
             board.inLines.map { it.label },
         )
         assertEquals(
-            listOf("₱1,200", "₱1,000", "₱0", "₱0", "₱0", "₱0", "₱1,000"),
+            listOf("₱1,200", "₱1,000", "₱0", "₱0", "₱0", "₱0", "₱1,000", "₱0"),
             board.inLines.map { it.pesos },
         )
         assertEquals(

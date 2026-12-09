@@ -44,6 +44,10 @@ enum class IncidentLevel {
  * Lost things (CTL-957): a morning's FIND request at [lostChancePercent] (LOW halves, OFF none), paying
  * [findPayMin]..[findPayMax] (whole ₱10), due in [findDueDaysMin]..[findDueDaysMax] days; finding it at the place takes
  * [findMinutes] and [findStamina] and gives [findXp] XP in the core skill.
+ *
+ * Scandals (CTL-958, Scandals.kt): the skim ([skimPercent], [skimDelayDays], [aiSkimChancePercent]), the SCANDAL lead
+ * ([scandalLeadDays], [scandalFairPieces], [scandalStrongPieces], [scandalPayPercent]) and the hearing ([finePercent],
+ * [scandalReputation], [scandalSalesDays], [scandalDemandPercent], [aiCaughtLimit]).
  */
 @Serializable
 data class DramaTunables(
@@ -68,6 +72,28 @@ data class DramaTunables(
     val findMinutes: Int = 30,
     val findStamina: Int = 5,
     val findXp: Long = 10,
+    /** A player Chief's skim takes this percent of the project's cost, rounded to ₱10 (CTL-958). */
+    val skimPercent: Int = 10,
+    /** A skimmed project is finished this many days later: built smaller (CTL-958). */
+    val skimDelayDays: Int = 2,
+    /** An AI Chief's chance (percent) to skim a project the night its cost is met (CTL-958). */
+    val aiSkimChancePercent: Int = 20,
+    /** A SCANDAL lead can be filed on this many days after the skim; Nora runs it herself the next morning (CTL-958). */
+    val scandalLeadDays: Int = 14,
+    /** Pieces of evidence a scandal story needs: [scandalFairPieces] runs it fair, [scandalStrongPieces] strong (CTL-958). */
+    val scandalFairPieces: Int = 2,
+    val scandalStrongPieces: Int = 3,
+    /** A scandal story pays this percent of the page-one pay (CTL-958). */
+    val scandalPayPercent: Int = 200,
+    /** A strong hearing's fine: this percent of the skim on top of the skim returned (CTL-958). */
+    val finePercent: Int = 50,
+    /** A player official's reputation loss at the hearing, never below 0 (CTL-958). */
+    val scandalReputation: Int = 15,
+    /** Days after the hearing a player official's stall buyers stay at [scandalDemandPercent] (CTL-958). */
+    val scandalSalesDays: Int = 7,
+    val scandalDemandPercent: Int = 80,
+    /** An AI official caught this many times doesn't run or sit again from the year's end (CTL-958). */
+    val aiCaughtLimit: Int = 2,
 )
 
 /**

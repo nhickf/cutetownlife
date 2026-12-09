@@ -151,6 +151,13 @@ enum class NoticeKind {
 
     /** The player caught a cold (CTL-956), from [NoticeFrom.VILLAGE_HALL]. Args: the last sick day ([GameDate.day]). */
     SICK,
+
+    /**
+     * A scandal's hearing was held tonight (CTL-958), to every human, from [NoticeFrom.VILLAGE_HALL]. Args: the official's
+     * holder id (a villager or player id), the [TownProject] name, the pesos skimmed, the fine (0 for a fair story: no
+     * claw-back).
+     */
+    HEARING,
 }
 
 /**

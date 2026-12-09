@@ -110,6 +110,8 @@ data class ProjectRun(
     val startedOn: Int,
     val buildingFrom: Int? = null,
     val doneOn: Int? = null,
+    /** The skim taken from it (CTL-958, once a project), or null. */
+    val skim: Skim? = null,
 ) {
     /** True once the cost is met and the builders are on it (or start tomorrow). */
     val building: Boolean get() = buildingFrom != null
@@ -306,17 +308,15 @@ internal fun GameState.projectOvernight(): ProjectNight {
     val cost = state.projectCost(run.project)
     val moved = minOf(state.villageFund - g.fundReservePesos, cost - run.funded).coerceAtLeast(0)
     var funding = run.copy(funded = run.funded + moved)
-    var funded: ProjectRun? = null
-    if (funding.funded >= cost) {
+    val metTonight = funding.funded >= cost
+    if (metTonight) {
         val from = today + 1
         funding = funding.copy(buildingFrom = from, doneOn = from + g.projects.getValue(run.project).buildDays - 1)
-        funded = funding
     }
-    return ProjectNight(
-        state.fundMoved(FundLine.PROJECTS, moved, FundBook.VILLAGE, run.project).copy(townProject = funding),
-        started = started,
-        funded = funded,
-    )
+    var next = state.fundMoved(FundLine.PROJECTS, moved, FundBook.VILLAGE, run.project).copy(townProject = funding)
+    // The night its cost is met an AI Chief may skim it (CTL-958): the project then finishes later.
+    if (metTonight) next = next.aiSkimmed()
+    return ProjectNight(next, started = started, funded = if (metTonight) next.townProject else null)
 }
 
 /** True when the Chief is an AI villager, a player holds a council seat and the AI Chief builds (CTL-938): it asks first. */
