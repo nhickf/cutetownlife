@@ -30,6 +30,7 @@ import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
+import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
@@ -242,6 +243,13 @@ data class WorldUiState(
     val projects: ProjectSheetUi? = null,
     /** The **Projects** button beside Permits while the chief desk is in reach (CTL-933). */
     val projectsButton: Boolean = false,
+    /**
+     * The Fund board at the chief desk (CTL-935): [fundBoardView] the tab and line chosen while it is open, [fundBoard]
+     * what it shows; [fundBoardButton] the **Fund board** button while the desk is in reach.
+     */
+    val fundBoardView: FundBoardView? = null,
+    val fundBoard: FundBoardUi? = null,
+    val fundBoardButton: Boolean = false,
     /** The kitchen counter's sheet (CTL-887): [cookBatches] is each recipe's stepper (missing: 1); null while closed. */
     val cookBatches: Map<String, Int>? = null,
     val cook: CookSheet? = null,
@@ -362,7 +370,7 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
-            casting != null ||
+            fundBoard != null || casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
             festivalStall != null || jeweler != null
 }
@@ -621,6 +629,21 @@ sealed interface WorldAction {
 
     /** The chief desk's **Projects** button (CTL-933): opens the project sheet. */
     data object OpenProjects : WorldAction
+
+    /** The chief desk's **Fund board** button (CTL-935): opens the board and unlocks the phone's Village Fund row. */
+    data object OpenFundBoard : WorldAction
+
+    /** The Bank app's Village Fund row (CTL-935): opens the board on the phone, once it was seen at the Hall. */
+    data object OpenPhoneFundBoard : WorldAction
+
+    /** A tab of the open Fund board (CTL-935). */
+    data class SelectFundTab(val tab: FundBoardTab) : WorldAction
+
+    /** A line of the open Fund board whose entries to list (CTL-935); null back to the lines. */
+    data class SelectFundLine(val line: FundLine?) : WorldAction
+
+    /** The Fund board's Back (CTL-935): a line's entries to the lines, then the phone's board to the Bank app. */
+    data object FundBoardBack : WorldAction
 
     /** A tab of Ramon's forge (CTL-900): Smelt or Jewelry. */
     data class ChooseForgeTab(val tab: ForgeTab) : WorldAction
@@ -1183,6 +1206,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         } else {
             null
         }
+        // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
+        val atChiefDesk = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
+            ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
+            ui.quarrySheet == null && reach?.interactable?.kind == CHIEF_DESK
         ui.copy(
             homePet = homePet,
             homeChildren = homeChildren,
@@ -1190,9 +1217,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             stray = stray,
             childArrival = arrival,
             startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
-            projectsButton = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
-                ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.quarrySheet == null &&
-                reach?.interactable?.kind == CHIEF_DESK,
+            projectsButton = atChiefDesk,
+            fundBoardButton = atChiefDesk,
+            fundBoard = ui.fundBoardView?.let { world.fundBoard(player, it) },
             familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null &&
                 ui.lateSleep == null && ui.shift == null && visit == null && decor == null &&
                 player.familyButtonShown(ui.map, reach),
@@ -1257,7 +1284,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 is PhoneScreen.Market ->
                     PhoneSheet.MarketApp(world.phoneMarket(player, phoneAt.tab, phoneAt.selected))
 
-                PhoneScreen.Bank -> PhoneSheet.BankApp(world.phoneBank(player, missedPayment))
+                PhoneScreen.Bank ->
+                    PhoneSheet.BankApp(world.phoneBank(player, missedPayment, running.tutorial.fundBoardSeen))
+
+                is PhoneScreen.FundBoard -> PhoneSheet.FundBoardApp(world.fundBoard(player, phoneAt.view))
 
                 is PhoneScreen.Guide -> PhoneSheet.GuideApp(phoneGuide(running, phoneAt.open))
 
@@ -1564,6 +1594,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         quarrySheet = null,
                         orePlace = null,
                         projectsOpen = false,
+                        fundBoardView = null,
                         cookBatches = null,
                         storageView = null,
                         foodCartView = null,
@@ -1669,6 +1700,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.DonateGoods -> donateGoods(action.itemId)
 
             WorldAction.OpenProjects -> if (state.value.projectsButton) local.update { it.copy(projectsOpen = true) }
+
+            WorldAction.OpenFundBoard -> openFundBoard()
+
+            WorldAction.OpenPhoneFundBoard -> if (phoneScreen.value == PhoneScreen.Bank &&
+                game.game.value?.tutorial?.fundBoardSeen == true
+            ) {
+                phoneScreen.value = PhoneScreen.FundBoard(FundBoardView())
+            }
+
+            is WorldAction.SelectFundTab -> fundBoardViewed { FundBoardView(tab = action.tab) }
+
+            is WorldAction.SelectFundLine -> fundBoardViewed { it.copy(line = action.line) }
+
+            WorldAction.FundBoardBack -> fundBoardBack()
 
             is WorldAction.ChooseForgeTab -> local.update { it.copy(forgeTab = action.tab) }
 
@@ -2371,6 +2416,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // An opened profile goes back to the People list first (CTL-864), then the app to the home.
             ui.phone is PhoneSheet.PeopleApp && ui.phone.people.isOpen -> onAction(WorldAction.OpenPerson(null))
 
+            // The Fund board goes back from a line to the lines (CTL-935), then the phone's to the Bank app.
+            ui.phone is PhoneSheet.FundBoardApp -> onAction(WorldAction.FundBoardBack)
+
             ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
             // The ask-out card is answered first (CTL-900), then the date sheet and the picker go back to the talk box.
@@ -2392,6 +2440,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             // The gift picker goes back to the talk box first (CTL-863).
             ui.gift != null -> onAction(WorldAction.CloseGift)
+
+            ui.fundBoard?.open != null -> onAction(WorldAction.FundBoardBack)
 
             ui.sheetOpen -> onAction(WorldAction.CloseSheet)
 
@@ -4235,6 +4285,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 quarrySheet = null,
                 orePlace = null,
                 projectsOpen = false,
+                fundBoardView = null,
                 cookBatches = null,
                 storageView = null,
                 foodCartView = null,
@@ -4288,6 +4339,37 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
         maps[mapId] = shown
         return shown
+    }
+
+    /** Opens the Fund board at the chief desk (CTL-935) and, the first time, unlocks the phone's Village Fund row. */
+    private fun openFundBoard() {
+        if (!state.value.fundBoardButton) return
+        local.update { it.copy(fundBoardView = FundBoardView()) }
+        val running = game.game.value ?: return
+        if (!running.tutorial.fundBoardSeen) {
+            viewModelScope.launch { game.updateTutorial(running.tutorial.copy(fundBoardSeen = true)) }
+        }
+    }
+
+    /** Changes the open Fund board's view: the phone's when it shows the board, else the Hall's. */
+    private fun fundBoardViewed(change: (FundBoardView) -> FundBoardView) {
+        val onPhone = phoneScreen.value as? PhoneScreen.FundBoard
+        if (onPhone != null) {
+            phoneScreen.value = PhoneScreen.FundBoard(change(onPhone.view))
+        } else if (local.value.fundBoardView != null) {
+            local.update { ui -> ui.copy(fundBoardView = ui.fundBoardView?.let(change)) }
+        }
+    }
+
+    /** A line's entries back to the lines; with none open, the phone's board back to the Bank app, the Hall's closed. */
+    private fun fundBoardBack() {
+        val onPhone = phoneScreen.value as? PhoneScreen.FundBoard
+        val open = onPhone?.view ?: local.value.fundBoardView ?: return
+        when {
+            open.line != null -> fundBoardViewed { it.copy(line = null) }
+            onPhone != null -> phoneScreen.value = PhoneScreen.Bank
+            else -> local.update { it.copy(fundBoardView = null) }
+        }
     }
 
     /** Opens a reached guide [day] (and saves it read), or back to the guide's list with null (CTL-857). */
@@ -4861,6 +4943,9 @@ private sealed interface PhoneScreen {
 
     /** The People app (CTL-864) on [tab], [open] a met villager's profile or the list. */
     data class People(val tab: PeopleTab, val open: String?) : PhoneScreen
+
+    /** The Fund board opened from the Bank app (CTL-935), at [view]. */
+    data class FundBoard(val view: FundBoardView) : PhoneScreen
 }
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */

@@ -419,6 +419,14 @@ fun WorldScreen(
                                     .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2)),
                             )
                         }
+                        // CTL-935: the Fund board sits above Projects.
+                        if (state.fundBoardButton) {
+                            FundBoardButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + FUND_BOARD_ABOVE)),
+                            )
+                        }
                         // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
                         if (state.familyButton) {
                             FamilyButton(
@@ -535,6 +543,7 @@ fun WorldScreen(
             state.junkshop?.let { JunkshopSheetView(it, onAction) }
             state.fund?.let { FundSheetView(it, onAction) }
             state.projects?.let { ProjectSheetView(it, onAction) }
+            state.fundBoard?.let { FundBoardSheetView(it, phone = false, onAction = onAction) }
             state.dateSheet?.let { DateSheetView(it, onAction) }
             state.weddingSheet?.let { WeddingSheetView(it, atlas, onAction) }
             state.choreSheet?.let { ChoreSheetView(it, onAction) }
@@ -978,7 +987,8 @@ internal val WorldUiState.sheetOpen: Boolean
     get() = (today != null && goalsOpen) || seedPicker != null || market != null || store != null || stall != null ||
         eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
         travel != null || pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
-        fund != null || projects != null || animals != null || jobs != null || board != null || gift != null
+        fund != null || projects != null || animals != null || jobs != null || board != null || gift != null ||
+        fundBoard != null
 
 /** Walking speed, art px a second (4 tiles). A feel number, not a rule: the clock counts tiles, not seconds. */
 private const val SPEED = 64f

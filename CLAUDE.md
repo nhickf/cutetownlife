@@ -1366,6 +1366,16 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            funded", "building, 3 days left") in Today in the village, the Village Daily's news (projectNews, with
                            "The road repair is finished." the morning after) and the quarry stop's No road line; the morning card's
                            first line withProjectFinished (projectFinishedLine)
+                           The Fund board (CTL-935, D-1402; FundBoard.kt, FundBoardViews.kt): at the chief desk **Fund board** above
+                           Projects (WorldUiState.fundBoardButton) -> OpenFundBoard -> WorldUiState.fundBoardView / fundBoard
+                           (fundBoard(viewer, FundBoardView): tabs This season / Last season (disabled in a world's first season),
+                           "Rainy · Year 1", "Opened with ₱N", In and Out a row a FundLine with the season's total, totals, "Balance
+                           now" / "Closed with"; SelectFundTab, SelectFundLine -> FundEntriesUi: the season's entries newest first
+                           "Rainy 2 · road repair · ₱6,400 · by the Chief" (by you / by <name>; money out "to"), lines without entries
+                           say only their total is kept; FundBoardBack / Esc back to the lines). Read only. Opening it at the Hall sets
+                           TutorialProgress.fundBoardSeen (slot.json fundBoardSeen); from then the phone's Bank app has the Village
+                           Fund row (PhoneBank.fund: "Village Fund ₱N", "This season: in ₱N · out ₱N") -> OpenPhoneFundBoard ->
+                           PhoneSheet.FundBoardApp, its Back to the Bank app
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

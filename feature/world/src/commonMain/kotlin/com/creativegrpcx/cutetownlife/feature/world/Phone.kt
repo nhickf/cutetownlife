@@ -111,6 +111,9 @@ sealed interface PhoneSheet {
 
     /** The People app (CTL-864). */
     data class PeopleApp(val people: PhonePeople) : PhoneSheet
+
+    /** The Fund board, opened from the Bank app's Village Fund row (CTL-935). */
+    data class FundBoardApp(val board: FundBoardUi) : PhoneSheet
 }
 
 internal const val PHONE_EMPTY_TODAY = "Nothing new today."

@@ -36,13 +36,16 @@ internal fun PhoneBankSheetView(bank: PhoneBank, layout: SheetLayout? = null, on
         layout = layout,
         tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
     ) {
-        PhoneBankView(bank)
+        PhoneBankView(bank, onAction)
     }
 }
 
-/** The app's content, from a pure model: the missed card first, then money, interest, the loan, credit and debt. */
+/**
+ * The app's content, from a pure model: the missed card first, then money, interest, the loan, credit and debt, and
+ * the Village Fund row once unlocked (CTL-935).
+ */
 @Composable
-internal fun PhoneBankView(bank: PhoneBank) {
+internal fun PhoneBankView(bank: PhoneBank, onAction: (WorldAction) -> Unit = {}) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     bank.missed?.let { MissedCard(it) }
@@ -71,6 +74,7 @@ internal fun PhoneBankView(bank: PhoneBank) {
         },
     )
     PixelText(bank.debt, color = if (bank.debtRed) colors.statusDanger else colors.textSecondary)
+    bank.fund?.let { PhoneFundRowView(it, onAction) }
     Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
         PixelButton("Deposit", {}, Modifier.weight(1f), enabled = false)
         PixelButton("Withdraw", {}, Modifier.weight(1f), enabled = false)
