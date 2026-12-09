@@ -154,7 +154,7 @@ internal fun GameState.phoneHome(player: Player, unread: Boolean, guideUnread: B
                 PhoneApp.VillageDaily -> "NEW".takeIf { unread }
                 PhoneApp.Calendar -> calendarBadge(player)
                 PhoneApp.VillageGuide -> "NEW".takeIf { guideUnread }
-                PhoneApp.Messages -> player.messagesBadge()
+                PhoneApp.Messages -> messagesBadge(player)
                 else -> null
             }
             PhoneTile(it, badge = badge, muted = !it.opens)

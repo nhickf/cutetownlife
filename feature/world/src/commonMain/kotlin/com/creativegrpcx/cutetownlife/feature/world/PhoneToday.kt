@@ -43,6 +43,8 @@ internal fun GameState.villageToday(player: Player): List<String> {
             }
         }
         votingLine()?.let { add(it) }
+        // CTL-940: a player Councilor's vote today.
+        councilVoteToday(player)?.let(::add)
         if (Calendar.isPayday(date)) add("Payday: the market is busy")
         priceSpike()?.let(::add)
         contractLine(player)?.let(::add)

@@ -33,6 +33,11 @@ import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 /** Test tag of a sender's row in the Messages list. */
 internal fun messagesThreadTag(from: NoticeFrom) = "phone:messages:thread:${from.name}"
 
+/** Test tags of the council vote card and its buttons (CTL-940). */
+internal const val MESSAGES_VOTE_CARD_TAG = "phone:messages:vote"
+internal const val MESSAGES_VOTE_NO_TAG = "phone:messages:vote:no"
+internal const val MESSAGES_VOTE_YES_TAG = "phone:messages:vote:yes"
+
 /** Test tag of an opened conversation. */
 internal const val MESSAGES_CONVERSATION_TAG = "phone:messages:conversation"
 
@@ -95,13 +100,13 @@ internal fun PhoneMessagesView(messages: PhoneMessages, onAction: (WorldAction) 
                     messages.threads.forEach { ThreadRow(it, it.from == selected.from, onAction) }
                 }
                 Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-                    Conversation(selected)
+                    Conversation(selected, onAction)
                 }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
                 if (shown != null) {
-                    Conversation(shown)
+                    Conversation(shown, onAction)
                 } else {
                     messages.threads.forEach { ThreadRow(it, false, onAction) }
                 }
@@ -171,9 +176,9 @@ private fun NoticeFrom.avatarColor(): Color = when (this) {
     NoticeFrom.COOPERATIVE -> CuteTown.colors.statusPositive
 }
 
-/** A thread: the title and "Notices from ...", then each day's bubbles on the sender's side (left), newest last. */
+/** A thread: the title and "Notices from ...", the open vote card pinned, then each day's bubbles on the sender's side (left), newest last. */
 @Composable
-private fun Conversation(thread: MessageThread) {
+private fun Conversation(thread: MessageThread, onAction: (WorldAction) -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     Column(
@@ -190,6 +195,8 @@ private fun Conversation(thread: MessageThread) {
                 PixelText(thread.subtitle, color = colors.textSecondary)
             }
         }
+        // CTL-940: an open council vote is pinned on top, where it is seen without scrolling.
+        thread.vote?.let { VoteCard(it, onAction) }
         thread.days.forEach { day ->
             PixelText(
                 day.label,
@@ -203,6 +210,37 @@ private fun Conversation(thread: MessageThread) {
                         PixelText(bubble.text, color = colors.textPrimary)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** The council vote card (CTL-940): its lines, then **No** / **Yes**, or "You voted yes." once voted. */
+@Composable
+private fun VoteCard(vote: CouncilVoteCard, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Row(Modifier.fillMaxWidth()) {
+        PixelPanel(Modifier.fillMaxWidth(BUBBLE_WIDTH).testTag(MESSAGES_VOTE_CARD_TAG), style = PanelStyle.Inset) {
+            Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                vote.lines.forEachIndexed { i, line ->
+                    PixelText(line, color = if (i == 0) colors.statusInfo else colors.textPrimary)
+                }
+                if (vote.canVote) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+                        PixelButton(
+                            VOTE_NO,
+                            { onAction(WorldAction.VoteOnProposal(yes = false)) },
+                            Modifier.weight(1f).testTag(MESSAGES_VOTE_NO_TAG),
+                        )
+                        PixelButton(
+                            VOTE_YES,
+                            { onAction(WorldAction.VoteOnProposal(yes = true)) },
+                            Modifier.weight(1f).testTag(MESSAGES_VOTE_YES_TAG),
+                        )
+                    }
+                }
+                vote.voted?.let { PixelText(it, color = colors.statusPositive) }
             }
         }
     }

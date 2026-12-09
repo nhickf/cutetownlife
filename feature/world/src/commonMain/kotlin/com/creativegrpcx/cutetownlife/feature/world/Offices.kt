@@ -94,7 +94,7 @@ data class BallotUi(
  * The Offices sheet (CTL-937, D-1401): the [chief] line ("Chief: Rosa · to Cool 28"), the [council] line and its
  * [holders], the election [rule], [record] (days in the village, reputation, given to the Fund), your [standing] (the
  * seat you hold, or the run you filed), then [run] / [withdraw] / [vote] buttons or [voted]; [filing] and [ballot]
- * on their pages.
+ * on their pages. [proposal]: the council's open proposal and its votes so far, for anyone (CTL-940; empty with none).
  */
 data class OfficesUi(
     val page: OfficesPage,
@@ -110,6 +110,7 @@ data class OfficesUi(
     val vote: OfficeButton?,
     val filing: FilingUi?,
     val ballot: BallotUi?,
+    val proposal: List<String> = emptyList(),
 )
 
 /** [holder]'s name: the villager's, the player's, or [you] for the viewer. */
@@ -204,6 +205,7 @@ fun GameState.officesSheet(player: Player, view: OfficesView): OfficesUi {
         vote = OfficeButton("Vote", voteWhy == null, voteWhy?.officeWhy()).takeIf { voting && !voted },
         filing = filingUi(player, view).takeIf { view.page == OfficesPage.Filing },
         ballot = ballotUi(player, view).takeIf { view.page == OfficesPage.Ballot },
+        proposal = proposalRows(),
     )
 }
 
