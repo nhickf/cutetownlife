@@ -27,7 +27,6 @@ val dataModule: Module = module {
     } binds arrayOf(GameRepository::class, SavesRepository::class)
     single { SettingsStore.forApp(get<SaveLocation>()) }
     single<SettingsRepository> { DefaultSettingsRepository(get(), Dispatchers.IO.limitedParallelism(1)) }
-    single<PhotoRepository> {
-        DefaultPhotoRepository(PhotoStore.forApp(get<SaveLocation>()), Dispatchers.IO.limitedParallelism(1))
-    }
+    single { PhotoStore.forApp(get<SaveLocation>()) }
+    single<PhotoRepository> { DefaultPhotoRepository(get(), Dispatchers.IO.limitedParallelism(1)) }
 }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -413,7 +414,8 @@ private fun PhotoControls(photo: PhotoModeUi, cam: PhotoCameraState, atlas: Atla
             selected = cam.zoom,
             onSelect = { cam.zoomTo(it) },
             label = { "${it}x" },
-            modifier = Modifier.align(Alignment.CenterStart).testTag(PHOTO_ZOOM_TAG),
+            // A fixed width: its chips weigh equally, so unconstrained they stretched across the whole shot.
+            modifier = Modifier.align(Alignment.CenterStart).width(scale.dp(84)).testTag(PHOTO_ZOOM_TAG),
             contentDescription = "Zoom",
         )
         Column(
