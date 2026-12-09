@@ -22,6 +22,15 @@ class NoticeTextsTest {
     }
 
     @Test
+    fun theftAndSicknessHavePlaceholderLines() {
+        val theft = text(NoticeKind.THEFT, "tomato", "4")
+        assertEquals("Someone took 4 kg ${itemName("tomato").lowercase()} from your house.", theft)
+        val sick = text(NoticeKind.SICK, "42")
+        assertEquals("You caught a cold. Rest until ${GameDate(42).dayLabel}.", sick)
+        assertTrue(theft.length <= 70 && sick.length <= 70)
+    }
+
+    @Test
     fun stormWarning() {
         assertEquals(
             "Storm warning · level 2. Lands on Rainy 11. Crops in the field could lose about 40%. " +

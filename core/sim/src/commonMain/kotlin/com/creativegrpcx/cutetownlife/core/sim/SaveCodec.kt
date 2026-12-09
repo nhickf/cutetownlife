@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 51
+    const val CURRENT_VERSION = 52
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -92,7 +92,14 @@ object SaveCodec {
         48 to ::hallOfFame,
         49 to ::photos,
         50 to ::photoContest,
+        51 to ::drama,
     )
+
+    /**
+     * Version 51 → 52: world drama settings, theft and sickness (CTL-956). The drama tunables at their defaults (politics
+     * DRAMA, incidents NORMAL), nobody sick, no door lock, which the defaults give. Nothing needs writing.
+     */
+    internal fun drama(state: JsonObject): JsonObject = state
 
     /**
      * Version 50 → 51: the photo contest and the reader's photo (CTL-951). No photo entries, no photo at the Village Hall,

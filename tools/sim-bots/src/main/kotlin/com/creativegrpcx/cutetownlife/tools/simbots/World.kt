@@ -14,11 +14,13 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
@@ -46,6 +48,8 @@ class Actor(val spec: ActorSpec, val bot: Brain) {
  * for the humans present on day 1 (Design Review M7). The scenario's [events][EventSpec] are scheduled from day 1,
  * next to the ones the world rolls each season. The AI Chief's town projects (CTL-932) are off unless [aiChief]: a
  * scenario schedules its own [projects] and [quarryOpensDay]; [projectDays] says when each was funded and finished.
+ * Incidents and politics (CTL-956, [DramaTunables]) are Off and Clean unless [drama] keeps the tunables' own;
+ * [incidents] counts each actor's thefts and sick days.
  */
 class World(
     val actors: List<ActorSpec>,
@@ -57,9 +61,11 @@ class World(
     val quarryOpensDay: Int? = null,
     /** True: the AI Chief funds and builds town projects (CTL-932); false (the default) turns it off in [tunables]. */
     aiChief: Boolean = false,
+    /** Which of the tunables' drama settings the world keeps (CTL-956); the rest play Off / Clean, the default all. */
+    drama: DramaKept = DramaKept(),
 ) {
     private val table = Table(
-        start(actors, seed, tunables.withAiChief(aiChief)).let { state ->
+        start(actors, seed, tunables.withAiChief(aiChief).withDrama(drama)).let { state ->
             state.copy(
                 economyEvents = (
                     state.economyEvents + events.map {
@@ -161,6 +167,7 @@ class World(
         check(table.nights == nightsBefore + 1) { "day ${daysPlayed + 1} ran ${table.nights - nightsBefore} nights" }
         order.forEach { it.bot.wake() }
         watchProjects()
+        watchIncidents()
         daysPlayed++
         afterNight(this)
     }
@@ -178,6 +185,25 @@ class World(
         }
         state.lastNight?.projectFinished?.let {
             projectWatch[it] = (projectWatch[it] ?: ProjectDays()).copy(finished = night)
+        }
+    }
+
+    /** Each player's thefts, units stolen and sick days so far (CTL-956), by player id; empty while incidents are Off. */
+    val incidents: Map<String, IncidentCount> get() = incidentWatch
+
+    private val incidentWatch = linkedMapOf<String, IncidentCount>()
+
+    /** After a night: tonight's thefts, and a sick day for each player sick this morning. */
+    private fun watchIncidents() {
+        val night = state.lastNight ?: return
+        night.players.forEach { player ->
+            val theft = player.theft ?: return@forEach
+            val count = incidentWatch[player.playerId] ?: IncidentCount()
+            incidentWatch[player.playerId] = count.copy(thefts = count.thefts + 1, units = count.units + theft.units)
+        }
+        state.players.filter { it.sick != null }.forEach { player ->
+            val count = incidentWatch[player.id] ?: IncidentCount()
+            incidentWatch[player.id] = count.copy(sickDays = count.sickDays + 1)
         }
     }
 
@@ -200,6 +226,26 @@ class World(
         /** [this] with the AI Chief's town projects on or off (CTL-932, [GovernmentTunables.aiChiefBuilds]). */
         fun Tunables.withAiChief(on: Boolean): Tunables =
             if (government.aiChiefBuilds == on) this else copy(government = government.copy(aiChiefBuilds = on))
+
+        /**
+         * [this] with incidents Off and politics Clean (CTL-956) unless [kept] keeps the tunables' own: brains never
+         * skim, report or answer incidents, so the worlds play without them.
+         */
+        fun Tunables.withDrama(kept: DramaKept): Tunables = copy(
+            drama = drama.copy(
+                incidents = if (kept.incidents) drama.incidents else IncidentLevel.OFF,
+                politics = if (kept.politics) drama.politics else Politics.CLEAN,
+            ),
+        )
+
+        /**
+         * Which drama settings a scenario's [overrides] set (CTL-956): `drama.incidents`, `drama.politics` or the whole
+         * `drama` group; a world plays the others Off and Clean.
+         */
+        fun dramaIn(overrides: Map<String, JsonElement>): DramaKept = DramaKept(
+            incidents = overrides.keys.any { it == "drama" || it == "drama.incidents" },
+            politics = overrides.keys.any { it == "drama" || it == "drama.politics" },
+        )
 
         /**
          * Whether a scenario's [overrides] turn the AI Chief on (CTL-932): only when they set
@@ -711,6 +757,7 @@ fun runWorld(
             scenario.events,
             scenario.quarryOpensDay,
             aiChief = World.aiChiefIn(overrides),
+            drama = World.dramaIn(overrides),
         )
         recorder.begin(world)
         world.play(days, recorder::afterNight)
@@ -782,8 +829,37 @@ fun worldReport(runs: List<WorldRun>): String = buildString {
         appendLine()
         append(projectReport(runs))
     }
+    if (runs.any { it.world.state.tunables.drama.incidents != IncidentLevel.OFF }) {
+        appendLine()
+        append(incidentReport(runs))
+    }
     appendLine()
     appendLine("Total ${runs.sumOf { it.millis }} ms")
+}
+
+/** Which of a scenario's drama settings a [World] keeps (CTL-956); false plays incidents Off and politics Clean. */
+data class DramaKept(val incidents: Boolean = false, val politics: Boolean = false)
+
+/** One player's incidents over a run (CTL-956): thefts, the units they took, and mornings woken sick. */
+data class IncidentCount(val thefts: Int = 0, val units: Long = 0, val sickDays: Int = 0)
+
+/**
+ * Incidents per role (CTL-956, report only): each role's thefts, units stolen and sick days over the run, summed over
+ * its actors and averaged over the seeds. Only humans have incidents, so AI neighbours' roles read 0.
+ */
+fun incidentReport(runs: List<WorldRun>): String = buildString {
+    appendLine("Incidents (report only): per role, summed over its actors, mean of ${runs.size} seeds")
+    val roles = runs.flatMap { run -> run.world.seats.map { it.spec.role } }.distinct()
+    val rows = roles.map { role ->
+        fun mean(of: (IncidentCount) -> Double): String = "%.1f".format(
+            runs.map { run ->
+                run.world.seats.filter { it.spec.role == role }
+                    .sumOf { of(run.world.incidents[it.playerId] ?: IncidentCount()) }
+            }.average(),
+        )
+        listOf(role.label, mean { it.thefts.toDouble() }, mean { it.units.toDouble() }, mean { it.sickDays.toDouble() })
+    }
+    table(listOf("Role", "Thefts", "Units", "Sick days"), rows)
 }
 
 /** When a town project was funded (the night its cost was met) and finished (the night it was built), CTL-932. */

@@ -80,7 +80,7 @@ class PhotoContestTest {
         assertEquals(80, t.mikaScoreMax)
         assertEquals(200L, t.readerPhotoPesos)
         assertEquals(10, t.readerWeightBonus)
-        assertEquals(2, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-956 took one more
         assertEquals(FlowClass.FAUCET, MoneyFlow.READER_PHOTO.flowClass)
     }
 
@@ -475,7 +475,7 @@ class PhotoContestTest {
 
     @Test
     fun aVersion50SaveHasNoEntriesOrPhotosAndDefaultNumbers() {
-        assertEquals(51, SaveCodec.CURRENT_VERSION)
+        assertEquals(52, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 1)
         val json = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":50")
         val result = SaveCodec.decode(json)

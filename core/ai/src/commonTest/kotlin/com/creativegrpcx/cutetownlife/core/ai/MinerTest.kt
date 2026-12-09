@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.ai
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MiningDanger
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
@@ -18,7 +19,11 @@ import kotlin.test.assertTrue
 
 /** CTL-704: the miner sub-role on the worker and farmer brains (Design Reviews F2, M12). */
 class MinerTest {
-    private val t = Balance.DEFAULT.copy(stormTenthsPerSeason = emptyMap())
+    /** No storms, and incidents off as in the sim-bots worlds (CTL-956): brains never answer a theft or a cold. */
+    private val t = Balance.DEFAULT.copy(
+        stormTenthsPerSeason = emptyMap(),
+        drama = Balance.DEFAULT.drama.copy(incidents = IncidentLevel.OFF),
+    )
 
     /** A cave-in on one swing in five, with real danger: warnings come every day. */
     private val risky = t.copy(mining = t.mining.copy(danger = MiningDanger.REAL, caveInBasisPoints = 2_000))

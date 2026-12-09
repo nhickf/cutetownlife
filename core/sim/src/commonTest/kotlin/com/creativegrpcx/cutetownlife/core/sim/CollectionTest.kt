@@ -85,7 +85,7 @@ class CollectionTest {
 
     @Test
     fun theTunablesCarryOneMoreNestedGroup() {
-        assertEquals(2, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-956 took one more
         assertEquals(CollectionTunables(5, 5, 110, 110), Balance.DEFAULT.collection)
     }
 
@@ -406,7 +406,7 @@ class CollectionTest {
 
     @Test
     fun aVersion46SaveLoadsWithAnEmptyBookAndTheDefaults() {
-        assertEquals(51, SaveCodec.CURRENT_VERSION)
+        assertEquals(52, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 3)
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
         val stateJson = root.getValue("state").jsonObject

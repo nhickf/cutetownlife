@@ -415,6 +415,10 @@ data class Player(
     val album: List<Photo> = emptyList(),
     /** Photos taken so far: the next is "photo-(N+1)", so ids never repeat after a delete. */
     val photosTaken: Int = 0,
+    /** A door lock bought at the Hardware Store (CTL-956, [Upgrade.DOOR_LOCK]): no thief comes. */
+    val doorLock: Boolean = false,
+    /** A cold (CTL-956): while set, [maxStamina] is lower; clears the morning after [Sickness.until] or by [Action.TreatSickness]. */
+    val sick: Sickness? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -767,6 +771,18 @@ sealed interface Action {
 
     /** See the healer about a mining injury, instead of a day of rest. */
     data object TreatInjury : Action
+
+    /**
+     * Set this world's drama (CTL-956): [DramaTunables.politics] and / or [DramaTunables.incidents], whichever is not
+     * null. A world setting for humans only, no clock or stamina, saved with the tunables.
+     */
+    data class SetWorldDrama(val politics: Politics? = null, val incidents: IncidentLevel? = null) : Action
+
+    /**
+     * See the healer about a cold (CTL-956, [Player.sick]): the healer's fee ([healerFee], [MoneyFlow.HILOT]), no debt,
+     * [DramaTunables.sickTreatMinutes], no stamina. Clears the cold at once; stamina isn't refilled.
+     */
+    data object TreatSickness : Action
 
     /** Take Grandma Pilar's gift for meeting every first-season goal (CTL-607, [claimGoalGift]); once a player. */
     data object ClaimGoalGift : Action
@@ -1329,6 +1345,9 @@ sealed interface Rejection {
 
     /** The player isn't injured. */
     data object NotInjured : Rejection
+
+    /** The player has no cold to treat (CTL-956). */
+    data object NotSick : Rejection
 
     /** The quarry storage is empty. */
     data object StorageEmpty : Rejection
@@ -1982,6 +2001,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         Action.TreatInjury -> state.treatInjury(actor)
 
+        is Action.SetWorldDrama -> state.setWorldDrama(actor, action.politics, action.incidents)
+
+        Action.TreatSickness -> state.treatSickness(actor)
+
         is Action.SetCaveDanger -> state.setCaveDanger(actor, action.danger)
 
         is Action.BuyFurniture -> state.buyFurniture(actor, action.kind)
@@ -2130,11 +2153,12 @@ private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
     val woken = when (choice) {
         // What cash can't cover becomes debt, as rent does.
         WakeChoice.HEALER -> tunables.healerFee(netWorth(actor)).let { fee ->
-            player.charge(fee, unpaidRent = false).copy(stamina = tunables.healerWakeStamina)
+            player.charge(fee, unpaidRent = false)
+                .copy(stamina = minOf(tunables.healerWakeStamina, player.maxStamina(tunables)))
                 .flow(MoneyFlow.HILOT, -fee)
         }
 
-        WakeChoice.REST -> player.copy(stamina = tunables.restStamina)
+        WakeChoice.REST -> player.copy(stamina = minOf(tunables.restStamina, player.maxStamina(tunables)))
     }
     return Outcome(updatePlayer(actor) { woken.copy(mustChooseWake = false) })
 }

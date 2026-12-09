@@ -76,7 +76,7 @@ class DatingTest {
         assertEquals(10, t.braceletMinutes)
         assertEquals(2, t.braceletMiningLevel)
         // Still room in Tunables' constructor: the numbers are nested in relationships.
-        assertEquals(2, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-950 took one more
+        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-956 took one more
     }
 
     @Test
@@ -432,7 +432,7 @@ class DatingTest {
 
     @Test
     fun aVersion30SaveLoadsWithNobodyDating() {
-        assertEquals(51, SaveCodec.CURRENT_VERSION)
+        assertEquals(52, SaveCodec.CURRENT_VERSION)
         val state = farmer()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":30")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

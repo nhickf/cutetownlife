@@ -84,7 +84,7 @@ class WeddingTest {
         assertEquals(115, t.fineWeddingDemandPercent)
         assertEquals(3, t.weddingMissedDays)
         // Nested in relationships: Tunables' constructor keeps its slots.
-        assertEquals(2, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-950 took one more
+        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-956 took one more
     }
 
     @Test
@@ -324,7 +324,7 @@ class WeddingTest {
 
     @Test
     fun aVersion32SaveLoadsWithNobodyMarried() {
-        assertEquals(51, SaveCodec.CURRENT_VERSION)
+        assertEquals(52, SaveCodec.CURRENT_VERSION)
         val state = farmer().engaged()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":32")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

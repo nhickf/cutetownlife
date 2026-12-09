@@ -9,7 +9,9 @@ import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.Family
 import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
@@ -52,6 +54,42 @@ class WorldTest {
             assertEquals(world.order(day).last().playerId, trigger.playerId)
             assertEquals(Action.Sleep, trigger.action)
         }
+    }
+
+    @Test
+    fun worldsPlayIncidentsOffAndPoliticsCleanUnlessTheScenarioSetsThem() {
+        // CTL-956: brains never answer incidents, so a world turns them off unless its overrides set them.
+        val plain = World(listOf(farmer), seed = 1)
+        assertEquals(IncidentLevel.OFF, plain.state.tunables.drama.incidents)
+        assertEquals(Politics.CLEAN, plain.state.tunables.drama.politics)
+        assertEquals(IncidentLevel.OFF, BOT_TUNABLES.drama.incidents)
+        assertEquals(Politics.CLEAN, BOT_TUNABLES.drama.politics)
+
+        assertEquals(DramaKept(), World.dramaIn(emptyMap()))
+        assertEquals(DramaKept(), World.dramaIn(mapOf("government.aiChiefBuilds" to JsonPrimitive(true))))
+        assertEquals(DramaKept(incidents = true), World.dramaIn(mapOf("drama.incidents" to JsonPrimitive("LOW"))))
+        assertEquals(DramaKept(politics = true), World.dramaIn(mapOf("drama.politics" to JsonPrimitive("DRAMA"))))
+        assertEquals(DramaKept(true, true), World.dramaIn(mapOf("drama" to JsonObject(emptyMap()))))
+
+        val scenario = Scenarios.named("solo-incidents")
+        val tunables = Balance.DEFAULT.withOverrides(scenario.overrides)
+        val world = World(scenario.actors, seed = 1, tunables, drama = World.dramaIn(scenario.overrides))
+        assertEquals(IncidentLevel.NORMAL, world.state.tunables.drama.incidents)
+        assertEquals(Politics.CLEAN, world.state.tunables.drama.politics)
+    }
+
+    @Test
+    fun theIncidentsScenarioCountsTheHumansTheftsAndColds() {
+        val scenario = Scenarios.named("solo-incidents")
+        val run = runWorld(scenario, seeds = 1, years = 1).single()
+        val counts = run.world.incidents
+        // Only the human (p1, the farmer) has incidents; a year of nights past the quiet week brings some.
+        assertTrue(counts.keys.all { it == "p1" }, counts.toString())
+        val human = counts.getValue("p1")
+        assertTrue(human.thefts + human.sickDays > 0, human.toString())
+        assertTrue(human.units >= human.thefts, human.toString())
+        assertTrue(worldReport(listOf(run)).contains("Incidents (report only)"))
+        assertTrue(World(listOf(farmer), seed = 1).apply { play(20) }.incidents.isEmpty())
     }
 
     @Test
@@ -172,9 +210,42 @@ class WorldTest {
         assertEquals(BEFORE_CTL_951, sha256(withoutPhotoContest(root).toString()))
     }
 
+    @Test
+    fun incidentsOffLeaveTheBrainsPlayAsItWas() {
+        // CTL-956: a world plays incidents Off and politics Clean, and no brain buys the door lock or treats a cold; the
+        // save differs only by each player's `doorLock` and `sick`, the night's players' `theft` and `sick`, the `drama`
+        // tunables and version 52: without them it is byte for byte CTL-951's (BEFORE_CTL_956).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { !it.doorLock && it.sick == null })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_956, sha256(withoutDrama(root).toString()))
+    }
+
+    /** [root] (a save) as version 51 wrote it: none of CTL-956's fields. withoutPhotoContest starts from it. */
+    private fun withoutDrama(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val players =
+            JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "doorLock" - "sick") })
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "drama")
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night is JsonObject) {
+                val nightPlayers = night["players"]?.jsonArray?.map { JsonObject(it.jsonObject - "theft" - "sick") }
+                if (nightPlayers == null) night else JsonObject(night + ("players" to JsonArray(nightPlayers)))
+            } else {
+                night
+            }
+        }
+        val before = JsonObject(
+            state + ("players" to players) + ("tunables" to tunables) +
+                listOfNotNull(lastNight?.let { "lastNight" to it }),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(51)) + ("state" to before))
+    }
+
     /** [root] (a save) as version 50 wrote it: none of CTL-951's fields. withoutPhotos starts from it. */
     private fun withoutPhotoContest(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutDrama(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val oldPhotoNumbers = setOf("albumMax", "maxStickers", "frameSmallPesos", "frameLargePesos")
         val photos = JsonObject(tunables.getValue("photos").jsonObject.filterKeys { it in oldPhotoNumbers })
@@ -1406,7 +1477,14 @@ class WorldTest {
         // CTL-950: save version 50, each player's album, photo count and frames, the night's framesArrived and the photo
         // numbers; no brain photographs, so the play is unchanged (photosLeaveTheBrainsPlayAsItWas: without them the
         // save hashes to CTL-949's, BEFORE_CTL_950). withoutPlaques strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "290362cdb68d375030064208083028b0f12921fbc93bcf3dfdb273f066951420"
+        // CTL-951: save version 51 and the photo contest's fields (pinned 290362cd...).
+        // CTL-956: save version 52, each player's door lock and sickness, the night's theft and sick, and the drama
+        // numbers; worlds play incidents Off, so the play is unchanged (incidentsOffLeaveTheBrainsPlayAsItWas: without
+        // them the save hashes to CTL-951's, BEFORE_CTL_956). withoutPhotoContest strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "988d3c907b88a06748fd07be4fc36c47966736f7e47ae1c5cea37cefe866c657"
+
+        /** CTL-951's pin (the save before incidents), which the save gives back with CTL-956's fields left out. */
+        const val BEFORE_CTL_956 = "290362cdb68d375030064208083028b0f12921fbc93bcf3dfdb273f066951420"
 
         /** CTL-950's pin (the save before the photo contest), which the save gives back with CTL-951's fields left out. */
         const val BEFORE_CTL_951 = "ec06107259a7ec39d9efc3239c34ee915309333ccf517a1c64564edc088c3b66"
