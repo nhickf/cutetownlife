@@ -1020,6 +1020,17 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            caught", "A term as Chief", ...), earnedBy(), COMING_LATER, plaqueMorningLine ("A plaque for you at the Hall of
                            Fame: every fish caught."; also the PLAQUE_EARNED notice), plaqueWhoLine(name, date) ("Mara · Rainy 9, year 1");
                            every line ≤ HALL_MAX_LINE 70
+                           incident and scandal words (CTL-959, DramaTexts.kt; core:sim's Politics, IncidentLevel, Theft, Evidence,
+                           DramaTunables): Politics / IncidentLevel .title and .line (POLITICS_LABEL, INCIDENTS_LABEL), theftMorningLine
+                           (chest or bag), THEFT_PREVENTION, sickMorningLine, seeHealerButton, FEELING_BETTER; FIND words findLine ("Mika
+                           lost her camera by the river."), findTitle, findPlacePhrase, findCostLine, findDoneToast; the skim card
+                           (PROJECT_FUNDS_ROW, skimCardLines naming the evidence, KEEP_IT_CLEAN, skimButton, skimToast); scandal stories
+                           (scandalFacts / newsFacts(project, pesos), NewsFacts.pesos; storyHeadline / storyBody(strong): fair "Questions
+                           over ₱1,500 from the road repair fund", strong "Chief Rosa skimmed ₱1,500 from the ..."; scandalStrong,
+                           NORA_BYLINE, HEARING_TONIGHT), evidence (Evidence.title, scandalEvidenceLine, scandalEvidenceToast, NO_RECEIPT,
+                           USE_AS_EVIDENCE, WONT_RUN_AGAIN), hearingScene(project, pesos, fine, strong) (a HeartScene, one reply "Pay back
+                           and the fine" / "Accept"), hearingPaidToast, hearingFairToast, scandalSalesToast; the THEFT, SICK and HEARING
+                           notices and a FIND's REQUEST_EXPIRED; every line ≤ DRAMA_MAX_LINE 70
                            family words (CTL-916, FamilyTexts.kt; core:sim's Child, FamilyStage): FamilyStage.title() (Baby,
                            Child, Teen, Young adult), startFamilyCard(spouseName, FamilyTunables, adoptionFee) (the days and
                            the fee from the tunables; Not now / Have a baby / Adopt · ₱500), arrivalCard(child, adopted,
