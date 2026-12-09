@@ -238,10 +238,7 @@ internal fun FundSheetView(sheet: FundSheet, onAction: (WorldAction) -> Unit) {
                 sheet.rows.forEach { SellRowView(it, OreBuyer.Fund, onAction) }
             }
 
-            FundTab.Donate -> {
-                sheet.donate.forEach { PixelText(it, color = colors.textSecondary) }
-                PixelButton("Donate", {}, Modifier.fillMaxWidth(), enabled = false)
-            }
+            FundTab.Donate -> DonatePart(sheet.donate, onAction)
         }
     }
 }

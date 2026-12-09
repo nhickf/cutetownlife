@@ -87,7 +87,9 @@ fun GameState.stopVerb(player: Player): InReach {
 
         TownProject.QUARRY_ROAD !in projects -> Blocked(
             "No road",
-            "The quarry road isn't built yet. It is a town project, and the Village Hall tells how it is going.",
+            "The quarry road isn't built yet. It is a town project, and the Village Hall tells how it is going." +
+                // CTL-933: how the road is going, when it is the project running.
+                (projectBarLine()?.takeIf { townProject?.project == TownProject.QUARRY_ROAD }?.let { " $it." } ?: ""),
         )
 
         !player.mining.pass -> Blocked(

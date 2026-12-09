@@ -158,8 +158,8 @@ fun GameState.junkshopSheet(player: Player): JunkshopSheet {
 
 /**
  * The Village Fund (D-1104) on [tab]: [inFund] (what it holds now), the stone and gravel it buys ([rows], or
- * [empty]) at fixed rates ([rates]), paid out of the fund; the Donate tab's [donate] lines (donations come with the
- * town projects' screens: the engine has no gifts yet).
+ * [empty]) at fixed rates ([rates]), paid out of the fund; the Donate tab's [donate] (CTL-933: the running town
+ * project, the amount, stone and gravel).
  */
 data class FundSheet(
     val tab: FundTab,
@@ -167,11 +167,11 @@ data class FundSheet(
     val rates: String,
     val rows: List<SellRow>,
     val empty: String,
-    val donate: List<String>,
+    val donate: DonateUi,
 )
 
-/** The Village Fund's sheet for [player]. */
-fun GameState.fundSheet(player: Player, tab: FundTab): FundSheet {
+/** The Village Fund's sheet for [player]; [donateAmount] is the Donate tab's chosen amount (null: the default). */
+fun GameState.fundSheet(player: Player, tab: FundTab, donateAmount: Long? = null): FundSheet {
     val rates = tunables.mining.fundPricePerKg.entries.joinToString(", ") { (id, perKg) ->
         "${itemName(id).lowercase()} ${pesos(perKg)}/kg"
     }
@@ -181,11 +181,7 @@ fun GameState.fundSheet(player: Player, tab: FundTab): FundSheet {
         rates = "The fund buys $rates for the village's projects, paid out of the fund.",
         rows = sellRows(player, OreBuyer.Fund),
         empty = "Bring stone or gravel from the quarry.",
-        donate = listOf(
-            "Gifts of stone, gravel or money go to the next town project.",
-            "Gifts aren't paid back. Your name goes on the project's plaque, and people think better of you.",
-            "Donations open with the town projects.",
-        ),
+        donate = donateUi(player, donateAmount),
     )
 }
 

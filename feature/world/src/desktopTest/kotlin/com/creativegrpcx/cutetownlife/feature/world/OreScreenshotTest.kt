@@ -127,7 +127,7 @@ class OreScreenshotTest {
                     ),
                 ),
                 empty = "",
-                donate = emptyList(),
+                donate = noDonate,
             ),
         ) {}
     }
@@ -141,14 +141,24 @@ class OreScreenshotTest {
                 rates = "",
                 rows = emptyList(),
                 empty = "",
-                donate = listOf(
-                    "Gifts of stone, gravel or money go to the next town project.",
-                    "Gifts aren't paid back. Your name goes on the project's plaque, and people think better of you.",
-                    "Donations open with the town projects.",
-                ),
+                donate = noDonate,
             ),
         ) {}
     }
+
+    /** The Donate tab with no town project running (CTL-933 shows the others in TownProjectsScreenshotTest). */
+    private val noDonate = DonateUi(
+        card = null,
+        empty = NO_PROJECT_LINE,
+        amount = 0,
+        max = 0,
+        missing = 0,
+        button = "Donate",
+        enabled = false,
+        why = "No project",
+        goods = emptyList(),
+        note = DONATE_NOTE,
+    )
 
     /** A shop's row at the engine's default price (the wholesale formula at normal stock, the junkshop's 60%). */
     private fun row(itemId: String, name: String, held: Long, unit: String): SellRow {

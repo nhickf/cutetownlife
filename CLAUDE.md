@@ -1346,6 +1346,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            minutes / stamina, so the stepper stays at 1; "Cook · 4 h"); the bag's Food tab shows it (FoodRow.edible
                            false, NOT_EATEN_LINE) with no Eat (BagSheet.eatShown); the gift picker's Food tab holds ROAST; the
                            festival stall sheet lists it with the Fiesta's tag. Art: Dish/Whole roast pig (our-art v32, gen_roast_pig.py)
+                           Town projects on screen (CTL-933, TownProjects.kt, TownProjectsViews.kt): the Fund sheet's Donate tab
+                           (DonateUi from donateUi: ProjectCardUi "₱9,200 of ₱15,000" and a bar, or "Building · done Dry 21";
+                           −/+100, ₱500 / ₱1,000 / All missing (SetDonateAmount, capped by cash and projectMissing), Donate · ₱N ->
+                           Action.Donate; a GoodsDonationRow a stone / gravel held "Give 40 kg stone · worth ₱200" -> DonateGoods;
+                           Disabled with donateWhy: No project / Fully funded / Not enough cash), toast "Thank you! ₱1,000 to the
+                           road repair. +1 reputation"; at the chief desk WorldUiState.projectsButton (**Projects** above Permits)
+                           -> OpenProjects -> ProjectSheetUi (card, Top donors (five, yours marked), Next up with inflated cost,
+                           "+N residents" (projectResidents) and what it opens, Built). projectBarLine ("Road repair: 61%
+                           funded", "building, 3 days left") in Today in the village, the Village Daily's news (projectNews, with
+                           "The road repair is finished." the morning after) and the quarry stop's No road line; the morning card's
+                           first line withProjectFinished (projectFinishedLine)
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
