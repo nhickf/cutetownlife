@@ -22,11 +22,11 @@ class NoticeTextsTest {
     }
 
     @Test
-    fun theftAndSicknessHavePlaceholderLines() {
+    fun theftAndSicknessLines() {
         val theft = text(NoticeKind.THEFT, "tomato", "4")
-        assertEquals("Someone took 4 kg ${itemName("tomato").lowercase()} from your house.", theft)
+        assertEquals("A thief took 4 kg ${itemName("tomato").lowercase()} from your house.", theft)
         val sick = text(NoticeKind.SICK, "42")
-        assertEquals("You caught a cold. Rest until ${GameDate(42).dayLabel}.", sick)
+        assertEquals("You caught a cold until ${GameDate(42).dayLabel}. The healer can cure it.", sick)
         assertTrue(theft.length <= 70 && sick.length <= 70)
     }
 

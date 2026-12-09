@@ -45,16 +45,30 @@ private const val NORA_FILED_INSIDE = "Good. It runs inside tomorrow."
 /**
  * What fills a news line's templates. [name]: the player the lead is about (a winner, a harvester, a newly-wed);
  * [project]: the town project, lower case ("road repair"); [kg]: the harvest's kg; [villager]: the villager's name
- * (a tip's). Build it with [newsFacts].
+ * (a tip's); [pesos]: a scandal's skim (CTL-959). Build it with [newsFacts] (or [scandalFacts]).
  */
-data class NewsFacts(val name: String = "", val project: String = "", val kg: Long = 0, val villager: String = "")
+data class NewsFacts(
+    val name: String = "",
+    val project: String = "",
+    val kg: Long = 0,
+    val villager: String = "",
+    val pesos: Long = 0,
+)
 
 /**
  * The facts of a lead or story of [kind] about [subject] (core:sim's Lead.subject / Story.subject: a TownProject name, a
  * player id, or a villager id for a TIP). [playerName] turns a player id into a name; [kg] is the record harvest's kg
- * (the screen passes what it knows, at least NewsTunables.recordHarvestKg).
+ * (the screen passes what it knows, at least NewsTunables.recordHarvestKg). A SCANDAL's [project] and [pesos] are the
+ * lead's (or the scandal's, for a story).
  */
-fun newsFacts(kind: LeadKind, subject: String, playerName: (String) -> String, kg: Long = 0): NewsFacts = when (kind) {
+fun newsFacts(
+    kind: LeadKind,
+    subject: String,
+    playerName: (String) -> String,
+    kg: Long = 0,
+    project: TownProject? = null,
+    pesos: Long = 0,
+): NewsFacts = when (kind) {
     LeadKind.PROJECT_STARTED, LeadKind.PROJECT_FINISHED ->
         NewsFacts(project = TownProject.entries.firstOrNull { it.name == subject }?.title?.lowercase() ?: "project")
 
@@ -64,8 +78,8 @@ fun newsFacts(kind: LeadKind, subject: String, playerName: (String) -> String, k
 
     LeadKind.TIP -> NewsFacts(villager = Villagers.byId(subject)?.name ?: "A neighbour")
 
-    // CTL-958: the official is a villager or a player. Placeholder words; CTL-959 writes the real ones.
-    LeadKind.SCANDAL -> NewsFacts(name = Villagers.byId(subject)?.name ?: playerName(subject))
+    // CTL-958: the official is a villager or a player.
+    LeadKind.SCANDAL -> scandalFacts(Villagers.byId(subject)?.name ?: playerName(subject), project, pesos)
 }
 
 /** The words of a lead kind: the Notebook's line, the witness's line, the paper's two headlines and two-line body. */
@@ -138,18 +152,34 @@ private val KIND_TEXTS: Map<LeadKind, KindTexts> = mapOf(
             "Ask {villager} yourself next time you pass.",
         ),
     ),
-    // Placeholder words for CTL-958's scandal leads; CTL-959 writes the real ones (a headline per strength).
+    // CTL-959: a scandal's fair story (two pieces); the strong one is STRONG_SCANDAL.
     LeadKind.SCANDAL to KindTexts(
-        notebook = "A gap in the Fund's ledger",
-        witness = "I saw it with my own eyes. Write it down.",
-        headline = "{name} skimmed the town fund",
-        boldHeadline = "{NAME} SKIMMED THE FUND!",
+        notebook = "The {project} fund",
+        witness = "I saw the Chief carry {pesos} out of the Hall. Write it down.",
+        headline = "Questions over {pesos} from the {project} fund",
+        boldHeadline = "WHERE DID THE {PROJECT} MONEY GO?",
         body = listOf(
-            "Money for a town project left the Fund.",
-            "The ledger shows no receipt for it.",
+            "{pesos} left the {project} fund with no receipt.",
+            "Two pieces of evidence point to Chief {name}.",
         ),
     ),
 )
+
+/** A scandal's strong story (CTL-959: three pieces; the hearing claws the money back). */
+private val STRONG_SCANDAL = KindTexts(
+    notebook = "The {project} fund",
+    witness = "I saw the Chief carry {pesos} out of the Hall. Write it down.",
+    headline = "Chief {name} skimmed {pesos} from the {project} fund",
+    boldHeadline = "CHIEF {NAME} SKIMMED THE {PROJECT} FUND!",
+    body = listOf(
+        "Chief {name} took {pesos} from the {project} fund.",
+        "The ledger, a witness and a photo at the Hall show it.",
+    ),
+)
+
+/** The words of [kind]'s story: a [strong] scandal's are its own. */
+private fun kindTexts(kind: LeadKind, strong: Boolean): KindTexts =
+    if (kind == LeadKind.SCANDAL && strong) STRONG_SCANDAL else KIND_TEXTS.getValue(kind)
 
 /** A villager's tip: what the Notebook calls it, the two headlines, and what they say when noted (their voice). */
 private data class TipTexts(val topic: String, val headline: String, val boldHeadline: String, val witness: String)
@@ -299,18 +329,29 @@ fun witnessLine(kind: LeadKind, witnessId: String, facts: NewsFacts): String {
     return fill(KIND_TEXTS.getValue(kind).witness, facts)
 }
 
-/** The paper's headline: facts only ("Road repair begins") or [bold] ("ROAD REPAIR AT LAST!"). */
-fun storyHeadline(kind: LeadKind, bold: Boolean, facts: NewsFacts, villagerId: String? = null): String {
+/**
+ * The paper's headline: facts only ("Road repair begins") or [bold] ("ROAD REPAIR AT LAST!"). A SCANDAL's depends on
+ * its strength: [strong] (three pieces, [scandalStrong]) "Chief Rosa skimmed ₱1,500 from the road repair fund", else
+ * "Questions over ₱1,500 from the road repair fund".
+ */
+fun storyHeadline(
+    kind: LeadKind,
+    bold: Boolean,
+    facts: NewsFacts,
+    villagerId: String? = null,
+    strong: Boolean = false,
+): String {
     val tip = if (kind == LeadKind.TIP) villagerId?.let(::tip) else null
-    val texts = KIND_TEXTS.getValue(kind)
+    val texts = kindTexts(kind, strong)
     return when {
         tip != null -> if (bold) tip.boldHeadline else tip.headline
         else -> fill(if (bold) texts.boldHeadline else texts.headline, facts)
     }
 }
 
-/** The story's two lines under the headline. */
-fun storyBody(kind: LeadKind, facts: NewsFacts): List<String> = KIND_TEXTS.getValue(kind).body.map { fill(it, facts) }
+/** The story's two lines under the headline; a scandal's name its evidence ([strong] as in [storyHeadline]). */
+fun storyBody(kind: LeadKind, facts: NewsFacts, strong: Boolean = false): List<String> =
+    kindTexts(kind, strong).body.map { fill(it, facts) }
 
 /** "By Juan". */
 fun storyByline(reporter: String): String = "By $reporter"
@@ -342,4 +383,5 @@ private fun fill(template: String, facts: NewsFacts): String {
         .replace("{kg}", facts.kg.toString())
         .replace("{villager}", facts.villager)
         .replace("{VILLAGER}", facts.villager.uppercase())
+        .replace("{pesos}", pesos(facts.pesos))
 }

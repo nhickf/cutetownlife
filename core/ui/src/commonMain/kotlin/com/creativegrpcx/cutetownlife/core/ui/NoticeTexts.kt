@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.FixSpots
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Villagers
+import com.creativegrpcx.cutetownlife.core.sim.LOST_THINGS
 import com.creativegrpcx.cutetownlife.core.sim.LeadKind
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
@@ -83,18 +84,17 @@ fun Notice.text(): String = when (kind) {
 
     NoticeKind.READER_PHOTO_PICKED -> readerPhotoPicked(args)
 
-    // Placeholder words; CTL-959 writes the real ones.
-    NoticeKind.THEFT -> "Someone took ${units(args.arg(0), args.number(1))} from your house."
+    // CTL-959's words (DramaTexts.kt).
+    NoticeKind.THEFT -> theftNotice(args.arg(0), args.number(1))
 
-    NoticeKind.SICK -> "You caught a cold. Rest until ${GameDate(args.number(0).toInt()).dayLabel}."
+    NoticeKind.SICK -> sickNotice(args.number(0).toInt())
 
-    NoticeKind.HEARING -> hearing(args)
-}
-
-/** Placeholder words for a scandal's hearing (CTL-958); CTL-959 writes the real ones. Args: official, project, ... */
-private fun hearing(args: List<String>): String {
-    val project = TownProject.entries.firstOrNull { it.name == args.arg(1) }?.title?.lowercase() ?: "town project"
-    return "The council held a hearing on the $project fund."
+    NoticeKind.HEARING -> hearingNotice(
+        args.arg(0),
+        TownProject.entries.firstOrNull { it.name == args.arg(1) },
+        args.number(2),
+        args.number(3),
+    )
 }
 
 /**
@@ -187,7 +187,7 @@ private fun List<String>.arg(index: Int): String = getOrElse(index) { "" }
 
 private fun List<String>.number(index: Int): Long = getOrNull(index)?.toLongOrNull() ?: 0L
 
-private fun units(itemId: String, count: Long): String {
+internal fun units(itemId: String, count: Long): String {
     val unit = if (Catalog.item(itemId).unit == ItemUnit.KG) " kg" else ""
     return "$count$unit ${itemName(itemId).lowercase()}"
 }
@@ -236,6 +236,8 @@ private fun requestExpired(args: List<String>): String {
     val name = Villagers.byId(id)?.name ?: id
     // A fix request (CTL-891): no item, the fix spot third. "Rudy found someone else to fix the market roof."
     FixSpots.byId(args.arg(2))?.let { return "$name found someone else to fix ${it.name}." }
+    // A FIND (CTL-957): the lost thing second, the place third. "Mika found her camera herself."
+    if (args.arg(1) in LOST_THINGS) return findExpired(id, args.arg(1))
     val their = villagerLines(id)?.possessive?.lowercase() ?: "their"
     return "$name found $their ${itemName(args.arg(1)).lowercase()} elsewhere."
 }
