@@ -29,7 +29,7 @@ class NightOrderTest {
             listOf(
                 "AI_AND_HELPERS", "STALL_SALES", "CONTESTS", "CASH_FLOWS", "PRODUCTION", "AGEING", "OVERNIGHT_JOBS",
                 "INCIDENTS",
-                "WHOLESALE_RESTOCK", "WEATHER_QUEUE", "SEASON_END", "YEAR_END",
+                "WHOLESALE_RESTOCK", "WEATHER_QUEUE", "SEASON_END", "YEAR_END", "TOWN_PROJECT",
             ),
             NightStep.entries.map { it.name },
         )

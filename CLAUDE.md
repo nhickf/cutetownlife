@@ -206,7 +206,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (6, CTL-926) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (5, CTL-932) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -567,6 +567,24 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            tier). Recipe (CookingTunables.ROAST_RECIPES) 12 kg pork -> 1, Cooking 8; Recipe's optional maxBatches 1
                            (more is InvalidQuantity), minutes 240 and stamina 20 (minutesOf / staminaOf; null: the cooking tunables'
                            30 and 5). Tastes: Ben and Mel love it, DEFAULT_LIKES has it. Brains never roast one
+                           town projects (CTL-932, Projects.kt; Tunables.government, GovernmentTunables: projects TownProject ->
+                           ProjectSpec(costPesos, size, buildDays), projectOrder, fundReservePesos 3,000, aiChiefBuilds true,
+                           donationReputationPesos 1,000): TownProject is the Village list in the AI Chief's order (QUARRY_ROAD "Road
+                           repair" ₱15,000 MEDIUM 7, WAITING_SHED 15,000 SMALL 5, FISHING_PIER 40,000 MEDIUM 10, BASKETBALL_COURT
+                           15,000 SMALL 5, COVERED_MARKET 40,000 MEDIUM 10, HEALTH_CENTER and PUBLIC_SCHOOL 100,000 BIG 14), costs
+                           inflated (projectCost). GameState.townProject: ProjectRun(project, funded, donors, startedOn, buildingFrom,
+                           doneOn = buildingFrom + buildDays − 1). The night's last step TOWN_PROJECT: the fund takes in FUND_INCOME
+                           (moved there from the morning, the same pesos), then projectOvernight: a project whose doneOn is tonight is
+                           built (build + completeProject, NightSummary.projectFinished, notice PROJECT_FINISHED); else none running
+                           and aiChiefBuilds: the next unbuilt of projectOrder starts (PROJECT_STARTED); a funding one takes the fund
+                           above the reserve up to the cost (never back); cost met: buildingFrom = tomorrow (PROJECT_FUNDED: project,
+                           doneOn). MoneyFlow.PROJECT_FUNDING (a transfer; no player carries it until CTL-934's Fund book).
+                           Donate(pesos): donateRefusal NoProject, ProjectFullyFunded, InvalidQuantity, NotEnoughCash; at most what is
+                           missing (projectMissing), MoneyFlow.DONATION (a sink and a want); DonateGoods(itemId, kg): NotDonatable (stone
+                           and gravel only), then the same with NotEnoughGoods, valued at fundPricePerKg, no more kg than covers what is
+                           missing; both no clock or stamina; reputation +1 per 1,000 of the donor's running total to the project.
+                           projectProgress() (funded, cost, percent, buildingDaysLeft, donors by amount), projectsNext(). Brains never
+                           donate; sim-bots worlds have the AI Chief off unless a scenario's overrides turn it on
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
@@ -1430,6 +1448,10 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            economy events off, the findings' events-off run too; --solve only when event_income is a
                            target, sweeps never: n/a there); a window the twin also loses (≤ ₱0) is the role's rhythm,
                            report only; the findings print each window against the twin and a ±1..3 d phase reading
+                           Town projects (CTL-932): World(aiChief = false) turns the AI Chief off unless the scenario's overrides set
+                           government.aiChiefBuilds (World.aiChiefIn); scenario solo-chief.json turns it on (no scheduled projects, no
+                           quarryOpensDay) and the world report prints each project's median funded and finished night (projectReport,
+                           World.projectDays; report only)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
                            Storms on and off (CTL-837, Findings.stormCosts = BadLuck.roleCosts): the findings print each

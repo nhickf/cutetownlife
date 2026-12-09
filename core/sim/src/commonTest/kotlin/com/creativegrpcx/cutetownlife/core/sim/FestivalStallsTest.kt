@@ -91,8 +91,8 @@ class FestivalStallsTest {
         assertEquals(80, rented.p("p1").stamina)
 
         // At night the Village Fund takes the rent in, on top of what it takes without it.
-        val fundWithout = world().sleepAll().villageFund
-        assertEquals(fundWithout + 150, rented.sleepAll().villageFund)
+        val fundWithout = world().noTownProjects().sleepAll().villageFund
+        assertEquals(fundWithout + 150, rented.noTownProjects().sleepAll().villageFund)
 
         // The rent follows inflation.
         val inflated = world().copy(priceIndexPermille = 1_040)
@@ -311,10 +311,10 @@ class FestivalStallsTest {
 
     @Test
     fun aRentedStallRoundTripsAndAVersion38SaveLoadsWithNone() {
-        assertEquals(41, SaveCodec.CURRENT_VERSION)
+        assertEquals(42, SaveCodec.CURRENT_VERSION)
         val rented = world().act("p1", Action.RentFestivalStall(1))
             .act("p1", Action.StockFestivalStall(PORK, 5, Tier.FAIR))
-        assertEquals(DecodeResult.Ok(rented, 41), SaveCodec.decode(SaveCodec.encode(rented)))
+        assertEquals(DecodeResult.Ok(rented, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(rented)))
 
         val plain = world()
         // As version 38 wrote it: no `festivalStalls` tunables, no rented stalls.

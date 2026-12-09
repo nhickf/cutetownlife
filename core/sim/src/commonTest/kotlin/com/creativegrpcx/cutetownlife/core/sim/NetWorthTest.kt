@@ -84,6 +84,7 @@ class NetWorthTest {
                 MoneyFlow.CONTEST_PRIZE,
                 // Into the Village Fund (CTL-926: "a transfer", as the ticket says).
                 MoneyFlow.FESTIVAL_STALL_RENT,
+                MoneyFlow.PROJECT_FUNDING,
             ),
             byClass[FlowClass.TRANSFER],
         )

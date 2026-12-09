@@ -145,6 +145,18 @@ enum class MoneyFlow {
 
     /** A festival stall's rent (CTL-926): into the Village Fund ([FUND_INCOME]), a transfer as the ticket says. */
     FESTIVAL_STALL_RENT,
+
+    /**
+     * Money a player gives to the running town project (CTL-932, [Action.Donate]): a sink for the player and a want,
+     * out of operating income like [FURNITURE].
+     */
+    DONATION,
+
+    /**
+     * The Village Fund's pesos moving into the running town project at night (CTL-932, [projectOvernight]): a transfer
+     * out of the fund. The fund keeps no ledger of its own yet (the Fund book is CTL-934), so no player's flows carry it.
+     */
+    PROJECT_FUNDING,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -159,10 +171,11 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,
+            PROJECT_FUNDING,
             -> FlowClass.TRANSFER
         }
 }

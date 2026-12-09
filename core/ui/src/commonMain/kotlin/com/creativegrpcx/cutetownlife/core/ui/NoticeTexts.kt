@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 
 /** A thread's name in the Messages app (CTL-858): "Village Hall", "Cooperative". */
@@ -27,21 +28,58 @@ val NoticeFrom.initial: String get() = title.take(1)
 /** What the notice says, in English, from its kind and [Notice.args] (CTL-858; the args are in core:sim's NoticeKind). */
 fun Notice.text(): String = when (kind) {
     NoticeKind.STORM_WARNING -> stormWarning(args)
+
     NoticeKind.FESTIVAL_TOMORROW -> festivalTomorrow(args)
+
     NoticeKind.LAND_TAX_DUE -> landTaxDue(args)
+
     NoticeKind.CONTRACT_DELIVERED -> contractDelivered(args)
+
     NoticeKind.CONTRACT_SHORT -> contractShort(args)
+
     NoticeKind.ORDER_ENDED -> orderEnded(args)
+
     NoticeKind.LOAN_MISSED -> loanMissed(args)
+
     NoticeKind.INSURANCE_PAID -> insurancePaid(args)
+
     NoticeKind.BIRTHDAY_TOMORROW -> birthdayTomorrow(args)
+
     NoticeKind.REQUEST_EXPIRED -> requestExpired(args)
+
     NoticeKind.CONTEST_RESULTS -> contestResults(args)
+
     NoticeKind.WEDDING_TOMORROW -> weddingTomorrow(args)
+
     NoticeKind.WEDDING_MOVED -> weddingMoved(args)
+
     NoticeKind.PET_AT_PILAR -> petAtPilar(args)
+
     NoticeKind.NEEDS_BED -> needsBedNotice(args.arg(1))
+
+    NoticeKind.PROJECT_STARTED -> "The Village Chief started a new project: the ${projectName(args)}."
+
+    NoticeKind.PROJECT_FUNDED ->
+        "The ${projectName(args)} is funded. The builders finish on ${GameDate(args.number(1).toInt()).dayLabel}."
+
+    NoticeKind.PROJECT_FINISHED -> "The ${projectName(args)} is finished.".replaceFirstChar { it.uppercase() }
 }
+
+/** A town project's name (CTL-932): "Road repair", "Fishing pier". */
+val TownProject.title: String
+    get() = when (this) {
+        TownProject.QUARRY_ROAD -> "Road repair"
+        TownProject.WAITING_SHED -> "Waiting shed"
+        TownProject.FISHING_PIER -> "Fishing pier"
+        TownProject.BASKETBALL_COURT -> "Basketball court"
+        TownProject.COVERED_MARKET -> "Covered market"
+        TownProject.HEALTH_CENTER -> "Health center"
+        TownProject.PUBLIC_SCHOOL -> "Public school"
+    }
+
+/** The project named by a notice's first arg, lower case for the middle of a sentence ("road repair"). */
+private fun projectName(args: List<String>): String =
+    TownProject.entries.firstOrNull { it.name == args.arg(0) }?.title?.lowercase() ?: "town project"
 
 /** "Mochi is staying with Grandma Pilar. Bring a pet treat to take Mochi home." (CTL-907; the words CTL-908's). */
 private fun petAtPilar(args: List<String>): String {

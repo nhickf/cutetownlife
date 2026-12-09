@@ -93,6 +93,12 @@ data class GameState(
      * ([festivalStallsSettled]). A save before version 39 has none.
      */
     val festivalStalls: List<FestivalStall> = emptyList(),
+    /**
+     * The town project being funded or built (CTL-932, [ProjectRun]): the AI Chief starts one at night
+     * ([projectOvernight]), the Village Fund and donations ([Action.Donate], [Action.DonateGoods]) fund it. Null when
+     * none runs. A save before version 42 has none.
+     */
+    val townProject: ProjectRun? = null,
 ) {
     companion object {
         /**
@@ -457,6 +463,12 @@ sealed interface Action {
      * bag.
      */
     data class BuyFromJeweler(val itemId: String, val amount: Long = 1) : Action
+
+    /** Gives [pesos] (at most what is still missing) to the running town project (CTL-932, [donate]). */
+    data class Donate(val pesos: Long) : Action
+
+    /** Gives [kg] of stone or gravel to the running town project at the fund's price (CTL-932, [donateGoods]). */
+    data class DonateGoods(val itemId: String, val kg: Long) : Action
 
     /** Rents festival stall [slot] on the plaza for the afternoon (CTL-926, [rentFestivalStall]). */
     data class RentFestivalStall(val slot: Int) : Action
@@ -1041,6 +1053,15 @@ sealed interface Rejection {
     /** The traveling jeweler sells from [opens] while a visit ends by [closes] (CTL-928): the food carts' hours. */
     data class JewelerClosed(val opens: Clock, val closes: Clock) : Rejection
 
+    /** No town project is running to give to (CTL-932). */
+    data object NoProject : Rejection
+
+    /** The running town project has all it costs (CTL-932): the builders are on it. */
+    data object ProjectFullyFunded : Rejection
+
+    /** [itemId] can't be given to a town project (CTL-932): stone and gravel only. */
+    data class NotDonatable(val itemId: String) : Rejection
+
     /** The festival stalls open from [opens] and a visit ends by [closes] (CTL-926): the food carts' hours. */
     data class StallClosed(val opens: Clock, val closes: Clock) : Rejection
 
@@ -1535,6 +1556,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.BuySnack -> state.buySnack(actor, action.itemId, action.amount)
 
         is Action.BuyFromJeweler -> state.buyFromJeweler(actor, action.itemId, action.amount)
+
+        is Action.Donate -> state.donate(actor, action.pesos)
+
+        is Action.DonateGoods -> state.donateGoods(actor, action.itemId, action.kg)
 
         is Action.RentFestivalStall -> state.rentFestivalStall(actor, action.slot)
 

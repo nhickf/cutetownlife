@@ -24,14 +24,32 @@ enum class FishingSpot {
     DEEP_SEA,
 }
 
-/** A finished town project that opens something ([GameState.projects]); scenarios and later the town build them. */
+/**
+ * A town project (CTL-932: the Village level's list, in the AI Chief's order, [GovernmentTunables.projectOrder]); a
+ * finished one is in [GameState.projects] for good. Saved by name, so older saves keep the two first values.
+ */
 @Serializable
 enum class TownProject {
+    /** "Road repair": opens the quarry and the cave (CTL-703, [Action.GoToQuarry]). */
+    QUARRY_ROAD,
+
+    /** The waiting shed by the jeep stop. */
+    WAITING_SHED,
+
     /** Opens the coast and the pier for fishing ([FishingSpot.COAST]). */
     FISHING_PIER,
 
-    /** Opens the quarry and the cave (CTL-703, [Action.GoToQuarry]). */
-    QUARRY_ROAD,
+    /** The basketball court. */
+    BASKETBALL_COURT,
+
+    /** The covered market. */
+    COVERED_MARKET,
+
+    /** The health center. */
+    HEALTH_CENTER,
+
+    /** The public school. */
+    PUBLIC_SCHOOL,
 }
 
 /** How a cast was timed: by the mini-game's [Score], or [Auto] (normal quality only). */

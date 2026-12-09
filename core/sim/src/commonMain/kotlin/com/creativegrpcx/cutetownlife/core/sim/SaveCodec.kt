@@ -37,7 +37,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 41
+    const val CURRENT_VERSION = 42
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -81,7 +81,15 @@ object SaveCodec {
         38 to ::festivalStalls,
         39 to ::jeweler,
         40 to ::roastPig,
+        41 to ::townProjects,
     )
+
+    /**
+     * Version 41 → 42: town projects (CTL-932). A world saved before has no project running ([GameState.townProject]
+     * null) and [GovernmentTunables] at their defaults; both have defaults, so the JSON passes through unchanged. The
+     * projects it already built ([GameState.projects], by name) stay, and the AI Chief skips them.
+     */
+    internal fun townProjects(state: JsonObject): JsonObject = state
 
     /**
      * Version 40 → 41: the whole roast pig (CTL-930). Its recipe ([CookingTunables.ROAST_RECIPES]) joins an older world's

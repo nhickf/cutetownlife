@@ -1,0 +1,238 @@
+package com.creativegrpcx.cutetownlife.core.sim
+
+import kotlinx.serialization.Serializable
+
+/**
+ * One town project's terms (CTL-932, [GovernmentTunables.projects]): it costs [costPesos] (after inflation, [projectCost]),
+ * its population jump is [size] ([completeProject]) and the builders take [buildDays] nights once it is funded.
+ */
+@Serializable
+data class ProjectSpec(val costPesos: Long, val size: ProjectSize, val buildDays: Int)
+
+/**
+ * The village government's numbers ([Tunables.government], CTL-932; DECISIONS 2026-12-09). The AI Chief
+ * ([aiChiefBuilds]) starts the next unbuilt project of [projectOrder] when none runs and each night moves what the
+ * Village Fund holds above [fundReservePesos] into it; [projects] are each one's terms. A donor gains one reputation
+ * per [donationReputationPesos] given to a project, counted on their running total for it.
+ */
+@Serializable
+data class GovernmentTunables(
+    val projects: Map<TownProject, ProjectSpec> = DEFAULT_PROJECTS,
+    val projectOrder: List<TownProject> = TownProject.entries.toList(),
+    val fundReservePesos: Long = 3_000,
+    val aiChiefBuilds: Boolean = true,
+    val donationReputationPesos: Long = 1_000,
+) {
+    companion object {
+        /** The Village level's list (Town projects, decided; PO 2026-12-09: the road priced small, its jump medium). */
+        val DEFAULT_PROJECTS: Map<TownProject, ProjectSpec> = mapOf(
+            TownProject.QUARRY_ROAD to ProjectSpec(15_000, ProjectSize.MEDIUM, 7),
+            TownProject.WAITING_SHED to ProjectSpec(15_000, ProjectSize.SMALL, 5),
+            TownProject.FISHING_PIER to ProjectSpec(40_000, ProjectSize.MEDIUM, 10),
+            TownProject.BASKETBALL_COURT to ProjectSpec(15_000, ProjectSize.SMALL, 5),
+            TownProject.COVERED_MARKET to ProjectSpec(40_000, ProjectSize.MEDIUM, 10),
+            TownProject.HEALTH_CENTER to ProjectSpec(100_000, ProjectSize.BIG, 14),
+            TownProject.PUBLIC_SCHOOL to ProjectSpec(100_000, ProjectSize.BIG, 14),
+        )
+    }
+}
+
+/**
+ * The town project being funded or built (CTL-932, [GameState.townProject]): [funded] pesos so far (they never go
+ * down), [donors] player id -> pesos given (money and goods' value), started on the night of [startedOn]. Once funded,
+ * the builders work from the morning of [buildingFrom] and finish on the night of [doneOn]
+ * ([buildingFrom] + buildDays − 1); both null while funding.
+ */
+@Serializable
+data class ProjectRun(
+    val project: TownProject,
+    val funded: Long = 0,
+    val donors: Map<String, Long> = emptyMap(),
+    val startedOn: Int,
+    val buildingFrom: Int? = null,
+    val doneOn: Int? = null,
+) {
+    /** True once the cost is met and the builders are on it (or start tomorrow). */
+    val building: Boolean get() = buildingFrom != null
+}
+
+/** One donor's total to the running project, for the screens ([ProjectProgress.donors]). */
+@Serializable
+data class ProjectDonor(val playerId: String, val pesos: Long)
+
+/**
+ * The running project as the screens show it (CTL-932, [projectProgress]): [funded] of [cost] ([percent], rounded
+ * down), [buildingDaysLeft] the nights of building left counting tonight (null while funding), [doneOn] the night it
+ * is finished, and the [donors] by amount, the biggest first (ties by player id).
+ */
+data class ProjectProgress(
+    val project: TownProject,
+    val funded: Long,
+    val cost: Long,
+    val percent: Int,
+    val buildingDaysLeft: Int?,
+    val doneOn: Int?,
+    val donors: List<ProjectDonor>,
+)
+
+/** [project]'s cost today: its [ProjectSpec.costPesos] after inflation ([inflated]). */
+fun GameState.projectCost(project: TownProject): Long =
+    inflated(tunables.government.projects.getValue(project).costPesos)
+
+/** The pesos the running project still needs (0 without one, or once it is funded). */
+fun GameState.projectMissing(): Long {
+    val run = townProject ?: return 0
+    if (run.building) return 0
+    return (projectCost(run.project) - run.funded).coerceAtLeast(0)
+}
+
+/** The projects of [GovernmentTunables.projectOrder] not built yet and not running, in the AI Chief's order. */
+fun GameState.projectsNext(): List<TownProject> =
+    tunables.government.projectOrder.filter { it !in projects && it != townProject?.project }
+
+/** The running project for the screens, or null when none runs. */
+fun GameState.projectProgress(): ProjectProgress? {
+    val run = townProject ?: return null
+    val cost = projectCost(run.project)
+    val funded = if (run.building) maxOf(run.funded, cost) else run.funded
+    return ProjectProgress(
+        project = run.project,
+        funded = funded,
+        cost = cost,
+        percent = if (cost <= 0) 100 else (funded * 100 / cost).coerceAtMost(100).toInt(),
+        buildingDaysLeft = run.doneOn?.let { (it - date.day + 1).coerceAtLeast(0) },
+        doneOn = run.doneOn,
+        donors = run.donors.map { ProjectDonor(it.key, it.value) }
+            .sortedWith(compareByDescending<ProjectDonor> { it.pesos }.thenBy { it.playerId }),
+    )
+}
+
+/** Why [player] can't donate [pesos] now, or null when they can (CTL-932, [Action.Donate]). */
+fun GameState.donateRefusal(player: Player, pesos: Long): Rejection? {
+    val missing = projectMissing()
+    return when {
+        townProject == null -> Rejection.NoProject
+
+        missing <= 0 -> Rejection.ProjectFullyFunded
+
+        pesos <= 0 -> Rejection.InvalidQuantity(pesos)
+
+        player.cash < minOf(pesos, missing) ->
+            Rejection.NotEnoughCash(needed = minOf(pesos, missing), available = player.cash)
+
+        else -> null
+    }
+}
+
+/**
+ * Why [player] can't give [kg] of [itemId] now, or null when they can (CTL-932, [Action.DonateGoods]): stone and
+ * gravel only ([MiningTunables.fundPricePerKg]).
+ */
+fun GameState.donateGoodsRefusal(player: Player, itemId: String, kg: Long): Rejection? {
+    val held = player.inventory.count(itemId)
+    return when {
+        itemId !in tunables.mining.fundPricePerKg -> Rejection.NotDonatable(itemId)
+        townProject == null -> Rejection.NoProject
+        projectMissing() <= 0 -> Rejection.ProjectFullyFunded
+        kg <= 0 -> Rejection.InvalidQuantity(kg)
+        held < minOf(kg, donatedKg(itemId, kg)) -> Rejection.NotEnoughGoods(itemId, held)
+        else -> null
+    }
+}
+
+/** The kg of [kg] offered that the project takes: no more than covers what it still needs (rounded up). */
+private fun GameState.donatedKg(itemId: String, kg: Long): Long {
+    val perKg = tunables.mining.fundPricePerKg.getValue(itemId)
+    val missing = projectMissing()
+    return minOf(kg, (missing + perKg - 1) / perKg)
+}
+
+/**
+ * [Action.Donate]: [pesos] (at most what the project still needs) from cash into the running project
+ * ([MoneyFlow.DONATION]); the donor's total grows and so does their reputation, one per
+ * [GovernmentTunables.donationReputationPesos] of that total. No clock or stamina.
+ */
+internal fun GameState.donate(actor: String, pesos: Long): Outcome {
+    donateRefusal(player(actor), pesos)?.let { return reject(it) }
+    val given = minOf(pesos, projectMissing())
+    return Outcome(
+        withDonation(actor, given).updatePlayer(actor) {
+            it.copy(cash = it.cash - given).flow(MoneyFlow.DONATION, -given)
+        },
+    )
+}
+
+/**
+ * [Action.DonateGoods]: [kg] of stone or gravel (no more than covers what the project still needs, rounded up) leave
+ * the bag, oldest first; their value at [MiningTunables.fundPricePerKg] (at most what is missing) joins the project
+ * and the donor's total like money. Goods aren't money: no [MoneyFlow]. No clock or stamina.
+ */
+internal fun GameState.donateGoods(actor: String, itemId: String, kg: Long): Outcome {
+    donateGoodsRefusal(player(actor), itemId, kg)?.let { return reject(it) }
+    val taken = donatedKg(itemId, kg)
+    val value = minOf(taken * tunables.mining.fundPricePerKg.getValue(itemId), projectMissing())
+    return Outcome(
+        withDonation(actor, value).updatePlayer(actor) { it.copy(inventory = it.inventory.take(itemId, taken).first) },
+    )
+}
+
+/** [pesos] into the running project from [actor]: its total and the reputation it earns. */
+private fun GameState.withDonation(actor: String, pesos: Long): GameState {
+    val run = townProject!!
+    val before = run.donors[actor] ?: 0L
+    val after = before + pesos
+    val step = tunables.government.donationReputationPesos.coerceAtLeast(1)
+    val points = (after / step - before / step).toInt()
+    return copy(townProject = run.copy(funded = run.funded + pesos, donors = run.donors + (actor to after)))
+        .updatePlayer(actor) { it.copy(reputation = it.reputation + points) }
+}
+
+/** What tonight's [NightStep.TOWN_PROJECT] did, for the notices and the summary. */
+internal data class ProjectNight(
+    val state: GameState,
+    val started: TownProject? = null,
+    val funded: ProjectRun? = null,
+    val finished: TownProject? = null,
+)
+
+/**
+ * The town project's night (CTL-932) on the night of [GameState.date]: a project built tonight opens
+ * ([build], [completeProject]) and the next one waits for tomorrow night; else, with none running and
+ * [GovernmentTunables.aiChiefBuilds], the next unbuilt one of [GovernmentTunables.projectOrder] starts. A project
+ * being funded takes what the Village Fund holds above [GovernmentTunables.fundReservePesos], up to its cost; once its
+ * cost is met the builders start tomorrow.
+ */
+internal fun GameState.projectOvernight(): ProjectNight {
+    val g = tunables.government
+    val today = date.day
+    val running = townProject
+    if (running?.doneOn != null && today >= running.doneOn) {
+        val spec = g.projects.getValue(running.project)
+        val built = build(running.project).completeProject(spec.size).copy(townProject = null)
+        return ProjectNight(built, finished = running.project)
+    }
+    var state = this
+    var started: TownProject? = null
+    if (running == null) {
+        if (!g.aiChiefBuilds) return ProjectNight(this)
+        val next = g.projectOrder.firstOrNull { it !in projects && it in g.projects } ?: return ProjectNight(this)
+        started = next
+        state = state.copy(townProject = ProjectRun(project = next, startedOn = today))
+    }
+    val run = state.townProject!!
+    if (run.building) return ProjectNight(state, started = started)
+    val cost = state.projectCost(run.project)
+    val moved = minOf(state.villageFund - g.fundReservePesos, cost - run.funded).coerceAtLeast(0)
+    var funding = run.copy(funded = run.funded + moved)
+    var funded: ProjectRun? = null
+    if (funding.funded >= cost) {
+        val from = today + 1
+        funding = funding.copy(buildingFrom = from, doneOn = from + g.projects.getValue(run.project).buildDays - 1)
+        funded = funding
+    }
+    return ProjectNight(
+        state.copy(villageFund = state.villageFund - moved, townProject = funding),
+        started = started,
+        funded = funded,
+    )
+}
