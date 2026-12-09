@@ -7,6 +7,9 @@ release files).
 
 ## Round of 2026-12-10: sprint 20 (M3 village life, part 12)
 
+Simulation 48373762844 (after CTL-954, screens only) read 2026-12-10: the same known warnings (Roles even, Jobs vs business,
+runaway, Tycoon pace, Things to spend on, Inputs from players), no new failure, no new balance ticket.
+
 Sprint 19 is done but CTL-954, 955. Simulation 48335834429 (after CTL-950) read: every scenario's checks as in
 48327999913, unchanged. Incidents and scandals (D-1404) were the top cloud-buildable gap: the reporter and the council
 were built for them, and solo players get a storyline.
