@@ -1473,6 +1473,20 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            the thread row) and glows the phone (councilVoteWaiting); Today in the village "Council vote today:
                            the covered market" (councilVoteToday); OfficesUi.proposal (proposalRows) for anyone: the vote,
                            the proposal and "Votes so far: 1 yes, 0 no · 2 to vote tonight"
+                           The reporter on screen (CTL-943, D-1403; Reporter.kt, ReporterViews.kt): Nora's talk box has **Work** (TalkUi.work, no
+                           reporter job) -> the pitch in the box (TalkUi.pitch, NORA_PITCH, **Take the job** / **Not now**) -> TakeReporterJob; a
+                           reporter's has **Story** (TalkUi.story) -> WorldUiState.storyBuilder (GameState.storyBuilder(player, StoryVisit(selected,
+                           bold)): "Credibility 6 / 10", a LeadUi an open lead (leadNotebookLine, days left, evidence chips), **Facts only** /
+                           **Bold headline** with BOLD_NOTE, "Pays ₱N" (storyPay on tomorrow's page), **Send to Nora** -> FileStory (Disabled with
+                           fileStoryRefusal's reason), **Quit job** -> QuitReporterJob; Nora's answer (noraFiledLine, NORA_NOT_ENOUGH, NORA_ONE_A_DAY)
+                           is the box's line. A witness's box has **Note it** (TalkUi.noteIt, the first open lead naming them without WITNESS) ->
+                           NoteEvidence(WITNESS), witnessLine in the box, toast "Evidence: a witness (1 of 1 for a good-news story)."; the Hall's Fund
+                           board entries (PROJECTS / DONATIONS lines; FundEntriesUi.noteIt, never the phone's copy) note LEDGER on the first open
+                           project lead without it. The phone's ninth tile **Notebook** (PhoneApp.Notebook; muted "Coming soon" for non-reporters):
+                           PhoneSheet.NotebookApp (phoneNotebook(player, tab)), tabs Open / Published (the player's stories with page and pay). The
+                           Village Daily opens with today's stories (VillageDaily.stories, paperStories(): page one, then inside; storyHeadline,
+                           storyByline, storyBody; RECORD_HARVEST's kg is recordHarvestKg). The morning card's "Your story is on page one." /
+                           "Your story runs inside today." (withStory); the night's STORY_PAY reads "Story pay"
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

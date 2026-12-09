@@ -57,13 +57,13 @@ internal fun FundBoardSheetView(
             }
         },
     ) {
-        FundBoardView(board, onAction)
+        FundBoardView(board, onAction, noteIt = !phone)
     }
 }
 
 /** The board's content: the season, the opening, In and Out with their totals, the balance; or a line's entries. */
 @Composable
-internal fun ColumnScope.FundBoardView(board: FundBoardUi, onAction: (WorldAction) -> Unit) {
+internal fun ColumnScope.FundBoardView(board: FundBoardUi, onAction: (WorldAction) -> Unit, noteIt: Boolean = false) {
     val colors = CuteTown.colors
     PixelText(board.season, color = colors.textSecondary)
     val open = board.open
@@ -73,6 +73,12 @@ internal fun ColumnScope.FundBoardView(board: FundBoardUi, onAction: (WorldActio
             PixelText(open.title)
             open.entries.forEach { PixelText(it) }
             open.note?.let { PixelParagraph(it, color = colors.textSecondary) }
+        }
+        // CTL-943: a reporter proves a project lead at the Hall's board (the phone's copy is read only).
+        if (noteIt) {
+            open.noteIt?.let {
+                PixelButton(it, { onAction(WorldAction.NoteLedger) }, Modifier.fillMaxWidth().testTag(FUND_NOTE_IT_TAG))
+            }
         }
         return
     }
@@ -150,6 +156,7 @@ internal const val FUND_BOARD_ABOVE = 24 + Spacing.Space1
 const val FUND_BOARD_TAG = "fund-board"
 const val FUND_BOARD_BUTTON_TAG = "fund-board-button"
 const val FUND_ENTRIES_TAG = "fund-board-entries"
+const val FUND_NOTE_IT_TAG = "fund-board-note-it"
 const val FUND_CLOSING_TAG = "fund-board-closing"
 const val PHONE_FUND_ROW_TAG = "phone:bank:fund"
 

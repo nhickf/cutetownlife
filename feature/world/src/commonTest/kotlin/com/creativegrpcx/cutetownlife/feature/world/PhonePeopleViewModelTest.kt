@@ -73,7 +73,7 @@ class PhonePeopleViewModelTest {
         world.onAction(WorldAction.OpenPhone)
         val tile = (world.ui.phone as PhoneSheet.Home).home.tiles.first { it.app == PhoneApp.People }
         assertFalse(tile.muted)
-        assertEquals(8, (world.ui.phone as PhoneSheet.Home).home.tiles.size, "the home grid grows by one")
+        assertEquals(9, (world.ui.phone as PhoneSheet.Home).home.tiles.size, "the home grid grows by one")
 
         world.onAction(WorldAction.OpenPhoneApp(PhoneApp.People))
         assertNull(world.ui.toast)
