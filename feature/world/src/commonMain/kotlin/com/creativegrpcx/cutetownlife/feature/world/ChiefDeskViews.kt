@@ -1,0 +1,191 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
+import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
+import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+
+/**
+ * The Chief's desk (CTL-939, D-1402): the Fund's balance, the open proposal, a row each for the next project and the
+ * five rates; a rate's page and the next project's page take its place (**Back** returns). [layout] forces one sheet
+ * layout, for the headless screenshots.
+ */
+@Composable
+internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, onAction: (WorldAction) -> Unit) {
+    AdaptiveSheet(
+        title = when (desk.page) {
+            DeskPage.Home -> CHIEF_DESK_TITLE
+            DeskPage.Rate -> desk.rate?.title ?: CHIEF_DESK_TITLE
+            DeskPage.Project -> "Next project"
+        },
+        onDismiss = { onAction(WorldAction.CloseSheet) },
+        modifier = Modifier.testTag(CHIEF_DESK_TAG),
+        layout = layout,
+    ) {
+        val colors = CuteTown.colors
+        PixelText(desk.fund, Modifier.testTag(CHIEF_DESK_FUND_TAG))
+        desk.open?.let { PixelParagraph(it, Modifier.testTag(CHIEF_DESK_OPEN_TAG), color = colors.statusWarning) }
+        when (desk.page) {
+            DeskPage.Home -> desk.rows.forEach { DeskRow(it, onAction) }
+            DeskPage.Rate -> desk.rate?.let { RatePage(it, onAction) }
+            DeskPage.Project -> desk.project?.let { ProjectPage(it, onAction) }
+        }
+    }
+}
+
+@Composable
+private fun DeskRow(row: DeskRowUi, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    val action = row.rate?.let { WorldAction.OpenDeskRate(it) } ?: WorldAction.OpenDeskProject
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag("$CHIEF_DESK_ROW_TAG-${row.rate?.name ?: "project"}")
+            .background(colors.insetFill)
+            .border(scale.dp(1), colors.insetBorder)
+            .semantics { contentDescription = "${row.title}: ${row.value}" }
+            .clickable(role = Role.Button) { onAction(action) }
+            .padding(horizontal = scale.dp(Spacing.Space2), vertical = scale.dp(Spacing.Space1)),
+    ) {
+        PixelText(row.title)
+        PixelText(row.value, color = colors.textSecondary)
+    }
+}
+
+@Composable
+private fun RatePage(rate: RateSheetUi, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    PixelButton("Back", { onAction(WorldAction.ChiefDeskBack) }, contentDescription = "Back")
+    PixelText(rate.percents, Modifier.testTag(CHIEF_DESK_PERCENTS_TAG), style = CuteTown.type.title)
+    PixelText(rate.amounts)
+    PixelParagraph(rate.estimate, Modifier.testTag(CHIEF_DESK_ESTIMATE_TAG), color = colors.textSecondary)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelButton(
+            rate.down.label,
+            { onAction(WorldAction.StepDeskRate(up = false)) },
+            Modifier.weight(1f).testTag(CHIEF_DESK_DOWN_TAG),
+            enabled = rate.down.enabled,
+        )
+        PixelButton(
+            rate.up.label,
+            { onAction(WorldAction.StepDeskRate(up = true)) },
+            Modifier.weight(1f).testTag(CHIEF_DESK_UP_TAG),
+            enabled = rate.up.enabled,
+        )
+    }
+    rate.limit?.let { PixelText(it, Modifier.testTag(CHIEF_DESK_LIMIT_TAG), color = colors.statusWarning) }
+    rate.notes.forEach { PixelParagraph(it, color = colors.textSecondary) }
+    SendButton(rate.send, onAction)
+}
+
+@Composable
+private fun ProjectPage(page: ProjectPickUi, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    PixelButton("Back", { onAction(WorldAction.ChiefDeskBack) }, contentDescription = "Back")
+    Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+        DeskChip(CAN_PAY_NOW, null, page.canPayOnly, true, "$CHIEF_DESK_CHIP_TAG-pay") {
+            onAction(WorldAction.FilterDeskProjects(canPayOnly = true))
+        }
+        DeskChip(ALL_PROJECTS, null, !page.canPayOnly, true, "$CHIEF_DESK_CHIP_TAG-all") {
+            onAction(WorldAction.FilterDeskProjects(canPayOnly = false))
+        }
+    }
+    page.empty?.let { PixelParagraph(it, color = CuteTown.colors.textSecondary) }
+    page.rows.forEach { row ->
+        val detail = listOfNotNull("${row.cost} · ${row.detail}", row.opens).joinToString("\n")
+        DeskChip(
+            row.name,
+            detail,
+            row.selected,
+            true,
+            "$CHIEF_DESK_PROJECT_TAG-${row.project.name}",
+            Modifier.fillMaxWidth(),
+        ) { onAction(WorldAction.SelectDeskProject(row.project)) }
+    }
+    SendButton(page.send, onAction)
+}
+
+/** **Send to the council**, with its Disabled reason above it. */
+@Composable
+private fun SendButton(button: OfficeButton, onAction: (WorldAction) -> Unit) {
+    button.why?.let {
+        PixelText(it, Modifier.testTag("$CHIEF_DESK_SEND_TAG-why"), color = CuteTown.colors.statusWarning)
+    }
+    PixelButton(
+        button.label,
+        { onAction(WorldAction.SendToCouncil) },
+        Modifier.fillMaxWidth().testTag(CHIEF_DESK_SEND_TAG),
+        enabled = button.enabled,
+    )
+}
+
+@Composable
+private fun DeskChip(
+    label: String,
+    detail: String?,
+    selected: Boolean,
+    enabled: Boolean,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        modifier
+            .testTag(tag)
+            .background(if (selected) colors.selectedFill else colors.insetFill)
+            .border(scale.dp(1), if (selected) colors.selectedBorder else colors.insetBorder)
+            .semantics { contentDescription = if (selected) "$label, chosen" else label }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = scale.dp(Spacing.Space2), vertical = scale.dp(Spacing.Space1)),
+    ) {
+        PixelText(label, color = if (enabled) colors.textPrimary else colors.textDisabled)
+        detail?.lines()?.forEach { PixelText(it, color = colors.textSecondary) }
+    }
+}
+
+/** The chief desk's **Chief's desk** button for a player Chief, above Offices (CTL-939). */
+@Composable
+internal fun ChiefDeskButton(onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
+    PixelButton(CHIEF_DESK_BUTTON, { onAction(WorldAction.OpenChiefDesk) }, modifier.testTag(CHIEF_DESK_BUTTON_TAG))
+}
+
+/** The desk's nodes (UI tests). */
+const val CHIEF_DESK_TAG = "chief-desk"
+const val CHIEF_DESK_BUTTON_TAG = "chief-desk-button"
+const val CHIEF_DESK_FUND_TAG = "chief-desk-fund"
+const val CHIEF_DESK_OPEN_TAG = "chief-desk-open"
+const val CHIEF_DESK_ROW_TAG = "chief-desk-row"
+const val CHIEF_DESK_PERCENTS_TAG = "chief-desk-percents"
+const val CHIEF_DESK_ESTIMATE_TAG = "chief-desk-estimate"
+const val CHIEF_DESK_DOWN_TAG = "chief-desk-down"
+const val CHIEF_DESK_UP_TAG = "chief-desk-up"
+const val CHIEF_DESK_LIMIT_TAG = "chief-desk-limit"
+const val CHIEF_DESK_CHIP_TAG = "chief-desk-chip"
+const val CHIEF_DESK_PROJECT_TAG = "chief-desk-project"
+const val CHIEF_DESK_SEND_TAG = "chief-desk-send"

@@ -42,6 +42,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Placement
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
@@ -261,6 +262,15 @@ data class WorldUiState(
     val officesView: OfficesView? = null,
     val offices: OfficesUi? = null,
     val officesButton: Boolean = false,
+    /**
+     * The Chief's desk (CTL-939, D-1402): [chiefDeskView] the page and draft while it is open, [chiefDesk] what it shows;
+     * [chiefDeskButton] the **Chief's desk** button while the desk is in reach and the player is the Chief.
+     */
+    val chiefDeskView: ChiefDeskView? = null,
+    val chiefDesk: ChiefDeskUi? = null,
+    val chiefDeskButton: Boolean = false,
+    /** The council's result (CTL-939), toasted once the night's and the morning's cards are away. */
+    val councilToast: ToastMessage? = null,
 
     /** The election's results after the night (CTL-937): between the contest results and the landfall card. */
     val electionResults: ElectionResultsCard? = null,
@@ -384,7 +394,7 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
-            fundBoard != null || offices != null || casting != null ||
+            fundBoard != null || offices != null || chiefDesk != null || casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
             festivalStall != null || jeweler != null
 }
@@ -649,6 +659,30 @@ sealed interface WorldAction {
 
     /** **Offices** at the chief desk (CTL-937): opens the sheet. */
     data object OpenOffices : WorldAction
+
+    /** **Chief's desk** at the chief desk (CTL-939): opens the desk, for a player Chief. */
+    data object OpenChiefDesk : WorldAction
+
+    /** A rate's row on the desk: its page, the draft at next season's percent. */
+    data class OpenDeskRate(val rate: Rate) : WorldAction
+
+    /** The desk's Next project row: the project page. */
+    data object OpenDeskProject : WorldAction
+
+    /** **−10%** / **+10%** on a rate's page (view state only). */
+    data class StepDeskRate(val up: Boolean) : WorldAction
+
+    /** The **Can pay now** / **All** chips on the project page. */
+    data class FilterDeskProjects(val canPayOnly: Boolean) : WorldAction
+
+    /** A project picked on the project page. */
+    data class SelectDeskProject(val project: TownProject) : WorldAction
+
+    /** **Send to the council**: the engine's ProposeChange with the page's change. */
+    data object SendToCouncil : WorldAction
+
+    /** **Back** on a rate's or the project page: the desk's rows. */
+    data object ChiefDeskBack : WorldAction
 
     /** **Run for office** (CTL-937): the filing sheet. */
     data object OpenFiling : WorldAction
@@ -1261,7 +1295,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
         val atChiefDesk = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
-            ui.officesView == null && ui.quarrySheet == null && reach?.interactable?.kind == CHIEF_DESK
+            ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
+            reach?.interactable?.kind == CHIEF_DESK
         ui.copy(
             homePet = homePet,
             homeChildren = homeChildren,
@@ -1272,6 +1307,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             projectsButton = atChiefDesk,
             fundBoardButton = atChiefDesk,
             officesButton = atChiefDesk,
+            chiefDeskButton = atChiefDesk && world.isPlayerChief(player),
+            chiefDesk = ui.chiefDeskView?.let { world.chiefDesk(player, it) },
             fundBoard = ui.fundBoardView?.let { world.fundBoard(player, it) },
             offices = ui.officesView?.let { world.officesSheet(player, it) },
             familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null &&
@@ -1486,6 +1523,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         electionResults = night.election?.takeIf { morning.player.human }
                             ?.let { electionResultsCard(morning.state, it, morning.player) },
                         officesView = null,
+                        chiefDeskView = null,
+                        // The council's vote (CTL-939): its toast waits for the cards to go.
+                        councilToast = night.councilVote?.takeIf { morning.player.human }?.let { vote ->
+                            ToastMessage(
+                                councilResultToast(vote, night.night),
+                                if (vote.passed) ToastType.Positive else ToastType.Info,
+                            )
+                        },
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
                             .withMissedPayment(if (missed) due else 0, morning.player.creditScore)
                             // An upgrade bought yesterday: the builders finished overnight (CTL-828, D-804).
@@ -1521,6 +1566,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
+            }
+        }
+        viewModelScope.launch {
+            // The council's result (CTL-939) shows once the night summary, the results and the morning card are away.
+            local.collect { ui ->
+                val message = ui.councilToast ?: return@collect
+                if (ui.night != null || ui.contestResults != null || ui.electionResults != null ||
+                    ui.landfall != null || ui.morning != null
+                ) {
+                    return@collect
+                }
+                local.update { it.copy(councilToast = null, toast = message) }
             }
         }
         viewModelScope.launch {
@@ -1654,6 +1711,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         projectsOpen = false,
                         fundBoardView = null,
                         officesView = null,
+                        chiefDeskView = null,
                         cookBatches = null,
                         storageView = null,
                         foodCartView = null,
@@ -1765,6 +1823,26 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.OpenOffices -> if (state.value.officesButton) {
                 local.update { it.copy(officesView = OfficesView()) }
             }
+
+            WorldAction.OpenChiefDesk -> if (state.value.chiefDeskButton) {
+                local.update { it.copy(chiefDeskView = ChiefDeskView()) }
+            }
+
+            is WorldAction.OpenDeskRate -> deskViewed {
+                it.copy(page = DeskPage.Rate, rate = action.rate, percent = null)
+            }
+
+            WorldAction.OpenDeskProject -> deskViewed { it.copy(page = DeskPage.Project) }
+
+            is WorldAction.StepDeskRate -> stepDeskRate(action.up)
+
+            is WorldAction.FilterDeskProjects -> deskViewed { it.copy(canPayOnly = action.canPayOnly) }
+
+            is WorldAction.SelectDeskProject -> deskViewed { it.copy(project = action.project) }
+
+            WorldAction.SendToCouncil -> sendToCouncil()
+
+            WorldAction.ChiefDeskBack -> deskViewed { ChiefDeskView(canPayOnly = it.canPayOnly) }
 
             WorldAction.OpenFiling -> officesViewed { it.copy(page = OfficesPage.Filing) }
 
@@ -2531,6 +2609,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             ui.gift != null -> onAction(WorldAction.CloseGift)
 
             ui.fundBoard?.open != null -> onAction(WorldAction.FundBoardBack)
+
+            // A rate's page and the project page go back to the desk's rows first (CTL-939).
+            ui.chiefDesk != null && ui.chiefDesk.page != DeskPage.Home -> onAction(WorldAction.ChiefDeskBack)
 
             // The filing sheet and the ballot go back to the offices first (CTL-937).
             ui.offices != null && ui.offices.page != OfficesPage.Home -> onAction(WorldAction.OfficesBack)
@@ -4385,6 +4466,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 projectsOpen = false,
                 fundBoardView = null,
                 officesView = null,
+                chiefDeskView = null,
                 cookBatches = null,
                 storageView = null,
                 foodCartView = null,
@@ -4438,6 +4520,52 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
         maps[mapId] = shown
         return shown
+    }
+
+    /** Changes the open Chief's desk's view (CTL-939). */
+    private fun deskViewed(change: (ChiefDeskView) -> ChiefDeskView) {
+        if (local.value.chiefDeskView == null) return
+        local.update { ui -> ui.copy(chiefDeskView = ui.chiefDeskView?.let(change)) }
+    }
+
+    /** **−10%** / **+10%** (CTL-939): the draft moves a step within the band; a Disabled step toasts the limit. */
+    private fun stepDeskRate(up: Boolean) {
+        val view = local.value.chiefDeskView ?: return
+        val rate = view.rate?.takeIf { view.page == DeskPage.Rate } ?: return
+        val button = state.value.chiefDesk?.rate?.let { if (up) it.up else it.down } ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val world = game.game.value?.state ?: return
+        val step = world.tunables.government.rateStepPercent
+        val draft = world.draftPercent(rate, view.percent)
+        deskViewed { it.copy(percent = world.draftPercent(rate, draft + if (up) step else -step)) }
+    }
+
+    /** **Send to the council** (CTL-939): ProposeChange with the page's change, a toast, back to the rows. */
+    private fun sendToCouncil() {
+        val view = local.value.chiefDeskView ?: return
+        val desk = state.value.chiefDesk ?: return
+        val button = when (view.page) {
+            DeskPage.Home -> null
+            DeskPage.Rate -> desk.rate?.send
+            DeskPage.Project -> desk.project?.send
+        } ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val change = game.game.value?.state?.deskChange(view) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.ProposeChange(change)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            deskViewed { ChiefDeskView() }
+            toast(SENT_TOAST, ToastType.Positive)
+        }
     }
 
     /** Changes the open Offices sheet's view (CTL-937). */
