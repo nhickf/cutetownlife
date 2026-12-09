@@ -324,13 +324,7 @@ internal fun GameState.newsWritten(contest: ContestResult?): GameState {
     val n = tunables.news
     val today = date.day
     val events = buildList {
-        if (contest !=
-            null
-        ) {
-            contest.ranking.firstOrNull()?.let {
-                add(LeadSeed(LeadKind.CONTEST_WINNER, it.playerId, contest.organiser))
-            }
-        }
+        contest?.ranking?.firstOrNull()?.let { add(LeadSeed(LeadKind.CONTEST_WINNER, it.playerId, contest.organiser)) }
         players.filter { it.tally.harvestedKg - it.harvestMark >= n.recordHarvestKg }
             .forEach { add(LeadSeed(LeadKind.RECORD_HARVEST, it.id, PILAR)) }
         players.filter { it.spouse?.since == date }.forEach { add(LeadSeed(LeadKind.WEDDING, it.id, PILAR)) }
