@@ -166,7 +166,7 @@ private fun AlbumCell(id: String, files: AlbumFiles, modifier: Modifier, onActio
  * blank, with [missingText] false) when the file is gone. Decoded once per file, drawn without smoothing.
  */
 @Composable
-private fun PhotoPicture(
+internal fun PhotoPicture(
     files: AlbumFiles,
     id: String,
     contentScale: ContentScale,

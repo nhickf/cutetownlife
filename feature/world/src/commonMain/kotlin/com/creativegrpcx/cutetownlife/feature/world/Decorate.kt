@@ -9,13 +9,25 @@ import com.creativegrpcx.cutetownlife.core.sim.Placement
 import com.creativegrpcx.cutetownlife.core.sim.RoomGrid
 import com.creativegrpcx.cutetownlife.core.sim.Tile as RoomTile
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
+import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
 import kotlin.math.abs
 
 /**
  * Decorate mode (CTL-856, D-805): your house's room ([map], drawn without the piece in hand), its [floor] tiles (the
  * faint grid), the furniture box ([box]: every piece not placed, with its count) and the piece in hand ([held]).
  */
-data class DecorateUi(val map: TiledMap, val floor: Set<Tile>, val box: List<BoxPiece>, val held: HeldPiece? = null)
+data class DecorateUi(
+    val map: TiledMap,
+    val floor: Set<Tile>,
+    val box: List<BoxPiece>,
+    val held: HeldPiece? = null,
+    /** CTL-955: the frames hung on the wall (less the one in hand), their photos drawn inside by the view. */
+    val frames: List<HomeFrameUi> = emptyList(),
+    /** CTL-955: the arrived frames in the box, each its own entry with its photo (not in [box]'s kind counts). */
+    val frameBox: List<BoxFrame> = emptyList(),
+    /** CTL-955: the back wall's tiles, drawn as the green spots while a frame is in hand. */
+    val wall: Set<Tile> = emptySet(),
+)
 
 /** A kind of furniture waiting in the box: [count] of them. */
 data class BoxPiece(val kind: FurnitureKind, val name: String, val sprite: String, val count: Int)
@@ -33,6 +45,9 @@ data class HeldPiece(
     val fromBox: Boolean,
     val refusal: String?,
     val storeBlocked: String?,
+    /** CTL-955: the frame in hand ([FramedPhoto.frameId]) and its photo; null for furniture. */
+    val frameId: String? = null,
+    val photoId: String? = null,
 ) {
     /** Green: the engine's [placementRefusal] lets it stand here; Place is enabled. */
     val fits: Boolean get() = refusal == null
@@ -53,7 +68,14 @@ data class HeldPiece(
 }
 
 /** What the view model keeps of a piece in hand: [kind], where it came from ([from]: a placed index, or the box). */
-internal data class Held(val kind: FurnitureKind, val from: Int?, val tile: Tile, val flipped: Boolean) {
+internal data class Held(
+    val kind: FurnitureKind,
+    val from: Int?,
+    val tile: Tile,
+    val flipped: Boolean,
+    /** CTL-955: a photo frame in hand (its id); [from] is null then and [kind] is the frame's wall kind. */
+    val frameId: String? = null,
+) {
     /** The placement it would make. */
     val placement: Placement get() = Placement(kind, tile.x, tile.y, flipped)
 }
@@ -80,8 +102,15 @@ internal fun decorateUi(base: TiledMap, furniture: Furnishings, held: Held?): De
         val count = (furniture.box[kind] ?: 0) - if (held?.from == null && held?.kind == kind) 1 else 0
         if (count > 0) BoxPiece(kind, kind.label, kind.sprite, count) else null
     }
+    // CTL-955: frames. The one in hand isn't on the wall or in the box while it is held.
+    val inHand = held?.frameId
+    val hungShown = furniture.hungFrames().filter { it.frameId != inHand }
+    val frameInHand = inHand?.let { id -> furniture.framed.firstOrNull { it.frameId == id } }
     return DecorateUi(
-        map = base.withFurniture(standing),
+        map = base.withFurniture(
+            standing,
+            hung = furniture.framed.filter { it.frameId != inHand }.mapNotNull { it.placement },
+        ),
         floor = room.floor.map { Tile(it.x, it.y) }.toSet(),
         box = box,
         held = held?.let {
@@ -90,11 +119,22 @@ internal fun decorateUi(base: TiledMap, furniture: Furnishings, held: Held?): De
                 name = it.kind.label,
                 tile = it.tile,
                 flipped = it.flipped,
-                fromBox = it.from == null,
-                refusal = placementRefusal(room, furniture.placed, it.placement, moving = it.from)?.message(),
+                fromBox = it.from == null && frameInHand?.placement == null,
+                refusal = if (frameInHand != null) {
+                    furniture.frameRefusal(frameInHand.frameId, it.kind, it.tile)?.let { r ->
+                        photoRefusalLine(r) ?: r.message()
+                    }
+                } else {
+                    placementRefusal(room, furniture.placed, it.placement, moving = it.from)?.message()
+                },
                 storeBlocked = furniture.storeBlocked(it.from),
+                frameId = frameInHand?.frameId,
+                photoId = frameInHand?.photoId,
             )
         },
+        frames = hungShown,
+        frameBox = furniture.boxedFrames().filter { it.frameId != inHand },
+        wall = room.wall.map { Tile(it.x, it.y) }.toSet(),
     )
 }
 

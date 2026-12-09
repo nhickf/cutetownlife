@@ -101,6 +101,8 @@ data class VillageDaily(
     val newsEmpty: String?,
     /** CTL-943: the stories that run today, page one first (CTL-941's Story); empty on most mornings. */
     val stories: List<PaperStoryUi> = emptyList(),
+    /** CTL-955: Saturday's reader photo, first in the paper; null on every other day or when none was picked. */
+    val readerPhoto: ReaderPhotoUi? = null,
 )
 
 /** What the phone sheet shows: its home, or an app over it (`WorldAction.PhoneBackToHome` goes back). */

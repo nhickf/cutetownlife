@@ -204,6 +204,9 @@ data class ContestSheet(
     val enteredScore: Int? = null,
     val canAct: Boolean = false,
     val play: ContestPlay? = null,
+    /** The photo contest's tab (CTL-955), only on a photo-contest day; [photoTab] when it is the one showing. */
+    val photo: PhotoContestTabUi? = null,
+    val photoTab: Boolean = false,
 ) {
     /** The row Enter would send, or null. */
     val choice: ContestRow? get() = rows.firstOrNull { it.selected }
@@ -216,7 +219,13 @@ data class ContestChoice(val itemId: String, val quality: Quality)
 data class PlayView(val serial: Int, val rested: Boolean, val runScore: Int? = null)
 
 /** The contest sheet's own state while it is open (CTL-868): the row [chosen] and the mini-game [play]. */
-data class ContestView(val chosen: ContestChoice? = null, val play: PlayView? = null)
+data class ContestView(
+    val chosen: ContestChoice? = null,
+    val play: PlayView? = null,
+    /** CTL-955: the Photo contest tab shows, with [chosenPhoto] picked on it (null: the newest). */
+    val photoTab: Boolean = false,
+    val chosenPhoto: String? = null,
+)
 
 /** The contest's prizes line: "Prizes ₱800 · ₱400 · ₱200", doubled at the Fiesta. */
 internal fun Tunables.prizesLine(contest: Contest): String {

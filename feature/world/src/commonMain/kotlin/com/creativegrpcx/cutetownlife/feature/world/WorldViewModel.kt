@@ -437,6 +437,22 @@ data class WorldUiState(
     val photo: PhotoModeUi? = null,
     /** The newest photo for the phone's Camera tile (CTL-954), read when the phone opens. */
     val cameraPhoto: PhotoBytes? = null,
+    /**
+     * Photo PNGs shown outside the album (CTL-955: the hall photo, the Daily's reader photo, framed photos at home), by
+     * photo id, read through [loadPhotoFiles]; a null value is a missing file.
+     */
+    val photoFiles: AlbumFiles = AlbumFiles(),
+    /** The framed photos hanging on your own house's back wall (CTL-955); empty elsewhere. */
+    val homeFrames: List<HomeFrameUi> = emptyList(),
+    /** The photo contest's results card (CTL-955): after the main contest's, before the election's. */
+    val photoContestResults: PhotoContestResultsCard? = null,
+    /**
+     * The Village Hall's winning photo (CTL-955): the **Look** button at the records shelf while one hangs
+     * ([hallPhotoButton]), [hallPhotoOpen] once looked at, [hallPhotoCard] what it shows.
+     */
+    val hallPhotoButton: Boolean = false,
+    val hallPhotoOpen: Boolean = false,
+    val hallPhotoCard: HallPhotoUi? = null,
     val toast: ToastMessage? = null,
     val pause: PauseMenu? = null,
     /** Decorate mode (CTL-856, D-805): the room, the box and the piece in hand; the HUD and the player hide. */
@@ -460,7 +476,7 @@ data class WorldUiState(
             fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
             fundBoard != null || offices != null || chiefDesk != null || casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
-            festivalStall != null || jeweler != null || hallOfFame != null
+            festivalStall != null || jeweler != null || hallOfFame != null || hallPhotoCard != null
 }
 
 sealed interface WorldAction {
@@ -1054,6 +1070,9 @@ sealed interface WorldAction {
     /** A piece of [kind] in the furniture box tapped: it comes out in hand (a piece already in hand goes back). */
     data class TakeFromBox(val kind: FurnitureKind) : WorldAction
 
+    /** A framed photo (CTL-955) in the box tapped: it comes out in hand; only the back wall's row is green. */
+    data class TakeFrame(val frameId: String) : WorldAction
+
     /**
      * The pointer (finger or mouse) over room [tile] while a piece is in hand: the piece follows it, snapped to tiles.
      * Sent once a tile, never per frame.
@@ -1223,6 +1242,21 @@ sealed interface WorldAction {
 
     /** The results card's OK, or a tap on it (the first step puts it away too). */
     data object DismissContestResults : WorldAction
+
+    /** The photo contest's results card's OK (CTL-955); the first step puts it away too. */
+    data object DismissPhotoContestResults : WorldAction
+
+    /** The contest sheet's tab (CTL-955): the Photo contest ([photo]) or the festival's own contest. */
+    data class SelectContestTab(val photo: Boolean) : WorldAction
+
+    /** A photo picked on the Photo contest tab. */
+    data class SelectContestPhoto(val id: String) : WorldAction
+
+    /** **Enter** on the Photo contest tab: the picked photo goes in (EnterPhoto). */
+    data object EnterContestPhoto : WorldAction
+
+    /** The Village Hall's **Look** at the winning photo (CTL-955); Close, Back and Esc are CloseSheet. */
+    data object OpenHallPhoto : WorldAction
 
     /** The landfall card's OK, or a tap on it (the first step dismisses it too; D-206). */
     data object DismissLandfall : WorldAction
@@ -1500,6 +1534,7 @@ class WorldViewModel(
             .orEmpty()
         // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
         val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null &&
+            ui.photoContestResults == null &&
             ui.electionResults == null && ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null &&
             !player.mustChooseWake &&
             player.bedtime == null &&
@@ -1527,12 +1562,19 @@ class WorldViewModel(
             photo = ui.photo?.let { photo -> photo.copy(album = photo.album?.resolved(world, player)) },
             homePet = homePet,
             homeChildren = homeChildren,
+            // CTL-955: the framed photos on your house's wall, none anywhere else.
+            homeFrames = if (ui.map?.id == player.furniture.room.map) player.furniture.hungFrames() else emptyList(),
             petCare = ui.petCareView?.let { world.petCareSheet(player, it) },
             stray = stray,
             childArrival = arrival,
             startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
             projectsButton = atChiefDesk,
             fundBoardButton = atChiefDesk,
+            // CTL-955: Look at the winning photo, at the records shelf, while one hangs (Fund stays the context button).
+            hallPhotoButton = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
+                ui.shift == null && visit == null && decor == null && ui.photo == null && ui.orePlace == null &&
+                !ui.hallPhotoOpen && world.hallPhoto != null && reach?.interactable?.kind == FUND,
+            hallPhotoCard = if (ui.hallPhotoOpen) world.hallPhotoCard(player) else null,
             officesButton = atChiefDesk,
             chiefDeskButton = atChiefDesk && world.isPlayerChief(player),
             chiefDesk = ui.chiefDeskView?.let { world.chiefDesk(player, it) },
@@ -1605,7 +1647,9 @@ class WorldViewModel(
                     ),
                 )
 
-                PhoneScreen.Paper -> PhoneSheet.Paper(world.villageDaily())
+                PhoneScreen.Paper -> PhoneSheet.Paper(
+                    world.villageDaily().copy(readerPhoto = world.readerPhotoUi(player, ui.photoFiles)),
+                )
 
                 is PhoneScreen.Map -> maps[VILLAGE]?.let { (village, grid) ->
                     val you = youOnVillage(village, ui.map, ui.tile)
@@ -1648,7 +1692,8 @@ class WorldViewModel(
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
-            tip = if (ui.map == null || ui.night != null || ui.contestResults != null || ui.electionResults != null ||
+            tip = if (ui.map == null || ui.night != null || ui.contestResults != null ||
+                ui.photoContestResults != null || ui.electionResults != null ||
                 ui.setComplete.isNotEmpty() || ui.landfall != null || ui.morning != null ||
                 player.mustChooseWake
             ) {
@@ -1658,7 +1703,8 @@ class WorldViewModel(
             },
             // CTL-946: the first-find card never shows over a night card.
             firstFind = ui.firstFind?.takeIf {
-                ui.night == null && ui.contestResults == null && ui.electionResults == null &&
+                ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
+                    ui.electionResults == null &&
                     ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null
             },
             goals = goalsFor(running),
@@ -1692,7 +1738,10 @@ class WorldViewModel(
             requestMarks = world.requestMarks(player),
             fixSpots = world.fixSpotsShown(),
             board = ui.boardView?.let { world.boardSheet(player, it) },
-            contest = ui.contestView?.let { world.contestSheet(player.id, it.chosen, it.play) },
+            contest = ui.contestView?.let { view ->
+                world.contestSheet(player.id, view.chosen, view.play)
+                    ?.withPhotoTab(world, player.id, view, ui.photoFiles)
+            },
             pause = menu?.let {
                 PauseMenu(
                     saved = savedLine(running.saved),
@@ -1779,6 +1828,10 @@ class WorldViewModel(
                         landfall = night.landfall?.let { storm -> landfallCard(storm, morning) },
                         // The festival's results (CTL-868), when the player was in the ranking.
                         contestResults = night.contest?.let { contestResultsCard(it, morning.player.id) },
+                        // The photo contest's results (CTL-955), after the main contest's.
+                        photoContestResults = night.photoContest?.let {
+                            photoContestResultsCard(it, morning.player.id)
+                        },
                         contestView = null,
                         // The election's results (CTL-937), for a human in a world that held one.
                         electionResults = night.election?.takeIf { morning.player.human }
@@ -1831,6 +1884,13 @@ class WorldViewModel(
                             .withPlaques(
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }
                                     ?.plaques.orEmpty(),
+                            )
+                            // The Saturday paper printed your photo (CTL-955).
+                            .withReaderPhoto(night.readerPhoto, morning.player.id)
+                            // A framed photo came into the furniture box (CTL-955).
+                            .withFrameArrived(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                    ?.framesArrived.orEmpty().isNotEmpty(),
                             ),
                         arrivalView = it.arrivalView.copy(
                             cribBoxed = it.arrivalView.cribBoxed + listOfNotNull(
@@ -1847,7 +1907,8 @@ class WorldViewModel(
             // The council's result (CTL-939) shows once the night summary, the results and the morning card are away.
             local.collect { ui ->
                 val message = ui.councilToast ?: return@collect
-                if (ui.night != null || ui.contestResults != null || ui.electionResults != null ||
+                if (ui.night != null || ui.contestResults != null || ui.photoContestResults != null ||
+                    ui.electionResults != null ||
                     ui.setComplete.isNotEmpty() || ui.landfall != null || ui.morning != null
                 ) {
                     return@collect
@@ -2005,6 +2066,7 @@ class WorldViewModel(
                         festivalStallView = null,
                         jewelerView = null,
                         hallOfFameView = null,
+                        hallPhotoOpen = false,
                         petCareView = null,
                         startFamilyOpen = false,
                         animalsPlace = null,
@@ -2691,6 +2753,11 @@ class WorldViewModel(
                 when (action.app) {
                     PhoneApp.VillageDaily -> {
                         paperRead.value = game.game.value?.state?.date?.day
+                        // Saturday's reader photo, when it is yours (CTL-955).
+                        game.game.value?.let { running ->
+                            running.state.readerPhotoUi(running.player)?.takeIf { it.yours }
+                                ?.let { loadPhotoFiles(listOf(it.photoId)) }
+                        }
                         phoneScreen.value = PhoneScreen.Paper
                     }
 
@@ -2789,6 +2856,21 @@ class WorldViewModel(
             WorldAction.DismissLandfall -> local.update { it.copy(landfall = null) }
 
             WorldAction.DismissContestResults -> local.update { it.copy(contestResults = null) }
+
+            WorldAction.DismissPhotoContestResults -> local.update { it.copy(photoContestResults = null) }
+
+            is WorldAction.SelectContestTab -> {
+                local.update { ui -> ui.copy(contestView = ui.contestView?.copy(photoTab = action.photo)) }
+                if (action.photo) loadContestPhotos()
+            }
+
+            is WorldAction.SelectContestPhoto -> local.update { ui ->
+                ui.copy(contestView = ui.contestView?.copy(chosenPhoto = action.id))
+            }
+
+            WorldAction.EnterContestPhoto -> state.value.contest?.photo?.choice?.let(::enterContestPhoto)
+
+            WorldAction.OpenHallPhoto -> openHallPhoto()
 
             WorldAction.DismissSetComplete -> local.update { it.copy(setComplete = it.setComplete.drop(1)) }
 
@@ -2964,9 +3046,13 @@ class WorldViewModel(
                 // The morning card is put away, as the first step would (D-604).
                 local.update { it.copy(morning = null) }
                 decorating.value = Decorating()
+                // The box shows each frame's photo small (CTL-955).
+                game.game.value?.player?.furniture?.let { f -> loadPhotoFiles(f.framed.map { it.photoId }) }
             }
 
             is WorldAction.TakeFromBox -> takeFromBox(action.kind)
+
+            is WorldAction.TakeFrame -> takeFrame(action.frameId)
 
             is WorldAction.HoverPiece -> hover(action.tile)
 
@@ -3164,6 +3250,8 @@ class WorldViewModel(
             val facing = from?.let { Facing.of(it, tile) } ?: ui.facing
             if (ui.contestResults != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, contestResults = null)
+            } else if (ui.photoContestResults != null && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, photoContestResults = null)
             } else if (ui.electionResults != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, electionResults = null)
             } else if (ui.setComplete.isNotEmpty() && ui.night == null) {
@@ -5093,6 +5181,7 @@ class WorldViewModel(
                 festivalStallView = null,
                 jewelerView = null,
                 hallOfFameView = null,
+                hallPhotoOpen = false,
                 rentStall = null,
                 petCareView = null,
                 startFamilyOpen = false,
@@ -5135,9 +5224,13 @@ class WorldViewModel(
         val shown = if (home == null) {
             stepped
         } else {
-            furnished?.takeIf { it.first == mapId to home.placed }?.second ?: stepped.first.withFurniture(home.placed)
-                .let { it to CollisionGrid.of(it) }
-                .also { furnished = (mapId to home.placed) to it }
+            // The framed photos' files are read once the house is shown (CTL-955).
+            loadPhotoFiles(home.framed.filter { it.placement != null }.map { it.photoId })
+            val layout = home.placed + home.hung
+            furnished?.takeIf { it.first == mapId to layout }?.second
+                ?: stepped.first.withFurniture(home.placed, home.hung)
+                    .let { it to CollisionGrid.of(it) }
+                    .also { furnished = (mapId to layout) to it }
         }
         maps[mapId] = shown
         return shown
@@ -5398,7 +5491,8 @@ class WorldViewModel(
         firstFindJob?.cancel()
         firstFindJob = viewModelScope.launch {
             local.first {
-                it.night == null && it.contestResults == null && it.electionResults == null &&
+                it.night == null && it.contestResults == null && it.photoContestResults == null &&
+                    it.electionResults == null &&
                     it.setComplete.isEmpty() && it.landfall == null && it.morning == null
             }
             local.update { it.copy(firstFind = card) }
@@ -5492,6 +5586,15 @@ class WorldViewModel(
         decorating.value = Decorating(Held(kind, from = null, tile = Tile(start.x, start.y), flipped = false))
     }
 
+    /** A framed photo out of the box into the hand, on the first wall spot it may hang (CTL-955). */
+    private fun takeFrame(frameId: String) {
+        val furniture = game.game.value?.player?.furniture ?: return
+        if (decorating.value == null) return
+        val frame = furniture.framed.firstOrNull { it.frameId == frameId && it.placement == null } ?: return
+        val start = furniture.frameStartTile(frame)
+        decorating.value = Decorating(Held(frame.size.kind, null, start, flipped = false, frameId = frameId))
+    }
+
     /** The piece in hand follows the pointer, snapped to the tile under it. */
     private fun hover(pointer: Tile) {
         decorating.update { d ->
@@ -5505,6 +5608,14 @@ class WorldViewModel(
         val d = decorating.value ?: return
         val furniture = game.game.value?.player?.furniture ?: return
         if (d.held == null) {
+            // A hung frame comes down (CTL-955): moved with HangFrame, or stored.
+            furniture.frameAt(tile)?.let { frame ->
+                val spot = frame.placement ?: return
+                decorating.value = Decorating(
+                    Held(frame.size.kind, null, Tile(spot.tileX, spot.tileY), flipped = false, frameId = frame.frameId),
+                )
+                return
+            }
             val index = furniture.pieceAt(tile) ?: return
             val piece = furniture.placed[index]
             decorating.value = Decorating(Held(piece.kind, index, Tile(piece.tileX, piece.tileY), piece.flipped))
@@ -5521,6 +5632,15 @@ class WorldViewModel(
     private fun placePiece() {
         val held = decorating.value?.held ?: return
         val player = game.game.value?.player ?: return
+        // A photo frame hangs on the back wall only (CTL-955): the engine's wall rule, HangFrame.
+        held.frameId?.let { frameId ->
+            player.furniture.frameRefusal(frameId, held.kind, held.tile)?.let {
+                toast(photoRefusalLine(it) ?: it.message(), ToastType.Warning)
+                return
+            }
+            decorateAct(Action.HangFrame(frameId, held.tile.x, held.tile.y))
+            return
+        }
         player.placementRefusal(held.placement, moving = held.from)?.let {
             toast(it.message(), ToastType.Warning)
             return
@@ -5535,6 +5655,12 @@ class WorldViewModel(
     /** Store: a piece from the box goes back; a placed one through the engine (never the bed or the last chest). */
     private fun storePiece() {
         val held = decorating.value?.held ?: return
+        // A hung frame back in the box (CTL-955); one that came out of the box just goes back.
+        held.frameId?.let { frameId ->
+            val hung = game.game.value?.player?.furniture?.framed?.firstOrNull { it.frameId == frameId }?.placement
+            if (hung != null) decorateAct(Action.StoreFrame(frameId)) else decorating.value = Decorating()
+            return
+        }
         val index = held.from
         if (index == null) {
             decorating.value = Decorating()
@@ -5804,6 +5930,49 @@ class WorldViewModel(
             val png = photos.read(slot, newest.id)
             local.update { it.copy(cameraPhoto = PhotoBytes(newest.id, png)) }
         }
+    }
+
+    /**
+     * Reads the PNGs of [ids] (the viewer's own photos: offline, only this slot's player takes photos) that aren't in
+     * [WorldUiState.photoFiles] yet (CTL-955). A missing file is kept as null, so it is read once.
+     */
+    private fun loadPhotoFiles(ids: Collection<String>) {
+        val wanted = ids.filterNot { local.value.photoFiles.has(it) }.distinct()
+        if (wanted.isEmpty()) return
+        viewModelScope.launch {
+            wanted.forEach { id ->
+                val png = photos.read(slot, id)
+                local.update { if (it.photoFiles.has(id)) it else it.copy(photoFiles = it.photoFiles.with(id, png)) }
+            }
+        }
+    }
+
+    /** Reads the thumbnails of today's festival photos for the contest sheet's Photo contest tab (CTL-955). */
+    private fun loadContestPhotos() {
+        val running = game.game.value ?: return
+        loadPhotoFiles(running.state.photoContestPhotoIds(running.player.id))
+    }
+
+    /** **Enter** on the Photo contest tab: the engine's refusal toasts its words, an entry says it is in (CTL-955). */
+    private fun enterContestPhoto(photoId: String) {
+        viewModelScope.launch {
+            val outcome = game.act(Action.EnterPhoto(photoId)) ?: return@launch
+            val rejection = outcome.rejection
+            if (rejection != null) {
+                toast(contestRefusalLine(rejection), ToastType.Warning)
+            } else {
+                toast(PHOTO_ENTERED, ToastType.Positive)
+            }
+        }
+    }
+
+    /** **Look** at the Village Hall's winning photo (CTL-955): only while one hangs and the records shelf is in reach. */
+    private fun openHallPhoto() {
+        if (!state.value.hallPhotoButton) return
+        val running = game.game.value ?: return
+        val card = running.state.hallPhotoCard(running.player) ?: return
+        local.update { it.copy(hallPhotoOpen = true) }
+        card.photoId?.let { loadPhotoFiles(listOf(it)) }
     }
 
     private fun toast(message: String, type: ToastType = ToastType.Info) {

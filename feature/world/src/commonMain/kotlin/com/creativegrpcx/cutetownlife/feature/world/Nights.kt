@@ -133,13 +133,20 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
     val delivered = me.contracts.filter { it.seller }.sumOf { it.pesos }
     val received = me.contracts.filter { !it.seller }.sumOf { it.pesos }
     val penalties = me.contracts.sumOf { if (it.seller) -it.penalty else it.penalty }
+    // CTL-955: the photo contest's prize is a line of its own, out of the CONTEST_PRIZE flow (the total is the same).
+    val photoPrize = minOf(
+        summary.photoContest?.placeOf(me.playerId)?.prize ?: 0L,
+        flows[MoneyFlow.CONTEST_PRIZE] ?: 0L,
+    ).coerceAtLeast(0L)
     val boardFlows = flows.toMutableMap().apply {
+        put(MoneyFlow.CONTEST_PRIZE, (get(MoneyFlow.CONTEST_PRIZE) ?: 0L) - photoPrize)
         put(MoneyFlow.PLAYER_TO_PLAYER, (get(MoneyFlow.PLAYER_TO_PLAYER) ?: 0L) - delivered)
         put(MoneyFlow.BOARD_PURCHASES, (get(MoneyFlow.BOARD_PURCHASES) ?: 0L) + received)
         put(MoneyFlow.CONTRACT_PENALTY, (get(MoneyFlow.CONTRACT_PENALTY) ?: 0L) - penalties)
     }
     val today = MoneyFlow.entries.filter { it !in STALL_FLOWS }
-        .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts
+        .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts +
+        listOfNotNull(photoPrize.takeIf { it > 0L }?.let { moneyLine(PHOTO_PRIZE_LINE, it) })
     val goods = buildList {
         (me.sales + me.festivalSales).filter { it.stocked > it.sold }.forEach {
             add(SummaryLine("${units(it.itemId, it.stocked - it.sold)} back to the bag"))

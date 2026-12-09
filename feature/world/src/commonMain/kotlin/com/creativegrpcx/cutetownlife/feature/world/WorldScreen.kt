@@ -267,7 +267,7 @@ fun WorldScreen(
         val decorate = state.decorate
         if (decorate != null) {
             // Decorate mode (CTL-856): the room, the box and the piece in hand; the HUD and the player hide.
-            DecorateView(decorate, atlas, onAction)
+            DecorateView(decorate, atlas, onAction, files = state.photoFiles)
             ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
         } else if (map != null && arrival != null && arrival.mapId == map.id) {
             Walker(
@@ -303,6 +303,8 @@ fun WorldScreen(
                 rocks = state.rocks,
                 fx = state.fx,
                 ambient = state.ambient,
+                homeFrames = state.homeFrames,
+                photoFiles = state.photoFiles,
                 leftHanded = leftHanded,
                 photo = state.photo,
                 photoCamera = photoCamera,
@@ -477,6 +479,14 @@ fun WorldScreen(
                                     .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + FUND_BOARD_ABOVE)),
                             )
                         }
+                        // CTL-955: at the records shelf, Look at the winning photo sits above the context button (Fund).
+                        if (state.hallPhotoButton) {
+                            HallPhotoButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2)),
+                            )
+                        }
                         // CTL-937: Offices sits above the Fund board.
                         if (state.officesButton) {
                             OfficesButton(
@@ -523,6 +533,7 @@ fun WorldScreen(
             val wake = state.wake
             val night = state.night
             val results = state.contestResults
+            val photoResults = state.photoContestResults
             val election = state.electionResults
             val setComplete = state.setComplete.firstOrNull()
             val landfall = state.landfall
@@ -545,6 +556,14 @@ fun WorldScreen(
                     results,
                     atlas,
                     { onAction(WorldAction.DismissContestResults) },
+                    Modifier.align(Alignment.Center),
+                )
+
+                // CTL-955: the photo contest's results, after the main contest's.
+                photoResults != null && hud != null -> PhotoContestResultsCardView(
+                    photoResults,
+                    atlas,
+                    { onAction(WorldAction.DismissPhotoContestResults) },
                     Modifier.align(Alignment.Center),
                 )
 
@@ -622,6 +641,7 @@ fun WorldScreen(
             state.foodCart?.let { FoodCartSheetView(it, atlas, onAction) }
             state.jeweler?.let { JewelerSheetView(it, atlas, onAction) }
             state.hallOfFame?.let { HallOfFameSheetView(it, onAction) }
+            state.hallPhotoCard?.let { HallPhotoCardView(it, state.photoFiles, atlas, onAction) }
             state.festivalStall?.let { FestivalStallSheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
@@ -727,6 +747,8 @@ private fun Walker(
     rocks: List<MapSprite> = emptyList(),
     fx: WeatherFx? = null,
     ambient: AmbientLife? = null,
+    homeFrames: List<HomeFrameUi> = emptyList(),
+    photoFiles: AlbumFiles = AlbumFiles(),
     leftHanded: Boolean = false,
     photo: PhotoModeUi? = null,
     photoCamera: PhotoCameraState? = null,
@@ -995,6 +1017,8 @@ private fun Walker(
                         cam.drawUnit = drawUnit
                     }
                 }
+                // The photos inside the frames on your house's wall (CTL-955), drawn only.
+                FramePhotosLayer(homeFrames, photoFiles, atlas, map, camera, drawUnit)
                 // The little life above the map and the actors, drawn only (CTL-879), below the weather.
                 ambient?.let { AmbientLayer(it, map, atlas, camera, drawUnit, feet) }
                 // The weather above the actors, below the cursor and the HUD (CTL-813).
