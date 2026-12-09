@@ -16,7 +16,9 @@ import com.creativegrpcx.cutetownlife.core.sim.FundSeason
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GoalKind
 import com.creativegrpcx.cutetownlife.core.sim.GovernmentTunables
+import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Inventory
+import com.creativegrpcx.cutetownlife.core.sim.Offices
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
@@ -90,6 +92,8 @@ import okio.fakefilesystem.FakeFileSystem
  * `townProject` and no `government` tunables; it has built the quarry road already.
  * `saves/world-v42.json` is version 42's (the v41 fixture with CTL-932's migration applied, before CTL-934): no
  * `fundBook`; the fund holds ₱5,000 on Dry 2.
+ * `saves/world-v43.json` is version 43's (the v42 fixture with CTL-934's migration applied, before CTL-936): no
+ * `offices`, no player `office`, and the government tunables without CTL-936's numbers.
  */
 class OldSaveTest {
     /**
@@ -164,10 +168,34 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v43.json")
+        assertEquals(43, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(44, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v43 -> 44 migration (CTL-936): Chief Rosa and Councilors Ben, Iris and Dante to Cool 28, nobody filed,
+        // nobody in office; the Fund book and the road kept.
+        assertEquals(
+            Offices(
+                chief = Holder.Villager("rosa"),
+                council = listOf(Holder.Villager("ben"), Holder.Villager("iris"), Holder.Villager("dante")),
+                termEnds = 112,
+            ),
+            loaded.state.offices,
+        )
+        assertEquals(null, loaded.state.players.single().office)
+        assertEquals(FundBook(FundSeason(firstDay = 1, opening = 5_000)), loaded.state.fundBook)
+        assertEquals(setOf(TownProject.QUARRY_ROAD), loaded.state.projects)
+        assertEquals(GovernmentTunables(), loaded.state.tunables.government)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion42SaveLoads() {
         val loaded = load("world-v42.json")
         assertEquals(42, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(43, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v42 -> 43 migration (CTL-934): an empty Fund book whose season (Dry, from day 1) opens at the fund.
         assertEquals(FundBook(FundSeason(firstDay = 1, opening = 5_000)), loaded.state.fundBook)

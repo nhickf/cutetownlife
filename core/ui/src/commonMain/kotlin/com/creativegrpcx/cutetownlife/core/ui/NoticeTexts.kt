@@ -63,6 +63,21 @@ fun Notice.text(): String = when (kind) {
         "The ${projectName(args)} is funded. The builders finish on ${GameDate(args.number(1).toInt()).dayLabel}."
 
     NoticeKind.PROJECT_FINISHED -> "The ${projectName(args)} is finished.".replaceFirstChar { it.uppercase() }
+
+    NoticeKind.ELECTION_RESULTS -> electionResults(args)
+}
+
+/**
+ * "You won a council seat. Chief: Rosa (58%).", "You were elected Chief (55%)." or "The votes are counted. Chief: Rosa
+ * (58%)." (CTL-936; CTL-937 shows the results card). Another player as Chief reads "a neighbour": the notice carries no
+ * players' names.
+ */
+private fun electionResults(args: List<String>): String {
+    val share = "${args.arg(1)}%"
+    if (args.arg(2) == "CHIEF") return "You were elected Chief ($share)."
+    val chief = Villagers.byId(args.arg(0))?.name ?: "a neighbour"
+    val head = if (args.arg(2) == "COUNCILOR") "You won a council seat." else "The votes are counted."
+    return "$head Chief: $chief ($share)."
 }
 
 /** A town project's name (CTL-932): "Road repair", "Fishing pier". */

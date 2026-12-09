@@ -42,7 +42,7 @@ enum class FundLine(val inflow: Boolean, val entries: Boolean) {
     /** Pesos into the running town project: the AI Chief's nightly share and the donations ([MoneyFlow.PROJECT_FUNDING]). */
     PROJECTS(inflow = false, entries = true),
 
-    /** Office holders' honoraria (CTL-936): no source yet. */
+    /** Player office holders' Sunday honoraria (CTL-936, [MoneyFlow.HONORARIUM]). */
     HONORARIA(inflow = false, entries = true),
 }
 

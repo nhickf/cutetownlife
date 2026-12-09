@@ -113,9 +113,47 @@ class WorldTest {
         assertEquals(BEFORE_CTL_934, sha256(withoutFundBook(root).toString()))
     }
 
+    @Test
+    fun officesLeaveTheBrainsPlayAsItWas() {
+        // CTL-936: no brain files or votes, so no election is held and no player holds an office (no honorarium); the
+        // save differs only by `offices`, each player's `office` (null), the night's `election` (null), the government's
+        // new numbers and version 44: without them it is byte for byte CTL-934's (BEFORE_CTL_936).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.offices.candidates.isEmpty())
+        assertEquals(GameDate.DAYS_PER_YEAR * 2, state.offices.termEnds)
+        assertTrue(state.players.all { it.office == null && (it.flowsSeason[MoneyFlow.HONORARIUM] ?: 0L) == 0L })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_936, sha256(withoutOffices(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 43 wrote it: no `offices`, no player `office`, no `election` in the night summary and
+     * the government tunables without CTL-936's numbers. withoutFundBook starts from it.
+     */
+    private fun withoutOffices(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "office") })
+        val tunables = state.getValue("tunables").jsonObject
+        val government = JsonObject(
+            tunables.getValue("government").jsonObject.filterKeys {
+                it in setOf("projects", "projectOrder", "fundReservePesos", "aiChiefBuilds", "donationReputationPesos")
+            },
+        )
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night is JsonObject) JsonObject(night - "election") else night
+        }
+        val before = JsonObject(
+            state - "offices" + ("players" to players) +
+                ("tunables" to JsonObject(tunables + ("government" to government))) +
+                listOfNotNull(lastNight?.let { "lastNight" to it }),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(43)) + ("state" to before))
+    }
+
     /** [root] (a save) as version 42 wrote it: no `fundBook` (CTL-934). withoutTownProjects starts from it. */
     private fun withoutFundBook(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutOffices(root).getValue("state").jsonObject
         return JsonObject(root + ("version" to JsonPrimitive(42)) + ("state" to JsonObject(state - "fundBook")))
     }
 
@@ -1098,7 +1136,13 @@ class WorldTest {
         // CTL-934: save version 43 and the Fund book; it only writes down the fund's moves, so the play is unchanged
         // (theFundBookLeavesTheBrainsPlayAsItWas: without it the save hashes to CTL-932's, BEFORE_CTL_934).
         // withoutTownProjects strips it first since then.
-        const val SOLO_SEED_1_DAY_112 = "b2c1602bdd909094c96dc75755673b727e9e5eb50b7fff1cc7c492de231a3e03"
+        // CTL-936: save version 44, the offices and the government's new numbers; no brain files or votes, so the
+        // play is unchanged (officesLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-934's,
+        // BEFORE_CTL_936). withoutFundBook strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "37583177d7d3867277dcd929d1e8379141b91bafc41f9edda094493e8ffbb7c6"
+
+        /** CTL-934's pin (the save before offices), which the save gives back with them left out. */
+        const val BEFORE_CTL_936 = "b2c1602bdd909094c96dc75755673b727e9e5eb50b7fff1cc7c492de231a3e03"
 
         /** CTL-932's pin (the save before the Fund book), which the save gives back with it left out. */
         const val BEFORE_CTL_934 = "ad2c6753060416d4976c31745853c63140ca6dd5d718bddf3677fc6cee919203"

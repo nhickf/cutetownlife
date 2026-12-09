@@ -157,6 +157,12 @@ enum class MoneyFlow {
      * out of the fund. No player's flows carry it: the fund's own book does ([FundLine.PROJECTS], CTL-934).
      */
     PROJECT_FUNDING,
+
+    /**
+     * A player office holder's Sunday honorarium out of the Village Fund (CTL-936, [honorariaPaid]): a transfer, in the
+     * Fund book's [FundLine.HONORARIA].
+     */
+    HONORARIUM,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -175,7 +181,7 @@ enum class MoneyFlow {
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,
-            PROJECT_FUNDING,
+            PROJECT_FUNDING, HONORARIUM,
             -> FlowClass.TRANSFER
         }
 }

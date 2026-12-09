@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 43
+    const val CURRENT_VERSION = 44
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -84,7 +84,20 @@ object SaveCodec {
         40 to ::roastPig,
         41 to ::townProjects,
         42 to ::fundBook,
+        43 to ::offices,
     )
+
+    /**
+     * Version 43 → 44: offices and elections (CTL-936). A world saved before gets the starting government (Chief Rosa,
+     * Councilors Ben, Iris and Dante, [Offices.starting]) to its year's last day, nobody filed; nobody holds an office
+     * ([Player.office] null, its default) and the government's new numbers take their defaults.
+     */
+    internal fun offices(state: JsonObject): JsonObject {
+        if ("offices" in state) return state
+        val day = state["date"]?.jsonPrimitive?.int ?: GameDate.FIRST.day
+        val starting = Offices.starting(GovernmentTunables(), GameDate(day))
+        return JsonObject(state + ("offices" to json.encodeToJsonElement(starting)))
+    }
 
     /**
      * Version 42 → 43: the Fund book (CTL-934). A world saved before gets an empty book whose season opens at the fund

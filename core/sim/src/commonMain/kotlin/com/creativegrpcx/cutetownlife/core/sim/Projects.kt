@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import kotlinx.serialization.Serializable
 
 /**
@@ -13,7 +14,9 @@ data class ProjectSpec(val costPesos: Long, val size: ProjectSize, val buildDays
  * The village government's numbers ([Tunables.government], CTL-932; DECISIONS 2026-12-09). The AI Chief
  * ([aiChiefBuilds]) starts the next unbuilt project of [projectOrder] when none runs and each night moves what the
  * Village Fund holds above [fundReservePesos] into it; [projects] are each one's terms. A donor gains one reputation
- * per [donationReputationPesos] given to a project, counted on their running total for it.
+ * per [donationReputationPesos] given to a project, counted on their running total for it. Offices and elections
+ * (CTL-936, DECISIONS 2026-12-09): the starting holders, the chief desk's and the polls' hours, who may run, the
+ * villagers' vote scores and the Sunday honoraria.
  */
 @Serializable
 data class GovernmentTunables(
@@ -22,6 +25,34 @@ data class GovernmentTunables(
     val fundReservePesos: Long = 3_000,
     val aiChiefBuilds: Boolean = true,
     val donationReputationPesos: Long = 1_000,
+    /** Council seats on a Village (CTL-936, D-1401). */
+    val councilSeats: Int = 3,
+    /** A new world's Chief (CTL-936): a villager id. */
+    val startingChief: String = "rosa",
+    /** A new world's councilors, in seat order (CTL-936): villager ids. */
+    val startingCouncil: List<String> = listOf("ben", "iris", "dante"),
+    /** The chief desk's hours for filing (CTL-936): from [hallOpens] up to [hallCloses]. */
+    val hallOpens: Clock = Clock.at(8, 0),
+    val hallCloses: Clock = Clock.at(17, 0),
+    /** Days in the village, today included, before a player may file (CTL-936). */
+    val daysToRun: Int = 30,
+    /** Filing closes after this day of the term's last season (CTL-936: Cool 14). */
+    val filingCloseDay: Int = 14,
+    /** The polls on voting day (CTL-936): from [pollsOpen] up to [pollsClose]. */
+    val pollsOpen: Clock = Clock.at(6, 0),
+    val pollsClose: Clock = Clock.at(18, 0),
+    /** A villager's vote adds a roll 0..[voteNoise] to each candidate's score (CTL-936). */
+    val voteNoise: Int = 10,
+    /** A player's score gains this when its promise was built during the term (CTL-936). */
+    val promiseBonus: Int = 10,
+    /** An AI Chief's score (CTL-936). */
+    val aiChiefScore: Int = 40,
+    /** An AI councilor's score (CTL-936). */
+    val aiCouncilScore: Int = 20,
+    /** A player Chief's honorarium each Sunday night, out of the fund (CTL-936). */
+    val chiefHonorariumPesos: Long = 700,
+    /** A player councilor's honorarium each Sunday night, out of the fund (CTL-936). */
+    val councilorHonorariumPesos: Long = 400,
 ) {
     companion object {
         /** The Village level's list (Town projects, decided; PO 2026-12-09: the road priced small, its jump medium). */

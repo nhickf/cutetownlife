@@ -96,6 +96,13 @@ enum class NoticeKind {
 
     /** A town project was finished tonight and is open from the morning (CTL-932). Args: the [TownProject] name. */
     PROJECT_FINISHED,
+
+    /**
+     * Tonight's election results (CTL-936), to every human. Args: the Chief's holder id (a villager or player id), the
+     * Chief's share %, the seat this player won ([Seat] name, or "" for none), this player's share % in the race they
+     * ran ("0" when they didn't run), then the councilors' holder ids in seat order.
+     */
+    ELECTION_RESULTS,
 }
 
 /**
