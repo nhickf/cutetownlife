@@ -19,6 +19,12 @@ enum class ItemCategory {
 
     /** Pantry goods (CTL-924): coconut milk and sugar, bought at the cooperative to cook with. Never traded. */
     PANTRY,
+
+    /**
+     * The whole roast pig (CTL-930): cooked at home, not eaten, sold only at a festival stall from a fixed pool, and a
+     * gift everyone likes. Never traded (not in the village demand).
+     */
+    ROAST,
     GIFT,
     TOOL,
 }

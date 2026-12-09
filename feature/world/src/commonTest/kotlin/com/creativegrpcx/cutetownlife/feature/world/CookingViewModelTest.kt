@@ -150,7 +150,8 @@ class CookingViewModelTest {
 
         val expected = engine.tunables.cooking.recipes.entries.sortedBy { Catalog.item(it.value.dish).basePrice }
         assertEquals(expected.map { it.key }, sheet.rows.map { it.recipeId })
-        assertEquals(7, sheet.rows.size) // CTL-924 added the sweet rice cake and the seafood platter
+        // CTL-924 added the sweet rice cake and the seafood platter, CTL-930 the roast pig.
+        assertEquals(8, sheet.rows.size)
         assertEquals("Cooking 2 · next recipe at 3", sheet.level)
 
         val rice = sheet.row(ItemIds.FRIED_EGG_RICE)
@@ -175,11 +176,13 @@ class CookingViewModelTest {
 
     @Test
     fun theEveryRecipeLearnedLine() = runTest {
-        // CTL-924: the seafood platter is learned at Cooking 6.
+        // CTL-924: the seafood platter is learned at Cooking 6; CTL-930: the whole roast pig at Cooking 8.
         kitchen(xp = 1_000)
         assertEquals("Cooking 4 · next recipe at 6", world().openKitchen().level)
         kitchen(xp = 7_500)
-        assertEquals("Cooking 6 · every recipe learned", world().openKitchen().level)
+        assertEquals("Cooking 6 · next recipe at 8", world().openKitchen().level)
+        kitchen(xp = 20_000)
+        assertEquals("Cooking 8 · every recipe learned", world().openKitchen().level)
     }
 
     @Test
@@ -395,10 +398,10 @@ class CookingViewModelTest {
         assertTrue(platter.locked)
         assertEquals("Cooking 6", platter.lockLine)
         assertFalse(platter.canCook)
-        // Cheapest dish first: the cake (₱120) before the platter (₱900), the platter last.
+        // Cheapest dish first: the cake (₱120) before the platter (₱900), then CTL-930's roast pig (₱6,000) last.
         val ids = sheet.rows.map { it.recipeId }
         assertTrue(ids.indexOf(ItemIds.SWEET_RICE_CAKE) < ids.indexOf(ItemIds.SEAFOOD_PLATTER))
-        assertEquals(ItemIds.SEAFOOD_PLATTER, ids.last())
+        assertEquals(listOf(ItemIds.SEAFOOD_PLATTER, ItemIds.WHOLE_ROAST_PIG), ids.takeLast(2))
     }
 
     @Test

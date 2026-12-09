@@ -99,7 +99,8 @@ class PantryTest {
             ),
             Balance.DEFAULT.cooking.recipes.filterKeys { it == SWEET_RICE_CAKE || it == SEAFOOD_PLATTER },
         )
-        assertEquals(7, Balance.DEFAULT.cooking.recipes.size)
+        // The sprint 10 five, these two and CTL-930's whole roast pig.
+        assertEquals(8, Balance.DEFAULT.cooking.recipes.size)
     }
 
     @Test
@@ -243,7 +244,7 @@ class PantryTest {
 
     @Test
     fun aVersion37SaveGetsTheTwoRecipes() {
-        assertEquals(40, SaveCodec.CURRENT_VERSION)
+        assertEquals(41, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val result = SaveCodec.decode(asVersion37(played) { JsonObject(it - setOf(SWEET_RICE_CAKE, SEAFOOD_PLATTER)) })
         assertIs<DecodeResult.Ok>(result)
@@ -275,6 +276,6 @@ class PantryTest {
         // A current world passes through the migration unchanged.
         val state = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject.getValue("state").jsonObject
         assertEquals(state, SaveCodec.pantry(state))
-        assertEquals(DecodeResult.Ok(played, 40), SaveCodec.decode(SaveCodec.encode(played)))
+        assertEquals(DecodeResult.Ok(played, 41), SaveCodec.decode(SaveCodec.encode(played)))
     }
 }

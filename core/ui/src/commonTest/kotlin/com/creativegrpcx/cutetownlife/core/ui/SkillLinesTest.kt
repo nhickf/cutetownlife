@@ -112,6 +112,7 @@ class SkillLinesTest {
                 SkillUnlock(3, "Recipes: Chicken soup"),
                 SkillUnlock(4, "Recipes: Braised pork and sweet rice cake"), // CTL-924
                 SkillUnlock(6, "Recipes: Seafood platter"),
+                SkillUnlock(8, "Recipes: Whole roast pig"), // CTL-930
             ),
             t.skillUnlocks(Skill.COOKING),
         )
