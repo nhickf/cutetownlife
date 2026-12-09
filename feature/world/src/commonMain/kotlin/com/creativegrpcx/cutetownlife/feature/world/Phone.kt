@@ -24,7 +24,7 @@ import com.creativegrpcx.cutetownlife.core.ui.pesos
 /**
  * The phone's apps (CTL-819, D-202): the tiles of its home, a 3 x 3 grid. [VillageDaily], [Calendar] (CTL-822),
  * [Map] (CTL-820), [MarketBoard] (CTL-825), [Bank] (CTL-827), [VillageGuide] (CTL-857), [Messages] (CTL-858) and
- * [People] (CTL-864) open so far.
+ * [People] (CTL-864) and [Notebook] (CTL-943, for a reporter) open so far.
  */
 enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageDaily("Village Daily", opens = true),
@@ -35,6 +35,9 @@ enum class PhoneApp(val label: String, val opens: Boolean = false) {
     Messages("Messages", opens = true),
     VillageGuide("Village Guide", opens = true),
     People("People", opens = true),
+
+    /** CTL-943: the reporter's Notebook; muted ("Coming soon") until the player takes Nora's job. */
+    Notebook("Notebook", opens = true),
 }
 
 /**
@@ -83,6 +86,8 @@ data class VillageDaily(
     val market: List<MarketRowUi>,
     val news: List<String>,
     val newsEmpty: String?,
+    /** CTL-943: the stories that run today, page one first (CTL-941's Story); empty on most mornings. */
+    val stories: List<PaperStoryUi> = emptyList(),
 )
 
 /** What the phone sheet shows: its home, or an app over it (`WorldAction.PhoneBackToHome` goes back). */
@@ -111,6 +116,9 @@ sealed interface PhoneSheet {
 
     /** The People app (CTL-864). */
     data class PeopleApp(val people: PhonePeople) : PhoneSheet
+
+    /** The reporter's Notebook (CTL-943). */
+    data class NotebookApp(val notebook: PhoneNotebook) : PhoneSheet
 
     /** The Fund board, opened from the Bank app's Village Fund row (CTL-935). */
     data class FundBoardApp(val board: FundBoardUi) : PhoneSheet
@@ -157,7 +165,7 @@ internal fun GameState.phoneHome(player: Player, unread: Boolean, guideUnread: B
                 PhoneApp.Messages -> messagesBadge(player)
                 else -> null
             }
-            PhoneTile(it, badge = badge, muted = !it.opens)
+            PhoneTile(it, badge = badge, muted = !it.opens || (it == PhoneApp.Notebook && player.reporter == null))
         },
         storms = storms,
         news = news,
@@ -184,6 +192,7 @@ internal fun GameState.villageDaily(): VillageDaily {
         market = marketRows(),
         news = news,
         newsEmpty = PHONE_EMPTY_NEWS.takeIf { news.isEmpty() },
+        stories = paperStories(),
     )
 }
 

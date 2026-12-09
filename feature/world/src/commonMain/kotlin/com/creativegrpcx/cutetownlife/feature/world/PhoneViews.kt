@@ -102,6 +102,8 @@ internal fun PhoneSheetView(
 
         is PhoneSheet.PeopleApp -> PhonePeopleSheetView(sheet.people, atlas, layout, onAction)
 
+        is PhoneSheet.NotebookApp -> PhoneNotebookSheetView(sheet.notebook, layout, onAction)
+
         is PhoneSheet.FundBoardApp -> FundBoardSheetView(sheet.board, phone = true, layout, onAction)
     }
 }
@@ -195,6 +197,8 @@ private fun VillageDailyView(paper: VillageDaily) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     PixelText(paper.header, color = colors.textSecondary)
+    // CTL-943: the day's stories open the paper: page one, then the inside story.
+    paper.stories.forEachIndexed { index, story -> PaperStoryView(story, index) }
     paper.weather?.let { weather ->
         Section("Weather tomorrow")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(scale.dp(2))) {
@@ -223,6 +227,26 @@ private fun VillageDailyView(paper: VillageDaily) {
     paper.newsEmpty?.let { PixelText(it, color = colors.textSecondary) }
 }
 
+/** A story in the paper (CTL-943): the section, the headline (the Title font, in capitals when bold), byline, body. */
+@Composable
+private fun PaperStoryView(story: PaperStoryUi, index: Int) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    PixelPanel(Modifier.fillMaxWidth().testTag("$PAPER_STORY_TAG-$index"), style = PanelStyle.Inset) {
+        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            PixelText(story.section, color = colors.textSecondary)
+            PixelText(
+                story.headline,
+                Modifier.testTag("$PAPER_HEADLINE_TAG-$index"),
+                style = CuteTown.type.title,
+                color = if (story.bold) colors.statusDanger else colors.textPrimary,
+            )
+            PixelText(story.byline, color = colors.textSecondary)
+            story.body.forEach { PixelText(it) }
+        }
+    }
+}
+
 @Composable
 private fun Section(title: String) {
     PixelText(title, Modifier.padding(top = CuteTown.scale.dp(Spacing.Space1)))
@@ -246,6 +270,7 @@ private fun PhoneApp.icon(): List<String> = when (this) {
     PhoneApp.Messages -> ENVELOPE
     PhoneApp.VillageGuide -> BOOK
     PhoneApp.People -> HEART
+    PhoneApp.Notebook -> NOTEBOOK
 }
 
 // The app icons, one colour for now (12 px wide; the 16 x 16 art comes with the atlas).
@@ -338,6 +363,18 @@ private val BOOK = listOf(
     ".##########.",
 )
 
+private val NOTEBOOK = listOf(
+    ".##########.",
+    "#.#........#",
+    "#.#.######.#",
+    "#.#........#",
+    "#.#.####...#",
+    "#.#........#",
+    "#.#.#####..#",
+    "#.#........#",
+    ".##########.",
+)
+
 private val HEART = listOf(
     "..###..###..",
     ".#...##...#.",
@@ -350,6 +387,10 @@ private val HEART = listOf(
     "....#..#....",
     ".....##.....",
 )
+
+/** The paper's story panels and headlines (UI tests, screenshots). */
+const val PAPER_STORY_TAG = "phone:paper:story"
+const val PAPER_HEADLINE_TAG = "phone:paper:headline"
 
 /** The "Today in the village" card (UI tests). */
 const val PHONE_VILLAGE_TODAY_TAG = "phone-village-today"

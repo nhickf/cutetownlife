@@ -37,7 +37,14 @@ data class FundLineRow(val line: FundLine, val label: String, val pesos: String)
  * A line's entries (a tap on a line): the [title] ("Town projects · ₱15,000"), one text a payment, newest first
  * ("Dry 12 · road repair · ₱6,400 · by the Chief"), or [note] when the line keeps only its total or nothing is listed.
  */
-data class FundEntriesUi(val line: FundLine, val title: String, val entries: List<String>, val note: String?)
+data class FundEntriesUi(
+    val line: FundLine,
+    val title: String,
+    val entries: List<String>,
+    val note: String?,
+    /** CTL-943: **Note it** for a reporter with an open project lead, on the project money lines; null otherwise. */
+    val noteIt: String? = null,
+)
 
 /**
  * The Fund board (CTL-935): the [tab] chosen ([lastSeasonOpen] false in a world's first season, the tab disabled),
@@ -127,7 +134,7 @@ fun GameState.fundBoard(viewer: Player, view: FundBoardView): FundBoardUi {
     val open = view.line?.let { line ->
         val title = "${line.label} · ${pesos(season.total(line))}"
         if (!line.entries) {
-            FundEntriesUi(line, title, emptyList(), FUND_TOTAL_ONLY)
+            FundEntriesUi(line, title, emptyList(), FUND_TOTAL_ONLY, noteIt = noteIt(viewer, line))
         } else {
             val listed = book.entries.filter { it.line == line && season.holds(it) }.asReversed()
             val listedSum = listed.sumOf { it.pesos }
@@ -140,6 +147,7 @@ fun GameState.fundBoard(viewer: Player, view: FundBoardView): FundBoardUi {
                     listedSum < season.total(line) -> FUND_ENTRIES_PRUNED
                     else -> null
                 },
+                noteIt = noteIt(viewer, line),
             )
         }
     }
@@ -157,6 +165,10 @@ fun GameState.fundBoard(viewer: Player, view: FundBoardView): FundBoardUi {
         open = open,
     )
 }
+
+/** CTL-943: **Note it** on the town projects' and the donations' lines while [viewer] has a project lead to prove. */
+private fun GameState.noteIt(viewer: Player, line: FundLine): String? =
+    NOTE_IT_BUTTON.takeIf { (line == FundLine.PROJECTS || line == FundLine.DONATIONS) && ledgerLead(viewer) != null }
 
 /** The Bank app's Village Fund row: "Village Fund ₱12,400" and "This season: in ₱3,200 · out ₱1,000". */
 internal fun GameState.phoneFundRow(): PhoneFundRow {

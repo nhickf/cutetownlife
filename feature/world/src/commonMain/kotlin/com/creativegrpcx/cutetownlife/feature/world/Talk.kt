@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
+import com.creativegrpcx.cutetownlife.core.sim.NORA
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Weather
@@ -98,6 +99,14 @@ data class TalkUi(
     val figure: String? = null,
     /** CTL-919: a child's or teen's **Teach** button (opens the teach sheet); null for anyone else. */
     val teach: String? = null,
+    /** CTL-943: Nora's **Work** (no reporter job: opens the pitch); null for anyone else. */
+    val work: String? = null,
+    /** CTL-943: Nora's **Story** (a reporter: opens the story builder); null for anyone else. */
+    val story: String? = null,
+    /** CTL-943: while Nora's pitch is open, **Take the job** and **Not now** replace the box's buttons. */
+    val pitch: PitchUi? = null,
+    /** CTL-943: **Note it** when this villager is the witness of an open lead of yours (its own row). */
+    val noteIt: String? = null,
 )
 
 /**
@@ -129,6 +138,7 @@ internal fun GameState.talkUi(
     done: RequestDoneUi? = null,
     spent: SpentTimeUi? = null,
     askLine: String? = null,
+    pitching: Boolean = false,
 ): TalkUi? {
     // CTL-917: a child of the house has their own talk box (Family.kt).
     if (player.family.children.any { it.id == villagerId }) return childTalkUi(player, villagerId, reaction, askLine)
@@ -140,6 +150,9 @@ internal fun GameState.talkUi(
     val partner = player.partner?.villagerId == villagerId
     val greeting = spouseLine(player, villagerId)
     val line = when {
+        // CTL-943: Nora's pitch while it is open.
+        pitching -> PITCH_LINE
+
         askLine != null -> askLine
 
         done != null -> REQUEST_THANKS
@@ -185,6 +198,10 @@ internal fun GameState.talkUi(
         date = DATE_BUTTON.takeIf { partner },
         wedding = WEDDING_BUTTON.takeIf { player.engaged?.villagerId == villagerId },
         chore = CHORE_BUTTON.takeIf { player.canAskChoreOf(villagerId) },
+        work = WORK_BUTTON.takeIf { villagerId == NORA && player.reporter == null },
+        story = STORY_BUTTON.takeIf { villagerId == NORA && player.reporter != null },
+        pitch = PitchUi().takeIf { pitching && villagerId == NORA && player.reporter == null },
+        noteIt = noteItButton(player, villagerId),
         takeHome = player.takeHomeButton(villagerId),
         takeHomeBlocked = player.takeHomeBlocked().takeIf { player.takeHomeButton(villagerId) != null },
         bond = when {

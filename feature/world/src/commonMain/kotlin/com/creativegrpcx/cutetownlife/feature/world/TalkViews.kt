@@ -158,8 +158,37 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                     enabled = talk.takeHomeBlocked == null,
                 )
             }
+            // CTL-943: the witness's Note it, on its own row.
+            talk.noteIt?.let {
+                PixelButton(it, {
+                    onAction(WorldAction.NoteWitness)
+                }, Modifier.fillMaxWidth().testTag(TALK_NOTE_IT_TAG))
+            }
+            // CTL-943: Nora's pitch: the two answers take the place of the usual buttons.
+            talk.pitch?.let { pitch ->
+                Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                    PixelButton(
+                        pitch.take,
+                        { onAction(WorldAction.TakeReporterJob) },
+                        Modifier.weight(1f).testTag(TALK_TAKE_JOB_TAG),
+                    )
+                    PixelButton(
+                        pitch.notNow,
+                        { onAction(WorldAction.ClosePitch) },
+                        Modifier.weight(1f).testTag(TALK_NOT_NOW_TAG),
+                    )
+                }
+                return@Column
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
                 if (talk.gift) PixelButton("Gift", { onAction(WorldAction.OpenGift) }, Modifier.weight(1f))
+                // CTL-943: Nora's Work (the pitch) or Story (the builder).
+                talk.work?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenPitch) }, Modifier.weight(1f).testTag(TALK_WORK_TAG))
+                }
+                talk.story?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenStory) }, Modifier.weight(1f).testTag(TALK_STORY_TAG))
+                }
                 talk.shop?.let { PixelButton(it, { onAction(WorldAction.Shop) }, Modifier.weight(1f)) }
                 // CTL-919: a child's or teen's Teach.
                 talk.teach?.let {
@@ -297,6 +326,11 @@ const val TALK_DATE_TAG = "talk-date"
 const val TALK_WEDDING_TAG = "talk-wedding"
 const val TALK_CHORE_TAG = "talk-chore"
 const val TALK_TEACH_TAG = "talk-teach"
+const val TALK_WORK_TAG = "talk-work"
+const val TALK_STORY_TAG = "talk-story"
+const val TALK_TAKE_JOB_TAG = "talk-take-job"
+const val TALK_NOT_NOW_TAG = "talk-not-now"
+const val TALK_NOTE_IT_TAG = "talk-note-it"
 const val TALK_TAKE_HOME_TAG = "talk-take-home"
 const val GIFT_SHEET_TAG = "gift-sheet"
 const val GIFT_BANNER_TAG = "gift-banner"

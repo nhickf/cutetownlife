@@ -27,6 +27,7 @@ import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
 import com.creativegrpcx.cutetownlife.core.sim.Chore
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
+import com.creativegrpcx.cutetownlife.core.sim.Evidence
 import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
@@ -36,6 +37,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Job
+import com.creativegrpcx.cutetownlife.core.sim.NORA
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Placement
@@ -82,10 +84,15 @@ import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
+import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
+import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
+import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
+import com.creativegrpcx.cutetownlife.core.ui.NORA_TAKEN
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
+import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
@@ -326,6 +333,9 @@ data class WorldUiState(
 
     /** CTL-919: the teach sheet over a child's talk box; null while closed. */
     val teachSheet: TeachSheetUi? = null,
+
+    /** CTL-943: the story builder over Nora's talk box (a reporter's **Story**); null while closed. */
+    val storyBuilder: StoryBuilderUi? = null,
 
     /** The separation card over the spouse's People profile (CTL-906); null while closed. */
     val separate: SeparateUi? = null,
@@ -783,6 +793,42 @@ sealed interface WorldAction {
 
     /** **Teach** on a row of the teach sheet: sends [Action.Teach]. */
     data class TeachSkill(val skill: Skill) : WorldAction
+
+    /** **Work** in Nora's talk box (CTL-943): her pitch opens in the box. */
+    data object OpenPitch : WorldAction
+
+    /** **Not now** on the pitch: back to the usual box. */
+    data object ClosePitch : WorldAction
+
+    /** **Take the job** on the pitch: sends [Action.TakeReporterJob]. */
+    data object TakeReporterJob : WorldAction
+
+    /** **Story** in a reporter's Nora box: the story builder opens. */
+    data object OpenStory : WorldAction
+
+    /** Back in the story builder: Nora's box again. */
+    data object CloseStory : WorldAction
+
+    /** A lead's card on the story builder. */
+    data class SelectLead(val leadId: String) : WorldAction
+
+    /** **Facts only** (false) or **Bold headline** (true) on the story builder. */
+    data class SetBold(val bold: Boolean) : WorldAction
+
+    /** **Send to Nora** on the story builder: sends [Action.FileStory]. */
+    data object SendStory : WorldAction
+
+    /** **Quit job** on the story builder: sends [Action.QuitReporterJob]. */
+    data object QuitReporterJob : WorldAction
+
+    /** **Note it** in the witness's talk box: sends [Action.NoteEvidence] (WITNESS). */
+    data object NoteWitness : WorldAction
+
+    /** **Note it** on a project money line of the Hall's Fund board: sends [Action.NoteEvidence] (LEDGER). */
+    data object NoteLedger : WorldAction
+
+    /** A tab of the phone's Notebook (CTL-943). */
+    data class SelectNotebookTab(val tab: NotebookTab) : WorldAction
 
     /** A food row on the pet's care sheet (CTL-908). */
     data class SelectPetFood(val itemId: String, val quality: Quality) : WorldAction
@@ -1332,8 +1378,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.neighbourTalkUi(it) },
             talk = visit?.takeIf { it.talking }
                 ?.let {
-                    world.talkUi(player, it.villagerId, it.counter, it.reaction, it.done, it.spent, it.askLine)
+                    world.talkUi(
+                        player,
+                        it.villagerId,
+                        it.counter,
+                        it.reaction,
+                        it.done,
+                        it.spent,
+                        it.askLine,
+                        pitching = it.pitch,
+                    )
                 },
+            storyBuilder = visit?.takeIf { it.talking }?.story?.let { world.storyBuilder(player, it) },
             dateSheet = visit?.takeIf { it.talking }?.let { v ->
                 v.date?.let { world.dateSheet(player, v.villagerId, it.place) }
             },
@@ -1382,7 +1438,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 PhoneScreen.Bank ->
                     PhoneSheet.BankApp(world.phoneBank(player, missedPayment, running.tutorial.fundBoardSeen))
 
-                is PhoneScreen.FundBoard -> PhoneSheet.FundBoardApp(world.fundBoard(player, phoneAt.view))
+                // CTL-943: the phone's copy of the board is read only, with no Note it.
+                is PhoneScreen.FundBoard -> PhoneSheet.FundBoardApp(
+                    world.fundBoard(player, phoneAt.view).let { it.copy(open = it.open?.copy(noteIt = null)) },
+                )
+
+                is PhoneScreen.Notebook ->
+                    world.phoneNotebook(player, phoneAt.tab)?.let { PhoneSheet.NotebookApp(it) }
 
                 is PhoneScreen.Guide -> PhoneSheet.GuideApp(phoneGuide(running, phoneAt.open))
 
@@ -1561,6 +1623,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                             .withStray(morning.player)
                             // The child who came home, and any stage change: first of all (CTL-917).
                             .withFamily(morning.player, morning.state.date)
+                            // A story of yours runs in today's paper (CTL-943).
+                            .withStory(morning.state, morning.player)
                             // A town project finished last night (CTL-933): first of all.
                             .withProjectFinished(morning.state, night.projectFinished),
                         arrivalView = it.arrivalView.copy(
@@ -1953,6 +2017,54 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             WorldAction.CloseTeach -> shop.update { it?.copy(teach = false) }
+
+            WorldAction.OpenPitch -> shop.update { visit ->
+                val player = game.game.value?.player
+                if (visit != null && visit.talking && visit.gift == null && visit.villagerId == NORA &&
+                    player?.reporter == null
+                ) {
+                    visit.copy(pitch = true, askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.ClosePitch -> shop.update { it?.copy(pitch = false) }
+
+            WorldAction.TakeReporterJob -> takeReporterJob()
+
+            WorldAction.OpenStory -> shop.update { visit ->
+                val player = game.game.value?.player
+                if (visit != null && visit.talking && visit.gift == null && visit.villagerId == NORA &&
+                    player?.reporter != null
+                ) {
+                    visit.copy(story = StoryVisit(), askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.CloseStory -> shop.update { it?.copy(story = null) }
+
+            is WorldAction.SelectLead -> shop.update { visit ->
+                visit?.copy(story = visit.story?.copy(selected = action.leadId))
+            }
+
+            is WorldAction.SetBold -> shop.update { visit ->
+                visit?.copy(story = visit.story?.copy(bold = action.bold))
+            }
+
+            WorldAction.SendStory -> sendStory()
+
+            WorldAction.QuitReporterJob -> quitReporterJob()
+
+            WorldAction.NoteWitness -> noteWitness()
+
+            WorldAction.NoteLedger -> noteLedger()
+
+            is WorldAction.SelectNotebookTab -> (phoneScreen.value as? PhoneScreen.Notebook)?.let {
+                phoneScreen.value = it.copy(tab = action.tab)
+            }
 
             is WorldAction.TeachSkill -> teachSkill(action.skill)
 
@@ -2367,6 +2479,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     PhoneApp.Messages -> phoneScreen.value = PhoneScreen.Messages(open = null)
 
                     PhoneApp.People -> phoneScreen.value = PhoneScreen.People(PeopleTab.All, open = null)
+
+                    // CTL-943: the Notebook is a reporter's; the rest see the tile muted.
+                    PhoneApp.Notebook -> if (game.game.value?.player?.reporter != null) {
+                        phoneScreen.value = PhoneScreen.Notebook(NotebookTab.Open)
+                    } else {
+                        toast(PHONE_COMING_SOON, ToastType.Info)
+                    }
                 }
             }
 
@@ -2606,6 +2725,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             ui.separate != null -> onAction(WorldAction.ConfirmSeparate(separate = false))
 
             ui.teachSheet != null -> onAction(WorldAction.CloseTeach)
+
+            ui.storyBuilder != null -> onAction(WorldAction.CloseStory)
+
+            ui.talk?.pitch != null -> onAction(WorldAction.ClosePitch)
 
             ui.choreSheet != null -> onAction(WorldAction.CloseChore)
 
@@ -3243,6 +3366,105 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
             shop.update { it?.copy(teach = false) }
             toast(taughtToast(sheet.name, skill, xp), ToastType.Info)
+        }
+    }
+
+    /** **Take the job** on Nora's pitch (CTL-943): [Action.TakeReporterJob]; her welcome shows in the box. */
+    private fun takeReporterJob() {
+        val visit = shop.value?.takeIf { it.talking && it.pitch && it.villagerId == NORA } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.TakeReporterJob(visit.villagerId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(pitch = false, askLine = NORA_TAKEN) }
+            toast(JOB_TAKEN_TOAST, ToastType.Positive)
+        }
+    }
+
+    /** **Quit job** on the story builder (CTL-943): [Action.QuitReporterJob]; Nora's goodbye shows in the box. */
+    private fun quitReporterJob() {
+        shop.value?.takeIf { it.talking && it.story != null } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.QuitReporterJob) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(story = null, askLine = NORA_QUIT) }
+            toast(JOB_QUIT_TOAST, ToastType.Info)
+        }
+    }
+
+    /**
+     * **Send to Nora** (CTL-943): a Disabled builder toasts why; else [Action.FileStory] with the chosen lead and
+     * headline. Accepted, the builder closes and Nora's answer (page one or inside) is the box's line; the engine's
+     * refusals show Nora's own words.
+     */
+    private fun sendStory() {
+        val visit = shop.value?.takeIf { it.talking && it.villagerId == NORA } ?: return
+        val choices = visit.story ?: return
+        val running = game.game.value ?: return
+        val builder = running.state.storyBuilder(running.player, choices) ?: return
+        builder.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val lead = running.player.reporter?.leads?.firstOrNull { it.id == builder.selected } ?: return
+        val page = running.state.pageForNewStory()
+        viewModelScope.launch {
+            val outcome = game.act(Action.FileStory(lead.id, choices.bold, visit.villagerId)) ?: return@launch
+            outcome.rejection?.let { rejection ->
+                val line = when (rejection) {
+                    is Rejection.NotEnoughEvidence -> NORA_NOT_ENOUGH
+                    Rejection.StoryToday -> NORA_ONE_A_DAY
+                    else -> null
+                }
+                if (line != null) {
+                    shop.update { it?.copy(story = null, askLine = line) }
+                } else {
+                    toast(rejection.reporterReason() ?: rejection.message(), ToastType.Warning)
+                }
+                return@launch
+            }
+            val ledgerOnly = lead.evidence == setOf(Evidence.LEDGER)
+            shop.update { it?.copy(story = null, askLine = noraFiledLine(page, ledgerOnly)) }
+        }
+    }
+
+    /** **Note it** in the witness's talk box (CTL-943): the witness's words become the box's line. */
+    private fun noteWitness() {
+        val visit = shop.value?.takeIf { it.talking } ?: return
+        val running = game.game.value ?: return
+        val lead = running.state.witnessLead(running.player, visit.villagerId) ?: return
+        val says = running.state.witnessSays(lead, visit.villagerId)
+        viewModelScope.launch {
+            val outcome = game.act(Action.NoteEvidence(lead.id, Evidence.WITNESS, visit.villagerId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(askLine = says, reaction = null, done = null, spent = null) }
+            toast(WITNESS_NOTED_TOAST, ToastType.Positive)
+        }
+    }
+
+    /**
+     * **Note it** on a project money line of the Hall's Fund board (CTL-943): the Fund book is the lead's ledger
+     * evidence. Never from the phone's read-only copy.
+     */
+    private fun noteLedger() {
+        if (phoneScreen.value is PhoneScreen.FundBoard || local.value.fundBoardView == null) return
+        val running = game.game.value ?: return
+        val lead = running.state.ledgerLead(running.player) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.NoteEvidence(lead.id, Evidence.LEDGER, null)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(LEDGER_NOTED_TOAST, ToastType.Positive)
         }
     }
 
@@ -4896,6 +5118,10 @@ private data class ShopVisit(
     val chore: ChoreVisit? = null,
     /** CTL-919: the teach sheet is open over a child's talk box. */
     val teach: Boolean = false,
+    /** CTL-943: Nora's pitch is open in her talk box. */
+    val pitch: Boolean = false,
+    /** CTL-943: the story builder is open over Nora's talk box with these choices. */
+    val story: StoryVisit? = null,
     val marketTab: MarketTab = MarketTab.Buy,
     val selected: String? = null,
     val quantity: Long? = null,
@@ -5287,6 +5513,9 @@ private sealed interface PhoneScreen {
 
     /** The People app (CTL-864) on [tab], [open] a met villager's profile or the list. */
     data class People(val tab: PeopleTab, val open: String?) : PhoneScreen
+
+    /** The reporter's Notebook (CTL-943) on [tab]. */
+    data class Notebook(val tab: NotebookTab) : PhoneScreen
 
     /** The Fund board opened from the Bank app (CTL-935), at [view]. */
     data class FundBoard(val view: FundBoardView) : PhoneScreen
