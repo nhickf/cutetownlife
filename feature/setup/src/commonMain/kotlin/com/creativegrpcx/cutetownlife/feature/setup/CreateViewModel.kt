@@ -11,8 +11,10 @@ import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
 import com.creativegrpcx.cutetownlife.core.render.LookOption
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.PetKind
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,6 +66,9 @@ data class CreateUiState(
     val pet: PetChoice = PetChoice.NONE,
     val petName: String = "",
     val petNameError: String? = null,
+    /** CTL-960: the world's drama settings, chosen here and kept in the new world. */
+    val politics: Politics = Politics.DRAMA,
+    val incidents: IncidentLevel = IncidentLevel.NORMAL,
     val busy: Boolean = false,
     val destination: SetupDestination? = null,
     val message: String? = null,
@@ -100,6 +105,12 @@ sealed interface CreateAction {
     data class ChoosePet(val choice: PetChoice) : CreateAction
 
     data class SetPetName(val name: String) : CreateAction
+
+    /** The World row's Politics chip (CTL-960). */
+    data class SetPolitics(val politics: Politics) : CreateAction
+
+    /** The World row's Incidents chip (CTL-960). */
+    data class SetIncidents(val incidents: IncidentLevel) : CreateAction
 
     /** The next ([step] 1) or previous (-1) style in [family], wrapping round. */
     data class StepStyle(val family: String, val step: Int) : CreateAction
@@ -148,6 +159,10 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
 
             is CreateAction.SetPetName -> local.update { it.copy(petName = action.name, petNameTouched = true) }
 
+            is CreateAction.SetPolitics -> local.update { it.copy(politics = action.politics) }
+
+            is CreateAction.SetIncidents -> local.update { it.copy(incidents = action.incidents) }
+
             is CreateAction.StepStyle -> step(action.family) { choice, family ->
                 choice.copy(style = (choice.style + action.step).mod(family.styles.size))
             }
@@ -188,6 +203,8 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
                 ui.look(),
                 pet = ui.pet,
                 petName = if (withPet) Names.clean(ui.petName) else "",
+                politics = ui.politics,
+                incidents = ui.incidents,
             )
             val result = game.newGame(slot, setup)
             local.update {
@@ -216,6 +233,8 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
         val pet: PetChoice = PetChoice.NONE,
         val petName: String = "",
         val petNameTouched: Boolean = false,
+        val politics: Politics = Politics.DRAMA,
+        val incidents: IncidentLevel = IncidentLevel.NORMAL,
         val creator: List<CreatorFamily> = emptyList(),
         val choices: List<LookOption> = emptyList(),
         val fallbackLook: List<String> = emptyList(),
@@ -238,6 +257,8 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
             slot = slot,
             pet = pet,
             petName = petName,
+            politics = politics,
+            incidents = incidents,
             petNameError = if (pet != PetChoice.NONE && petNameTouched) {
                 Names.problem(petName)?.message("pet name")
             } else {

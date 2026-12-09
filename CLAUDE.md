@@ -1723,6 +1723,16 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            withFrameArrived. Decorate lists each arrived frame (DecorateUi.frameBox, TakeFrame), a frame in hand is green only
                            on RoomGrid.wall (HangFrame; StoreFrame), WorldUiState.homeFrames and FramePhotosLayer draw the photo inside a hung
                            frame (FrameSize.pictureArea, nearest neighbour)
+                           Incidents on screen (CTL-960, Incidents.kt, FindRequests.kt): the morning card's first lines from
+                           PlayerNight's theft / sick (withIncidents, after withChore in the chain: theftMorningLine + THEFT_PREVENTION,
+                           sickMorningLine); HudUi.sickUntil, the Sick chip under the stamina bar ("Sick · until 06:00 Rainy 13", the
+                           morning after Sickness.until; Icon/Refreshed) -> OpenSickCard -> WorldUiState.sickCard (SickCardUi,
+                           SickCardPanel: the line, See the healer · ₱N -> TreatSickness, Disabled "Not enough cash" / "Too late"; Not
+                           now), toast FEELING_BETTER. The Hardware Store's Tools tab: Door lock -> BuyUpgrade(DOOR_LOCK), Owned. FIND
+                           cards on the board (RequestCard.find / where = findLine, findTitle, findCostLine); a one-tile `search`
+                           interactable on each FIND's place tile (NeighbourPlaces.placeTile: the walkable tile nearest the place's
+                           centre) -> Verb.Search (findVerb: Not taken / Taken / Too tired / Too late) -> FinishRequest(id, place),
+                           FX/Sparkle, the pay float, findDoneToast; the Map app marks a taken FIND's tile (findMarks)
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
@@ -1754,6 +1764,8 @@ feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(f
                            running game (SettingsViewModel's fromGame, a Koin parameter from SettingsKey.fromGame): Cave
                            danger Real / Mild / Off with a line each (WorldSettingsUi) -> the engine's SetCaveDanger; the
                            chips locked while a player is in the cave; the cave sheet's danger line reads the same tunable
+                           CTL-960: the World tab and character creation's World row also set Politics and Incidents (SegmentedChoice,
+                           core:ui DramaTexts' titles and lines) -> SetWorldDrama / NewGame(politics, incidents), defaults Drama / Normal
 feature/<name>             phone, host, photo, collections, shop
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

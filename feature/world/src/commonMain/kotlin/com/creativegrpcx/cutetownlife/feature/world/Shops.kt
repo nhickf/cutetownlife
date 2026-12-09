@@ -590,6 +590,15 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
                     owned = owned,
                 )
             },
+            // CTL-960: the lock keeps thieves out of the house.
+            row(
+                StoreItem.Buy(Upgrade.DOOR_LOCK),
+                "Door lock",
+                "Keeps thieves out of your house",
+                upgradePrice(Upgrade.DOOR_LOCK),
+                "Buy",
+                owned = player.owns(Upgrade.DOOR_LOCK),
+            ),
         )
 
         StoreTab.Stall -> listOf(

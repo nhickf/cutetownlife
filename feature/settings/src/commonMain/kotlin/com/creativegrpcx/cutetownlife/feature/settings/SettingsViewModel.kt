@@ -11,7 +11,9 @@ import com.creativegrpcx.cutetownlife.core.data.SlotCard
 import com.creativegrpcx.cutetownlife.core.model.DeviceSettings
 import com.creativegrpcx.cutetownlife.core.model.UiScale
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MiningDanger
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -36,7 +38,13 @@ enum class SettingsTab(val title: String) {
  * Settings · World (CTL-817): this world's cave danger ([danger], the engine's `tunables.mining.danger`, the value the
  * cave sheet reads). [locked] while a player is down in the cave: the engine refuses a change then.
  */
-data class WorldSettingsUi(val danger: MiningDanger, val locked: Boolean) {
+data class WorldSettingsUi(
+    val danger: MiningDanger,
+    val locked: Boolean,
+    /** CTL-960: the world's Politics and Incidents (tunables.drama); never locked. */
+    val politics: Politics = Politics.DRAMA,
+    val incidents: IncidentLevel = IncidentLevel.NORMAL,
+) {
     val choices: List<DangerChoice> get() = DANGER_CHOICES
 
     companion object {
@@ -121,6 +129,12 @@ sealed interface SettingsAction {
 
     /** World: this world's cave danger (CTL-817), through the engine's `SetCaveDanger`. */
     data class SetCaveDanger(val danger: MiningDanger) : SettingsAction
+
+    /** World: this world's Politics (CTL-960), through the engine's `SetWorldDrama`. */
+    data class SetPolitics(val politics: Politics) : SettingsAction
+
+    /** World: this world's Incidents level (CTL-960), through the engine's `SetWorldDrama`. */
+    data class SetIncidents(val incidents: IncidentLevel) : SettingsAction
 }
 
 /**
@@ -190,7 +204,12 @@ class SettingsViewModel(
         steps,
     ) { stored, ui, slots, running, step ->
         val world = running?.takeIf { fromGame }?.state?.let { s ->
-            WorldSettingsUi(s.tunables.mining.danger, locked = s.players.any { it.mining.floor != null })
+            WorldSettingsUi(
+                s.tunables.mining.danger,
+                locked = s.players.any { it.mining.floor != null },
+                politics = s.tunables.drama.politics,
+                incidents = s.tunables.drama.incidents,
+            )
         }
         val tabs = if (world != null) SettingsTab.entries else ui.tabs.filter { it != SettingsTab.World }
         ui.copy(
@@ -243,6 +262,21 @@ class SettingsViewModel(
             SettingsAction.DismissNotice -> steps.update { it.copy(notice = null) }
 
             is SettingsAction.SetCaveDanger -> setCaveDanger(action.danger)
+
+            is SettingsAction.SetPolitics -> setDrama(Action.SetWorldDrama(politics = action.politics))
+
+            is SettingsAction.SetIncidents -> setDrama(Action.SetWorldDrama(incidents = action.incidents))
+        }
+    }
+
+    private fun setDrama(action: Action.SetWorldDrama) {
+        if (!fromGame) return
+        viewModelScope.launch {
+            val outcome = game.act(action)
+            when {
+                outcome == null -> fail("No world is running.")
+                outcome.rejection != null -> fail("Couldn't change the world settings.")
+            }
         }
     }
 

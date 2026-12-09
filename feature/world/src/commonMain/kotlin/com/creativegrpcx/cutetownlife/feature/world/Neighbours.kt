@@ -96,6 +96,7 @@ data class NeighbourUi(
 class NeighbourPlaces(val village: TiledMap, val grid: CollisionGrid) {
     private val paths = HashMap<Pair<Tile, Tile>, List<Tile>?>()
     private val rings = HashMap<Tile, List<Tile>>()
+    private val placeTiles = HashMap<String, Tile?>()
     private var roomSpots: Pair<TiledMap, List<Tile>>? = null
 
     private val reachable: Set<Tile> by lazy {
@@ -146,11 +147,14 @@ class NeighbourPlaces(val village: TiledMap, val grid: CollisionGrid) {
         found.sortedWith(compareBy({ abs(it.x - base.x) + abs(it.y - base.y) }, { it.y }, { it.x }))
     }
 
-    /** The reachable tile nearest the centre of the village's place called [name] (ties by row, then column). */
-    private fun placeTile(name: String): Tile? {
-        val r = village.places[name] ?: return null
+    /**
+     * The reachable tile nearest the centre of the village's place called [name] (ties by row, then column), kept; also
+     * the search spot of a lost thing there (CTL-960).
+     */
+    internal fun placeTile(name: String): Tile? = placeTiles.getOrPut(name) {
+        val r = village.places[name] ?: return@getOrPut null
         val centre = village.tileAt(PixelPoint(r.x + r.w / 2, r.y + r.h / 2))
-        return reachable.filter { grid.doorAt(it) == null }
+        reachable.filter { grid.doorAt(it) == null }
             .minWithOrNull(compareBy({ abs(it.x - centre.x) + abs(it.y - centre.y) }, { it.y }, { it.x }))
     }
 

@@ -97,6 +97,9 @@ private fun StormTag(atlas: Atlas?) {
     }
 }
 
+/** Test tag of a lost thing's "Mika lost her camera by the river." line (CTL-960). */
+const val REQUEST_WHERE_TAG = "request-where"
+
 /** Test tag of a card's Storm tag. */
 const val REQUEST_STORM_TAG = "request-storm"
 
@@ -157,8 +160,9 @@ internal fun RequestCardView(
                 PixelText(card.pay.removePrefix("₱"), color = colors.statusPositive)
             }
         }
-        if (card.fix) {
+        if (card.fix || card.find) {
             // A fix's cost line is long: the days left go under it.
+            card.where?.let { PixelText(it, Modifier.testTag(REQUEST_WHERE_TAG)) }
             PixelText(card.have, color = colors.textSecondary)
             PixelText(card.left, color = colors.textSecondary)
         } else {

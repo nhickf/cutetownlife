@@ -157,13 +157,17 @@ internal fun GameState.stallsLine(clock: Clock): String {
     }
 }
 
-/** The Map app for [player] on the [village] map ([you]: their tile there, or null), with [selected]'s card. */
+/**
+ * The Map app for [player] on the [village] map ([you]: their tile there, or null), with [selected]'s card. Lost things
+ * you took are marked at their [searchTile] like fix spots (CTL-960).
+ */
 internal fun GameState.phoneMap(
     player: Player,
     village: TiledMap,
     grid: CollisionGrid,
     you: Tile?,
     selected: String?,
+    searchTile: (String) -> Tile? = { null },
 ): PhoneMap {
     val place = selected?.let { village.places[it] }
     val card = place?.let {
@@ -180,7 +184,7 @@ internal fun GameState.phoneMap(
         height = village.pixelHeight,
         places = village.places.map { (name, rect) -> MapPlaceUi(name, rect, placeKind(name)) },
         blocks = village.collision,
-        fixMarks = fixMarks(player, village),
+        fixMarks = fixMarks(player, village) + findMarks(player, village, searchTile),
         you = you?.let { village.rectOf(it) }?.let { PixelPoint(it.x + it.w / 2, it.y + it.h / 2) },
         selected = card?.name,
         card = card,

@@ -48,10 +48,16 @@ import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastState
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.model.UiScale
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.ui.ControlRow
+import com.creativegrpcx.cutetownlife.core.ui.INCIDENTS_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.KEYBOARD_CONTROLS
 import com.creativegrpcx.cutetownlife.core.ui.MOUSE_CONTROLS
+import com.creativegrpcx.cutetownlife.core.ui.POLITICS_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.REBINDING_LATER
+import com.creativegrpcx.cutetownlife.core.ui.line
+import com.creativegrpcx.cutetownlife.core.ui.title
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -288,6 +294,29 @@ private fun WorldRows(world: WorldSettingsUi, onAction: (SettingsAction) -> Unit
         }
         if (world.locked) PixelText(DANGER_LOCKED_LINE, color = colors.textSecondary)
         PixelText(WORLD_ONLY_LINE, color = colors.textSecondary)
+    }
+    // CTL-960: Politics and Incidents, never locked.
+    SettingRow(POLITICS_LABEL) {
+        SegmentedChoice(
+            options = Politics.entries,
+            selected = world.politics,
+            onSelect = { onAction(SettingsAction.SetPolitics(it)) },
+            label = { it.title },
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = POLITICS_LABEL,
+        )
+        PixelText(world.politics.line, color = colors.textSecondary)
+    }
+    SettingRow(INCIDENTS_LABEL) {
+        SegmentedChoice(
+            options = IncidentLevel.entries,
+            selected = world.incidents,
+            onSelect = { onAction(SettingsAction.SetIncidents(it)) },
+            label = { it.title },
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = INCIDENTS_LABEL,
+        )
+        PixelText(world.incidents.line, color = colors.textSecondary)
     }
 }
 
