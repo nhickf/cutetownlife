@@ -52,7 +52,8 @@ data class SummaryLine(val label: String, val amount: Long? = null, val kind: Li
  * [goods] went back to the bag or spoiled, [growth] is XP, level-ups and regulars, [storms] the warnings (D-206).
  * Then [cashNow], what is [owed] to the Village Fund, [tomorrow]'s date and weather, and how you [wake].
  * [livestock] (CTL-809): the eggs the hens laid and the animals that went hungry. Under a warning, the
- * [stormAdvice] (CTL-813): harvest or pick early, with the engine's numbers.
+ * [stormAdvice] (CTL-813): harvest or pick early, with the engine's numbers. [village] (CTL-939): the rates the
+ * council passed that start tonight ("New rates: stall rent 110%").
  */
 data class NightSheet(
     val title: String,
@@ -68,6 +69,7 @@ data class NightSheet(
     val wake: String,
     val livestock: List<SummaryLine> = emptyList(),
     val stormAdvice: String? = null,
+    val village: List<SummaryLine> = emptyList(),
 ) {
     /** Every money line: they add up to [total]. */
     val moneyLines: List<SummaryLine> get() = stall + today
@@ -187,6 +189,7 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             superTyphoon = (listOfNotNull(summary.landfall) + summary.stormWarnings)
                 .any { it.strength == StormStrength.SUPER_TYPHOON },
         ).takeIf { storms.isNotEmpty() },
+        village = listOfNotNull(newRatesLine(summary.newRates)?.let { SummaryLine(it) }),
     )
 }
 

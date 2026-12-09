@@ -1426,6 +1426,19 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            as the scene's villager, "Take the oath"; nothing sent; toast "You took office: Councilor until Cool 28 next
                            year."), a loss's "Not this year..." card. People: an office-holding villager's role adds " · Councilor"
                            (roleWithOffice)
+                           The Chief's desk (CTL-939, D-1402; ChiefDesk.kt, ChiefDeskViews.kt): at the chief desk a player Chief
+                           (isPlayerChief) gets **Chief's desk** above Offices (WorldUiState.chiefDeskButton) -> OpenChiefDesk ->
+                           chiefDeskView / chiefDesk (GameState.chiefDesk(player, ChiefDeskView(page Home | Rate | Project, rate,
+                           percent draft, project, canPayOnly))): "Village Fund ₱N", the open proposal ("Sent: Stall rent 110%. Votes
+                           close tonight."), rows Next project ("Rosa's order: Road repair" / "Chosen: …") and the five rates ("100% →
+                           110% from Typhoon 1" while pending). A rate (OpenDeskRate): "100% → 110%", "₱100 a night → ₱110"
+                           (rateAmount), the rateSeasonEstimate line, −10% / +10% (StepDeskRate; Disabled "At most ±20%"), the notes,
+                           Send to the council -> ProposeChange (deskWhy: "One vote at a time", "Pick a new rate", hall hours). The
+                           next project (OpenDeskProject): chips Can pay now / All (FilterDeskProjects), rows with inflated cost, size,
+                           residents, opens (SelectDeskProject). ChiefDeskBack / Esc to the rows. The morning after a vote
+                           WorldUiState.councilToast waits for the night, results, landfall and morning cards, then toasts the
+                           COUNCIL_RESULT words (+ " From Typhoon 1." for a passed rate; councilResultToast); a rate's first night
+                           adds NightSheet.village "New rates: stall rent 110%" (newRatesLine)
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

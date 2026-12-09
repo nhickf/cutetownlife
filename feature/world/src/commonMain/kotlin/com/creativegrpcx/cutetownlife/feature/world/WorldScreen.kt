@@ -437,6 +437,16 @@ fun WorldScreen(
                                     ),
                             )
                         }
+                        // CTL-939: a player Chief's desk sits above Offices.
+                        if (state.chiefDeskButton) {
+                            ChiefDeskButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + 3 * FUND_BOARD_ABOVE),
+                                    ),
+                            )
+                        }
                         // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
                         if (state.familyButton) {
                             FamilyButton(
@@ -565,6 +575,7 @@ fun WorldScreen(
             state.projects?.let { ProjectSheetView(it, onAction) }
             state.fundBoard?.let { FundBoardSheetView(it, phone = false, onAction = onAction) }
             state.offices?.let { OfficesSheetView(it, onAction = onAction) }
+            state.chiefDesk?.let { ChiefDeskSheetView(it, onAction = onAction) }
             state.dateSheet?.let { DateSheetView(it, onAction) }
             state.weddingSheet?.let { WeddingSheetView(it, atlas, onAction) }
             state.choreSheet?.let { ChoreSheetView(it, onAction) }
@@ -1009,7 +1020,7 @@ internal val WorldUiState.sheetOpen: Boolean
         eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
         travel != null || pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
         fund != null || projects != null || animals != null || jobs != null || board != null || gift != null ||
-        fundBoard != null || offices != null
+        fundBoard != null || offices != null || chiefDesk != null
 
 /** Walking speed, art px a second (4 tiles). A feel number, not a rule: the clock counts tiles, not seconds. */
 private const val SPEED = 64f
