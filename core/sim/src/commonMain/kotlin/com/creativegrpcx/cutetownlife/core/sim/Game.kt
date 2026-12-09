@@ -384,6 +384,10 @@ data class Player(
     val reporter: Reporter? = null,
     /** [Tally.harvestedKg] as the last night found it (CTL-941): the day's harvest is the tally less this. */
     val harvestMark: Long = 0,
+    /** The collection book (CTL-944): item id to what was found; only harvests, catches, mining and cooking add. */
+    val book: Map<String, BookEntry> = emptyMap(),
+    /** The day each [CollectionSet] was completed (CTL-944); its bonus works from then on. */
+    val setsComplete: Map<CollectionSet, Int> = emptyMap(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -1612,6 +1616,10 @@ data class Outcome(
     val date: DateResult? = null,
     /** What an accepted [Action.HoldWedding] did (CTL-902); null for every other action. */
     val wedding: WeddingResult? = null,
+    /** The book entries this accepted action found for the first time (CTL-944), for the first-find card. */
+    val found: List<NewFind> = emptyList(),
+    /** The collection sets this accepted action completed (CTL-944). */
+    val setsCompleted: List<CollectionSet> = emptyList(),
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -1643,7 +1651,15 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
     if (action == Action.Sleep) return outcome
     // The player was active today (the size factor's ratchet counts recent humans); a night may already have run.
     val counted = if (outcome.state.date == state.date) outcome.state.countDaily(actor, action) else outcome.state
-    return outcome.copy(state = counted.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) })
+    val after = counted.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) }
+    val (found, sets) = newFinds(
+        state.players.firstOrNull { it.id == actor },
+        after.players.firstOrNull {
+            it.id ==
+                actor
+        },
+    )
+    return outcome.copy(state = after, found = found, setsCompleted = sets)
 }
 
 private fun actOn(state: GameState, actor: String, action: Action): Outcome {

@@ -681,10 +681,20 @@ private fun Player.injured(m: MiningTunables, random: SeededRandom): Player {
 }
 
 /** [units] of [itemId] found: what fits in this trip's carry goes to the bag, the rest to quarry storage. */
-private fun Player.found(itemId: String, units: Long, state: GameState): Player {
+private fun Player.found(itemId: String, found: Long, state: GameState): Player {
+    // The mined set's bonus (CTL-944) comes after the scaling the roll already had, rounded down to whole kg.
+    val units = if (setComplete(
+            CollectionSet.MINED,
+        )
+    ) {
+        found * state.tunables.collection.minedFindPercent / 100
+    } else {
+        found
+    }
     val fits = minOf(units, (state.tunables.carryGrams(this) - carriedGrams).coerceAtLeast(0) / unitGrams(itemId))
     val stored = units - fits
-    val carried = if (fits > 0) carried(itemId, fits, state) else this
+    val carried = (if (fits > 0) carried(itemId, fits, state) else this)
+        .let { if (units > 0) it.bookFound(itemId, Quality.NORMAL, units, state.date.day) else it }
     return carried.copy(
         mining = carried.mining.copy(
             trip = if (fits >

@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlinx.serialization.Serializable
@@ -45,7 +46,16 @@ fun Tunables.foodStamina(itemId: String, quality: Quality = Quality.NORMAL): Int
  * of it, rounded down.
  */
 fun Tunables.mealValue(player: Player, itemId: String, quality: Quality = Quality.NORMAL): Int {
-    val full = foodStamina(itemId, quality)
+    // The dishes set's bonus (CTL-944) comes after the gold rule and before the meal cap below.
+    val base = foodStamina(itemId, quality)
+    val category = Catalog.item(itemId).category
+    val full = if (player.setComplete(CollectionSet.DISHES) &&
+        (category == ItemCategory.DISH || category == ItemCategory.SNACK)
+    ) {
+        base * collection.dishStaminaPercent / 100
+    } else {
+        base
+    }
     return if (player.mealsToday < eating.fullMealsPerDay) full else full * eating.extraMealPercent / 100
 }
 

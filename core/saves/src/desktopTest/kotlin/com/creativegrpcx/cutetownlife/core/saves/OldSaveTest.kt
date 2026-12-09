@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Chore
+import com.creativegrpcx.cutetownlife.core.sim.CollectionTunables
 import com.creativegrpcx.cutetownlife.core.sim.CookingTunables
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.Engagement
@@ -101,6 +102,8 @@ import okio.fakefilesystem.FakeFileSystem
  * without CTL-938's numbers.
  * `saves/world-v45.json` is version 45's (the v44 fixture with CTL-938's migration applied, before CTL-941): no `stories`,
  * no player `reporter` or `harvestMark`, and no `news` tunables.
+ * `saves/world-v46.json` is version 46's (the v45 fixture with CTL-941's migration applied, before CTL-944): no
+ * player `book` or `setsComplete`, and no `collection` tunables.
  */
 class OldSaveTest {
     /**
@@ -175,10 +178,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v46.json")
+        assertEquals(46, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(47, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v46 -> 47 migration (CTL-944): an empty book, no sets complete, the collection numbers at their defaults.
+        assertEquals(true, loaded.state.players.all { it.book.isEmpty() && it.setsComplete.isEmpty() })
+        assertEquals(CollectionTunables(), loaded.state.tunables.collection)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion45SaveLoads() {
         val loaded = load("world-v45.json")
         assertEquals(45, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(46, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v45 -> 46 migration (CTL-941): nobody a reporter, no stories, the news numbers at their defaults, the
         // harvest mark at what each player had harvested; the council's rates kept.
