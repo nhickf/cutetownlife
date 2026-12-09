@@ -11,6 +11,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
+import com.creativegrpcx.cutetownlife.tools.simbots.World.Companion.withDrama
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -829,7 +830,8 @@ data class DisplayPayback(val seed: Int, val extraPerDay: Double, val price: Lon
 
     companion object {
         fun of(seed: Int, days: Int = GameDate.DAYS_PER_SEASON, tunables: Tunables = Balance.DEFAULT): DisplayPayback {
-            val t = tunables.copy(brainPurchaseRule = false)
+            // Incidents Off and politics Clean, as in the worlds (CTL-956).
+            val t = tunables.copy(brainPurchaseRule = false).withDrama(DramaKept())
 
             // Gained net worth, so stock bought with the extra sales counts and the display's own value doesn't.
             fun gained(display: Boolean): Long {

@@ -16,9 +16,9 @@ import kotlinx.serialization.json.jsonObject
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
- * The constructor has 2 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * The constructor has 1 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
  * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining],
- * [calendar], [insurance], [house], [furniture], [friendship], [requests], [daily], [boardBrains], [contest], [cooking], [storage], [festivalFood], [relationships], [pets], [family], [festivalStalls], [government], [photos]), which take
+ * [calendar], [insurance], [house], [furniture], [friendship], [requests], [daily], [boardBrains], [contest], [cooking], [storage], [festivalFood], [relationships], [pets], [family], [festivalStalls], [government], [photos], [drama]), which take
  * one slot each.
  */
 @Serializable
@@ -563,6 +563,8 @@ data class Tunables(
     val collection: CollectionTunables = CollectionTunables(),
     /** Photo mode's album, stickers and frames (CTL-950): sizes and prices. Nested, as above. */
     val photos: PhotoTunables = PhotoTunables(),
+    /** The world's drama settings and the incidents' numbers (CTL-956): theft, sickness, the door lock. Nested, as above. */
+    val drama: DramaTunables = DramaTunables(),
     /** The cooperative opens for savings and loans at this time. */
     val cooperativeOpens: Clock = Clock.at(8, 0),
     /** The cooperative closes at this time: a visit must end by then. */
@@ -730,7 +732,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 2
+        const val CONSTRUCTOR_SLOTS_LEFT = 1
 
         private val JSON = Json { encodeDefaults = true }
 

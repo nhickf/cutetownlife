@@ -145,6 +145,12 @@ enum class NoticeKind {
 
     /** The Village Daily picked this player's photo (CTL-951), from [NoticeFrom.DAILY]. Args: the photo id, the pesos. */
     READER_PHOTO_PICKED,
+
+    /** A thief took goods from the house in the night (CTL-956), from [NoticeFrom.VILLAGE_HALL]. Args: the item id, the units. */
+    THEFT,
+
+    /** The player caught a cold (CTL-956), from [NoticeFrom.VILLAGE_HALL]. Args: the last sick day ([GameDate.day]). */
+    SICK,
 }
 
 /**

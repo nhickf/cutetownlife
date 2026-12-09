@@ -82,6 +82,11 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.PHOTO_CONTEST_RESULTS -> photoContestResults(args)
 
     NoticeKind.READER_PHOTO_PICKED -> readerPhotoPicked(args)
+
+    // Placeholder words; CTL-959 writes the real ones.
+    NoticeKind.THEFT -> "Someone took ${units(args.arg(0), args.number(1))} from your house."
+
+    NoticeKind.SICK -> "You caught a cold. Rest until ${GameDate(args.number(0).toInt()).dayLabel}."
 }
 
 /**
