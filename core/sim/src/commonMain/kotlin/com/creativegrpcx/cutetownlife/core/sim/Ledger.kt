@@ -167,6 +167,9 @@ enum class MoneyFlow {
     /** A story that ran in the Village Daily (CTL-941): the paper's ads pay the reporter, a faucet. */
     STORY_PAY,
 
+    /** The reader's photo the Village Daily picked (CTL-951): the paper pays its sender, a faucet. */
+    READER_PHOTO,
+
     /**
      * The fiesta budget the Village Fund pays the night before a festival (CTL-947, [fiestaPaid]): a sink, out of the
      * fund. No player's flows carry it: the Fund book does ([FundLine.FIESTA]).
@@ -182,7 +185,7 @@ enum class MoneyFlow {
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
             SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY, DAILY_GOAL,
-            STORY_PAY,
+            STORY_PAY, READER_PHOTO,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,

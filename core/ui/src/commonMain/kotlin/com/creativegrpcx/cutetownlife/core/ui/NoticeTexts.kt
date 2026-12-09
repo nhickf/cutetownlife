@@ -78,6 +78,10 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.RECALL_RESULT -> recallResult(args)
 
     NoticeKind.PLAQUE_EARNED -> plaqueEarned(args)
+
+    NoticeKind.PHOTO_CONTEST_RESULTS -> contestResults(args)
+
+    NoticeKind.READER_PHOTO_PICKED -> "The Village Daily picked your photo: ${pesos(args.number(1))}."
 }
 
 /**

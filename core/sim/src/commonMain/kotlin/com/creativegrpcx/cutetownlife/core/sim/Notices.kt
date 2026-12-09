@@ -136,6 +136,15 @@ enum class NoticeKind {
 
     /** A plaque was earned tonight (CTL-949), one notice each, to every human. Args: the [Plaque] name. */
     PLAQUE_EARNED,
+
+    /**
+     * Tonight's photo contest results (CTL-951), to every human, as [CONTEST_RESULTS]. Args: the contest's name, the
+     * winner's name, the winner's score, this player's place (0: didn't enter), their score, their prize.
+     */
+    PHOTO_CONTEST_RESULTS,
+
+    /** The Village Daily picked this player's photo (CTL-951), from [NoticeFrom.DAILY]. Args: the photo id, the pesos. */
+    READER_PHOTO_PICKED,
 }
 
 /**

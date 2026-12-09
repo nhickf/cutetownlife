@@ -159,6 +159,37 @@ class WorldTest {
     }
 
     @Test
+    fun thePhotoContestLeavesTheBrainsPlayAsItWas() {
+        // CTL-951: no brain enters a photo contest or sends a photo to the Daily; the save differs only by
+        // `photoEntries`, `hallPhoto`, `dailyEntries` and `readerPhoto`, the night's `photoContest` and `readerPhoto`, the
+        // new photo tunables and version 51: without them it is byte for byte CTL-950's (BEFORE_CTL_951).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.photoEntries.isEmpty() && state.dailyEntries.isEmpty())
+        assertEquals(null, state.hallPhoto)
+        assertEquals(null, state.readerPhoto)
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_951, sha256(withoutPhotoContest(root).toString()))
+    }
+
+    /** [root] (a save) as version 50 wrote it: none of CTL-951's fields. withoutPhotos starts from it. */
+    private fun withoutPhotoContest(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val oldPhotoNumbers = setOf("albumMax", "maxStickers", "frameSmallPesos", "frameLargePesos")
+        val photos = JsonObject(tunables.getValue("photos").jsonObject.filterKeys { it in oldPhotoNumbers })
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night is JsonObject) JsonObject(night - "photoContest" - "readerPhoto") else night
+        }
+        val before = JsonObject(
+            state - "photoEntries" - "hallPhoto" - "dailyEntries" - "readerPhoto" +
+                ("tunables" to JsonObject(tunables + ("photos" to photos))) +
+                listOfNotNull(lastNight?.let { "lastNight" to it }),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(50)) + ("state" to before))
+    }
+
+    @Test
     fun photosLeaveTheBrainsPlayAsItWas() {
         // CTL-950: no brain takes, deletes or frames a photo; the save differs only by each player's `album`,
         // `photosTaken` and furniture `framed`, `framing` and `nextFrame`, the night's players' `framesArrived`, the
@@ -172,7 +203,7 @@ class WorldTest {
 
     /** [root] (a save) as version 49 wrote it: none of CTL-950's fields. withoutPlaques starts from it. */
     private fun withoutPhotos(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutPhotoContest(root).getValue("state").jsonObject
         val players = JsonArray(
             state.getValue("players").jsonArray.map { p ->
                 val furniture = JsonObject(
@@ -1189,6 +1220,10 @@ class WorldTest {
     private fun sha256(text: String): String =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
+    // CTL-951: save version 51, the photo contest's and the Daily's state, the night's photoContest and readerPhoto
+    // and the new photo numbers; no brain enters or sends a photo, so the play is unchanged
+    // (thePhotoContestLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-950's, BEFORE_CTL_951).
+
     private companion object {
         // CTL-408: the marketplace board, its trades and save version 7 moved it. CTL-410: only the two new board
         // price tunables in the save (without them the save is byte for byte the CTL-408 one). CTL-411: the animal
@@ -1371,7 +1406,10 @@ class WorldTest {
         // CTL-950: save version 50, each player's album, photo count and frames, the night's framesArrived and the photo
         // numbers; no brain photographs, so the play is unchanged (photosLeaveTheBrainsPlayAsItWas: without them the
         // save hashes to CTL-949's, BEFORE_CTL_950). withoutPlaques strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "ec06107259a7ec39d9efc3239c34ee915309333ccf517a1c64564edc088c3b66"
+        const val SOLO_SEED_1_DAY_112 = "290362cdb68d375030064208083028b0f12921fbc93bcf3dfdb273f066951420"
+
+        /** CTL-950's pin (the save before the photo contest), which the save gives back with CTL-951's fields left out. */
+        const val BEFORE_CTL_951 = "ec06107259a7ec39d9efc3239c34ee915309333ccf517a1c64564edc088c3b66"
 
         /** CTL-949's pin (the save before photos), which the save gives back with them left out. */
         const val BEFORE_CTL_950 = "2724d01fe0fd852f66c2feab34c8fdd88f21a8e807ba29c4f00a5df8c0247c68"

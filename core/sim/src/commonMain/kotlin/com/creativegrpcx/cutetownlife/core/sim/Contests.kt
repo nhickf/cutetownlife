@@ -47,9 +47,12 @@ data class ContestEntry(
     val quality: Quality? = null,
 )
 
-/** A contest ribbon (CTL-867) a player won: [place] 1..3 at the [festival] (its name) of [year]. */
+/**
+ * A contest ribbon (CTL-867) a player won: [place] 1..3 at the [festival] (its name) of [year]; [photo] for the photo
+ * contest's (CTL-951).
+ */
 @Serializable
-data class Ribbon(val festival: String, val year: Int, val place: Int)
+data class Ribbon(val festival: String, val year: Int, val place: Int, val photo: Boolean = false)
 
 /**
  * One entrant's result (CTL-867): [place] (1 = first), [playerId] and [name], [score]; the [prize] paid out of the

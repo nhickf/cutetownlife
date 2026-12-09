@@ -21,6 +21,35 @@ data class PhotoTunables(
     val frameSmallPesos: Long = 150,
     /** A large frame (2 x 1 on the wall), before inflation. */
     val frameLargePesos: Long = 400,
+    /** The photo contest's prizes for places 1..3 before the Fiesta's multiplier (CTL-951), out of the Village Fund. */
+    val contestPrizes: List<Long> = listOf(500, 250, 100),
+    /** The photo contest's prizes at the Village Fiesta, a percent of [contestPrizes] (as the main contest's). */
+    val fiestaPrizePercent: Int = 200,
+    /** The reputation places 1..3 of the photo contest gain. */
+    val contestReputation: List<Int> = listOf(3, 2, 1),
+    /** A photo's score for showing a festival ([Photo.festival]). */
+    val festivalPoints: Int = 30,
+    /** A photo's score a person in the shot (the pet isn't one), up to [maxPeople]. */
+    val personPoints: Int = 6,
+    /** The most people a photo's score counts. */
+    val maxPeople: Int = 5,
+    /** A photo's score by its frame. */
+    val framePoints: Map<PhotoFrame, Int> = mapOf(
+        PhotoFrame.FESTIVAL to 20,
+        PhotoFrame.BUNTING to 14,
+        PhotoFrame.PLAIN to 6,
+    ),
+    /** A photo's score by its filter. */
+    val filterPoints: Map<PhotoFilter, Int> = mapOf(PhotoFilter.SEASON to 6, PhotoFilter.OLD to 4),
+    /** The top of a photo's score roll (0..rollMax). */
+    val rollMax: Int = 10,
+    /** Mika's photo contest score, from [mikaScoreMin] to [mikaScoreMax]. */
+    val mikaScoreMin: Int = 40,
+    val mikaScoreMax: Int = 80,
+    /** What the Village Daily pays for the reader's photo it picks, before inflation (a faucet). */
+    val readerPhotoPesos: Long = 200,
+    /** Added to each entry's score as its weight in the Daily's pick. */
+    val readerWeightBonus: Int = 10,
 ) {
     /** The framing price of [size] before inflation. */
     fun framePesos(size: FrameSize): Long = when (size) {
@@ -170,12 +199,12 @@ internal fun GameState.takePhoto(actor: String, action: Action.TakePhoto): Outco
     )
 }
 
-/** [Action.DeletePhoto]: out of the album, unless it is framed ([Rejection.PhotoInUse]). No clock. */
+/** [Action.DeletePhoto]: out of the album, unless it is in use ([GameState.photoInUse], [Rejection.PhotoInUse]). No clock. */
 internal fun GameState.deletePhoto(actor: String, photoId: String): Outcome {
     val player = player(actor)
     return when {
         player.photo(photoId) == null -> reject(Rejection.NoSuchPhoto(photoId))
-        player.photoInUse(photoId) -> reject(Rejection.PhotoInUse(photoId))
+        photoInUse(actor, photoId) -> reject(Rejection.PhotoInUse(photoId))
         else -> Outcome(updatePlayer(actor) { p -> p.copy(album = p.album.filter { it.id != photoId }) })
     }
 }
