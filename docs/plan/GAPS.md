@@ -5,19 +5,21 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-09 (second): sprint 15 (M3 village life, part 7)
+## Round of 2026-12-09 (third): sprint 16 (M3 village life, part 8)
 
-Sprint 14 is done but CTL-924 (PR #324) and CTL-925. Simulation 48142408087 (after CTL-920) read: unchanged (the
-long-standing warns Tycoon pace, Steady progress, Something to look forward to, Inputs from players, Things to spend
-on, Trade between players (report) wait for their systems).
+Sprint 15 is done but CTL-931. Simulation 48196042288 (after CTL-928) read: unchanged (the long-standing warns Tycoon
+pace, Steady progress, Something to look forward to, Inputs from players, Things to spend on, Trade between players
+(report) wait for their systems). New finding: no code path builds a town project outside sim-bots scenarios, so on a
+phone the quarry, cave, coast and population jumps never arrive; that goes first.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Sweet rice cake, seafood platter (pantry) | Design doc dish table | M + M | yes | CTL-924, CTL-925 |
-| Festival stalls for players | D-904, Comfort spending | M + M | yes | CTL-926, CTL-927 |
-| The traveling jeweler, gold bars and rubies | D-904, D-1104, "You don't have to mine" | M + M | yes | CTL-928, CTL-929 |
-| Whole roast pig | Design doc dish table | S + S | yes | CTL-930, CTL-931 |
-| Village government, elections, Village Daily reporter (Rosa, Ben, Nora present) | D14 | L | yes | next batch |
+| Town projects built in the game (AI Chief, Fund, donations; quarry and pier open) | Town projects (decided), "The road home" | M + M | yes | CTL-932, CTL-933 |
+| The public ledger (Fund book and board) | D-1402 | S + M | yes | CTL-934, CTL-935 |
+| Offices and elections, honorarium | D-1401, Village government | M + M | yes | CTL-936, CTL-937 |
+| The Chief's desk (rates ±20%, next project), council votes, recall | D-1402 | M + M | yes | next batch |
+| Reporter and the Village Daily's stories, scandals, incidents | D-1403, D-1404 | L | yes | next batches |
+| Promotion to Town (300 residents, road, school, health center) | Population, Town level | M | yes | after the projects |
 | Young adult's choice, the next generation (retire) | D-1304, Next generation | L | yes | M5 batch |
 | Things to spend on, Tycoon pace: vehicles + fuel | D-1502, PR #261 Q1 | L | yes | transport batch |
 | Cave floors 21–40 (jade, gold, ruby, fossils) | Mining, M13 | M | yes | later |
@@ -28,6 +30,7 @@ on, Trade between players (report) wait for their systems).
 
 ## Earlier rounds
 
+- 2026-12-09 (second): sprint 15, CTL-926 to CTL-931 (festival stalls, the jeweler, the roast pig); all done but 931.
 - 2026-12-09 (first): sprint 14, CTL-920 to CTL-925 (the last seven villagers, the pantry dishes); all done but 924, 925.
 - 2026-12-08 (fourth): sprint 13, CTL-915 to CTL-919 (children, school); all done but 918, 919.
 - 2026-12-08 (third): sprint 12, CTL-901 to CTL-908 (proposal, wedding, married life, the pet); all done but 907, 908.
