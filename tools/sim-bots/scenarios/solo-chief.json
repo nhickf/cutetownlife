@@ -1,0 +1,14 @@
+{
+  "name": "solo-chief",
+  "years": 5,
+  "seeds": 5,
+  "overrides": { "government.aiChiefBuilds": true },
+  "actors": [
+    { "kind": "HUMAN", "role": "FARMER" },
+    { "kind": "NEIGHBOR", "role": "VENDOR", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "BUTCHER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "NORMAL" },
+    { "kind": "NEIGHBOR", "role": "FISHER", "difficulty": "NORMAL" }
+  ],
+  "notes": "The solo scenario with the AI Chief's town projects on (CTL-932): no scheduled projects and no quarryOpensDay; the Village Fund above its reserve builds them in order. Report only: each project's funded and finished night."
+}

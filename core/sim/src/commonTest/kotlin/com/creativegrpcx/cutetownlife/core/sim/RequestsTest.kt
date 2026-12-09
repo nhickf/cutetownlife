@@ -30,7 +30,8 @@ class RequestsTest {
     // Fix requests (CTL-891, FixRequestsTest) off: these tests hold the BRING rules alone.
     private fun GameState.noFix() = copy(tunables = tunables.copy(requests = NO_FIX))
 
-    private fun farmerOn(day: Int = 3) = GameState.newFarmer(seed = 1).noStorms().noFix().copy(date = GameDate(day))
+    private fun farmerOn(day: Int = 3) =
+        GameState.newFarmer(seed = 1).noStorms().noFix().noTownProjects().copy(date = GameDate(day))
 
     private fun request(id: Int, count: Long = 3, dueDay: Int = 5, takenBy: String? = null, itemId: String = TOMATO) =
         Request(
@@ -257,7 +258,7 @@ class RequestsTest {
 
     @Test
     fun aVersion22SaveLoadsWithNoRequests() {
-        assertEquals(41, SaveCodec.CURRENT_VERSION)
+        assertEquals(42, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 1).noStorms().copy(date = GameDate(3))
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":22")
             .replace(Regex("\"requests\":\\{[^{}]*\\},?"), "")

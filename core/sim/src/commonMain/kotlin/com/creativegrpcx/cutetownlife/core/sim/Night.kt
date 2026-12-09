@@ -60,7 +60,8 @@ data class PlayerNight(
  * [stormWarnings] the storms announced so far and still to land, and [landfall] the storm landing tomorrow morning.
  * [goods] is the day's stall market, one entry per good the village buys. [news] is the night's economy news
  * (Design Review E3): events announced tonight, starting tomorrow or over today. [contest] is tonight's festival contest
- * results (CTL-867), null when none was held.
+ * results (CTL-867), null when none was held. [projectFinished] is the town project finished tonight, open from the
+ * morning (CTL-932), null when none.
  */
 @Serializable
 data class NightSummary(
@@ -72,6 +73,7 @@ data class NightSummary(
     val goods: List<GoodDay> = emptyList(),
     val news: List<EventNews> = emptyList(),
     val contest: ContestResult? = null,
+    val projectFinished: TownProject? = null,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -151,6 +153,13 @@ enum class NightStep {
 
     /** Year-end accounts (hook: none yet). */
     YEAR_END,
+
+    /**
+     * The Village Fund takes in the day's rent, taxes, permits and fees ([FUND_INCOME]; CTL-703, in the morning until
+     * CTL-932: the same pesos), then the town project's night ([projectOvernight], CTL-932): a project finished tonight
+     * opens, else the AI Chief starts the next, and the fund above its reserve moves into the one being funded.
+     */
+    TOWN_PROJECT,
 }
 
 /**
@@ -194,6 +203,7 @@ private class Night(private val evening: GameState) {
     private val spouseMovedIn = mutableSetOf<String>()
     private val arrivals = mutableMapOf<String, ChildArrival>()
     private var contest: ContestResult? = null
+    private var projectFinished: TownProject? = null
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -429,6 +439,33 @@ private class Night(private val evening: GameState) {
 
             NightStep.YEAR_END -> Unit
 
+            NightStep.TOWN_PROJECT -> {
+                // The Village Fund takes in the day's rent, taxes, permits and fees (CTL-703).
+                val fundIncome = state.players.sumOf { p -> FUND_INCOME.sumOf { -(p.flowsToday[it] ?: 0L) } }
+                state = state.copy(villageFund = state.villageFund + fundIncome)
+                val night = state.projectOvernight()
+                state = night.state
+                projectFinished = night.finished
+                val humans = state.players.filter { it.human }
+                night.finished?.let { project ->
+                    humans.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PROJECT_FINISHED, project.name) }
+                }
+                night.started?.let { project ->
+                    humans.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PROJECT_STARTED, project.name) }
+                }
+                night.funded?.let { run ->
+                    humans.forEach {
+                        notify(
+                            it.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.PROJECT_FUNDED,
+                            run.project.name,
+                            run.doneOn!!,
+                        )
+                    }
+                }
+            }
+
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
                 wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
                     val sold = state.wholesaleSoldToday[id] ?: 0
@@ -557,15 +594,14 @@ private class Night(private val evening: GameState) {
             goods = goods,
             news = state.newsTonight(date),
             contest = contest,
+            projectFinished = projectFinished,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.
         val starting = stormed.economyEvents.filter { it.startDay == tomorrow.day } + t.calendarEvents(tomorrow)
         val landed = starting.fold(stormed) { s, event -> s.eventStarts(event, s.eventStartSeed(event)) }
-        // The Village Fund takes in the day's rent, taxes, permits and fees (CTL-703).
-        val fundIncome = landed.players.sumOf { p -> FUND_INCOME.sumOf { -(p.flowsToday[it] ?: 0L) } }
+        // The Village Fund took in the day's rent, taxes, permits and fees in TOWN_PROJECT (CTL-703, CTL-932).
         return landed.copy(
-            villageFund = landed.villageFund + fundIncome,
             date = tomorrow,
             rngState = random.state,
             weather = weather,

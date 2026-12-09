@@ -87,6 +87,37 @@ class WorldTest {
     }
 
     @Test
+    fun townProjectsLeaveTheBrainsPlayAsItWas() {
+        // CTL-932: a world runner's world has the AI Chief off (no scenario override), no brain donates, and the
+        // Village Fund takes in the same pesos in the night's new TOWN_PROJECT step as it did in the morning; the save
+        // differs only by the `government` tunables, the empty `townProject`, the night's `projectFinished` (null) and
+        // version 42: without them it is byte for byte CTL-930's (BEFORE_CTL_932).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertEquals(false, state.tunables.government.aiChiefBuilds)
+        assertEquals(null, state.townProject)
+        assertTrue(state.players.none { (it.flowsSeason[MoneyFlow.DONATION] ?: 0L) != 0L })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_932, sha256(withoutTownProjects(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 41 wrote it: no `government` tunables, no `townProject` and no `projectFinished` in the
+     * night summary (CTL-932). withoutRoastPig starts from it.
+     */
+    private fun withoutTownProjects(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "government")
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night is JsonObject) JsonObject(night - "projectFinished") else night
+        }
+        val before = JsonObject(
+            state - "townProject" + ("tunables" to tunables) + listOfNotNull(lastNight?.let { "lastNight" to it }),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(41)) + ("state" to before))
+    }
+
+    @Test
     fun theRomanceCandidatesLeaveTheBrainsPlayAsItWas() {
         // CTL-897: thirteen villagers are present, so a request's requester is rolled among thirteen instead of seven
         // (one draw either way, so the item, count, pay and days after it are the same). No brain takes a request, so
@@ -214,7 +245,7 @@ class WorldTest {
      * or `stamina` in a recipe (CTL-930). withoutJeweler starts from it.
      */
     private fun withoutRoastPig(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutTownProjects(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val cooking = tunables.getValue("cooking").jsonObject
         val recipes = JsonObject(
@@ -1046,7 +1077,10 @@ class WorldTest {
         // CTL-930: save version 41, the whole roast pig's recipe and each recipe's `maxBatches`, `minutes` and `stamina`;
         // no brain cooks, so the play is unchanged (theRoastPigLeavesTheBrainsPlayAsItWas: without them the save hashes
         // to CTL-929's, BEFORE_CTL_930). withoutJeweler strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "739eaad7f1526a3e7cba67f613b584c3e87edd5df8eaedefa5baa9ddd3778936"
+        const val SOLO_SEED_1_DAY_112 = "ad2c6753060416d4976c31745853c63140ca6dd5d718bddf3677fc6cee919203"
+
+        /** CTL-930's pin (the save before town projects), which the save gives back with their fields left out. */
+        const val BEFORE_CTL_932 = "739eaad7f1526a3e7cba67f613b584c3e87edd5df8eaedefa5baa9ddd3778936"
 
         /** CTL-929's pin (the save before the roast pig), which the save gives back with its fields left out. */
         const val BEFORE_CTL_930 = "12da99f266f6cd07153bc71237cc6fa694336243c8cd1fb9eff33a90665f7cb3"

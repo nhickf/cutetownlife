@@ -141,7 +141,7 @@ enum class ProjectSize { SMALL, MEDIUM, BIG }
 
 /**
  * A finished project's population jump: +10 / +20 / +40 residents × the size factor (rounded half up), capped at the
- * village ceiling. No action calls it yet; scenarios schedule it.
+ * village ceiling. The AI Chief's projects call it ([projectOvernight], CTL-932); scenarios schedule it too.
  */
 fun GameState.completeProject(size: ProjectSize): GameState {
     val t = tunables

@@ -67,7 +67,7 @@ class RingsTest {
         assertEquals(200L, t.bandsMakePesos)
         assertEquals(2_500L, t.bandsOrderPesos)
         // The numbers are nested in relationships: Tunables' constructor keeps its slots.
-        assertEquals(6, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-915 and CTL-926 took one each
+        assertEquals(5, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-915, CTL-926 and CTL-932 took one each
     }
 
     @Test
@@ -335,7 +335,7 @@ class RingsTest {
 
     @Test
     fun aVersion31SaveLoadsWithNobodyEngaged() {
-        assertEquals(41, SaveCodec.CURRENT_VERSION)
+        assertEquals(42, SaveCodec.CURRENT_VERSION)
         val state = farmer().dating("ivy")
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":31")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

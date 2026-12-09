@@ -84,6 +84,18 @@ enum class NoticeKind {
      * child's beds placed than children past BABY. Args: the child's id, the child's name.
      */
     NEEDS_BED,
+
+    /** The AI Chief started a town project tonight (CTL-932), to every human. Args: the [TownProject] name. */
+    PROJECT_STARTED,
+
+    /**
+     * The running town project has all it costs (CTL-932): the builders start tomorrow. Args: the [TownProject] name,
+     * the day it is finished (the night of [ProjectRun.doneOn], [GameDate.day]).
+     */
+    PROJECT_FUNDED,
+
+    /** A town project was finished tonight and is open from the morning (CTL-932). Args: the [TownProject] name. */
+    PROJECT_FINISHED,
 }
 
 /**

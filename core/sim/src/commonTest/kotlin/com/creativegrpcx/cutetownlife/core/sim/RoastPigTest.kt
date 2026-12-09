@@ -224,7 +224,7 @@ class RoastPigTest {
 
     @Test
     fun aVersion40SaveGetsTheRoastPigsRecipe() {
-        assertEquals(41, SaveCodec.CURRENT_VERSION)
+        assertEquals(42, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val result = SaveCodec.decode(asVersion40(played) { JsonObject(it - WHOLE_ROAST_PIG) })
         assertIs<DecodeResult.Ok>(result)
@@ -253,6 +253,6 @@ class RoastPigTest {
         // A current world passes through the migration unchanged and round-trips.
         val state = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject.getValue("state").jsonObject
         assertEquals(state, SaveCodec.roastPig(state))
-        assertEquals(DecodeResult.Ok(played, 41), SaveCodec.decode(SaveCodec.encode(played)))
+        assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
     }
 }

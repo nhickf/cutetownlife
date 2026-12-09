@@ -55,7 +55,7 @@ data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val
 
 /**
  * The day's cash change less what went to upgrades ([MoneyFlow.UPGRADES], [MoneyFlow.FURNITURE], CTL-854, and
- * [MoneyFlow.JEWELRY], CTL-899; negative
+ * [MoneyFlow.JEWELRY], CTL-899, and [MoneyFlow.DONATION], CTL-932; negative
  * when spent): the operating income
  * the world runner's checks use (income less upgrades). A bot plays alone at its table, so the night's players are
  * its own.
@@ -63,7 +63,7 @@ data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val
 val DayReport.operatingNet: Long
     get() = net - night.players.sumOf {
         (it.flows[MoneyFlow.UPGRADES] ?: 0L) + (it.flows[MoneyFlow.FURNITURE] ?: 0L) +
-            (it.flows[MoneyFlow.JEWELRY] ?: 0L)
+            (it.flows[MoneyFlow.JEWELRY] ?: 0L) + (it.flows[MoneyFlow.DONATION] ?: 0L)
     }
 
 /** One bot's result over every seed: the median of the seeds' 7-day averages, and whether each is in its range. */

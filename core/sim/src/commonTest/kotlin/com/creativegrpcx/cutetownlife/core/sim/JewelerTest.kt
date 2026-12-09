@@ -255,7 +255,7 @@ class JewelerTest {
 
     @Test
     fun aVersion39SaveGetsTheJewelerAndTheJunkshopsNewGoods() {
-        assertEquals(41, SaveCodec.CURRENT_VERSION)
+        assertEquals(42, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val result = SaveCodec.decode(asVersion39(played) { it - setOf(GOLD_BAR, RUBY) })
         assertIs<DecodeResult.Ok>(result)
@@ -275,6 +275,6 @@ class JewelerTest {
         // A current world passes through the migration unchanged and round-trips.
         val state = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject.getValue("state").jsonObject
         assertEquals(state, SaveCodec.jeweler(state))
-        assertEquals(DecodeResult.Ok(played, 41), SaveCodec.decode(SaveCodec.encode(played)))
+        assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
     }
 }

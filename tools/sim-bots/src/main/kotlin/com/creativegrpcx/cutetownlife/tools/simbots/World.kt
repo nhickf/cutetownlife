@@ -44,7 +44,8 @@ class Actor(val spec: ActorSpec, val bot: Brain) {
  * plans its day and goes to bed, the first actor rotating by one each day so no one always shops first; the night
  * runs once, when the last one is asleep; then whoever passed out wakes. The world plays by [tunables], and is sized
  * for the humans present on day 1 (Design Review M7). The scenario's [events][EventSpec] are scheduled from day 1,
- * next to the ones the world rolls each season.
+ * next to the ones the world rolls each season. The AI Chief's town projects (CTL-932) are off unless [aiChief]: a
+ * scenario schedules its own [projects] and [quarryOpensDay]; [projectDays] says when each was funded and finished.
  */
 class World(
     val actors: List<ActorSpec>,
@@ -54,9 +55,11 @@ class World(
     events: List<EventSpec> = emptyList(),
     /** The morning the quarry road opens (CTL-703, [TownProject.QUARRY_ROAD]); null: never. */
     val quarryOpensDay: Int? = null,
+    /** True: the AI Chief funds and builds town projects (CTL-932); false (the default) turns it off in [tunables]. */
+    aiChief: Boolean = false,
 ) {
     private val table = Table(
-        start(actors, seed, tunables).let { state ->
+        start(actors, seed, tunables.withAiChief(aiChief)).let { state ->
             state.copy(
                 economyEvents = (
                     state.economyEvents + events.map {
@@ -157,8 +160,25 @@ class World(
         }
         check(table.nights == nightsBefore + 1) { "day ${daysPlayed + 1} ran ${table.nights - nightsBefore} nights" }
         order.forEach { it.bot.wake() }
+        watchProjects()
         daysPlayed++
         afterNight(this)
+    }
+
+    /** Each town project the AI Chief funded or finished so far (CTL-932): the nights it happened. */
+    val projectDays: Map<TownProject, ProjectDays> get() = projectWatch
+
+    private val projectWatch = linkedMapOf<TownProject, ProjectDays>()
+
+    /** After a night: the running project's funded night, and the project finished last night. */
+    private fun watchProjects() {
+        val night = state.lastNight?.night?.day ?: return
+        state.townProject?.takeIf { it.buildingFrom == night + 1 }?.let {
+            projectWatch[it.project] = ProjectDays(funded = night)
+        }
+        state.lastNight?.projectFinished?.let {
+            projectWatch[it] = (projectWatch[it] ?: ProjectDays()).copy(finished = night)
+        }
     }
 
     /** Today's joiners join, then today's projects finish. */
@@ -176,6 +196,18 @@ class World(
 
     companion object {
         fun playerId(index: Int): String = "p${index + 1}"
+
+        /** [this] with the AI Chief's town projects on or off (CTL-932, [GovernmentTunables.aiChiefBuilds]). */
+        fun Tunables.withAiChief(on: Boolean): Tunables =
+            if (government.aiChiefBuilds == on) this else copy(government = government.copy(aiChiefBuilds = on))
+
+        /**
+         * Whether a scenario's [overrides] turn the AI Chief on (CTL-932): only when they set
+         * `government.aiChiefBuilds` (or the whole `government` group); a world leaves it off otherwise.
+         */
+        fun aiChiefIn(overrides: Map<String, JsonElement>): Boolean =
+            (overrides.keys.any { it == "government" || it == "government.aiChiefBuilds" }) &&
+                Balance.DEFAULT.withOverrides(overrides).government.aiChiefBuilds
 
         /**
          * The world on day 1: each actor present from day 1 is that role's new-game player, renumbered; the village is
@@ -671,7 +703,15 @@ fun runWorld(
         val days = years * GameDate.DAYS_PER_YEAR
         val started = System.nanoTime()
         val recorder = Recorder(scenario.name, seed, daily)
-        val world = World(scenario.actors, seed, tunables, scenario.projects, scenario.events, scenario.quarryOpensDay)
+        val world = World(
+            scenario.actors,
+            seed,
+            tunables,
+            scenario.projects,
+            scenario.events,
+            scenario.quarryOpensDay,
+            aiChief = World.aiChiefIn(overrides),
+        )
         recorder.begin(world)
         world.play(days, recorder::afterNight)
         WorldRun(scenario, seed, days, overrides, world, recorder, (System.nanoTime() - started) / 1_000_000)
@@ -738,6 +778,35 @@ fun worldReport(runs: List<WorldRun>): String = buildString {
             appendLine("  ${actor.playerId} refused: " + byKind.entries.joinToString { "${it.key} x${it.value}" })
         }
     }
+    if (runs.any { it.world.projectDays.isNotEmpty() }) {
+        appendLine()
+        append(projectReport(runs))
+    }
     appendLine()
     appendLine("Total ${runs.sumOf { it.millis }} ms")
+}
+
+/** When a town project was funded (the night its cost was met) and finished (the night it was built), CTL-932. */
+data class ProjectDays(val funded: Int? = null, val finished: Int? = null)
+
+/**
+ * The AI Chief's town projects over the seeds (CTL-932, report only): per project in the order they ran, the median
+ * night it was funded and finished and on how many seeds; "-" where none got there.
+ */
+fun projectReport(runs: List<WorldRun>): String = buildString {
+    appendLine("Town projects (AI Chief, report only): median night over the seeds that got there")
+    val order = runs.flatMap { it.world.projectDays.keys }.distinct()
+    val rows = order.map { project ->
+        val funded = runs.mapNotNull { it.world.projectDays[project]?.funded }
+        val finished = runs.mapNotNull { it.world.projectDays[project]?.finished }
+        fun day(days: List<Int>): String = median(days.map { it.toDouble() })?.let { "day ${it.toInt()}" } ?: "-"
+        listOf(
+            project.name,
+            day(funded),
+            "${funded.size} of ${runs.size}",
+            day(finished),
+            "${finished.size} of ${runs.size}",
+        )
+    }
+    table(listOf("Project", "Funded", "Seeds", "Finished", "Seeds"), rows)
 }

@@ -440,7 +440,8 @@ class MiningTest {
         val flows = night.lastNight!!.players.single().flows
         val income = FUND_INCOME.sumOf { -(flows[it] ?: 0L) }
         assertTrue(income >= Balance.DEFAULT.stallRent)
-        assertEquals(vendor.villageFund + income, night.villageFund)
+        // The AI Chief's first project (CTL-932) takes what the fund holds above its reserve that same night.
+        assertEquals(vendor.villageFund + income, night.villageFund + night.townProject!!.funded)
     }
 
     @Test
