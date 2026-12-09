@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -423,7 +425,10 @@ internal fun ContestResultsPanel(
         modifier.widthIn(max = scale.dp(RESULTS_WIDTH)).testTag(CONTEST_RESULTS_TAG).clickable(onClick = onDismiss),
         padding = Spacing.Space3,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        ) {
             PixelText(card.contest, style = CuteTown.type.title)
             PixelText(card.festival, color = colors.textSecondary)
             card.top.forEach { row ->
@@ -437,7 +442,7 @@ internal fun ContestResultsPanel(
                     if (ribbon != null && ribbon in atlas.sprites) {
                         Sprite(atlas, ribbon, Modifier.size(scale.dp(RIBBON_SIZE)))
                     } else {
-                        PixelText(ordinal(row.place), Modifier.width(scale.dp(RIBBON_SIZE)))
+                        PixelText(ordinal(row.place), Modifier.widthIn(min = scale.dp(RIBBON_SIZE)))
                     }
                     PixelText(row.name, Modifier.weight(1f))
                     PixelText("${row.score}")

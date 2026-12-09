@@ -1654,6 +1654,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            MediaStore (Pictures/Cute Town Life; API < 29 the app's own Pictures, scanned) and ACTION_SEND of that
                            content URI, iOS PHPhotoLibrary add-only and UIActivityViewController (Info.plist
                            NSPhotoLibraryAddUsageDescription), desktop a save file dialog, no Share
+                           Photos in the village (CTL-955; PhotoContest.kt, PhotoContestViews.kt, HallPhoto.kt, HallPhotoViews.kt,
+                           ReaderPhoto.kt, FramedPhotos.kt, FramedPhotosViews.kt): WorldUiState.photoFiles (AlbumFiles, loadPhotoFiles) holds
+                           PNGs shown outside the album. The contest sheet's second tab Photo contest (ContestView.photoTab, photoContestTab:
+                           rule, prizes, today's festival photos, no score shown; SelectContestTab / SelectContestPhoto / EnterContestPhoto ->
+                           EnterPhoto); WorldUiState.photoContestResults after the main results card, before the election's; the night's
+                           "Photo contest prize" line split out of CONTEST_PRIZE. At the Hall's `use: fund` shelf, while hallPhoto hangs,
+                           Look above the context button (hallPhotoButton -> OpenHallPhoto -> hallPhotoCard: your PNG, else the large frame's
+                           scene). The Saturday Daily opens with VillageDaily.readerPhoto (ReaderPhotoUi); morning lines withReaderPhoto,
+                           withFrameArrived. Decorate lists each arrived frame (DecorateUi.frameBox, TakeFrame), a frame in hand is green only
+                           on RoomGrid.wall (HangFrame; StoreFrame), WorldUiState.homeFrames and FramePhotosLayer draw the photo inside a hung
+                           frame (FrameSize.pictureArea, nearest neighbour)
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
