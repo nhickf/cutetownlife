@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.data
 
+import com.creativegrpcx.cutetownlife.core.saves.PhotoStore
 import com.creativegrpcx.cutetownlife.core.saves.SaveLocation
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
 import com.creativegrpcx.cutetownlife.core.saves.SettingsStore
@@ -26,4 +27,7 @@ val dataModule: Module = module {
     } binds arrayOf(GameRepository::class, SavesRepository::class)
     single { SettingsStore.forApp(get<SaveLocation>()) }
     single<SettingsRepository> { DefaultSettingsRepository(get(), Dispatchers.IO.limitedParallelism(1)) }
+    single<PhotoRepository> {
+        DefaultPhotoRepository(PhotoStore.forApp(get<SaveLocation>()), Dispatchers.IO.limitedParallelism(1))
+    }
 }
