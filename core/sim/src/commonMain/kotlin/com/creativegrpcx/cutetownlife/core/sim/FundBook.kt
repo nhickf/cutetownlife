@@ -44,6 +44,12 @@ enum class FundLine(val inflow: Boolean, val entries: Boolean) {
 
     /** Player office holders' Sunday honoraria (CTL-936, [MoneyFlow.HONORARIUM]). */
     HONORARIA(inflow = false, entries = true),
+
+    /** The fiesta budget paid the night before a festival (CTL-947, [MoneyFlow.FIESTA]), by the Treasurer. */
+    FIESTA(inflow = false, entries = true),
+
+    /** A player Treasurer's Sunday salary (CTL-947, [MoneyFlow.HONORARIUM]). */
+    SALARIES(inflow = false, entries = true),
 }
 
 /** The day rent, taxes, permits and fees ([FUND_INCOME]) reach the fund: each [MoneyFlow] and its [FundLine]. */
@@ -58,7 +64,9 @@ val FUND_INCOME_LINES: Map<MoneyFlow, FundLine> = mapOf(
 
 /**
  * One payment in the book: on the night or day of [day], [pesos] on [line], by or to [who] (a player id, or
- * [FundBook.VILLAGE] for the fund's own nightly share to a project), for [project] when it went to one.
+ * [FundBook.VILLAGE] for the fund's own nightly share to a project), for [project] when it went to one. Money out
+ * names the Treasurer who approved it ([approvedBy], a villager or player id; CTL-947), null for money in and for
+ * entries written before.
  */
 @Serializable
 data class FundEntry(
@@ -67,6 +75,7 @@ data class FundEntry(
     val pesos: Long,
     val who: String,
     val project: TownProject? = null,
+    val approvedBy: String? = null,
 )
 
 /**
@@ -95,7 +104,14 @@ data class FundBook(
     val entries: List<FundEntry> = emptyList(),
 ) {
     /** [pesos] on [line] this season, and an entry on [day] by [who] when the line keeps them. */
-    fun written(line: FundLine, pesos: Long, day: Int, who: String, project: TownProject? = null): FundBook {
+    fun written(
+        line: FundLine,
+        pesos: Long,
+        day: Int,
+        who: String,
+        project: TownProject? = null,
+        approvedBy: String? = null,
+    ): FundBook {
         if (pesos == 0L) return this
         val season = thisSeason.copy(lines = thisSeason.lines + (line to thisSeason.total(line) + pesos))
         val kept = if (line.entries) {
@@ -106,6 +122,7 @@ data class FundBook(
                     pesos,
                     who,
                     project,
+                    approvedBy.takeIf { !line.inflow },
                 )
                 ).takeLast(MAX_ENTRIES)
         } else {
@@ -133,13 +150,13 @@ data class FundBook(
 
 /**
  * [pesos] on [line] into the Village Fund (an inflow) or out of it, written in the [GameState.fundBook] in the same
- * step, by [who] on today's date. Every change to [GameState.villageFund] goes through here.
+ * step, by [who] on today's date, money out approved by the Treasurer. Every change to [GameState.villageFund] goes through here.
  */
 internal fun GameState.fundMoved(line: FundLine, pesos: Long, who: String, project: TownProject? = null): GameState {
     if (pesos == 0L) return this
     return copy(
         villageFund = if (line.inflow) villageFund + pesos else villageFund - pesos,
-        fundBook = fundBook.written(line, pesos, date.day, who, project),
+        fundBook = fundBook.written(line, pesos, date.day, who, project, offices.treasurer.id),
     )
 }
 
@@ -150,5 +167,5 @@ internal fun GameState.fundMoved(line: FundLine, pesos: Long, who: String, proje
 internal fun GameState.donationBooked(donor: String, pesos: Long, project: TownProject): GameState = copy(
     fundBook = fundBook
         .written(FundLine.DONATIONS, pesos, date.day, donor, project)
-        .written(FundLine.PROJECTS, pesos, date.day, donor, project),
+        .written(FundLine.PROJECTS, pesos, date.day, donor, project, offices.treasurer.id),
 )

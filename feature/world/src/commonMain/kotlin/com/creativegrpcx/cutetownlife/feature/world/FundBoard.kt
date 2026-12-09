@@ -85,6 +85,8 @@ val FundLine.label: String
         FundLine.CONTEST_PRIZES -> "Contest prizes"
         FundLine.PROJECTS -> "Town projects"
         FundLine.HONORARIA -> "Honoraria"
+        FundLine.FIESTA -> "Fiesta budget"
+        FundLine.SALARIES -> "Salaries"
     }
 
 /** "Dry · Year 1" for the season opening on [FundSeason.firstDay]. */

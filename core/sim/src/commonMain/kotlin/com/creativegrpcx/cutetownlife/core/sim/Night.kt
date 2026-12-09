@@ -80,6 +80,10 @@ data class NightSummary(
     val councilVote: CouncilResult? = null,
     /** The rates that took effect tonight, on a season's first night (CTL-938), each a percent of its default. */
     val newRates: Map<Rate, Int> = emptyMap(),
+    /** How tonight's recall vote ended (CTL-947), null when none closed. */
+    val recall: RecallResult? = null,
+    /** What the Village Fund paid toward tomorrow's festival tonight (CTL-947), 0 when nothing. */
+    val fiestaPaid: Long = 0,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -119,7 +123,8 @@ enum class NightStep {
      * The council's vote (CTL-938, [councilVoteClosed]): the proposal whose day is tonight closes, the AI councilors vote
      * by the village's mood and a player councilor who didn't vote abstains. A passed rate waits for the next season's
      * first night ([GameState.pendingRates]); a passed project becomes the next to start, in [TOWN_PROJECT] tonight if
-     * none runs. Every human gets the result as a notice.
+     * none runs. Every human gets the result as a notice. Then the recall (CTL-947): one opened today is announced to
+     * every human, one whose last day is tonight closes ([recallClosed]).
      */
     COUNCIL,
 
@@ -242,6 +247,8 @@ private class Night(private val evening: GameState) {
     private var election: ElectionResult? = null
     private var councilVote: CouncilResult? = null
     private var newRates: Map<Rate, Int> = emptyMap()
+    private var recall: RecallResult? = null
+    private var fiestaPaid: Long = 0
     private val termEnds = evening.date.day == evening.offices.termEnds
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
@@ -322,10 +329,17 @@ private class Night(private val evening: GameState) {
                 state = voted
                 councilVote = result
                 result?.let { vote ->
-                    val kind = if (vote.change is Change.Rate) "rate" else "project"
+                    val kind = when (vote.change) {
+                        is Change.Rate -> "rate"
+                        is Change.NextProject -> "project"
+                        is Change.FiestaBudget -> "fiesta"
+                        is Change.Treasurer -> "treasurer"
+                    }
                     val what = when (val change = vote.change) {
                         is Change.Rate -> change.rate.name
                         is Change.NextProject -> change.project.name
+                        is Change.FiestaBudget -> change.pesos.toString()
+                        is Change.Treasurer -> change.holder.id
                     }
                     val percent = (vote.change as? Change.Rate)?.percent?.toString().orEmpty()
                     state.players.filter { it.human }.forEach { player ->
@@ -341,6 +355,30 @@ private class Night(private val evening: GameState) {
                             vote.abstained,
                             if (vote.passed) "passed" else "rejected",
                             vote.by,
+                        )
+                    }
+                }
+                // A recall opened today reaches every human; one whose last day is tonight closes (CTL-947).
+                val humans = state.players.filter { it.human }
+                state.recall?.takeIf { it.opened == date.day }?.let { open ->
+                    humans.forEach {
+                        notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.RECALL_OPEN, open.chief, open.closesOn)
+                    }
+                }
+                val (closed, ended) = state.recallClosed()
+                state = closed
+                recall = ended
+                ended?.let { r ->
+                    humans.forEach {
+                        notify(
+                            it.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.RECALL_RESULT,
+                            if (r.passed) "passed" else "kept",
+                            r.chief,
+                            r.recallVotes,
+                            r.keepVotes,
+                            r.successor?.id.orEmpty(),
                         )
                     }
                 }
@@ -620,6 +658,10 @@ private class Night(private val evening: GameState) {
                     }
                 if (t.calendarEvents(tomorrow).any { it.kind == EconomyEventKind.FESTIVAL_BOOM }) {
                     val name = Calendar.festivalOn(tomorrow)?.name
+                    // The fiesta budget, out of the Fund above its reserve, for tomorrow's festival (CTL-947).
+                    val before = state.villageFund
+                    state = state.fiestaPaid(tomorrow.day)
+                    fiestaPaid = before - state.villageFund
                     if (name != null) {
                         state.players.forEach {
                             notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.FESTIVAL_TOMORROW, name)
@@ -715,6 +757,8 @@ private class Night(private val evening: GameState) {
             election = election,
             councilVote = councilVote,
             newRates = newRates,
+            recall = recall,
+            fiestaPaid = fiestaPaid,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

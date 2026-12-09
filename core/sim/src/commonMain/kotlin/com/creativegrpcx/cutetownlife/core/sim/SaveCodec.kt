@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 47
+    const val CURRENT_VERSION = 48
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -88,7 +88,16 @@ object SaveCodec {
         44 to ::council,
         45 to ::reporter,
         46 to ::collection,
+        47 to ::fiestaTreasurerRecall,
     )
+
+    /**
+     * Version 47 → 48: the fiesta budget, the Treasurer and recall (CTL-947). A world saved before has a fiesta budget of
+     * 0 and nothing spent ([GameState.fiestaBudget], [GameState.fiestaSpent]), Carmen as Treasurer ([Offices.treasurer]'s
+     * default), no recall and no askers, no election kept ([GameState.lastElection]) and the government's new numbers at
+     * their defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun fiestaTreasurerRecall(state: JsonObject): JsonObject = state
 
     /**
      * Version 46 → 47: the collection book (CTL-944). A world saved before has an empty [Player.book] and no

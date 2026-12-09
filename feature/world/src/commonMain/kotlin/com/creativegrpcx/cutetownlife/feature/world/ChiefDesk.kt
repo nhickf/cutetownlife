@@ -216,6 +216,8 @@ internal fun GameState.nextProjectLine(): String {
 internal fun Change.label(): String = when (this) {
     is Change.Rate -> "${rate.title} $percent%"
     is Change.NextProject -> "${project.title} next"
+    is Change.FiestaBudget -> "Fiesta budget ${pesos(pesos)}"
+    is Change.Treasurer -> "Treasurer"
 }
 
 /** "Sent: Stall rent 110%. Votes close tonight." for the Chief's own proposal, else "Council vote: …". */
@@ -333,10 +335,17 @@ internal fun councilResultToast(result: CouncilResult, night: GameDate): String 
         NoticeFrom.VILLAGE_HALL,
         NoticeKind.COUNCIL_RESULT,
         listOf(
-            if (result.change is Change.Rate) "rate" else "project",
+            when (result.change) {
+                is Change.Rate -> "rate"
+                is Change.NextProject -> "project"
+                is Change.FiestaBudget -> "fiesta"
+                is Change.Treasurer -> "treasurer"
+            },
             when (val c = result.change) {
                 is Change.Rate -> c.rate.name
                 is Change.NextProject -> c.project.name
+                is Change.FiestaBudget -> c.pesos.toString()
+                is Change.Treasurer -> c.holder.id
             },
             (result.change as? Change.Rate)?.percent?.toString().orEmpty(),
             result.yes.toString(),

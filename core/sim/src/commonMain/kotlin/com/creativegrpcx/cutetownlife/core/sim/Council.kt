@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Villagers
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -28,7 +29,10 @@ enum class Rate {
     PERMITS,
 }
 
-/** What a [Proposal] changes (CTL-938): a rate from next season, or the next town project to start. */
+/**
+ * What a [Proposal] changes (CTL-938): a rate from next season, or the next town project to start; the fiesta budget or
+ * the Treasurer (CTL-947), both at once when passed.
+ */
 @Serializable
 sealed interface Change {
     /** [rate] at [percent] of its default, from the next season's first night. */
@@ -40,6 +44,16 @@ sealed interface Change {
     @Serializable
     @SerialName("project")
     data class NextProject(val project: TownProject) : Change
+
+    /** The Fund pays [pesos] toward each festival from the next one (CTL-947, [GameState.fiestaBudget]). */
+    @Serializable
+    @SerialName("fiesta")
+    data class FiestaBudget(val pesos: Long) : Change
+
+    /** [holder] becomes the Treasurer the night it passes (CTL-947, [Offices.treasurer]). */
+    @Serializable
+    @SerialName("treasurer")
+    data class Treasurer(val holder: Holder) : Change
 }
 
 /**
@@ -100,7 +114,8 @@ fun GameState.quarryPassPrice(): Long = inflated(rated(Rate.PERMITS, tunables.mi
 /**
  * Why [player] can't propose [change] now, or null when they can (CTL-938, [Action.ProposeChange]), in order: not the
  * player Chief, at the quarry, the hall closed, a proposal open; then a rate outside the band, off the step or
- * unchanged, or a project built, running, unknown or already chosen.
+ * unchanged, or a project built, running, unknown or already chosen; a fiesta budget outside 0..max, off the step or
+ * unchanged (CTL-947); a Treasurer who is already, or who isn't eligible ([treasurerEligible]).
  */
 fun GameState.proposeRefusal(player: Player, change: Change): Rejection? {
     val g = tunables.government
@@ -127,7 +142,30 @@ fun GameState.proposeRefusal(player: Player, change: Change): Rejection? {
                 change.project == chosenProject
             ) -> Rejection.NotAProject(change.project)
 
+        change is Change.FiestaBudget && (
+            change.pesos !in 0..g.fiestaBudgetMaxPesos ||
+                change.pesos % g.fiestaBudgetStepPesos != 0L ||
+                change.pesos == fiestaBudget
+            ) -> Rejection.BudgetOutOfRange(change.pesos, g.fiestaBudgetMaxPesos, g.fiestaBudgetStepPesos)
+
+        change is Change.Treasurer && change.holder == offices.treasurer -> Rejection.SameTreasurer(change.holder)
+
+        change is Change.Treasurer && !treasurerEligible(change.holder) ->
+            Rejection.NotEligible(change.holder, g.treasurerMinReputation)
+
         else -> null
+    }
+}
+
+/**
+ * True when [holder] may be named Treasurer (CTL-947): a present villager, or a player in the village with at least
+ * [GovernmentTunables.treasurerMinReputation] reputation.
+ */
+fun GameState.treasurerEligible(holder: Holder): Boolean = when (holder) {
+    is Holder.Villager -> Villagers.ALL.any { it.id == holder.id && it.present }
+
+    is Holder.Player -> players.any {
+        it.id == holder.id && it.reputation >= tunables.government.treasurerMinReputation
     }
 }
 
@@ -159,10 +197,12 @@ internal fun GameState.councilVote(actor: String, proposalId: Int, yes: Boolean)
  * in order votes: a player's recorded vote or an abstention (no vote, or no longer in the village); an AI councilor by
  * the village's mood: a project yes while [GameState.prosperity] is at least [GovernmentTunables.aiYesProsperity], a
  * raise yes while the Village Fund holds less than [GovernmentTunables.aiRaiseBelowFund], a cut yes while it holds at
- * least that. Yes at least no passes. A passed rate becomes [GameState.pendingRates] and the proposing player's
- * reputation moves [GovernmentTunables.rateReputationPerStep] a step (down for a raise, up for a cut, never below 0); a
- * passed project becomes [GameState.chosenProject], a rejected one is added to [GameState.skippedOnce]. Null result when
- * nothing closes.
+ * least that; a fiesta budget raise yes while the fund holds at least [GovernmentTunables.aiRaiseBelowFund], a cut yes
+ * while it holds less (CTL-947); a Treasurer always yes (the Chief's pick). Yes at least no passes. A passed rate
+ * becomes [GameState.pendingRates] and the proposing player's reputation moves [GovernmentTunables.rateReputationPerStep] a step (down for a raise, up for a cut, never below 0); a
+ * passed project becomes [GameState.chosenProject], a rejected one is added to [GameState.skippedOnce]; a passed fiesta
+ * budget becomes [GameState.fiestaBudget] and a passed Treasurer takes [Offices.treasurer] at once (CTL-947). Null
+ * result when nothing closes.
  */
 internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
     val open = proposal ?: return this to null
@@ -184,6 +224,14 @@ internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
                 } else {
                     villageFund >= g.aiRaiseBelowFund
                 }
+
+                is Change.FiestaBudget -> if (change.pesos > fiestaBudget) {
+                    villageFund >= g.aiRaiseBelowFund
+                } else {
+                    villageFund < g.aiRaiseBelowFund
+                }
+
+                is Change.Treasurer -> true
             }
         }
         when (vote) {
@@ -211,6 +259,10 @@ internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
         } else {
             state.copy(skippedOnce = skippedOnce + change.project)
         }
+
+        is Change.FiestaBudget -> if (passed) state = state.copy(fiestaBudget = change.pesos)
+
+        is Change.Treasurer -> if (passed) state = state.copy(offices = state.offices.copy(treasurer = change.holder))
     }
     return state to result
 }

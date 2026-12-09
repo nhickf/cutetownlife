@@ -52,6 +52,11 @@ data class Offices(
     val termEnds: Int,
     val candidates: List<Candidacy> = emptyList(),
     val ballots: List<Ballot> = emptyList(),
+    /**
+     * The Treasurer (CTL-947, D-1402): Carmen to start ([GovernmentTunables.startingTreasurer]); the council names
+     * another ([Change.Treasurer]). Kept across elections. A save before version 48 has Carmen.
+     */
+    val treasurer: Holder = Holder.Villager(DEFAULT_TREASURER),
 ) {
     /** The seat [holder] holds now, or null. */
     fun seatOf(holder: Holder): Seat? = when (holder) {
@@ -66,7 +71,11 @@ data class Offices(
             chief = Holder.Villager(g.startingChief),
             council = g.startingCouncil.take(g.councilSeats).map { Holder.Villager(it) },
             termEnds = yearEnd(date),
+            treasurer = Holder.Villager(g.startingTreasurer),
         )
+
+        /** The Treasurer of a save that has none (CTL-947): Carmen, as [GovernmentTunables.startingTreasurer]. */
+        const val DEFAULT_TREASURER = "carmen"
 
         /** The last day ([GameDate.day]) of [date]'s year: Cool 28. */
         fun yearEnd(date: GameDate): Int = date.year * GameDate.DAYS_PER_YEAR
@@ -309,9 +318,13 @@ internal fun GameState.withNewTerm(result: ElectionResult?): GameState {
     val spares = g.startingCouncil.map { Holder.Villager(it) }
         .filter { it != seatedChief && it !in council }
     val seatedCouncil = (council + spares).take(g.councilSeats)
-    val next = Offices(chief = seatedChief, council = seatedCouncil, termEnds = ends)
+    val next = Offices(chief = seatedChief, council = seatedCouncil, termEnds = ends, treasurer = offices.treasurer)
     return copy(
         offices = next,
+        // The election's counts stay for a recall's successor (CTL-947); a recall and its askers end with the term.
+        lastElection = result ?: lastElection,
+        recall = null,
+        recallAskers = emptyList(),
         players = players.map { player ->
             val seat = next.seatOf(Holder.Player(player.id))
             player.copy(office = seat?.let { Office(it, ends) })
@@ -323,17 +336,20 @@ internal fun GameState.withNewTerm(result: ElectionResult?): GameState {
  * The honoraria on a Sunday's night (CTL-936, in [NightStep.CASH_FLOWS]): out of the Village Fund, what it holds, the
  * Chief first, then the councilors in seat order: [GovernmentTunables.chiefHonorariumPesos] and
  * [GovernmentTunables.councilorHonorariumPesos] to player office holders ([MoneyFlow.HONORARIUM], debt first; the
- * Fund book's [FundLine.HONORARIA]). AI holders draw nothing.
+ * Fund book's [FundLine.HONORARIA]), then a player Treasurer's [GovernmentTunables.treasurerSalaryPesos] (CTL-947,
+ * [FundLine.SALARIES], [MoneyFlow.HONORARIUM]). AI holders draw nothing.
  */
 internal fun GameState.honorariaPaid(): GameState {
     if (date.weekday != Weekday.SUNDAY) return this
     val g = tunables.government
-    val due = listOf(offices.chief to g.chiefHonorariumPesos) + offices.council.map { it to g.councilorHonorariumPesos }
-    return due.fold(this) { state, (holder, pesos) ->
+    val due = listOf(Triple(offices.chief, g.chiefHonorariumPesos, FundLine.HONORARIA)) +
+        offices.council.map { Triple(it, g.councilorHonorariumPesos, FundLine.HONORARIA) } +
+        Triple(offices.treasurer, g.treasurerSalaryPesos, FundLine.SALARIES)
+    return due.fold(this) { state, (holder, pesos, line) ->
         if (holder !is Holder.Player || state.players.none { it.id == holder.id }) return@fold state
         val paid = minOf(pesos, state.villageFund).coerceAtLeast(0)
         if (paid == 0L) return@fold state
-        state.fundMoved(FundLine.HONORARIA, paid, holder.id)
+        state.fundMoved(line, paid, holder.id)
             .updatePlayer(holder.id) { it.earn(paid).flow(MoneyFlow.HONORARIUM, paid) }
     }
 }
