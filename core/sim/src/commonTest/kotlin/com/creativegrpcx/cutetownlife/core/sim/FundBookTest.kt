@@ -88,7 +88,10 @@ class FundBookTest {
         val sold = s.act(Action.SellToFund(STONE, 100))
         assertEquals(4_500, sold.villageFund)
         assertEquals(500, sold.fundBook.thisSeason.total(FundLine.STONE_AND_GRAVEL))
-        assertEquals(listOf(FundEntry(2, FundLine.STONE_AND_GRAVEL, 500, "p1")), sold.fundBook.entries)
+        assertEquals(
+            listOf(FundEntry(2, FundLine.STONE_AND_GRAVEL, 500, "p1", approvedBy = "carmen")),
+            sold.fundBook.entries,
+        )
         sold.assertBalanced()
     }
 
@@ -106,7 +109,10 @@ class FundBookTest {
         val paid = world().contestPrizesPaid(result)
         assertEquals(4_200, paid.villageFund)
         assertEquals(800, paid.fundBook.thisSeason.total(FundLine.CONTEST_PRIZES))
-        assertEquals(listOf(FundEntry(2, FundLine.CONTEST_PRIZES, 800, "p1")), paid.fundBook.entries)
+        assertEquals(
+            listOf(FundEntry(2, FundLine.CONTEST_PRIZES, 800, "p1", approvedBy = "carmen")),
+            paid.fundBook.entries,
+        )
         paid.assertBalanced()
     }
 
@@ -117,7 +123,7 @@ class FundBookTest {
         assertEquals(3_000, after.villageFund)
         assertEquals(7_000, after.fundBook.thisSeason.total(FundLine.PROJECTS))
         assertEquals(
-            listOf(FundEntry(2, FundLine.PROJECTS, 7_000, FundBook.VILLAGE, TownProject.QUARRY_ROAD)),
+            listOf(FundEntry(2, FundLine.PROJECTS, 7_000, FundBook.VILLAGE, TownProject.QUARRY_ROAD, "carmen")),
             after.fundBook.entries,
         )
         after.assertBalanced()
@@ -133,7 +139,7 @@ class FundBookTest {
         assertEquals(
             listOf(
                 FundEntry(2, FundLine.DONATIONS, 1_000, "p1", TownProject.WAITING_SHED),
-                FundEntry(2, FundLine.PROJECTS, 1_000, "p1", TownProject.WAITING_SHED),
+                FundEntry(2, FundLine.PROJECTS, 1_000, "p1", TownProject.WAITING_SHED, "carmen"),
             ),
             money.fundBook.entries,
         )
@@ -144,7 +150,7 @@ class FundBookTest {
         assertEquals(1_200, goods.fundBook.thisSeason.total(FundLine.DONATIONS))
         assertEquals(1_200, goods.fundBook.thisSeason.total(FundLine.PROJECTS))
         assertEquals(
-            FundEntry(2, FundLine.PROJECTS, 200, "p1", TownProject.WAITING_SHED),
+            FundEntry(2, FundLine.PROJECTS, 200, "p1", TownProject.WAITING_SHED, "carmen"),
             goods.fundBook.entries.last(),
         )
         goods.assertBalanced()
@@ -199,7 +205,7 @@ class FundBookTest {
         val s = world().copy(townProject = ProjectRun(TownProject.WAITING_SHED, startedOn = 1))
             .act(Action.Donate(500))
         assertEquals(DecodeResult.Ok(s, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(s)))
-        assertEquals(47, SaveCodec.CURRENT_VERSION)
+        assertEquals(48, SaveCodec.CURRENT_VERSION)
         // A version 42 save on Dry 40 (the Rainy season's 12th day) with ₱7,300 in the fund: no `fundBook`.
         val old42 = world().copy(date = GameDate(40), villageFund = 7_300)
         val root = Json.parseToJsonElement(SaveCodec.encode(old42)).jsonObject

@@ -166,6 +166,12 @@ enum class MoneyFlow {
 
     /** A story that ran in the Village Daily (CTL-941): the paper's ads pay the reporter, a faucet. */
     STORY_PAY,
+
+    /**
+     * The fiesta budget the Village Fund pays the night before a festival (CTL-947, [fiestaPaid]): a sink, out of the
+     * fund. No player's flows carry it: the Fund book does ([FundLine.FIESTA]).
+     */
+    FIESTA,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -181,7 +187,7 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,

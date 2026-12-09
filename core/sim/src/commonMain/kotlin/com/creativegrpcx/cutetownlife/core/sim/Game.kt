@@ -127,6 +127,19 @@ data class GameState(
     val skippedOnce: Set<TownProject> = emptySet(),
     /** The stories that run in the Village Daily (CTL-941): the last 7 days', filed a day before they run. */
     val stories: List<Story> = emptyList(),
+    /**
+     * What the Village Fund pays toward each festival (CTL-947, [Change.FiestaBudget]): 0 to start, the council sets it
+     * from 0 to [GovernmentTunables.fiestaBudgetMaxPesos]; paid the night before each festival ([fiestaPaid]).
+     */
+    val fiestaBudget: Long = 0,
+    /** The fiesta budget the Fund last paid (CTL-947): the festival's day and the pesos; its demand reads it that day. */
+    val fiestaSpent: FiestaSpend? = null,
+    /** The recall of the player Chief being voted on (CTL-947, [Recall]), or null. */
+    val recall: Recall? = null,
+    /** The players who asked for a recall of the Chief in office (CTL-947), in order; cleared when one opens. */
+    val recallAskers: List<String> = emptyList(),
+    /** The last election's results (CTL-947): a recall's seat goes to its top councilor still on the council. */
+    val lastElection: ElectionResult? = null,
 ) {
     companion object {
         /**
@@ -525,6 +538,15 @@ sealed interface Action {
 
     /** A player councilor votes on the open proposal [proposalId], at any hour (CTL-938, [councilVote]). */
     data class CouncilVote(val proposalId: Int, val yes: Boolean) : Action
+
+    /**
+     * A human asks for a recall of the player Chief at the chief desk in hall hours (CTL-947, [askRecall]); once
+     * [GovernmentTunables.recallAskers] distinct players asked, a recall opens. No clock or stamina.
+     */
+    data object AskRecall : Action
+
+    /** A human other than the Chief votes on the open recall, anywhere: [keep] the Chief, or recall them (CTL-947). */
+    data class RecallVote(val keep: Boolean) : Action
 
     /**
      * Takes the reporter job from Nora ([villager], CTL-941, [takeReporterJob]); any role, humans only. No clock or
@@ -1568,6 +1590,36 @@ sealed interface Rejection {
     /** No open proposal has the id [id] (CTL-938). */
     data class NoSuchProposal(val id: Int) : Rejection
 
+    /**
+     * [pesos] isn't a fiesta budget (CTL-947): outside 0..[max], not a multiple of [step], or the budget is [pesos]
+     * already.
+     */
+    data class BudgetOutOfRange(val pesos: Long, val max: Long, val step: Long) : Rejection
+
+    /** [holder] is the Treasurer already (CTL-947). */
+    data class SameTreasurer(val holder: Holder) : Rejection
+
+    /**
+     * [holder] can't be Treasurer (CTL-947): not a present villager, nor a player in the village with at least
+     * [minReputation] reputation.
+     */
+    data class NotEligible(val holder: Holder, val minReputation: Int) : Rejection
+
+    /** The Chief can't ask for their own recall or vote on it (CTL-947). */
+    data object IsChief : Rejection
+
+    /** Only a player Chief can be recalled (CTL-947): the Chief is a villager. */
+    data object NoPlayerChief : Rejection
+
+    /** The player asked for this recall already (CTL-947). */
+    data object AlreadyAsked : Rejection
+
+    /** A recall is open already (CTL-947): vote on it instead. */
+    data object RecallOpen : Rejection
+
+    /** No recall is open (CTL-947). */
+    data object NoRecall : Rejection
+
     /** The player is a reporter already (CTL-941). */
     data object AlreadyReporter : Rejection
 
@@ -1740,6 +1792,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.ProposeChange -> state.proposeChange(actor, action.change)
 
         is Action.CouncilVote -> state.councilVote(actor, action.proposalId, action.yes)
+
+        Action.AskRecall -> state.askRecall(actor)
+
+        is Action.RecallVote -> state.recallVote(actor, action.keep)
 
         is Action.TakeReporterJob -> state.takeReporterJob(actor, action.villager)
 

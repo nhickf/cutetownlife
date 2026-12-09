@@ -72,6 +72,28 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.COUNCIL_RESULT -> councilResult(args)
 
     NoticeKind.STORY_RUNS -> storyRuns(args)
+
+    NoticeKind.RECALL_OPEN -> recallOpen(args)
+
+    NoticeKind.RECALL_RESULT -> recallResult(args)
+}
+
+/**
+ * "Players asked to recall the Chief. Vote by Rainy 20." (CTL-947; CTL-948 words the card). Args: the Chief's player id,
+ * the closing day.
+ */
+private fun recallOpen(args: List<String>): String =
+    "Players asked to recall the Chief. Vote by ${GameDate(args.number(1).toInt()).dayLabel}."
+
+/**
+ * "The Chief was recalled (3–1). Chief now: Ben." or "The Chief stays (1–2)." (CTL-947). Args: "passed" or "kept", the
+ * Chief's id, recall votes, keep votes, the new Chief's holder id.
+ */
+private fun recallResult(args: List<String>): String {
+    val count = "(${args.arg(2)}–${args.arg(3)})"
+    if (args.arg(0) != "passed") return "The Chief stays $count."
+    val next = Villagers.byId(args.arg(4))?.name ?: "a neighbour"
+    return "The Chief was recalled $count. Chief now: $next."
 }
 
 /**
@@ -90,11 +112,19 @@ private fun storyRuns(args: List<String>): String {
  * "rate" or "project", the rate's or project's name, the percent, yes, no, abstained, "passed" or "rejected".
  */
 private fun councilResult(args: List<String>): String {
-    val what = if (args.arg(0) == "rate") {
-        val rate = Rate.entries.firstOrNull { it.name == args.arg(1) }?.let { it.name.lowercase().replace('_', ' ') }
-        "${rate ?: "a rate"} ${args.arg(2)}%"
-    } else {
-        "the ${projectName(args.drop(1))}"
+    val what = when (args.arg(0)) {
+        "rate" -> {
+            val rate = Rate.entries.firstOrNull {
+                it.name == args.arg(1)
+            }?.let { it.name.lowercase().replace('_', ' ') }
+            "${rate ?: "a rate"} ${args.arg(2)}%"
+        }
+
+        "fiesta" -> "a ${pesos(args.number(1))} fiesta budget"
+
+        "treasurer" -> "${Villagers.byId(args.arg(1))?.name ?: "a neighbour"} as Treasurer"
+
+        else -> "the ${projectName(args.drop(1))}"
     }
     val verb = if (args.arg(6) == "passed") "approved" else "turned down"
     return "The council $verb $what (${args.arg(3)}–${args.arg(4)})."

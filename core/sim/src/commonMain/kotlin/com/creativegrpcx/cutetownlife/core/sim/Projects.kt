@@ -65,6 +65,22 @@ data class GovernmentTunables(
     val aiRaiseBelowFund: Long = 5_000,
     /** A player Chief's reputation falls this much for each step a passed rate is raised, and rises as much for a cut (CTL-938). */
     val rateReputationPerStep: Int = 1,
+    /** The most the council may set the fiesta budget to, a festival (CTL-947, D-1402). */
+    val fiestaBudgetMaxPesos: Long = 5_000,
+    /** The fiesta budget moves in steps of this many pesos (CTL-947). */
+    val fiestaBudgetStepPesos: Long = 500,
+    /** A festival's demand gains this many percent points per [fiestaBudgetStepPesos] the Fund actually paid (CTL-947). */
+    val fiestaDemandPercentPer500: Int = 1,
+    /** A new world's Treasurer (CTL-947): a villager id, the cooperative's clerk. */
+    val startingTreasurer: String = "carmen",
+    /** A player needs at least this reputation to be named Treasurer (CTL-947). */
+    val treasurerMinReputation: Int = 5,
+    /** A player Treasurer's salary each Sunday night, out of the fund after the councilors' honoraria (CTL-947). */
+    val treasurerSalaryPesos: Long = 300,
+    /** Distinct players who must ask before a recall of the player Chief opens (CTL-947). */
+    val recallAskers: Int = 3,
+    /** A recall's votes stay open this many days after it opens; it closes that night (CTL-947). */
+    val recallDays: Int = 7,
 ) {
     companion object {
         /** The Village level's list (Town projects, decided; PO 2026-12-09: the road priced small, its jump medium). */

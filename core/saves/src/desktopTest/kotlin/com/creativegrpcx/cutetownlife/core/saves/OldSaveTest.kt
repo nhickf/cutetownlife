@@ -104,6 +104,9 @@ import okio.fakefilesystem.FakeFileSystem
  * no player `reporter` or `harvestMark`, and no `news` tunables.
  * `saves/world-v46.json` is version 46's (the v45 fixture with CTL-941's migration applied, before CTL-944): no
  * player `book` or `setsComplete`, and no `collection` tunables.
+ * `saves/world-v47.json` is version 47's (the v46 fixture with CTL-944's migration applied, before CTL-947): no
+ * `fiestaBudget`, `fiestaSpent`, `recall`, `recallAskers` or `lastElection`, no offices' `treasurer`, no Fund book
+ * entry `approvedBy`, and the government tunables without CTL-947's numbers.
  */
 class OldSaveTest {
     /**
@@ -178,10 +181,28 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v47.json")
+        assertEquals(47, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(48, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v47 -> 48 migration (CTL-947): a fiesta budget of 0, nothing spent, Carmen Treasurer, no recall or askers,
+        // no election kept, the government's new numbers at their defaults.
+        assertEquals(0L, loaded.state.fiestaBudget)
+        assertEquals(null, loaded.state.fiestaSpent)
+        assertEquals(Holder.Villager("carmen"), loaded.state.offices.treasurer)
+        assertEquals(null, loaded.state.recall)
+        assertEquals(true, loaded.state.recallAskers.isEmpty())
+        assertEquals(null, loaded.state.lastElection)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion46SaveLoads() {
         val loaded = load("world-v46.json")
         assertEquals(46, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(47, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v46 -> 47 migration (CTL-944): an empty book, no sets complete, the collection numbers at their defaults.
         assertEquals(true, loaded.state.players.all { it.book.isEmpty() && it.setsComplete.isEmpty() })

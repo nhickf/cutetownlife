@@ -365,7 +365,10 @@ class ElectionsTest {
         assertEquals(700, after.lastNight!!.players.first { it.playerId == "p1" }.flows[MoneyFlow.HONORARIUM])
         assertEquals(1_100, after.fundBook.thisSeason.total(FundLine.HONORARIA))
         assertEquals(
-            listOf(FundEntry(7, FundLine.HONORARIA, 700, "p1"), FundEntry(7, FundLine.HONORARIA, 400, "p2")),
+            listOf(
+                FundEntry(7, FundLine.HONORARIA, 700, "p1", approvedBy = "carmen"),
+                FundEntry(7, FundLine.HONORARIA, 400, "p2", approvedBy = "carmen"),
+            ),
             after.fundBook.entries,
         )
         assertEquals(after.villageFund, after.fundBook.thisSeason.closing)
@@ -395,7 +398,7 @@ class ElectionsTest {
             .act(Action.CastVote(me, listOf(ben)))
             .withPlayer { it.copy(office = Office(Seat.COUNCILOR, 112)) }
         assertEquals(DecodeResult.Ok(s, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(s)))
-        assertEquals(47, SaveCodec.CURRENT_VERSION)
+        assertEquals(48, SaveCodec.CURRENT_VERSION)
         // A version 43 save on day 150 (year 2): no `offices`, no player `office`.
         val old43 = world(day = 150)
         val root = Json.parseToJsonElement(SaveCodec.encode(old43)).jsonObject

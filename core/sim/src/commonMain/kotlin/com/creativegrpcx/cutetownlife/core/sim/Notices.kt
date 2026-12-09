@@ -108,9 +108,10 @@ enum class NoticeKind {
     ELECTION_RESULTS,
 
     /**
-     * The council voted on the Chief's proposal tonight (CTL-938), to every human. Args: "rate" or "project", the [Rate]
-     * name or the [TownProject] name, the new percent ("" for a project), yes votes, no votes, abstentions,
-     * "passed" or "rejected", the proposer's id (a player or villager id).
+     * The council voted on the Chief's proposal tonight (CTL-938), to every human. Args: "rate", "project", "fiesta" or
+     * "treasurer" (CTL-947), the [Rate] name, the [TownProject] name, the fiesta budget's pesos or the Treasurer's holder
+     * id, the new percent ("" but for a rate), yes votes, no votes, abstentions, "passed" or "rejected", the proposer's
+     * id (a player or villager id).
      */
     COUNCIL_RESULT,
 
@@ -120,6 +121,18 @@ enum class NoticeKind {
      * [Page] name ("ONE" or "INSIDE"), the pesos it paid.
      */
     STORY_RUNS,
+
+    /**
+     * Enough players asked to recall the Chief (CTL-947): every human may vote until the night of the closing day. Args:
+     * the Chief's player id, the closing day ([GameDate.day]).
+     */
+    RECALL_OPEN,
+
+    /**
+     * The recall closed tonight (CTL-947), to every human. Args: "passed" or "kept", the Chief's player id, recall votes,
+     * keep votes, the new Chief's holder id ("" when kept).
+     */
+    RECALL_RESULT,
 }
 
 /**
