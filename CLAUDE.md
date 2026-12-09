@@ -870,6 +870,12 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            line in after), WeddingPlace.title(), movedInLine, spouseGreeting(id, GreetingWeather),
                            choreLines(id, core:sim Chore) -> ChoreLines(asked, done, short), separationCard(id); the
                            WEDDING_TOMORROW / WEDDING_MOVED notice words. feature:world plays `after` from CTL-904
+                           reporter words (CTL-942, NewsTexts.kt; core:sim's LeadKind, Page): Nora's NORA_PITCH, NORA_TAKEN,
+                           NORA_QUIT, noraFiledLine(page, ledger), NORA_NOT_ENOUGH, NORA_ONE_A_DAY, BOLD_NOTE; newsFacts(kind, subject,
+                           playerName, kg) -> NewsFacts ({name} {project} {kg} {villager}, capitals {NAME} {Project} {PROJECT}
+                           {VILLAGER}); leadNotebookLine (" · easy"), witnessLine (Rosa's and Pilar's voices, a TIP's villager in
+                           theirs: a tip each of the 20), storyHeadline(kind, bold) (bold in capitals), storyBody (two lines),
+                           storyByline; the STORY_RUNS notice names the story (storyTopic); every line ≤ NEWS_MAX_LINE 70
                            family words (CTL-916, FamilyTexts.kt; core:sim's Child, FamilyStage): FamilyStage.title() (Baby,
                            Child, Teen, Young adult), startFamilyCard(spouseName, FamilyTunables, adoptionFee) (the days and
                            the fee from the tunables; Not now / Have a baby / Adopt · ₱500), arrivalCard(child, adopted,
