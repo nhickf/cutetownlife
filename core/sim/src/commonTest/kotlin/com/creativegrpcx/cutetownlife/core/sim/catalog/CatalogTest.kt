@@ -90,6 +90,9 @@ class CatalogTest {
         Item("seafood_platter", DISH, PIECE, 900, 1.0, 1, stamina = 50),
         Item("coconut_milk", PANTRY, PIECE, 30, 0.4, 5),
         Item("sugar", PANTRY, KG, 20, 1.0, 60),
+        // Sprint 15 (CTL-928): the traveling jeweler's gold bar and ruby, mined goods nothing mines yet.
+        Item("gold_bar", MINED, PIECE, 2200, 1.0, null),
+        Item("ruby", MINED, PIECE, 900, 0.2, null),
     )
 
     @Test

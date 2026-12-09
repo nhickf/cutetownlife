@@ -311,10 +311,10 @@ class FestivalStallsTest {
 
     @Test
     fun aRentedStallRoundTripsAndAVersion38SaveLoadsWithNone() {
-        assertEquals(39, SaveCodec.CURRENT_VERSION)
+        assertEquals(40, SaveCodec.CURRENT_VERSION)
         val rented = world().act("p1", Action.RentFestivalStall(1))
             .act("p1", Action.StockFestivalStall(PORK, 5, Tier.FAIR))
-        assertEquals(DecodeResult.Ok(rented, 39), SaveCodec.decode(SaveCodec.encode(rented)))
+        assertEquals(DecodeResult.Ok(rented, 40), SaveCodec.decode(SaveCodec.encode(rented)))
 
         val plain = world()
         // As version 38 wrote it: no `festivalStalls` tunables, no rented stalls.

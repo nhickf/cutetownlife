@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -36,7 +37,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 39
+    const val CURRENT_VERSION = 40
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -78,7 +79,28 @@ object SaveCodec {
         36 to ::school,
         37 to ::pantry,
         38 to ::festivalStalls,
+        39 to ::jeweler,
     )
+
+    /**
+     * Version 39 → 40: the traveling jeweler (CTL-928). [FestivalStallTunables.jewelerPercent] has a default, so an older
+     * world gets 150. The new gold bar and ruby join an older world's saved `mining.junkshopBuys` and
+     * `mining.junkshopReducedGoods` (the junkshop buys them at its reduced price) unless already there; any other saved
+     * number stays.
+     */
+    internal fun jeweler(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val mining = tunables["mining"] as? JsonObject ?: return state
+        val added = listOf(ItemIds.GOLD_BAR, ItemIds.RUBY)
+        val updated = listOf("junkshopBuys", "junkshopReducedGoods").fold(mining) { acc, key ->
+            val saved = acc[key] as? JsonArray ?: return@fold acc
+            val ids = saved.map { it.jsonPrimitive.content }
+            val more = added.filter { it !in ids }.map { JsonPrimitive(it) }
+            if (more.isEmpty()) acc else JsonObject(acc + (key to JsonArray(saved + more)))
+        }
+        if (updated == mining) return state
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("mining" to updated))))
+    }
 
     /**
      * Version 38 → 39: festival stalls (CTL-926). A world saved before has [FestivalStallTunables] at their defaults and

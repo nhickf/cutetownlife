@@ -452,6 +452,12 @@ sealed interface Action {
     /** Buys [amount] of the snack [itemId] from a festival food cart (CTL-889, [buySnack]) into the bag. */
     data class BuySnack(val itemId: String, val amount: Long = 1) : Action
 
+    /**
+     * Buys [amount] of [itemId] from the traveling jeweler on a festival afternoon (CTL-928, [buyFromJeweler]) into the
+     * bag.
+     */
+    data class BuyFromJeweler(val itemId: String, val amount: Long = 1) : Action
+
     /** Rents festival stall [slot] on the plaza for the afternoon (CTL-926, [rentFestivalStall]). */
     data class RentFestivalStall(val slot: Int) : Action
 
@@ -1032,6 +1038,9 @@ sealed interface Rejection {
     /** The food carts sell from [opens] while a visit ends by [closes] (CTL-889). */
     data class CartClosed(val opens: Clock, val closes: Clock) : Rejection
 
+    /** The traveling jeweler sells from [opens] while a visit ends by [closes] (CTL-928): the food carts' hours. */
+    data class JewelerClosed(val opens: Clock, val closes: Clock) : Rejection
+
     /** The festival stalls open from [opens] and a visit ends by [closes] (CTL-926): the food carts' hours. */
     data class StallClosed(val opens: Clock, val closes: Clock) : Rejection
 
@@ -1524,6 +1533,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.OrderMeal -> state.orderMeal(actor, action.itemId, action.eatHere)
 
         is Action.BuySnack -> state.buySnack(actor, action.itemId, action.amount)
+
+        is Action.BuyFromJeweler -> state.buyFromJeweler(actor, action.itemId, action.amount)
 
         is Action.RentFestivalStall -> state.rentFestivalStall(actor, action.slot)
 

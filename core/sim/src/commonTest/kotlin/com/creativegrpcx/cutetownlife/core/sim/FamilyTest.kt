@@ -369,6 +369,6 @@ class FamilyTest {
         val loaded = (old as DecodeResult.Ok).state
         assertEquals(Family(), loaded.p().family)
         assertEquals(Balance.DEFAULT.family, loaded.tunables.family)
-        assertEquals(39, SaveCodec.CURRENT_VERSION)
+        assertEquals(40, SaveCodec.CURRENT_VERSION)
     }
 }
