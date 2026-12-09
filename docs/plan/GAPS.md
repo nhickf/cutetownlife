@@ -7,7 +7,7 @@ release files).
 
 ## Round of 2026-12-09 (fourth): sprint 17 (M3 village life, part 9)
 
-Sprint 16 is done but CTL-935 (in review), 936, 937. Simulation 48216960348 (after CTL-932) read: unchanged (the
+Sprint 16 is done but CTL-935 (in review), 936, 937. Simulation 48216960348 (after CTL-932) and 48227160866 (after CTL-934) read: unchanged (the
 long-standing warns Tycoon pace, Steady progress, Something to look forward to, Inputs from players, Things to spend
 on, Trade between players (report) wait for their systems). An office holder has no powers after CTL-936, so the
 desk and the council go first, then the reporter's good-news stories.
