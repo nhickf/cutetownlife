@@ -39,8 +39,8 @@ class PhotoCardUi(val photoId: String?, val png: ByteArray?, val line: String) {
     /** Whether a photo was saved: the card shows it and says "Saved to your album.". */
     val saved: Boolean get() = photoId != null
 
-    /** Album is Disabled "Coming soon" until CTL-954. */
-    val albumEnabled: Boolean get() = false
+    /** The Album button always opens the album: after a refusal (Album full) it is where a photo gets deleted. */
+    val albumEnabled: Boolean get() = true
 
     override fun equals(other: Any?): Boolean = other is PhotoCardUi && other.photoId == photoId &&
         other.line == line && (other.png?.contentEquals(png ?: ByteArray(0)) ?: (png == null))
@@ -70,6 +70,10 @@ data class PhotoModeUi(
     val card: PhotoCardUi? = null,
     /** The shutter's engine call is under way: a second press waits. */
     val taking: Boolean = false,
+    /** The album over photo mode (CTL-954), null while it is closed. */
+    val album: AlbumUi? = null,
+    /** The newest photo, small at the left of the shutter (opens the album); null while the album is empty. */
+    val last: PhotoBytes? = null,
 )
 
 /** Photo mode as it opens: nothing picked, the strips for today's season and festival. */

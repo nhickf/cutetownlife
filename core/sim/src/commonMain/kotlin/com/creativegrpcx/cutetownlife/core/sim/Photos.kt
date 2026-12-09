@@ -209,35 +209,43 @@ internal fun GameState.deletePhoto(actor: String, photoId: String): Outcome {
     }
 }
 
+/** Why [actor] can't frame [photoId] at [size], or null: [Rejection.NoSuchPhoto], [Rejection.FramedAlready], [Rejection.NotEnoughCash]. */
+fun GameState.frameRefusal(actor: String, photoId: String, size: FrameSize): Rejection? {
+    val player = player(actor)
+    val price = framePrice(size)
+    val furniture = player.furniture
+    return when {
+        player.photo(photoId) == null -> Rejection.NoSuchPhoto(photoId)
+
+        (furniture.framed + furniture.framing).any { it.photoId == photoId && it.size == size } ->
+            Rejection.FramedAlready(photoId, size)
+
+        player.cash < price -> Rejection.NotEnoughCash(needed = price, available = player.cash)
+
+        else -> null
+    }
+}
+
 /**
  * [Action.FramePhoto]: ordered from the album at [framePrice] ([MoneyFlow.FURNITURE]); the frame comes into the
  * furniture box the next morning ([framesArrived]). No clock, no place.
  */
 internal fun GameState.framePhoto(actor: String, photoId: String, size: FrameSize): Outcome {
-    val player = player(actor)
+    frameRefusal(actor, photoId, size)?.let { return reject(it) }
     val price = framePrice(size)
-    val furniture = player.furniture
-    return when {
-        player.photo(photoId) == null -> reject(Rejection.NoSuchPhoto(photoId))
-
-        (furniture.framed + furniture.framing).any { it.photoId == photoId && it.size == size } ->
-            reject(Rejection.FramedAlready(photoId, size))
-
-        player.cash < price -> reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
-
-        else -> Outcome(
-            updatePlayer(actor) {
-                val frame = FramedPhoto("frame-${furniture.nextFrame}", size, photoId)
-                it.copy(
-                    cash = it.cash - price,
-                    furniture = furniture.copy(
-                        framing = furniture.framing + frame,
-                        nextFrame = furniture.nextFrame + 1,
-                    ),
-                ).flow(MoneyFlow.FURNITURE, -price)
-            },
-        )
-    }
+    val furniture = player(actor).furniture
+    return Outcome(
+        updatePlayer(actor) {
+            val frame = FramedPhoto("frame-${furniture.nextFrame}", size, photoId)
+            it.copy(
+                cash = it.cash - price,
+                furniture = furniture.copy(
+                    framing = furniture.framing + frame,
+                    nextFrame = furniture.nextFrame + 1,
+                ),
+            ).flow(MoneyFlow.FURNITURE, -price)
+        },
+    )
 }
 
 /**

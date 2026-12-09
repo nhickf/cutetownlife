@@ -27,7 +27,8 @@ enum class UiScale(val dpPerArtPx: Int?) {
 /**
  * This device's settings (D-207), kept beside the save slots and never in a save: [largeText] (3 dp per art px on
  * phones and tablets), [leftHanded] (the joystick and the context button swap sides), [highContrast] (the HUD's third
- * colour mode, CTL-818), and the desktop window's [uiScale] and [fullscreen].
+ * colour mode, CTL-818), the desktop window's [uiScale] and [fullscreen], and [photoMark] (CTL-954, D-1203: a small
+ * "Cute Town Life" in the corner of saved and shared photos).
  */
 @Serializable
 data class DeviceSettings(
@@ -36,4 +37,5 @@ data class DeviceSettings(
     val highContrast: Boolean = false,
     val uiScale: UiScale = UiScale.AUTO,
     val fullscreen: Boolean = false,
+    val photoMark: Boolean = true,
 )

@@ -28,8 +28,8 @@ const val CAMERA_APP: String = "Camera"
 /** The chip at the top of photo mode, offline: "Clock stopped · 09:40". */
 fun clockStoppedChip(clock: Clock): String = "Clock stopped · $clock"
 
-/** Photo mode's panel tabs (D-1203), in order; CTL-954 adds the album after them. */
-enum class PhotoTab { POSE, FILTER, FRAME, STICKERS }
+/** Photo mode's panel tabs (D-1203), in order; the album is the last. */
+enum class PhotoTab { POSE, FILTER, FRAME, STICKERS, ALBUM }
 
 /** A tab's name: "Pose". */
 fun PhotoTab.title(): String = when (this) {
@@ -37,6 +37,7 @@ fun PhotoTab.title(): String = when (this) {
     PhotoTab.FILTER -> "Filter"
     PhotoTab.FRAME -> "Frame"
     PhotoTab.STICKERS -> "Stickers"
+    PhotoTab.ALBUM -> ALBUM_TAB
 }
 
 /** The album tab's and button's name (CTL-954). */
@@ -246,6 +247,9 @@ const val KEEP_PHOTO: String = "Keep"
 /** A photo whose file is gone (the album's blank card). */
 const val PHOTO_MISSING: String = "Photo missing"
 
+/** The album's button for the next page of older photos; the count follows ("Show older · 12"). */
+const val SHOW_OLDER: String = "Show older"
+
 /** The empty album. */
 const val ALBUM_EMPTY: String = "No photos yet. Open the camera to take one."
 
@@ -292,6 +296,14 @@ const val PHOTO_ENTERED: String = "Your photo is entered."
 
 /** The contest's button. */
 const val ENTER_PHOTO: String = "Enter"
+
+/** The album's contest button (CTL-954). */
+const val ENTER_PHOTO_CONTEST: String = "Enter the photo contest"
+
+/** The album's contest button, Disabled, for the refusals photoRefusalLine has no words for. */
+const val CONTEST_CLOSED_NOW: String = "The contest is closed"
+const val ALREADY_ENTERED: String = "Already entered"
+const val CONTEST_CANCELLED: String = "Cancelled today"
 
 /**
  * An entry's details (D-1204): "10:20 at the plaza · 4 people · Bunting frame". The pet is no person; no frame leaves

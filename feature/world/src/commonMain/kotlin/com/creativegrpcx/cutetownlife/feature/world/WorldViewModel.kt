@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.PhotoRepository
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
+import com.creativegrpcx.cutetownlife.core.data.SettingsRepository
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.model.Calendar
@@ -34,6 +35,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Evidence
 import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
+import com.creativegrpcx.cutetownlife.core.sim.FrameSize
 import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -87,6 +89,8 @@ import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
+import com.creativegrpcx.cutetownlife.core.sim.photo
+import com.creativegrpcx.cutetownlife.core.sim.photoInUse
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
@@ -96,14 +100,20 @@ import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.ui.ALBUM_FULL
 import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
+import com.creativegrpcx.cutetownlife.core.ui.DELETE_PHOTO_NOTE
+import com.creativegrpcx.cutetownlife.core.ui.FRAMED_OVERNIGHT
 import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
 import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
 import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
 import com.creativegrpcx.cutetownlife.core.ui.NORA_TAKEN
+import com.creativegrpcx.cutetownlife.core.ui.PHOTO_ENTERED
+import com.creativegrpcx.cutetownlife.core.ui.PHOTO_MISSING
 import com.creativegrpcx.cutetownlife.core.ui.PHOTO_NOT_SAVED
 import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
+import com.creativegrpcx.cutetownlife.core.ui.PhotoSaveResult
 import com.creativegrpcx.cutetownlife.core.ui.PhotoSticker
 import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
+import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
@@ -113,6 +123,7 @@ import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
+import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
 import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
@@ -424,6 +435,8 @@ data class WorldUiState(
     val takeDown: TakeDownUi? = null,
     /** Photo mode (CTL-953, D-1203): the camera over the world; the camera's pan and zoom are Compose state. */
     val photo: PhotoModeUi? = null,
+    /** The newest photo for the phone's Camera tile (CTL-954), read when the phone opens. */
+    val cameraPhoto: PhotoBytes? = null,
     val toast: ToastMessage? = null,
     val pause: PauseMenu? = null,
     /** Decorate mode (CTL-856, D-805): the room, the box and the piece in hand; the HUD and the player hide. */
@@ -1275,8 +1288,43 @@ sealed interface WorldAction {
     /** The card's Take another. */
     data object TakeAnother : WorldAction
 
-    /** The card's Album: nothing until CTL-954. */
+    /** The card's Album (and the thumbnail at the shutter's left): opens the album (CTL-954). */
     data object PhotoCardAlbum : WorldAction
+
+    /** The album (CTL-954, D-1203, D-1204) over photo mode: opens it, closes it, and what goes on inside it. */
+    data object OpenAlbum : WorldAction
+
+    data object CloseAlbum : WorldAction
+
+    /** The grid's Show older: another page of photos. */
+    data object ShowOlderPhotos : WorldAction
+
+    data class OpenAlbumPhoto(val id: String) : WorldAction
+
+    data object CloseAlbumPhoto : WorldAction
+
+    /** The Mark chips: a small "Cute Town Life" on saved and shared copies (a device setting). */
+    data class SetPhotoMark(val on: Boolean) : WorldAction
+
+    /** Frame it: shows the size choices, or goes back to the photo's buttons. */
+    data class ShowFrameChoices(val show: Boolean) : WorldAction
+
+    data class FrameAlbumPhoto(val size: FrameSize) : WorldAction
+
+    data object SendAlbumPhotoToDaily : WorldAction
+
+    data object EnterAlbumPhoto : WorldAction
+
+    /** A long press or right-click on a photo, or the open photo's Delete: asks first. */
+    data class AskDeletePhoto(val id: String) : WorldAction
+
+    data class AnswerDeletePhoto(val delete: Boolean) : WorldAction
+
+    /** Save or Share the open photo: the ViewModel sets [AlbumUi.request], the route runs it. */
+    data class FileAlbumPhoto(val kind: PhotoFileKind) : WorldAction
+
+    /** The route's answer to request [serial] ([desktop]: no share sheet, so "Saved." not "your phone's photos"). */
+    class PhotoFileDone(val serial: Int, val result: PhotoSaveResult, val desktop: Boolean = false) : WorldAction
 
     /**
      * Esc (desktop) or the system Back (Android), D-802: the Controls list goes back, an open sheet or prompt closes,
@@ -1317,6 +1365,8 @@ class WorldViewModel(
     private val game: GameRepository,
     private val resources: WorldResources,
     private val photos: PhotoRepository = NoPhotoFiles,
+    /** This device's settings (CTL-954: the photo Mark); null stores nothing and keeps the Mark on. */
+    private val settings: SettingsRepository? = null,
 ) : ViewModel() {
     private val local = MutableStateFlow(WorldUiState())
     private val maps = mutableMapOf<String, Pair<TiledMap, CollisionGrid>>()
@@ -1474,6 +1524,7 @@ class WorldViewModel(
             ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
             reach?.interactable?.kind == CHIEF_DESK
         ui.copy(
+            photo = ui.photo?.let { photo -> photo.copy(album = photo.album?.resolved(world, player)) },
             homePet = homePet,
             homeChildren = homeChildren,
             petCare = ui.petCareView?.let { world.petCareSheet(player, it) },
@@ -1550,6 +1601,7 @@ class WorldViewModel(
                         unread = read != world.date.day,
                         guideUnread = running.guideUnread(),
                         bookUnread = player.bookUnread(running.tutorial.bookSeenDay, ui.bookFresh),
+                        cameraPhoto = ui.cameraPhoto?.takeIf { p -> player.album.any { it.id == p.id } },
                     ),
                 )
 
@@ -2818,11 +2870,12 @@ class WorldViewModel(
 
             WorldAction.ClosePhotoMode -> local.update { it.copy(photo = null) }
 
-            is WorldAction.SelectPhotoTab -> photoUpdate { it.copy(tab = action.tab, selected = null) }
+            is WorldAction.SelectPhotoTab -> selectPhotoTab(action.tab)
 
-            WorldAction.CyclePhotoTab -> photoUpdate {
-                it.copy(tab = PhotoTab.entries[(it.tab.ordinal + 1) % PhotoTab.entries.size], selected = null)
-            }
+            WorldAction.CyclePhotoTab ->
+                local.value.photo?.let {
+                    selectPhotoTab(PhotoTab.entries[(it.tab.ordinal + 1) % PhotoTab.entries.size])
+                }
 
             is WorldAction.PickPose -> photoUpdate { it.copy(pose = action.pose) }
 
@@ -2866,8 +2919,44 @@ class WorldViewModel(
 
             WorldAction.TakeAnother -> photoUpdate { it.copy(card = null) }
 
-            // The album arrives with CTL-954; the button is Disabled until then.
-            WorldAction.PhotoCardAlbum -> Unit
+            WorldAction.PhotoCardAlbum, WorldAction.OpenAlbum -> openAlbum()
+
+            WorldAction.CloseAlbum -> closeAlbum()
+
+            WorldAction.ShowOlderPhotos -> {
+                albumUpdate { it.copy(shown = it.shown + ALBUM_PAGE) }
+                loadAlbumFiles()
+            }
+
+            is WorldAction.OpenAlbumPhoto -> {
+                albumUpdate { it.copy(openId = action.id, framing = false) }
+                loadAlbumFiles()
+            }
+
+            WorldAction.CloseAlbumPhoto -> albumUpdate { it.copy(openId = null, framing = false) }
+
+            is WorldAction.SetPhotoMark -> {
+                albumUpdate { it.copy(mark = action.on) }
+                settings?.let { repo -> viewModelScope.launch { repo.update { s -> s.copy(photoMark = action.on) } } }
+            }
+
+            is WorldAction.ShowFrameChoices -> albumUpdate { it.copy(framing = action.show && it.openId != null) }
+
+            is WorldAction.FrameAlbumPhoto -> albumAct(FRAMED_OVERNIGHT) { Action.FramePhoto(it, action.size) }
+
+            WorldAction.SendAlbumPhotoToDaily -> albumAct(SENT_TO_DAILY) { Action.SendToDaily(it) }
+
+            WorldAction.EnterAlbumPhoto -> albumAct(PHOTO_ENTERED) { Action.EnterPhoto(it) }
+
+            is WorldAction.AskDeletePhoto -> albumUpdate { album ->
+                if (game.game.value?.player?.photo(action.id) != null) album.copy(deleting = action.id) else album
+            }
+
+            is WorldAction.AnswerDeletePhoto -> answerDelete(action.delete)
+
+            is WorldAction.FileAlbumPhoto -> fileAlbumPhoto(action.kind)
+
+            is WorldAction.PhotoFileDone -> photoFileDone(action)
 
             WorldAction.Back -> back()
 
@@ -2923,9 +3012,19 @@ class WorldViewModel(
 
             // Photo mode closes by steps (CTL-953): the card, a selected sticker, then the mode.
             ui.photo != null -> photoUpdate { photo ->
+                val album = photo.album
                 when {
+                    album != null -> when {
+                        album.deleting != null -> photo.copy(album = album.copy(deleting = null))
+                        album.framing -> photo.copy(album = album.copy(framing = false))
+                        album.openId != null -> photo.copy(album = album.copy(openId = null))
+                        else -> photo.copy(album = null, tab = photo.tab.outOfAlbum())
+                    }
+
                     photo.card != null -> photo.copy(card = null)
+
                     photo.selected != null -> photo.copy(selected = null)
+
                     else -> null
                 }
             }
@@ -5374,6 +5473,7 @@ class WorldViewModel(
             phoneScreen.value = null
         } else if (ui.hud != null && ui.night == null && ui.wake == null && ui.haggle == null && ui.caveIn == null) {
             phoneScreen.value = PhoneScreen.Home
+            loadCameraPhoto()
         }
     }
 
@@ -5488,6 +5588,7 @@ class WorldViewModel(
         if (blocked || ui.loading) return
         phoneScreen.value = null
         local.update { it.copy(photo = photoModeFor(running.state, running.player)) }
+        loadLastPhoto()
     }
 
     /** Changes the open photo mode with [change]; null closes it. A card in the way blocks the strips' picks. */
@@ -5559,7 +5660,7 @@ class WorldViewModel(
                 }
 
                 id != null && png != null && photos.save(slot, id, png) ->
-                    photoUpdate { it.copy(taking = false, card = savedCard(id, png)) }
+                    photoUpdate { it.copy(taking = false, card = savedCard(id, png), last = PhotoBytes(id, png)) }
 
                 else -> {
                     // The file wasn't written: the photo goes back out of the album.
@@ -5568,6 +5669,140 @@ class WorldViewModel(
                     toast(PHOTO_NOT_SAVED, ToastType.Warning)
                 }
             }
+        }
+    }
+
+    // ---- The album (CTL-954, D-1203, D-1204) ----
+
+    private fun selectPhotoTab(tab: PhotoTab) {
+        if (tab == PhotoTab.ALBUM) {
+            openAlbum()
+        } else {
+            photoUpdate { it.copy(tab = tab, selected = null, album = null) }
+        }
+    }
+
+    private fun PhotoTab.outOfAlbum(): PhotoTab = if (this == PhotoTab.ALBUM) PhotoTab.POSE else this
+
+    private fun openAlbum() {
+        val photo = local.value.photo ?: return
+        if (photo.album != null) return
+        val mark = settings?.settings?.value?.photoMark ?: true
+        photoUpdate { it.copy(tab = PhotoTab.ALBUM, selected = null, album = AlbumUi(mark = mark)) }
+        loadAlbumFiles()
+    }
+
+    private fun closeAlbum() {
+        photoUpdate { it.copy(album = null, tab = it.tab.outOfAlbum()) }
+    }
+
+    private fun albumUpdate(change: (AlbumUi) -> AlbumUi) {
+        photoUpdate { photo -> photo.album?.let { photo.copy(album = change(it)) } ?: photo }
+    }
+
+    /** Reads the PNGs the open album shows (its page of photos and the open one) that aren't in memory yet. */
+    private fun loadAlbumFiles() {
+        val running = game.game.value ?: return
+        val album = local.value.photo?.album ?: return
+        val wanted = (
+            albumGroups(running.player.album).firstPhotos(album.shown).flatMap { it.photos } +
+                listOfNotNull(album.openId)
+            ).filterNot { album.files.has(it) }.distinct()
+        if (wanted.isEmpty()) return
+        viewModelScope.launch {
+            wanted.forEach { id ->
+                val png = photos.read(slot, id)
+                albumUpdate { if (it.files.has(id)) it else it.copy(files = it.files.with(id, png)) }
+            }
+        }
+    }
+
+    /** The newest photo at the shutter's left, read from its file; none while the album is empty. */
+    private fun loadLastPhoto() {
+        val newest = game.game.value?.player?.album?.lastOrNull()
+        if (newest == null) {
+            photoUpdate { it.copy(last = null) }
+            return
+        }
+        viewModelScope.launch {
+            val png = photos.read(slot, newest.id)
+            photoUpdate { it.copy(last = PhotoBytes(newest.id, png)) }
+        }
+    }
+
+    /** An engine action on the open photo that takes no clock ([done] toasts); a refusal toasts the engine's words. */
+    private fun albumAct(done: String, make: (String) -> Action) {
+        val id = local.value.photo?.album?.openId ?: return
+        viewModelScope.launch {
+            val outcome = game.act(make(id)) ?: return@launch
+            val rejection = outcome.rejection
+            if (rejection != null) {
+                toast(photoRefusalLine(rejection) ?: rejection.message(), ToastType.Warning)
+            } else {
+                toast(done, ToastType.Positive)
+                albumUpdate { it.copy(framing = false) }
+            }
+        }
+    }
+
+    /** The delete question's answer: Delete takes the photo out of the album (the engine may refuse) and its file. */
+    private fun answerDelete(delete: Boolean) {
+        val id = local.value.photo?.album?.deleting ?: return
+        albumUpdate { it.copy(deleting = null) }
+        if (!delete) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.DeletePhoto(id)) ?: return@launch
+            val rejection = outcome.rejection
+            if (rejection != null) {
+                toast(photoRefusalLine(rejection) ?: rejection.message(), ToastType.Warning)
+                return@launch
+            }
+            photos.delete(slot, id)
+            albumUpdate { album ->
+                album.copy(files = album.files.without(id), openId = album.openId.takeIf { it != id }, framing = false)
+            }
+            photoUpdate { photo ->
+                photo.copy(card = photo.card?.takeIf { it.photoId != id })
+            }
+            loadLastPhoto()
+            loadAlbumFiles()
+        }
+    }
+
+    /** Save or Share: the open photo's file and the Mark go to the route as a request; a missing file toasts. */
+    private fun fileAlbumPhoto(kind: PhotoFileKind) {
+        val album = local.value.photo?.album ?: return
+        val id = album.openId ?: return
+        if (album.request != null) return
+        val png = album.files[id]
+        if (png == null) {
+            toast(PHOTO_MISSING, ToastType.Warning)
+            return
+        }
+        fileSerial += 1
+        albumUpdate { it.copy(request = PhotoFileRequest(kind, id, png, it.mark, fileSerial)) }
+    }
+
+    private var fileSerial = 0
+
+    private fun photoFileDone(done: WorldAction.PhotoFileDone) {
+        albumUpdate { if (it.request?.serial == done.serial) it.copy(request = null) else it }
+        photoSaveLine(done.result, done.desktop)?.let {
+            toast(it, if (done.result == PhotoSaveResult.SAVED) ToastType.Positive else ToastType.Warning)
+        }
+    }
+
+    /** The Camera tile's picture: the newest photo's file, read when the phone opens. */
+    private fun loadCameraPhoto() {
+        val newest = game.game.value?.player?.album?.lastOrNull()
+        if (newest == null) {
+            local.update { it.copy(cameraPhoto = null) }
+            return
+        }
+        if (local.value.cameraPhoto?.id == newest.id && local.value.cameraPhoto?.png != null) return
+        viewModelScope.launch {
+            val png = photos.read(slot, newest.id)
+            local.update { it.copy(cameraPhoto = PhotoBytes(newest.id, png)) }
         }
     }
 
@@ -5993,8 +6228,19 @@ private fun WorldAction.inPhotoMode(): Boolean = this is WorldAction.ClosePhotoM
     this is WorldAction.MoveSticker || this is WorldAction.ResizeSticker || this is WorldAction.SelectSticker ||
     this is WorldAction.RemoveSticker || this is WorldAction.HidePhotoControls ||
     this is WorldAction.ShowPhotoControls || this is WorldAction.Shutter || this is WorldAction.TakeAnother ||
-    this is WorldAction.PhotoCardAlbum || this is WorldAction.Back || this is WorldAction.ToastShown ||
-    this is WorldAction.FeedbackShown || this is WorldAction.Quit
+    this is WorldAction.PhotoCardAlbum || this.inAlbum() || this is WorldAction.Back ||
+    this is WorldAction.ToastShown || this is WorldAction.FeedbackShown || this is WorldAction.Quit
+
+/**
+ * The album's own actions (CTL-954): none of the engine's actions they send takes clock time, so they may run while
+ * photo mode holds the world.
+ */
+private fun WorldAction.inAlbum(): Boolean = this is WorldAction.OpenAlbum || this is WorldAction.CloseAlbum ||
+    this is WorldAction.ShowOlderPhotos || this is WorldAction.OpenAlbumPhoto ||
+    this is WorldAction.CloseAlbumPhoto || this is WorldAction.SetPhotoMark || this is WorldAction.ShowFrameChoices ||
+    this is WorldAction.FrameAlbumPhoto || this is WorldAction.SendAlbumPhotoToDaily ||
+    this is WorldAction.EnterAlbumPhoto || this is WorldAction.AskDeletePhoto ||
+    this is WorldAction.AnswerDeletePhoto || this is WorldAction.FileAlbumPhoto || this is WorldAction.PhotoFileDone
 
 /** What still goes through while the pause menu is open: the menu's own actions and the screen's bookkeeping. */
 private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
