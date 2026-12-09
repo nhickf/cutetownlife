@@ -163,6 +163,9 @@ enum class MoneyFlow {
      * Fund book's [FundLine.HONORARIA].
      */
     HONORARIUM,
+
+    /** A story that ran in the Village Daily (CTL-941): the paper's ads pay the reporter, a faucet. */
+    STORY_PAY,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -173,6 +176,7 @@ enum class MoneyFlow {
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
             SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY, DAILY_GOAL,
+            STORY_PAY,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,

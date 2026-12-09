@@ -172,6 +172,20 @@ class NoticeTextsTest {
     }
 
     @Test
+    fun storyRuns() {
+        assertEquals(
+            "Your story ran on page one today: ₱630.",
+            text(NoticeKind.STORY_RUNS, "PROJECT_STARTED", "QUARRY_ROAD", "ONE", "630"),
+        )
+        assertEquals(
+            "Your story ran on an inside page today: ₱250.",
+            text(NoticeKind.STORY_RUNS, "TIP", "lita", "INSIDE", "250"),
+        )
+        assertEquals("Village Daily", NoticeFrom.DAILY.title)
+        assertEquals("D", NoticeFrom.DAILY.initial)
+    }
+
+    @Test
     fun councilResult() {
         assertEquals(
             "The council approved stall rent 110% (2–1).",

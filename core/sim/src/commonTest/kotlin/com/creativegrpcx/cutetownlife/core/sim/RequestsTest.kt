@@ -258,7 +258,7 @@ class RequestsTest {
 
     @Test
     fun aVersion22SaveLoadsWithNoRequests() {
-        assertEquals(45, SaveCodec.CURRENT_VERSION)
+        assertEquals(46, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 1).noStorms().copy(date = GameDate(3))
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":22")
             .replace(Regex("\"requests\":\\{[^{}]*\\},?"), "")

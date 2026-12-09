@@ -124,6 +124,13 @@ enum class NightStep {
     COUNCIL,
 
     /**
+     * The reporters' news (CTL-941, [newsWritten]): leads that ran out go, tonight's events (the contest's winner, record
+     * harvests, weddings) and a tip at its chance become leads, at most [NewsTunables.maxLeads] open. Nothing happens
+     * with no reporter. The project leads come from [TOWN_PROJECT], which runs last.
+     */
+    NEWS,
+
+    /**
      * The festival stalls sell (CTL-926, [festivalStallsSettled]: unsold goods home), then crop insurance pays for this
      * morning's landfall (CTL-843), then the contest's prizes (CTL-867), then wages for the day's shifts (debt first), then
      * stall rent and, on a season's first night, plot rent, on its last
@@ -339,6 +346,8 @@ private class Night(private val evening: GameState) {
                 }
             }
 
+            NightStep.NEWS -> state = state.newsWritten(contest)
+
             NightStep.CASH_FLOWS -> {
                 // The festival stalls sell after the stall market, at its prices of the day (CTL-926).
                 val festival = state.festivalStallsSettled(goods)
@@ -363,6 +372,20 @@ private class Night(private val evening: GameState) {
                 contest?.let { state = state.contestPrizesPaid(it) }
                 // Sunday's honoraria to player office holders, out of the Village Fund (CTL-936).
                 state = state.honorariaPaid()
+                // The Village Daily pays the stories that run tomorrow (CTL-941).
+                val (storied, ran) = state.storiesPaid()
+                state = storied
+                ran.forEach {
+                    notify(
+                        it.by,
+                        NoticeFrom.DAILY,
+                        NoticeKind.STORY_RUNS,
+                        it.leadKind.name,
+                        it.subject,
+                        it.page.name,
+                        it.pesos,
+                    )
+                }
                 players { player ->
                     val due = if (player.stall != null) state.stallRentNow() else 0L
                     // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
@@ -539,6 +562,7 @@ private class Night(private val evening: GameState) {
                 val night = state.projectOvernight()
                 state = night.state
                 projectFinished = night.finished
+                state = state.projectLeadsWritten(night.started, night.finished)
                 val humans = state.players.filter { it.human }
                 night.finished?.let { project ->
                     humans.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PROJECT_FINISHED, project.name) }

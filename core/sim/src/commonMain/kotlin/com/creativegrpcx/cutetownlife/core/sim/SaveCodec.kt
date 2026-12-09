@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 45
+    const val CURRENT_VERSION = 46
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -86,7 +86,24 @@ object SaveCodec {
         42 to ::fundBook,
         43 to ::offices,
         44 to ::council,
+        45 to ::reporter,
     )
+
+    /**
+     * Version 45 → 46: the reporter (CTL-941). A world saved before has nobody a reporter, no stories
+     * ([GameState.stories]) and the news tunables at their defaults, which the defaults give. Each player's
+     * [Player.harvestMark] starts at the kg they had harvested, so the first night counts only that day's harvest.
+     */
+    internal fun reporter(state: JsonObject): JsonObject {
+        val players = state["players"] as? JsonArray ?: return state
+        val marked = players.map { element ->
+            val player = element as? JsonObject ?: return@map element
+            val tally = player["tally"] as? JsonObject
+            val kg = (tally?.get("harvestedKg") as? JsonPrimitive)?.longOrNull ?: 0L
+            if ("harvestMark" in player) player else JsonObject(player + ("harvestMark" to JsonPrimitive(kg)))
+        }
+        return JsonObject(state + ("players" to JsonArray(marked)))
+    }
 
     /**
      * Version 44 → 45: the council (CTL-938). A world saved before has every rate at 100%, nothing pending, no proposal
