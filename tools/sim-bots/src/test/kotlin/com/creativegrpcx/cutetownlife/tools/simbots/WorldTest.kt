@@ -114,6 +114,33 @@ class WorldTest {
     }
 
     @Test
+    fun theReporterLeavesTheBrainsPlayAsItWas() {
+        // CTL-941: no brain reports, so nobody holds a lead and no story runs; the save differs only by `stories`, each
+        // player's `reporter` (null) and `harvestMark`, the `news` tunables and version 46: without them it is byte for
+        // byte CTL-938's (BEFORE_CTL_941).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.reporter == null })
+        assertTrue(state.stories.isEmpty())
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_941, sha256(withoutNews(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 45 wrote it: no `stories`, no player `reporter` or `harvestMark` and no `news`
+     * tunables. withoutCouncil starts from it.
+     */
+    private fun withoutNews(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "reporter" - "harvestMark") },
+        )
+        val tunables = JsonObject(state.getValue("tunables").jsonObject - "news")
+        val before = JsonObject(state - "stories" + ("players" to players) + ("tunables" to tunables))
+        return JsonObject(root + ("version" to JsonPrimitive(45)) + ("state" to before))
+    }
+
+    @Test
     fun theCouncilLeavesTheBrainsPlayAsItWas() {
         // CTL-938: no brain proposes or votes and no player holds an office, so every rate stays at 100% and the AI
         // Chief never asks the council; the save differs only by `rates`, `pendingRates`, `proposal`, `nextProposalId`,
@@ -133,7 +160,7 @@ class WorldTest {
      * withoutOffices starts from it.
      */
     private fun withoutCouncil(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutNews(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val government = JsonObject(
             tunables.getValue("government").jsonObject - setOf(
@@ -1185,7 +1212,13 @@ class WorldTest {
         // CTL-938: save version 45, the rates, the proposal and the government's new numbers; no brain proposes or
         // votes, so the play is unchanged (theCouncilLeavesTheBrainsPlayAsItWas: without them the save hashes to
         // CTL-936's, BEFORE_CTL_938). withoutOffices strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "2ed06acb70628b8f85b468d6023023815bcc837aa32b77d6ee902e6c73471469"
+        // CTL-941: save version 46, the stories, each player's reporter and harvest mark and the news numbers; no brain
+        // reports, so the play is unchanged (theReporterLeavesTheBrainsPlayAsItWas: without them the save hashes to
+        // CTL-938's, BEFORE_CTL_941). withoutCouncil strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "8e8de05def1afa0825dccee5eb399186403c004c7b86c9a22a1ec7a536a549af"
+
+        /** CTL-938's pin (the save before the reporter), which the save gives back with it left out. */
+        const val BEFORE_CTL_941 = "2ed06acb70628b8f85b468d6023023815bcc837aa32b77d6ee902e6c73471469"
 
         /** CTL-936's pin (the save before the council), which the save gives back with it left out. */
         const val BEFORE_CTL_938 = "37583177d7d3867277dcd929d1e8379141b91bafc41f9edda094493e8ffbb7c6"

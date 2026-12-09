@@ -125,6 +125,8 @@ data class GameState(
     val chosenProject: TownProject? = null,
     /** Projects the council turned down, skipped once in the AI Chief's order (CTL-938). */
     val skippedOnce: Set<TownProject> = emptySet(),
+    /** The stories that run in the Village Daily (CTL-941): the last 7 days', filed a day before they run. */
+    val stories: List<Story> = emptyList(),
 ) {
     companion object {
         /**
@@ -378,6 +380,10 @@ data class Player(
     val family: Family = Family(),
     /** The seat this player holds and its term's last day (CTL-936); null: no office. */
     val office: Office? = null,
+    /** The reporter job (CTL-941); null: none. Only humans take it (brains never report). */
+    val reporter: Reporter? = null,
+    /** [Tally.harvestedKg] as the last night found it (CTL-941): the day's harvest is the tally less this. */
+    val harvestMark: Long = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -515,6 +521,27 @@ sealed interface Action {
 
     /** A player councilor votes on the open proposal [proposalId], at any hour (CTL-938, [councilVote]). */
     data class CouncilVote(val proposalId: Int, val yes: Boolean) : Action
+
+    /**
+     * Takes the reporter job from Nora ([villager], CTL-941, [takeReporterJob]); any role, humans only. No clock or
+     * stamina.
+     */
+    data class TakeReporterJob(val villager: String = NORA) : Action
+
+    /** Gives the reporter job up (CTL-941, [quitReporterJob]). */
+    data object QuitReporterJob : Action
+
+    /**
+     * Notes [evidence] on lead [leadId] (CTL-941, [noteEvidence]): a [Evidence.WITNESS] needs [villager] to be the lead's
+     * witness; a [Evidence.LEDGER] is for project leads (the screen sends it from the Fund board). No clock or stamina.
+     */
+    data class NoteEvidence(val leadId: String, val evidence: Evidence, val villager: String? = null) : Action
+
+    /**
+     * Files a story on lead [leadId] with Nora ([villager], CTL-941, [fileStory]); it runs tomorrow, [bold] or facts only.
+     * One a day. No clock or stamina.
+     */
+    data class FileStory(val leadId: String, val bold: Boolean = false, val villager: String = NORA) : Action
 
     /**
      * Casts a ballot on voting day at the hall (CTL-936, [castVote]): [chief] (or none) and up to
@@ -1537,6 +1564,30 @@ sealed interface Rejection {
     /** No open proposal has the id [id] (CTL-938). */
     data class NoSuchProposal(val id: Int) : Rejection
 
+    /** The player is a reporter already (CTL-941). */
+    data object AlreadyReporter : Rejection
+
+    /** Only a reporter does that (CTL-941). */
+    data object NotAReporter : Rejection
+
+    /** No open lead has the id [id]: unknown, filed or expired (CTL-941). */
+    data class NoSuchLead(val id: String) : Rejection
+
+    /** Lead [id]'s witness is [expected]; that isn't who the player talked to (CTL-941). */
+    data class WrongWitness(val id: String, val expected: String) : Rejection
+
+    /** A ledger shows only a town project's lead (CTL-941). */
+    data class NotALedgerLead(val id: String) : Rejection
+
+    /** [evidence] is noted on lead [id] already (CTL-941). */
+    data class AlreadyNoted(val id: String, val evidence: Evidence) : Rejection
+
+    /** Good news needs [needed] pieces of evidence; the lead has [have] (CTL-941). Nothing is charged. */
+    data class NotEnoughEvidence(val needed: Int, val have: Int) : Rejection
+
+    /** A story was filed today: one a day (CTL-941). */
+    data object StoryToday : Rejection
+
     /** [id] isn't on that race's ballot, or was chosen twice (CTL-936). */
     data class NotACandidate(val id: String) : Rejection
 
@@ -1673,6 +1724,14 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.ProposeChange -> state.proposeChange(actor, action.change)
 
         is Action.CouncilVote -> state.councilVote(actor, action.proposalId, action.yes)
+
+        is Action.TakeReporterJob -> state.takeReporterJob(actor, action.villager)
+
+        is Action.QuitReporterJob -> state.quitReporterJob(actor)
+
+        is Action.NoteEvidence -> state.noteEvidence(actor, action.leadId, action.evidence, action.villager)
+
+        is Action.FileStory -> state.fileStory(actor, action.leadId, action.bold, action.villager)
 
         is Action.RentFestivalStall -> state.rentFestivalStall(actor, action.slot)
 

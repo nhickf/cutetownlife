@@ -10,6 +10,9 @@ enum class NoticeFrom {
 
     /** Loans and crop insurance. */
     COOPERATIVE,
+
+    /** Nora and the Village Daily (CTL-941): the stories that ran. */
+    DAILY,
 }
 
 /**
@@ -110,6 +113,13 @@ enum class NoticeKind {
      * "passed" or "rejected", the proposer's id (a player or villager id).
      */
     COUNCIL_RESULT,
+
+    /**
+     * A reporter's story runs in tomorrow's Village Daily (CTL-941), from [NoticeFrom.DAILY], written the night it was
+     * filed. Args: the [LeadKind] name, the lead's subject (a [TownProject] name, a player id or a villager id), the
+     * [Page] name ("ONE" or "INSIDE"), the pesos it paid.
+     */
+    STORY_RUNS,
 }
 
 /**

@@ -206,7 +206,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (5, CTL-932) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (4, CTL-941) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -301,7 +301,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
                            wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
-                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults; version 45: CTL-938, rates 100, nothing pending, no proposal, nothing skipped, the council numbers at their defaults)
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults; version 45: CTL-938, rates 100, nothing pending, no proposal, nothing skipped, the council numbers at their defaults; version 46: CTL-941, nobody a reporter, no stories, each player's harvestMark at its harvest tally, news tunables at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
                            HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
@@ -630,6 +630,26 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            reputation −1 a step up, +1 down; a passed project is chosenProject (starts when none runs), a rejected one
                            skippedOnce; NightSummary.councilVote (CouncilResult), notice COUNCIL_RESULT. An AI Chief with a player on the
                            council proposes its next project (voted the next night) instead of starting it. Brains never propose or vote
+                           the reporter (CTL-941, D-1403, Reporter.kt; Tunables.news, NewsTunables: startCredibility 5, maxCredibility 10,
+                           recordHarvestKg 60, tipChancePercent 15, maxLeads 5, leadDays 7, pageOnePesos 600, insidePesos 250,
+                           credibilityBonusPercent 5 (≤ maxBonusPercent 50), boldPercent 120, boldWeakCredibility −2, storyXp 15; the
+                           constructor's slots left 4): TakeReporterJob(villager = NORA) (takeReporterRefusal: HumansOnly, NotHere: not Nora
+                           or not present, AlreadyReporter), QuitReporterJob (NotAReporter); Player.reporter = Reporter(credibility, leads,
+                           storyToday, nextLead); Lead("lead-N", LeadKind PROJECT_STARTED | PROJECT_FINISHED | CONTEST_WINNER | RECORD_HARVEST |
+                           WEDDING | TIP, subject, witness, day, expires = day + leadDays, evidence: Evidence WITNESS | LEDGER, done).
+                           NightStep.NEWS after COUNCIL (newsWritten): expired leads dropped, a lead a reporter for tonight's judged
+                           contest's winner (witness the organiser), each player's day harvest ≥ 60 kg (tally less Player.harvestMark, moved
+                           each night; witness Pilar), each wedding held today (Pilar), and a TIP at 15% from its own stream (newsSeed: world
+                           seed, day, player) about a present villager (subject and witness); project leads (witness Rosa) come from
+                           TOWN_PROJECT (projectLeadsWritten), the night's last step; at most maxLeads open, oldest dropped. NoteEvidence(leadId,
+                           evidence, villager?) (noteEvidenceRefusal: NotAReporter, NoSuchLead, WrongWitness, NotALedgerLead (LEDGER for project
+                           leads only; the screen sends it from the Fund board), AlreadyNoted). FileStory(leadId, bold, villager = NORA)
+                           (fileStoryRefusal: NotAReporter, NotHere, NoSuchLead, NotEnoughEvidence (1 piece), StoryToday): the lead done, a Story
+                           (day = tomorrow, leadKind, subject, by, Page ONE when no other story runs tomorrow else INSIDE, bold, evidence,
+                           pesos) in GameState.stories (the last 7 days). CASH_FLOWS (storiesPaid, after the honoraria): storyPay(page,
+                           credibility, bold) = inflated base × min(100 + 5 × cred, 150)% × 120% if bold, half up, MoneyFlow.STORY_PAY (a
+                           faucet), +15 Public Service XP; then credibility +1, or −2 for a bold story with one piece, in 0..10; notice
+                           STORY_RUNS (lead kind, subject, page, pesos) from NoticeFrom.DAILY (the Village Daily, Nora). Brains never report
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The

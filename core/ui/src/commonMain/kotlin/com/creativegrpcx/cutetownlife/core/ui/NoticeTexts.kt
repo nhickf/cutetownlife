@@ -17,14 +17,15 @@ val NoticeFrom.title: String
     get() = when (this) {
         NoticeFrom.VILLAGE_HALL -> "Village Hall"
         NoticeFrom.COOPERATIVE -> "Cooperative"
+        NoticeFrom.DAILY -> "Village Daily"
     }
 
 /** The line under an opened thread's title: "Notices from the Village Hall". */
 val NoticeFrom.subtitle: String
     get() = "Notices from the $title"
 
-/** The thread's avatar letter: "V", "C". */
-val NoticeFrom.initial: String get() = title.take(1)
+/** The thread's avatar letter: "V", "C", "D" (the Village Daily). */
+val NoticeFrom.initial: String get() = if (this == NoticeFrom.DAILY) "D" else title.take(1)
 
 /** What the notice says, in English, from its kind and [Notice.args] (CTL-858; the args are in core:sim's NoticeKind). */
 fun Notice.text(): String = when (kind) {
@@ -68,6 +69,17 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.ELECTION_RESULTS -> electionResults(args)
 
     NoticeKind.COUNCIL_RESULT -> councilResult(args)
+
+    NoticeKind.STORY_RUNS -> storyRuns(args)
+}
+
+/**
+ * "Your story ran on page one today: ₱630." (CTL-941; the words proper come with CTL-942). Args: the lead kind, the
+ * subject, "ONE" or "INSIDE", the pesos.
+ */
+private fun storyRuns(args: List<String>): String {
+    val page = if (args.arg(2) == "ONE") "page one" else "an inside page"
+    return "Your story ran on $page today: ${pesos(args.number(3))}."
 }
 
 /**
