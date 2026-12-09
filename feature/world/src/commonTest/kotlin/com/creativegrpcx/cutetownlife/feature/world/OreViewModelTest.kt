@@ -197,14 +197,18 @@ class OreViewModelTest {
     }
 
     @Test
-    fun theFundsDonateTabWaitsForTheTownProjects() = runTest {
+    fun theFundsDonateTabWithoutAProjectSaysSo() = runTest {
         at(Clock.at(9, 0))
         val world = world()
         world.openAt(BY_THE_FUND, Verb.Fund)
         world.onAction(WorldAction.ChooseFundTab(FundTab.Donate))
         val sheet = assertNotNull(world.ui.fund)
         assertEquals(FundTab.Donate, sheet.tab)
-        assertTrue(sheet.donate.any { it.contains("plaque") })
+        assertNull(sheet.donate.card)
+        assertEquals(NO_PROJECT_LINE, sheet.donate.empty)
+        assertFalse(sheet.donate.enabled)
+        assertEquals("No project", sheet.donate.why)
+        assertTrue(sheet.donate.note.contains("plaque"))
     }
 
     @Test

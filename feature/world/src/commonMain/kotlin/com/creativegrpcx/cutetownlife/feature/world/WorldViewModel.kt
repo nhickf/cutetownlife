@@ -235,6 +235,13 @@ data class WorldUiState(
     val junkshop: JunkshopSheet? = null,
     val fund: FundSheet? = null,
     val orePlace: OrePlace? = null,
+    /** The Donate tab's chosen amount (CTL-933); null: the default, capped by cash and what the project needs. */
+    val donateAmount: Long? = null,
+    /** The chief desk's project sheet (CTL-933): [projectsOpen] while it is open, [projects] what it shows. */
+    val projectsOpen: Boolean = false,
+    val projects: ProjectSheetUi? = null,
+    /** The **Projects** button beside Permits while the chief desk is in reach (CTL-933). */
+    val projectsButton: Boolean = false,
     /** The kitchen counter's sheet (CTL-887): [cookBatches] is each recipe's stepper (missing: 1); null while closed. */
     val cookBatches: Map<String, Int>? = null,
     val cook: CookSheet? = null,
@@ -354,7 +361,8 @@ data class WorldUiState(
             eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
-            fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
+            fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
+            casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
             festivalStall != null || jeweler != null
 }
@@ -601,6 +609,18 @@ sealed interface WorldAction {
 
     /** The Village Fund's tab. */
     data class ChooseFundTab(val tab: FundTab) : WorldAction
+
+    /** The Donate tab's amount (CTL-933): −/+100, ₱500, ₱1,000, All missing; kept within cash and what is missing. */
+    data class SetDonateAmount(val pesos: Long) : WorldAction
+
+    /** **Donate · ₱N** (CTL-933): the chosen amount to the running town project ([Action.Donate]). */
+    data object DonateMoney : WorldAction
+
+    /** "Give 40 kg stone" (CTL-933): the row's kg of [itemId] to the running project ([Action.DonateGoods]). */
+    data class DonateGoods(val itemId: String) : WorldAction
+
+    /** The chief desk's **Projects** button (CTL-933): opens the project sheet. */
+    data object OpenProjects : WorldAction
 
     /** A tab of Ramon's forge (CTL-900): Smelt or Jewelry. */
     data class ChooseForgeTab(val tab: ForgeTab) : WorldAction
@@ -1170,6 +1190,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             stray = stray,
             childArrival = arrival,
             startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
+            projectsButton = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
+                ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.quarrySheet == null &&
+                reach?.interactable?.kind == CHIEF_DESK,
             familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null &&
                 ui.lateSleep == null && ui.shift == null && visit == null && decor == null &&
                 player.familyButtonShown(ui.map, reach),
@@ -1277,7 +1300,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             jeweler = ui.jewelerView?.let { world.jewelerSheet(player, it) },
             jewelerAt = ui.map?.let { jewelerFeet(it) },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
-            fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
+            fund = world.fundSheet(player, ui.fundTab, ui.donateAmount).takeIf { ui.orePlace == OrePlace.Fund },
+            projects = world.projectSheet(player).takeIf { ui.projectsOpen },
             jobs = if (ui.jobsOpen) {
                 world.jobsBoard(player).copy(tab = ui.jobsTab, requests = world.requestsView(player))
             } else {
@@ -1397,7 +1421,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                             // A stray waits at the door (CTL-908): the first line, the card follows the morning card.
                             .withStray(morning.player)
                             // The child who came home, and any stage change: first of all (CTL-917).
-                            .withFamily(morning.player, morning.state.date),
+                            .withFamily(morning.player, morning.state.date)
+                            // A town project finished last night (CTL-933): first of all.
+                            .withProjectFinished(morning.state, night.projectFinished),
                         arrivalView = it.arrivalView.copy(
                             cribBoxed = it.arrivalView.cribBoxed + listOfNotNull(
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }
@@ -1537,6 +1563,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         trapsOpen = false,
                         quarrySheet = null,
                         orePlace = null,
+                        projectsOpen = false,
                         cookBatches = null,
                         storageView = null,
                         foodCartView = null,
@@ -1634,6 +1661,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.SellOre -> sellOre(action.buyer, action.itemId)
 
             is WorldAction.ChooseFundTab -> local.update { it.copy(fundTab = action.tab) }
+
+            is WorldAction.SetDonateAmount -> local.update { it.copy(donateAmount = action.pesos.coerceAtLeast(0)) }
+
+            WorldAction.DonateMoney -> donateMoney()
+
+            is WorldAction.DonateGoods -> donateGoods(action.itemId)
+
+            WorldAction.OpenProjects -> if (state.value.projectsButton) local.update { it.copy(projectsOpen = true) }
 
             is WorldAction.ChooseForgeTab -> local.update { it.copy(forgeTab = action.tab) }
 
@@ -2573,7 +2608,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             Verb.Sell -> local.update { it.copy(orePlace = OrePlace.Junkshop) }
 
-            Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell) }
+            Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell, donateAmount = null) }
 
             Verb.FeedAll -> feedAll()
 
@@ -3717,6 +3752,37 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     /**
+     * Gives the Donate tab's amount to the running town project (CTL-933, [Action.Donate]); the toast thanks the player
+     * and names the reputation it earned. A refusal toasts the engine's reason.
+     */
+    private fun donateMoney() {
+        val sheet = state.value.fund?.donate ?: return
+        val project = game.game.value?.state?.townProject?.project ?: return
+        if (!sheet.enabled) {
+            sheet.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        shopAct(Action.Donate(sheet.amount)) { before, after ->
+            val given = before.player.cash - after.player.cash
+            donationToast(project, pesos(given), after.player.reputation - before.player.reputation)
+        }
+    }
+
+    /** Gives the row's stone or gravel to the running town project (CTL-933, [Action.DonateGoods]). */
+    private fun donateGoods(itemId: String) {
+        val row = state.value.fund?.donate?.goods?.firstOrNull { it.itemId == itemId } ?: return
+        val project = game.game.value?.state?.townProject?.project ?: return
+        if (!row.enabled) {
+            row.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        shopAct(Action.DonateGoods(itemId, row.kg)) { before, after ->
+            val kg = before.player.inventory.count(itemId) - after.player.inventory.count(itemId)
+            donationToast(project, amountOf(itemId, kg), after.player.reputation - before.player.reputation)
+        }
+    }
+
+    /**
      * Sells all of [itemId] in the bag to [buyer] (D-1104) at the engine's price; a refusal (closed, the fund can't
      * pay) toasts the engine's reason and nothing changes hands.
      */
@@ -4168,6 +4234,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 trapsOpen = false,
                 quarrySheet = null,
                 orePlace = null,
+                projectsOpen = false,
                 cookBatches = null,
                 storageView = null,
                 foodCartView = null,
@@ -4550,6 +4617,12 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NoQuarryPass -> "You need a quarry pass: the Village Hall sells it."
 
     is Rejection.AlreadyHasQuarryPass -> "You already have the quarry pass."
+
+    Rejection.NoProject -> "No town project is running. The Village Chief picks the next one tonight."
+
+    Rejection.ProjectFullyFunded -> "The project is fully funded: the builders are on it."
+
+    is Rejection.NotDonatable -> "Only stone and gravel go to a town project."
 
     is Rejection.AlreadyHasBackpack -> "You already have the backpack."
 

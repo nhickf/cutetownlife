@@ -22,7 +22,8 @@ private const val MAX_VILLAGE_LINES = 5
 
 /**
  * The phone home's "Today in the village" lines for [player] (CTL-880): open requests, the requests due today, a
- * birthday, a festival or payday, the biggest price spike at the market and a contract due. At most five; one quiet
+ * birthday, a festival or payday, the biggest price spike at the market, a contract due and the town project's bar
+ * (CTL-933). At most five; one quiet
  * line when there is nothing.
  */
 internal fun GameState.villageToday(player: Player): List<String> {
@@ -44,6 +45,8 @@ internal fun GameState.villageToday(player: Player): List<String> {
         if (Calendar.isPayday(date)) add("Payday: the market is busy")
         priceSpike()?.let(::add)
         contractLine(player)?.let(::add)
+        // CTL-933: the town project bar ("Road repair: 61% funded", "building, 3 days left").
+        projectBarLine()?.let(::add)
     }
     return lines.take(MAX_VILLAGE_LINES).ifEmpty { listOf(VILLAGE_TODAY_QUIET) }
 }

@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -134,5 +135,19 @@ class NoticeTextsTest {
             "Insurance paid ₱450 for the storm.",
             text(NoticeKind.INSURANCE_PAID, "450", from = NoticeFrom.COOPERATIVE),
         )
+    }
+
+    @Test
+    fun townProjects() {
+        assertEquals(
+            "The Village Chief started a new project: the road repair.",
+            text(NoticeKind.PROJECT_STARTED, "QUARRY_ROAD"),
+        )
+        assertEquals(
+            "The fishing pier is funded. The builders finish on Dry 21.",
+            text(NoticeKind.PROJECT_FUNDED, "FISHING_PIER", "21"),
+        )
+        assertEquals("The health center is finished.", text(NoticeKind.PROJECT_FINISHED, "HEALTH_CENTER"))
+        assertEquals("Road repair", TownProject.QUARRY_ROAD.title)
     }
 }
