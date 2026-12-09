@@ -155,7 +155,7 @@ internal val WorldUiState.holdsWalking: Boolean
         haggle != null ||
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
-        photo != null
+        photo != null || sickCard != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -367,7 +367,12 @@ fun WorldScreen(
                         casting?.let { CastPanel(it, bar, onReel = reel, onAuto = auto) }
                     }
                     Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
-                        HudStatus(hud, { onAction(WorldAction.ShowStamina) }, atlas = atlas)
+                        HudStatus(
+                            hud,
+                            { onAction(WorldAction.ShowStamina) },
+                            atlas = atlas,
+                            onSick = { onAction(WorldAction.OpenSickCard) },
+                        )
                         // Money and stamina costs rise from under the wallet and the bar (D-601).
                         FloatStack(
                             feedback.floats.filterNot { it.float.overHead },
@@ -603,6 +608,10 @@ fun WorldScreen(
                 // CTL-917: the start-family card (or the expecting line) from the Family button.
                 state.startFamily != null && hud != null ->
                     StartFamilyCardPanel(state.startFamily, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-960: the cold's card from the Sick chip.
+                state.sickCard != null && hud != null ->
+                    SickCardPanel(state.sickCard, onAction, Modifier.align(Alignment.Center))
             }
         }
         // Photo mode's controls and card (CTL-953), over the world and under the menus.

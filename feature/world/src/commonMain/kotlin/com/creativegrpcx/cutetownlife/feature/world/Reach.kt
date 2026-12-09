@@ -98,6 +98,9 @@ enum class Verb(val label: String) {
 
     /** A free festival stall slot on the plaza: the rent confirm (CTL-927). Your own slot is [Stall]. */
     Rent("Rent"),
+
+    /** The search spot of a lost thing you took a request for (CTL-960). */
+    Search("Search"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -183,6 +186,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     HALL_OF_FAME -> Verb.Read
     FESTIVAL_STALL -> Verb.Rent
     FIX -> Verb.Fix
+    SEARCH -> Verb.Search
     PET -> Verb.Pet
     CHILD_KIND -> Verb.Talk
     COOP, PEN -> Verb.FeedAll

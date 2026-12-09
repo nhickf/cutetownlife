@@ -3,7 +3,9 @@ package com.creativegrpcx.cutetownlife.feature.setup
 import com.creativegrpcx.cutetownlife.core.data.NewGame
 import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
 import com.creativegrpcx.cutetownlife.core.render.LookOption
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
 import kotlin.test.AfterTest
@@ -44,6 +46,30 @@ class CreateViewModelTest {
     }
 
     private val CreateViewModel.ui get() = state.value
+
+    @Test
+    fun theWorldSettingsDefaultToDramaAndNormal() = runTest {
+        val creator = creator()
+        assertEquals(Politics.DRAMA, creator.ui.politics)
+        assertEquals(IncidentLevel.NORMAL, creator.ui.incidents)
+    }
+
+    @Test
+    fun politicsAndIncidentsAreChosenAndPassedToTheNewGame() = runTest {
+        val creator = creator()
+        creator.onAction(CreateAction.SetPolitics(Politics.AI_ONLY))
+        creator.onAction(CreateAction.SetIncidents(IncidentLevel.OFF))
+        assertEquals(Politics.AI_ONLY, creator.ui.politics)
+        assertEquals(IncidentLevel.OFF, creator.ui.incidents)
+        creator.onAction(CreateAction.SetName("Ana Cruz"))
+        creator.onAction(CreateAction.Create)
+        val setup = game.setups.single()
+        assertEquals(Politics.AI_ONLY, setup.politics)
+        assertEquals(IncidentLevel.OFF, setup.incidents)
+        val drama = game.game.value!!.state.tunables.drama
+        assertEquals(Politics.AI_ONLY, drama.politics)
+        assertEquals(IncidentLevel.OFF, drama.incidents)
+    }
 
     @Test
     fun theNameMustBeOneToSixteenLettersAndSpaces() = runTest {

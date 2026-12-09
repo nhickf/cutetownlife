@@ -101,6 +101,7 @@ import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.ui.ALBUM_FULL
 import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
 import com.creativegrpcx.cutetownlife.core.ui.DELETE_PHOTO_NOTE
+import com.creativegrpcx.cutetownlife.core.ui.FEELING_BETTER
 import com.creativegrpcx.cutetownlife.core.ui.FRAMED_OVERNIGHT
 import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
 import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
@@ -116,6 +117,7 @@ import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
 import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
+import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
 import com.creativegrpcx.cutetownlife.core.ui.firstFindToast
 import com.creativegrpcx.cutetownlife.core.ui.itemName
@@ -175,6 +177,8 @@ data class HudUi(
     val wet: Boolean = weather == WeatherIcon.Rain,
     /** "16:40" while Refreshed (CTL-890, D-904): the chip under the stamina bar; null otherwise. */
     val refreshedUntil: String? = null,
+    /** "06:00 Rainy 12" while sick (CTL-960): the chip under the stamina bar; null otherwise. */
+    val sickUntil: String? = null,
 )
 
 /**
@@ -411,6 +415,12 @@ data class WorldUiState(
 
     /** True while the start-family card is open (CTL-917); [startFamily] is what it shows (null: closed). */
     val startFamilyOpen: Boolean = false,
+
+    /** The Sick chip was tapped (CTL-960): [sickCard] shows while the player is still sick. */
+    val sickOpen: Boolean = false,
+
+    /** The cold's card with the healer's cure (CTL-960); null while closed or healthy. */
+    val sickCard: SickCardUi? = null,
     val startFamily: StartFamilyUi? = null,
 
     /** The arrival card (CTL-917): [arrivalView] is what it remembers (not saved), [childArrival] what it shows. */
@@ -1201,6 +1211,15 @@ sealed interface WorldAction {
     /** A plaque opened for who and when on the Hall of Fame; null goes back to the list (CTL-949). */
     data class SelectPlaque(val plaque: Plaque?) : WorldAction
 
+    /** The Sick chip (CTL-960): opens the sick card. */
+    data object OpenSickCard : WorldAction
+
+    /** **Not now** on the sick card, or Back (CTL-960). */
+    data object CloseSickCard : WorldAction
+
+    /** **See the healer** on the sick card (CTL-960): TreatSickness; the card closes and "Feeling better." toasts. */
+    data object TreatSickness : WorldAction
+
     /** The answer to [WorldUiState.rentStall] (CTL-927): rent the festival stall, or not now. */
     data class ConfirmRentStall(val rent: Boolean) : WorldAction
 
@@ -1568,6 +1587,7 @@ class WorldViewModel(
             stray = stray,
             childArrival = arrival,
             startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
+            sickCard = if (cardsAway && ui.sickOpen) world.sickCard(player) else null,
             projectsButton = atChiefDesk,
             fundBoardButton = atChiefDesk,
             // CTL-955: Look at the winning photo, at the records shelf, while one hangs (Fund stays the context button).
@@ -1653,7 +1673,11 @@ class WorldViewModel(
 
                 is PhoneScreen.Map -> maps[VILLAGE]?.let { (village, grid) ->
                     val you = youOnVillage(village, ui.map, ui.tile)
-                    PhoneSheet.MapApp(world.phoneMap(player, village, grid, you, phoneAt.selected))
+                    PhoneSheet.MapApp(
+                        world.phoneMap(player, village, grid, you, phoneAt.selected) { place ->
+                            villagePlaces()?.placeTile(place)
+                        },
+                    )
                 }
 
                 is PhoneScreen.Calendar ->
@@ -1866,6 +1890,12 @@ class WorldViewModel(
                             .withPet(morning.player, morning.state.date)
                             // The spouse's chore at 06:00 (CTL-906): what they did, or what lacked.
                             .withChore(morning.player, morning.state.date)
+                            // The night's theft and cold, before the chore's line (CTL-960).
+                            .withIncidents(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }?.theft,
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }?.sick,
+                                morning.state.tunables.drama,
+                            )
                             // The spouse married yesterday moved in overnight (CTL-904, D-1303).
                             .withMovedIn(
                                 morning.player.spouse?.villagerId?.takeIf {
@@ -2069,6 +2099,7 @@ class WorldViewModel(
                         hallPhotoOpen = false,
                         petCareView = null,
                         startFamilyOpen = false,
+                        sickOpen = false,
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
@@ -2377,6 +2408,14 @@ class WorldViewModel(
             WorldAction.OpenFamily -> if (state.value.familyButton) local.update { it.copy(startFamilyOpen = true) }
 
             WorldAction.CloseFamily -> local.update { it.copy(startFamilyOpen = false) }
+
+            WorldAction.OpenSickCard -> if (game.game.value?.player?.sick != null) {
+                local.update { it.copy(sickOpen = true) }
+            }
+
+            WorldAction.CloseSickCard -> local.update { it.copy(sickOpen = false) }
+
+            WorldAction.TreatSickness -> treatSickness()
 
             WorldAction.HaveBaby -> startFamily(Birth.BABY)
 
@@ -3136,6 +3175,8 @@ class WorldViewModel(
             // The start-family card closes first (CTL-917).
             ui.startFamily != null -> onAction(WorldAction.CloseFamily)
 
+            ui.sickCard != null -> onAction(WorldAction.CloseSickCard)
+
             ui.lateSleep != null -> onAction(WorldAction.ConfirmLateSleep(sleep = false))
 
             ui.mealConfirm != null -> onAction(WorldAction.ConfirmMeal(eat = false))
@@ -3294,6 +3335,20 @@ class WorldViewModel(
         return villagersAt(running.state, places, map, grid, running.player.clock, spouse)
     }
 
+    /** The village as the neighbours walk it, for the village map (null before it is loaded). */
+    private fun villagePlaces(): NeighbourPlaces? {
+        val (village, villageGrid) = maps[VILLAGE] ?: return null
+        return neighbourPlaces?.takeIf { it.village === village }
+            ?: NeighbourPlaces(village, villageGrid).also { neighbourPlaces = it }
+    }
+
+    /** The search tile of each lost thing on the board (CTL-960), on the village map only. */
+    private fun searchTiles(world: GameState, map: TiledMap): Map<String, Tile> {
+        if (map.id != VILLAGE) return emptyMap()
+        val places = villagePlaces()?.takeIf { it.village === map } ?: return emptyMap()
+        return world.findPlaces().mapNotNull { place -> places.placeTile(place)?.let { place to it } }.toMap()
+    }
+
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
     private fun target(
         running: RunningGame,
@@ -3308,7 +3363,8 @@ class WorldViewModel(
     ): InReach? {
         val player = running.player
         val people = map.villagerThings(running.state.clerksOn(map, player.clock, villagers)) +
-            map.neighbourThings(neighbours) + map.petThings(homePet) + map.childThings(homeChildren)
+            map.neighbourThings(neighbours) + map.petThings(homePet) + map.childThings(homeChildren) +
+            map.searchThings(searchTiles(running.state, map))
         val fixShown = running.state.fixSpotsShown()
         val hidden = { thing: Interactable ->
             thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true ||
@@ -3353,6 +3409,11 @@ class WorldViewModel(
 
                 Verb.Fix -> thing?.fixSpot?.let { spot ->
                     return running.state.fixVerb(player, spot).copy(interactable = thing)
+                }
+
+                // CTL-960: the search spot of a lost thing.
+                Verb.Search -> thing?.searchPlace?.let { place ->
+                    return running.state.findVerb(player, place).copy(interactable = thing)
                 }
 
                 // CTL-927: a festival stall slot is Rent (free), Stall (yours) or Disabled with why.
@@ -3454,6 +3515,8 @@ class WorldViewModel(
             Verb.Read -> local.update { it.copy(hallOfFameView = HallOfFameView()) }
 
             Verb.Fix -> fixSpot(target)
+
+            Verb.Search -> searchSpot(target)
 
             Verb.Wedding -> startWedding()
 
@@ -4212,6 +4275,60 @@ class WorldViewModel(
                 toast(it.joinToString(" "), ToastType.Positive)
             }
             toast(requestDoneToast(request.requester, request.pay), ToastType.Positive)
+        }
+    }
+
+    /**
+     * Search at the spot of the player's taken lost-thing request (CTL-960): FinishRequest(id, place); the sparkle
+     * plays on the spot when the atlas has it, the pay and XP float, and a toast "Found it! Mika paid ₱300.".
+     */
+    private fun searchSpot(target: InReach) {
+        val thing = target.interactable ?: return
+        val place = thing.searchPlace ?: return
+        val tile = local.value.map?.tileAt(PixelPoint(thing.rect.x, thing.rect.y))
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val request = before.state.requestsTakenBy(before.player.id)
+                .firstOrNull { it.kind == RequestKind.FIND && it.place == place } ?: return@launch
+            val outcome = game.act(Action.FinishRequest(request.id, place)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            // Passing out ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            val fx = tile?.let { Fx(FIND_FX, it) }
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player), fx)) }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
+            }
+            toast(findDoneToast(request.requester, request.pay), ToastType.Positive)
+        }
+    }
+
+    /** **See the healer** (CTL-960): the engine's refusal in words first, else TreatSickness and "Feeling better.". */
+    private fun treatSickness() {
+        val running = game.game.value ?: return
+        running.state.treatBlocked(running.player)?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.TreatSickness) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            local.update {
+                it.copy(
+                    sickOpen = false,
+                    feedback = Feedback(++feedbacks, floatsOf(before.player, after.player)),
+                )
+            }
+            toast(FEELING_BETTER, ToastType.Positive)
         }
     }
 
@@ -5185,6 +5302,7 @@ class WorldViewModel(
                 rentStall = null,
                 petCareView = null,
                 startFamilyOpen = false,
+                sickOpen = false,
                 petEmote = null,
                 animalsPlace = null,
                 jobsOpen = false,
@@ -6377,6 +6495,7 @@ private fun hudOf(running: RunningGame): HudUi {
         maxStamina = player.maxStamina(running.state.tunables),
         wet = running.state.weather == Weather.RAIN || running.state.stormToday != null,
         refreshedUntil = player.boost?.takeIf { player.refreshed() }?.until?.short(),
+        sickUntil = player.sick?.let(::sickUntilLabel),
     )
 }
 

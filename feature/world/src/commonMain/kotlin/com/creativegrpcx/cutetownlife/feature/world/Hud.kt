@@ -71,6 +71,9 @@ internal fun HudClock(hud: HudUi, modifier: Modifier = Modifier) {
 private const val REFRESHED_ICON = 8
 const val REFRESHED_CHIP_TAG = "refreshed-chip"
 
+/** The Sick chip's node (CTL-960). */
+const val SICK_CHIP_TAG = "sick-chip"
+
 /** HUD/Status (D-103): the wallet, then the heart and a 48 px stamina bar (a tap shows the number). */
 @Composable
 internal fun HudStatus(
@@ -78,6 +81,7 @@ internal fun HudStatus(
     onStamina: () -> Unit,
     modifier: Modifier = Modifier,
     atlas: Atlas = Atlas.Placeholder,
+    onSick: () -> Unit = {},
 ) {
     val scale = CuteTown.scale
     PixelPanel(modifier, padding = Spacing.Space1) {
@@ -114,6 +118,17 @@ internal fun HudStatus(
                 ) {
                     Sprite(atlas, "Icon/Refreshed", Modifier.size(scale.dp(REFRESHED_ICON)))
                     PixelText("Refreshed until $until", color = CuteTown.colors.textSecondary)
+                }
+            }
+            // The Sick chip (CTL-960, D-1404): a cold and when it ends; a tap opens the healer's card.
+            hud.sickUntil?.let { until ->
+                Row(
+                    Modifier.testTag(SICK_CHIP_TAG).clickable(onClickLabel = "Open the sick card", onClick = onSick),
+                    horizontalArrangement = Arrangement.spacedBy(scale.dp(2)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Sprite(atlas, "Icon/Refreshed", Modifier.size(scale.dp(REFRESHED_ICON)))
+                    PixelText("Sick · until $until", color = CuteTown.colors.statusDanger)
                 }
             }
         }
@@ -209,6 +224,7 @@ internal fun ContextButton(
                 Verb.Enter -> "Icon/Door"
                 Verb.Cook -> "Icon/Restaurant"
                 Verb.Fix -> "Icon/Repair"
+                Verb.Search -> "Icon/Map"
                 else -> null
             }?.takeIf { it in atlas.sprites }
             ContextLabel(label, icon, atlas, textColor, outline = if (enabled) colors.textOnButtonOutline else null)

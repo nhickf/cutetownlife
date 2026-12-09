@@ -1,7 +1,9 @@
 package com.creativegrpcx.cutetownlife.feature.settings
 
 import app.cash.turbine.test
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MiningDanger
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
 import com.creativegrpcx.cutetownlife.core.testing.FakeSavesRepository
 import com.creativegrpcx.cutetownlife.core.testing.FakeSettingsRepository
@@ -81,6 +83,36 @@ class WorldSettingsViewModelTest {
             viewModel.onAction(SettingsAction.SetCaveDanger(MiningDanger.REAL))
             assertEquals(MiningDanger.REAL, game.game.value!!.state.tunables.mining.danger)
             assertEquals(MiningDanger.REAL, expectMostRecentItem().world?.danger)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun choosingPoliticsSendsTheAction() = runTest {
+        val game = running()
+        val viewModel = viewModel(game, fromGame = true)
+        viewModel.state.test {
+            assertEquals(Politics.DRAMA, expectMostRecentItem().world?.politics)
+            viewModel.onAction(SettingsAction.SetPolitics(Politics.CLEAN))
+            assertEquals(Politics.CLEAN, game.game.value!!.state.tunables.drama.politics)
+            assertEquals(Politics.CLEAN, expectMostRecentItem().world?.politics)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun choosingIncidentsSendsTheActionAndKeepsPolitics() = runTest {
+        val game = running()
+        val viewModel = viewModel(game, fromGame = true)
+        viewModel.state.test {
+            assertEquals(IncidentLevel.NORMAL, expectMostRecentItem().world?.incidents)
+            viewModel.onAction(SettingsAction.SetPolitics(Politics.AI_ONLY))
+            viewModel.onAction(SettingsAction.SetIncidents(IncidentLevel.LOW))
+            assertEquals(IncidentLevel.LOW, game.game.value!!.state.tunables.drama.incidents)
+            assertEquals(Politics.AI_ONLY, game.game.value!!.state.tunables.drama.politics)
+            val world = expectMostRecentItem().world
+            assertEquals(IncidentLevel.LOW, world?.incidents)
+            assertEquals(Politics.AI_ONLY, world?.politics)
             cancelAndIgnoreRemainingEvents()
         }
     }
