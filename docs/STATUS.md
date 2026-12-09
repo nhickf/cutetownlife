@@ -46,7 +46,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
   traveling jeweler with gold bars and rubies, the whole roast pig) → [plan/sprint-15.md](plan/sprint-15.md). They follow 924, 925.
 - **Sprint 16 (planned 2026-12-09, M3 village life part 8):** CTL-932 to CTL-937 (town projects built from the Village
   Fund and donations, the Fund book and board, offices and elections) → [plan/sprint-16.md](plan/sprint-16.md). They follow 931.
-- **Next ticket for the CLI:** CTL-935 (CTL-934 in review; CTL-914 waits for commits on `design/maps`, none yet). Order (PO, 2026-12-09): 931, then sprint 16: 932, 933, 934, 935, 936, 937. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
+- **Next ticket for the CLI:** CTL-935 (CTL-914 waits for commits on `design/maps`, none yet). Order (PO, 2026-12-09): 931, then sprint 16: 932, 933, 934, 935, 936, 937. **Rule (Nhick, 2026-12-07): playtest tickets come first; new balance tickets queue after the open playtest tickets, unless a balance problem breaks play.**
 - **Balance (2026-12-06):** the Simulation run of 2026-12-05 warns in every scenario; CTL-829 and CTL-830 go first.
   Things to spend on (1–2%, band ≥ 40%) and Tycoon pace (not reached) wait for furniture (batch 4) and house upgrade 2
   (CTL-828); see plan/GAPS.md.
@@ -209,7 +209,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 |---|---|---|---|
 | CTL-932 | Town projects in the engine (the AI Chief, the Fund, donations) | — | done (PR #332) |
 | CTL-933 | Town projects on screen (Donate, the project sheet, the bar) | 932 | done (PR #333) |
-| CTL-934 | The Fund book in the engine | 932 | in review |
+| CTL-934 | The Fund book in the engine | 932 | done (PR #334) |
 | CTL-935 | The Fund board on screen and on the phone | 934 | todo |
 | CTL-936 | Offices and elections in the engine | 932, 934 | todo |
 | CTL-937 | Offices and elections on screen | 936 | todo |
