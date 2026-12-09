@@ -66,6 +66,7 @@ import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.houseLevel
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
+import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
@@ -252,6 +253,14 @@ data class WorldUiState(
     val festivalStallView: FestivalStallView? = null,
     val festivalStall: FestivalStallSheet? = null,
     val festivalVendors: List<FestivalVendorUi> = emptyList(),
+
+    /**
+     * The traveling jeweler (CTL-929, D-904): [jewelerView] is the choice in the sheet, [jeweler] what it shows;
+     * [jewelerAt] is where the jeweler stands behind the stand while the stand is on the map.
+     */
+    val jewelerView: JewelerView? = null,
+    val jeweler: JewelerSheet? = null,
+    val jewelerAt: PixelPoint? = null,
     val fundTab: FundTab = FundTab.Sell,
 
     /** Ramon's forge tab (CTL-900): Smelt or Jewelry. */
@@ -347,7 +356,7 @@ data class WorldUiState(
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
-            festivalStall != null
+            festivalStall != null || jeweler != null
 }
 
 sealed interface WorldAction {
@@ -895,6 +904,18 @@ sealed interface WorldAction {
     /** The food cart's **Buy**: the picked snack, the stepper's amount (CTL-890). */
     data object BuySnack : WorldAction
 
+    /** A tab picked on the jeweler's sheet (CTL-929); the choice goes back to the tab's first good. */
+    data class SelectJewelerTab(val tab: JewelerTab) : WorldAction
+
+    /** A good picked on the jeweler's sheet (CTL-929). */
+    data class SelectJewel(val itemId: String) : WorldAction
+
+    /** The jeweler's stepper (CTL-929). */
+    data class SetJewelAmount(val amount: Int) : WorldAction
+
+    /** The jeweler's **Buy**: the picked good by the stepper's amount (CTL-929). */
+    data object BuyJewel : WorldAction
+
     /** The answer to [WorldUiState.rentStall] (CTL-927): rent the festival stall, or not now. */
     data class ConfirmRentStall(val rent: Boolean) : WorldAction
 
@@ -1253,6 +1274,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             foodCart = ui.foodCartView?.let { world.foodCartSheet(player, it) },
             festivalStall = ui.festivalStallView?.let { world.festivalStallSheet(player, it) },
             festivalVendors = ui.map?.let { world.festivalVendors(it) }.orEmpty(),
+            jeweler = ui.jewelerView?.let { world.jewelerSheet(player, it) },
+            jewelerAt = ui.map?.let { jewelerFeet(it) },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
             jobs = if (ui.jobsOpen) {
@@ -1277,7 +1300,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
                 visit == null && ui.cookBatches == null && ui.storageView == null && ui.foodCartView == null &&
-                ui.festivalStallView == null &&
+                ui.festivalStallView == null && ui.jewelerView == null &&
                 ui.petCareView == null && !ui.startFamilyOpen &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
@@ -1518,6 +1541,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         storageView = null,
                         foodCartView = null,
                         festivalStallView = null,
+                        jewelerView = null,
                         petCareView = null,
                         startFamilyOpen = false,
                         animalsPlace = null,
@@ -1992,6 +2016,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             WorldAction.BuySnack -> buySnack()
+
+            is WorldAction.SelectJewelerTab -> local.update { ui ->
+                ui.copy(jewelerView = JewelerView(tab = action.tab))
+            }
+
+            is WorldAction.SelectJewel -> local.update { ui ->
+                ui.copy(jewelerView = ui.jewelerView?.copy(itemId = action.itemId, amount = 1))
+            }
+
+            is WorldAction.SetJewelAmount -> local.update { ui ->
+                ui.copy(jewelerView = ui.jewelerView?.copy(amount = action.amount.coerceAtLeast(1)))
+            }
+
+            WorldAction.BuyJewel -> buyJewel()
 
             is WorldAction.ConfirmRentStall -> {
                 val ask = state.value.rentStall
@@ -2550,6 +2588,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Pet -> local.update { it.copy(petCareView = PetCareView()) }
 
             Verb.Snacks -> openFoodCart()
+
+            Verb.Jeweler -> openJeweler()
 
             Verb.Fix -> fixSpot(target)
 
@@ -3259,6 +3299,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             openFoodCart()
             return
         }
+        // The jeweler's stand beside you: a tap opens its sheet (CTL-929).
+        map.interactables.firstOrNull { it.kind == JEWELER && it.rect.intersects(map.rectOf(tile)) }?.let {
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            openJeweler()
+            return
+        }
         val thing = map.interactables.firstOrNull {
             val index = it.plotIndex
             index != null && index < running.player.plots.size && it.rect.intersects(map.rectOf(tile))
@@ -3295,6 +3341,29 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         shopAct(Action.BuySnack(itemId, amount.toLong())) { _, _ ->
             local.update { ui -> ui.copy(foodCartView = ui.foodCartView?.copy(amount = 1)) }
             "Bought $amount ${itemName(itemId).lowercase()}"
+        }
+    }
+
+    /** The jeweler's sheet (CTL-929); the engine's reason toasts when the jeweler isn't here or the hours are over. */
+    private fun openJeweler() {
+        val running = game.game.value ?: return
+        val refusal = running.state.jewelerRefusal(running.player, ItemIds.RUBY, 1)
+        if (refusal is Rejection.NoFestivalToday || refusal is Rejection.JewelerClosed) {
+            toast(refusal.message(), ToastType.Warning)
+            return
+        }
+        local.update { it.copy(jewelerView = JewelerView()) }
+    }
+
+    /** **Buy** on the jeweler's sheet: the picked good by the stepper's amount; a refusal toasts, else "Bought a ring". */
+    private fun buyJewel() {
+        val sheet = state.value.jeweler ?: return
+        val itemId = sheet.selected ?: return
+        val amount = sheet.amount
+        val total = (sheet.rows.firstOrNull { it.itemId == itemId }?.unitPrice ?: 0L) * amount
+        shopAct(Action.BuyFromJeweler(itemId, amount.toLong())) { _, _ ->
+            local.update { ui -> ui.copy(jewelerView = ui.jewelerView?.copy(amount = 1)) }
+            jewelerBoughtToast(itemId, amount, total)
         }
     }
 
@@ -4103,6 +4172,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 storageView = null,
                 foodCartView = null,
                 festivalStallView = null,
+                jewelerView = null,
                 rentStall = null,
                 petCareView = null,
                 startFamilyOpen = false,

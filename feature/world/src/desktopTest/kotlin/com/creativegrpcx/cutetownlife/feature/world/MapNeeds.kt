@@ -242,6 +242,15 @@ internal object MapNeeds {
                 "use" to FOOD_CART,
             ),
         )
+        add(
+            obj(
+                "The traveling jeweler's stand on the plaza (32 x 16, a placeholder drawn as Prop/Jeweler stand); shown from 12:00 on a festival day with the food cart (Jeweler.kt JEWELER).",
+                "Plaza",
+                2 to 1,
+                "use" to JEWELER,
+                "festival" to "cart",
+            ),
+        )
         (0 until Balance.DEFAULT.festivalStalls.slots).forEach { slot ->
             add(
                 obj(

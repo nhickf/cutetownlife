@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 305,
+ "nextobjectid": 306,
  "tilesets": [
   {
    "firstgid": 1,
@@ -6173,6 +6173,34 @@
        "name": "festival",
        "type": "string",
        "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 305,
+     "name": "Jeweler",
+     "type": "jeweler",
+     "x": 592,
+     "y": 240,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "jeweler"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "cart"
       },
       {
        "name": "placeholder",

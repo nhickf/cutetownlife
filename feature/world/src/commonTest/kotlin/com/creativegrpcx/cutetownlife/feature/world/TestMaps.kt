@@ -70,7 +70,9 @@ object TestMaps : WorldResources {
                 // The festival stall slots (CTL-927), placeholders: slot 0 at (11..12, 5) (stand at (11, 4)), slot 1
                 // at (3..4, 5).
                 festivalStall(95, 0, 176, 80) +
-                festivalStall(96, 1, 48, 80),
+                festivalStall(96, 1, 48, 80) +
+                // The traveling jeweler's stand (CTL-929), a placeholder at tiles (12..13, 1); stand at (12, 2).
+                jeweler(97, 192, 16),
             places = listOf(
                 rect(60, 32, 0, 32, 16, "Market"),
                 rect(61, 144, 0, 16, 16, "Cooperative"),
@@ -219,6 +221,12 @@ object TestMaps : WorldResources {
         """{"id":$id,"name":"Festival stall ${slot + 1}","type":"festivalstall","x":$x,"y":$y,"width":32,
             "height":16,"properties":[{"name":"use","type":"string","value":"festivalstall"},
             {"name":"slot","type":"int","value":$slot},{"name":"festival","type":"string","value":"stall"},
+            {"name":"placeholder","type":"bool","value":true}]}"""
+
+    private fun jeweler(id: Int, x: Int, y: Int) =
+        """{"id":$id,"name":"Jeweler","type":"jeweler","x":$x,"y":$y,"width":32,
+            "height":16,"properties":[{"name":"use","type":"string","value":"jeweler"},
+            {"name":"festival","type":"string","value":"cart"},
             {"name":"placeholder","type":"bool","value":true}]}"""
 
     private fun fixSpot(id: Int, spot: String, x: Int, y: Int) =
