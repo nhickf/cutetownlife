@@ -37,7 +37,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 40
+    const val CURRENT_VERSION = 41
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -80,7 +80,27 @@ object SaveCodec {
         37 to ::pantry,
         38 to ::festivalStalls,
         39 to ::jeweler,
+        40 to ::roastPig,
     )
+
+    /**
+     * Version 40 → 41: the whole roast pig (CTL-930). Its recipe ([CookingTunables.ROAST_RECIPES]) joins an older world's
+     * `cooking.recipes` unless it has a recipe of that id; any other saved recipe or cooking number stays. The older
+     * recipes have no `maxBatches`, `minutes` or `stamina` and read as null (the cooking tunables' own).
+     */
+    internal fun roastPig(state: JsonObject): JsonObject = withRecipes(state, CookingTunables.ROAST_RECIPES)
+
+    /** [state] with [recipes] added to its saved `cooking.recipes`, each unless a recipe of that id is there. */
+    private fun withRecipes(state: JsonObject, recipes: Map<String, Recipe>): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val cooking = tunables["cooking"] as? JsonObject ?: return state
+        val saved = cooking["recipes"] as? JsonObject ?: return state
+        val added = recipes.filterKeys { it !in saved }
+            .mapValues { (_, recipe) -> json.encodeToJsonElement(Recipe.serializer(), recipe) }
+        if (added.isEmpty()) return state
+        val withRecipes = JsonObject(cooking + ("recipes" to JsonObject(saved + added)))
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("cooking" to withRecipes))))
+    }
 
     /**
      * Version 39 → 40: the traveling jeweler (CTL-928). [FestivalStallTunables.jewelerPercent] has a default, so an older
@@ -113,16 +133,7 @@ object SaveCodec {
      * ([CookingTunables.PANTRY_RECIPES]) join an older world's `cooking.recipes` unless it has a recipe of that id; any
      * other saved recipe or cooking number stays. Pantry goods and [MoneyFlow.PANTRY] need nothing.
      */
-    internal fun pantry(state: JsonObject): JsonObject {
-        val tunables = state["tunables"] as? JsonObject ?: return state
-        val cooking = tunables["cooking"] as? JsonObject ?: return state
-        val recipes = cooking["recipes"] as? JsonObject ?: return state
-        val added = CookingTunables.PANTRY_RECIPES.filterKeys { it !in recipes }
-            .mapValues { (_, recipe) -> json.encodeToJsonElement(Recipe.serializer(), recipe) }
-        if (added.isEmpty()) return state
-        val withRecipes = JsonObject(cooking + ("recipes" to JsonObject(recipes + added)))
-        return JsonObject(state + ("tunables" to JsonObject(tunables + ("cooking" to withRecipes))))
-    }
+    internal fun pantry(state: JsonObject): JsonObject = withRecipes(state, CookingTunables.PANTRY_RECIPES)
 
     /**
      * Version 36 → 37: school, teaching and the teen's chore (CTL-918). A world saved before has children with no school

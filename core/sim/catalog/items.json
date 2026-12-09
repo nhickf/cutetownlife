@@ -72,5 +72,6 @@
   { "id": "coconut_milk", "category": "PANTRY", "unit": "PIECE", "basePrice": 30, "weightKg": 0.4, "shelfDays": 5 },
   { "id": "sugar", "category": "PANTRY", "basePrice": 20, "weightKg": 1.0, "shelfDays": 60 },
   { "id": "gold_bar", "category": "MINED", "unit": "PIECE", "basePrice": 2200, "weightKg": 1.0 },
-  { "id": "ruby", "category": "MINED", "unit": "PIECE", "basePrice": 900, "weightKg": 0.2 }
+  { "id": "ruby", "category": "MINED", "unit": "PIECE", "basePrice": 900, "weightKg": 0.2 },
+  { "id": "whole_roast_pig", "category": "ROAST", "unit": "PIECE", "basePrice": 6000, "weightKg": 12.0, "shelfDays": 1 }
 ]

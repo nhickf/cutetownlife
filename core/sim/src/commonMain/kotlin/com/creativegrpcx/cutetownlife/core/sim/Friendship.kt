@@ -90,7 +90,7 @@ object VillagerTastes {
         "rudy" to Tastes(loves = items(ItemIds.FRUIT_SHAKE), likes = listOf(every(ItemCategory.CROP))),
         "carmen" to Tastes(loves = items(ItemIds.FRUIT_SHAKE), likes = items(ItemIds.EGG, ItemIds.CORN)),
         "mel" to Tastes(
-            loves = listOf(Taste.GoldCrop),
+            loves = listOf(Taste.GoldCrop) + items(ItemIds.WHOLE_ROAST_PIG),
             likes = listOf(every(ItemCategory.DISH)) + items(ItemIds.EGG, ItemIds.CHICKEN_MEAT, ItemIds.PORK),
             dislikes = items(ItemIds.CLAY),
         ),
@@ -122,7 +122,7 @@ object VillagerTastes {
             dislikes = items(ItemIds.COPPER_ORE, ItemIds.IRON_ORE, ItemIds.COAL),
         ),
         "ben" to Tastes(
-            loves = items(ItemIds.BRAISED_PORK, ItemIds.FRUIT_SHAKE),
+            loves = items(ItemIds.BRAISED_PORK, ItemIds.FRUIT_SHAKE, ItemIds.WHOLE_ROAST_PIG),
             likes = items(ItemIds.PORK, ItemIds.PORK_BBQ),
             dislikes = items(ItemIds.PUMPKIN),
         ),
@@ -193,10 +193,11 @@ object VillagerTastes {
 
     /**
      * What every villager likes unless their own tastes love or dislike it: festival snacks (CTL-889) and the sweet
-     * rice cake, the design doc's "festival favorite" (CTL-924); the jeweler's gold bars and rubies (CTL-928).
+     * rice cake, the design doc's "festival favorite" (CTL-924); the jeweler's gold bars and rubies (CTL-928); the whole
+     * roast pig (CTL-930; Ben and Mel love it).
      */
-    val DEFAULT_LIKES: List<Taste> =
-        listOf(every(ItemCategory.SNACK)) + items(ItemIds.SWEET_RICE_CAKE, ItemIds.GOLD_BAR, ItemIds.RUBY)
+    val DEFAULT_LIKES: List<Taste> = listOf(every(ItemCategory.SNACK)) +
+        items(ItemIds.SWEET_RICE_CAKE, ItemIds.GOLD_BAR, ItemIds.RUBY, ItemIds.WHOLE_ROAST_PIG)
 
     /** [villagerId]'s tastes; none for a villager not listed. */
     fun of(villagerId: String): Tastes = BY_ID[villagerId] ?: Tastes()

@@ -34,7 +34,7 @@ data class FestivalStallTunables(
     val jewelerPercent: Int = 150,
 ) {
     companion object {
-        /** The whole roast pig's id (CTL-930 adds it to the catalog); its festival pool is fixed. */
+        /** The whole roast pig's id (in the catalog since CTL-930); its festival pool is fixed. */
         const val WHOLE_ROAST_PIG = "whole_roast_pig"
 
         /** The festival whose stalls sell [roastPigFiestaPool] roast pigs. */

@@ -81,6 +81,8 @@ import okio.fakefilesystem.FakeFileSystem
  * `festivalStalls` in the state or the tunables, and its night summary's players no `festivalSales`.
  * `saves/world-v39.json` is version 39's (CTL-926's codec: the v38 fixture read and written again, before CTL-928): its
  * festival stall numbers have no `jewelerPercent`, and the junkshop's lists no gold bar or ruby.
+ * `saves/world-v40.json` is version 40's (CTL-928's codec: the v39 fixture read and written again, before CTL-930): its
+ * cooking recipes have no whole roast pig.
  */
 class OldSaveTest {
     /**
@@ -155,10 +157,26 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v40.json")
+        assertEquals(40, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(41, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v40 -> 41 migration (CTL-930): the child kept; the whole roast pig's recipe joins the saved ones.
+        assertEquals("Luz", loaded.state.players.single().family.children.single().name)
+        assertEquals(
+            CookingTunables.ROAST_RECIPES.getValue(ItemIds.WHOLE_ROAST_PIG),
+            loaded.state.tunables.cooking.recipes[ItemIds.WHOLE_ROAST_PIG],
+        )
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion39SaveLoads() {
         val loaded = load("world-v39.json")
         assertEquals(39, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(40, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v39 -> 40 migration (CTL-928): the child kept; the jeweler at 150%, the junkshop buys gold bars and rubies.
         assertEquals("Luz", loaded.state.players.single().family.children.single().name)
@@ -190,9 +208,12 @@ class OldSaveTest {
         assertEquals(37, loaded.fromVersion)
         assertEquals(GameDate(2), loaded.state.date)
         // The v37 -> 38 migration (CTL-924): the child kept; the sweet rice cake's and the seafood platter's recipes
-        // join the five the save had.
+        // join the five the save had (and v40 -> 41's whole roast pig, CTL-930).
         assertEquals("Luz", loaded.state.players.single().family.children.single().name)
-        assertEquals(CookingTunables.PANTRY_RECIPES.keys, loaded.state.tunables.cooking.recipes.keys - FIVE_RECIPES)
+        assertEquals(
+            CookingTunables.PANTRY_RECIPES.keys + CookingTunables.ROAST_RECIPES.keys,
+            loaded.state.tunables.cooking.recipes.keys - FIVE_RECIPES,
+        )
         assertEquals(Balance.DEFAULT.cooking, loaded.state.tunables.cooking)
         assertEquals(Balance.DEFAULT, loaded.state.tunables)
         val again = SaveCodec.decode(SaveCodec.encode(loaded.state))

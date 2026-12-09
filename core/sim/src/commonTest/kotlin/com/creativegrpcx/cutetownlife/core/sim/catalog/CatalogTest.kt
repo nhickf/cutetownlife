@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory.JEWELRY
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.MINED
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.PANTRY
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.PET_FOOD
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.ROAST
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.SNACK
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.TOOL
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.KG
@@ -93,6 +94,8 @@ class CatalogTest {
         // Sprint 15 (CTL-928): the traveling jeweler's gold bar and ruby, mined goods nothing mines yet.
         Item("gold_bar", MINED, PIECE, 2200, 1.0, null),
         Item("ruby", MINED, PIECE, 900, 0.2, null),
+        // Sprint 15 (CTL-930): the whole roast pig, cooked, not eaten, sold at festival stalls.
+        Item("whole_roast_pig", ROAST, PIECE, 6000, 12.0, 1),
     )
 
     @Test

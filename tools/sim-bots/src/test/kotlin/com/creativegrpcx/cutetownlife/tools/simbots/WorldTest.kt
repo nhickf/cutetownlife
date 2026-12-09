@@ -197,12 +197,42 @@ class WorldTest {
         assertEquals(BEFORE_CTL_928, sha256(withoutJeweler(root).toString()))
     }
 
+    @Test
+    fun theRoastPigLeavesTheBrainsPlayAsItWas() {
+        // CTL-930: no brain cooks, so nobody roasts, holds or sells a whole roast pig and the play is unchanged; the save
+        // differs only by the roast pig's recipe, each recipe's `maxBatches`, `minutes` and `stamina` (null) and version
+        // 41: without them it is byte for byte CTL-929's (BEFORE_CTL_930).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.none { it.inventory.count(ItemIds.WHOLE_ROAST_PIG) > 0 })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_930, sha256(withoutRoastPig(root).toString()))
+    }
+
+    /**
+     * [root] (a save) as version 40 wrote it: no whole roast pig in the cooking recipes, and no `maxBatches`, `minutes`
+     * or `stamina` in a recipe (CTL-930). withoutJeweler starts from it.
+     */
+    private fun withoutRoastPig(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val cooking = tunables.getValue("cooking").jsonObject
+        val recipes = JsonObject(
+            (cooking.getValue("recipes").jsonObject - ItemIds.WHOLE_ROAST_PIG).mapValues { (_, recipe) ->
+                JsonObject(recipe.jsonObject - setOf("maxBatches", "minutes", "stamina"))
+            },
+        )
+        val cookingBefore = JsonObject(cooking + ("recipes" to recipes))
+        val before = JsonObject(state + ("tunables" to JsonObject(tunables + ("cooking" to cookingBefore))))
+        return JsonObject(root + ("version" to JsonPrimitive(40)) + ("state" to before))
+    }
+
     /**
      * [root] (a save) as version 39 wrote it: no `jewelerPercent` in the `festivalStalls` tunables, and the `mining`
      * tunables' junkshop lists without the gold bar and the ruby (CTL-928). withoutFestivalStalls starts from it.
      */
     private fun withoutJeweler(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutRoastPig(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val stalls = JsonObject(tunables.getValue("festivalStalls").jsonObject - "jewelerPercent")
         val newGoods = setOf(ItemIds.GOLD_BAR, ItemIds.RUBY)
@@ -1013,7 +1043,13 @@ class WorldTest {
         // CTL-928: save version 40, `jewelerPercent` in the `festivalStalls` tunables, the gold bar and the ruby in the
         // junkshop's lists; no brain buys from the jeweler, so the play is unchanged (theJewelerLeavesTheBrainsPlayAsItWas:
         // without them the save hashes to CTL-927's, BEFORE_CTL_928). withoutFestivalStalls strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "12da99f266f6cd07153bc71237cc6fa694336243c8cd1fb9eff33a90665f7cb3"
+        // CTL-930: save version 41, the whole roast pig's recipe and each recipe's `maxBatches`, `minutes` and `stamina`;
+        // no brain cooks, so the play is unchanged (theRoastPigLeavesTheBrainsPlayAsItWas: without them the save hashes
+        // to CTL-929's, BEFORE_CTL_930). withoutJeweler strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "739eaad7f1526a3e7cba67f613b584c3e87edd5df8eaedefa5baa9ddd3778936"
+
+        /** CTL-929's pin (the save before the roast pig), which the save gives back with its fields left out. */
+        const val BEFORE_CTL_930 = "12da99f266f6cd07153bc71237cc6fa694336243c8cd1fb9eff33a90665f7cb3"
 
         /** CTL-927's pin (the save before the jeweler), which the save gives back with its fields left out. */
         const val BEFORE_CTL_928 = "45cf0e1cf015dc93794a06409679bc93f671c0e8e8c208f2096fd28c5681cfb0"

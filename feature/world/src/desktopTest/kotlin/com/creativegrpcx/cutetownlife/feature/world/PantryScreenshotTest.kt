@@ -97,7 +97,7 @@ class PantryScreenshotTest {
             )
         }
         val sheet = state.cookSheet(player, emptyMap())
-        assertEquals(1, sheet.rows.count { it.locked })
+        assertEquals(2, sheet.rows.count { it.locked }) // the platter and CTL-930's roast pig
         eachMode("kitchen", extra = 2500) { CookSheetView(sheet, atlas) {} }
     }
 

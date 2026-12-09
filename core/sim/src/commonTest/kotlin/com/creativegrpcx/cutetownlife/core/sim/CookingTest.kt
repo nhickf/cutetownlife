@@ -83,8 +83,8 @@ class CookingTest {
                 ),
                 BRAISED_PORK to Recipe(BRAISED_PORK, listOf(line(PORK, units = 2), line(CARROT, units = 1)), 3, 4),
             ),
-            // CTL-924's two (PantryTest holds them to the ticket).
-            recipes - CookingTunables.PANTRY_RECIPES.keys,
+            // CTL-924's two (PantryTest holds them to the ticket) and CTL-930's roast pig (RoastPigTest).
+            recipes - CookingTunables.PANTRY_RECIPES.keys - CookingTunables.ROAST_RECIPES.keys,
         )
         val c = Balance.DEFAULT.cooking
         assertEquals(listOf(30, 5, 120), listOf(c.minutes, c.stamina, c.goldStaminaPercent))
