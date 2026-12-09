@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.filingCloses
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
@@ -38,6 +39,9 @@ enum class CalendarMark(val sprite: String, val label: String) {
 
     /** CTL-917: the day your baby arrives or your adopted child comes home (D-1304), the heart icon too. */
     Arrival("Icon/Heart", "Arrival"),
+
+    /** CTL-937: the election's filing-close and voting days (D-1401), the festival flag standing in. */
+    Election("Mark/Festival", "Election"),
 }
 
 /** What a day-detail row is about; [mark] is the marker it shares with the grid (null: the player's own). */
@@ -48,6 +52,7 @@ enum class CalendarEntryKind(val mark: CalendarMark?) {
     Storm(CalendarMark.Storm),
     Wedding(CalendarMark.Wedding),
     Arrival(CalendarMark.Arrival),
+    Election(CalendarMark.Election),
     LandTax(null),
     Order(null),
     Contract(null),
@@ -121,10 +126,23 @@ internal fun GameState.calendarMarks(date: GameDate, player: Player? = null): Li
     CalendarMark.Storm.takeIf { stormWarnings.any { it.landsOn == date } },
     CalendarMark.Wedding.takeIf { player?.engaged?.day == date },
     CalendarMark.Arrival.takeIf { player?.family?.expecting?.arrivesOn == date.day },
+    CalendarMark.Election.takeIf { player != null && date.day in electionDays(player) },
     CalendarMark.Festival.takeIf { festivalsOn && Calendar.festivalOn(date) != null },
     CalendarMark.Birthday.takeIf { Calendar.birthdaysOn(date).any { it.present } },
     CalendarMark.Payday.takeIf { Calendar.isPayday(date) },
 ).take(MARKS_PER_DAY)
+
+/**
+ * CTL-937: the days of this term's election the Calendar marks for [player], once they have filed or will have lived
+ * [com.creativegrpcx.cutetownlife.core.sim.GovernmentTunables.daysToRun] days in the village when filing closes:
+ * the filing's last day, then voting day (the term's last day). None otherwise.
+ */
+internal fun GameState.electionDays(player: Player): List<Int> {
+    val closes = filingCloses()
+    val filed = offices.candidates.any { it.playerId == player.id }
+    val eligible = closes - player.joinedDay + 1 >= tunables.government.daysToRun
+    return if (filed || eligible) listOf(closes, offices.termEnds) else emptyList()
+}
 
 private fun StormStrength.title(): String = when (this) {
     StormStrength.STORM -> "Storm · level 1"
@@ -154,6 +172,24 @@ internal fun GameState.calendarEntries(player: Player, date: GameDate): List<Cal
     }
     player.family.expecting?.takeIf { it.arrivesOn == date.day }?.let {
         add(CalendarEntryUi(CalendarEntryKind.Arrival, it.arrivalTitle()))
+    }
+    if (date.day in electionDays(player)) {
+        val g = tunables.government
+        add(
+            if (date.day == offices.termEnds) {
+                CalendarEntryUi(
+                    CalendarEntryKind.Election,
+                    "Voting day",
+                    "Vote at the Village Hall, ${g.pollsOpen.short()} to ${g.pollsClose.short()}",
+                )
+            } else {
+                CalendarEntryUi(
+                    CalendarEntryKind.Election,
+                    "Filing for office closes",
+                    "File at the Village Hall, ${g.hallOpens.short()} to ${g.hallCloses.short()}",
+                )
+            },
+        )
     }
     Calendar.festivalOn(date)?.takeIf { festivalsOn }?.let {
         add(
@@ -268,7 +304,8 @@ internal fun GameState.phoneCalendar(player: Player, page: Int, selected: Int?):
         // CTL-917: the arrival's mark joins it only while a child is on the way.
         legend = CalendarMark.entries.filter {
             (it != CalendarMark.Wedding || player.engaged?.day != null) &&
-                (it != CalendarMark.Arrival || player.family.expecting != null)
+                (it != CalendarMark.Arrival || player.family.expecting != null) &&
+                (it != CalendarMark.Election || electionDays(player).isNotEmpty())
         },
         detail = detail,
         nextPayday = nextPaydayLine(),

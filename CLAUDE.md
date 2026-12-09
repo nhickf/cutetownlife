@@ -1398,6 +1398,20 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            TutorialProgress.fundBoardSeen (slot.json fundBoardSeen); from then the phone's Bank app has the Village
                            Fund row (PhoneBank.fund: "Village Fund ₱N", "This season: in ₱N · out ₱N") -> OpenPhoneFundBoard ->
                            PhoneSheet.FundBoardApp, its Back to the Bank app
+                           Offices and elections (CTL-937, D-1401; Offices.kt, OfficesViews.kt, ElectionResults.kt): at the chief desk
+                           **Offices** above the Fund board (WorldUiState.officesButton) -> OpenOffices -> officesView / offices
+                           (GameState.officesSheet(player, OfficesView(page Home | Filing | Ballot, seat, promise, chief, council)): the
+                           Chief and council with term ends, the 30-days line, your record (days ✓, reputation, given to the Fund = your
+                           DONATIONS entries in the Fund book), Run for office -> Filing (seat chips, promise from the unbuilt projects,
+                           File · Councilor -> FileForOffice, Disabled with fileRefusal), Withdraw -> WithdrawCandidacy; on votingToday
+                           Vote -> Ballot (PickCandidate: one Chief, up to councilSeats, "Votes stay secret.", Cast your vote -> CastVote,
+                           Disabled with voteRefusal); OfficesBack / Esc. CalendarMark.Election (Mark/Festival stands in) on filingCloses()
+                           and termEnds once filed or eligible; Today and the morning card "Voting day: the Hall is open 6:00 to 18:00.".
+                           WorldUiState.electionResults (electionResultsCard from NightSummary.election) after the contest results and
+                           before the landfall and morning cards: headline, Details, a win's Take office -> the oath (oathSceneUi: Rosa
+                           as the scene's villager, "Take the oath"; nothing sent; toast "You took office: Councilor until Cool 28 next
+                           year."), a loss's "Not this year..." card. People: an office-holding villager's role adds " · Councilor"
+                           (roleWithOffice)
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

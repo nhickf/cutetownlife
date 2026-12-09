@@ -227,6 +227,8 @@ internal fun morningCard(summary: NightSummary, morning: RunningGame): MorningCa
         }
         state.eventsToday.filter { it.kind == EconomyEventKind.FESTIVAL_BOOM }.forEach { add("${it.title()} today") }
         if (state.foodCartsToday()) add("Food carts at the plaza from ${state.tunables.festivalFood.opens.short()}.")
+        // CTL-937: an election is held today.
+        state.votingLine()?.let { add(it) }
         birthdayLines(morning.player, date).forEach { add(it) }
         if (date.isPayday) add("Payday")
         summary.news.filter { it.what == NewsKind.STARTS && it.event.kind !in CALENDAR_KINDS }

@@ -56,6 +56,8 @@ data class HeartSceneUi(
     val wedding: WeddingPlace? = null,
     /** CTL-904: the wedding's [guests] (looks and the open tiles they stand on); empty for any other scene. */
     val guests: List<WeddingGuestUi> = emptyList(),
+    /** CTL-937: the oath after an election win (Rosa's scene; nothing is sent, finishing toasts); null otherwise. */
+    val oath: OathUi? = null,
 )
 
 /** What the scene's text box shows at one step: a line, or a beat's line with its two reply chips. */
@@ -128,7 +130,8 @@ class HeartSceneRun(private val scene: HeartScene) {
 
     /** Reply [choice] (0 or 1) to the beat on screen. */
     fun reply(choice: Int): List<Int>? {
-        if (finished || shown !is SceneShown.Beat || choice !in 0..1) return null
+        val beat = shown as? SceneShown.Beat
+        if (finished || beat == null || choice !in beat.replies.indices) return null
         replies = replies + choice
         index++
         return finishedOrNull()

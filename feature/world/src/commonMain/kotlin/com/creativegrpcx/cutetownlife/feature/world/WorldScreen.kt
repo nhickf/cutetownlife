@@ -427,6 +427,16 @@ fun WorldScreen(
                                     .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + FUND_BOARD_ABOVE)),
                             )
                         }
+                        // CTL-937: Offices sits above the Fund board.
+                        if (state.officesButton) {
+                            OfficesButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + 2 * FUND_BOARD_ABOVE),
+                                    ),
+                            )
+                        }
                         // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
                         if (state.familyButton) {
                             FamilyButton(
@@ -453,10 +463,14 @@ fun WorldScreen(
             val wake = state.wake
             val night = state.night
             val results = state.contestResults
+            val election = state.electionResults
             val landfall = state.landfall
             val morning = state.morning
             when {
                 wake != null -> Unit
+
+                // CTL-937: the oath plays over the world; the cards that wait come back after it.
+                state.heartScene != null -> Unit
 
                 night != null -> NightSummaryPanel(
                     night,
@@ -468,6 +482,12 @@ fun WorldScreen(
                     results,
                     atlas,
                     { onAction(WorldAction.DismissContestResults) },
+                    Modifier.align(Alignment.Center),
+                )
+
+                election != null && hud != null -> ElectionResultsPanel(
+                    election,
+                    onAction,
                     Modifier.align(Alignment.Center),
                 )
 
@@ -544,6 +564,7 @@ fun WorldScreen(
             state.fund?.let { FundSheetView(it, onAction) }
             state.projects?.let { ProjectSheetView(it, onAction) }
             state.fundBoard?.let { FundBoardSheetView(it, phone = false, onAction = onAction) }
+            state.offices?.let { OfficesSheetView(it, onAction = onAction) }
             state.dateSheet?.let { DateSheetView(it, onAction) }
             state.weddingSheet?.let { WeddingSheetView(it, atlas, onAction) }
             state.choreSheet?.let { ChoreSheetView(it, onAction) }
@@ -988,7 +1009,7 @@ internal val WorldUiState.sheetOpen: Boolean
         eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
         travel != null || pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
         fund != null || projects != null || animals != null || jobs != null || board != null || gift != null ||
-        fundBoard != null
+        fundBoard != null || offices != null
 
 /** Walking speed, art px a second (4 tiles). A feel number, not a rule: the clock counts tiles, not seconds. */
 private const val SPEED = 64f

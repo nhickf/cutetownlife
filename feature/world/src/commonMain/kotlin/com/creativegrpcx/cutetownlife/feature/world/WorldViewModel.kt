@@ -34,6 +34,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
+import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
@@ -45,13 +46,16 @@ import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Seat
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
+import com.creativegrpcx.cutetownlife.core.sim.ballotFor
 import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.cartOpen
@@ -250,6 +254,16 @@ data class WorldUiState(
     val fundBoardView: FundBoardView? = null,
     val fundBoard: FundBoardUi? = null,
     val fundBoardButton: Boolean = false,
+    /**
+     * The Offices sheet at the chief desk (CTL-937, D-1401): [officesView] the page and picks chosen while it is open,
+     * [offices] what it shows; [officesButton] the **Offices** button while the desk is in reach.
+     */
+    val officesView: OfficesView? = null,
+    val offices: OfficesUi? = null,
+    val officesButton: Boolean = false,
+
+    /** The election's results after the night (CTL-937): between the contest results and the landfall card. */
+    val electionResults: ElectionResultsCard? = null,
     /** The kitchen counter's sheet (CTL-887): [cookBatches] is each recipe's stepper (missing: 1); null while closed. */
     val cookBatches: Map<String, Int>? = null,
     val cook: CookSheet? = null,
@@ -370,7 +384,7 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
-            fundBoard != null || casting != null ||
+            fundBoard != null || offices != null || casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
             festivalStall != null || jeweler != null
 }
@@ -632,6 +646,42 @@ sealed interface WorldAction {
 
     /** The chief desk's **Fund board** button (CTL-935): opens the board and unlocks the phone's Village Fund row. */
     data object OpenFundBoard : WorldAction
+
+    /** **Offices** at the chief desk (CTL-937): opens the sheet. */
+    data object OpenOffices : WorldAction
+
+    /** **Run for office** (CTL-937): the filing sheet. */
+    data object OpenFiling : WorldAction
+
+    /** A seat chip on the filing sheet. */
+    data class SelectOfficeSeat(val seat: Seat) : WorldAction
+
+    /** A promise row on the filing sheet; null is "No promise". */
+    data class SelectPromise(val project: TownProject?) : WorldAction
+
+    /** **File · Councilor**: sends the engine's FileForOffice. */
+    data object SubmitFiling : WorldAction
+
+    /** **Withdraw** your candidacy. */
+    data object WithdrawCandidacy : WorldAction
+
+    /** **Vote** on voting day: the ballot page. */
+    data object OpenBallot : WorldAction
+
+    /** A name tapped on the ballot: picked or unpicked in [seat]'s race (view state only). */
+    data class PickCandidate(val seat: Seat, val holder: Holder) : WorldAction
+
+    /** **Cast your vote**: sends the engine's CastVote. */
+    data object SubmitBallot : WorldAction
+
+    /** **Back** on the filing sheet or the ballot: the offices. */
+    data object OfficesBack : WorldAction
+
+    /** OK on the election's results card. */
+    data object DismissElectionResults : WorldAction
+
+    /** **Take office** on a win: the oath scene (nothing is sent). */
+    data object TakeOffice : WorldAction
 
     /** The Bank app's Village Fund row (CTL-935): opens the board on the phone, once it was seen at the Hall. */
     data object OpenPhoneFundBoard : WorldAction
@@ -1190,8 +1240,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
             .orEmpty()
         // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
-        val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null && ui.landfall == null &&
-            ui.morning == null && !player.mustChooseWake && player.bedtime == null && menu == null &&
+        val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null &&
+            ui.electionResults == null && ui.landfall == null && ui.morning == null && !player.mustChooseWake &&
+            player.bedtime == null &&
+            menu == null &&
             ui.heartScene == null && ui.caveIn == null && player.mining.floor == null
         val stray = if (cardsAway) strayCard(player, ui.strayView, world.date.day) else null
         val arrival = if (cardsAway && stray == null) {
@@ -1209,7 +1261,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
         val atChiefDesk = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
-            ui.quarrySheet == null && reach?.interactable?.kind == CHIEF_DESK
+            ui.officesView == null && ui.quarrySheet == null && reach?.interactable?.kind == CHIEF_DESK
         ui.copy(
             homePet = homePet,
             homeChildren = homeChildren,
@@ -1219,7 +1271,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
             projectsButton = atChiefDesk,
             fundBoardButton = atChiefDesk,
+            officesButton = atChiefDesk,
             fundBoard = ui.fundBoardView?.let { world.fundBoard(player, it) },
+            offices = ui.officesView?.let { world.officesSheet(player, it) },
             familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null &&
                 ui.lateSleep == null && ui.shift == null && visit == null && decor == null &&
                 player.familyButtonShown(ui.map, reach),
@@ -1302,8 +1356,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
-            tip = if (ui.map == null || ui.night != null || ui.contestResults != null || ui.landfall != null ||
-                ui.morning != null ||
+            tip = if (ui.map == null || ui.night != null || ui.contestResults != null || ui.electionResults != null ||
+                ui.landfall != null || ui.morning != null ||
                 player.mustChooseWake
             ) {
                 null
@@ -1428,6 +1482,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         // The festival's results (CTL-868), when the player was in the ranking.
                         contestResults = night.contest?.let { contestResultsCard(it, morning.player.id) },
                         contestView = null,
+                        // The election's results (CTL-937), for a human in a world that held one.
+                        electionResults = night.election?.takeIf { morning.player.human }
+                            ?.let { electionResultsCard(morning.state, it, morning.player) },
+                        officesView = null,
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
                             .withMissedPayment(if (missed) due else 0, morning.player.creditScore)
                             // An upgrade bought yesterday: the builders finished overnight (CTL-828, D-804).
@@ -1595,6 +1653,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         orePlace = null,
                         projectsOpen = false,
                         fundBoardView = null,
+                        officesView = null,
                         cookBatches = null,
                         storageView = null,
                         foodCartView = null,
@@ -1702,6 +1761,33 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.OpenProjects -> if (state.value.projectsButton) local.update { it.copy(projectsOpen = true) }
 
             WorldAction.OpenFundBoard -> openFundBoard()
+
+            WorldAction.OpenOffices -> if (state.value.officesButton) {
+                local.update { it.copy(officesView = OfficesView()) }
+            }
+
+            WorldAction.OpenFiling -> officesViewed { it.copy(page = OfficesPage.Filing) }
+
+            is WorldAction.SelectOfficeSeat -> officesViewed { it.copy(seat = action.seat) }
+
+            is WorldAction.SelectPromise -> officesViewed { it.copy(promise = action.project) }
+
+            WorldAction.SubmitFiling -> submitFiling()
+
+            WorldAction.WithdrawCandidacy -> withdrawCandidacy()
+
+            WorldAction.OpenBallot ->
+                officesViewed { it.copy(page = OfficesPage.Ballot, chief = null, council = emptyList()) }
+
+            is WorldAction.PickCandidate -> pickCandidate(action.seat, action.holder)
+
+            WorldAction.SubmitBallot -> submitBallot()
+
+            WorldAction.OfficesBack -> officesViewed { it.copy(page = OfficesPage.Home) }
+
+            WorldAction.DismissElectionResults -> local.update { it.copy(electionResults = null) }
+
+            WorldAction.TakeOffice -> takeOffice()
 
             WorldAction.OpenPhoneFundBoard -> if (phoneScreen.value == PhoneScreen.Bank &&
                 game.game.value?.tutorial?.fundBoardSeen == true
@@ -1975,7 +2061,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.ConfirmLeaveScene -> {
                 val scene = local.value.heartScene
-                if (action.leave && scene?.proposal != null) {
+                if (action.leave && scene?.oath != null) {
+                    // The term starts anyway: leaving the oath only skips it (CTL-937).
+                    finishOath(scene.oath)
+                } else if (action.leave && scene?.proposal != null) {
                     // The ring is already given: leaving the scene doesn't undo the engagement (CTL-904).
                     finishProposal(scene)
                 } else {
@@ -2443,6 +2532,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.fundBoard?.open != null -> onAction(WorldAction.FundBoardBack)
 
+            // The filing sheet and the ballot go back to the offices first (CTL-937).
+            ui.offices != null && ui.offices.page != OfficesPage.Home -> onAction(WorldAction.OfficesBack)
+
             ui.sheetOpen -> onAction(WorldAction.CloseSheet)
 
             else -> paused.value = Paused()
@@ -2481,6 +2573,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             val facing = from?.let { Facing.of(it, tile) } ?: ui.facing
             if (ui.contestResults != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, contestResults = null)
+            } else if (ui.electionResults != null && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, electionResults = null)
             } else if (ui.landfall != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, landfall = null)
             } else {
@@ -3240,6 +3334,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
      */
     private fun finishHeartScene(replies: List<Int>) {
         val scene = local.value.heartScene ?: return
+        scene.oath?.let {
+            finishOath(it)
+            return
+        }
         if (scene.proposal != null) {
             finishProposal(scene)
             return
@@ -4286,6 +4384,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 orePlace = null,
                 projectsOpen = false,
                 fundBoardView = null,
+                officesView = null,
                 cookBatches = null,
                 storageView = null,
                 foodCartView = null,
@@ -4339,6 +4438,95 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
         maps[mapId] = shown
         return shown
+    }
+
+    /** Changes the open Offices sheet's view (CTL-937). */
+    private fun officesViewed(change: (OfficesView) -> OfficesView) {
+        if (local.value.officesView == null) return
+        local.update { ui -> ui.copy(officesView = ui.officesView?.let(change)) }
+    }
+
+    /** **File · Councilor** (CTL-937): a Disabled button toasts why; else FileForOffice, a toast, the offices again. */
+    private fun submitFiling() {
+        val view = local.value.officesView ?: return
+        val button = state.value.offices?.filing?.file ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.FileForOffice(view.seat, view.promise)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            officesViewed { it.copy(page = OfficesPage.Home) }
+            toast(filedToast(view.seat), ToastType.Positive)
+        }
+    }
+
+    /** **Withdraw** (CTL-937): WithdrawCandidacy and a toast, or the engine's reason. */
+    private fun withdrawCandidacy() {
+        val button = state.value.offices?.withdraw ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.WithdrawCandidacy) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(WITHDREW_TOAST, ToastType.Positive)
+        }
+    }
+
+    /** A name on the ballot picked or unpicked (CTL-937): view state only. */
+    private fun pickCandidate(seat: Seat, holder: Holder) {
+        val world = game.game.value?.state ?: return
+        if (local.value.officesView?.page != OfficesPage.Ballot || holder !in world.ballotFor(seat)) return
+        officesViewed { world.picked(it, seat, holder) }
+    }
+
+    /** **Cast your vote** (CTL-937): CastVote with the picks; a toast, back to the offices ("You voted today."). */
+    private fun submitBallot() {
+        val view = local.value.officesView ?: return
+        val button = state.value.offices?.ballot?.cast ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val (chief, council) = game.game.value?.state?.ballotOf(view) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.CastVote(chief, council)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            officesViewed { OfficesView() }
+            toast(VOTE_TOAST, ToastType.Positive)
+        }
+    }
+
+    /** **Take office** on a win (CTL-937): Rosa's oath plays over the world; nothing is sent. */
+    private fun takeOffice() {
+        val card = local.value.electionResults ?: return
+        val seat = card.won ?: return
+        val player = game.game.value?.player ?: return
+        val scene = oathSceneUi(player, OathUi(seat, card.termEnds), ++scenes)
+        if (scene == null) {
+            toast(tookOfficeToast(OathUi(seat, card.termEnds)), ToastType.Positive)
+            local.update { it.copy(electionResults = null) }
+            return
+        }
+        local.update { it.copy(heartScene = scene, electionResults = null) }
+    }
+
+    /** The oath is over or skipped (CTL-937): the scene goes, the toast says the seat and the term. */
+    private fun finishOath(oath: OathUi) {
+        local.update { it.copy(heartScene = null) }
+        toast(tookOfficeToast(oath), ToastType.Positive)
     }
 
     /** Opens the Fund board at the chief desk (CTL-935) and, the first time, unlocks the phone's Village Fund row. */
@@ -4699,6 +4887,11 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NoQuarryPass -> "You need a quarry pass: the Village Hall sells it."
 
     is Rejection.AlreadyHasQuarryPass -> "You already have the quarry pass."
+
+    is Rejection.HallClosed, is Rejection.TooNew, is Rejection.FilingClosed, Rejection.AlreadyFiled,
+    Rejection.NotFiled, is Rejection.NotAProject, is Rejection.NotVotingDay, is Rejection.PollsClosed,
+    Rejection.AlreadyVoted, is Rejection.NotACandidate, is Rejection.TooManyVotes,
+    -> officeWhy()
 
     Rejection.NoProject -> "No town project is running. The Village Chief picks the next one tonight."
 
