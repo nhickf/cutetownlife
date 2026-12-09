@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Seat
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.askRecallRefusal
 import com.creativegrpcx.cutetownlife.core.sim.ballotFor
 import com.creativegrpcx.cutetownlife.core.sim.daysInVillage
 import com.creativegrpcx.cutetownlife.core.sim.fileRefusal
@@ -17,9 +18,13 @@ import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.voteRefusal
 import com.creativegrpcx.cutetownlife.core.sim.votingToday
 import com.creativegrpcx.cutetownlife.core.sim.withdrawRefusal
+import com.creativegrpcx.cutetownlife.core.ui.ASK_RECALL
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.recallAskersLine
+import com.creativegrpcx.cutetownlife.core.ui.recallOpenLine
 import com.creativegrpcx.cutetownlife.core.ui.title
+import com.creativegrpcx.cutetownlife.core.ui.treasurerLine
 
 // Offices and elections on screen (CTL-937, D-1401): the chief desk's Offices sheet, the filing sheet, the ballot.
 
@@ -111,7 +116,36 @@ data class OfficesUi(
     val filing: FilingUi?,
     val ballot: BallotUi?,
     val proposal: List<String> = emptyList(),
+    val treasurer: String = "",
+    val recall: RecallSectionUi? = null,
 )
+
+/**
+ * The Offices sheet's recall part (CTL-948), while a player is Chief or a recall is open: its [lines] ("2 of 3 have
+ * asked", "Recall vote open · closes Rainy 20") and **Ask for a recall** ([ask]) for anyone but the Chief.
+ */
+data class RecallSectionUi(val lines: List<String>, val ask: OfficeButton?)
+
+/** The Offices sheet's recall part for [player], or null while the Chief is a villager and no recall is open. */
+internal fun GameState.recallSection(player: Player): RecallSectionUi? {
+    val open = recall
+    val chief = offices.chief
+    if (open == null && chief !is Holder.Player) return null
+    val isChief = chief == Holder.Player(player.id)
+    if (open != null) {
+        return RecallSectionUi(
+            listOfNotNull(recallOpenLine(GameDate(open.closesOn).dayLabel), RECALL_IN_MESSAGES.takeIf { !isChief }),
+            null,
+        )
+    }
+    val needed = tunables.government.recallAskers
+    val line = recallAskersLine(recallAskers.size, needed)
+    if (isChief) return RecallSectionUi(listOf(line), null)
+    val why = askRecallRefusal(player)
+    return RecallSectionUi(listOf(line), OfficeButton(ASK_RECALL, why == null, why?.officeWhy()))
+}
+
+internal const val RECALL_IN_MESSAGES = "Vote on your phone, in Messages."
 
 /** [holder]'s name: the villager's, the player's, or [you] for the viewer. */
 internal fun GameState.holderName(holder: Holder, viewer: Player, you: String = "you"): String = when (holder) {
@@ -146,6 +180,10 @@ internal fun Rejection.officeWhy(): String = when (this) {
     is Rejection.NotACandidate -> "Not on the ballot"
     is Rejection.TooManyVotes -> "Up to $max council votes"
     is Rejection.NotHere -> "Go to the Village Hall"
+    Rejection.AlreadyAsked -> "You asked"
+    Rejection.RecallOpen -> "A recall is open"
+    Rejection.IsChief -> "You're the Chief"
+    Rejection.NoPlayerChief -> "Only a player Chief"
     else -> message()
 }
 
@@ -206,6 +244,8 @@ fun GameState.officesSheet(player: Player, view: OfficesView): OfficesUi {
         filing = filingUi(player, view).takeIf { view.page == OfficesPage.Filing },
         ballot = ballotUi(player, view).takeIf { view.page == OfficesPage.Ballot },
         proposal = proposalRows(),
+        treasurer = treasurerLine(treasurerName(offices.treasurer)),
+        recall = recallSection(player),
     )
 }
 

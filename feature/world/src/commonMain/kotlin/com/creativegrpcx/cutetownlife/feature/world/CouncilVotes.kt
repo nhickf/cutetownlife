@@ -7,12 +7,19 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Proposal
+import com.creativegrpcx.cutetownlife.core.sim.RecallResult
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.ui.COUNCIL_VOTE_HEAD
+import com.creativegrpcx.cutetownlife.core.ui.RECALL_CHIEF_LINE
+import com.creativegrpcx.cutetownlife.core.ui.RECALL_HEAD
 import com.creativegrpcx.cutetownlife.core.ui.councilVoteTodayLine
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.proposalLine
+import com.creativegrpcx.cutetownlife.core.ui.recallAskedLine
+import com.creativegrpcx.cutetownlife.core.ui.recallResultLine
+import com.creativegrpcx.cutetownlife.core.ui.recallRuleLine
+import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
 import com.creativegrpcx.cutetownlife.core.ui.votesCloseLine
 import com.creativegrpcx.cutetownlife.core.ui.votesSoFarLine
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
@@ -45,6 +52,7 @@ private fun GameState.proposalText(proposal: Proposal): String = proposalLine(
     proposal.change,
     proposerName(proposal),
     (proposal.change as? Change.NextProject)?.let { projectCost(it.project) },
+    treasurerOf(proposal.change),
 )
 
 /** Whether [player] holds a council seat. */
@@ -71,15 +79,45 @@ internal fun GameState.councilVoteCard(player: Player): CouncilVoteCard? {
 /** Whether [player]'s vote card waits for their vote: it counts as unread (the badge, the phone's glow). */
 internal fun GameState.councilVoteWaiting(player: Player): Boolean = councilVoteCard(player)?.canVote == true
 
-/** The Messages tile's badge: unread notices and a vote card not voted yet, null at 0. */
+/**
+ * The recall card (CTL-948) in the Village Hall thread for every human while a recall is open: the [lines] ("Recall
+ * vote.", "Three players asked to recall Chief Juan.", "Vote by Rainy 20; a majority of voters removes the Chief."), the
+ * [day] it opened, and **Keep** / **Recall** ([canVote]) or the [voted] line ("You voted to keep."; the Chief's own line).
+ */
+data class RecallCard(val day: String, val lines: List<String>, val canVote: Boolean, val voted: String?)
+
+/** The recall card for [player] while a recall is open, else null. */
+internal fun GameState.recallCard(player: Player): RecallCard? {
+    val open = recall ?: return null
+    if (!player.human) return null
+    val chief = players.firstOrNull { it.id == open.chief }?.name ?: open.chief
+    val mine = open.votes[player.id]
+    val isChief = offices.chief == Holder.Player(player.id)
+    return RecallCard(
+        day = GameDate(open.opened).dayLabel,
+        lines = listOf(
+            RECALL_HEAD,
+            recallAskedLine(tunables.government.recallAskers, chief),
+            recallRuleLine(GameDate(open.closesOn).dayLabel),
+        ),
+        canVote = mine == null && !isChief,
+        voted = if (isChief) RECALL_CHIEF_LINE else mine?.let { recallVotedLine(it) },
+    )
+}
+
+/** Whether [player]'s recall card waits for their vote: it counts as unread (the badge, the phone's glow). */
+internal fun GameState.recallVoteWaiting(player: Player): Boolean = recallCard(player)?.canVote == true
+
+/** The Messages tile's badge: unread notices and vote cards not voted yet, null at 0. */
 internal fun GameState.messagesBadge(player: Player): String? {
-    val count = player.unreadNotices().size + if (councilVoteWaiting(player)) 1 else 0
+    val count = player.unreadNotices().size + (if (councilVoteWaiting(player)) 1 else 0) +
+        if (recallVoteWaiting(player)) 1 else 0
     return count.takeIf { it > 0 }?.toString()
 }
 
 /** Today in the village for a Councilor while a proposal is open: "Council vote today: the covered market". */
 internal fun GameState.councilVoteToday(player: Player): String? =
-    proposal?.takeIf { isPlayerCouncilor(player) }?.let { councilVoteTodayLine(it.change) }
+    proposal?.takeIf { isPlayerCouncilor(player) }?.let { councilVoteTodayLine(it.change, treasurerOf(it.change)) }
 
 /**
  * The Offices sheet's open proposal for anyone (CTL-940): the proposal line, then the votes so far ("Votes so far:
@@ -90,8 +128,17 @@ internal fun GameState.proposalRows(): List<String> {
     val yes = open.votes.values.count { it }
     val no = open.votes.size - yes
     return listOf(
-        councilVoteTodayLine(open.change),
+        councilVoteTodayLine(open.change, treasurerOf(open.change)),
         proposalText(open),
         votesSoFarLine(yes, no, (offices.council.size - open.votes.size).coerceAtLeast(0)),
     )
 }
+
+/** A recall's result (CTL-948) as the morning's toast, naming the Chief and who took the seat. */
+internal fun GameState.recallResultToast(result: RecallResult): String = recallResultLine(
+    passed = result.passed,
+    recall = result.recallVotes,
+    keep = result.keepVotes,
+    chief = players.firstOrNull { it.id == result.chief }?.name ?: result.chief,
+    successor = result.successor?.let { treasurerName(it) },
+)

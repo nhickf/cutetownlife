@@ -102,6 +102,8 @@ import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
+import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -713,6 +715,21 @@ sealed interface WorldAction {
     /** **Send to the council**: the engine's ProposeChange with the page's change. */
     data object SendToCouncil : WorldAction
 
+    /** The desk's Fiesta budget row (CTL-948): its page, the draft at the budget now. */
+    data object OpenDeskFiesta : WorldAction
+
+    /** The desk's Treasurer row (CTL-948): its page. */
+    data object OpenDeskTreasurer : WorldAction
+
+    /** **−₱500** / **+₱500** on the fiesta budget's page (view state only; CTL-948). */
+    data class StepDeskBudget(val up: Boolean) : WorldAction
+
+    /** Someone picked on the Treasurer's page (CTL-948). */
+    data class SelectDeskTreasurer(val holder: Holder) : WorldAction
+
+    /** **Ask for a recall** on the Offices sheet (CTL-948): the engine's AskRecall. */
+    data object AskRecall : WorldAction
+
     /** **Back** on a rate's or the project page: the desk's rows. */
     data object ChiefDeskBack : WorldAction
 
@@ -1072,6 +1089,9 @@ sealed interface WorldAction {
 
     /** **No** / **Yes** on the council vote card in Messages (CTL-940): CouncilVote on the open proposal. */
     data class VoteOnProposal(val yes: Boolean) : WorldAction
+
+    /** **Keep** / **Recall** on the recall card in Messages (CTL-948): RecallVote. */
+    data class VoteOnRecall(val keep: Boolean) : WorldAction
 
     /** A tab of the phone's People app (CTL-864). */
     data class SelectPeopleTab(val tab: PeopleTab) : WorldAction
@@ -1493,14 +1513,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 is PhoneScreen.Collection -> PhoneSheet.CollectionApp(world.phoneBook(player, phoneAt.view))
 
                 is PhoneScreen.Messages ->
-                    PhoneSheet.MessagesApp(phoneMessages(player, phoneAt.open, world.councilVoteCard(player)))
+                    PhoneSheet.MessagesApp(
+                        phoneMessages(player, phoneAt.open, world.councilVoteCard(player), world.recallCard(player)),
+                    )
 
                 is PhoneScreen.People -> PhoneSheet.PeopleApp(world.phonePeople(player, phoneAt.tab, phoneAt.open))
 
                 null -> null
             },
             // CTL-940: a council vote card not voted yet glows the phone too.
-            phoneGlow = read != world.date.day || world.councilVoteWaiting(player),
+            phoneGlow = read != world.date.day || world.councilVoteWaiting(player) || world.recallVoteWaiting(player),
             bag = bag?.let { world.bagSheet(player, it.selected, it.quality).copy(tab = it.tab) },
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
@@ -1646,11 +1668,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         officesView = null,
                         chiefDeskView = null,
                         // The council's vote (CTL-939): its toast waits for the cards to go.
+                        // CTL-948: a recall's result the same way, when no council vote took the slot.
                         councilToast = night.councilVote?.takeIf { morning.player.human }?.let { vote ->
                             ToastMessage(
-                                councilResultToast(vote, night.night),
+                                councilResultToast(vote, night.night, morning.state.treasurerOf(vote.change)),
                                 if (vote.passed) ToastType.Positive else ToastType.Info,
                             )
+                        } ?: night.recall?.takeIf { morning.player.human }?.let { result ->
+                            ToastMessage(morning.state.recallResultToast(result), ToastType.Info)
                         },
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
                             .withMissedPayment(if (missed) due else 0, morning.player.creditScore)
@@ -1976,6 +2001,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.SendToCouncil -> sendToCouncil()
 
             WorldAction.ChiefDeskBack -> deskViewed { ChiefDeskView(canPayOnly = it.canPayOnly) }
+
+            WorldAction.OpenDeskFiesta -> deskViewed { it.copy(page = DeskPage.Fiesta, budget = null) }
+
+            WorldAction.OpenDeskTreasurer -> deskViewed { it.copy(page = DeskPage.Treasurer, treasurer = null) }
+
+            is WorldAction.StepDeskBudget -> stepDeskBudget(action.up)
+
+            is WorldAction.SelectDeskTreasurer -> deskViewed { it.copy(treasurer = action.holder) }
+
+            WorldAction.AskRecall -> askRecall()
 
             WorldAction.OpenFiling -> officesViewed { it.copy(page = OfficesPage.Filing) }
 
@@ -2587,6 +2622,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             is WorldAction.OpenMessagesThread -> openMessagesThread(action.from)
 
             is WorldAction.VoteOnProposal -> voteOnProposal(action.yes)
+
+            is WorldAction.VoteOnRecall -> voteOnRecall(action.keep)
 
             is WorldAction.SelectPeopleTab -> if (phoneScreen.value is PhoneScreen.People) {
                 phoneScreen.value = PhoneScreen.People(action.tab, open = null)
@@ -4862,6 +4899,39 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         deskViewed { it.copy(percent = world.draftPercent(rate, draft + if (up) step else -step)) }
     }
 
+    /** **−₱500** / **+₱500** (CTL-948): the fiesta budget's draft moves a step; a Disabled step toasts the range. */
+    private fun stepDeskBudget(up: Boolean) {
+        val view = local.value.chiefDeskView?.takeIf { it.page == DeskPage.Fiesta } ?: return
+        val button = state.value.chiefDesk?.fiesta?.let { if (up) it.up else it.down } ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val world = game.game.value?.state ?: return
+        val step = world.tunables.government.fiestaBudgetStepPesos
+        val draft = world.draftBudget(view.budget)
+        deskViewed { it.copy(budget = world.draftBudget(draft + if (up) step else -step)) }
+    }
+
+    /** **Ask for a recall** (CTL-948): a Disabled button toasts why; else AskRecall and a toast with the count. */
+    private fun askRecall() {
+        val button = state.value.offices?.recall?.ask ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val before = game.game.value?.state?.recallAskers?.size ?: 0
+            val outcome = game.act(Action.AskRecall) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val needed = outcome.state.tunables.government.recallAskers
+            toast(recallAskedToast(before + 1, needed), ToastType.Positive)
+        }
+    }
+
     /** **Send to the council** (CTL-939): ProposeChange with the page's change, a toast, back to the rows. */
     private fun sendToCouncil() {
         val view = local.value.chiefDeskView ?: return
@@ -4870,6 +4940,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             DeskPage.Home -> null
             DeskPage.Rate -> desk.rate?.send
             DeskPage.Project -> desk.project?.send
+            DeskPage.Fiesta -> desk.fiesta?.send
+            DeskPage.Treasurer -> desk.treasurer?.send
         } ?: return
         if (!button.enabled) {
             button.why?.let { toast(it, ToastType.Warning) }
@@ -5091,7 +5163,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun openMessagesThread(from: NoticeFrom) {
         if (phoneScreen.value !is PhoneScreen.Messages) return
         val running = game.game.value ?: return
-        val vote = from == NoticeFrom.VILLAGE_HALL && running.state.councilVoteCard(running.player) != null
+        val vote = from == NoticeFrom.VILLAGE_HALL && (
+            running.state.councilVoteCard(running.player) != null || running.state.recallCard(running.player) != null
+            )
         if (running.player.inbox.none { it.from == from } && !vote) return
         phoneScreen.value = PhoneScreen.Messages(open = from)
         if (running.player.unreadNotices(from).isNotEmpty()) {
@@ -5110,6 +5184,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 return@launch
             }
             toast(youVotedLine(yes), ToastType.Positive)
+        }
+    }
+
+    /** **Keep** / **Recall** on the recall card (CTL-948): RecallVote; the card then says "You voted to keep.". */
+    private fun voteOnRecall(keep: Boolean) {
+        val running = game.game.value ?: return
+        running.state.recallCard(running.player)?.takeIf { it.canVote } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.RecallVote(keep)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(recallVotedLine(keep), ToastType.Positive)
         }
     }
 

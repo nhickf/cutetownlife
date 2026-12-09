@@ -58,7 +58,24 @@ private fun OfficesHome(offices: OfficesUi, onAction: (WorldAction) -> Unit) {
     PixelText(offices.chief, Modifier.testTag(OFFICES_CHIEF_TAG))
     PixelText(offices.council, Modifier.testTag(OFFICES_COUNCIL_TAG))
     offices.holders.forEach { PixelText(it, Modifier.padding(start = scale.dp(Spacing.Space2))) }
+    if (offices.treasurer.isNotEmpty()) PixelText(offices.treasurer, Modifier.testTag(OFFICES_TREASURER_TAG))
     PixelParagraph(offices.rule, color = colors.textSecondary)
+    // CTL-948: a player Chief can be recalled; the count and the button (the vote itself is in Messages).
+    offices.recall?.let { recall ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .testTag(OFFICES_RECALL_TAG)
+                .background(colors.insetFill)
+                .border(scale.dp(1), colors.insetBorder)
+                .padding(scale.dp(Spacing.Space1)),
+            verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
+        ) {
+            PixelText("Recall", color = colors.textSecondary)
+            recall.lines.forEach { PixelParagraph(it) }
+            recall.ask?.let { OfficeActionButton(it, WorldAction.AskRecall, OFFICES_ASK_RECALL_TAG, onAction) }
+        }
+    }
     if (offices.proposal.isNotEmpty()) {
         Column(
             Modifier
@@ -270,6 +287,9 @@ const val OFFICES_CHIEF_TAG = "offices-chief"
 const val OFFICES_COUNCIL_TAG = "offices-council"
 const val OFFICES_RECORD_TAG = "offices-record"
 const val OFFICES_PROPOSAL_TAG = "offices-proposal"
+const val OFFICES_TREASURER_TAG = "offices-treasurer"
+const val OFFICES_RECALL_TAG = "offices-recall"
+const val OFFICES_ASK_RECALL_TAG = "offices-ask-recall"
 const val OFFICES_STANDING_TAG = "offices-standing"
 const val OFFICES_VOTED_TAG = "offices-voted"
 const val OFFICES_RUN_TAG = "offices-run"

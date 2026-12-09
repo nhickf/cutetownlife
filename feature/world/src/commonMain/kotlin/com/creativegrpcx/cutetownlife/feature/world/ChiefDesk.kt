@@ -1,9 +1,11 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.Change
 import com.creativegrpcx.cutetownlife.core.sim.CouncilResult
+import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Notice
@@ -15,16 +17,25 @@ import com.creativegrpcx.cutetownlife.core.sim.Proposal
 import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.calendarEvents
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.proposeRefusal
 import com.creativegrpcx.cutetownlife.core.sim.rateNext
 import com.creativegrpcx.cutetownlife.core.sim.rateNow
 import com.creativegrpcx.cutetownlife.core.sim.rateSeasonEstimate
+import com.creativegrpcx.cutetownlife.core.sim.treasurerEligible
+import com.creativegrpcx.cutetownlife.core.ui.councilResultLine
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.fiestaBudgetLine
+import com.creativegrpcx.cutetownlife.core.ui.fiestaBuyersLine
+import com.creativegrpcx.cutetownlife.core.ui.fiestaNotes
+import com.creativegrpcx.cutetownlife.core.ui.nextFestivalLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.subject
 import com.creativegrpcx.cutetownlife.core.ui.text
 import com.creativegrpcx.cutetownlife.core.ui.title
+import com.creativegrpcx.cutetownlife.core.ui.treasurerNote
 
 // The Chief's desk on screen (CTL-939, D-1402): the desk sheet, a rate, the next project, the open proposal, and the
 // council's result the morning after.
@@ -43,6 +54,10 @@ internal const val NONE_PAYABLE = "The Fund can't pay for any yet. Try All."
 internal const val ALL_BUILT = "All built"
 internal const val PICK_A_PROJECT = "Pick a project"
 internal const val SENT_TOAST = "Sent to the council. Votes close tonight."
+internal const val FIESTA_BUDGET = "Fiesta budget"
+internal const val TREASURER = "Treasurer"
+internal const val PICK_A_TREASURER = "Pick a Treasurer"
+internal const val NO_TREASURER_CHOICE = "Nobody else can be Treasurer yet."
 
 /** A rate's name on the desk: "Stall rent". */
 internal val Rate.title: String
@@ -62,12 +77,13 @@ internal val ProjectSize.title: String
         ProjectSize.BIG -> "Big"
     }
 
-/** Which page of the desk is open: the rows, a rate, or the next project. */
-enum class DeskPage { Home, Rate, Project }
+/** Which page of the desk is open: the rows, a rate, the next project, the fiesta budget or the Treasurer (CTL-948). */
+enum class DeskPage { Home, Rate, Project, Fiesta, Treasurer }
 
 /**
  * What the desk remembers while it is open (VM memory, not saved): the [page], the [rate] being set and its [percent]
- * draft (null: the rate's next-season percent), the [project] picked and the [canPayOnly] chip.
+ * draft (null: the rate's next-season percent), the [project] picked and the [canPayOnly] chip; the fiesta [budget]
+ * draft (null: the budget now) and the [treasurer] picked (CTL-948).
  */
 data class ChiefDeskView(
     val page: DeskPage = DeskPage.Home,
@@ -75,10 +91,43 @@ data class ChiefDeskView(
     val percent: Int? = null,
     val project: TownProject? = null,
     val canPayOnly: Boolean = true,
+    val budget: Long? = null,
+    val treasurer: Holder? = null,
 )
 
-/** A row of the desk: the [rate] it opens (null: the next project), its [title] and [value] ("100% → 110% from …"). */
-data class DeskRowUi(val rate: Rate?, val title: String, val value: String)
+/**
+ * A row of the desk: the [page] it opens and the [rate] for a rate's row, its [title] and [value] ("100% → 110% from
+ * …", "₱1,500 a festival", "Carmen").
+ */
+data class DeskRowUi(val page: DeskPage, val rate: Rate?, val title: String, val value: String)
+
+/**
+ * The fiesta budget's page (CTL-948): [amounts] ("₱0 → ₱1,500 a festival"), **−₱500** ([down]) and **+₱500** ([up]),
+ * each Disabled at the ends with [limit] ("₱0 to ₱5,000"), the [festival] line, the [buyers] line ("+3% buyers that
+ * day"), the [notes], and [send].
+ */
+data class FiestaSheetUi(
+    val amounts: String,
+    val down: OfficeButton,
+    val up: OfficeButton,
+    val limit: String?,
+    val festival: String,
+    val buyers: String,
+    val notes: List<String>,
+    val send: OfficeButton,
+)
+
+/** Someone who may be named Treasurer: the [holder], [name], [detail] (a villager's role, a player's reputation). */
+data class TreasurerPickRow(val holder: Holder, val name: String, val detail: String, val selected: Boolean)
+
+/** The Treasurer's page (CTL-948): who it is [now] ("Now: Carmen"), the [rows] (or [empty]), the [note], and [send]. */
+data class TreasurerSheetUi(
+    val now: String,
+    val rows: List<TreasurerPickRow>,
+    val empty: String?,
+    val note: String,
+    val send: OfficeButton,
+)
 
 /**
  * A rate's page: [percents] ("100% → 110%"), [amounts] ("₱100 a night → ₱110"), the [estimate] line, **−10%** ([down])
@@ -127,6 +176,8 @@ data class ChiefDeskUi(
     val rows: List<DeskRowUi>,
     val rate: RateSheetUi?,
     val project: ProjectPickUi?,
+    val fiesta: FiestaSheetUi? = null,
+    val treasurer: TreasurerSheetUi? = null,
 )
 
 /** Whether [player] holds the Chief's seat: only then the desk shows **Chief's desk**. */
@@ -158,6 +209,12 @@ internal fun GameState.deskWhy(refusal: Rejection): String {
 
         is Rejection.NotAProject -> "Can't start that one"
 
+        is Rejection.BudgetOutOfRange -> if (refusal.pesos == fiestaBudget) "Pick a new budget" else budgetLimitLine()
+
+        is Rejection.SameTreasurer -> "Already the Treasurer"
+
+        is Rejection.NotEligible -> "Needs reputation ${refusal.minReputation}"
+
         else -> refusal.message()
     }
 }
@@ -167,6 +224,9 @@ private fun GameState.limitLine(): String {
     val g = tunables.government
     return "At most ±${maxOf(g.rateMaxPercent - 100, 100 - g.rateMinPercent)}%"
 }
+
+/** "₱0 to ₱5,000": the fiesta budget's range. */
+private fun GameState.budgetLimitLine(): String = "${pesos(0)} to ${pesos(tunables.government.fiestaBudgetMaxPesos)}"
 
 /** [num] / [den] with at most two decimals: 2.2, 0.8, 1. */
 private fun decimal(num: Long, den: Long): String {
@@ -212,24 +272,39 @@ internal fun GameState.nextProjectLine(): String {
     return "$chief's order: ${next.title}"
 }
 
-/** What a proposal changes, for the desk and the vote card: "Stall rent 110%", "Waiting shed next". */
-internal fun Change.label(): String = when (this) {
-    is Change.Rate -> "${rate.title} $percent%"
-    is Change.NextProject -> "${project.title} next"
-    is Change.FiestaBudget -> "Fiesta budget ${pesos(pesos)}"
-    is Change.Treasurer -> "Treasurer"
+/** A Treasurer's name as the desk and the council's words say it: a villager's or a player's name. */
+internal fun GameState.treasurerName(holder: Holder): String = when (holder) {
+    is Holder.Villager -> Roster.byId(holder.id)?.name ?: holder.id
+    is Holder.Player -> players.firstOrNull { it.id == holder.id }?.name ?: holder.id
+}
+
+/** A player Treasurer's name for the council's words (null for a villager: core:ui names them). */
+internal fun GameState.treasurerOf(change: Change): String? =
+    ((change as? Change.Treasurer)?.holder as? Holder.Player)?.let { treasurerName(it) }
+
+/**
+ * What a proposal changes, for the desk and the vote card: "Stall rent 110%", "Waiting shed next", "Fiesta budget
+ * ₱1,500", "Treasurer: Mara".
+ */
+internal fun GameState.changeLabel(change: Change): String = when (change) {
+    is Change.Rate -> "${change.rate.title} ${change.percent}%"
+    is Change.NextProject -> "${change.project.title} next"
+    is Change.FiestaBudget -> "$FIESTA_BUDGET ${pesos(change.pesos)}"
+    is Change.Treasurer -> "$TREASURER: ${treasurerName(change.holder)}"
 }
 
 /** "Sent: Stall rent 110%. Votes close tonight." for the Chief's own proposal, else "Council vote: …". */
-private fun openLine(proposal: Proposal, player: Player): String {
+private fun GameState.openLine(proposal: Proposal, player: Player): String {
     val head = if (proposal.by == player.id) "Sent" else "Council vote"
-    return "$head: ${proposal.change.label()}. Votes close tonight."
+    return "$head: ${changeLabel(proposal.change)}. Votes close tonight."
 }
 
 /** The Chief's desk for [player] at [view]. */
 fun GameState.chiefDesk(player: Player, view: ChiefDeskView): ChiefDeskUi {
-    val rows = listOf(DeskRowUi(null, "Next project", nextProjectLine())) +
-        Rate.entries.map { DeskRowUi(it, it.title, rateValue(it)) }
+    val rows = listOf(DeskRowUi(DeskPage.Project, null, "Next project", nextProjectLine())) +
+        Rate.entries.map { DeskRowUi(DeskPage.Rate, it, it.title, rateValue(it)) } +
+        DeskRowUi(DeskPage.Fiesta, null, FIESTA_BUDGET, "${pesos(fiestaBudget)} a festival") +
+        DeskRowUi(DeskPage.Treasurer, null, TREASURER, treasurerName(offices.treasurer))
     return ChiefDeskUi(
         page = view.page,
         fund = "Village Fund ${pesos(villageFund)}",
@@ -237,6 +312,94 @@ fun GameState.chiefDesk(player: Player, view: ChiefDeskView): ChiefDeskUi {
         rows = rows,
         rate = view.rate?.takeIf { view.page == DeskPage.Rate }?.let { rateSheet(player, it, view.percent) },
         project = projectPick(player, view).takeIf { view.page == DeskPage.Project },
+        fiesta = fiestaSheet(player, view.budget).takeIf { view.page == DeskPage.Fiesta },
+        treasurer = treasurerSheet(player, view.treasurer).takeIf { view.page == DeskPage.Treasurer },
+    )
+}
+
+/** The fiesta budget [budget] kept to 0..max on the step, else the budget now (CTL-948). */
+internal fun GameState.draftBudget(budget: Long?): Long {
+    val g = tunables.government
+    val pesos = (budget ?: fiestaBudget).coerceIn(0, g.fiestaBudgetMaxPesos)
+    return pesos - pesos % g.fiestaBudgetStepPesos
+}
+
+/** The next festival after today with its boom (economy events on), and its date; null when none comes in a year. */
+internal fun GameState.nextFestival(): Pair<String, GameDate>? = (1..GameDate.DAYS_PER_SEASON * 4).asSequence()
+    .map { GameDate(date.day + it) }
+    .firstNotNullOfOrNull { day ->
+        Calendar.festivalOn(day)
+            ?.takeIf { tunables.calendarEvents(day).any { it.kind == EconomyEventKind.FESTIVAL_BOOM } }
+            ?.let { it.name to day }
+    }
+
+/** The demand points a [pesos] fiesta budget buys a festival: 1 a ₱500 (CTL-947's fiestaDemandPercent). */
+internal fun GameState.fiestaPoints(pesos: Long): Int {
+    val g = tunables.government
+    return (pesos / g.fiestaBudgetStepPesos).toInt() * g.fiestaDemandPercentPer500
+}
+
+private fun GameState.fiestaSheet(player: Player, budget: Long?): FiestaSheetUi {
+    val g = tunables.government
+    val draft = draftBudget(budget)
+    val canDown = draft - g.fiestaBudgetStepPesos >= 0
+    val canUp = draft + g.fiestaBudgetStepPesos <= g.fiestaBudgetMaxPesos
+    val limit = budgetLimitLine()
+    val step = pesos(g.fiestaBudgetStepPesos)
+    val festival = nextFestival()
+    val refusal = proposeRefusal(player, Change.FiestaBudget(draft))
+    return FiestaSheetUi(
+        amounts = fiestaBudgetLine(fiestaBudget, draft),
+        down = OfficeButton("−$step", canDown, limit.takeIf { !canDown }),
+        up = OfficeButton("+$step", canUp, limit.takeIf { !canUp }),
+        limit = limit.takeIf { !canDown || !canUp },
+        festival = nextFestivalLine(festival?.first, festival?.second?.dayLabel),
+        buyers = fiestaBuyersLine(fiestaPoints(draft)),
+        notes = fiestaNotes(g.fundReservePesos),
+        send = OfficeButton(SEND_TO_COUNCIL, refusal == null, refusal?.let { deskWhy(it) }),
+    )
+}
+
+/**
+ * Who the Chief may name Treasurer (CTL-948), not the one now: players with the reputation, most first, then the
+ * present villagers in the roster's order.
+ */
+internal fun GameState.treasurerChoices(): List<Holder> {
+    val people = players.sortedByDescending { it.reputation }
+        .map { Holder.Player(it.id) }
+    val villagers = Roster.ALL.filter { it.present }.map { Holder.Villager(it.id) }
+    return (people + villagers).filter { it != offices.treasurer && treasurerEligible(it) }
+}
+
+private fun GameState.treasurerSheet(player: Player, picked: Holder?): TreasurerSheetUi {
+    val g = tunables.government
+    val choices = treasurerChoices()
+    val chosen = picked?.takeIf { it in choices }
+    val send = when {
+        chosen != null -> proposeRefusal(player, Change.Treasurer(chosen)).let {
+            OfficeButton(SEND_TO_COUNCIL, it == null, it?.let { r -> deskWhy(r) })
+        }
+
+        proposal != null -> OfficeButton(SEND_TO_COUNCIL, false, deskWhy(Rejection.ProposalOpen))
+
+        else -> OfficeButton(SEND_TO_COUNCIL, false, PICK_A_TREASURER)
+    }
+    return TreasurerSheetUi(
+        now = "Now: ${treasurerName(offices.treasurer)}",
+        rows = choices.map { holder ->
+            val detail = when (holder) {
+                is Holder.Villager -> Roster.byId(holder.id)?.role ?: ""
+
+                is Holder.Player -> {
+                    val rep = "Reputation ${players.first { it.id == holder.id }.reputation}"
+                    if (holder.id == player.id) "You · $rep" else rep
+                }
+            }
+            TreasurerPickRow(holder, treasurerName(holder), detail, holder == chosen)
+        },
+        empty = NO_TREASURER_CHOICE.takeIf { choices.isEmpty() },
+        note = treasurerNote(g.treasurerMinReputation, g.treasurerSalaryPesos),
+        send = send,
     )
 }
 
@@ -323,13 +486,20 @@ internal fun GameState.deskChange(view: ChiefDeskView): Change? = when (view.pag
     DeskPage.Project -> view.project?.takeIf { p ->
         p in deskProjects() && (!view.canPayOnly || projectCost(p) <= villageFund)
     }?.let { Change.NextProject(it) }
+
+    DeskPage.Fiesta -> Change.FiestaBudget(draftBudget(view.budget))
+
+    DeskPage.Treasurer -> view.treasurer?.takeIf { it in treasurerChoices() }?.let { Change.Treasurer(it) }
 }
 
 /**
  * The council's result as the morning's toast (CTL-939): the COUNCIL_RESULT notice's words ("The council approved
  * stall rent 110% (2–1).") and, for a rate that passed, when it starts (" From Typhoon 1."). [night] is the voting day.
  */
-internal fun councilResultToast(result: CouncilResult, night: GameDate): String {
+internal fun councilResultToast(result: CouncilResult, night: GameDate, treasurer: String? = null): String {
+    if (treasurer != null && result.change is Change.Treasurer) {
+        return councilResultLine(result.change.subject(treasurer), result.passed, result.yes, result.no)
+    }
     val notice = Notice(
         night.day + 1,
         NoticeFrom.VILLAGE_HALL,
