@@ -5,21 +5,19 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-09 (fifth): sprint 18 (M3 village life, part 10)
+## Round of 2026-12-09 (sixth): sprint 19 (M3 village life, part 11)
 
-Sprint 17 is done but CTL-942, 943 (todo). Simulation 48253812284 (after CTL-938) read: unchanged; the run after
-CTL-941 is in progress. The gap check found the collection book (D-1201) and the Hall of Fame (D-1202) never built
-(no engine state, no phone app): they give every role a daily thing to chase, so they go first, then the rest of
-the desk.
+Sprint 18 is done but CTL-947 to 949 (947 in progress). Simulation 48292826103 (after CTL-944) read: unchanged but
+for one scenario, whose No runaway player crossed to 3.0× (a warn, likely from the collection's +10% mined finds; its
+Mining pays reading was already 94%): noted, no ticket (it doesn't break play; watch the next run).
+Photo mode was the top gap: something small to do every day, and a new use for money.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| The collection book: engine, words, the phone app | D-1201, Discovery layer | M + S + M | yes | CTL-944 to CTL-946 |
-| Fiesta budget, Treasurer, recall | D-1402 | M + M | yes | CTL-947, CTL-948 |
-| The Hall of Fame | D-1202 | M | yes (one placeholder) | CTL-949 |
-| Photo mode and the album | D-1203 | M | yes | next batch |
-| Photos in the village (front page, photo contest, a frame on the wall) | D-1204 | M | yes | after photo mode |
-| Scandals, hearings, bribes, incidents | D-1404 | L | yes | after photo mode |
+| Photo mode, the album, saving and sharing | D-1203 | M + M | yes (iOS actual: manual iOS job) | CTL-950, 952, 953, 954 |
+| Photos in the village (contest, reader's photo, framed photos) | D-1204 | M + M | yes | CTL-951, 955 |
+| Group photos | D-1204 | S | no server yet (M6) | M6 |
+| Scandals, hearings, bribes, incidents | D-1404 | L | yes | next batch |
 | The museum at the library | D-1202 | M | no: the library's room map (Nhick) | Nhick |
 | Promotion to Town (300 residents, road, school, health center) | Population, Town level, D-15xx | M | yes | M5 |
 | Young adult's choice, the next generation (retire) | D-1304, Next generation | L | yes | M5 batch |
@@ -32,6 +30,7 @@ the desk.
 
 ## Earlier rounds
 
+- 2026-12-09 (fifth): sprint 18, CTL-944 to CTL-949 (the collection book, fiesta budget, Treasurer and recall, the Hall of Fame); 944–946 done.
 - 2026-12-09 (fourth): sprint 17, CTL-938 to CTL-943 (the Chief's desk, council votes, the reporter); all done but 942, 943.
 - 2026-12-09 (third): sprint 16, CTL-932 to CTL-937 (town projects, the Fund book and board, offices and elections); 932–934 done.
 - 2026-12-09 (second): sprint 15, CTL-926 to CTL-931 (festival stalls, the jeweler, the roast pig); all done but 931.
