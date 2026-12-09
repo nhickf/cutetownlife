@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 306,
+ "nextobjectid": 307,
  "tilesets": [
   {
    "firstgid": 1,
@@ -6201,6 +6201,29 @@
        "name": "festival",
        "type": "string",
        "value": "cart"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 306,
+     "name": "Hall of Fame",
+     "type": "halloffame",
+     "x": 320,
+     "y": 264,
+     "width": 48,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "halloffame"
       },
       {
        "name": "placeholder",

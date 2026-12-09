@@ -255,7 +255,7 @@ class JewelerTest {
 
     @Test
     fun aVersion39SaveGetsTheJewelerAndTheJunkshopsNewGoods() {
-        assertEquals(48, SaveCodec.CURRENT_VERSION)
+        assertEquals(49, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val result = SaveCodec.decode(asVersion39(played) { it - setOf(GOLD_BAR, RUBY) })
         assertIs<DecodeResult.Ok>(result)

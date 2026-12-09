@@ -84,6 +84,9 @@ enum class Verb(val label: String) {
     /** The traveling jeweler's stand on the plaza: its sheet (CTL-929). */
     Jeweler("Jeweler"),
 
+    /** The Hall of Fame's wall on the plaza: its plaques (CTL-949). */
+    Read("Read"),
+
     /** A fix spot you took a request for: hammer it, 1 h and 15 stamina (CTL-892, D-602). */
     Fix("Fix"),
 
@@ -177,6 +180,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     CONTEST -> Verb.Talk
     FOOD_CART -> Verb.Snacks
     JEWELER -> Verb.Jeweler
+    HALL_OF_FAME -> Verb.Read
     FESTIVAL_STALL -> Verb.Rent
     FIX -> Verb.Fix
     PET -> Verb.Pet

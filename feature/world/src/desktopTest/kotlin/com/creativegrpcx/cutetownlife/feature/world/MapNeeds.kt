@@ -251,6 +251,14 @@ internal object MapNeeds {
                 "festival" to "cart",
             ),
         )
+        add(
+            obj(
+                "The Hall of Fame on the plaza (48 x 32, a placeholder drawn as Prop/Hall of Fame); plaques, CTL-949.",
+                "Plaza",
+                3 to 2,
+                "use" to HALL_OF_FAME,
+            ),
+        )
         (0 until Balance.DEFAULT.festivalStalls.slots).forEach { slot ->
             add(
                 obj(

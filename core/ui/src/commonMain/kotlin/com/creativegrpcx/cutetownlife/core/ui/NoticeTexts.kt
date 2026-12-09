@@ -76,6 +76,8 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.RECALL_OPEN -> recallOpen(args)
 
     NoticeKind.RECALL_RESULT -> recallResult(args)
+
+    NoticeKind.PLAQUE_EARNED -> plaqueEarned(args)
 }
 
 /**

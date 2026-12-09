@@ -43,6 +43,7 @@ import com.creativegrpcx.cutetownlife.core.sim.NewFind
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Placement
+import com.creativegrpcx.cutetownlife.core.sim.Plaque
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Quality
@@ -330,6 +331,9 @@ data class WorldUiState(
      */
     val jewelerView: JewelerView? = null,
     val jeweler: JewelerSheet? = null,
+    /** The Hall of Fame (CTL-949): [hallOfFameView] the tab and plaque chosen while it is open, [hallOfFame] what it shows. */
+    val hallOfFameView: HallOfFameView? = null,
+    val hallOfFame: HallOfFameUi? = null,
     val jewelerAt: PixelPoint? = null,
     val fundTab: FundTab = FundTab.Sell,
 
@@ -430,7 +434,7 @@ data class WorldUiState(
             fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
             fundBoard != null || offices != null || chiefDesk != null || casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
-            festivalStall != null || jeweler != null
+            festivalStall != null || jeweler != null || hallOfFame != null
 }
 
 sealed interface WorldAction {
@@ -1146,6 +1150,12 @@ sealed interface WorldAction {
     /** The jeweler's **Buy**: the picked good by the stepper's amount (CTL-929). */
     data object BuyJewel : WorldAction
 
+    /** The Hall of Fame: the tab picked on its sheet (CTL-949). */
+    data class SelectHallTab(val tab: HallTab) : WorldAction
+
+    /** A plaque opened for who and when on the Hall of Fame; null goes back to the list (CTL-949). */
+    data class SelectPlaque(val plaque: Plaque?) : WorldAction
+
     /** The answer to [WorldUiState.rentStall] (CTL-927): rent the festival stall, or not now. */
     data class ConfirmRentStall(val rent: Boolean) : WorldAction
 
@@ -1558,6 +1568,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             festivalStall = ui.festivalStallView?.let { world.festivalStallSheet(player, it) },
             festivalVendors = ui.map?.let { world.festivalVendors(it) }.orEmpty(),
             jeweler = ui.jewelerView?.let { world.jewelerSheet(player, it) },
+            hallOfFame = ui.hallOfFameView?.let { world.hallOfFameSheet(player, it) },
             jewelerAt = ui.map?.let { jewelerFeet(it) },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
             fund = world.fundSheet(player, ui.fundTab, ui.donateAmount).takeIf { ui.orePlace == OrePlace.Fund },
@@ -1584,7 +1595,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
                 visit == null && ui.cookBatches == null && ui.storageView == null && ui.foodCartView == null &&
-                ui.festivalStallView == null && ui.jewelerView == null &&
+                ui.festivalStallView == null && ui.jewelerView == null && ui.hallOfFameView == null &&
                 ui.petCareView == null && !ui.startFamilyOpen &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
@@ -1704,7 +1715,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                             // A story of yours runs in today's paper (CTL-943).
                             .withStory(morning.state, morning.player)
                             // A town project finished last night (CTL-933): first of all.
-                            .withProjectFinished(morning.state, night.projectFinished),
+                            .withProjectFinished(morning.state, night.projectFinished)
+                            // A plaque earned last night: the Hall of Fame's line, first of all (CTL-949).
+                            .withPlaques(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                    ?.plaques.orEmpty(),
+                            ),
                         arrivalView = it.arrivalView.copy(
                             cribBoxed = it.arrivalView.cribBoxed + listOfNotNull(
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }
@@ -1875,6 +1891,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         foodCartView = null,
                         festivalStallView = null,
                         jewelerView = null,
+                        hallOfFameView = null,
                         petCareView = null,
                         startFamilyOpen = false,
                         animalsPlace = null,
@@ -2494,6 +2511,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.BuyJewel -> buyJewel()
 
+            is WorldAction.SelectHallTab -> local.update { ui ->
+                ui.copy(hallOfFameView = ui.hallOfFameView?.copy(tab = action.tab, plaque = null))
+            }
+
+            is WorldAction.SelectPlaque -> local.update { ui ->
+                ui.copy(hallOfFameView = ui.hallOfFameView?.copy(plaque = action.plaque))
+            }
+
             is WorldAction.ConfirmRentStall -> {
                 val ask = state.value.rentStall
                 local.update { it.copy(rentStall = null) }
@@ -2865,6 +2890,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             ui.fundBoard?.open != null -> onAction(WorldAction.FundBoardBack)
 
+            // An opened plaque goes back to the Hall of Fame's list first (CTL-949).
+            ui.hallOfFame?.open != null -> onAction(WorldAction.SelectPlaque(null))
+
             // A rate's page and the project page go back to the desk's rows first (CTL-939).
             ui.chiefDesk != null && ui.chiefDesk.page != DeskPage.Home -> onAction(WorldAction.ChiefDeskBack)
 
@@ -3107,6 +3135,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             Verb.Snacks -> openFoodCart()
 
             Verb.Jeweler -> openJeweler()
+
+            Verb.Read -> local.update { it.copy(hallOfFameView = HallOfFameView()) }
 
             Verb.Fix -> fixSpot(target)
 
@@ -3923,6 +3953,13 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         map.interactables.firstOrNull { it.kind == JEWELER && it.rect.intersects(map.rectOf(tile)) }?.let {
             local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
             openJeweler()
+            return
+        }
+        // The Hall of Fame's wall beside you: a tap reads it (CTL-949).
+        map.interactables.firstOrNull { it.kind == HALL_OF_FAME && it.rect.intersects(map.rectOf(tile)) }?.let {
+            local.update { ui ->
+                ui.copy(facing = Facing.of(here, tile) ?: ui.facing, hallOfFameView = HallOfFameView())
+            }
             return
         }
         val thing = map.interactables.firstOrNull {
@@ -4828,6 +4865,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 foodCartView = null,
                 festivalStallView = null,
                 jewelerView = null,
+                hallOfFameView = null,
                 rentStall = null,
                 petCareView = null,
                 startFamilyOpen = false,

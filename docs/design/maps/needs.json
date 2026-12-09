@@ -1187,6 +1187,19 @@
         {
           "layer": "objects",
           "properties": {
+            "use": "halloffame"
+          },
+          "for": "The Hall of Fame on the plaza (48 x 32, a placeholder drawn as Prop/Hall of Fame); plaques, CTL-949.",
+          "building": "Plaza",
+          "tiles": [
+            3,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
             "use": "festivalstall",
             "slot": "0",
             "festival": "stall"

@@ -401,6 +401,8 @@ data class Player(
     val book: Map<String, BookEntry> = emptyMap(),
     /** The day each [CollectionSet] was completed (CTL-944); its bonus works from then on. */
     val setsComplete: Map<CollectionSet, Int> = emptyMap(),
+    /** The Hall of Fame's plaques earned, each with the day ([GameDate.day]) it was earned (CTL-949); never taken back. */
+    val plaques: Map<Plaque, Int> = emptyMap(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays

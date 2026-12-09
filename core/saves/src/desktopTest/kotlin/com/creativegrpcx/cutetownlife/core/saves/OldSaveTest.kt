@@ -107,6 +107,8 @@ import okio.fakefilesystem.FakeFileSystem
  * `saves/world-v47.json` is version 47's (the v46 fixture with CTL-944's migration applied, before CTL-947): no
  * `fiestaBudget`, `fiestaSpent`, `recall`, `recallAskers` or `lastElection`, no offices' `treasurer`, no Fund book
  * entry `approvedBy`, and the government tunables without CTL-947's numbers.
+ * `saves/world-v48.json` is version 48's (the v47 fixture with CTL-947's migration applied, which writes nothing, before
+ * CTL-949): no player `plaques`.
  */
 class OldSaveTest {
     /**
@@ -181,10 +183,22 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v48.json")
+        assertEquals(48, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(49, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v48 -> 49 migration (CTL-949): no plaques for anyone.
+        assertEquals(true, loaded.state.players.all { it.plaques.isEmpty() })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion47SaveLoads() {
         val loaded = load("world-v47.json")
         assertEquals(47, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(48, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v47 -> 48 migration (CTL-947): a fiesta budget of 0, nothing spent, Carmen Treasurer, no recall or askers,
         // no election kept, the government's new numbers at their defaults.

@@ -576,6 +576,7 @@ fun WorldScreen(
             state.storage?.let { StorageSheetView(it, onAction) }
             state.foodCart?.let { FoodCartSheetView(it, atlas, onAction) }
             state.jeweler?.let { JewelerSheetView(it, atlas, onAction) }
+            state.hallOfFame?.let { HallOfFameSheetView(it, onAction) }
             state.festivalStall?.let { FestivalStallSheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
