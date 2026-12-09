@@ -9,7 +9,7 @@ release files).
 
 Sprint 20 is done but CTL-960, 961 (screens). Simulation 48401945150 (after CTL-957) read: every scenario's checks as
 in 48394998712, unchanged (the known warnings: Roles even, Jobs vs business, runaway, Tycoon pace, Things to spend on,
-Inputs from players). The last cloud-buildable M3 gaps that need no server:
+Inputs from players). Simulation 48411723199 (after CTL-958) read: every check line identical to 48401945150. The last cloud-buildable M3 gaps that need no server:
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
