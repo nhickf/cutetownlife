@@ -125,7 +125,13 @@ internal fun ContestSheetView(
         title = sheet.title,
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = modifier.testTag(CONTEST_SHEET_TAG),
+        // CTL-955: the Photo contest is a second tab on a day it runs.
+        tabs = sheet.photo?.let { { ContestTabs(sheet, onAction) } },
     ) {
+        if (sheet.photoTab && sheet.photo != null) {
+            PhotoContestTabView(sheet.photo, onAction)
+            return@AdaptiveSheet
+        }
         PixelText(sheet.subtitle, color = colors.textSecondary)
         PixelParagraph(sheet.rule)
         PixelText(sheet.prizes)

@@ -74,7 +74,7 @@ internal fun PhoneSheetView(
             layout = layout,
             tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
         ) {
-            VillageDailyView(sheet.paper)
+            VillageDailyView(sheet.paper, atlas)
         }
 
         is PhoneSheet.MapApp -> AdaptiveSheet(
@@ -212,10 +212,12 @@ private fun StormCard(storm: StormWarningUi) {
 }
 
 @Composable
-private fun VillageDailyView(paper: VillageDaily) {
+private fun VillageDailyView(paper: VillageDaily, atlas: Atlas = Atlas.Placeholder) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     PixelText(paper.header, color = colors.textSecondary)
+    // CTL-955: Saturday's reader photo first.
+    paper.readerPhoto?.let { ReaderPhotoView(it, atlas) }
     // CTL-943: the day's stories open the paper: page one, then the inside story.
     paper.stories.forEachIndexed { index, story -> PaperStoryView(story, index) }
     paper.weather?.let { weather ->
