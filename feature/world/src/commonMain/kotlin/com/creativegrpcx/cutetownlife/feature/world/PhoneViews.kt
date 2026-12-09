@@ -101,6 +101,8 @@ internal fun PhoneSheetView(
         is PhoneSheet.MessagesApp -> PhoneMessagesSheetView(sheet.messages, layout, onAction)
 
         is PhoneSheet.PeopleApp -> PhonePeopleSheetView(sheet.people, atlas, layout, onAction)
+
+        is PhoneSheet.FundBoardApp -> FundBoardSheetView(sheet.board, phone = true, layout, onAction)
     }
 }
 

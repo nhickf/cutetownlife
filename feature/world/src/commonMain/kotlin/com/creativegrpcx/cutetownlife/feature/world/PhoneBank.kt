@@ -23,8 +23,8 @@ data class MissedPaymentCard(val title: String, val lines: List<String>, val not
 /**
  * The phone's Bank app (CTL-827, D-205), read only: [cash] and [savings]; the season's [interest] rule and the
  * amount [interestSoFar]; the [loan] or [noLoan]; the [credit] line in its [creditTone]; the [debt] line, [debtRed]
- * while above 0; the [missed] card on the morning after a missed payment; and the [counter] line under the disabled
- * Deposit / Withdraw buttons.
+ * while above 0; the [missed] card on the morning after a missed payment; the [counter] line under the disabled
+ * Deposit / Withdraw buttons; and the Village [fund] row once the Fund board was looked at in the Hall (CTL-935).
  */
 data class PhoneBank(
     val cash: String,
@@ -39,6 +39,7 @@ data class PhoneBank(
     val debtRed: Boolean,
     val missed: MissedPaymentCard?,
     val counter: String,
+    val fund: PhoneFundRow? = null,
 )
 
 /** A loan payment missed last night (the VM's, not saved): seen on the morning of [day]. */
@@ -47,8 +48,11 @@ internal data class MissedPayment(val day: Int, val payment: Long, val scoreBefo
 internal const val NO_LOAN = "No loan"
 internal const val NEXT_INCOME_PAYS_DEBT = "Your next income pays the debt first."
 
-/** The Bank app for [player]; [missed] is last night's missed payment, shown only on its morning. */
-internal fun GameState.phoneBank(player: Player, missed: MissedPayment?): PhoneBank {
+/**
+ * The Bank app for [player]; [missed] is last night's missed payment, shown only on its morning; [fundSeen] adds the
+ * Village Fund row (CTL-935).
+ */
+internal fun GameState.phoneBank(player: Player, missed: MissedPayment?, fundSeen: Boolean = false): PhoneBank {
     val t = tunables
     val lastDay = GameDate(date.day + GameDate.DAYS_PER_SEASON - date.dayOfSeason)
     // The night counts tonight's balance too (savingsOvernight), so the lowest so far includes today's.
@@ -94,5 +98,6 @@ internal fun GameState.phoneBank(player: Player, missed: MissedPayment?): PhoneB
             )
         },
         counter = "At the cooperative counter, ${hours(Counter.COOP_BANK).replace("–", " to ")} ($visit)",
+        fund = if (fundSeen) phoneFundRow() else null,
     )
 }

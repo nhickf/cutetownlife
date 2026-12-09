@@ -57,12 +57,14 @@ data class NewGame(
 
 /**
  * Grandma Pilar's tips (CTL-607): the ids shown so far, or [skipped] all of them, and the play days opened in the
- * phone's Village Guide ([guideRead], CTL-857). Saved with the slot.
+ * phone's Village Guide ([guideRead], CTL-857), and [fundBoardSeen] once the player looked at the Fund board at the
+ * Village Hall (CTL-935: the phone's Bank app shows the Village Fund from then on). Saved with the slot.
  */
 data class TutorialProgress(
     val seen: Set<String> = emptySet(),
     val skipped: Boolean = false,
     val guideRead: Set<Int> = emptySet(),
+    val fundBoardSeen: Boolean = false,
 )
 
 /** What opening a slot did. */
