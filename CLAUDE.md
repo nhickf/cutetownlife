@@ -889,6 +889,12 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            {VILLAGER}); leadNotebookLine (" · easy"), witnessLine (Rosa's and Pilar's voices, a TIP's villager in
                            theirs: a tip each of the 20), storyHeadline(kind, bold) (bold in capitals), storyBody (two lines),
                            storyByline; the STORY_RUNS notice names the story (storyTopic); every line ≤ NEWS_MAX_LINE 70
+                           collection words (CTL-945, CollectionTexts.kt; core:sim's CollectionSet): CollectionSet.title()
+                           ("Crop log"), setBonusLine(set, CollectionTunables) (numbers from the tunables), entryKind(id,
+                           tunables) ("Crop · 4 days to grow", "Fish · pond and river", "Mined · floors 11–20", "Dish · Cooking 4":
+                           from the catalog, catch tables, the river's traps, node and floor bands, recipes), notFoundHint(id)
+                           (never the name; the rarest fish "???"), firstFindToast, firstFindCard(NewFind, CollectionProgress),
+                           setCompleteCard(set, tunables), Quality.title(); every line ≤ COLLECTION_MAX_LINE 70
                            family words (CTL-916, FamilyTexts.kt; core:sim's Child, FamilyStage): FamilyStage.title() (Baby,
                            Child, Teen, Young adult), startFamilyCard(spouseName, FamilyTunables, adoptionFee) (the days and
                            the fee from the tunables; Not now / Have a baby / Adopt · ₱500), arrivalCard(child, adopted,
