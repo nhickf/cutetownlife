@@ -226,7 +226,10 @@ class PhotoModeViewModelTest {
             world.onAction(WorldAction.CyclePhotoTab)
             world.photo.tab
         }
-        assertEquals(listOf(PhotoTab.FILTER, PhotoTab.FRAME, PhotoTab.STICKERS, PhotoTab.POSE), seen)
+        assertEquals(
+            listOf(PhotoTab.FILTER, PhotoTab.FRAME, PhotoTab.STICKERS, PhotoTab.ALBUM, PhotoTab.POSE),
+            seen,
+        )
     }
 
     @Test
@@ -385,7 +388,7 @@ class PhotoModeViewModelTest {
         val id = assertNotNull(card.photoId)
         assertEquals(SAVED_TO_ALBUM, card.line)
         assertTrue(card.saved)
-        assertFalse(card.albumEnabled, "the album arrives with CTL-954")
+        assertTrue(card.albumEnabled, "Album opens the album (CTL-954)")
         assertContentEquals(png, files.files[1 to id])
         assertEquals(id, player.album.single().id)
         assertEquals(0, game.sent.count { it is Action.DeletePhoto })

@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,10 +13,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +35,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.decodePng
 
 internal const val PHONE_SHEET_TAG = "phone:sheet"
 
@@ -166,7 +172,18 @@ private fun AppTile(tile: PhoneTile, modifier: Modifier, onClick: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
             ) {
-                Glyph(tile.app.icon(), tone)
+                val picture = remember(tile.picture) { tile.picture?.png?.let { decodePng(it) } }
+                if (picture != null) {
+                    Image(
+                        bitmap = picture,
+                        contentDescription = "Your newest photo",
+                        modifier = Modifier.size(scale.dp(CAMERA_PICTURE)).testTag(PHONE_CAMERA_PICTURE_TAG),
+                        contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.None,
+                    )
+                } else {
+                    Glyph(tile.app.icon(), tone)
+                }
                 PixelText(
                     tile.app.label,
                     style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
@@ -262,6 +279,12 @@ private fun PriceMove.color(): Color = when (this) {
 }
 
 private const val TILES_PER_ROW = 3
+
+/** The Camera tile's photo, art px: as tall as the glyphs. */
+private const val CAMERA_PICTURE = 12
+
+/** The Camera tile's picture (tests). */
+internal const val PHONE_CAMERA_PICTURE_TAG = "phone:camera:picture"
 
 private fun PhoneApp.icon(): List<String> = when (this) {
     PhoneApp.VillageDaily -> NEWSPAPER

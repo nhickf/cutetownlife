@@ -52,7 +52,13 @@ enum class PhoneApp(val label: String, val opens: Boolean = false) {
  * the Calendar's count of today's entries), [muted] while
  * the app doesn't open yet.
  */
-data class PhoneTile(val app: PhoneApp, val badge: String?, val muted: Boolean)
+data class PhoneTile(
+    val app: PhoneApp,
+    val badge: String?,
+    val muted: Boolean,
+    /** The Camera tile's picture (CTL-954): the newest photo, small; null for the glyph. */
+    val picture: PhotoBytes? = null,
+)
 
 /** A storm warning as the home and the paper print it: [title] "Storm warning · level 2", then what to do. */
 data class StormWarningUi(val title: String, val detail: String)
@@ -166,6 +172,7 @@ internal fun GameState.phoneHome(
     unread: Boolean,
     guideUnread: Boolean = false,
     bookUnread: Boolean = false,
+    cameraPhoto: PhotoBytes? = null,
 ): PhoneHome {
     val storms = stormLines()
     val news = eventChip()
@@ -181,7 +188,12 @@ internal fun GameState.phoneHome(
                 PhoneApp.Messages -> messagesBadge(player)
                 else -> null
             }
-            PhoneTile(it, badge = badge, muted = !it.opens || (it == PhoneApp.Notebook && player.reporter == null))
+            PhoneTile(
+                it,
+                badge = badge,
+                muted = !it.opens || (it == PhoneApp.Notebook && player.reporter == null),
+                picture = cameraPhoto.takeIf { _ -> it == PhoneApp.Camera },
+            )
         },
         storms = storms,
         news = news,

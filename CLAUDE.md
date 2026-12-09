@@ -1640,6 +1640,20 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            middle is in the shot, frame, filter, stickers.size); accepted -> PhotoRepository.save(slot, id, png) and the card
                            (SAVED_TO_ALBUM, the picture); AlbumFull -> the card says ALBUM_FULL; a write that fails or no PNG -> DeletePhoto
                            and a PHOTO_NOT_SAVED toast. WorldViewModel's fourth parameter photos defaults to a no-op store
+                           The album (CTL-954, Album.kt, AlbumViews.kt, PhotoMark.kt): PhotoTab.ALBUM, the shutter card's Album and the
+                           panel's last-photo thumbnail open PhotoModeUi.album (AlbumUi, an AdaptiveSheet over photo mode): albumGroups by
+                           season and year, newest first, three a row, 15 a page (Show older); PNGs read through PhotoRepository into
+                           AlbumFiles (a missing file: "Photo missing"). A photo open: its line, Mark On / Off (DeviceSettings.photoMark,
+                           default On, through WorldViewModel's fifth parameter settings: SettingsRepository?), Save / Share pinned in the
+                           footer (the VM sets AlbumUi.request: PhotoFileRequest; WorldRoute runs core:ui's rememberPhotoSaver(), markedPng
+                           when the Mark is on, then PhotoFileDone), Frame it (Small / Large, core:sim frameRefusal's words, FramePhoto),
+                           Send to the Village Daily (Disabled Sent this week / One a week / Monday to Friday; SendToDaily), Enter the
+                           photo contest only for today's festival photos (enterPhotoRefusal; EnterPhoto), Delete (long press, right-click
+                           or the button; ConfirmDialog, DeletePhoto then the file). These take no clock, so they pass inPhotoMode. The
+                           phone's Camera tile shows the newest photo (PhoneTile.picture). core:ui PhotoSaver (expect/actual): Android
+                           MediaStore (Pictures/Cute Town Life; API < 29 the app's own Pictures, scanned) and ACTION_SEND of that
+                           content URI, iOS PHPhotoLibrary add-only and UIActivityViewController (Info.plist
+                           NSPhotoLibraryAddUsageDescription), desktop a save file dialog, no Share
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

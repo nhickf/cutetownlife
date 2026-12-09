@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -325,10 +327,13 @@ internal fun PhotoModeView(
     atlas: Atlas,
     onAction: (WorldAction) -> Unit,
     modifier: Modifier = Modifier,
+    canShare: Boolean = true,
 ) {
     Box(modifier.fillMaxSize()) {
         if (cam != null && !photo.controlsHidden && photo.card == null) PhotoControls(photo, cam, atlas, onAction)
         photo.card?.let { PhotoCardView(it, onAction, Modifier.align(Alignment.Center)) }
+        // The album (CTL-954) over the controls and the card.
+        photo.album?.let { AlbumSheetView(it, onAction, canShare) }
         if (cam != null && cam.flash > 0f) {
             Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = cam.flash)))
         }
@@ -423,7 +428,15 @@ private fun PhotoControls(photo: PhotoModeUi, cam: PhotoCameraState, atlas: Atla
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
         ) {
-            ShutterButton(shutter, enabled = !photo.taking)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // The newest photo at the left (opens the album); an empty cell on the right keeps the shutter centred.
+                LastPhotoThumb(photo.last, onAction)
+                ShutterButton(shutter, enabled = !photo.taking)
+                Box(Modifier.size(scale.dp(SHUTTER_ART)))
+            }
             PhotoPanel(photo, atlas, onAction)
         }
     }
@@ -487,6 +500,38 @@ private fun DrawScope.brackets(shot: IntRect, unit: Int) {
         for ((cy, dy) in listOf(t to 1f, b to -1f)) {
             drawRect(cream, Offset(minOf(cx, cx + dx * long), minOf(cy, cy + dy * thick)), Size(long, thick))
             drawRect(cream, Offset(minOf(cx, cx + dx * thick), minOf(cy, cy + dy * long)), Size(thick, long))
+        }
+    }
+}
+
+/** The newest photo, small, left of the shutter: a tap opens the album. Nothing while the album is empty. */
+@Composable
+private fun LastPhotoThumb(last: PhotoBytes?, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    val side = scale.dp(SHUTTER_ART)
+    if (last == null) {
+        Box(Modifier.size(side))
+        return
+    }
+    val picture = remember(last) { last.png?.let { decodePng(it) } }
+    Box(
+        Modifier
+            .size(side)
+            .testTag(ALBUM_THUMB_TAG)
+            .border(scale.dp(1), colors.panelBorder)
+            .background(colors.panelFillShade)
+            .semantics { contentDescription = "Open the album" }
+            .clickable { onAction(WorldAction.PhotoCardAlbum) },
+    ) {
+        if (picture != null) {
+            Image(
+                bitmap = picture,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.None,
+            )
         }
     }
 }
@@ -564,6 +609,9 @@ private fun PhotoPanel(photo: PhotoModeUi, atlas: Atlas, onAction: (WorldAction)
                             StickerArt(kind, atlas)
                         }
                     }
+
+                    // The album is its own sheet (AlbumViews.kt); the strip stays empty under it.
+                    PhotoTab.ALBUM -> Unit
                 }
             }
             if (photo.tab == PhotoTab.STICKERS) {
@@ -617,7 +665,7 @@ private fun FilterSwatch(filter: PhotoFilter, season: Season) {
     Canvas(Modifier.fillMaxSize()) { drawRect(tinted) }
 }
 
-/** The card after the shutter: the picture, its line, Take another and Album (Disabled until CTL-954). */
+/** The card after the shutter: the picture, its line, Take another and Album. */
 @Composable
 internal fun PhotoCardView(card: PhotoCardUi, onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
     val scale = CuteTown.scale
@@ -645,7 +693,6 @@ internal fun PhotoCardView(card: PhotoCardUi, onAction: (WorldAction) -> Unit, m
                     enabled = card.albumEnabled,
                 )
             }
-            if (!card.albumEnabled) PixelText("Coming soon", color = CuteTown.colors.textDisabled)
         }
     }
 }

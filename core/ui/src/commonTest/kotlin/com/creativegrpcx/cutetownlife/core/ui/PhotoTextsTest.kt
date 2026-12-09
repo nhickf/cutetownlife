@@ -38,7 +38,7 @@ class PhotoTextsTest {
 
     @Test
     fun tabsFiltersAndFramesHaveTheirNames() {
-        assertEquals(listOf("Pose", "Filter", "Frame", "Stickers"), PhotoTab.entries.map { it.title() })
+        assertEquals(listOf("Pose", "Filter", "Frame", "Stickers", "Album"), PhotoTab.entries.map { it.title() })
         assertEquals(
             listOf("Dry sun", "Rainy", "Typhoon", "Cool"),
             Season.entries.map { PhotoFilter.SEASON.title(it) },
@@ -237,6 +237,11 @@ class PhotoTextsTest {
             addAll(
                 listOf(
                     ENTER_PHOTO,
+                    ENTER_PHOTO_CONTEST,
+                    CONTEST_CLOSED_NOW,
+                    ALREADY_ENTERED,
+                    CONTEST_CANCELLED,
+                    SHOW_OLDER,
                     SEND_TO_DAILY,
                     SENT_THIS_WEEK,
                     ONE_A_WEEK,

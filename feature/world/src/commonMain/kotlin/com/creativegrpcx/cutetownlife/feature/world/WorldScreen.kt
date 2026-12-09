@@ -47,6 +47,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +75,8 @@ import com.creativegrpcx.cutetownlife.core.render.cameraOrigin
 import com.creativegrpcx.cutetownlife.core.render.characterSprites
 import com.creativegrpcx.cutetownlife.core.render.prepare
 import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
+import com.creativegrpcx.cutetownlife.core.ui.PhotoSaveResult
+import com.creativegrpcx.cutetownlife.core.ui.rememberPhotoSaver
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -113,12 +116,30 @@ fun WorldRoute(
             viewModel.onAction(WorldAction.SettingsOpened)
         }
     }
+    // Save and Share (CTL-954): the ViewModel asks, this runs the device's saver (with the Mark when it is on).
+    val saver = rememberPhotoSaver()
+    val measurer = rememberTextMeasurer()
+    val markStyle = CuteTown.type.text
+    val request = state.photo?.album?.request
+    LaunchedEffect(request?.serial) {
+        val asked = request ?: return@LaunchedEffect
+        val png = if (asked.mark) markedPng(asked.png, measurer, markStyle) ?: asked.png else asked.png
+        val name = "cute-town-life-${asked.photoId}"
+        val done: (PhotoSaveResult) -> Unit = {
+            viewModel.onAction(WorldAction.PhotoFileDone(asked.serial, it, desktop = !saver.canShare))
+        }
+        when (asked.kind) {
+            PhotoFileKind.SAVE -> saver.save(png, name, done)
+            PhotoFileKind.SHARE -> saver.share(png, name, done)
+        }
+    }
     WorldScreen(
         state,
         viewModel::onAction,
         loadAtlas = { Atlas.load(read = { resources.read(it) }) },
         quitToDesktop = onQuitToDesktop != null,
         leftHanded = leftHanded,
+        canSharePhotos = saver.canShare,
     )
 }
 
@@ -152,6 +173,7 @@ fun WorldScreen(
     loadAtlas: suspend () -> Atlas = { Atlas.Placeholder },
     quitToDesktop: Boolean = false,
     leftHanded: Boolean = false,
+    canSharePhotos: Boolean = true,
 ) {
     val scale = CuteTown.scale
     val atlas by produceState(Atlas.Placeholder) { value = loadAtlas() }
@@ -565,7 +587,7 @@ fun WorldScreen(
             }
         }
         // Photo mode's controls and card (CTL-953), over the world and under the menus.
-        state.photo?.let { PhotoModeView(it, photoCamera, atlas, onAction) }
+        state.photo?.let { PhotoModeView(it, photoCamera, atlas, onAction, canShare = canSharePhotos) }
         // A heart scene over the world (CTL-896); never over a night card.
         state.heartScene?.takeIf { !overlay }?.let { HeartSceneView(it, atlas, state.look, onAction) }
         state.wake?.let { PassOutScreen(it) { choice -> onAction(WorldAction.ChooseWake(choice)) } }
