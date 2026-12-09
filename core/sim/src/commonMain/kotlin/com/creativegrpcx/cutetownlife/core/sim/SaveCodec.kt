@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 52
+    const val CURRENT_VERSION = 53
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -93,7 +93,15 @@ object SaveCodec {
         49 to ::photos,
         50 to ::photoContest,
         51 to ::drama,
+        52 to ::lostThings,
     )
+
+    /**
+     * Version 52 → 53: lost things (CTL-957). No FIND requests on the board, the new drama numbers (lostChancePercent,
+     * findPay*, findDueDays*, findMinutes, findStamina, findXp) at their defaults, which the defaults give. Nothing needs
+     * writing.
+     */
+    internal fun lostThings(state: JsonObject): JsonObject = state
 
     /**
      * Version 51 → 52: world drama settings, theft and sickness (CTL-956). The drama tunables at their defaults (politics

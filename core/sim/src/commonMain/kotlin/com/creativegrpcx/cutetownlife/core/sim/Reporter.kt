@@ -348,6 +348,21 @@ internal fun GameState.newsWritten(contest: ContestResult?): GameState {
 }
 
 /**
+ * A witnessed incident is a story tip (CTL-957, D-1404): a TIP lead about [villager] (subject and witness) for every
+ * reporter, dated today, with the cap ([NewsTunables.maxLeads]). Nothing changes when nobody is a reporter.
+ */
+internal fun GameState.tipLeadsWritten(villager: String): GameState {
+    if (players.none { it.reporter != null }) return this
+    val seeds = listOf(LeadSeed(LeadKind.TIP, villager, villager))
+    return copy(
+        players = players.map { player ->
+            val reporter = player.reporter ?: return@map player
+            player.copy(reporter = reporter.withLeads(seeds, date.day, tunables.news))
+        },
+    )
+}
+
+/**
  * Tonight's project news (CTL-941): a lead for each reporter when a town project [finished] or [started] tonight,
  * witness Rosa. Written from TOWN_PROJECT, the night's last step, after [NightStep.NEWS], so it applies the cap
  * ([NewsTunables.maxLeads]) itself; the lead is dated tonight and lasts [NewsTunables.leadDays] days.

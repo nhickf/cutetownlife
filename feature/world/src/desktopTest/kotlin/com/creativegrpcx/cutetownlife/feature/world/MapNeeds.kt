@@ -4,6 +4,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.model.FixSpots
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.FIND_PLACES
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -79,6 +80,9 @@ internal object MapNeeds {
 
     private fun place(name: String, purpose: String, building: String?, tiles: Pair<Int, Int>) =
         Need("places", name = name, purpose = purpose, building = building, tiles = tiles)
+
+    /** The FIND places' sizes in tiles, for a placeholder (the map's River and Fishing dock today). */
+    private val FIND_PLACE_TILES = mapOf("River" to (4 to 48), "Fishing dock" to (8 to 9))
 
     private val marketDoor = Haunt.MARKET.dest.spawn!!
     private val hardwareDoor = Haunt.HARDWARE.dest.spawn!!
@@ -347,6 +351,17 @@ internal object MapNeeds {
                 5 to 5,
             ),
         )
+        // Lost things (CTL-957): a FIND request names one of these places; the ones not listed above get their own need.
+        FIND_PLACES.filter { name -> none { it.layer == "places" && it.name == name } }.forEach { name ->
+            add(
+                place(
+                    name,
+                    "Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES).",
+                    name,
+                    FIND_PLACE_TILES[name] ?: (4 to 4),
+                ),
+            )
+        }
 
         add(
             Need(

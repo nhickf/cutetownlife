@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Politics
+import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
@@ -222,9 +223,45 @@ class WorldTest {
         assertEquals(BEFORE_CTL_956, sha256(withoutDrama(root).toString()))
     }
 
+    @Test
+    fun lostThingsLeaveTheBrainsPlayAsItWas() {
+        // CTL-957: worlds play incidents Off, so no FIND is posted and no brain finishes one; the save differs only by
+        // the drama tunables' new numbers and version 53: without them it is byte for byte CTL-956's (BEFORE_CTL_957).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.requests.none { it.kind == RequestKind.FIND })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_957, sha256(withoutLostThings(root).toString()))
+    }
+
+    /** [root] (a save) as version 52 wrote it: none of CTL-957's numbers. withoutDrama starts from it. */
+    private fun withoutLostThings(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val newNumbers = setOf(
+            "lostChancePercent",
+            "findPayMin",
+            "findPayMax",
+            "findDueDaysMin",
+            "findDueDaysMax",
+            "findMinutes",
+            "findStamina",
+            "findXp",
+        )
+        val drama = tunables["drama"]?.let { d -> JsonObject(d.jsonObject.filterKeys { it !in newNumbers }) }
+        val before = if (drama ==
+            null
+        ) {
+            state
+        } else {
+            JsonObject(state + ("tunables" to JsonObject(tunables + ("drama" to drama))))
+        }
+        return JsonObject(root + ("version" to JsonPrimitive(52)) + ("state" to before))
+    }
+
     /** [root] (a save) as version 51 wrote it: none of CTL-956's fields. withoutPhotoContest starts from it. */
     private fun withoutDrama(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutLostThings(root).getValue("state").jsonObject
         val players =
             JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "doorLock" - "sick") })
         val tunables = JsonObject(state.getValue("tunables").jsonObject - "drama")
@@ -1481,7 +1518,13 @@ class WorldTest {
         // CTL-956: save version 52, each player's door lock and sickness, the night's theft and sick, and the drama
         // numbers; worlds play incidents Off, so the play is unchanged (incidentsOffLeaveTheBrainsPlayAsItWas: without
         // them the save hashes to CTL-951's, BEFORE_CTL_956). withoutPhotoContest strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "988d3c907b88a06748fd07be4fc36c47966736f7e47ae1c5cea37cefe866c657"
+        // CTL-957: save version 53 and the drama tunables' lost-thing numbers; worlds play incidents Off, so no FIND is
+        // posted and the play is unchanged (lostThingsLeaveTheBrainsPlayAsItWas: without them the save hashes to
+        // CTL-956's, BEFORE_CTL_957). withoutDrama strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "d626b38cbdd41ced1403148cf1e8caf6d7a1e9bee0f5ab50895e647c93eca2dd"
+
+        /** CTL-956's pin (the save before lost things), which the save gives back with CTL-957's numbers left out. */
+        const val BEFORE_CTL_957 = "988d3c907b88a06748fd07be4fc36c47966736f7e47ae1c5cea37cefe866c657"
 
         /** CTL-951's pin (the save before incidents), which the save gives back with CTL-956's fields left out. */
         const val BEFORE_CTL_956 = "290362cdb68d375030064208083028b0f12921fbc93bcf3dfdb273f066951420"

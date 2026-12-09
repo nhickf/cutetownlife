@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.sim.FIND_PLACES
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +45,14 @@ class MapNeedsTest {
             val keys = m.needs.map { Triple(it.layer, it.name to it.type, it.properties) }
             assertEquals(keys.distinct(), keys, "${m.map} lists a need twice")
         }
+    }
+
+    @Test
+    fun `every FIND place is a village place need`() {
+        // CTL-957: a lost thing's place must be on the village map, so a missing one fails here, not in the game.
+        val village = MapNeeds.maps.first { it.map == "village-v1" }
+        val places = village.needs.filter { it.layer == "places" }.mapNotNull { it.name }.toSet()
+        FIND_PLACES.forEach { assertTrue(it in places, "FIND place $it is not a village need") }
     }
 
     @Test

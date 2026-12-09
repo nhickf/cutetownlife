@@ -40,6 +40,10 @@ enum class IncidentLevel {
  * [sickChancePercent] in the Rainy and Typhoon seasons plus [sickSkippedMealsPercent] after a day with no meal, which
  * lasts [sickDays] and takes [sickStamina] off the most stamina (never below [sickStaminaFloor]). Treating it at the
  * healer takes [sickTreatMinutes].
+ *
+ * Lost things (CTL-957): a morning's FIND request at [lostChancePercent] (LOW halves, OFF none), paying
+ * [findPayMin]..[findPayMax] (whole ₱10), due in [findDueDaysMin]..[findDueDaysMax] days; finding it at the place takes
+ * [findMinutes] and [findStamina] and gives [findXp] XP in the core skill.
  */
 @Serializable
 data class DramaTunables(
@@ -56,6 +60,14 @@ data class DramaTunables(
     val sickStamina: Int = 20,
     val sickStaminaFloor: Int = 10,
     val sickTreatMinutes: Int = 30,
+    val lostChancePercent: Int = 10,
+    val findPayMin: Long = 200,
+    val findPayMax: Long = 400,
+    val findDueDaysMin: Int = 2,
+    val findDueDaysMax: Int = 3,
+    val findMinutes: Int = 30,
+    val findStamina: Int = 5,
+    val findXp: Long = 10,
 )
 
 /**
