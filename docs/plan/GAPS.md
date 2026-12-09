@@ -5,19 +5,19 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-09 (sixth): sprint 19 (M3 village life, part 11)
+## Round of 2026-12-10: sprint 20 (M3 village life, part 12)
 
-Sprint 18 is done but CTL-947 to 949 (947 in progress). Simulation 48292826103 (after CTL-944) read: unchanged but
-for one scenario, whose No runaway player crossed to 3.0× (a warn, likely from the collection's +10% mined finds; its
-Mining pays reading was already 94%): noted, no ticket (it doesn't break play; watch the next run).
-Photo mode was the top gap: something small to do every day, and a new use for money.
+Sprint 19 is done but CTL-954, 955. Simulation 48335834429 (after CTL-950) read: every scenario's checks as in
+48327999913, unchanged. Incidents and scandals (D-1404) were the top cloud-buildable gap: the reporter and the council
+were built for them, and solo players get a storyline.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Photo mode, the album, saving and sharing | D-1203 | M + M | yes (iOS actual: manual iOS job) | CTL-950, 952, 953, 954 |
-| Photos in the village (contest, reader's photo, framed photos) | D-1204 | M + M | yes | CTL-951, 955 |
+| World settings (politics, incidents), theft, sickness, lost items | D-1404, Village incidents | M + S | yes | CTL-956, 957, 959, 960 |
+| The skim, scandal stories, the hearing | D-1404, D-1403 | M + M | yes | CTL-958, 959, 961 |
+| Fire and the extinguisher upgrade | Village incidents | S | yes | next batch |
+| Bribes, kickbacks, ghost projects; the Village Watch and Health Worker jobs | D-1404, D-1401 | M | server (M4) for bribes; jobs yes | later |
 | Group photos | D-1204 | S | no server yet (M6) | M6 |
-| Scandals, hearings, bribes, incidents | D-1404 | L | yes | next batch |
 | The museum at the library | D-1202 | M | no: the library's room map (Nhick) | Nhick |
 | Promotion to Town (300 residents, road, school, health center) | Population, Town level, D-15xx | M | yes | M5 |
 | Young adult's choice, the next generation (retire) | D-1304, Next generation | L | yes | M5 batch |
@@ -30,6 +30,7 @@ Photo mode was the top gap: something small to do every day, and a new use for m
 
 ## Earlier rounds
 
+- 2026-12-09 (sixth): sprint 19, CTL-950 to CTL-955 (photo mode, the album, photos in the village); all done but 954, 955.
 - 2026-12-09 (fifth): sprint 18, CTL-944 to CTL-949 (the collection book, fiesta budget, Treasurer and recall, the Hall of Fame); 944–946 done.
 - 2026-12-09 (fourth): sprint 17, CTL-938 to CTL-943 (the Chief's desk, council votes, the reporter); all done but 942, 943.
 - 2026-12-09 (third): sprint 16, CTL-932 to CTL-937 (town projects, the Fund book and board, offices and elections); 932–934 done.
