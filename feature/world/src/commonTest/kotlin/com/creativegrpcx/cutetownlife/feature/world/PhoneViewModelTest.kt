@@ -52,7 +52,7 @@ class PhoneViewModelTest {
     private fun state(change: (GameState) -> GameState) = game.update(change)
 
     @Test
-    fun theButtonOpensTheHomeWithNineTilesCalendarSecond() = runTest {
+    fun theButtonOpensTheHomeWithTenTilesCalendarSecond() = runTest {
         val world = world()
         assertNull(world.ui.phone)
         world.onAction(WorldAction.OpenPhone)
@@ -69,11 +69,12 @@ class PhoneViewModelTest {
                 "Village Guide",
                 "People",
                 "Notebook",
+                "Collection",
             ),
             world.home.tiles.map { it.app.label },
         )
         // The Notebook is a reporter's (CTL-943): muted until the player takes Nora's job.
-        assertEquals(List(8) { false } + true, world.home.tiles.map { it.muted })
+        assertEquals(List(8) { false } + true + false, world.home.tiles.map { it.muted })
         assertTrue(world.ui.sheetOpen)
         assertNull(world.ui.toast)
         // The title: the season and day, the year, the clock without a leading zero.

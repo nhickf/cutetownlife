@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.sim.CollectionProgress
 import com.creativegrpcx.cutetownlife.core.sim.CollectionSet
 import com.creativegrpcx.cutetownlife.core.sim.CollectionTunables
@@ -85,6 +87,31 @@ fun setCompleteCard(set: CollectionSet, tunables: CollectionTunables): SetComple
     title = "${set.title()} complete!",
     bonus = "From now on ${setBonusLine(set, tunables).replaceFirstChar { it.lowercase() }}",
 )
+
+/** The app's set line (CTL-946, D-1201): "Crop log · 5 of 7". */
+fun bookSetLine(set: CollectionSet, found: Int, total: Int): String = "${set.title()} · $found of $total"
+
+/** The set line's bonus once [set] is complete: "Complete: seeds cost 5% less". */
+fun bookCompleteLine(set: CollectionSet, tunables: CollectionTunables): String =
+    "Complete: ${setBonusLine(set, tunables).replaceFirstChar { it.lowercase() }}"
+
+/** When an entry was first found, from its [day] number: "First found Rainy 9, year 1". */
+fun firstFoundLine(day: Int): String = GameDate(day).let { "First found ${it.dayLabel}, year ${it.year}" }
+
+/** How much of [itemId] the player has found in all, by its set and unit: "You have grown 120 kg". */
+fun bookCountLine(itemId: String, count: Long): String {
+    val verb = when (collectionSetOf(itemId)) {
+        CollectionSet.CROPS -> "grown"
+        CollectionSet.FISH -> "caught"
+        CollectionSet.DISHES -> "cooked"
+        else -> "found"
+    }
+    val unit = if (Catalog.item(itemId).unit == ItemUnit.KG) " kg" else ""
+    return "You have $verb $count$unit"
+}
+
+/** A quality page not reached yet. */
+const val BOOK_NOT_YET: String = "Not yet"
 
 /** A quality's name: "Normal", "Silver", "Gold". */
 fun Quality.title(): String = name.lowercase().replaceFirstChar { it.uppercase() }

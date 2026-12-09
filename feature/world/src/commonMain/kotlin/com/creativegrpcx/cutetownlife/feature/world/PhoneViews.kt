@@ -104,6 +104,8 @@ internal fun PhoneSheetView(
 
         is PhoneSheet.NotebookApp -> PhoneNotebookSheetView(sheet.notebook, layout, onAction)
 
+        is PhoneSheet.CollectionApp -> PhoneCollectionSheetView(sheet.book, atlas, layout, onAction)
+
         is PhoneSheet.FundBoardApp -> FundBoardSheetView(sheet.board, phone = true, layout, onAction)
     }
 }
@@ -122,7 +124,7 @@ private fun PhoneHomeView(home: PhoneHome, onAction: (WorldAction) -> Unit) {
             row.forEach { tile ->
                 AppTile(tile, Modifier.weight(1f).fillMaxHeight()) { onAction(WorldAction.OpenPhoneApp(tile.app)) }
             }
-            // A short last row keeps the 3 x 3 grid: empty cells, not wider tiles (CTL-822).
+            // A short last row keeps three columns: empty cells, not wider tiles (CTL-822; ten tiles, CTL-946).
             repeat(TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
@@ -271,7 +273,21 @@ private fun PhoneApp.icon(): List<String> = when (this) {
     PhoneApp.VillageGuide -> BOOK
     PhoneApp.People -> HEART
     PhoneApp.Notebook -> NOTEBOOK
+    PhoneApp.Collection -> COLLECTION
 }
+
+// A book with a star on its cover (CTL-946; the 16 x 16 `Icon/Collection` stays for the atlas).
+private val COLLECTION = listOf(
+    ".##########.",
+    "#.#........#",
+    "#.#...##...#",
+    "#.#..####..#",
+    "#.#...##...#",
+    "#.#..#..#..#",
+    "#.#........#",
+    "#.#........#",
+    ".##########.",
+)
 
 // The app icons, one colour for now (12 px wide; the 16 x 16 art comes with the atlas).
 private val NEWSPAPER = listOf(

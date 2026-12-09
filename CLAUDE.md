@@ -1506,6 +1506,20 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            Village Daily opens with today's stories (VillageDaily.stories, paperStories(): page one, then inside; storyHeadline,
                            storyByline, storyBody; RECORD_HARVEST's kg is recordHarvestKg). The morning card's "Your story is on page one." /
                            "Your story runs inside today." (withStory); the night's STORY_PAY reads "Story pay"
+                           The Collection app (CTL-946, D-1201; PhoneCollection.kt, PhoneCollectionViews.kt): the phone's tenth tile
+                           Collection (PhoneApp.Collection; a fourth tile row), NEW while a book entry's firstFoundOn is past
+                           TutorialProgress.bookSeenDay (slot.json bookSeenDay, set on opening) or a find came this session
+                           (WorldUiState.bookFresh). PhoneSheet.CollectionApp (GameState.phoneBook(player, BookView(set, open))):
+                           tabs Crops · Fish · Mined · Dishes (SelectBookTab), "Crop log · 5 of 7", a bar, setBonusLine or "Complete:
+                           ...", a grid five a row (BookCellUi: bookSprite (crop's ripe frame, dishSprite; fish and mined: the first
+                           4 letters of the name stand in), a silver / gold star for best; "?"). OpenBookEntry(id) -> BookEntryUi:
+                           found: picture, name, entryKind, "First found Dry 9, year 1", "You have grown 120 kg", the three quality
+                           pages (found = at or below BookEntry.best); not found: only notFoundHint. Back / Esc to the grid, then
+                           home. A collector on the running game diffs Player.book: a Positive firstFindToast (FIND_TOAST_DELAY_MS
+                           after the action's own toast) and, for a set's first entry, WorldUiState.firstFind (FirstFindUi, 3 s,
+                           FIRST_FIND_MS, held while night cards are up; OpenFirstFind opens its entry). The sets completed on the day
+                           that ended (Player.setsComplete) become WorldUiState.setComplete after the election results and before
+                           the landfall and morning cards (DismissSetComplete, or the first step)
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

@@ -26,6 +26,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
 import com.creativegrpcx.cutetownlife.core.sim.Chore
+import com.creativegrpcx.cutetownlife.core.sim.CollectionSet
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.Evidence
 import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
@@ -38,6 +39,7 @@ import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.NORA
+import com.creativegrpcx.cutetownlife.core.sim.NewFind
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Placement
@@ -55,6 +57,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
@@ -64,6 +67,9 @@ import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.cartOpen
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.collectionEntries
+import com.creativegrpcx.cutetownlife.core.sim.collectionProgress
+import com.creativegrpcx.cutetownlife.core.sim.collectionSetOf
 import com.creativegrpcx.cutetownlife.core.sim.contestCancelled
 import com.creativegrpcx.cutetownlife.core.sim.contestEntryOf
 import com.creativegrpcx.cutetownlife.core.sim.contestToday
@@ -90,12 +96,15 @@ import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
 import com.creativegrpcx.cutetownlife.core.ui.NORA_TAKEN
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
+import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
+import com.creativegrpcx.cutetownlife.core.ui.firstFindToast
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -282,6 +291,18 @@ data class WorldUiState(
 
     /** The election's results after the night (CTL-937): between the contest results and the landfall card. */
     val electionResults: ElectionResultsCard? = null,
+
+    /**
+     * The collection sets completed on the day that just ended (CTL-946, D-1201), the first one shown as a card after the
+     * election results and before the landfall and morning cards.
+     */
+    val setComplete: List<SetCompleteUi> = emptyList(),
+
+    /** The first-find card (CTL-946): shown for 3 seconds on the first entry of a set, never over a night card. */
+    val firstFind: FirstFindUi? = null,
+
+    /** A find was made since the Collection app was last opened this session (CTL-946): its tile says NEW. Not saved. */
+    val bookFresh: Boolean = false,
     /** The kitchen counter's sheet (CTL-887): [cookBatches] is each recipe's stepper (missing: 1); null while closed. */
     val cookBatches: Map<String, Int>? = null,
     val cook: CookSheet? = null,
@@ -1058,6 +1079,18 @@ sealed interface WorldAction {
     /** A met villager's profile in the People app (CTL-864), or null to go back to the list. */
     data class OpenPerson(val villagerId: String?) : WorldAction
 
+    /** A tab of the phone's Collection app (CTL-946). */
+    data class SelectBookTab(val set: CollectionSet) : WorldAction
+
+    /** An entry of the Collection app's grid (found or not), or null to go back to the grid (CTL-946). */
+    data class OpenBookEntry(val itemId: String?) : WorldAction
+
+    /** A tap on the first-find card: the phone at the Collection app on that entry (CTL-946). */
+    data object OpenFirstFind : WorldAction
+
+    /** The set-complete card put away (CTL-946). */
+    data object DismissSetComplete : WorldAction
+
     /** The Back button of a phone app: to the phone's home. */
     data object PhoneBackToHome : WorldAction
 
@@ -1239,6 +1272,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** The phone's screen, null while it is closed (CTL-819). */
     private val phoneScreen = MutableStateFlow<PhoneScreen?>(null)
 
+    /** The first-find card's timer (CTL-946). */
+    private var firstFindJob: kotlinx.coroutines.Job? = null
+
     /** The day whose Village Daily was opened (CTL-819): unread while it isn't today. Not saved. */
     private val paperRead = MutableStateFlow<Int?>(null)
 
@@ -1325,7 +1361,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             .orEmpty()
         // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
         val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null &&
-            ui.electionResults == null && ui.landfall == null && ui.morning == null && !player.mustChooseWake &&
+            ui.electionResults == null && ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null &&
+            !player.mustChooseWake &&
             player.bedtime == null &&
             menu == null &&
             ui.heartScene == null && ui.caveIn == null && player.mining.floor == null
@@ -1419,7 +1456,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.bankSheet(player, it.bankTab, it.quantity) },
             phone = when (phoneAt) {
                 PhoneScreen.Home -> PhoneSheet.Home(
-                    world.phoneHome(player, unread = read != world.date.day, guideUnread = running.guideUnread()),
+                    world.phoneHome(
+                        player,
+                        unread = read != world.date.day,
+                        guideUnread = running.guideUnread(),
+                        bookUnread = player.bookUnread(running.tutorial.bookSeenDay, ui.bookFresh),
+                    ),
                 )
 
                 PhoneScreen.Paper -> PhoneSheet.Paper(world.villageDaily())
@@ -1448,6 +1490,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                 is PhoneScreen.Guide -> PhoneSheet.GuideApp(phoneGuide(running, phoneAt.open))
 
+                is PhoneScreen.Collection -> PhoneSheet.CollectionApp(world.phoneBook(player, phoneAt.view))
+
                 is PhoneScreen.Messages ->
                     PhoneSheet.MessagesApp(phoneMessages(player, phoneAt.open, world.councilVoteCard(player)))
 
@@ -1462,12 +1506,17 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
             tip = if (ui.map == null || ui.night != null || ui.contestResults != null || ui.electionResults != null ||
-                ui.landfall != null || ui.morning != null ||
+                ui.setComplete.isNotEmpty() || ui.landfall != null || ui.morning != null ||
                 player.mustChooseWake
             ) {
                 null
             } else {
                 tipFor(running)
+            },
+            // CTL-946: the first-find card never shows over a night card.
+            firstFind = ui.firstFind?.takeIf {
+                ui.night == null && ui.contestResults == null && ui.electionResults == null &&
+                    ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null
             },
             goals = goalsFor(running),
             today = todayFor(running),
@@ -1590,6 +1639,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         // The election's results (CTL-937), for a human in a world that held one.
                         electionResults = night.election?.takeIf { morning.player.human }
                             ?.let { electionResultsCard(morning.state, it, morning.player) },
+                        // The sets completed on the day that ended (CTL-946), after the results, before the landfall.
+                        setComplete = morning.player.setsComplete
+                            .filterValues { day -> day == night.night.day }.keys
+                            .map { set -> setCompleteUi(set, morning.state.tunables.collection) },
                         officesView = null,
                         chiefDeskView = null,
                         // The council's vote (CTL-939): its toast waits for the cards to go.
@@ -1643,7 +1696,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             local.collect { ui ->
                 val message = ui.councilToast ?: return@collect
                 if (ui.night != null || ui.contestResults != null || ui.electionResults != null ||
-                    ui.landfall != null || ui.morning != null
+                    ui.setComplete.isNotEmpty() || ui.landfall != null || ui.morning != null
                 ) {
                     return@collect
                 }
@@ -1690,6 +1743,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // What Ramon smelts tonight, kept for the morning card (the night empties the furnace into the bag).
             game.game.collect { running ->
                 running?.player?.mining?.smelting?.takeIf { it.isNotEmpty() }?.let { furnace = it }
+            }
+        }
+        viewModelScope.launch {
+            // Every new entry of the book (CTL-946), whatever put it there: the toast, the card, the tile's NEW.
+            var known: Set<String>? = null
+            game.game.collect { running ->
+                val player = running?.player ?: return@collect
+                val before = known
+                known = player.book.keys
+                booked(before, player, running.state.tunables)
             }
         }
         noonCollectors()
@@ -2480,6 +2543,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                     PhoneApp.People -> phoneScreen.value = PhoneScreen.People(PeopleTab.All, open = null)
 
+                    PhoneApp.Collection -> openBook(BookView())
+
                     // CTL-943: the Notebook is a reporter's; the rest see the tile muted.
                     PhoneApp.Notebook -> if (game.game.value?.player?.reporter != null) {
                         phoneScreen.value = PhoneScreen.Notebook(NotebookTab.Open)
@@ -2546,6 +2611,23 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.DismissLandfall -> local.update { it.copy(landfall = null) }
 
             WorldAction.DismissContestResults -> local.update { it.copy(contestResults = null) }
+
+            WorldAction.DismissSetComplete -> local.update { it.copy(setComplete = it.setComplete.drop(1)) }
+
+            is WorldAction.SelectBookTab -> (phoneScreen.value as? PhoneScreen.Collection)?.let {
+                phoneScreen.value = PhoneScreen.Collection(BookView(action.set))
+            }
+
+            is WorldAction.OpenBookEntry -> (phoneScreen.value as? PhoneScreen.Collection)?.let { at ->
+                val id = action.itemId
+                if (id == null) {
+                    phoneScreen.value = at.copy(view = at.view.copy(open = null))
+                } else if (id in collectionEntries(at.view.set)) {
+                    phoneScreen.value = at.copy(view = at.view.copy(open = id))
+                }
+            }
+
+            WorldAction.OpenFirstFind -> openFirstFind()
 
             is WorldAction.SelectContestRow -> local.update { ui ->
                 ui.copy(contestView = ui.contestView?.copy(chosen = ContestChoice(action.itemId, action.quality)))
@@ -2703,6 +2785,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // An opened guide day goes back to the guide's list first (CTL-857), then the app to the home.
             ui.phone is PhoneSheet.GuideApp && ui.phone.guide.open != null -> onAction(WorldAction.OpenGuideDay(null))
 
+            // An opened entry goes back to the grid first (CTL-946), then the app to the home.
+            ui.phone is PhoneSheet.CollectionApp && ui.phone.book.entry != null -> onAction(
+                WorldAction.OpenBookEntry(null),
+            )
+
             // An opened thread goes back to the Messages list first (CTL-858), then the app to the home.
             ui.phone is PhoneSheet.MessagesApp && ui.phone.messages.open != null ->
                 onAction(WorldAction.CloseMessagesThread)
@@ -2787,6 +2874,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ui.copy(tile = tile, facing = facing, contestResults = null)
             } else if (ui.electionResults != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, electionResults = null)
+            } else if (ui.setComplete.isNotEmpty() && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, setComplete = emptyList())
             } else if (ui.landfall != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, landfall = null)
             } else {
@@ -4918,6 +5007,69 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * Opens the Collection app at [view] and remembers today as the day it was last opened (CTL-946: the tile's NEW).
+     * The save keeps [TutorialProgress.bookSeenDay]; the session's memory of a find since is cleared.
+     */
+    private fun openBook(view: BookView) {
+        phoneScreen.value = PhoneScreen.Collection(view)
+        local.update { it.copy(bookFresh = false) }
+        val running = game.game.value ?: return
+        val today = running.state.date.day
+        if (running.tutorial.bookSeenDay != today) {
+            viewModelScope.launch { game.updateTutorial(running.tutorial.copy(bookSeenDay = today)) }
+        }
+    }
+
+    /** A tap on the first-find card: the phone at its page, on its entry. Not over a night card or a haggle. */
+    private fun openFirstFind() {
+        val ui = state.value
+        val card = ui.firstFind ?: return
+        if (ui.hud == null || ui.night != null || ui.wake != null || ui.haggle != null || ui.caveIn != null) return
+        firstFindJob?.cancel()
+        local.update { it.copy(firstFind = null) }
+        openBook(BookView(card.set, open = card.itemId))
+    }
+
+    /**
+     * What an action added to the book (CTL-946), seen from the player's state, whatever the source (a harvest, a catch,
+     * a mined find, a cooked batch): a Positive toast for each new entry, the first-find card for the first entry of a
+     * set, and the tile's NEW. [before] is the book's ids as the state was last seen (null: the first state, nothing new).
+     */
+    private fun booked(before: Set<String>?, player: Player, tunables: Tunables) {
+        if (before == null) return
+        val fresh = player.book.keys.filter { it !in before }
+        if (fresh.isEmpty()) return
+        val more = if (fresh.size > 1) " (+${fresh.size - 1} more)" else ""
+        // A beat after the action's own toast ("Cooked 6 ...", "The traps held ..."), so it doesn't replace it.
+        viewModelScope.launch {
+            delay(FIND_TOAST_DELAY_MS)
+            toast(firstFindToast(fresh.first()) + more, ToastType.Positive)
+        }
+        if (phoneScreen.value !is PhoneScreen.Collection) local.update { it.copy(bookFresh = true) }
+        val first = fresh.firstOrNull { id ->
+            val set = collectionSetOf(id) ?: return@firstOrNull false
+            collectionEntries(set).none { it in before }
+        } ?: return
+        val set = collectionSetOf(first) ?: return
+        val find = NewFind(first, set, player.book.getValue(first).best)
+        showFirstFind(FirstFindUi(first, set, firstFindCard(find, collectionProgress(player, set), tunables)))
+    }
+
+    /** The first-find card for 3 seconds, once the night's cards are away (CTL-946); it never holds play. */
+    private fun showFirstFind(card: FirstFindUi) {
+        firstFindJob?.cancel()
+        firstFindJob = viewModelScope.launch {
+            local.first {
+                it.night == null && it.contestResults == null && it.electionResults == null &&
+                    it.setComplete.isEmpty() && it.landfall == null && it.morning == null
+            }
+            local.update { it.copy(firstFind = card) }
+            delay(FIRST_FIND_MS)
+            local.update { it.copy(firstFind = null) }
+        }
+    }
+
     /** Opens a reached guide [day] (and saves it read), or back to the guide's list with null (CTL-857). */
     private fun openGuideDay(day: Int?) {
         if (phoneScreen.value !is PhoneScreen.Guide) return
@@ -5072,6 +5224,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     companion object {
+        /** How long the first-find card stays (CTL-946, D-1201). */
+        const val FIRST_FIND_MS = 3_000L
+
+        /** The new-entry toast waits this long so it doesn't replace the action's own toast (CTL-946). */
+        const val FIND_TOAST_DELAY_MS = 1_200L
         const val VILLAGE = "village-v1"
         const val VILLAGE_START = "player-start"
         const val WAKE_SPAWN = "wake"
@@ -5516,6 +5673,9 @@ private sealed interface PhoneScreen {
 
     /** The reporter's Notebook (CTL-943) on [tab]. */
     data class Notebook(val tab: NotebookTab) : PhoneScreen
+
+    /** The Collection app (CTL-946) at [view]. */
+    data class Collection(val view: BookView) : PhoneScreen
 
     /** The Fund board opened from the Bank app (CTL-935), at [view]. */
     data class FundBoard(val view: FundBoardView) : PhoneScreen

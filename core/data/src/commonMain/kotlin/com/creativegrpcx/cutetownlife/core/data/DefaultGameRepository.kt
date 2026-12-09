@@ -131,6 +131,7 @@ internal class DefaultGameRepository(
                         skipped = info?.tutorialSkipped ?: false,
                         guideRead = info?.guideRead.orEmpty().toSet(),
                         fundBoardSeen = info?.fundBoardSeen ?: false,
+                        bookSeenDay = info?.bookSeenDay,
                     ),
                 )
                 OpenResult.Opened(recovered = loaded.recovered != null)
@@ -237,6 +238,7 @@ internal class DefaultGameRepository(
             tutorialSkipped = current.tutorial.skipped,
             guideRead = current.tutorial.guideRead.sorted(),
             fundBoardSeen = current.tutorial.fundBoardSeen,
+            bookSeenDay = current.tutorial.bookSeenDay,
         )
         val done = store.save(current.slot, current.table.state, meta) == WriteResult.Done
         if (done) current.saved = savedAt(current.table.state)
