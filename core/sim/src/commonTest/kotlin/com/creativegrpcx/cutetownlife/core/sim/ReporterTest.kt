@@ -462,7 +462,7 @@ class ReporterTest {
 
     @Test
     fun aVersion45SaveLoadsWithNobodyAReporter() {
-        assertEquals(49, SaveCodec.CURRENT_VERSION)
+        assertEquals(50, SaveCodec.CURRENT_VERSION)
         val state = world(reporter = false).with { it.copy(tally = it.tally.copy(harvestedKg = 80)) }
         val text = SaveCodec.encode(state)
             .replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":45")

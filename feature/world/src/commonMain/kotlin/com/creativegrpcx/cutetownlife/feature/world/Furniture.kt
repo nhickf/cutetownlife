@@ -28,6 +28,8 @@ val FurnitureKind.label: String
         FurnitureKind.PET_BED -> "Pet bed"
         FurnitureKind.CRIB -> "Crib"
         FurnitureKind.CHILD_BED -> "Child bed"
+        FurnitureKind.PHOTO_FRAME_SMALL -> "Small photo frame"
+        FurnitureKind.PHOTO_FRAME_LARGE -> "Large photo frame"
     }
 
 /** "2 × 1": a piece's footprint in tiles, wide × deep. */

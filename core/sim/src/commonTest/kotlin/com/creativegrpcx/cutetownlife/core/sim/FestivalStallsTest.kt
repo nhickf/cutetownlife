@@ -311,7 +311,7 @@ class FestivalStallsTest {
 
     @Test
     fun aRentedStallRoundTripsAndAVersion38SaveLoadsWithNone() {
-        assertEquals(49, SaveCodec.CURRENT_VERSION)
+        assertEquals(50, SaveCodec.CURRENT_VERSION)
         val rented = world().act("p1", Action.RentFestivalStall(1))
             .act("p1", Action.StockFestivalStall(PORK, 5, Tier.FAIR))
         assertEquals(DecodeResult.Ok(rented, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(rented)))

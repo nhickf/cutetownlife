@@ -73,7 +73,7 @@ class FamilyTest {
     @Test
     fun theFamilyNumbers() {
         assertEquals(FamilyTunables(14, 7, 500, 3, 20, 1_200), Balance.DEFAULT.family)
-        assertEquals(3, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-944 took one more
+        assertEquals(2, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-950 took one more
     }
 
     @Test
@@ -369,6 +369,6 @@ class FamilyTest {
         val loaded = (old as DecodeResult.Ok).state
         assertEquals(Family(), loaded.p().family)
         assertEquals(Balance.DEFAULT.family, loaded.tunables.family)
-        assertEquals(49, SaveCodec.CURRENT_VERSION)
+        assertEquals(50, SaveCodec.CURRENT_VERSION)
     }
 }
