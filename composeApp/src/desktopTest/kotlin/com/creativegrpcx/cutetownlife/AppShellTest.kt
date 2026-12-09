@@ -37,6 +37,7 @@ import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.saves.PhotoStore
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
 import com.creativegrpcx.cutetownlife.core.saves.SettingsStore
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -134,6 +135,7 @@ class AppShellTest {
                 module {
                     single { SaveStore(fs, "/saves".toPath()) }
                     single { SettingsStore(fs, "/saves".toPath()) }
+                    single { PhotoStore(fs, "/saves".toPath()) }
                 },
             )
         }

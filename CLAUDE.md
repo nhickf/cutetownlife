@@ -864,10 +864,12 @@ core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under 
                            SettingsStore (CTL-815): the device settings (core:model DeviceSettings: largeText, leftHanded,
                            highContrast, uiScale AUTO/X2/X3/X4 with UiScale.fitting(height), fullscreen) as settings.json
                            beside the slots; atomic write, missing or unreadable -> defaults, never throws.
+                           PhotoStore (CTL-953): a photo's PNG as slot-N/photos/<id>.png, atomic writes, read, delete (a missing file counts as deleted)
                            May depend only on core:sim (checked in its build file); tests use okio's FakeFileSystem
 core/database              source: Room (collections book, notification schedule)
 core/datastore             source: preferences
-core/data                ✓ repositories; interfaces public, impls internal (dataModule). GameRepository (CTL-504): the
+core/data                ✓ repositories; interfaces public, impls internal (dataModule). PhotoRepository (CTL-953): save / read / delete a
+                           photo's PNG by (slot, id) over core:saves' PhotoStore (FakePhotoRepository in core:testing). GameRepository (CTL-504): the
                            running game as a StateFlow, actions through reduce on one serial dispatcher, the neighbors'
                            day each morning (when any is still awake), the night's NightSummary once on `nights`, autosave
                            after each night; newGame (until sprint 6: farmer "Juan" in "Bagong Nayon"), open, save,
@@ -896,7 +898,8 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            The pixel fonts (Jersey 10, Micro 5, SIL OFL; PixelFonts.bundled(), CuteTownTheme's default):
                            syncDesignResources copies docs/design/fonts into the module's resources at build time as
                            font/*.ttf and files/licenses/<font>-OFL.txt (never edit the copies)
-core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atlas.load(read) with the app's Res reader:
+core/render              ✓ the world on screen (CTL-505): encodePng(ImageBitmap) expect/actual (CTL-953: Android Bitmap, desktop and iOS Skia) and
+                           decodePng (Png.kt); Atlas (CTL-401; Atlas.load(read) with the app's Res reader:
                            atlas.png/json and the tileset sheets farm-terrain(-wet) and interior; anything missing ->
                            placeholders, coloured boxes; CTL-910: plus every sheet atlas.json's `sheets` names,
                            Atlas.tilesetSheets, and sheet(tileset, wet) finds a tileset's by its Tileset.image, by name
@@ -1617,6 +1620,26 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            (plaqueHolders, earliest first) in place of the list, Back / Esc to the list first, then closes; read only, no
                            engine action. The morning card's first lines are plaqueMorningLine for each plaque in PlayerNight.plaques
                            (withPlaques). HallOfFameSheetView(ui, onAction, layout) is the composable the screenshots render
+                           Photo mode (CTL-953, D-1203; PhotoMode.kt, PhotoModeViews.kt): the phone's eleventh tile Camera (PhoneApp.Camera,
+                           a camera glyph) and P on desktop -> WorldAction.OpenPhotoMode -> WorldUiState.photo (PhotoModeUi: tab, pose, filter,
+                           frame, stickers (PhotoStickerUi: kind, x / y as fractions of the shot, scale) and selected, controlsHidden, the strips'
+                           filters / frames (the festival frame only while photoFestivalDay() is set), the chip clockStoppedChip, card:
+                           PhotoCardUi); holdsWalking, no pause menu, and the VM drops every action but its own (inPhotoMode) so nothing
+                           reaches the engine and the clock stops. Back closes the card, then the selection, then the mode (ClosePhotoMode).
+                           Actions SelectPhotoTab / CyclePhotoTab (Tab) / PickPose / PickFilter / PickFrame / AddSticker (at most
+                           photos.maxStickers, a toast past it) / MoveSticker / ResizeSticker / SelectSticker / RemoveSticker (the bin) /
+                           HidePhotoControls / ShowPhotoControls / Shutter(shot: PixelRect in map px, png) / TakeAnother / PhotoCardAlbum
+                           (Disabled "Coming soon" until CTL-954). The camera (pan, zoom 1x..3x, a sticker drag, the flash) is
+                           PhotoCameraState in Compose state, never the StateFlow: the Walker looks at feet + pan (clampFocus, MapView's
+                           unitPx = unit x zoom); drag, pinch, wheel and the 1x / 2x / 3x chips; the world, its colour-matrix filter
+                           (photoFilterMatrix), the pose emote, the frame and the stickers are recorded into one GraphicsLayer
+                           (PhotoShotOverlay) and the controls (PhotoModeView: brackets, chip, x, Hide, panel, shutter, sticker handles, bin,
+                           card) draw over it, never in the shot. Shutter: the layer's image cut to the shot at 2x with whole pixels
+                           (scaledShot), encodePng, then TakePhoto(map, place = the `places` rect holding the shot's middle, people =
+                           peopleInShot: the player, clerks / villagers, neighbours, the pet (Photo.PET) and home children whose foot tile
+                           middle is in the shot, frame, filter, stickers.size); accepted -> PhotoRepository.save(slot, id, png) and the card
+                           (SAVED_TO_ALBUM, the picture); AlbumFull -> the card says ALBUM_FULL; a write that fails or no PNG -> DeletePhoto
+                           and a PHOTO_NOT_SAVED toast. WorldViewModel's fourth parameter photos defaults to a no-op store
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's

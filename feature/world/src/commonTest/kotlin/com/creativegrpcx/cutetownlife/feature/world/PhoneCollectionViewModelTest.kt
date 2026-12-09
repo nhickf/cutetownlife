@@ -88,8 +88,9 @@ class PhoneCollectionViewModelTest {
         val world = world()
         world.onAction(WorldAction.OpenPhone)
         val tiles = (world.ui.phone as PhoneSheet.Home).home.tiles
-        assertEquals(10, tiles.size)
-        assertEquals(PhoneApp.Collection, tiles.last().app)
+        // CTL-953 added the Camera after it.
+        assertEquals(11, tiles.size)
+        assertEquals(PhoneApp.Collection, tiles[9].app)
         assertFalse(world.tile.muted)
         assertNull(world.tile.badge, "an empty book has nothing new")
 

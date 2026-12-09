@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
+import com.creativegrpcx.cutetownlife.core.data.PhotoRepository
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
@@ -20,6 +21,7 @@ import com.creativegrpcx.cutetownlife.core.render.Door
 import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
+import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -42,6 +44,8 @@ import com.creativegrpcx.cutetownlife.core.sim.NORA
 import com.creativegrpcx.cutetownlife.core.sim.NewFind
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
+import com.creativegrpcx.cutetownlife.core.sim.PhotoFilter
+import com.creativegrpcx.cutetownlife.core.sim.PhotoFrame
 import com.creativegrpcx.cutetownlife.core.sim.Placement
 import com.creativegrpcx.cutetownlife.core.sim.Plaque
 import com.creativegrpcx.cutetownlife.core.sim.Player
@@ -90,11 +94,16 @@ import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.ALBUM_FULL
 import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
 import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
 import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
 import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
 import com.creativegrpcx.cutetownlife.core.ui.NORA_TAKEN
+import com.creativegrpcx.cutetownlife.core.ui.PHOTO_NOT_SAVED
+import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
+import com.creativegrpcx.cutetownlife.core.ui.PhotoSticker
+import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
@@ -103,8 +112,10 @@ import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
+import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -411,6 +422,8 @@ data class WorldUiState(
     val contest: ContestSheet? = null,
     val contestView: ContestView? = null,
     val takeDown: TakeDownUi? = null,
+    /** Photo mode (CTL-953, D-1203): the camera over the world; the camera's pan and zoom are Compose state. */
+    val photo: PhotoModeUi? = null,
     val toast: ToastMessage? = null,
     val pause: PauseMenu? = null,
     /** Decorate mode (CTL-856, D-805): the room, the box and the piece in hand; the HUD and the player hide. */
@@ -1223,6 +1236,48 @@ sealed interface WorldAction {
     /** Save and go back to the title (the load error's Back). */
     data object Quit : WorldAction
 
+    /** Photo mode (CTL-953, D-1203): the Camera tile and P open it; nothing reaches the engine while it is open. */
+    data object OpenPhotoMode : WorldAction
+
+    data object ClosePhotoMode : WorldAction
+
+    data class SelectPhotoTab(val tab: PhotoTab) : WorldAction
+
+    /** Tab on desktop while photo mode is open. */
+    data object CyclePhotoTab : WorldAction
+
+    data class PickPose(val pose: PhotoPose) : WorldAction
+
+    data class PickFilter(val filter: PhotoFilter) : WorldAction
+
+    data class PickFrame(val frame: PhotoFrame) : WorldAction
+
+    /** A sticker in the middle of the shot; refused past the most a photo takes. */
+    data class AddSticker(val kind: PhotoSticker) : WorldAction
+
+    /** A dragged sticker let go at ([x], [y]), fractions of the shot. */
+    data class MoveSticker(val index: Int, val x: Float, val y: Float) : WorldAction
+
+    data class ResizeSticker(val index: Int, val scale: Float) : WorldAction
+
+    data class SelectSticker(val index: Int?) : WorldAction
+
+    /** A sticker dragged onto the bin. */
+    data class RemoveSticker(val index: Int) : WorldAction
+
+    data object HidePhotoControls : WorldAction
+
+    data object ShowPhotoControls : WorldAction
+
+    /** The shutter: [shot] is the framed area in map px, [png] the picture (null when it couldn't be encoded). */
+    class Shutter(val shot: PixelRect, val png: ByteArray?) : WorldAction
+
+    /** The card's Take another. */
+    data object TakeAnother : WorldAction
+
+    /** The card's Album: nothing until CTL-954. */
+    data object PhotoCardAlbum : WorldAction
+
     /**
      * Esc (desktop) or the system Back (Android), D-802: the Controls list goes back, an open sheet or prompt closes,
      * the open menu resumes; with nothing open the pause menu opens. A haggle or cave-in waits for its answer.
@@ -1257,8 +1312,12 @@ sealed interface WorldAction {
  * Sleep (the bed, or the house door from 18:00) ends the day: the repository runs the night and autosaves, the
  * night card shows its totals, and the player wakes at home.
  */
-class WorldViewModel(private val slot: Int, private val game: GameRepository, private val resources: WorldResources) :
-    ViewModel() {
+class WorldViewModel(
+    private val slot: Int,
+    private val game: GameRepository,
+    private val resources: WorldResources,
+    private val photos: PhotoRepository = NoPhotoFiles,
+) : ViewModel() {
     private val local = MutableStateFlow(WorldUiState())
     private val maps = mutableMapOf<String, Pair<TiledMap, CollisionGrid>>()
 
@@ -1856,6 +1915,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         if (paused.value != null && !action.whilePaused()) return
         // A heart scene holds the world too (CTL-896): only its own actions and the screen's bookkeeping go through.
         if (local.value.heartScene != null && !action.inHeartScene()) return
+        // Photo mode holds the world too (CTL-953): the clock stops, so only its own actions go through.
+        if (local.value.photo != null && !action.inPhotoMode()) return
         when (action) {
             is WorldAction.Moved -> moved(action.tile)
 
@@ -2605,6 +2666,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                     PhoneApp.Collection -> openBook(BookView())
 
+                    // CTL-953: the Camera closes the phone and opens photo mode.
+                    PhoneApp.Camera -> openPhotoMode(fromPhone = true)
+
                     // CTL-943: the Notebook is a reporter's; the rest see the tile muted.
                     PhoneApp.Notebook -> if (game.game.value?.player?.reporter != null) {
                         phoneScreen.value = PhoneScreen.Notebook(NotebookTab.Open)
@@ -2750,6 +2814,61 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 local.update { it.copy(left = true) }
             }
 
+            WorldAction.OpenPhotoMode -> openPhotoMode(fromPhone = false)
+
+            WorldAction.ClosePhotoMode -> local.update { it.copy(photo = null) }
+
+            is WorldAction.SelectPhotoTab -> photoUpdate { it.copy(tab = action.tab, selected = null) }
+
+            WorldAction.CyclePhotoTab -> photoUpdate {
+                it.copy(tab = PhotoTab.entries[(it.tab.ordinal + 1) % PhotoTab.entries.size], selected = null)
+            }
+
+            is WorldAction.PickPose -> photoUpdate { it.copy(pose = action.pose) }
+
+            is WorldAction.PickFilter -> photoUpdate { ui ->
+                if (ui.filters.any { it.value == action.filter }) ui.copy(filter = action.filter) else ui
+            }
+
+            is WorldAction.PickFrame -> photoUpdate { ui ->
+                if (ui.frames.any { it.value == action.frame }) ui.copy(frame = action.frame) else ui
+            }
+
+            is WorldAction.AddSticker -> addSticker(action.kind)
+
+            is WorldAction.MoveSticker -> photoUpdate { ui ->
+                ui.withSticker(action.index) { it.copy(x = action.x.coerceIn(0f, 1f), y = action.y.coerceIn(0f, 1f)) }
+            }
+
+            is WorldAction.ResizeSticker -> photoUpdate { ui ->
+                ui.withSticker(action.index) {
+                    it.copy(scale = action.scale.coerceIn(STICKER_MIN_SCALE, STICKER_MAX_SCALE))
+                }
+            }
+
+            is WorldAction.SelectSticker -> photoUpdate { ui ->
+                ui.copy(selected = action.index?.takeIf { it in ui.stickers.indices })
+            }
+
+            is WorldAction.RemoveSticker -> photoUpdate { ui ->
+                if (action.index !in ui.stickers.indices) {
+                    ui
+                } else {
+                    ui.copy(stickers = ui.stickers.filterIndexed { i, _ -> i != action.index }, selected = null)
+                }
+            }
+
+            WorldAction.HidePhotoControls -> photoUpdate { it.copy(controlsHidden = true) }
+
+            WorldAction.ShowPhotoControls -> photoUpdate { it.copy(controlsHidden = false) }
+
+            is WorldAction.Shutter -> shutter(action.shot, action.png)
+
+            WorldAction.TakeAnother -> photoUpdate { it.copy(card = null) }
+
+            // The album arrives with CTL-954; the button is Disabled until then.
+            WorldAction.PhotoCardAlbum -> Unit
+
             WorldAction.Back -> back()
 
             WorldAction.OpenDecorate -> if (state.value.canDecorate) {
@@ -2801,6 +2920,15 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             menu?.saving == true -> Unit
 
             menu != null -> paused.value = if (menu.controls && menu.fromMenu) Paused() else null
+
+            // Photo mode closes by steps (CTL-953): the card, a selected sticker, then the mode.
+            ui.photo != null -> photoUpdate { photo ->
+                when {
+                    photo.card != null -> photo.copy(card = null)
+                    photo.selected != null -> photo.copy(selected = null)
+                    else -> null
+                }
+            }
 
             // A heart scene asks before it is left (CTL-896); Back again keeps watching.
             ui.heartScene != null ->
@@ -2909,7 +3037,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun canPause(): Boolean {
         val ui = state.value
         return ui.hud != null && ui.haggle == null && ui.caveIn == null && ui.wake == null && ui.night == null &&
-            ui.lateSleep == null && ui.heartScene == null && !ui.left
+            ui.lateSleep == null && ui.heartScene == null && ui.photo == null && !ui.left
     }
 
     /** Save and quit, or Quit to desktop: saved first; a save that fails keeps the game running and says so. */
@@ -5345,6 +5473,104 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    // ---- Photo mode (CTL-953, D-1203) ----
+
+    /**
+     * Opens photo mode when nothing else holds the world ([fromPhone]: the phone is closed first, it is the one sheet
+     * that may be open). The clock stops: nothing is sent to the engine while it is open.
+     */
+    private fun openPhotoMode(fromPhone: Boolean) {
+        val ui = state.value
+        val running = game.game.value ?: return
+        val blocked = ui.hud == null || ui.map == null || ui.photo != null || ui.decorate != null ||
+            ui.holdsWalking || ui.heartScene != null ||
+            (!fromPhone && (ui.sheetOpen || ui.phone != null))
+        if (blocked || ui.loading) return
+        phoneScreen.value = null
+        local.update { it.copy(photo = photoModeFor(running.state, running.player)) }
+    }
+
+    /** Changes the open photo mode with [change]; null closes it. A card in the way blocks the strips' picks. */
+    private fun photoUpdate(change: (PhotoModeUi) -> PhotoModeUi?) {
+        local.update { ui ->
+            val photo = ui.photo ?: return@update ui
+            ui.copy(photo = change(photo))
+        }
+    }
+
+    private fun PhotoModeUi.withSticker(index: Int, change: (PhotoStickerUi) -> PhotoStickerUi): PhotoModeUi =
+        if (index !in stickers.indices) {
+            this
+        } else {
+            copy(stickers = stickers.mapIndexed { i, s -> if (i == index) change(s) else s })
+        }
+
+    private fun addSticker(kind: PhotoSticker) {
+        val photo = local.value.photo ?: return
+        if (photo.stickers.size >= photo.stickerMax) {
+            toast(stickerLimitLine(photo.stickerMax), ToastType.Warning)
+            return
+        }
+        photoUpdate { it.copy(stickers = it.stickers + PhotoStickerUi(kind), selected = it.stickers.size) }
+    }
+
+    /**
+     * The shutter: [shot] (map px) is what the camera frames, [png] the picture. The photo's metadata goes to the
+     * engine (TakePhoto, no clock), then the PNG to the photo files; a file that can't be written takes the photo back
+     * out of the album.
+     */
+    private fun shutter(shot: PixelRect, png: ByteArray?) {
+        val photo = local.value.photo ?: return
+        if (photo.card != null || photo.taking) return
+        val ui = state.value
+        val map = ui.map ?: return
+        val running = game.game.value ?: return
+        val people = peopleInShot(
+            map = map,
+            shot = shot,
+            playerId = running.player.id,
+            playerTile = ui.tile,
+            folk = ui.clerks.map { it.villagerId to it.at },
+            neighbours = ui.neighbours.mapNotNull { n -> n.at?.let { n.playerId to it } },
+            pet = ui.homePet?.tile,
+            children = ui.homeChildren.map { it.childId to it.tile },
+        ).filter { id -> running.state.isPhotoPerson(running.player, id) }
+        val action = Action.TakePhoto(
+            map = map.id,
+            place = placeOfShot(map, shot),
+            people = people,
+            frame = photo.frame,
+            filter = photo.filter,
+            stickers = photo.stickers.size,
+        )
+        photoUpdate { it.copy(taking = true) }
+        viewModelScope.launch {
+            val outcome = game.act(action)
+            val rejection = outcome?.rejection
+            val id = outcome?.photoId
+            when {
+                outcome == null -> photoUpdate { it.copy(taking = false) }
+
+                rejection != null -> photoUpdate {
+                    it.copy(
+                        taking = false,
+                        card = PhotoCardUi(null, null, photoRefusalLine(rejection) ?: rejection.message()),
+                    )
+                }
+
+                id != null && png != null && photos.save(slot, id, png) ->
+                    photoUpdate { it.copy(taking = false, card = savedCard(id, png)) }
+
+                else -> {
+                    // The file wasn't written: the photo goes back out of the album.
+                    if (id != null) game.act(Action.DeletePhoto(id))
+                    photoUpdate { it.copy(taking = false) }
+                    toast(PHOTO_NOT_SAVED, ToastType.Warning)
+                }
+            }
+        }
+    }
+
     private fun toast(message: String, type: ToastType = ToastType.Info) {
         local.update { it.copy(toast = ToastMessage(message, type)) }
     }
@@ -5759,6 +5985,16 @@ private fun WorldAction.answersCaveIn(): Boolean = this is WorldAction.StepBack 
 private fun WorldAction.inHeartScene(): Boolean = this is WorldAction.FinishHeartScene ||
     this is WorldAction.LeaveHeartScene || this is WorldAction.ConfirmLeaveScene || this is WorldAction.Back ||
     this is WorldAction.ToastShown || this is WorldAction.FeedbackShown || this is WorldAction.Quit
+
+/** What goes through while photo mode is open (CTL-953): its own actions, Back and the screen's bookkeeping. */
+private fun WorldAction.inPhotoMode(): Boolean = this is WorldAction.ClosePhotoMode ||
+    this is WorldAction.SelectPhotoTab || this is WorldAction.CyclePhotoTab || this is WorldAction.PickPose ||
+    this is WorldAction.PickFilter || this is WorldAction.PickFrame || this is WorldAction.AddSticker ||
+    this is WorldAction.MoveSticker || this is WorldAction.ResizeSticker || this is WorldAction.SelectSticker ||
+    this is WorldAction.RemoveSticker || this is WorldAction.HidePhotoControls ||
+    this is WorldAction.ShowPhotoControls || this is WorldAction.Shutter || this is WorldAction.TakeAnother ||
+    this is WorldAction.PhotoCardAlbum || this is WorldAction.Back || this is WorldAction.ToastShown ||
+    this is WorldAction.FeedbackShown || this is WorldAction.Quit
 
 /** What still goes through while the pause menu is open: the menu's own actions and the screen's bookkeeping. */
 private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
