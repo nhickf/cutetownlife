@@ -38,6 +38,9 @@ point; the simulator back-solves them against the checks named here (Design Revi
   an elevator saves every 5 floors; +1 stamina per swing per 10 floors.
 - **M13:** floors 1–10 stone, coal, copper ore; 11–14 iron ore, quartz; 15–20 iron ore, silver ore, amethyst.
   Jade, gold, ruby, rare fossils on 21–40; until then the jeweler and city traders sell gems and gold at +50%.
+  **Floors 21–40 (decided 2026-12-10, CTL-962):** 21–30 iron 25, silver 40, gold ore 15, amethyst 12, jade 8;
+  31–40 silver 30, gold ore 30, jade 20, ruby 10, shell fossil 6, fern fossil 4 (fossils 1 unit); gold ore ₱500
+  (smelts to a gold bar), jade ₱600, fossils ₱1,000 / ₱1,500; floor 40 is the bottom; brains stay on 1–20.
 - **M12:** cave-in roll per swing 0.5% + 0.1% per 10 floors (×1.5 Rainy and Typhoon, ÷2 with a hard hat). Always a
   warning first; the next prompt offers Step back, Shore up (a support beam) or Keep swinging, with the clock
   waiting; only Keep swinging can injure (injured: carried out at 20 stamina, drop up to 30% of the trip's ore;
