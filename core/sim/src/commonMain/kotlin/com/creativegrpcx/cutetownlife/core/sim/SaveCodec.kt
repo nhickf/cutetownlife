@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 50
+    const val CURRENT_VERSION = 51
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -91,7 +91,15 @@ object SaveCodec {
         47 to ::fiestaTreasurerRecall,
         48 to ::hallOfFame,
         49 to ::photos,
+        50 to ::photoContest,
     )
+
+    /**
+     * Version 50 → 51: the photo contest and the reader's photo (CTL-951). No photo entries, no photo at the Village Hall,
+     * nothing sent to the Daily, no reader photo, the new photo tunables at their defaults, which the defaults give.
+     * Nothing needs writing.
+     */
+    internal fun photoContest(state: JsonObject): JsonObject = state
 
     /**
      * Version 49 → 50: photos (CTL-950). Every album empty, no frames made or on order, the photo tunables at their

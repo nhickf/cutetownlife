@@ -142,7 +142,8 @@ class LedgerTest {
                 "flow_fares,flow_shop_sales,flow_fund_sales,flow_smelting,flow_insurance_premium," +
                 "flow_insurance_payout,flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize," +
                 "flow_jewelry,flow_pets,flow_family,flow_school_fee,flow_pantry,flow_festival_stall_rent," +
-                "flow_donation,flow_project_funding,flow_honorarium,flow_story_pay,flow_fiesta",
+                "flow_donation,flow_project_funding,flow_honorarium,flow_story_pay,flow_reader_photo,flow_fiesta",
+            // CTL-951: a reader's photo column (brains never send photos: 0).
             // CTL-947: a fiesta budget column (no player carries it, the Fund book does: 0).
             // CTL-941: a story pay column (no brain reports: 0).
             // CTL-936: an honorarium column (no brain holds an office: 0).
@@ -197,7 +198,7 @@ class LedgerTest {
                 // CTL-907: a pets column (brains never keep pets: 0).
                 // CTL-915: a family column (0). CTL-918: a school fees column (0). CTL-924: a pantry column (0).
                 // CTL-932: donation and project funding columns (0). CTL-947: a fiesta budget column (0).
-                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -209,7 +210,8 @@ class LedgerTest {
                 "flow_smelting,flow_insurance_premium,flow_insurance_payout," +
                 "flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize,flow_jewelry,flow_pets," +
                 "flow_family,flow_school_fee,flow_pantry,flow_festival_stall_rent,flow_donation," +
-                "flow_project_funding,flow_honorarium,flow_story_pay,flow_fiesta",
+                "flow_project_funding,flow_honorarium,flow_story_pay,flow_reader_photo,flow_fiesta",
+            // CTL-951: a reader's photo column (0).
             // CTL-947: a fiesta budget column (0).
             // CTL-941: a story pay column (0).
             // CTL-936: an honorarium column (0).
@@ -263,7 +265,7 @@ class LedgerTest {
             // buyers, P36 less in board fees, so the money supply is P373 higher.
             "solo,1,1,DRY,142976,0,120,1.00,100,1000,274675,149699,0,214219,28031,32425,0,0,-82945,-4278,-7100," +
                 "-250,-7720,-3685,-40400,0,0,0,26891,0,0,0,-1346,-800,-26891,-1175,0,0,0,0,0,0,0,0,0,0,0,0,0,0," +
-                "0,0,0,0,0,0,0,0,0,0",
+                "0,0,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

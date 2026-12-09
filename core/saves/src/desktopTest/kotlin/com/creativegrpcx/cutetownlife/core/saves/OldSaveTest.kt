@@ -112,6 +112,8 @@ import okio.fakefilesystem.FakeFileSystem
  * CTL-949): no player `plaques`.
  * `saves/world-v49.json` is version 49's (the v48 fixture with CTL-949's migration applied, which writes nothing, before
  * CTL-950): no player `album` or `photosTaken`, no furniture `framed`, `framing` or `nextFrame`, no `photos` tunables.
+ * `saves/world-v50.json` is version 50's (the v49 fixture with CTL-950's fields at their empty values, before CTL-951): no
+ * `photoEntries`, `hallPhoto`, `dailyEntries` or `readerPhoto`, and the `photos` tunables without CTL-951's numbers.
  */
 class OldSaveTest {
     /**
@@ -186,10 +188,26 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v50.json")
+        assertEquals(50, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(51, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v50 -> 51 migration (CTL-951): no photo entries, nothing at the Hall or the Daily, the photo numbers at
+        // their defaults.
+        assertEquals(true, loaded.state.photoEntries.isEmpty() && loaded.state.dailyEntries.isEmpty())
+        assertEquals(null, loaded.state.hallPhoto)
+        assertEquals(null, loaded.state.readerPhoto)
+        assertEquals(true, loaded.state.players.all { it.album.isEmpty() && it.ribbons.isEmpty() })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion49SaveLoads() {
         val loaded = load("world-v49.json")
         assertEquals(49, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(50, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v49 -> 50 migration (CTL-950): empty albums, no frames made or on order, the photo numbers at defaults.
         assertEquals(true, loaded.state.players.all { it.album.isEmpty() && it.photosTaken == 0 })

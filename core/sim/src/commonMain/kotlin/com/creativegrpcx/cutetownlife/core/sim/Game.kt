@@ -88,6 +88,14 @@ data class GameState(
      * at night ([contestResults]). A save before version 25 has none.
      */
     val contestEntries: List<ContestEntry> = emptyList(),
+    /** Today's photo contest entries (CTL-951, [Action.EnterPhoto]); judged and cleared at night. */
+    val photoEntries: List<PhotoEntry> = emptyList(),
+    /** The winning photo that hangs at the Village Hall until the next judged photo contest (CTL-951), or null. */
+    val hallPhoto: HallPhoto? = null,
+    /** This week's photos sent to the Village Daily (CTL-951, [Action.SendToDaily]); picked and cleared Friday night. */
+    val dailyEntries: List<DailyEntry> = emptyList(),
+    /** The reader's photo the Village Daily last picked (CTL-951), or null. */
+    val readerPhoto: ReaderPhoto? = null,
     /**
      * Today's rented festival stalls (CTL-926, [Action.RentFestivalStall]), by slot; settled and cleared at night
      * ([festivalStallsSettled]). A save before version 39 has none.
@@ -814,6 +822,12 @@ sealed interface Action {
     /** Takes the frame [frameId] off the wall into the furniture box. No clock. */
     data class StoreFrame(val frameId: String) : Action
 
+    /** Enters [photoId], taken at today's festival, in today's photo contest (CTL-951). Free, no clock. */
+    data class EnterPhoto(val photoId: String) : Action
+
+    /** Sends [photoId] to this week's Village Daily (CTL-951), replacing the week's earlier one. Free, no clock. */
+    data class SendToDaily(val photoId: String) : Action
+
     /** Moves [amount] of [itemId] of [quality] from the bag into the house's chests (CTL-888, [storeItems]). */
     data class StoreItems(val itemId: String, val quality: Quality, val amount: Long) : Action
 
@@ -1361,8 +1375,17 @@ sealed interface Rejection {
     /** No photo [photoId] in the album (CTL-950). */
     data class NoSuchPhoto(val photoId: String) : Rejection
 
-    /** Photo [photoId] is framed, so it stays in the album (CTL-950). */
+    /**
+     * Photo [photoId] is framed, entered in today's photo contest, sent to or printed in this week's Daily, or hangs
+     * at the Village Hall, so it stays in the album (CTL-950, CTL-951).
+     */
     data class PhotoInUse(val photoId: String) : Rejection
+
+    /** Photo [photoId] wasn't taken at today's festival, so it can't enter the photo contest (CTL-951). */
+    data class NotTodaysFestival(val photoId: String) : Rejection
+
+    /** The Village Daily takes reader photos Monday to Friday only (CTL-951). */
+    data object DailyClosed : Rejection
 
     /** Photo [photoId] already has a [size] frame, made or on order (CTL-950). */
     data class FramedAlready(val photoId: String, val size: FrameSize) : Rejection
@@ -1979,6 +2002,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.HangFrame -> state.hangFrame(actor, action.frameId, action.tileX, action.tileY)
 
         is Action.StoreFrame -> state.storeFrame(actor, action.frameId)
+
+        is Action.EnterPhoto -> state.enterPhoto(actor, action.photoId)
+
+        is Action.SendToDaily -> state.sendToDaily(actor, action.photoId)
 
         is Action.StoreItems -> state.storeItems(actor, action.itemId, action.quality, action.amount)
 

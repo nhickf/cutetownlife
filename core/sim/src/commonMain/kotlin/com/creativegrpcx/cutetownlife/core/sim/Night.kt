@@ -88,6 +88,10 @@ data class NightSummary(
     val recall: RecallResult? = null,
     /** What the Village Fund paid toward tomorrow's festival tonight (CTL-947), 0 when nothing. */
     val fiestaPaid: Long = 0,
+    /** Tonight's photo contest results (CTL-951), null when none was judged. */
+    val photoContest: ContestResult? = null,
+    /** The reader's photo the Village Daily picked tonight, a Friday (CTL-951), null when none. */
+    val readerPhoto: ReaderPhoto? = null,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -247,6 +251,8 @@ private class Night(private val evening: GameState) {
     private val spouseMovedIn = mutableSetOf<String>()
     private val arrivals = mutableMapOf<String, ChildArrival>()
     private var contest: ContestResult? = null
+    private var photoContest: ContestResult? = null
+    private var readerPhoto: ReaderPhoto? = null
     private var projectFinished: TownProject? = null
     private var election: ElectionResult? = null
     private var councilVote: CouncilResult? = null
@@ -299,6 +305,28 @@ private class Night(private val evening: GameState) {
                             NoticeFrom.VILLAGE_HALL,
                             NoticeKind.CONTEST_RESULTS,
                             result.contest,
+                            winner.name,
+                            winner.score,
+                            mine?.place ?: 0,
+                            mine?.score ?: 0,
+                            mine?.prize ?: 0L,
+                        )
+                    }
+                }
+                // The photo contest beside it (CTL-951), its prizes out of what the main contest's leave in the fund.
+                val mainPrizes = result?.ranking?.sumOf { it.prize } ?: 0L
+                val (photoJudged, photos) = state.photoContestResults(state.villageFund - mainPrizes)
+                state = photoJudged
+                photoContest = photos
+                photos?.let { photoResult ->
+                    val winner = photoResult.ranking.first()
+                    state.players.filter { it.human }.forEach { player ->
+                        val mine = photoResult.placeOf(player.id)
+                        notify(
+                            player.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.PHOTO_CONTEST_RESULTS,
+                            photoResult.contest,
                             winner.name,
                             winner.score,
                             mine?.place ?: 0,
@@ -415,9 +443,24 @@ private class Night(private val evening: GameState) {
                 }
                 // The contest's prizes out of the Village Fund, before the bills (CTL-867).
                 contest?.let { state = state.contestPrizesPaid(it) }
+                // The photo contest's prizes after the main contest's (CTL-951).
+                photoContest?.let { state = state.contestPrizesPaid(it) }
                 // Sunday's honoraria to player office holders, out of the Village Fund (CTL-936).
                 state = state.honorariaPaid()
                 // The Village Daily pays the stories that run tomorrow (CTL-941).
+                // Friday night the Village Daily picks the week's reader photo (CTL-951).
+                val (picked, pick) = state.readerPhotoPicked()
+                state = picked
+                readerPhoto = pick
+                pick?.let {
+                    notify(
+                        it.playerId,
+                        NoticeFrom.DAILY,
+                        NoticeKind.READER_PHOTO_PICKED,
+                        it.photoId,
+                        state.inflated(state.tunables.photos.readerPhotoPesos),
+                    )
+                }
                 val (storied, ran) = state.storiesPaid()
                 state = storied
                 ran.forEach {
@@ -786,6 +829,8 @@ private class Night(private val evening: GameState) {
             newRates = newRates,
             recall = recall,
             fiestaPaid = fiestaPaid,
+            photoContest = photoContest,
+            readerPhoto = readerPhoto,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

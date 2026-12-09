@@ -384,6 +384,7 @@ private fun MoneyFlow.label(): String = when (this) {
     MoneyFlow.PROJECT_FUNDING -> "Town project"
     MoneyFlow.HONORARIUM -> "Honorarium"
     MoneyFlow.STORY_PAY -> "Story pay"
+    MoneyFlow.READER_PHOTO -> "Reader's photo"
     MoneyFlow.FIESTA -> "Fiesta budget"
 }
 
