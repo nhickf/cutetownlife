@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.FixSpots
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Villagers
+import com.creativegrpcx.cutetownlife.core.sim.LeadKind
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
@@ -74,12 +75,14 @@ fun Notice.text(): String = when (kind) {
 }
 
 /**
- * "Your story ran on page one today: ₱630." (CTL-941; the words proper come with CTL-942). Args: the lead kind, the
- * subject, "ONE" or "INSIDE", the pesos.
+ * "Your story on the road repair ran on page one: ₱630." or "Your story on Lita's tip ran inside: ₱250." (CTL-941,
+ * the words CTL-942's, NewsTexts.kt). Args: the lead kind, the subject, "ONE" or "INSIDE", the pesos.
  */
 private fun storyRuns(args: List<String>): String {
-    val page = if (args.arg(2) == "ONE") "page one" else "an inside page"
-    return "Your story ran on $page today: ${pesos(args.number(3))}."
+    val kind = LeadKind.entries.firstOrNull { it.name == args.arg(0) }
+    val topic = kind?.let { storyTopic(it, args.arg(1)) } ?: "the news"
+    val page = if (args.arg(2) == "ONE") "on page one" else "inside"
+    return "Your story on $topic ran $page: ${pesos(args.number(3))}."
 }
 
 /**

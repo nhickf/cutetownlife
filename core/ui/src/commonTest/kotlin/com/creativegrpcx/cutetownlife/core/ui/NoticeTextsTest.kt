@@ -174,11 +174,11 @@ class NoticeTextsTest {
     @Test
     fun storyRuns() {
         assertEquals(
-            "Your story ran on page one today: ₱630.",
+            "Your story on the road repair ran on page one: ₱630.",
             text(NoticeKind.STORY_RUNS, "PROJECT_STARTED", "QUARRY_ROAD", "ONE", "630"),
         )
         assertEquals(
-            "Your story ran on an inside page today: ₱250.",
+            "Your story on Lita's tip ran inside: ₱250.",
             text(NoticeKind.STORY_RUNS, "TIP", "lita", "INSIDE", "250"),
         )
         assertEquals("Village Daily", NoticeFrom.DAILY.title)
