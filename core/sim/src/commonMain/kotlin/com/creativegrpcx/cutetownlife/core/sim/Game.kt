@@ -148,6 +148,8 @@ data class GameState(
     val recallAskers: List<String> = emptyList(),
     /** The last election's results (CTL-947): a recall's seat goes to its top councilor still on the council. */
     val lastElection: ElectionResult? = null,
+    /** Every skim of a town project (CTL-958, [Scandal]), oldest first: its lead, its story and its hearing. */
+    val scandals: List<Scandal> = emptyList(),
 ) {
     companion object {
         /**
@@ -419,6 +421,11 @@ data class Player(
     val doorLock: Boolean = false,
     /** A cold (CTL-956): while set, [maxStamina] is lower; clears the morning after [Sickness.until] or by [Action.TreatSickness]. */
     val sick: Sickness? = null,
+    /**
+     * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
+     * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
+     */
+    val scandalUntil: Int? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -579,7 +586,13 @@ sealed interface Action {
      * Notes [evidence] on lead [leadId] (CTL-941, [noteEvidence]): a [Evidence.WITNESS] needs [villager] to be the lead's
      * witness; a [Evidence.LEDGER] is for project leads (the screen sends it from the Fund board). No clock or stamina.
      */
-    data class NoteEvidence(val leadId: String, val evidence: Evidence, val villager: String? = null) : Action
+    data class NoteEvidence(
+        val leadId: String,
+        val evidence: Evidence,
+        val villager: String? = null,
+        /** The album photo noted as [Evidence.PHOTO] (CTL-958); null for the other pieces. */
+        val photoId: String? = null,
+    ) : Action
 
     /**
      * Files a story on lead [leadId] with Nora ([villager], CTL-941, [fileStory]); it runs tomorrow, [bold] or facts only.
@@ -783,6 +796,14 @@ sealed interface Action {
      * [DramaTunables.sickTreatMinutes], no stamina. Clears the cold at once; stamina isn't refilled.
      */
     data object TreatSickness : Action
+
+    /**
+     * Skim the town project being built (CTL-958, [skimProject]): the player Chief at the chief desk in the Hall's hours,
+     * once a project; [DramaTunables.skimPercent] of its cost from the Village Fund into cash ([MoneyFlow.SKIM]), a
+     * Fund book entry without a receipt, and the project finishes [DramaTunables.skimDelayDays] later. No clock or
+     * stamina.
+     */
+    data object SkimProject : Action
 
     /** Take Grandma Pilar's gift for meeting every first-season goal (CTL-607, [claimGoalGift]); once a player. */
     data object ClaimGoalGift : Action
@@ -1349,6 +1370,18 @@ sealed interface Rejection {
     /** The player has no cold to treat (CTL-956). */
     data object NotSick : Rejection
 
+    /** The running project was skimmed already (CTL-958): once a project. */
+    data object AlreadySkimmed : Rejection
+
+    /** The world plays politics Clean, or AI only for players (CTL-958): no skims. */
+    data object PoliticsClean : Rejection
+
+    /** The Village Fund holds nothing to skim (CTL-958). */
+    data object FundEmpty : Rejection
+
+    /** The photo isn't proof of the skim (CTL-958): missing, not at the Village Hall, or taken before the skim. */
+    data class NotProof(val photoId: String?) : Rejection
+
     /** The quarry storage is empty. */
     data object StorageEmpty : Rejection
 
@@ -1898,7 +1931,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.QuitReporterJob -> state.quitReporterJob(actor)
 
-        is Action.NoteEvidence -> state.noteEvidence(actor, action.leadId, action.evidence, action.villager)
+        is Action.NoteEvidence ->
+            state.noteEvidence(actor, action.leadId, action.evidence, action.villager, action.photoId)
 
         is Action.FileStory -> state.fileStory(actor, action.leadId, action.bold, action.villager)
 
@@ -2004,6 +2038,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SetWorldDrama -> state.setWorldDrama(actor, action.politics, action.incidents)
 
         Action.TreatSickness -> state.treatSickness(actor)
+
+        Action.SkimProject -> state.skimProject(actor)
 
         is Action.SetCaveDanger -> state.setCaveDanger(actor, action.danger)
 

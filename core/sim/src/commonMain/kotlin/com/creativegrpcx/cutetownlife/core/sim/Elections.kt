@@ -57,6 +57,11 @@ data class Offices(
      * another ([Change.Treasurer]). Kept across elections. A save before version 48 has Carmen.
      */
     val treasurer: Holder = Holder.Villager(DEFAULT_TREASURER),
+    /**
+     * Villager id -> the times a scandal's hearing caught them (CTL-958); at [DramaTunables.aiCaughtLimit] they don't
+     * run or sit again from the year's end ([caughtOut]). Kept across terms.
+     */
+    val caught: Map<String, Int> = emptyMap(),
 ) {
     /** The seat [holder] holds now, or null. */
     fun seatOf(holder: Holder): Seat? = when (holder) {
@@ -154,7 +159,7 @@ fun GameState.withdrawRefusal(player: Player): Rejection? {
 
 /**
  * The candidates for [seat] on this term's ballot (CTL-936): the AI incumbents of the race first (in seat order), then
- * the players who filed for it, in filing order. The AI incumbents stay on the ballot while fewer players filed (both
+ * the players who filed for it, in filing order. An AI official caught too often ([caughtOut], CTL-958) doesn't run. The AI incumbents stay on the ballot while fewer players filed (both
  * races together) than there are seats, or while fewer players run in this race than it has seats (D-1401 "on a
  * server": an AI holds its seat on the ballot while fewer players run than seats).
  */
@@ -164,6 +169,7 @@ fun GameState.ballotFor(seat: Seat): List<Holder> {
     val seats = if (seat == Seat.CHIEF) 1 else g.councilSeats
     val incumbents = (if (seat == Seat.CHIEF) listOf(offices.chief) else offices.council)
         .filterIsInstance<Holder.Villager>()
+        .filter { !caughtOut(it) }
     val aiStays = offices.candidates.size < 1 + g.councilSeats || running.size < seats
     return (if (aiStays) incumbents else emptyList()) + running
 }
@@ -317,8 +323,14 @@ internal fun GameState.withNewTerm(result: ElectionResult?): GameState {
     val seatedChief = chief ?: Holder.Villager(g.startingChief)
     val spares = g.startingCouncil.map { Holder.Villager(it) }
         .filter { it != seatedChief && it !in council }
-    val seatedCouncil = (council + spares).take(g.councilSeats)
-    val next = Offices(chief = seatedChief, council = seatedCouncil, termEnds = ends, treasurer = offices.treasurer)
+    val (cleanChief, cleanCouncil) = withoutCaughtOut(seatedChief, (council + spares).take(g.councilSeats))
+    val next = Offices(
+        chief = cleanChief,
+        council = cleanCouncil,
+        termEnds = ends,
+        treasurer = offices.treasurer,
+        caught = offices.caught,
+    )
     return copy(
         offices = next,
         // The election's counts stay for a recall's successor (CTL-947); a recall and its askers end with the term.
@@ -330,6 +342,33 @@ internal fun GameState.withNewTerm(result: ElectionResult?): GameState {
             player.copy(office = seat?.let { Office(it, ends) })
         },
     )
+}
+
+/**
+ * The seats with no AI official caught too often (CTL-958, [caughtOut]): such a Chief's seat goes to the top AI
+ * councilor not caught out (else a starting villager not caught out), and such a councilor's seat to a starting
+ * councilor not caught out and not seated (none left: a present villager, in roster order).
+ */
+private fun GameState.withoutCaughtOut(chief: Holder, council: List<Holder>): Pair<Holder, List<Holder>> {
+    val g = tunables.government
+    var seatedChief = chief
+    var seated = council
+    val starting = (listOf(g.startingChief) + g.startingCouncil).map { Holder.Villager(it) }.filter { !caughtOut(it) }
+    if (caughtOut(seatedChief)) {
+        val top = seated.firstOrNull { it is Holder.Villager && !caughtOut(it) }
+            ?: starting.firstOrNull { it !in seated }
+        if (top != null) {
+            seatedChief = top
+            seated = seated - top
+        }
+    }
+    seated = seated.filter { !caughtOut(it) }
+    // Starting councilors first; when none is left, the present villagers in roster order fill the seats.
+    val spares = (g.startingCouncil + Villagers.ALL.filter { it.present }.map { it.id })
+        .map { Holder.Villager(it) }
+        .distinct()
+        .filter { !caughtOut(it) && it != seatedChief && it !in seated }
+    return seatedChief to (seated + spares).take(g.councilSeats)
 }
 
 /**

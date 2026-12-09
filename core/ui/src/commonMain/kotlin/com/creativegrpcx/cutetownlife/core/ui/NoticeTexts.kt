@@ -87,6 +87,14 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.THEFT -> "Someone took ${units(args.arg(0), args.number(1))} from your house."
 
     NoticeKind.SICK -> "You caught a cold. Rest until ${GameDate(args.number(0).toInt()).dayLabel}."
+
+    NoticeKind.HEARING -> hearing(args)
+}
+
+/** Placeholder words for a scandal's hearing (CTL-958); CTL-959 writes the real ones. Args: official, project, ... */
+private fun hearing(args: List<String>): String {
+    val project = TownProject.entries.firstOrNull { it.name == args.arg(1) }?.title?.lowercase() ?: "town project"
+    return "The council held a hearing on the $project fund."
 }
 
 /**

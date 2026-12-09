@@ -239,8 +239,9 @@ object StallSales {
             val listings = byItem[itemId].orEmpty()
             // A good's own demand from the day's economy events (rice in a conflict, meat in a disease).
             val percent = multiplier * state.goodDemandPercent(itemId) / 100
-            val price = sellItem(t, state.population, itemId, listings, Clock.DAY_END, percent).price
-            Good(itemId, listings, t.dailyDemand(itemId, state.population) * percent / 100.0, price, t)
+            val day = state.date.day
+            val price = sellItem(t, state.population, itemId, listings, Clock.DAY_END, percent, day = day).price
+            Good(itemId, listings, t.dailyDemand(itemId, state.population) * percent / 100.0, price, t, day)
         }
         // Needs first: the staples, then fish (CTL-701), then the rest.
         val (needs, rest) = goods.partition { it.itemId in t.householdStaples }
@@ -369,13 +370,21 @@ object StallSales {
         val demand: Double,
         val price: Double,
         t: Tunables,
+        day: Int,
     ) {
         val sellers = listings.map { (player, listing) ->
             // The budget prices a listing at its best quality, so the buyers never pay more than they hold.
             val best = listing.batches.maxOfOrNull { t.qualityFactor(it.quality) } ?: 1.0
             Seller(
                 listing.quantity.toDouble(),
-                buyerWeight(t, listing.tier, player.regulars, player.role, player.stallDisplay),
+                buyerWeight(
+                    t,
+                    listing.tier,
+                    player.regulars,
+                    player.role,
+                    player.stallDisplay,
+                    player.scandalBuyerPercent(t, day),
+                ),
                 listing.stockedAt,
                 price * listing.tier.priceFactor(t) * best,
             )
@@ -410,13 +419,21 @@ object StallSales {
         until: Clock,
         multiplierPercent: Int,
         taxRate: Int = 100,
+        day: Int = 0,
     ): ItemDay {
         // D: the day's demand × the day's multiplier (a storm keeps buyers home). NPC supply and price use it too.
         val demand = t.dailyDemand(itemId, population) * multiplierPercent / 100.0
         val sellers = listings.map { (player, listing) ->
             Seller(
                 listing.quantity.toDouble(),
-                buyerWeight(t, listing.tier, player.regulars, player.role, player.stallDisplay),
+                buyerWeight(
+                    t,
+                    listing.tier,
+                    player.regulars,
+                    player.role,
+                    player.stallDisplay,
+                    player.scandalBuyerPercent(t, day),
+                ),
                 listing.stockedAt,
             )
         }
@@ -508,12 +525,21 @@ object StallSales {
      * How strongly a listing at [tier] draws buyers, before its stock: `priceMultiplier^-4 × (1 + regulars / 60)`,
      * × 1.05 for a vendor (the vendor's perk is a bigger share; village demand stays the same).
      */
-    internal fun buyerWeight(t: Tunables, tier: Tier, regulars: Int, role: Role?, display: Boolean = false): Double {
+    internal fun buyerWeight(
+        t: Tunables,
+        tier: Tier,
+        regulars: Int,
+        role: Role?,
+        display: Boolean = false,
+        scandalPercent: Int = 100,
+    ): Double {
         val base =
             DetMath.pow(tier.priceFactor(t), -t.priceWeightExponent) *
                 (1 + regulars.toDouble() / t.regularsWeightDivisor)
         val vendor = if (role == Role.VENDOR) base * (100 + t.vendorBuyerBonusPercent) / 100 else base
-        return if (display) vendor * t.stallDisplayWeightPercent / 100 else vendor
+        val shown = if (display) vendor * t.stallDisplayWeightPercent / 100 else vendor
+        // After a scandal's hearing fewer villagers stop at the player's stall (CTL-958), after the display weight.
+        return if (scandalPercent == 100) shown else shown * scandalPercent / 100
     }
 
     private fun BuyerWave.fractionFrom(stockedAt: Clock): Double {

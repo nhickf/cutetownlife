@@ -234,9 +234,63 @@ class WorldTest {
         assertEquals(BEFORE_CTL_957, sha256(withoutLostThings(root).toString()))
     }
 
+    @Test
+    fun scandalsLeaveTheBrainsPlayAsItWas() {
+        // CTL-958: worlds play politics Clean, so no AI Chief skims and no brain skims or reports; the save differs only
+        // by the empty `scandals`, each player's `scandalUntil`, the offices' `caught`, each Fund book entry's `receipt`,
+        // the night's `hearing`, the drama tunables' scandal numbers and version 54: without them it is byte for byte
+        // CTL-957's (BEFORE_CTL_958).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.scandals.isEmpty())
+        assertTrue(state.fundBook.entries.all { it.receipt })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_958, sha256(withoutScandals(root).toString()))
+    }
+
+    /** [root] (a save) as version 53 wrote it: none of CTL-958's fields. withoutLostThings starts from it. */
+    private fun withoutScandals(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val newNumbers = setOf(
+            "skimPercent",
+            "skimDelayDays",
+            "aiSkimChancePercent",
+            "scandalLeadDays",
+            "scandalFairPieces",
+            "scandalStrongPieces",
+            "scandalPayPercent",
+            "finePercent",
+            "scandalReputation",
+            "scandalSalesDays",
+            "scandalDemandPercent",
+            "aiCaughtLimit",
+        )
+        val drama = tunables["drama"]?.let { d -> JsonObject(d.jsonObject.filterKeys { it !in newNumbers }) }
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "scandalUntil") })
+        val offices = state["offices"]?.let { JsonObject(it.jsonObject - "caught") }
+        val book = state["fundBook"]?.jsonObject?.let { b ->
+            val entries = b["entries"]?.jsonArray?.map { JsonObject(it.jsonObject - "receipt") }
+            if (entries == null) b else JsonObject(b + ("entries" to JsonArray(entries)))
+        }
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night is JsonObject) JsonObject(night - "hearing") else night
+        }
+        val before = JsonObject(
+            state - "scandals" + ("players" to players) +
+                listOfNotNull(
+                    drama?.let { "tunables" to JsonObject(tunables + ("drama" to it)) },
+                    offices?.let { "offices" to it },
+                    book?.let { "fundBook" to it },
+                    lastNight?.let { "lastNight" to it },
+                ),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(53)) + ("state" to before))
+    }
+
     /** [root] (a save) as version 52 wrote it: none of CTL-957's numbers. withoutDrama starts from it. */
     private fun withoutLostThings(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutScandals(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val newNumbers = setOf(
             "lostChancePercent",
@@ -1521,7 +1575,14 @@ class WorldTest {
         // CTL-957: save version 53 and the drama tunables' lost-thing numbers; worlds play incidents Off, so no FIND is
         // posted and the play is unchanged (lostThingsLeaveTheBrainsPlayAsItWas: without them the save hashes to
         // CTL-956's, BEFORE_CTL_957). withoutDrama strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "d626b38cbdd41ced1403148cf1e8caf6d7a1e9bee0f5ab50895e647c93eca2dd"
+        // CTL-958: save version 54, the scandals, each player's scandalUntil, the offices' caught, each Fund book
+        // entry's receipt, the night's hearing and the scandal numbers; worlds play politics Clean, so nobody skims and
+        // the play is unchanged (scandalsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-957's,
+        // BEFORE_CTL_958). withoutLostThings strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "13d31827cb471a2bd8db635321dfa566df7e6dc2d57937db5952eb56bfe398bf"
+
+        /** CTL-957's pin (the save before scandals), which the save gives back with CTL-958's fields left out. */
+        const val BEFORE_CTL_958 = "d626b38cbdd41ced1403148cf1e8caf6d7a1e9bee0f5ab50895e647c93eca2dd"
 
         /** CTL-956's pin (the save before lost things), which the save gives back with CTL-957's numbers left out. */
         const val BEFORE_CTL_957 = "988d3c907b88a06748fd07be4fc36c47966736f7e47ae1c5cea37cefe866c657"

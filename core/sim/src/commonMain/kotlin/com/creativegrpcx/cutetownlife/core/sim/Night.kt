@@ -96,6 +96,8 @@ data class NightSummary(
     val photoContest: ContestResult? = null,
     /** The reader's photo the Village Daily picked tonight, a Friday (CTL-951), null when none. */
     val readerPhoto: ReaderPhoto? = null,
+    /** Tonight's scandal hearing (CTL-958), null when none was held. */
+    val hearing: HearingResult? = null,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -136,14 +138,16 @@ enum class NightStep {
      * by the village's mood and a player councilor who didn't vote abstains. A passed rate waits for the next season's
      * first night ([GameState.pendingRates]); a passed project becomes the next to start, in [TOWN_PROJECT] tonight if
      * none runs. Every human gets the result as a notice. Then the recall (CTL-947): one opened today is announced to
-     * every human, one whose last day is tonight closes ([recallClosed]).
+     * every human, one whose last day is tonight closes ([recallClosed]). Before the recall, the hearings (CTL-958,
+     * [hearingsHeld]) of the scandals whose story ran today; a player Chief's opens a recall tonight.
      */
     COUNCIL,
 
     /**
      * The reporters' news (CTL-941, [newsWritten]): leads that ran out go, tonight's events (the contest's winner, record
      * harvests, weddings) and a tip at its chance become leads, at most [NewsTunables.maxLeads] open. Nothing happens
-     * with no reporter. The project leads come from [TOWN_PROJECT], which runs last.
+     * with no reporter. The project leads come from [TOWN_PROJECT], which runs last. Then Nora runs the scandals no
+     * reporter filed in time herself (CTL-958, [norasScandalStories]); the scandal leads come from [TOWN_PROJECT] too.
      */
     NEWS,
 
@@ -259,6 +263,7 @@ private class Night(private val evening: GameState) {
     private var contest: ContestResult? = null
     private var photoContest: ContestResult? = null
     private var readerPhoto: ReaderPhoto? = null
+    private var hearing: HearingResult? = null
     private var projectFinished: TownProject? = null
     private var election: ElectionResult? = null
     private var councilVote: CouncilResult? = null
@@ -401,6 +406,23 @@ private class Night(private val evening: GameState) {
                         )
                     }
                 }
+                // A scandal whose story ran today has its hearing (CTL-958); a player Chief's may open a recall.
+                val (heard, hearings) = state.hearingsHeld()
+                state = heard
+                hearing = hearings.firstOrNull()
+                hearings.forEach { h ->
+                    state.players.filter { it.human }.forEach {
+                        notify(
+                            it.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.HEARING,
+                            h.official.id,
+                            h.project.name,
+                            h.pesos,
+                            h.fine,
+                        )
+                    }
+                }
                 // A recall opened today reaches every human; one whose last day is tonight closes (CTL-947).
                 val humans = state.players.filter { it.human }
                 state.recall?.takeIf { it.opened == date.day }?.let { open ->
@@ -427,7 +449,7 @@ private class Night(private val evening: GameState) {
                 }
             }
 
-            NightStep.NEWS -> state = state.newsWritten(contest)
+            NightStep.NEWS -> state = state.newsWritten(contest).norasScandalStories()
 
             NightStep.CASH_FLOWS -> {
                 // The festival stalls sell after the stall market, at its prices of the day (CTL-926).
@@ -675,6 +697,8 @@ private class Night(private val evening: GameState) {
                 state = night.state
                 projectFinished = night.finished
                 state = state.projectLeadsWritten(night.started, night.finished)
+                // Every skim made today, by a player Chief or the AI Chief, is a lead for every reporter (CTL-958).
+                state = state.scandalLeadsWritten()
                 val humans = state.players.filter { it.human }
                 night.finished?.let { project ->
                     humans.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PROJECT_FINISHED, project.name) }
@@ -850,6 +874,7 @@ private class Night(private val evening: GameState) {
             fiestaPaid = fiestaPaid,
             photoContest = photoContest,
             readerPhoto = readerPhoto,
+            hearing = hearing,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

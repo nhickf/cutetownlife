@@ -175,6 +175,18 @@ enum class MoneyFlow {
      * fund. No player's flows carry it: the Fund book does ([FundLine.FIESTA]).
      */
     FIESTA,
+
+    /**
+     * A skim of a town project (CTL-958): a player Chief's take from the Village Fund, a transfer (in the Fund book a
+     * [FundLine.PROJECTS] entry without a receipt). An AI Chief's skim leaves the fund to nobody: no player carries it.
+     */
+    SKIM,
+
+    /**
+     * What a scandal's hearing makes a player official pay back to the Village Fund, the skim and its fine (CTL-958,
+     * [FundLine.FINES]): a sink, like rent and taxes into the fund; what cash can't cover becomes debt.
+     */
+    FINE,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -190,11 +202,11 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,
-            PROJECT_FUNDING, HONORARIUM,
+            PROJECT_FUNDING, HONORARIUM, SKIM,
             -> FlowClass.TRANSFER
         }
 }
