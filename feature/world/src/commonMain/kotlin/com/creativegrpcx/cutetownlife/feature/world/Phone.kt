@@ -17,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
 import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
+import com.creativegrpcx.cutetownlife.core.ui.CAMERA_APP
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -41,6 +42,9 @@ enum class PhoneApp(val label: String, val opens: Boolean = false) {
 
     /** CTL-946: the collection book; the tenth tile (the grid grows a fourth row), NEW while something was found. */
     Collection("Collection", opens = true),
+
+    /** CTL-953: the Camera; the eleventh tile. It closes the phone and opens photo mode (D-1203). */
+    Camera(CAMERA_APP, opens = true),
 }
 
 /**

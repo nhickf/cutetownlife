@@ -274,7 +274,21 @@ private fun PhoneApp.icon(): List<String> = when (this) {
     PhoneApp.People -> HEART
     PhoneApp.Notebook -> NOTEBOOK
     PhoneApp.Collection -> COLLECTION
+    PhoneApp.Camera -> CAMERA
 }
+
+// A camera: the body with its bump on top and the lens (CTL-953; the 16 x 16 `Icon/Camera` stays for the atlas).
+private val CAMERA = listOf(
+    "...####.....",
+    "############",
+    "#..........#",
+    "#...####...#",
+    "#..#....#..#",
+    "#..#....#..#",
+    "#...####...#",
+    "#..........#",
+    "############",
+)
 
 // A book with a star on its cover (CTL-946; the 16 x 16 `Icon/Collection` stays for the atlas).
 private val COLLECTION = listOf(
