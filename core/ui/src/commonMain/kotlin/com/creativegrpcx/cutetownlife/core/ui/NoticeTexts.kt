@@ -104,6 +104,13 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.MOVED_OUT -> "${args.arg(1)} moved out to a home in the village."
 
     NoticeKind.FAMILY_LETTER -> "A letter from ${args.arg(1)} with ${pesos(args.number(2))}."
+
+    // CTL-980: the helpers stopped, out of money (args: the day) or after 7 days away (args: "7 days").
+    NoticeKind.HELPERS_STOPPED -> if (args.arg(0).endsWith("days")) {
+        "Your helpers stopped after ${args.arg(0)} away. Your things wait for you."
+    } else {
+        "Your helpers stopped: no money left to pay them."
+    }
 }
 
 /**

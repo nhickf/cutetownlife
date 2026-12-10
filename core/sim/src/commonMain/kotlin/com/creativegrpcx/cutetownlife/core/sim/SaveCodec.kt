@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 62
+    const val CURRENT_VERSION = 63
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -103,7 +103,14 @@ object SaveCodec {
         59 to ::nextGeneration,
         60 to ::joining,
         61 to ::awayPlayers,
+        62 to ::helpers,
     )
+
+    /**
+     * Version 62 → 63: helpers while away (CTL-980). No player has [Player.helpers], [Player.awayNights] or a
+     * [Player.lastListed]; [Tunables.helpers] at its defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun helpers(state: JsonObject): JsonObject = state
 
     /**
      * Version 61 → 62: the shared day (CTL-979). Nobody is away ([Player.away] null), which the default gives. Nothing

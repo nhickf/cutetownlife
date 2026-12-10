@@ -190,6 +190,12 @@ enum class MoneyFlow {
 
     /** A moved-out child's letter each season's first morning (CTL-971, [withLetters]): from the town, a faucet. */
     FAMILY_GIFT,
+
+    /**
+     * The helpers' wages while the player is away from a server world (CTL-980, [helpersAtWork]): each helper's a night
+     * and the stall keeper's cut of the sales. A sink: the helpers are the town's.
+     */
+    HELPER_WAGES,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -205,7 +211,7 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE, HELPER_WAGES,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,

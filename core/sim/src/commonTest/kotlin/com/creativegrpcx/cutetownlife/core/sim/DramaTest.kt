@@ -84,7 +84,7 @@ class DramaTest {
         assertEquals(20, d.sickStamina)
         assertEquals(10, d.sickStaminaFloor)
         assertEquals(30, d.sickTreatMinutes)
-        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(0, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-980 took the last
     }
 
     @Test
@@ -411,7 +411,7 @@ class DramaTest {
 
     @Test
     fun aVersion51SaveLoadsWithTheDramaDefaults() {
-        assertEquals(62, SaveCodec.CURRENT_VERSION)
+        assertEquals(63, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val old = SaveCodec.encode(state)
             .replace(Regex("\"drama\":\\{[^}]*\\},?"), "")

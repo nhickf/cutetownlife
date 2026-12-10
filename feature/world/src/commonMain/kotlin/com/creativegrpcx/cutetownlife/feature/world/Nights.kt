@@ -413,6 +413,7 @@ private fun MoneyFlow.label(): String = when (this) {
     MoneyFlow.FIESTA -> "Fiesta budget"
     MoneyFlow.SKIM -> "From the Fund"
     MoneyFlow.FINE -> "Fine"
+    MoneyFlow.HELPER_WAGES -> "Helper wages"
     MoneyFlow.FAMILY_GIFT -> "Family letter"
 }
 

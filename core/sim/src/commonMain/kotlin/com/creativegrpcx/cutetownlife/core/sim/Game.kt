@@ -470,6 +470,15 @@ data class Player(
      * hold the day up ([nightDue]). Never set offline.
      */
     val away: AwaySince? = null,
+    /** The helpers hired for while away (CTL-980, [Action.HireHelpers]); null: none. Cleared when they stop. */
+    val helpers: Helpers? = null,
+    /** What the player listed on the last day they stocked the stall (CTL-980): the stall keeper lists it. */
+    val lastListed: LastListed? = null,
+    /**
+     * Each away night's [PlayerNight] (CTL-980), oldest first, at most [HelperTunables.maxAwayDays] + 1 kept;
+     * [Action.SetAway] back hands them over ([Outcome.awayNights]) and clears them.
+     */
+    val awayNights: List<PlayerNight> = emptyList(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -872,6 +881,12 @@ sealed interface Action {
      * [Rejection.NoSuchDevice], [Rejection.Asleep].
      */
     data class TimeUp(val deviceId: String) : Action
+
+    /**
+     * The helpers that work while the player is away from a server world (CTL-980, D-1003): any combination; all false
+     * dismisses them. No clock. Humans only ([Rejection.HumansOnly]). They work only on away nights ([helpersAtWork]).
+     */
+    data class HireHelpers(val farmhand: Boolean, val animalKeeper: Boolean, val stallKeeper: Boolean) : Action
 
     /**
      * Set this world's drama (CTL-956): [DramaTunables.politics] and / or [DramaTunables.incidents], whichever is not
@@ -1978,6 +1993,11 @@ data class Outcome(
     val setsCompleted: List<CollectionSet> = emptyList(),
     /** The id of the photo an accepted [Action.TakePhoto] took (CTL-950), for its PNG; null for every other action. */
     val photoId: String? = null,
+    /**
+     * The away nights an accepted [Action.SetAway] back handed over (CTL-980, [Player.awayNights]), for "While you were
+     * away"; empty for every other action.
+     */
+    val awayNights: List<PlayerNight> = emptyList(),
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -2256,6 +2276,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SetAway -> state.setAway(action.deviceId, action.away)
 
         is Action.TimeUp -> state.timeUp(action.deviceId)
+
+        is Action.HireHelpers -> state.hireHelpers(actor, action)
 
         is Action.BuyFurniture -> state.buyFurniture(actor, action.kind)
 

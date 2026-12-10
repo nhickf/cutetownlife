@@ -108,7 +108,7 @@ class CraftingTest {
         assertEquals(CraftSpec(listOf(line(JADE), line(SILVER_BAR)), 150, 30, 6), crafted[JADE_CHARM])
         assertEquals(CraftSpec(listOf(line(RUBY), line(GOLD_BAR)), 200, 45, 6), crafted[RUBY_RING])
         // Nested in relationships and festivalStalls: Tunables' constructor keeps its slots.
-        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(0, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-980 took the last
     }
 
     // Crafting
@@ -305,7 +305,7 @@ class CraftingTest {
 
     @Test
     fun aVersion57SaveGetsTheCraftingNumbers() {
-        assertEquals(62, SaveCodec.CURRENT_VERSION)
+        assertEquals(63, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val envelope = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = envelope.getValue("state").jsonObject

@@ -86,7 +86,7 @@ class YoungAdultTest {
         val family = Balance.DEFAULT.family
         assertEquals(2, family.ownLifeReputation)
         assertEquals(300, family.letterPesos)
-        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(0, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-980 took the last
     }
 
     @Test
@@ -310,7 +310,7 @@ class YoungAdultTest {
             .act(Action.ChooseFuture("child-5", Future.HELPER))
             .act(Action.Sleep)
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(62, SaveCodec.CURRENT_VERSION)
+        assertEquals(63, SaveCodec.CURRENT_VERSION)
         // A version 58 save: children without a future, family tunables without the new numbers.
         val root = Json.parseToJsonElement(SaveCodec.encode(home(6, Clock.at(9, 0), grown))).jsonObject
         val state = root.getValue("state").jsonObject
