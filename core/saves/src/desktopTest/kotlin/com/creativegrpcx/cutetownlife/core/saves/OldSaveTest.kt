@@ -13,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.DramaTunables
 import com.creativegrpcx.cutetownlife.core.sim.Engagement
 import com.creativegrpcx.cutetownlife.core.sim.Family
+import com.creativegrpcx.cutetownlife.core.sim.FamilyTunables
 import com.creativegrpcx.cutetownlife.core.sim.FestivalStallTunables
 import com.creativegrpcx.cutetownlife.core.sim.FundBook
 import com.creativegrpcx.cutetownlife.core.sim.FundSeason
@@ -206,10 +207,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v58.json")
+        assertEquals(58, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(59, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v58 -> 59 migration (CTL-971): no child has a future or moved out, the family's new numbers at their
+        // defaults.
+        assertEquals(FamilyTunables(), loaded.state.tunables.family)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion57SaveLoads() {
         val loaded = load("world-v57.json")
         assertEquals(57, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(58, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v57 -> 58 migration (CTL-969): the crafting recipes and the festival stalls' crafted pools at their
         // defaults.

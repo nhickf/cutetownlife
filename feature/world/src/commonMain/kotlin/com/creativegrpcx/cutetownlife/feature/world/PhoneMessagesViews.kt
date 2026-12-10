@@ -182,6 +182,7 @@ private fun NoticeFrom.avatarColor(): Color = when (this) {
     NoticeFrom.VILLAGE_HALL -> CuteTown.colors.statusInfo
     NoticeFrom.COOPERATIVE -> CuteTown.colors.statusPositive
     NoticeFrom.DAILY -> CuteTown.colors.statusWarning
+    NoticeFrom.FAMILY -> CuteTown.colors.statusDanger
 }
 
 /** A thread: the title and "Notices from ...", the open vote card pinned, then each day's bubbles on the sender's side (left), newest last. */

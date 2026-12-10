@@ -180,7 +180,8 @@ enum class NightStep {
     /**
      * Work that runs overnight: crab traps set today catch (CTL-701), the blacksmith smelts (CTL-703), the builders
      * finish a house upgrade bought today and the furniture moves into the bigger room (CTL-854), Ramon's ordered
-     * bands are ready (CTL-901), and a spouse married today moves in (CTL-902).
+     * bands are ready (CTL-901), a spouse married today moves in (CTL-902), and a young adult who chose a life of their
+     * own moves out (CTL-971).
      */
     OVERNIGHT_JOBS,
 
@@ -532,14 +533,26 @@ private class Night(private val evening: GameState) {
                         .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
                         .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
                         .charge(schoolFee, unpaidRent = false).flow(MoneyFlow.SCHOOL_FEE, -schoolFee)
-                    val paid = billed.loanPaid(t)
-                    if (paid.debt > billed.debt) {
+                    // A moved-out child's letter on the season's first morning, before the loan (CTL-971).
+                    val (lettered, writers) = if (newSeason) state.withLetters(billed) else billed to emptyList()
+                    writers.forEach {
+                        notify(
+                            player.id,
+                            NoticeFrom.FAMILY,
+                            NoticeKind.FAMILY_LETTER,
+                            it.id,
+                            it.name,
+                            state.letterPesos(),
+                        )
+                    }
+                    val paid = lettered.loanPaid(t)
+                    if (paid.debt > lettered.debt) {
                         notify(
                             player.id,
                             NoticeFrom.COOPERATIVE,
                             NoticeKind.LOAN_MISSED,
                             billed.loan?.dailyPayment ?: 0L,
-                            paid.debt - billed.debt,
+                            paid.debt - lettered.debt,
                             paid.creditScore,
                         )
                     }
@@ -631,19 +644,27 @@ private class Night(private val evening: GameState) {
             // Crab traps set today catch overnight (CTL-701); the blacksmith's bars are ready (CTL-703); a house
             // upgrade is built and the furniture moves in (CTL-854); wedding bands ordered from Ramon are ready (CTL-901);
             // the spouse married today moves in (CTL-902).
-            NightStep.OVERNIGHT_JOBS -> players { player ->
-                val jobsDone = state.bandsOrderedOvernight(state.smeltedOvernight(state.trapsOvernight(player)))
-                val (moved, boxed) = jobsDone.furnitureGrown()
-                if (boxed) furnitureBoxed += player.id
-                // Frames ordered from the album come into the box (CTL-950).
-                val (framedIn, frames) = moved.framesArrived()
-                if (frames.isNotEmpty()) framesTonight[player.id] = frames
-                val (home, movedIn) = framedIn.spouseMovesIn()
-                if (movedIn) spouseMovedIn += player.id
-                // A school day's XP for the pupils (CTL-918), then a child arrives tomorrow morning (CTL-915).
-                val (family, arrival) = state.withArrival(state.withSchoolDay(home))
-                if (arrival != null) arrivals[player.id] = arrival
-                family
+            NightStep.OVERNIGHT_JOBS -> {
+                players { player ->
+                    val jobsDone = state.bandsOrderedOvernight(state.smeltedOvernight(state.trapsOvernight(player)))
+                    val (moved, boxed) = jobsDone.furnitureGrown()
+                    if (boxed) furnitureBoxed += player.id
+                    // Frames ordered from the album come into the box (CTL-950).
+                    val (framedIn, frames) = moved.framesArrived()
+                    if (frames.isNotEmpty()) framesTonight[player.id] = frames
+                    val (home, movedIn) = framedIn.spouseMovesIn()
+                    if (movedIn) spouseMovedIn += player.id
+                    // A school day's XP for the pupils (CTL-918), then a child arrives tomorrow morning (CTL-915).
+                    val (family, arrival) = state.withArrival(state.withSchoolDay(home))
+                    if (arrival != null) arrivals[player.id] = arrival
+                    family
+                }
+                // A young adult who chose a life of their own moves out (CTL-971).
+                val (moved, movers) = state.withMovedOut()
+                state = moved
+                movers.forEach { (id, child) ->
+                    notify(id, NoticeFrom.FAMILY, NoticeKind.MOVED_OUT, child.id, child.name)
+                }
             }
 
             // Requests past their due day leave the board; a taken one tells its taker (CTL-865).

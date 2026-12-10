@@ -61,13 +61,15 @@ fun choreRefusal(player: Player, chore: Chore): Rejection? {
 
 /**
  * Why [player] can't ask their child [childId] to do [chore] on [today] (CTL-918), or null when they can:
- * [Rejection.NoSuchChild], [Rejection.NotATeen], then [choreRefusal]'s [Rejection.NoCropsToWater] and
+ * [Rejection.NoSuchChild], [Rejection.MovedOut] (CTL-971), [Rejection.NotATeen] (CTL-971: a young adult who chose to
+ * help at home takes chores too, [Child.isHelper]), then [choreRefusal]'s [Rejection.NoCropsToWater] and
  * [Rejection.NoAnimals]. A teen's chore needs no spouse.
  */
 fun teenChoreRefusal(player: Player, chore: Chore, childId: String, today: GameDate): Rejection? {
     val child = player.family.children.firstOrNull { it.id == childId } ?: return Rejection.NoSuchChild(childId)
     return when {
-        child.stage(today) != FamilyStage.TEEN -> Rejection.NotATeen(childId)
+        child.movedOut -> Rejection.MovedOut(childId)
+        child.stage(today) != FamilyStage.TEEN && !child.isHelper(today) -> Rejection.NotATeen(childId)
         chore == Chore.WATER_CROPS && player.plots.none { it !is Plot.Empty } -> Rejection.NoCropsToWater
         chore == Chore.FEED_ANIMALS && player.animals.isEmpty() -> Rejection.NoAnimals
         else -> null
@@ -123,8 +125,8 @@ internal fun GameState.separate(actor: String): Outcome {
 
 /**
  * The morning's chores (CTL-905), after the night and the rain: every player whose moved-in spouse has a chore gets it
- * done ([choreDone]); then each teen with a chore does theirs (CTL-918, [teenChoreDone]). [Player.morning] starts the
- * day empty and holds what they did.
+ * done ([choreDone]); then each teen with a chore does theirs (CTL-918, [teenChoreDone]), then each helper (CTL-971).
+ * [Player.morning] starts the day empty and holds what they did.
  */
 internal fun GameState.withChoresDone(): GameState = copy(
     players = players.map { player ->
@@ -134,9 +136,11 @@ internal fun GameState.withChoresDone(): GameState = copy(
         } else {
             player.copy(morning = null)
         }
-        afterSpouse.family.children
-            .filter { it.chore != null && it.stage(date) == FamilyStage.TEEN && it.choreDoneOn != date }
-            .fold(afterSpouse) { p, child -> p.teenChoreDone(tunables, date, child.id) }
+        val asked = afterSpouse.family.children.filter { it.chore != null && it.choreDoneOn != date }
+        // CTL-971: the helpers after the teens, so they do everything the others left.
+        val teens = asked.filter { it.stage(date) == FamilyStage.TEEN }
+        val helpers = asked.filter { it.isHelper(date) }
+        (teens + helpers).fold(afterSpouse) { p, child -> p.teenChoreDone(tunables, date, child.id) }
     },
 )
 
@@ -147,6 +151,7 @@ private fun Player.morningOf(today: GameDate): MorningSummary =
 /**
  * The teen [childId] does today's chore on [today] (CTL-918): half (rounded up) of what is left, the plots not
  * watered or the animals not fed after the spouse's chore; as the spouse would, otherwise. Just-today chores clear.
+ * CTL-971: a helper ([Child.isHelper]) does all that is left. No pay, no XP.
  */
 internal fun Player.teenChoreDone(t: Tunables, today: GameDate, childId: String): Player {
     val child = family.children.firstOrNull { it.id == childId } ?: return this
@@ -155,7 +160,7 @@ internal fun Player.teenChoreDone(t: Tunables, today: GameDate, childId: String)
         Chore.WATER_CROPS -> plots.count { it is Plot.Growing && !it.wateredToday }
         Chore.FEED_ANIMALS -> animals.count { !it.fedToday }
     }
-    val share = (left + 1) / 2
+    val share = if (child.isHelper(today)) left else (left + 1) / 2
     val (after, result) = when (chore) {
         Chore.WATER_CROPS -> watered(t, share)
         Chore.FEED_ANIMALS -> fed(t, share)

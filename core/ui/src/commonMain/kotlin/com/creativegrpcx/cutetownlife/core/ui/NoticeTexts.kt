@@ -20,13 +20,14 @@ val NoticeFrom.title: String
         NoticeFrom.VILLAGE_HALL -> "Village Hall"
         NoticeFrom.COOPERATIVE -> "Cooperative"
         NoticeFrom.DAILY -> "Village Daily"
+        NoticeFrom.FAMILY -> "Family"
     }
 
 /** The line under an opened thread's title: "Notices from the Village Hall". */
 val NoticeFrom.subtitle: String
     get() = "Notices from the $title"
 
-/** The thread's avatar letter: "V", "C", "D" (the Village Daily). */
+/** The thread's avatar letter: "V", "C", "D" (the Village Daily), "F" (the family, CTL-971). */
 val NoticeFrom.initial: String get() = if (this == NoticeFrom.DAILY) "D" else title.take(1)
 
 /** What the notice says, in English, from its kind and [Notice.args] (CTL-858; the args are in core:sim's NoticeKind). */
@@ -97,6 +98,11 @@ fun Notice.text(): String = when (kind) {
         args.number(2),
         args.number(3),
     )
+
+    // CTL-971: the moved-out children; CTL-972 words them by pronoun.
+    NoticeKind.MOVED_OUT -> "${args.arg(1)} moved out to a home in the village."
+
+    NoticeKind.FAMILY_LETTER -> "A letter from ${args.arg(1)} with ${pesos(args.number(2))}."
 }
 
 /**

@@ -69,13 +69,14 @@ private fun Child.gainedXp(skill: Skill, xp: Int): Child = copy(skills = skills 
 
 /**
  * Why [player] can't teach [childId] [skill] now (CTL-918), or null when they can, checked in this order:
- * [Rejection.NoSuchChild], [Rejection.NotSchoolAge] (a baby or a young adult), [Rejection.AtSchool],
+ * [Rejection.NoSuchChild], [Rejection.MovedOut] (CTL-971), [Rejection.NotSchoolAge] (a baby or a young adult), [Rejection.AtSchool],
  * [Rejection.TaughtToday], [Rejection.NothingToTeach] (the player hasn't started [skill]: 0 XP, the skills panel's
  * "not started"). [Rejection.TooLate] comes from the clock when the action runs.
  */
 fun GameState.teachRefusal(player: Player, childId: String, skill: Skill): Rejection? {
     val child = player.family.children.firstOrNull { it.id == childId } ?: return Rejection.NoSuchChild(childId)
     return when {
+        child.movedOut -> Rejection.MovedOut(childId)
         !child.inSchool(date) -> Rejection.NotSchoolAge(childId)
         child.atSchool(date, player.clock, tunables.family) -> Rejection.AtSchool(childId, tunables.family.schoolEnds)
         child.taughtOn == date.day -> Rejection.TaughtToday(childId)
