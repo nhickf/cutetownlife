@@ -694,7 +694,7 @@ fun WorldScreen(
                 )
             }
             state.shift?.let { ShiftOverlay(it, onAction) }
-            state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center)) }
+            state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center), atlas) }
             state.caveIn?.let { CaveInPrompt(it, onAction) }
             state.injury?.let { InjuryCardView(it, onAction) }
             state.catchCard?.let { card ->

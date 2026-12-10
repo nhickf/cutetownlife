@@ -1147,7 +1147,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            = LeaveCave; a pending warning (CaveInUi) freezes walking and the VM drops every action but
                            StepBack / ShoreUp / KeepSwinging (the engine refuses the rest too); a swing that hurts (Real only)
                            shows InjuryCard (dropped ore, Health Worker = TreatInjury, Rest a day) and wakes the player in the
-                           village at the stop. Floor art is placeholder (coloured squares) until the atlas has cave tiles
+                           village at the stop. Floor art is placeholder (coloured squares) until the atlas has cave tiles.
+                           CTL-964: the mouth's chips wrap in rows of five ("Start at floor:", numbers; caveFloorRows) to 40;
+                           from DEEP_FLOOR 21 (CaveUi.deep) rocks draw `Cave/Deep rock` under overlay/scrim at 20%; floor 40
+                           never shows a ladder and its chip adds "· Bottom"; the forge's empty line names gold ore; the
+                           jeweler's note becomes "Gems and gold come from floors 21–40 too." on both tabs once
+                           reachedDeepFloors (in the cave there, an elevator past 21, a rock broken there, or a deep-only find)
                            Using ore (CTL-806, Ore.kt, OreViews.kt, D-1104): map objects `use: blacksmith` (Ramon's forge,
                            Smelt: a row per ore held, as many bars as ore, coal and cash allow -> Smelt(ore, bars); what is
                            in the furnace; the morning card's first line says the bars are in the bag), `use: junkshop`
