@@ -57,17 +57,19 @@ internal fun Furnishings.frameStartTile(frame: FramedPhoto): Tile {
     return Tile(spot.x, spot.y)
 }
 
-/** A frame's sprite size when the atlas lacks the sprite: the small frame 16 × 16, the large 32 × 24. */
+/** A frame's sprite size when the atlas lacks the sprite: the pack frames, small 14 × 16, large 26 × 25 (CTL-977b). */
 internal fun FrameSize.defaultSpriteSize(): Pair<Int, Int> = when (this) {
-    FrameSize.SMALL -> 16 to 16
-    FrameSize.LARGE -> 32 to 24
+    FrameSize.SMALL -> 14 to 16
+    FrameSize.LARGE -> 26 to 25
 }
 
 /**
  * The frame's picture area inside its sprite, in sprite px from the sprite's top-left: the opening the player's
- * photo is drawn into (a 3 px border on the small frame, 4 px on the large).
+ * photo is drawn into. CTL-977b: sized for the town pack's frames (the small wood frame 14 × 16 with a 2 px border,
+ * the large pinned photo 26 × 25 with a 3 px border and the pin's 4 px on top); a guess from the sizes alone, the
+ * PO checks it against the pack.
  */
 internal fun FrameSize.pictureArea(): PixelRect = when (this) {
-    FrameSize.SMALL -> PixelRect(3, 3, 10, 10)
-    FrameSize.LARGE -> PixelRect(4, 4, 24, 16)
+    FrameSize.SMALL -> PixelRect(2, 2, 10, 12)
+    FrameSize.LARGE -> PixelRect(3, 4, 20, 18)
 }

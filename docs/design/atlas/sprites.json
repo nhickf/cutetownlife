@@ -6,7 +6,8 @@
   "town": "Packs (raw)/town full.zip \u2192 town full/",
   "fishing": "Packs (raw)/fishing_full.zip \u2192 fishing_full/",
   "winter": "Packs (raw)/winter full.zip \u2192 winter full/",
-  "summer": "Packs (raw)/100 summer things full version.zip \u2192 100 summer things full version/"
+  "summer": "Packs (raw)/100 summer things full version.zip \u2192 100 summer things full version/",
+  "nature": "Packs (raw)/nature full.zip \u2192 nature full/"
  },
  "sprites": {
   "house/player": {
@@ -1312,6 +1313,220 @@
    "y": 196,
    "w": 40,
    "h": 60
+  },
+  "Deco/Bunting": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 288,
+   "y": 197,
+   "w": 16,
+   "h": 12
+  },
+  "prop/stall": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 416,
+   "y": 312,
+   "w": 44,
+   "h": 56
+  },
+  "town/junkshop": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 496,
+   "y": 166,
+   "w": 32,
+   "h": 42
+  },
+  "Prop/Jeweler stand": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 417,
+   "y": 65,
+   "w": 44,
+   "h": 52
+  },
+  "Prop/Contest table": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 48,
+   "y": 353,
+   "w": 47,
+   "h": 47
+  },
+  "town/blacksmith": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 596,
+   "y": 672,
+   "w": 25,
+   "h": 32
+  },
+  "Prop/Hall of Fame": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 556,
+   "y": 256,
+   "w": 40,
+   "h": 38
+  },
+  "farm/coop-door": {
+   "pack": "farm",
+   "file": "Buildings/buildings.png",
+   "x": 355,
+   "y": 117,
+   "w": 25,
+   "h": 27
+  },
+  "farm/pen-gate": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 0,
+   "y": 432,
+   "w": 32,
+   "h": 16
+  },
+  "Prop/Broken fence": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 48,
+   "y": 432,
+   "w": 16,
+   "h": 16
+  },
+  "quarry/rock": {
+   "pack": "nature",
+   "file": "global.png",
+   "x": 0,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "Cave/Deep rock": {
+   "pack": "nature",
+   "file": "global.png",
+   "x": 112,
+   "y": 144,
+   "w": 16,
+   "h": 16
+  },
+  "Furniture/Photo frame (small)": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 209,
+   "y": 720,
+   "w": 14,
+   "h": 16
+  },
+  "Furniture/Photo frame (large)": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 626,
+   "y": 977,
+   "w": 26,
+   "h": 25
+  },
+  "Furniture/Pet bed": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 1264,
+   "y": 512,
+   "w": 16,
+   "h": 16
+  },
+  "Life/Bird": {
+   "pack": "town",
+   "file": "animals/bird_robin_animations.png",
+   "x": 0,
+   "y": 0,
+   "w": 32,
+   "h": 16,
+   "frames": 2,
+   "frameMs": 400
+  },
+  "Life/Bird fly": {
+   "pack": "town",
+   "file": "animals/bird_robin_animations.png",
+   "x": 0,
+   "y": 96,
+   "w": 32,
+   "h": 16,
+   "frames": 2,
+   "frameMs": 120
+  },
+  "Life/Chicken": {
+   "pack": "farm",
+   "file": "animals/chicken animation.png",
+   "x": 0,
+   "y": 0,
+   "w": 32,
+   "h": 16,
+   "frames": 2,
+   "frameMs": 500
+  },
+  "Life/Firefly": {
+   "pack": "nature",
+   "file": "glow.png",
+   "x": 0,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Deco/Bunting planting": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 288,
+   "y": 197,
+   "w": 16,
+   "h": 12
+  },
+  "Deco/Bunting harvest": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 288,
+   "y": 197,
+   "w": 16,
+   "h": 12
+  },
+  "Deco/Bunting christmas": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 288,
+   "y": 197,
+   "w": 16,
+   "h": 12
+  },
+  "Prop/Broken roof": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 48,
+   "y": 432,
+   "w": 16,
+   "h": 16
+  },
+  "Life/Window glow": {
+   "pack": "nature",
+   "file": "glow.png",
+   "x": 0,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Furniture/Child bed": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 787,
+   "y": 640,
+   "w": 27,
+   "h": 32
+  },
+  "Furniture/Crib (baby)": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 787,
+   "y": 640,
+   "w": 27,
+   "h": 32
   }
  }
 }

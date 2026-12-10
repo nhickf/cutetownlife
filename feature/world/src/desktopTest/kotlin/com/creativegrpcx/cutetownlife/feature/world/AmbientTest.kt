@@ -159,4 +159,13 @@ class AmbientTest {
         assertEquals(fxSpots(village, grid, 7), fxSpots(village, grid, 7))
         assertNotEquals(fxSpots(village, grid, 7).leaves, fxSpots(village, grid, 8).leaves)
     }
+
+    @Test
+    fun theFireflyBlinksByAlpha() {
+        // CTL-977b: the pack's glow is one frame, so the firefly fades in and out instead of playing frames.
+        assertEquals(0.25f, blink(0, 800))
+        assertEquals(1f, blink(400, 800))
+        assertEquals(blink(200, 800), blink(600, 800))
+        assertEquals(blink(100, 800), blink(900, 800))
+    }
 }

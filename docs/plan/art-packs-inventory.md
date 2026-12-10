@@ -408,6 +408,12 @@ New pack key: `nature` (`nature full.zip`, top folder `nature full/`) joins the 
 | `Life/Firefly` | nature | `glow.png` | 0, 0, 16, 16 | the soft glow, one frame (was 4 of 8 x 8: CTL-977b draws it as one frame, blinking by alpha if the code animates) |
 | `Life/Window glow` | — | — | reuse `Life/Firefly` | 16 x 16 (was 8 x 8) |
 
+**Switched (CTL-977b):** every part 2 row above is in `sprites.json` under its own name (a "reuse" row copies the
+rect of the row it names: the three festival buntings, the broken roof, the window glow, and `interior/bed-metal` for
+the child bed and the crib) and left `our-art-v35.json`; the lists' `sources` gained `nature`. The birds and the chicken
+keep their frameMs; the firefly is one frame and blinks by alpha (AmbientViews' `blink`); the photo frames' picture
+areas follow the new sizes (FramedPhotos.kt `pictureArea`, the PO checks them against the pack).
+
 Frame sizes: where a strip's frames grow (8 to 16), CTL-977b reads the frame width from the sprite (or changes the
 constant beside its draw code) so the screens show whole frames; a test that pins 8 px frames is updated.
 
