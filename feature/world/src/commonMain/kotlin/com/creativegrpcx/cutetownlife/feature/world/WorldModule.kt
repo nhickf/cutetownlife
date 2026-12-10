@@ -6,5 +6,5 @@ import org.koin.dsl.module
 
 /** The world screen's ViewModel, one per slot. The app provides [WorldResources]. */
 val worldModule: Module = module {
-    viewModel { (slot: Int) -> WorldViewModel(slot, get(), get()) }
+    viewModel { (slot: Int) -> WorldViewModel(slot, get(), get(), get(), get()) }
 }

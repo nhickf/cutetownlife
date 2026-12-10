@@ -82,6 +82,13 @@ class NetWorthTest {
                 MoneyFlow.CONTRACT_PENALTY,
                 // Out of the Village Fund (CTL-867: "a transfer", as the ticket says).
                 MoneyFlow.CONTEST_PRIZE,
+                // Into the Village Fund (CTL-926: "a transfer", as the ticket says).
+                MoneyFlow.FESTIVAL_STALL_RENT,
+                MoneyFlow.PROJECT_FUNDING,
+                // Out of the Village Fund to player office holders (CTL-936).
+                MoneyFlow.HONORARIUM,
+                // A player Chief's skim out of the Village Fund (CTL-958).
+                MoneyFlow.SKIM,
             ),
             byClass[FlowClass.TRANSFER],
         )

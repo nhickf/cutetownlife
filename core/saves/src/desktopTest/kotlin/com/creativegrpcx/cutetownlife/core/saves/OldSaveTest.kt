@@ -1,19 +1,36 @@
 package com.creativegrpcx.cutetownlife.core.saves
 
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.Chore
+import com.creativegrpcx.cutetownlife.core.sim.CollectionTunables
+import com.creativegrpcx.cutetownlife.core.sim.CookingTunables
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
+import com.creativegrpcx.cutetownlife.core.sim.DramaTunables
 import com.creativegrpcx.cutetownlife.core.sim.Engagement
+import com.creativegrpcx.cutetownlife.core.sim.Family
+import com.creativegrpcx.cutetownlife.core.sim.FestivalStallTunables
+import com.creativegrpcx.cutetownlife.core.sim.FundBook
+import com.creativegrpcx.cutetownlife.core.sim.FundSeason
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GoalKind
+import com.creativegrpcx.cutetownlife.core.sim.GovernmentTunables
+import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Inventory
+import com.creativegrpcx.cutetownlife.core.sim.MiningTunables
+import com.creativegrpcx.cutetownlife.core.sim.NewsTunables
+import com.creativegrpcx.cutetownlife.core.sim.Offices
+import com.creativegrpcx.cutetownlife.core.sim.Rate
+import com.creativegrpcx.cutetownlife.core.sim.RelationshipTunables
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
+import com.creativegrpcx.cutetownlife.core.sim.Spouse
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
@@ -28,6 +45,7 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
 import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -69,6 +87,41 @@ import okio.fakefilesystem.FakeFileSystem
  * `saves/world-v32.json` is version 32's (CTL-901's codec: the v31 fixture with an engagement to Ivy (a fine ring, no
  * day set), a band order and the ring numbers added, before CTL-902): its player has no `spouse`, its engagement no
  * `day` or `place`, and its relationships no wedding numbers.
+ * `saves/world-v37.json` is version 37's (CTL-918's codec: the v36 fixture read and written again, before CTL-924): its
+ * cooking recipes are the five without the sweet rice cake and the seafood platter.
+ * `saves/world-v38.json` is version 38's (CTL-924's codec: the v37 fixture read and written again, before CTL-926): no
+ * `festivalStalls` in the state or the tunables, and its night summary's players no `festivalSales`.
+ * `saves/world-v39.json` is version 39's (CTL-926's codec: the v38 fixture read and written again, before CTL-928): its
+ * festival stall numbers have no `jewelerPercent`, and the junkshop's lists no gold bar or ruby.
+ * `saves/world-v40.json` is version 40's (CTL-928's codec: the v39 fixture read and written again, before CTL-930): its
+ * cooking recipes have no whole roast pig.
+ * `saves/world-v41.json` is version 41's (the v40 fixture with CTL-930's migration applied, before CTL-932): no
+ * `townProject` and no `government` tunables; it has built the quarry road already.
+ * `saves/world-v42.json` is version 42's (the v41 fixture with CTL-932's migration applied, before CTL-934): no
+ * `fundBook`; the fund holds ₱5,000 on Dry 2.
+ * `saves/world-v43.json` is version 43's (the v42 fixture with CTL-934's migration applied, before CTL-936): no
+ * `offices`, no player `office`, and the government tunables without CTL-936's numbers.
+ * `saves/world-v44.json` is version 44's (the v43 fixture with CTL-936's migration applied, before CTL-938): no
+ * `rates`, `pendingRates`, `proposal`, `nextProposalId`, `chosenProject` or `skippedOnce`, and the government tunables
+ * without CTL-938's numbers.
+ * `saves/world-v45.json` is version 45's (the v44 fixture with CTL-938's migration applied, before CTL-941): no `stories`,
+ * no player `reporter` or `harvestMark`, and no `news` tunables.
+ * `saves/world-v46.json` is version 46's (the v45 fixture with CTL-941's migration applied, before CTL-944): no
+ * player `book` or `setsComplete`, and no `collection` tunables.
+ * `saves/world-v47.json` is version 47's (the v46 fixture with CTL-944's migration applied, before CTL-947): no
+ * `fiestaBudget`, `fiestaSpent`, `recall`, `recallAskers` or `lastElection`, no offices' `treasurer`, no Fund book
+ * entry `approvedBy`, and the government tunables without CTL-947's numbers.
+ * `saves/world-v48.json` is version 48's (the v47 fixture with CTL-947's migration applied, which writes nothing, before
+ * CTL-949): no player `plaques`.
+ * `saves/world-v49.json` is version 49's (the v48 fixture with CTL-949's migration applied, which writes nothing, before
+ * CTL-950): no player `album` or `photosTaken`, no furniture `framed`, `framing` or `nextFrame`, no `photos` tunables.
+ * `saves/world-v50.json` is version 50's (the v49 fixture with CTL-950's fields at their empty values, before CTL-951): no
+ * `photoEntries`, `hallPhoto`, `dailyEntries` or `readerPhoto`, and the `photos` tunables without CTL-951's numbers.
+ * `saves/world-v51.json` is version 51's (the v50 fixture with CTL-951's fields at their empty values, before CTL-956): no
+ * `drama` tunables, and nobody `sick` or with a `doorLock`.
+ * `saves/world-v56.json` is version 56's (the v55 fixture with CTL-965's migration applied, which writes nothing, before
+ * CTL-967): no player `post`, `postShifts` or `postPayDue`, no `onDuty`, no night `postPay`, `watchOnDuty` or
+ * `healthDeskOpen`, and the government tunables without CTL-967's numbers.
  */
 class OldSaveTest {
     /**
@@ -110,11 +163,24 @@ class OldSaveTest {
     /** The default numbers as a fishing world saved before CTL-802 has them: catches land 4x the rolled grams. */
     private val beforeFishKgPercent = beforeRolesEven.copy(fishing = Balance.DEFAULT.fishing.copy(fishKgPercent = 400))
 
-    /** The numbers of a v11 save, written before CTL-803: no buyer for clay, silver ore, quartz or amethyst. */
+    /**
+     * The numbers of a v11 save, written before CTL-803: no buyer for clay, silver ore, quartz or amethyst. The v39 -> 40
+     * migration (CTL-928) adds the gold bar and the ruby to the junkshop's saved lists, the v54 -> 55 one (CTL-962) the
+     * deep cave's gold ore, jade and fossils.
+     */
     private val beforeMinedBuyers = beforeFishKgPercent.copy(
         mining = beforeFishKgPercent.mining.copy(
             hardwareBuys = listOf("stone", "gravel", "copper_bar", "iron_bar", "silver_bar"),
-            junkshopBuys = listOf("copper_ore", "iron_ore"),
+            junkshopBuys = listOf(
+                "copper_ore",
+                "iron_ore",
+                "gold_bar",
+                "ruby",
+                "gold_ore",
+                "jade",
+                "shell_fossil",
+                "fern_fossil",
+            ),
             junkshopReducedGoods = beforeFishKgPercent.mining.junkshopReducedGoods,
             junkshopPricePercent = beforeFishKgPercent.mining.junkshopPricePercent,
         ),
@@ -140,10 +206,386 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v57.json")
+        assertEquals(57, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(58, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v57 -> 58 migration (CTL-969): the crafting recipes and the festival stalls' crafted pools at their
+        // defaults.
+        assertEquals(RelationshipTunables(), loaded.state.tunables.relationships)
+        assertEquals(FestivalStallTunables(), loaded.state.tunables.festivalStalls)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion56SaveLoads() {
+        val loaded = load("world-v56.json")
+        assertEquals(56, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v56 -> 57 migration (CTL-967): nobody holds a post, no post shifts or pay due, nobody on duty, the
+        // government's post numbers at their defaults.
+        assertEquals(GovernmentTunables(), loaded.state.tunables.government)
+        assertEquals(true, loaded.state.players.all { it.post == null && it.postShifts == 0 && it.postPayDue == 0L })
+        assertEquals(emptyMap(), loaded.state.onDuty)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion55SaveLoads() {
+        val loaded = load("world-v55.json")
+        assertEquals(55, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v55 -> 56 migration (CTL-965): the fire numbers at their defaults, nobody scorched, no extinguisher, nobody
+        // has cooked.
+        assertEquals(DramaTunables(), loaded.state.tunables.drama)
+        assertEquals(true, loaded.state.players.all { it.scorched == null && !it.extinguisher && it.cookedOn == null })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion54SaveLoads() {
+        val loaded = load("world-v54.json")
+        assertEquals(54, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v54 -> 55 migration (CTL-962): the deep cave's floors, bands, junkshop goods and gold smelt; the miner
+        // brain's brainMaxFloor 20.
+        assertEquals(40, loaded.state.tunables.mining.floors)
+        assertEquals(listOf(1, 11, 15, 21, 31), loaded.state.tunables.mining.floorBands.map { it.fromFloor })
+        assertEquals(20, loaded.state.tunables.mining.brainMaxFloor)
+        assertEquals(MiningTunables(), loaded.state.tunables.mining)
+        // Through v52 -> 53 (CTL-957), which v54 wrote too: no FIND requests, the drama's lost-thing numbers at their defaults.
+        assertEquals(DramaTunables(), loaded.state.tunables.drama)
+        assertEquals(true, loaded.state.requests.none { it.kind == RequestKind.FIND })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion51SaveLoads() {
+        val loaded = load("world-v51.json")
+        assertEquals(51, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v51 -> 52 migration (CTL-956): the drama numbers at their defaults, nobody sick, no door lock.
+        assertEquals(DramaTunables(), loaded.state.tunables.drama)
+        assertEquals(true, loaded.state.players.all { it.sick == null && !it.doorLock })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion50SaveLoads() {
+        val loaded = load("world-v50.json")
+        assertEquals(50, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v50 -> 51 migration (CTL-951): no photo entries, nothing at the Hall or the Daily, the photo numbers at
+        // their defaults.
+        assertEquals(true, loaded.state.photoEntries.isEmpty() && loaded.state.dailyEntries.isEmpty())
+        assertEquals(null, loaded.state.hallPhoto)
+        assertEquals(null, loaded.state.readerPhoto)
+        assertEquals(true, loaded.state.players.all { it.album.isEmpty() && it.ribbons.isEmpty() })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion49SaveLoads() {
+        val loaded = load("world-v49.json")
+        assertEquals(49, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v49 -> 50 migration (CTL-950): empty albums, no frames made or on order, the photo numbers at defaults.
+        assertEquals(true, loaded.state.players.all { it.album.isEmpty() && it.photosTaken == 0 })
+        assertEquals(
+            true,
+            loaded.state.players.all { it.furniture.framed.isEmpty() && it.furniture.framing.isEmpty() },
+        )
+        assertEquals(mapOf(FurnitureKind.PLANT to 1), loaded.state.players.single().furniture.box)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion48SaveLoads() {
+        val loaded = load("world-v48.json")
+        assertEquals(48, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v48 -> 49 migration (CTL-949): no plaques for anyone.
+        assertEquals(true, loaded.state.players.all { it.plaques.isEmpty() })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion47SaveLoads() {
+        val loaded = load("world-v47.json")
+        assertEquals(47, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v47 -> 48 migration (CTL-947): a fiesta budget of 0, nothing spent, Carmen Treasurer, no recall or askers,
+        // no election kept, the government's new numbers at their defaults.
+        assertEquals(0L, loaded.state.fiestaBudget)
+        assertEquals(null, loaded.state.fiestaSpent)
+        assertEquals(Holder.Villager("carmen"), loaded.state.offices.treasurer)
+        assertEquals(null, loaded.state.recall)
+        assertEquals(true, loaded.state.recallAskers.isEmpty())
+        assertEquals(null, loaded.state.lastElection)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion46SaveLoads() {
+        val loaded = load("world-v46.json")
+        assertEquals(46, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v46 -> 47 migration (CTL-944): an empty book, no sets complete, the collection numbers at their defaults.
+        assertEquals(true, loaded.state.players.all { it.book.isEmpty() && it.setsComplete.isEmpty() })
+        assertEquals(CollectionTunables(), loaded.state.tunables.collection)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion45SaveLoads() {
+        val loaded = load("world-v45.json")
+        assertEquals(45, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v45 -> 46 migration (CTL-941): nobody a reporter, no stories, the news numbers at their defaults, the
+        // harvest mark at what each player had harvested; the council's rates kept.
+        assertEquals(true, loaded.state.players.none { it.reporter != null })
+        assertEquals(emptyList(), loaded.state.stories)
+        assertEquals(NewsTunables(), loaded.state.tunables.news)
+        assertEquals(true, loaded.state.players.all { it.harvestMark == it.tally.harvestedKg })
+        assertEquals(Rate.entries.associateWith { 100 }, loaded.state.rates)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion44SaveLoads() {
+        val loaded = load("world-v44.json")
+        assertEquals(44, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v44 -> 45 migration (CTL-938): every rate at 100%, nothing pending, no proposal, nothing chosen or
+        // skipped, the government's new numbers at their defaults; the offices and the road kept.
+        assertEquals(Rate.entries.associateWith { 100 }, loaded.state.rates)
+        assertEquals(emptyMap(), loaded.state.pendingRates)
+        assertEquals(null, loaded.state.proposal)
+        assertEquals(1, loaded.state.nextProposalId)
+        assertEquals(null, loaded.state.chosenProject)
+        assertEquals(emptySet(), loaded.state.skippedOnce)
+        assertEquals(Holder.Villager("rosa"), loaded.state.offices.chief)
+        assertEquals(setOf(TownProject.QUARRY_ROAD), loaded.state.projects)
+        assertEquals(GovernmentTunables(), loaded.state.tunables.government)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion43SaveLoads() {
+        val loaded = load("world-v43.json")
+        assertEquals(43, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v43 -> 44 migration (CTL-936): Chief Rosa and Councilors Ben, Iris and Dante to Cool 28, nobody filed,
+        // nobody in office; the Fund book and the road kept.
+        assertEquals(
+            Offices(
+                chief = Holder.Villager("rosa"),
+                council = listOf(Holder.Villager("ben"), Holder.Villager("iris"), Holder.Villager("dante")),
+                termEnds = 112,
+            ),
+            loaded.state.offices,
+        )
+        assertEquals(null, loaded.state.players.single().office)
+        assertEquals(FundBook(FundSeason(firstDay = 1, opening = 5_000)), loaded.state.fundBook)
+        assertEquals(setOf(TownProject.QUARRY_ROAD), loaded.state.projects)
+        assertEquals(GovernmentTunables(), loaded.state.tunables.government)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion42SaveLoads() {
+        val loaded = load("world-v42.json")
+        assertEquals(42, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v42 -> 43 migration (CTL-934): an empty Fund book whose season (Dry, from day 1) opens at the fund.
+        assertEquals(FundBook(FundSeason(firstDay = 1, opening = 5_000)), loaded.state.fundBook)
+        assertEquals(5_000, loaded.state.villageFund)
+        assertEquals(setOf(TownProject.QUARRY_ROAD), loaded.state.projects)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion41SaveLoads() {
+        val loaded = load("world-v41.json")
+        assertEquals(41, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v41 -> 42 migration (CTL-932): the child and the built road kept; no project running, the government
+        // numbers at their defaults.
+        assertEquals("Luz", loaded.state.players.single().family.children.single().name)
+        assertEquals(setOf(TownProject.QUARRY_ROAD), loaded.state.projects)
+        assertEquals(null, loaded.state.townProject)
+        assertEquals(GovernmentTunables(), loaded.state.tunables.government)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion40SaveLoads() {
+        val loaded = load("world-v40.json")
+        assertEquals(40, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v40 -> 41 migration (CTL-930): the child kept; the whole roast pig's recipe joins the saved ones.
+        assertEquals("Luz", loaded.state.players.single().family.children.single().name)
+        assertEquals(
+            CookingTunables.ROAST_RECIPES.getValue(ItemIds.WHOLE_ROAST_PIG),
+            loaded.state.tunables.cooking.recipes[ItemIds.WHOLE_ROAST_PIG],
+        )
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion39SaveLoads() {
+        val loaded = load("world-v39.json")
+        assertEquals(39, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v39 -> 40 migration (CTL-928): the child kept; the jeweler at 150%, the junkshop buys gold bars and rubies.
+        assertEquals("Luz", loaded.state.players.single().family.children.single().name)
+        assertEquals(150, loaded.state.tunables.festivalStalls.jewelerPercent)
+        assertTrue(ItemIds.GOLD_BAR in loaded.state.tunables.mining.junkshopBuys)
+        assertTrue(ItemIds.RUBY in loaded.state.tunables.mining.junkshopReducedGoods)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion38SaveLoads() {
+        val loaded = load("world-v38.json")
+        assertEquals(38, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v38 -> 39 migration (CTL-926): the child kept; the festival stall numbers at their defaults, none rented.
+        assertEquals("Luz", loaded.state.players.single().family.children.single().name)
+        assertEquals(FestivalStallTunables(), loaded.state.tunables.festivalStalls)
+        assertEquals(emptyList(), loaded.state.festivalStalls)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion37SaveLoads() {
+        val loaded = load("world-v37.json")
+        assertEquals(37, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v37 -> 38 migration (CTL-924): the child kept; the sweet rice cake's and the seafood platter's recipes
+        // join the five the save had (and v40 -> 41's whole roast pig, CTL-930).
+        assertEquals("Luz", loaded.state.players.single().family.children.single().name)
+        assertEquals(
+            CookingTunables.PANTRY_RECIPES.keys + CookingTunables.ROAST_RECIPES.keys,
+            loaded.state.tunables.cooking.recipes.keys - FIVE_RECIPES,
+        )
+        assertEquals(Balance.DEFAULT.cooking, loaded.state.tunables.cooking)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion36SaveLoads() {
+        val loaded = load("world-v36.json")
+        assertEquals(36, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v36 -> 37 migration (CTL-918): the child kept, with no school skills, never taught and no chore; the
+        // school numbers at their defaults.
+        val child = loaded.state.players.single().family.children.single()
+        assertEquals("Luz", child.name)
+        assertEquals(emptyMap(), child.skills)
+        assertNull(child.taughtOn)
+        assertNull(child.chore)
+        assertEquals(Balance.DEFAULT.family, loaded.state.tunables.family)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion35SaveLoads() {
+        val loaded = load("world-v35.json")
+        assertEquals(35, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v35 -> 36 migration (CTL-915): the pet kept; no children, nobody expecting, the family numbers at their
+        // defaults.
+        val player = loaded.state.players.single()
+        assertEquals("Bantay", player.pet?.name)
+        assertEquals(Family(), player.family)
+        assertEquals(Balance.DEFAULT.family, loaded.state.tunables.family)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion34SaveLoads() {
+        val loaded = load("world-v34.json")
+        assertEquals(34, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v34 -> 35 migration (CTL-907): the spouse and the chore kept; no pet, no stray offered or answered, the
+        // pet numbers at their defaults (the stray comes the next morning: play day 3).
+        val player = loaded.state.players.single()
+        assertEquals(Chore.WATER_CROPS, player.spouse?.chore)
+        assertNull(player.pet)
+        assertNull(player.strayOffer)
+        assertFalse(player.strayAnswered)
+        assertEquals(Balance.DEFAULT.pets, loaded.state.tunables.pets)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(Family(), player.family)
+    }
+
+    @Test
+    fun aVersion33SaveLoads() {
+        val loaded = load("world-v33.json")
+        assertEquals(33, loaded.fromVersion)
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v33 -> 34 migration (CTL-905): the spouse kept, moved in, no chore asked, no morning, choreHour the
+        // default.
+        val player = loaded.state.players.single()
+        assertEquals(Spouse("ivy", since = GameDate(1), ring = RingTier.FINE, movedIn = true), player.spouse)
+        assertNull(player.spouse?.chore)
+        assertNull(player.morning)
+        assertEquals(Balance.DEFAULT.relationships, loaded.state.tunables.relationships)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        // A new save of it round-trips.
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion32SaveLoads() {
         val loaded = load("world-v32.json")
         assertEquals(32, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(33, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v32 -> 33 migration (CTL-902): the engagement and the band order kept, no wedding day set, nobody
         // married, the wedding numbers the defaults.
@@ -543,5 +985,10 @@ class OldSaveTest {
         assertEquals(5, loaded.state.players.size)
         assertEquals(emptyList(), loaded.state.board) // the v6 -> 7 migration's empty board
         assertEquals(10, loaded.state.players.single { it.role == Role.BUTCHER }.animals.size)
+    }
+
+    private companion object {
+        /** The cooking recipes before CTL-924. */
+        val FIVE_RECIPES = setOf("fried_egg_rice", "vegetable_stew", "grilled_fish", "chicken_soup", "braised_pork")
     }
 }

@@ -41,7 +41,11 @@ class FoodCartViewModelTest {
     private val fake = FakeGameRepository()
 
     @BeforeTest
-    fun openTheSlot() = runTest { fake.open(1) }
+    fun openTheSlot() = runTest {
+        fake.open(1)
+        // No stray at the door (CTL-908): its morning line would crowd the cart's off the card.
+        fake.update { s -> s.copy(players = s.players.map { if (it.human) it.copy(strayAnswered = true) else it }) }
+    }
 
     private fun TestScope.world(): WorldViewModel {
         val viewModel = WorldViewModel(slot = 1, game = fake, resources = TestMaps)

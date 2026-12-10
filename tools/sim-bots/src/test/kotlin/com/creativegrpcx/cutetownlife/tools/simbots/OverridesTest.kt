@@ -5,7 +5,9 @@ import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.DecodeResult
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import java.io.File
@@ -45,7 +47,9 @@ class OverridesTest {
         val command = parse("solo")
         assertEquals(emptyMap(), command.overrides)
         val run = runWorld(Scenarios.named("solo"), seeds = 1, years = 1).single()
-        assertEquals(Balance.DEFAULT, run.world.state.tunables)
+        // The world runner turns the AI Chief off unless a scenario turns it on (CTL-932), and incidents and politics off
+        // (CTL-956); every other number is the default.
+        assertEquals(CHIEF_OFF, run.world.state.tunables)
         assertTrue(worldReport(listOf(run)).startsWith("Overrides: none\n"))
     }
 
@@ -143,7 +147,7 @@ class OverridesTest {
         val townBuyers = result.table.column("flow_town_buyers").map { it.toLong() }
         assertTrue(townBuyers[0] < townBuyers[2], "$townBuyers")
         assertEquals(30, result.runs.getValue(30).single().world.state.tunables.displayAllowance)
-        assertEquals(Balance.DEFAULT, result.runs.getValue(20).single().world.state.tunables)
+        assertEquals(CHIEF_OFF, result.runs.getValue(20).single().world.state.tunables)
     }
 
     @Test
@@ -164,5 +168,13 @@ class OverridesTest {
         val save = SaveCodec.encode(state)
         assertTrue("tunables" in Json.parseToJsonElement(save).jsonObject.getValue("state").jsonObject)
         return (SaveCodec.decode(save) as DecodeResult.Ok).state
+    }
+
+    private companion object {
+        /** The defaults as a world runner's world plays them: the AI Chief off (CTL-932), incidents Off, politics Clean (CTL-956). */
+        val CHIEF_OFF = Balance.DEFAULT.copy(
+            government = Balance.DEFAULT.government.copy(aiChiefBuilds = false),
+            drama = Balance.DEFAULT.drama.copy(incidents = IncidentLevel.OFF, politics = Politics.CLEAN),
+        )
     }
 }

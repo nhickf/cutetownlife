@@ -28,6 +28,7 @@ import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.holdsRod
 import com.creativegrpcx.cutetownlife.core.sim.inflated
+import com.creativegrpcx.cutetownlife.core.sim.kitchenRepairPrice
 import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
@@ -42,6 +43,7 @@ import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.repairKitchenButton
 
 /** An interactable's `use` for a shop counter; its `shop` property names the [Counter]. */
 internal const val SHOP = "shop"
@@ -452,6 +454,9 @@ sealed interface StoreItem {
     /** A piece of furniture (CTL-855, D-805): into the furniture box. */
     data class Furniture(val kind: FurnitureKind) : StoreItem
 
+    /** The scorched kitchen's repair (CTL-966): Action.RepairKitchen, shown only while scorched. */
+    data object RepairKitchen : StoreItem
+
     /** The mansion (D-804's third step, the design doc's legacy goal): shown as "Later", not for sale in v1. */
     data object Mansion : StoreItem
 }
@@ -590,6 +595,40 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
                     owned = owned,
                 )
             },
+            // CTL-960: the lock keeps thieves out of the house.
+            row(
+                StoreItem.Buy(Upgrade.DOOR_LOCK),
+                "Door lock",
+                "Keeps thieves out of your house",
+                upgradePrice(Upgrade.DOOR_LOCK),
+                "Buy",
+                owned = player.owns(Upgrade.DOOR_LOCK),
+            ),
+            // CTL-966: the extinguisher stops kitchen fires.
+            row(
+                StoreItem.Buy(Upgrade.FIRE_EXTINGUISHER),
+                "Fire extinguisher",
+                "Stops kitchen fires in your house",
+                upgradePrice(Upgrade.FIRE_EXTINGUISHER),
+                "Buy",
+                owned = player.owns(Upgrade.FIRE_EXTINGUISHER),
+            ).copy(sprite = EXTINGUISHER_SPRITE),
+        ) + listOfNotNull(
+            // CTL-966: while the kitchen is scorched, its repair (Disabled with the engine's refusal in words).
+            player.scorched?.let {
+                val price = kitchenRepairPrice()
+                val verb = repairKitchenButton(price)
+                val blocked = repairBlocked(player, price)
+                row(
+                    StoreItem.RepairKitchen,
+                    "Kitchen repair",
+                    "Cook again and get your stamina back · ${t.drama.fireRepairMinutes} min",
+                    price,
+                    verb,
+                    owned = false,
+                    needs = blocked,
+                )
+            },
         )
 
         StoreTab.Stall -> listOf(
@@ -716,7 +755,8 @@ internal fun GameState.dailyIncome(player: Player): Long? {
 /** A flow from running the business: not loan principal, nor something bought to keep (upgrades, animals), nor a grant. */
 private val MoneyFlow.isOperating: Boolean
     get() = !isLoanPrincipal && this != MoneyFlow.UPGRADES && this != MoneyFlow.ANIMALS &&
-        this != MoneyFlow.JOIN_GRANT && this != MoneyFlow.FURNITURE && this != MoneyFlow.JEWELRY
+        this != MoneyFlow.JOIN_GRANT && this != MoneyFlow.FURNITURE && this != MoneyFlow.JEWELRY &&
+        this != MoneyFlow.DONATION
 
 /** "≈ 12 days of income", rounded up; null without an income to measure. */
 internal fun daysOfIncome(price: Long, daily: Long?): String? {
@@ -741,3 +781,6 @@ internal const val CLOSING_SOON_MINUTES = 20
 private const val LOW_STOCK_DIVISOR = 2
 
 private const val EPSILON = 1e-9
+
+/** The fire extinguisher's picture on its Tools row (our art v34, CTL-966). */
+internal const val EXTINGUISHER_SPRITE = "Upgrade/Extinguisher"

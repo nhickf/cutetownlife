@@ -33,6 +33,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.SegmentedChoice
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastHost
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
@@ -41,7 +42,15 @@ import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CharacterPortrait
+import com.creativegrpcx.cutetownlife.core.render.Sprite
 import com.creativegrpcx.cutetownlife.core.render.prepare
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
+import com.creativegrpcx.cutetownlife.core.sim.PetChoice
+import com.creativegrpcx.cutetownlife.core.sim.Politics
+import com.creativegrpcx.cutetownlife.core.ui.INCIDENTS_LABEL
+import com.creativegrpcx.cutetownlife.core.ui.POLITICS_LABEL
+import com.creativegrpcx.cutetownlife.core.ui.line
+import com.creativegrpcx.cutetownlife.core.ui.title
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -135,6 +144,31 @@ fun CreateScreen(
                 }
             }
             PixelPanel(width, padding = Spacing.Space2) {
+                Column(verticalArrangement = gap) {
+                    PixelText("Pet", color = colors.textSecondary)
+                    Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
+                        state.pets.forEach { option ->
+                            option.sprite?.let { Sprite(atlas, it, Modifier.size(scale.dp(PET_SPRITE))) }
+                        }
+                    }
+                    PixelTabs(
+                        labels = state.pets.map { it.label },
+                        selectedIndex = state.pets.indexOfFirst { it.choice == state.pet },
+                        onSelect = { onAction(CreateAction.ChoosePet(state.pets[it].choice)) },
+                    )
+                    if (state.pet == PetChoice.NONE) {
+                        PixelText(STRAY_NOTE, color = colors.textSecondary)
+                    } else {
+                        NameField("Pet name", state.petName, state.petNameError) {
+                            onAction(CreateAction.SetPetName(it))
+                        }
+                    }
+                }
+            }
+            PixelPanel(width, padding = Spacing.Space2) {
+                WorldRow(state, onAction, gap)
+            }
+            PixelPanel(width, padding = Spacing.Space2) {
                 NameField("Village name", state.villageName, state.villageError) {
                     onAction(CreateAction.SetVillage(it))
                 }
@@ -147,6 +181,38 @@ fun CreateScreen(
             )
         }
         ToastHost(toasts, Modifier.align(Alignment.TopCenter).safeDrawingPadding())
+    }
+}
+
+/**
+ * The World step (CTL-960): Politics and Incidents as chips, the chosen value's line under each. Saved with the world;
+ * Settings can change both later.
+ */
+@Composable
+internal fun WorldRow(state: CreateUiState, onAction: (CreateAction) -> Unit, gap: Arrangement.Vertical) {
+    val colors = CuteTown.colors
+    Column(verticalArrangement = gap) {
+        PixelText("World", color = colors.textSecondary)
+        PixelText(POLITICS_LABEL)
+        SegmentedChoice(
+            options = Politics.entries,
+            selected = state.politics,
+            onSelect = { onAction(CreateAction.SetPolitics(it)) },
+            label = { it.title },
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = POLITICS_LABEL,
+        )
+        PixelText(state.politics.line, color = colors.textSecondary)
+        PixelText(INCIDENTS_LABEL)
+        SegmentedChoice(
+            options = IncidentLevel.entries,
+            selected = state.incidents,
+            onSelect = { onAction(CreateAction.SetIncidents(it)) },
+            label = { it.title },
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = INCIDENTS_LABEL,
+        )
+        PixelText(state.incidents.line, color = colors.textSecondary)
     }
 }
 
@@ -207,4 +273,5 @@ private fun Stepper(what: String, value: String, modifier: Modifier, onStep: (In
 private const val FORM_WIDTH = 260
 private const val PORTRAIT = 40
 private const val BUTTON_WIDTH = 120
+private const val PET_SPRITE = 24
 private const val ROLES_PER_ROW = 2

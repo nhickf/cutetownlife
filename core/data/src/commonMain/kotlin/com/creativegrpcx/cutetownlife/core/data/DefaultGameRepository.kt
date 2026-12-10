@@ -106,9 +106,13 @@ internal class DefaultGameRepository(
 
     override suspend fun newGame(slot: Int, setup: NewGame): OpenResult = withContext(dispatcher) {
         val seed = seeds()
-        val start = GameState.newSolo(seed = seed, role = setup.role)
+        val start = GameState.newSolo(seed = seed, role = setup.role, pet = setup.pet, petName = setup.petName)
         val human = start.players.first { it.human }.id
-        val state = start.copy(players = start.players.map { if (it.id == human) it.copy(name = setup.name) else it })
+        val drama = start.tunables.drama.copy(politics = setup.politics, incidents = setup.incidents)
+        val state = start.copy(
+            players = start.players.map { if (it.id == human) it.copy(name = setup.name) else it },
+            tunables = start.tunables.copy(drama = drama),
+        )
         start(slot, state, setup.villageName, playedBefore = 0, setup.look, TutorialProgress())
         val saved = saveNow()
         session?.let(::publish)
@@ -130,6 +134,8 @@ internal class DefaultGameRepository(
                         seen = info?.tutorialSeen.orEmpty().toSet(),
                         skipped = info?.tutorialSkipped ?: false,
                         guideRead = info?.guideRead.orEmpty().toSet(),
+                        fundBoardSeen = info?.fundBoardSeen ?: false,
+                        bookSeenDay = info?.bookSeenDay,
                     ),
                 )
                 OpenResult.Opened(recovered = loaded.recovered != null)
@@ -235,6 +241,8 @@ internal class DefaultGameRepository(
             tutorialSeen = current.tutorial.seen.sorted(),
             tutorialSkipped = current.tutorial.skipped,
             guideRead = current.tutorial.guideRead.sorted(),
+            fundBoardSeen = current.tutorial.fundBoardSeen,
+            bookSeenDay = current.tutorial.bookSeenDay,
         )
         val done = store.save(current.slot, current.table.state, meta) == WriteResult.Done
         if (done) current.saved = savedAt(current.table.state)

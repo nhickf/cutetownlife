@@ -35,6 +35,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.ui.YOUR_POST
 
 /**
  * The jobs board (D-204): the header (clock, stamina, Labor, the worker's pay line, which shift of the day) and a card
@@ -84,6 +85,12 @@ internal fun JobsSheet(
                 }
                 board.perk?.let { PixelText(it, color = colors.statusPositive) }
                 PixelText(board.shifts)
+                // CTL-968: the post's shift first, under "Your post", then the side jobs.
+                board.post?.let { post ->
+                    PixelText(YOUR_POST, Modifier.testTag(JOBS_POST_TAG), color = colors.textSecondary)
+                    JobCard(post, onAction)
+                    PixelText(SIDE_JOBS, color = colors.textSecondary)
+                }
                 board.rows.forEach { row -> JobCard(row, onAction) }
             }
         }
@@ -216,5 +223,9 @@ internal fun ShiftDoneCard(card: ShiftCard, onOk: () -> Unit, modifier: Modifier
 /** The jobs board's sheet, a job's card, and the shift's two cards (UI tests). */
 const val JOBS_SHEET_TAG = "jobs-sheet"
 const val JOB_CARD_TAG = "job-card"
+const val JOBS_POST_TAG = "jobs-post"
 const val SHIFT_WORKING_TAG = "shift-working"
 const val SHIFT_DONE_TAG = "shift-done"
+
+/** The heading over the side jobs while a post card is listed first (CTL-968). */
+internal const val SIDE_JOBS = "Side jobs"

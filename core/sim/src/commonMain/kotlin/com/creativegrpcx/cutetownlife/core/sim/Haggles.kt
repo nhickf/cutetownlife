@@ -158,7 +158,12 @@ object Haggling {
         val off = discounts.sumOf { FAIR.toLong() - it }
         val discount = if (sold == 0L) 0L else roundDiv(full * off, sold * 100)
         val income = full - discount
-        return sale.copy(sold = sold, income = income, tax = (income * t.salesTaxPercent + 50) / 100, haggles = haggles)
+        return sale.copy(
+            sold = sold,
+            income = income,
+            tax = t.salesTax(income, state.ratePercent(Rate.SALES_TAX)),
+            haggles = haggles,
+        )
     }
 
     /** The regulars [player]'s answered prompts win or lose tonight: +1 an accept, −1 a decline past the free ones. */

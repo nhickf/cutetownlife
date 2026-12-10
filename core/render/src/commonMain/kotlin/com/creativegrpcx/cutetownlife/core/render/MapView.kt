@@ -9,8 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -45,6 +47,7 @@ fun MapView(
     decals: List<MapSprite> = emptyList(),
 ) {
     val scale = CuteTown.scale
+    val scrim = CuteTown.colors.overlayScrim
     val ground = remember(map, atlas, wet) { groundImage(map, atlas, wet) }
     val still = remember(map) { stillItems(map) }
     val flats = remember(map) { map.sprites.filter { it.onGround } }
@@ -60,7 +63,7 @@ fun MapView(
         val viewH = ceil(size.height / unit).toInt()
         val origin = cameraOrigin(focus, viewW, viewH, map.pixelWidth, map.pixelHeight)
         val frame = time.longValue
-        val painter = MapPainter(this, unit, origin)
+        val painter = MapPainter(this, unit, origin, scrim)
 
         painter.image(ground, 0, 0, map.pixelWidth, map.pixelHeight, 0, 0)
         if (!wet) {
@@ -120,7 +123,12 @@ private fun stillItems(map: TiledMap): List<Item> {
 val MapSprite.onGround: Boolean get() = properties["ground"] == "true"
 
 /** Draws in map pixels, [unit] screen pixels each, seen from [origin]. Never smoothed. */
-private class MapPainter(private val scope: DrawScope, private val unit: Int, private val origin: PixelPoint) {
+private class MapPainter(
+    private val scope: DrawScope,
+    private val unit: Int,
+    private val origin: PixelPoint,
+    private val scrim: Color = Color.Black,
+) {
     fun image(
         image: ImageBitmap,
         srcX: Int,
@@ -130,6 +138,7 @@ private class MapPainter(private val scope: DrawScope, private val unit: Int, pr
         mapX: Int,
         mapY: Int,
         flipped: Boolean = false,
+        dim: Float = 0f,
     ) {
         val dst = IntOffset((mapX - origin.x) * unit, (mapY - origin.y) * unit)
         val draw: DrawScope.() -> Unit = {
@@ -141,6 +150,19 @@ private class MapPainter(private val scope: DrawScope, private val unit: Int, pr
                 dstSize = IntSize(w * unit, h * unit),
                 filterQuality = FilterQuality.None,
             )
+            // The scrim over the sprite's own pixels only (CTL-966): its shape in the scrim's colour, at [dim].
+            if (dim > 0f) {
+                drawImage(
+                    image = image,
+                    srcOffset = IntOffset(srcX, srcY),
+                    srcSize = IntSize(w, h),
+                    dstOffset = dst,
+                    dstSize = IntSize(w * unit, h * unit),
+                    alpha = dim,
+                    colorFilter = ColorFilter.tint(scrim.copy(alpha = 1f), BlendMode.SrcIn),
+                    filterQuality = FilterQuality.None,
+                )
+            }
         }
         if (flipped) {
             // Mirrored about the image's own centre, so it stays where it stands.
@@ -173,7 +195,7 @@ private class MapPainter(private val scope: DrawScope, private val unit: Int, pr
         val frameX = sprite.x + frame * sprite.frameWidth
         val x = r.x + (r.w - sprite.frameWidth) / 2
         val y = r.bottom - sprite.h
-        image(image, frameX, sprite.y, sprite.frameWidth, sprite.h, x, y, placed.flipped)
+        image(image, frameX, sprite.y, sprite.frameWidth, sprite.h, x, y, placed.flipped, placed.dim)
     }
 
     fun tile(map: TiledMap, atlas: Atlas, tile: PlacedTile, wet: Boolean) {

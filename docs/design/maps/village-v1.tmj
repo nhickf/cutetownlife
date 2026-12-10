@@ -22,7 +22,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 291,
+ "nextobjectid": 307,
  "tilesets": [
   {
    "firstgid": 1,
@@ -6048,6 +6048,189 @@
        "value": "farm-fence"
       }
      ]
+    },
+    {
+     "id": 301,
+     "name": "Festival stall 1",
+     "type": "festivalstall",
+     "x": 400,
+     "y": 272,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "festivalstall"
+      },
+      {
+       "name": "slot",
+       "type": "int",
+       "value": 0
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 302,
+     "name": "Festival stall 2",
+     "type": "festivalstall",
+     "x": 568,
+     "y": 272,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "festivalstall"
+      },
+      {
+       "name": "slot",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 303,
+     "name": "Festival stall 3",
+     "type": "festivalstall",
+     "x": 608,
+     "y": 272,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "festivalstall"
+      },
+      {
+       "name": "slot",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 304,
+     "name": "Festival stall 4",
+     "type": "festivalstall",
+     "x": 648,
+     "y": 272,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "festivalstall"
+      },
+      {
+       "name": "slot",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "stall"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 305,
+     "name": "Jeweler",
+     "type": "jeweler",
+     "x": 592,
+     "y": 240,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "jeweler"
+      },
+      {
+       "name": "festival",
+       "type": "string",
+       "value": "cart"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 306,
+     "name": "Hall of Fame",
+     "type": "halloffame",
+     "x": 320,
+     "y": 264,
+     "width": 48,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "type": "string",
+       "value": "halloffame"
+      },
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -7044,6 +7227,166 @@
      "width": 0,
      "height": 0,
      "point": true
+    },
+    {
+     "id": 291,
+     "name": "lita",
+     "x": 424,
+     "y": 184,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 292,
+     "name": "tomas",
+     "x": 520,
+     "y": 344,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 293,
+     "name": "joy",
+     "x": 360,
+     "y": 712,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 294,
+     "name": "home-rosa",
+     "x": 200,
+     "y": 488,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 295,
+     "name": "home-ben",
+     "x": 184,
+     "y": 712,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 296,
+     "name": "home-lita",
+     "x": 488,
+     "y": 616,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 297,
+     "name": "home-tomas",
+     "x": 232,
+     "y": 456,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 298,
+     "name": "home-iris",
+     "x": 680,
+     "y": 408,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 299,
+     "name": "home-joy",
+     "x": 296,
+     "y": 632,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 300,
+     "name": "home-nora",
+     "x": 856,
+     "y": 648,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "placeholder",
+       "type": "bool",
+       "value": true
+      }
+     ]
     }
    ],
    "opacity": 1,

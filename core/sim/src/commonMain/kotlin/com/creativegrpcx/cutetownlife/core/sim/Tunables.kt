@@ -16,9 +16,9 @@ import kotlinx.serialization.json.jsonObject
  * reads numbers only from there. Each field's name is its stable name for what-if overrides ([withOverrides]); a
  * value is written as the field's JSON: a [Clock] as minutes since 05:00, a [Cost] as `{"minutes":…,"stamina":…}`.
  *
- * The constructor has 9 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
+ * The constructor has 1 of the JVM's 255 argument slots left ([CONSTRUCTOR_SLOTS_LEFT], CTL-609: a Long takes two);
  * families of numbers live in nested groups ([haggling], [eating], [livestock], [goals], [fishing], [mining],
- * [calendar], [insurance], [house], [furniture], [friendship], [requests], [daily], [boardBrains], [contest], [cooking], [storage], [festivalFood], [relationships]), which take
+ * [calendar], [insurance], [house], [furniture], [friendship], [requests], [daily], [boardBrains], [contest], [cooking], [storage], [festivalFood], [relationships], [pets], [family], [festivalStalls], [government], [photos], [drama]), which take
  * one slot each.
  */
 @Serializable
@@ -549,6 +549,22 @@ data class Tunables(
     val festivalFood: FestivalFoodTunables = FestivalFoodTunables(),
     /** Heart events (CTL-894) and, later, dating: thresholds, minutes, points. Nested, as above. */
     val relationships: RelationshipTunables = RelationshipTunables(),
+    /** The pet (CTL-907): treats, care, the find, neglect, the stray, the pet bed. Nested, as above. */
+    val pets: PetTunables = PetTunables(),
+    /** The family (CTL-915): days to a baby or an adoption, the fee, the most children, the child's bed. Nested, as above. */
+    val family: FamilyTunables = FamilyTunables(),
+    /** The festival stalls players rent (CTL-926): slots, rent, the buyers' pool, own goods. Nested, as above. */
+    val festivalStalls: FestivalStallTunables = FestivalStallTunables(),
+    /** The village government (CTL-932): town projects' terms and order, the fund's reserve, donations. Nested, as above. */
+    val government: GovernmentTunables = GovernmentTunables(),
+    /** The reporter's job and the Village Daily's pay (CTL-941): credibility, leads, tips, pay. Nested, as above. */
+    val news: NewsTunables = NewsTunables(),
+    /** The collection book's set bonuses (CTL-944): seeds, rare fish, mined finds, dishes. Nested, as above. */
+    val collection: CollectionTunables = CollectionTunables(),
+    /** Photo mode's album, stickers and frames (CTL-950): sizes and prices. Nested, as above. */
+    val photos: PhotoTunables = PhotoTunables(),
+    /** The world's drama settings and the incidents' numbers (CTL-956): theft, sickness, the door lock. Nested, as above. */
+    val drama: DramaTunables = DramaTunables(),
     /** The cooperative opens for savings and loans at this time. */
     val cooperativeOpens: Clock = Clock.at(8, 0),
     /** The cooperative closes at this time: a visit must end by then. */
@@ -716,7 +732,7 @@ data class Tunables(
          * Argument slots left in the constructor (the JVM allows 255; TunablesSlotsTest measures it): a new Int or
          * group takes one, a new Long two. Past 0 the class doesn't load, so add numbers to a nested group instead.
          */
-        const val CONSTRUCTOR_SLOTS_LEFT = 9
+        const val CONSTRUCTOR_SLOTS_LEFT = 1
 
         private val JSON = Json { encodeDefaults = true }
 

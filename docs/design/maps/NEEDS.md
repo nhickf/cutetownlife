@@ -7,7 +7,7 @@ code change: `./gradlew :feature:world:desktopTest --tests '*MapNeedsTest*' -Pwr
 A need is met by exactly one object in its layer whose name, type and properties all match
 (Match column), unless it says several are fine. Tiles are the expected size in 16 px tiles.
 
-## village-v1 (village, 104 needs)
+## village-v1 (village, 123 needs)
 
 | Need | Layer | Match | For | Building | Tiles |
 | --- | --- | --- | --- | --- | --- |
@@ -27,6 +27,9 @@ A need is met by exactly one object in its layer whose name, type and properties
 | celine | spawns | name = celine | Where villagers stand: CELINE_POST (the bread stand) (Schedules.kt Haunt, Dest.spawn). | Village | 1 x 1 |
 | library | spawns | name = library | Where villagers stand: LIBRARY (the Library) (Schedules.kt Haunt, Dest.spawn). | Village | 1 x 1 |
 | bridge | spawns | name = bridge | Where villagers stand: BRIDGE (the bridge) (Schedules.kt Haunt, Dest.spawn). | Village | 1 x 1 |
+| lita | spawns | name = lita | Where villagers stand: LITA_POST (the health desk) (Schedules.kt Haunt, Dest.spawn). | Village | 1 x 1 |
+| tomas | spawns | name = tomas | Where villagers stand: WATCH (the night watch) (Schedules.kt Haunt, Dest.spawn). | Village | 1 x 1 |
+| joy | spawns | name = joy | Where villagers stand: JOY_POST (the School) (Schedules.kt Haunt, Dest.spawn). | Village | 1 x 1 |
 | home-pilar | spawns | name = home-pilar | Where pilar walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
 | home-teddy | spawns | name = home-teddy | Where teddy walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
 | home-rudy | spawns | name = home-rudy | Where rudy walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
@@ -40,6 +43,13 @@ A need is met by exactly one object in its layer whose name, type and properties
 | home-celine | spawns | name = home-celine | Where celine walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
 | home-raf | spawns | name = home-raf | Where raf walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
 | home-mika | spawns | name = home-mika | Where mika walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
+| home-rosa | spawns | name = home-rosa | Where rosa walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
+| home-ben | spawns | name = home-ben | Where ben walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
+| home-lita | spawns | name = home-lita | Where lita walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
+| home-tomas | spawns | name = home-tomas | Where tomas walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
+| home-iris | spawns | name = home-iris | Where iris walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
+| home-joy | spawns | name = home-joy | Where joy walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
+| home-nora | spawns | name = home-nora | Where nora walks off to at night: their home (Schedules.kt, NeighbourPlaces homes). | Village | 1 x 1 |
 | nb-stall-1 | spawns | name = nb-stall-1 | Stall 1 of 4 where an AI neighbour tends a stall (Neighbours.kt stallOf). | Plaza | 1 x 1 |
 | nb-stall-2 | spawns | name = nb-stall-2 | Stall 2 of 4 where an AI neighbour tends a stall (Neighbours.kt stallOf). | Plaza | 1 x 1 |
 | nb-stall-3 | spawns | name = nb-stall-3 | Stall 3 of 4 where an AI neighbour tends a stall (Neighbours.kt stallOf). | Plaza | 1 x 1 |
@@ -96,6 +106,12 @@ A need is met by exactly one object in its layer whose name, type and properties
 | jobs | objects | use = jobs | The jobs board: side-job shifts (Jobs.kt JOBS). | Jobs board | 2 x 1 |
 | contest plaza | objects | use = contest, at = plaza | The festival contest table on the plaza; shown only on a festival day (Festival.kt CONTEST, `at` plaza). | Plaza | 2 x 2 |
 | foodcart | objects | use = foodcart | The festival food cart on the plaza's east edge; shown from 12:00 on a festival day (FoodCart.kt, Festival.kt FOOD_CART). | Plaza | 2 x 2 |
+| jeweler cart | objects | use = jeweler, festival = cart | The traveling jeweler's stand on the plaza (32 x 16, a placeholder drawn as Prop/Jeweler stand); shown from 12:00 on a festival day with the food cart (Jeweler.kt JEWELER). | Plaza | 2 x 1 |
+| halloffame | objects | use = halloffame | The Hall of Fame on the plaza (48 x 32, a placeholder drawn as Prop/Hall of Fame); plaques, CTL-949. | Plaza | 3 x 2 |
+| festivalstall 0 stall | objects | use = festivalstall, slot = 0, festival = stall | Festival stall 1 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL). | Plaza | 2 x 1 |
+| festivalstall 1 stall | objects | use = festivalstall, slot = 1, festival = stall | Festival stall 2 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL). | Plaza | 2 x 1 |
+| festivalstall 2 stall | objects | use = festivalstall, slot = 2, festival = stall | Festival stall 3 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL). | Plaza | 2 x 1 |
+| festivalstall 3 stall | objects | use = festivalstall, slot = 3, festival = stall | Festival stall 4 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL). | Plaza | 2 x 1 |
 | fix plaza-fence | objects | use = fix, spot = plaza-fence | Fix request spot "the plaza fence": the repair you do for pilar (Requests.kt FIX, core:model FixSpots). | Village | 1 x 1 |
 | fix market-roof | objects | use = fix, spot = market-roof | Fix request spot "the market roof": the repair you do for rudy (Requests.kt FIX, core:model FixSpots). | Village | 1 x 1 |
 | fix bridge-rail | objects | use = fix, spot = bridge-rail | Fix request spot "the bridge rail": the repair you do for joel (Requests.kt FIX, core:model FixSpots). | Village | 1 x 1 |
@@ -113,6 +129,9 @@ A need is met by exactly one object in its layer whose name, type and properties
 | Eatery | places | name = Eatery | The Map app's card with the eatery's hours (PhoneMap.kt PLACE_COUNTERS). | Eatery | 6 x 7 |
 | Cooperative | places | name = Cooperative | The Map app's card with the cooperative's hours (PhoneMap.kt PLACE_COUNTERS). | Cooperative | 9 x 8 |
 | Your farm | places | name = Your farm | The Map app draws it as a field (PhoneMap.kt placeKind). | Farm | 16 x 20 |
+| Playground | places | name = Playground | Where Joy takes the children after school: its walkable tile nearest the centre (Schedules.kt Haunt.PLAYGROUND). | Playground | 5 x 5 |
+| River | places | name = River | Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES). | River | 4 x 48 |
+| Fishing dock | places | name = Fishing dock | Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES). | Fishing dock | 8 x 9 |
 | bridge | bridges | type = bridge | Walkable bridge over the river: walking and the tricycle's road (core:render walkways, Ambient.kt). | Bridge | 6 x 3 |
 | pier | bridges | type = pier | Walkable fishing pier; the coast spot is fished from it (core:render walkways, nb-pier). | Fishing dock | 2 x 7 |
 
@@ -209,7 +228,7 @@ A need is met by exactly one object in its layer whose name, type and properties
 | Need | Layer | Match | For | Building | Tiles |
 | --- | --- | --- | --- | --- | --- |
 | door | spawns | name = door | Where you stand coming in from the village. | Village Hall | 1 x 1 |
-| chief | spawns | name = chief | Where the Chief stands at the desk (Quarry.kt CHIEF_DESK). | Village Hall | 1 x 1 |
+| chief | spawns | name = chief | Where the Chief stands at the desk (Quarry.kt CHIEF_DESK): Rosa in her hours (Schedules.kt Haunt.CHIEF). | Village Hall | 1 x 1 |
 | chief-desk | objects | use = chief-desk | The Chief's desk: the quarry pass sheet (Quarry.kt CHIEF_DESK). | Village Hall | 3 x 2 |
 | fund | objects | use = fund | The records shelf: the village fund's sell and donate sheet (Ore.kt FUND). | Village Hall | 2 x 1 |
 | board | objects | use = board | The marketplace board: orders and contracts (MarketBoard.kt MARKET_BOARD). | Village Hall | 1 x 2 |

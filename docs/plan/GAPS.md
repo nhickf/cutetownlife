@@ -5,34 +5,41 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-08 (third): sprint 12 (M3 village life, part 4)
+## Round of 2026-12-10 (third): sprint 22 (M3 village life, part 14)
 
-Sprint 11 is done but CTL-899 and CTL-900 (dating). Simulation 47980620053 (after CTL-894, heart events) read: the same
-checks as 47973808617 (13–14 passed, 5–7 warned per scenario; the long-standing warns Tycoon pace, Steady progress,
-Something to look forward to, Inputs from players, Trade between players (report) wait for their systems). Brains
-never touch relationships, as expected. Still watched, no ticket: solo's Roles even at 28% and the vendor's Bad luck
-super at 3.4 in CTL-893's longer runs.
+Sprint 21 is done but CTL-966, 967, 968. Simulations 48443946012 and 48447896035 (after CTL-962 and CTL-963) read:
+identical to each other and to 48411723199 but for small drifts (Roles even 120–173% off, Mining pays 94%, Money
+supply year 2 72%) and one scenario's No runaway now passing; the known warnings stand (Roles even, Jobs vs business,
+Tycoon pace, Things to spend on, Inputs from players, Steady progress, Something to look forward to). No balance
+ticket: none breaks play. The last offline M3 gaps:
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| The bracelet, asking out, dates | D-1302 | M + M | yes | CTL-899, CTL-900 |
-| Rings and bands (Ramon's stand-in), the proposal | D-1303, Jewelry | M | yes | CTL-901 |
-| The wedding (day, place, guests, moving in) | D-1303 | M | yes | CTL-902, CTL-903 (text), CTL-904 (screen) |
-| The spouse's daily chore, separation | D-1303, Married life | M + M | yes | CTL-905, CTL-906 |
-| The pet (creation, stray, care, perks, neglect) | D-1304, Pets | M + M | yes (art in our-art v20) | CTL-907, CTL-908 |
-| Children, school; the next generation | D-1304, D13 | L | yes (child bases: placeholder look) | next batch |
-| Festival stalls for players, the traveling jeweler (gold, rubies) | D-904, Jewelry | L | yes | next batch |
-| The remaining seven villagers (Rosa, Ben, Lita, Tomas, Iris, Joy, Nora) | Roster | M | yes (Rosa, Nora looks; others need looks from layers) | with government |
-| Village government, elections, Village Daily reporter | D14 | L | yes | later M3 |
-| Things to spend on, Tycoon pace: vehicles + fuel | D-1502, PR #261 Q1 | L | yes | transport batch |
-| More recipes (fruit shake, sweet rice cake, seafood platter, roast pig) | Design doc dish table | S each | yes | with the items |
-| Wardrobe and cosmetics (the bands as worn) | D-1301 | M | no until atlas v3 (hats; Nhick) | Nhick |
+| Jewelry crafting with copper, silver, jade, gold, ruby | Jewelry table, D-1104 | S + S | yes | CTL-969, 970 |
+| The young adult's choice (helper, own life) | D-1304, Children | M + S | yes | CTL-971, 972 |
+| The next generation (retire into a young adult) | Long game 1 | M + M | yes | CTL-973, 974 |
+| Bribes, kickbacks, ghost projects; group photos; retiring in multiplayer | D-1404, D-1204, Long game | M | server (M4) | M4 |
+| The museum at the library | D-1202 | M | no: the library's room map (Nhick) | Nhick |
+| Promotion to Town (300 residents, road, school, health center), firefighters | Population, Town level, D-15xx | M | yes | M5 |
+| Things to spend on, Tycoon pace: vehicles + fuel | D-1502, PR #261 Q1 | L | yes | transport batch (M5) |
+| Multiplayer: server, host and join, day sync, trade | ROADMAP M4 | L | yes (Ktor, Linux) | next round: M3 is then complete offline |
+| Wardrobe and cosmetics (the bands as worn, set rewards) | D-1301 | M | no until atlas v3 (hats; Nhick) | Nhick |
 | Controller | D-803 | L | no: gamepad library pin (Nhick) | Nhick |
 | Sound and music | D-1703 | M | cue list yes; packs need Nhick | design track |
-| Atlas v3, village-v2; device pass | D-1701, D-1702, CTL-608 | S–M | no (Nhick) | Nhick |
+| Maps from the studio (CTL-914), placeholders to place, device pass | studio-1, CTL-913, CTL-608 | S–M | no (Nhick) | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-10 (second): sprint 21, CTL-962 to CTL-968 (the deep cave, fire, the Watch and Health Worker posts); all done but 966–968.
+- 2026-12-10 (first): sprint 20, CTL-956 to CTL-961 (world settings, theft, sickness, lost items, scandals); all done but 960, 961.
+- 2026-12-09 (sixth): sprint 19, CTL-950 to CTL-955 (photo mode, the album, photos in the village); all done but 954, 955.
+- 2026-12-09 (fifth): sprint 18, CTL-944 to CTL-949 (the collection book, fiesta budget, Treasurer and recall, the Hall of Fame); 944–946 done.
+- 2026-12-09 (fourth): sprint 17, CTL-938 to CTL-943 (the Chief's desk, council votes, the reporter); all done but 942, 943.
+- 2026-12-09 (third): sprint 16, CTL-932 to CTL-937 (town projects, the Fund book and board, offices and elections); 932–934 done.
+- 2026-12-09 (second): sprint 15, CTL-926 to CTL-931 (festival stalls, the jeweler, the roast pig); all done but 931.
+- 2026-12-09 (first): sprint 14, CTL-920 to CTL-925 (the last seven villagers, the pantry dishes); all done but 924, 925.
+- 2026-12-08 (fourth): sprint 13, CTL-915 to CTL-919 (children, school); all done but 918, 919.
+- 2026-12-08 (third): sprint 12, CTL-901 to CTL-908 (proposal, wedding, married life, the pet); all done but 907, 908.
 - 2026-12-08 (second): sprint 11, CTL-894 to CTL-900 (heart events, the six candidates, dating); all done but 899, 900.
 - 2026-12-08 (first): sprint 10, CTL-886 to CTL-892 (cooking, the chest, food carts, Fix requests) and balance CTL-893; all done but 892, 893.
 

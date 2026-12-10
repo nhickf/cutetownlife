@@ -198,12 +198,104 @@ private val MIKA = VillagerLines(
     clear = "Any news for the Village Daily? I need a scoop by noon.",
     rainy = "Rainy days are slow news days. Tell me something good.",
     storm = "Storm's coming. I'm writing the warning for tomorrow's paper.",
-    loved = "Is this amethyst? It's beautiful. Front page beautiful.",
+    loved = "Is this jade? It's beautiful. Front page beautiful.",
     liked = "Ooh, thank you! That's going in my notes.",
     neutral = "Thanks! I'll mention you in the paper. Maybe.",
     disliked = "Coal... my notebook's all smudged now. Thanks?",
     again = "Two gifts? People will start writing about you.",
     birthday = "You came on my birthday! That's the headline today.",
+    possessive = "Her",
+)
+
+// CTL-920: the last seven, in character (sprint-14). Their gifts: CTL-920's tastes table.
+private val ROSA = VillagerLines(
+    clear = "Good day. One day that road gets rebuilt, mark my words.",
+    rainy = "Rain again. The road floods, and the council talks.",
+    storm = "A storm is coming. Tie down what you can. The hall stays open.",
+    loved = "Rice cake! Just like my mother's. Thank you, truly.",
+    liked = "That's thoughtful. The Chief thanks you.",
+    neutral = "Thank you. I'll put it on my desk.",
+    disliked = "Raw ore? Take it to the junkshop, not the Chief.",
+    again = "One gift a day is plenty. I won't be bribed.",
+    birthday = "You remembered my birthday? Ben never does.",
+    possessive = "Her",
+)
+
+private val BEN = VillagerLines(
+    clear = "Morning! Great day for a vote. Any vote! Ha!",
+    rainy = "Rain! Good for the rice, bad for my speeches!",
+    storm = "Storm's coming! Rosa's worried. I'm worried too. Quietly.",
+    loved = "Ha! My favourite! You'd win any election with this.",
+    liked = "Pork! Now that's a gift a councilor can respect.",
+    neutral = "Well, thank you! I'll mention you at the next meeting.",
+    disliked = "Pumpkin? Don't tell Rosa I made this face.",
+    again = "Another one? People will say you're buying my vote!",
+    birthday = "My birthday! Tell Rosa. Loudly. She'll pretend to forget.",
+    possessive = "His",
+)
+
+private val LITA = VillagerLines(
+    clear = "Morning! Have you eaten? Drink water, it's warm today.",
+    rainy = "Rainy day. Stay dry, or you'll catch a cold.",
+    storm = "A storm is coming. Stock rice, water and candles, please.",
+    loved = "Chicken soup! Now who's taking care of whom? Thank you.",
+    liked = "That's good food. Eat some yourself too, okay?",
+    neutral = "Thank you, dear. Are you sleeping enough?",
+    disliked = "Fried food? Not good for the heart. Yours or mine.",
+    again = "You gave me something already. Save it for yourself.",
+    birthday = "My birthday? Ivy forgot, but you didn't. Thank you.",
+    possessive = "Her",
+)
+
+private val TOMAS = VillagerLines(
+    clear = "Morning. Quiet night. Mostly.",
+    rainy = "Rain hides footsteps. I hear them anyway.",
+    storm = "Storm's coming. I'll walk the river tonight.",
+    loved = "Grilled fish. ...Thank you. That means a lot.",
+    liked = "Good. I'll have it on my rounds.",
+    neutral = "Hm. Thanks.",
+    disliked = "Sweets. Not for me. I won't say who likes them.",
+    again = "One is enough. I'll remember you gave it.",
+    birthday = "Who told you? ...Thank you. I won't ask.",
+    possessive = "His",
+)
+
+private val IRIS = VillagerLines(
+    clear = "Hello! The library's open. Quiet voices, big ideas.",
+    rainy = "Rain is the best reading weather. Want a book?",
+    storm = "A storm is coming. I'm wrapping the old books in plastic.",
+    loved = "Oh! Is this real? I have to catalogue it right away!",
+    liked = "How kind. I'll read better with a full stomach.",
+    neutral = "Thank you. I'll find a shelf for it.",
+    disliked = "Oh. I'm not sure what to file this under.",
+    again = "Another one? Borrowing limit is one a day, I'm afraid.",
+    birthday = "You found my birthday? You'd make a fine researcher.",
+    possessive = "Her",
+)
+
+private val JOY = VillagerLines(
+    clear = "Good morning! The little ones are singing already.",
+    rainy = "Rainy day! We're painting puddles at day care.",
+    storm = "A storm's coming. The children stay with family tonight.",
+    loved = "A shake! Tastes like mangoes. You made my whole day!",
+    liked = "Ooh, a treat! I'll share it. Maybe. Some of it.",
+    neutral = "Thank you! The kids will want to see it.",
+    disliked = "Coal? The children would draw all over the walls!",
+    again = "Another one? Even the kids only get one sticker a day!",
+    birthday = "My birthday! The kids made me a card. And now this!",
+    possessive = "Her",
+)
+
+private val NORA = VillagerLines(
+    clear = "Morning. Facts first, coffee second. I need both.",
+    rainy = "Rain. Fine. The paper still goes out at five.",
+    storm = "Storm warning's on the front page. Read it, please.",
+    loved = "Coffee! Well, near enough. You've earned a good mention.",
+    liked = "That's honest food. I like honest things.",
+    neutral = "Thank you. Noted.",
+    disliked = "Hm. I'll print a polite thank you. Off the record: no.",
+    again = "Twice in one day? That's a story. Don't make it one.",
+    birthday = "My birthday? Who's your source? Thank you, though.",
     possessive = "Her",
 )
 
@@ -215,6 +307,13 @@ private val LINES: Map<String, VillagerLines> = mapOf(
     "mel" to MEL,
     "ramon" to RAMON,
     "joel" to JOEL,
+    "rosa" to ROSA,
+    "ben" to BEN,
+    "lita" to LITA,
+    "tomas" to TOMAS,
+    "iris" to IRIS,
+    "joy" to JOY,
+    "nora" to NORA,
     "dante" to DANTE,
     "ivy" to IVY,
     "paolo" to PAOLO,

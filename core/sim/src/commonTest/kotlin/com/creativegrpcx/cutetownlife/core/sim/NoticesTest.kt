@@ -27,7 +27,9 @@ class NoticesTest {
 
     private fun GameState.sleepAll(): GameState = players.fold(this) { s, p -> s.act(Action.Sleep, p.id) }
 
-    private fun GameState.noStorms() = copy(tunables = tunables.copy(stormTenthsPerSeason = emptyMap()))
+    // The AI Chief's town project notices (CTL-932) have their own tests (ProjectsTest).
+    private fun GameState.noStorms() =
+        copy(tunables = tunables.copy(stormTenthsPerSeason = emptyMap())).noTownProjects()
 
     private fun farmerOn(day: Int) = GameState.newFarmer(seed = 1).noStorms().copy(date = GameDate(day))
 
@@ -39,7 +41,7 @@ class NoticesTest {
 
     @Test
     fun aStormAnnouncedTonightIsWarnedToEveryoneWithItsLandingDayAndLoss() {
-        val rainy = GameState.newFarmer(seed = 1).copy(date = GameDate(40))
+        val rainy = GameState.newFarmer(seed = 1).noTownProjects().copy(date = GameDate(40))
         val stormy = rainy.copy(
             tunables = rainy.tunables.copy(
                 stormTenthsPerSeason = mapOf(Season.RAINY to mapOf(StormStrength.STORM to 280)),
@@ -239,7 +241,7 @@ class NoticesTest {
 
     @Test
     fun aVersion19SaveLoadsWithAnEmptyInbox() {
-        assertEquals(33, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val state = farmerOn(3)
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":19")
             .replace(Regex("\"inbox\":\\[\\],?"), "").replace(Regex("\"noticesReadUpTo\":\\{\\},?"), "")

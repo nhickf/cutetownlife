@@ -199,7 +199,7 @@ class MiningTest {
         val elevator = atQuarry().withMining { it.copy(elevator = 5) }
         assertEquals(5, elevator.act(Action.EnterCave(5)).player.mining.floor)
         assertEquals(Rejection.NoElevator(10), elevator.refused(Action.EnterCave(10)))
-        assertEquals(Rejection.DeepestFloor(20), onFloor(20).refused(Action.DescendLadder))
+        assertEquals(Rejection.DeepestFloor(40), onFloor(40).refused(Action.DescendLadder))
     }
 
     @Test
@@ -440,7 +440,8 @@ class MiningTest {
         val flows = night.lastNight!!.players.single().flows
         val income = FUND_INCOME.sumOf { -(flows[it] ?: 0L) }
         assertTrue(income >= Balance.DEFAULT.stallRent)
-        assertEquals(vendor.villageFund + income, night.villageFund)
+        // The AI Chief's first project (CTL-932) takes what the fund holds above its reserve that same night.
+        assertEquals(vendor.villageFund + income, night.villageFund + night.townProject!!.funded)
     }
 
     @Test

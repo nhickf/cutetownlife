@@ -140,7 +140,19 @@ class LedgerTest {
                 "flow_hilot,flow_player_to_player,flow_other,flow_join_grant,flow_animal_sales,flow_land_tax," +
                 "flow_repairs,flow_board_purchases,flow_board_fee,flow_contract_penalty,flow_meals,flow_goal_gift," +
                 "flow_fares,flow_shop_sales,flow_fund_sales,flow_smelting,flow_insurance_premium," +
-                "flow_insurance_payout,flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize,flow_jewelry",
+                "flow_insurance_payout,flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize," +
+                "flow_jewelry,flow_pets,flow_family,flow_school_fee,flow_pantry,flow_festival_stall_rent," +
+                "flow_donation,flow_project_funding,flow_honorarium,flow_story_pay,flow_reader_photo,flow_fiesta," +
+                "flow_skim,flow_fine",
+            // CTL-958: skim and fine columns (worlds play politics Clean: 0).
+            // CTL-951: a reader's photo column (brains never send photos: 0).
+            // CTL-947: a fiesta budget column (no player carries it, the Fund book does: 0).
+            // CTL-941: a story pay column (no brain reports: 0).
+            // CTL-936: an honorarium column (no brain holds an office: 0).
+            // CTL-932: donation and project funding columns (brains never donate; no player carries the funding: 0).
+            // CTL-926: a festival stall rent column (brains never rent one: 0).
+            // CTL-924: a pantry column (brains never buy pantry goods: 0).
+            // CTL-918: a school fees column (no brain has children: 0).
             // CTL-899: a jewelry column (brains never buy a bracelet: 0).
             // CTL-867: a contest prize column (brains never enter contests: 0).
             // CTL-880: a Today's goals column (brains never claim them: 0).
@@ -185,7 +197,10 @@ class LedgerTest {
                 // CTL-852: the season's working days (first action to bed) and no side-job shifts.
                 "42.92,0.00," +
                 "0,27744,0,0,0,0,0,-1100,0,0,-2130,-39600,0,0,0,26581,0,0,0," +
-                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                // CTL-907: a pets column (brains never keep pets: 0).
+                // CTL-915: a family column (0). CTL-918: a school fees column (0). CTL-924: a pantry column (0).
+                // CTL-932: donation and project funding columns (0). CTL-947: a fiesta budget column (0).
+                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -195,7 +210,19 @@ class LedgerTest {
                 "flow_join_grant,flow_animal_sales,flow_land_tax,flow_repairs,flow_board_purchases,flow_board_fee," +
                 "flow_contract_penalty,flow_meals,flow_goal_gift,flow_fares,flow_shop_sales,flow_fund_sales," +
                 "flow_smelting,flow_insurance_premium,flow_insurance_payout," +
-                "flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize,flow_jewelry",
+                "flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize,flow_jewelry,flow_pets," +
+                "flow_family,flow_school_fee,flow_pantry,flow_festival_stall_rent,flow_donation," +
+                "flow_project_funding,flow_honorarium,flow_story_pay,flow_reader_photo,flow_fiesta,flow_skim,flow_fine",
+            // CTL-958: skim and fine columns (0).
+            // CTL-951: a reader's photo column (0).
+            // CTL-947: a fiesta budget column (0).
+            // CTL-941: a story pay column (0).
+            // CTL-936: an honorarium column (0).
+            // CTL-932: donation and project funding columns (0).
+            // CTL-926: a festival stall rent column (0).
+            // CTL-924: a pantry column (0).
+            // CTL-918: a school fees column (no brain has children: 0).
+            // CTL-907: a pets column (0).
             // CTL-899: a jewelry column (0).
             // CTL-867: a contest prize column (0).
             // CTL-880: a Today's goals column (0).
@@ -235,11 +262,13 @@ class LedgerTest {
             // CTL-881: a kg of corn feeds like 2 kg: the butcher feeds corn, P4,390 less feed and P4,360 more bought
             // wholesale (corn), P125 more board fees (corn contracts), P1,500 more on upgrades, so the money supply is
             // P1,428 lower.
+            // CTL-936: an honorarium column (0).
             // CTL-882: the season's last tomato contract ends on dry 28 (one night shorter) and the fisher posts no
             // fish a vendor can't fill: P1,190 less between players, P519 more sold wholesale, P203 less from town
             // buyers, P36 less in board fees, so the money supply is P373 higher.
             "solo,1,1,DRY,142976,0,120,1.00,100,1000,274675,149699,0,214219,28031,32425,0,0,-82945,-4278,-7100," +
-                "-250,-7720,-3685,-40400,0,0,0,26891,0,0,0,-1346,-800,-26891,-1175,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                "-250,-7720,-3685,-40400,0,0,0,26891,0,0,0,-1346,-800,-26891,-1175,0,0,0,0,0,0,0,0,0,0,0,0,0,0," +
+                "0,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

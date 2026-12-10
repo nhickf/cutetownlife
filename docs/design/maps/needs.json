@@ -183,6 +183,39 @@
         },
         {
           "layer": "spawns",
+          "name": "lita",
+          "for": "Where villagers stand: LITA_POST (the health desk) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "tomas",
+          "for": "Where villagers stand: WATCH (the night watch) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "joy",
+          "for": "Where villagers stand: JOY_POST (the School) (Schedules.kt Haunt, Dest.spawn).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
           "name": "home-pilar",
           "for": "Where pilar walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
           "building": "Village",
@@ -317,6 +350,83 @@
           "layer": "spawns",
           "name": "home-mika",
           "for": "Where mika walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-rosa",
+          "for": "Where rosa walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-ben",
+          "for": "Where ben walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-lita",
+          "for": "Where lita walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-tomas",
+          "for": "Where tomas walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-iris",
+          "for": "Where iris walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-joy",
+          "for": "Where joy walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
+          "building": "Village",
+          "tiles": [
+            1,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "spawns",
+          "name": "home-nora",
+          "for": "Where nora walks off to at night: their home (Schedules.kt, NeighbourPlaces homes).",
           "building": "Village",
           "tiles": [
             1,
@@ -1063,6 +1173,93 @@
         {
           "layer": "objects",
           "properties": {
+            "use": "jeweler",
+            "festival": "cart"
+          },
+          "for": "The traveling jeweler's stand on the plaza (32 x 16, a placeholder drawn as Prop/Jeweler stand); shown from 12:00 on a festival day with the food cart (Jeweler.kt JEWELER).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "halloffame"
+          },
+          "for": "The Hall of Fame on the plaza (48 x 32, a placeholder drawn as Prop/Hall of Fame); plaques, CTL-949.",
+          "building": "Plaza",
+          "tiles": [
+            3,
+            2
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "festivalstall",
+            "slot": "0",
+            "festival": "stall"
+          },
+          "for": "Festival stall 1 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "festivalstall",
+            "slot": "1",
+            "festival": "stall"
+          },
+          "for": "Festival stall 2 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "festivalstall",
+            "slot": "2",
+            "festival": "stall"
+          },
+          "for": "Festival stall 3 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
+            "use": "festivalstall",
+            "slot": "3",
+            "festival": "stall"
+          },
+          "for": "Festival stall 4 on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+          "building": "Plaza",
+          "tiles": [
+            2,
+            1
+          ],
+          "many": false
+        },
+        {
+          "layer": "objects",
+          "properties": {
             "use": "fix",
             "spot": "plaza-fence"
           },
@@ -1277,6 +1474,39 @@
           "tiles": [
             16,
             20
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Playground",
+          "for": "Where Joy takes the children after school: its walkable tile nearest the centre (Schedules.kt Haunt.PLAYGROUND).",
+          "building": "Playground",
+          "tiles": [
+            5,
+            5
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "River",
+          "for": "Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES).",
+          "building": "River",
+          "tiles": [
+            4,
+            48
+          ],
+          "many": false
+        },
+        {
+          "layer": "places",
+          "name": "Fishing dock",
+          "for": "Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES).",
+          "building": "Fishing dock",
+          "tiles": [
+            8,
+            9
           ],
           "many": false
         },
@@ -1991,7 +2221,7 @@
         {
           "layer": "spawns",
           "name": "chief",
-          "for": "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK).",
+          "for": "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK): Rosa in her hours (Schedules.kt Haunt.CHIEF).",
           "building": "Village Hall",
           "tiles": [
             1,

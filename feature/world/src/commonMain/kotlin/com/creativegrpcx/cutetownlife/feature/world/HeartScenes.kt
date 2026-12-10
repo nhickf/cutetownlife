@@ -7,7 +7,10 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.HearingResult
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.RingTier
+import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.heartEventDue
 import com.creativegrpcx.cutetownlife.core.ui.HeartScene
@@ -43,6 +46,21 @@ data class HeartSceneUi(
     val date: DatePlace? = null,
     /** CTL-900: the minutes to wait for the meeting time before the date is sent (0: none). */
     val waitMinutes: Int = 0,
+    /**
+     * CTL-904: the ring of a proposal scene (the gift was sent before it starts, so finishing it sends nothing to the
+     * engine and only toasts "You and Ivy are engaged"); null for a heart event or a date.
+     */
+    val proposal: RingTier? = null,
+    /**
+     * CTL-904: the wedding's place for a wedding scene (finishing it sends HoldWedding); null otherwise.
+     */
+    val wedding: WeddingPlace? = null,
+    /** CTL-904: the wedding's [guests] (looks and the open tiles they stand on); empty for any other scene. */
+    val guests: List<WeddingGuestUi> = emptyList(),
+    /** CTL-937: the oath after an election win (Rosa's scene; nothing is sent, finishing toasts); null otherwise. */
+    val oath: OathUi? = null,
+    /** CTL-961: the scandal's hearing for a player official (nothing is sent, finishing toasts the outcome). */
+    val hearing: HearingResult? = null,
 )
 
 /** What the scene's text box shows at one step: a line, or a beat's line with its two reply chips. */
@@ -55,24 +73,38 @@ sealed interface SceneShown {
     data class Line(override val speaker: SceneSpeaker, override val text: String, val closing: Boolean = false) :
         SceneShown
 
-    /** The villager's line at beat [beat]; the player picks one of [replies]. */
-    data class Beat(override val text: String, val beat: Int, val replies: List<String>) : SceneShown {
-        override val speaker: SceneSpeaker get() = SceneSpeaker.VILLAGER
-    }
+    /** The line at beat [beat], said by [speaker] (the villager, or the officiant at a wedding); the player picks one of [replies]. */
+    data class Beat(
+        override val text: String,
+        val beat: Int,
+        val replies: List<String>,
+        override val speaker: SceneSpeaker = SceneSpeaker.VILLAGER,
+    ) : SceneShown
 }
 
 /**
  * What [HeartScene] shows at step [index] with [replies] picked so far: the opening lines, then a step a beat, then
- * the closing line (answering the last reply). Null past the closing line.
+ * the closing line (answering the last reply), then the [HeartScene.after] lines one a step (CTL-904: a proposal's and
+ * a wedding's last words). Null past the last line.
  */
 internal fun HeartScene.shownAt(index: Int, replies: List<Int>): SceneShown? {
     val beatsFrom = opening.size
     val closingAt = beatsFrom + beats.size
     return when {
         index < 0 -> null
+
         index < beatsFrom -> opening[index].let { SceneShown.Line(it.speaker, it.text) }
-        index < closingAt -> (index - beatsFrom).let { SceneShown.Beat(beats[it].line, it, beats[it].replies) }
-        index == closingAt -> SceneShown.Line(SceneSpeaker.VILLAGER, closing(replies), closing = true)
+
+        index < closingAt -> (index - beatsFrom).let {
+            SceneShown.Beat(beats[it].line, it, beats[it].replies, beats[it].speaker)
+        }
+
+        index == closingAt -> SceneShown.Line(SceneSpeaker.VILLAGER, closing(replies), closing = after.isEmpty())
+
+        index - closingAt - 1 in after.indices -> (index - closingAt - 1).let {
+            SceneShown.Line(after[it].speaker, after[it].text, closing = it == after.lastIndex)
+        }
+
         else -> null
     }
 }
@@ -101,7 +133,8 @@ class HeartSceneRun(private val scene: HeartScene) {
 
     /** Reply [choice] (0 or 1) to the beat on screen. */
     fun reply(choice: Int): List<Int>? {
-        if (finished || shown !is SceneShown.Beat || choice !in 0..1) return null
+        val beat = shown as? SceneShown.Beat
+        if (finished || beat == null || choice !in beat.replies.indices) return null
         replies = replies + choice
         index++
         return finishedOrNull()
@@ -137,7 +170,7 @@ internal const val LEAVE_SCENE_BODY = "You can see it another day."
 internal fun GameState.heartOffer(player: Player, villagerId: String): HeartOfferUi? {
     val event = tunables.heartEventDue(player, villagerId) ?: return null
     if (player.heartEventOn == date.day) return null
-    heartScene(villagerId, event.hearts) ?: return null
+    heartScene(villagerId, event.hearts, player.family.children.isNotEmpty()) ?: return null
     val name = Roster.byId(villagerId)?.name ?: return null
     val endsAt = player.clock.minutes + tunables.relationships.heartEventMinutes
     return HeartOfferUi(
@@ -161,7 +194,7 @@ private const val DUSK_HOUR = 19
 internal fun GameState.heartSceneUi(player: Player, villagerId: String, serial: Int): HeartSceneUi? {
     heartOffer(player, villagerId)?.takeIf { it.blocked == null } ?: return null
     val event = tunables.heartEventDue(player, villagerId) ?: return null
-    val scene = heartScene(villagerId, event.hearts) ?: return null
+    val scene = heartScene(villagerId, event.hearts, player.family.children.isNotEmpty()) ?: return null
     val villager = Roster.byId(villagerId) ?: return null
     return HeartSceneUi(
         villagerId = villagerId,

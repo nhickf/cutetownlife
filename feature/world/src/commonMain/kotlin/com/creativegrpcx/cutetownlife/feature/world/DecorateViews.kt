@@ -56,6 +56,7 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.render.cameraOrigin
+import com.creativegrpcx.cutetownlife.core.ui.WALL_SPOT
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -74,6 +75,8 @@ internal fun DecorateView(
     atlas: Atlas,
     onAction: (WorldAction) -> Unit,
     layout: SheetLayout? = null,
+    /** CTL-955: the PNGs of the framed photos (WorldUiState.photoFiles), drawn inside their frames. */
+    files: AlbumFiles = AlbumFiles(),
 ) {
     val scale = CuteTown.scale
     val focus = remember { FocusRequester() }
@@ -99,7 +102,7 @@ internal fun DecorateView(
         val chosen = layout ?: SheetLayout.of(maxWidth, maxHeight)
         if (chosen == SheetLayout.Side) {
             Box(Modifier.fillMaxSize().padding(end = scale.dp(DECORATE_SIDE_WIDTH))) {
-                DecorateRoom(decorate, atlas, onAction)
+                DecorateRoom(decorate, atlas, files, onAction)
                 DecorateTopBar(onAction, Modifier.align(Alignment.TopCenter))
             }
             AdaptiveSheet(
@@ -108,11 +111,11 @@ internal fun DecorateView(
                 layout = SheetLayout.Side,
                 sideWidth = DECORATE_SIDE_WIDTH,
                 footer = { HeldControls(decorate.held, onAction) },
-            ) { BoxList(decorate, atlas, onAction) }
+            ) { BoxList(decorate, atlas, files, onAction) }
         } else {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    DecorateRoom(decorate, atlas, onAction)
+                    DecorateRoom(decorate, atlas, files, onAction)
                     DecorateTopBar(onAction, Modifier.align(Alignment.TopCenter))
                 }
                 PixelPanel(Modifier.fillMaxWidth().testTag("decorate:box")) {
@@ -124,7 +127,7 @@ internal fun DecorateView(
                         Column(
                             Modifier.heightIn(max = scale.dp(BOX_LIST_MAX)).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
-                        ) { BoxList(decorate, atlas, onAction) }
+                        ) { BoxList(decorate, atlas, files, onAction) }
                         HeldControls(decorate.held, onAction)
                     }
                 }
@@ -149,10 +152,15 @@ private fun DecorateTopBar(onAction: (WorldAction) -> Unit, modifier: Modifier =
 
 /** Every piece in the box with its count; a tap takes one out into the hand. */
 @Composable
-private fun ColumnScope.BoxList(decorate: DecorateUi, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+private fun ColumnScope.BoxList(
+    decorate: DecorateUi,
+    atlas: Atlas,
+    files: AlbumFiles,
+    onAction: (WorldAction) -> Unit,
+) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
-    if (decorate.box.isEmpty()) {
+    if (decorate.box.isEmpty() && decorate.frameBox.isEmpty()) {
         PixelText(
             "The box is empty. Buy furniture at the Hardware Store.",
             color = colors.textSecondary,
@@ -175,6 +183,25 @@ private fun ColumnScope.BoxList(decorate: DecorateUi, atlas: Atlas, onAction: (W
             PixelText("× ${piece.count}", color = colors.textSecondary)
         }
     }
+    // CTL-955: each arrived frame is its own entry, its photo small inside the frame (the sprite alone when the file
+    // is missing).
+    decorate.frameBox.forEach { frame ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(colors.insetFill)
+                .border(scale.dp(1), colors.insetBorder)
+                .clickable { onAction(WorldAction.TakeFrame(frame.frameId)) }
+                .padding(scale.dp(Spacing.Space1))
+                .testTag("$DECORATE_FRAME_TAG:${frame.frameId}"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        ) {
+            FramedPhotoPicture(frame.size, files[frame.photoId], atlas)
+            PixelText(frame.name, Modifier.weight(1f))
+            PixelText(frame.photoId, color = colors.textSecondary)
+        }
+    }
 }
 
 /** The piece in hand: its name and green or red line, then Flip, Store and Place; a hint while nothing is held. */
@@ -191,6 +218,8 @@ private fun HeldControls(held: HeldPiece?, onAction: (WorldAction) -> Unit) {
             return@Column
         }
         PixelText("${held.name} · ${held.kind.footprintLabel}")
+        // CTL-955: a frame only hangs on the back wall.
+        if (held.frameId != null && held.fits) PixelText(WALL_SPOT, color = colors.textSecondary)
         PixelText(
             held.refusal ?: "Fits here.",
             color = if (held.fits) colors.statusPositive else colors.statusDanger,
@@ -211,7 +240,7 @@ private fun HeldControls(held: HeldPiece?, onAction: (WorldAction) -> Unit) {
 
 /** The room, the grid, the piece in hand and its footprint, and the pointer that moves it. */
 @Composable
-private fun DecorateRoom(decorate: DecorateUi, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+private fun DecorateRoom(decorate: DecorateUi, atlas: Atlas, files: AlbumFiles, onAction: (WorldAction) -> Unit) {
     val density = LocalDensity.current
     val indoor = CuteTown.scale.px(density).roundToInt().coerceAtLeast(1)
     // ×1 is one dp an art px: the furthest Decorate zooms out (D-805).
@@ -285,10 +314,18 @@ private fun DecorateRoom(decorate: DecorateUi, atlas: Atlas, onAction: (WorldAct
                 },
         ) {
             MapView(map, atlas, focus, Modifier.fillMaxSize(), actors = actor, unitPx = unit)
+            // CTL-955: the photos inside the frames already hung.
+            FramePhotosLayer(decorate.frames, files, atlas, map, camera, unit)
             Canvas(Modifier.fillMaxSize()) {
                 val u = unit.toFloat()
                 fun at(t: Tile) = Offset((t.x * map.tileWidth - camera.x) * u, (t.y * map.tileHeight - camera.y) * u)
                 val tile = Size(map.tileWidth * u, map.tileHeight * u)
+                // A frame in hand: the back wall's row is where it can go (faint green).
+                if (held?.frameId != null) {
+                    decorate.wall.forEach { t ->
+                        drawRect(colors.statusPositive.copy(alpha = GRID_ALPHA), at(t), tile)
+                    }
+                }
                 // The faint grid over the floor's 16 px tiles (cream, 18%).
                 decorate.floor.forEach { t ->
                     drawRect(Primitives.Cream100.copy(alpha = GRID_ALPHA), at(t), tile, style = Stroke(1f))
@@ -313,6 +350,9 @@ internal fun DecorateButton(keyHint: Boolean, onClick: () -> Unit, modifier: Mod
 
 /** Decorate mode's root node (UI tests send keys to it). */
 const val DECORATE_TAG = "decorate"
+
+/** A framed photo's entry in the furniture box (CTL-955): `decorate:frame:<frameId>`. */
+const val DECORATE_FRAME_TAG = "decorate:frame"
 
 /** The side panel in landscape and on desktop, art px. */
 private const val DECORATE_SIDE_WIDTH = 180

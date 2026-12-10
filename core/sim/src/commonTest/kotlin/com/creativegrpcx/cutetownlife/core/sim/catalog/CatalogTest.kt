@@ -8,6 +8,9 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory.DISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.FISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.JEWELRY
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.MINED
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.PANTRY
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.PET_FOOD
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.ROAST
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.SNACK
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.TOOL
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit.KG
@@ -81,6 +84,28 @@ class CatalogTest {
         Item("simple_ring", JEWELRY, PIECE, 3000, 0.01, null),
         Item("fine_ring", JEWELRY, PIECE, 6000, 0.01, null),
         Item("wedding_bands", JEWELRY, PIECE, 2500, 0.02, null),
+        // Sprint 12 (CTL-907): the pet treat, pet food that keeps 30 days.
+        Item("pet_treat", PET_FOOD, PIECE, 40, 0.1, 30),
+        // Sprint 14 (CTL-924): two cooked dishes and the cooperative's pantry (coconut milk by the can, sugar by the kg).
+        Item("sweet_rice_cake", DISH, PIECE, 120, 0.3, 3, stamina = 20),
+        Item("seafood_platter", DISH, PIECE, 900, 1.0, 1, stamina = 50),
+        Item("coconut_milk", PANTRY, PIECE, 30, 0.4, 5),
+        Item("sugar", PANTRY, KG, 20, 1.0, 60),
+        // Sprint 15 (CTL-928): the traveling jeweler's gold bar and ruby, mined goods nothing mines yet.
+        Item("gold_bar", MINED, PIECE, 2200, 1.0, null),
+        Item("ruby", MINED, PIECE, 900, 0.2, null),
+        // Sprint 21 (CTL-962): the deep cave's finds, floors 21–40.
+        Item("gold_ore", MINED, PIECE, 500, 2.0, null),
+        Item("jade", MINED, PIECE, 600, 0.2, null),
+        Item("shell_fossil", MINED, PIECE, 1000, 0.5, null),
+        Item("fern_fossil", MINED, PIECE, 1500, 0.5, null),
+        // Sprint 15 (CTL-930): the whole roast pig, cooked, not eaten, sold at festival stalls.
+        Item("whole_roast_pig", ROAST, PIECE, 6000, 12.0, 1),
+        // Sprint 22 (CTL-969): jewelry crafted at the forge, kept forever, sold only at festival stalls.
+        Item("copper_ring", JEWELRY, PIECE, 600, 0.01, null),
+        Item("silver_necklace", JEWELRY, PIECE, 1800, 0.03, null),
+        Item("jade_charm", JEWELRY, PIECE, 1800, 0.05, null),
+        Item("ruby_ring", JEWELRY, PIECE, 4500, 0.01, null),
     )
 
     @Test

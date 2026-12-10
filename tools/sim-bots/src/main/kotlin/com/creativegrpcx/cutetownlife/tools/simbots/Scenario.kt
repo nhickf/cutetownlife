@@ -42,7 +42,10 @@ data class ActorSpec(
     val miner: Boolean = false,
 )
 
-/** A town project the scenario finishes on the morning of [day] (no action builds projects yet). */
+/**
+ * A town project the scenario finishes on the morning of [day] (the AI Chief is off in sim-bots worlds unless a
+ * scenario turns it on, CTL-932).
+ */
 @Serializable
 data class ProjectSpec(val day: Int, val size: ProjectSize)
 

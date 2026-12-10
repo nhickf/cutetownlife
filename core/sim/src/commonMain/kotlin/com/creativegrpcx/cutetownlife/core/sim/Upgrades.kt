@@ -25,6 +25,12 @@ enum class Upgrade {
 
     /** House upgrade 2 (CTL-828, D-804): +[HouseTunables.upgrade2Stamina] more max stamina; needs [HOUSE_UPGRADE_1]. */
     HOUSE_UPGRADE_2,
+
+    /** A lock for the door (CTL-956): nobody steals from the house again ([DramaTunables.doorLockPrice]). */
+    DOOR_LOCK,
+
+    /** A fire extinguisher (CTL-965): no kitchen fire again ([DramaTunables.extinguisherPrice]). */
+    FIRE_EXTINGUISHER,
 }
 
 /** House upgrade 2's numbers (CTL-828, D-804's starting values). Nested in [Tunables.house]. */
@@ -44,6 +50,8 @@ fun Tunables.price(upgrade: Upgrade): Long = when (upgrade) {
     Upgrade.HOUSE_UPGRADE_1 -> houseUpgrade1Price
     Upgrade.ROD_2 -> fishing.rodTier2Price
     Upgrade.HOUSE_UPGRADE_2 -> house.upgrade2Price
+    Upgrade.DOOR_LOCK -> drama.doorLockPrice
+    Upgrade.FIRE_EXTINGUISHER -> drama.extinguisherPrice
 }
 
 /** True while the Hardware Store takes an [Tunables.errandCost]-long visit starting at [clock] (08:00, ending by 18:00). */
@@ -59,15 +67,22 @@ fun Player.owns(upgrade: Upgrade): Boolean = when (upgrade) {
     Upgrade.HOUSE_UPGRADE_1 -> houseUpgrade1
     Upgrade.ROD_2 -> tool(Tool.ROD).tier >= 2
     Upgrade.HOUSE_UPGRADE_2 -> houseUpgrade2
+    Upgrade.DOOR_LOCK -> doorLock
+    Upgrade.FIRE_EXTINGUISHER -> extinguisher
 }
 
 /** The tool a tier 2 [upgrade] replaces, or null for an upgrade that isn't a tool. */
 val Upgrade.tool: Tool?
     get() = when (this) {
         Upgrade.WATERING_CAN_2 -> Tool.WATERING_CAN
+
         Upgrade.HOE_2 -> Tool.HOE
+
         Upgrade.ROD_2 -> Tool.ROD
-        Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX, Upgrade.HOUSE_UPGRADE_1, Upgrade.HOUSE_UPGRADE_2 -> null
+
+        Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX, Upgrade.HOUSE_UPGRADE_1, Upgrade.HOUSE_UPGRADE_2,
+        Upgrade.DOOR_LOCK, Upgrade.FIRE_EXTINGUISHER,
+        -> null
     }
 
 /** Buys [upgrade] at the Hardware Store: its price ([MoneyFlow.UPGRADES]), 10 minutes, no stamina. */
@@ -99,6 +114,10 @@ internal fun GameState.buyUpgrade(actor: String, upgrade: Upgrade): Outcome {
                 Upgrade.HOUSE_UPGRADE_1 -> it.copy(houseUpgrade1 = true)
 
                 Upgrade.HOUSE_UPGRADE_2 -> it.copy(houseUpgrade2 = true)
+
+                Upgrade.DOOR_LOCK -> it.copy(doorLock = true)
+
+                Upgrade.FIRE_EXTINGUISHER -> it.copy(extinguisher = true)
             }
             bought.copy(cash = it.cash - price).flow(MoneyFlow.UPGRADES, -price)
         }
@@ -192,10 +211,16 @@ internal fun GameState.repairTool(actor: String, tool: Tool): Outcome {
 
 /**
  * [Player]'s most stamina: [Balance.MAX_STAMINA], plus [Tunables.houseUpgrade1Stamina] with house upgrade 1 and
- * [HouseTunables.upgrade2Stamina] more with upgrade 2.
+ * [HouseTunables.upgrade2Stamina] more with upgrade 2; while [Player.sick] [DramaTunables.sickStamina] less and while
+ * [Player.scorched] [DramaTunables.scorchStamina] less (CTL-965), together never below [DramaTunables.sickStaminaFloor].
  */
-fun Player.maxStamina(t: Tunables): Int = Balance.MAX_STAMINA + (if (houseUpgrade1) t.houseUpgrade1Stamina else 0) +
-    if (houseUpgrade2) t.house.upgrade2Stamina else 0
+fun Player.maxStamina(t: Tunables): Int {
+    val normal = Balance.MAX_STAMINA + (if (houseUpgrade1) t.houseUpgrade1Stamina else 0) +
+        if (houseUpgrade2) t.house.upgrade2Stamina else 0
+    // A cold (CTL-956) and a scorched kitchen (CTL-965) take theirs off the most, never below the floor.
+    val off = (if (sick != null) t.drama.sickStamina else 0) + if (scorched != null) t.drama.scorchStamina else 0
+    return if (off > 0) (normal - off).coerceAtLeast(t.drama.sickStaminaFloor) else normal
+}
 
 /** How far [Player]'s house has grown on D-804's ladder: 0 the starter house, 1 and 2 after each upgrade. */
 val Player.houseLevel: Int get() = if (houseUpgrade2) {
@@ -208,18 +233,22 @@ val Player.houseLevel: Int get() = if (houseUpgrade2) {
 
 /**
  * What [player]'s property is worth today, for the land tax: the house ([Tunables.starterHouseValue], plus house
- * upgrade 1's and upgrade 2's prices), the stall display and the ice box at their price, and each tool held at its tier's price,
- * after inflation. Plot leases and animals aren't property.
+ * upgrade 1's and upgrade 2's prices), the stall display, the ice box, the door lock and the fire extinguisher
+ * (CTL-965) at their price, and each tool held at its tier's price, after inflation. Plot leases and animals aren't
+ * property.
  */
 fun GameState.propertyValue(player: Player): Long {
     val t = tunables
     val house = t.starterHouseValue + (if (player.houseUpgrade1) t.houseUpgrade1Price else 0) +
         if (player.houseUpgrade2) t.house.upgrade2Price else 0
-    val upgrades = listOf(Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX).filter { player.owns(it) }.sumOf { t.price(it) }
+    val upgrades = listOf(Upgrade.STALL_DISPLAY, Upgrade.ICE_BOX, Upgrade.DOOR_LOCK, Upgrade.FIRE_EXTINGUISHER).filter {
+        player.owns(it)
+    }.sumOf { t.price(it) }
     // A rod counts only when held: everyone has a watering can and a hoe, not everyone fishes.
     val tools = Tool.entries.filter { it != Tool.ROD || player.holdsRod }.sumOf { t.toolPrice(it, player.tool(it)) }
     return inflated(house + upgrades + tools)
 }
 
 /** [player]'s land tax for a season: [Tunables.landTaxPermille] of the [propertyValue], rounded half up. */
-fun GameState.landTax(player: Player): Long = roundDiv(propertyValue(player) * tunables.landTaxPermille, 1_000)
+fun GameState.landTax(player: Player): Long =
+    roundDiv(propertyValue(player) * tunables.landTaxPermille * ratePercent(Rate.LAND_TAX), 100_000)

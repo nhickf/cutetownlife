@@ -13,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.EventFrequency
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.isSchoolDay
 import kotlin.math.max
 import kotlin.math.min
 
@@ -25,7 +26,13 @@ import kotlin.math.min
  */
 
 /** Where a villager can be during their day; [dest] is how they get there (shared with the neighbours' places). */
-enum class Haunt(internal val dest: Dest, val work: Boolean = false, val counter: Counter? = null) {
+enum class Haunt(
+    internal val dest: Dest,
+    val work: Boolean = false,
+    val counter: Counter? = null,
+    /** In a room: the room's spawn they stand on (CTL-922: Rosa at `chief`), instead of a free tile. */
+    val roomSpawn: String? = null,
+) {
     HOME(Dest("home", "home", hidden = true)),
     MARKET(Dest("market", "the market", "market-door", room = "market"), work = true, Counter.WHOLESALE_MARKET),
     HARDWARE(
@@ -69,6 +76,23 @@ enum class Haunt(internal val dest: Dest, val work: Boolean = false, val counter
 
     /** A visit to the market room (Mika's afternoon): no counter, drawn on the room's free tiles like lunch. */
     MARKET_HALL(Dest("market", "the market", "market-door", room = "market")),
+
+    // CTL-922: the last seven villagers' posts. None keeps a counter.
+
+    /** Rosa at the Chief's desk in the Village Hall: drawn at the room's `chief` spawn, not on its free tiles. */
+    CHIEF(Dest("chief", "the Village Hall", "hall-door", room = "village-hall"), work = true, roomSpawn = "chief"),
+
+    /** Lita's post beside Ivy's health desk. */
+    LITA_POST(Dest("lita-post", "the health desk", "lita"), work = true),
+
+    /** Tomas's night watch on the plaza's south side: work, so rain doesn't move it. */
+    WATCH(Dest("watch", "the night watch", "tomas"), work = true),
+
+    /** Joy at the School's door on school days. */
+    JOY_POST(Dest("joy-post", "the School", "joy"), work = true),
+
+    /** The Playground: the place's nearest walkable tile. */
+    PLAYGROUND(Dest("playground", "the Playground", place = "Playground")),
     ;
 
     /** Outdoors: the weather moves this stop indoors. */
@@ -86,17 +110,26 @@ enum class Haunt(internal val dest: Dest, val work: Boolean = false, val counter
 /** One stop of a villager's day: from [at] they are at [haunt]; [arriveBy] means they leave early enough to be there at [at]. */
 data class ScheduleStop(val at: Clock, val haunt: Haunt, val arriveBy: Boolean = false)
 
-/** The kind of day a schedule is for: the weather and the calendar decide it ([dayKind]). */
-data class DayKind(val restDay: Boolean, val wet: Boolean, val festival: Boolean)
+/**
+ * The kind of day a schedule is for: the weather and the calendar decide it ([dayKind]). [schoolDay] (CTL-922, Joy's
+ * day): core:sim's [isSchoolDay], Monday to Friday and never a festival.
+ */
+data class DayKind(
+    val restDay: Boolean,
+    val wet: Boolean,
+    val festival: Boolean,
+    val schoolDay: Boolean = !restDay && !festival,
+)
 
 /**
  * The day [state] is on: Sunday is the rest day; rain or a storm today is wet; a festival day (the calendar's, only with
- * economy events on, as the Calendar app shows it) follows the festival.
+ * economy events on, as the Calendar app shows it) follows the festival; a school day is CTL-918's.
  */
 fun GameState.dayKind(date: GameDate = this.date): DayKind = DayKind(
     restDay = date.weekday == Weekday.SUNDAY,
     wet = weather == Weather.RAIN || stormToday != null,
     festival = tunables.economyEvents != EventFrequency.OFF && Calendar.festivalOn(date) != null,
+    schoolDay = isSchoolDay(date),
 )
 
 /** The villagers who walk their day, in the order they take spots (the first at a spot gets the spawn itself). */
@@ -115,6 +148,14 @@ val SCHEDULED_VILLAGERS: List<String> = listOf(
     "celine",
     "raf",
     "mika",
+    // CTL-922: the last seven, in roster order
+    "rosa",
+    "ben",
+    "lita",
+    "tomas",
+    "iris",
+    "joy",
+    "nora",
 )
 
 /** When a festival's gathering starts on the plaza (sprint 9's festival plaza is dressed from 12:00). */
@@ -127,11 +168,11 @@ private fun stop(hour: Int, minute: Int, haunt: Haunt, arriveBy: Boolean = false
     ScheduleStop(Clock.at(hour, minute), haunt, arriveBy)
 
 /**
- * [villagerId]'s plain day (no weather, no festival), the first stop at 05:00. Work starts are [ScheduleStop.arriveBy]
- * the engine's opening time, so the counter is staffed whenever the engine trades (outside lunch). Null for a villager
- * with no schedule.
+ * [id]'s plain day (no weather, no festival), the first stop at 05:00. Work starts are [ScheduleStop.arriveBy]
+ * the engine's opening time, so the counter is staffed whenever the engine trades (outside lunch). [schoolDay] matters
+ * only to Joy (CTL-922). Null for a villager with no schedule.
  */
-fun baseSchedule(villagerId: String, restDay: Boolean): List<ScheduleStop>? = when (villagerId) {
+fun baseSchedule(id: String, restDay: Boolean, schoolDay: Boolean = !restDay): List<ScheduleStop>? = when (id) {
     // Chapel caretaker: the fountain 07:00-17:00 with lunch; Sunday afternoons at home.
     "pilar" -> if (restDay) {
         listOf(
@@ -266,6 +307,82 @@ fun baseSchedule(villagerId: String, restDay: Boolean): List<ScheduleStop>? = wh
         stop(20, 0, Haunt.HOME),
     )
 
+    // CTL-922: Rosa, the Chief, at her desk in the Village Hall 08:00-17:00, lunch 12:00-13:00, then the plaza.
+    "rosa" -> sundayMorning(restDay) + listOf(
+        stop(8, 0, Haunt.CHIEF, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.CHIEF),
+        stop(17, 0, Haunt.PLAZA),
+        stop(20, 0, Haunt.HOME),
+    )
+
+    // Ben, the councilor: the Village Hall in the morning, lunch, the market committee, the plaza until late.
+    "ben" -> sundayMorning(restDay) + listOf(
+        stop(9, 0, Haunt.HALL, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.MARKET_HALL),
+        stop(16, 0, Haunt.PLAZA),
+        stop(21, 0, Haunt.HOME),
+    )
+
+    // Lita beside Ivy's health desk 08:00-15:00, lunch 12:00-13:00, then the plaza.
+    "lita" -> sundayMorning(restDay) + listOf(
+        stop(8, 0, Haunt.LITA_POST, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.LITA_POST),
+        stop(15, 0, Haunt.PLAZA),
+        stop(19, 0, Haunt.HOME),
+    )
+
+    // Tomas, the night watchman, sleeps by day: supper at the eatery, then his post until the day's end, every day.
+    "tomas" -> listOf(
+        stop(5, 0, Haunt.HOME),
+        stop(17, 0, Haunt.EATERY),
+        stop(18, 0, Haunt.WATCH, arriveBy = true),
+    )
+
+    // Iris at the Library 08:00-17:00 (beside Paolo), lunch 12:00-13:00, the plaza, home at seven.
+    "iris" -> sundayMorning(restDay) + listOf(
+        stop(8, 0, Haunt.LIBRARY, arriveBy = true),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.LIBRARY),
+        stop(17, 0, Haunt.PLAZA),
+        stop(19, 0, Haunt.HOME),
+    )
+
+    // Joy, the teacher: the School's door 07:30-15:00 on school days (else the plaza from nine), lunch, the Playground.
+    "joy" -> if (schoolDay) {
+        listOf(
+            stop(5, 0, Haunt.HOME),
+            stop(7, 30, Haunt.JOY_POST, arriveBy = true),
+            stop(12, 0, Haunt.EATERY),
+            stop(13, 0, Haunt.JOY_POST),
+            stop(15, 0, Haunt.PLAYGROUND),
+            stop(17, 0, Haunt.PLAZA),
+            stop(19, 0, Haunt.HOME),
+        )
+    } else {
+        sundayMorning(restDay) + listOf(
+            stop(9, 0, Haunt.PLAZA, arriveBy = true),
+            stop(12, 0, Haunt.EATERY),
+            stop(13, 0, Haunt.PLAZA),
+            stop(15, 0, Haunt.PLAYGROUND),
+            stop(17, 0, Haunt.PLAZA),
+            stop(19, 0, Haunt.HOME),
+        )
+    }
+
+    // Nora goes about: the Village Hall, the plaza, lunch, the plaza, the market room, supper at the eatery.
+    "nora" -> sundayMorning(restDay) + listOf(
+        stop(9, 0, Haunt.HALL, arriveBy = true),
+        stop(11, 0, Haunt.PLAZA),
+        stop(12, 0, Haunt.EATERY),
+        stop(13, 0, Haunt.PLAZA),
+        stop(14, 0, Haunt.MARKET_HALL),
+        stop(17, 0, Haunt.EATERY),
+        stop(20, 0, Haunt.HOME),
+    )
+
     else -> null
 }
 
@@ -282,7 +399,7 @@ private fun sundayMorning(restDay: Boolean): List<ScheduleStop> = if (restDay) {
  * indoors ([Haunt.indoors]). Stops in a row at the same place merge. Null for a villager with no schedule.
  */
 fun scheduleOf(villagerId: String, kind: DayKind): List<ScheduleStop>? {
-    val base = baseSchedule(villagerId, kind.restDay) ?: return null
+    val base = baseSchedule(villagerId, kind.restDay, kind.schoolDay) ?: return null
     val changed = if (kind.festival) {
         // Every stop but the day's last (home for the night) that isn't work is the plaza from noon on.
         val festive = base.dropLast(1).map { s ->
@@ -336,9 +453,18 @@ private class VillagerResolved(
     val walk: Pair<List<Tile>, Double>?,
 )
 
-private fun homeDest(villagerId: String) = Dest("home", "home", "home-$villagerId", hidden = true)
+/**
+ * [villagerId]'s home: their own `home-<id>` spawn, or, once they moved in with the player ([spouse], CTL-904), the
+ * player's house door (they walk to it and go in: hidden, as at any home).
+ */
+private fun homeDest(villagerId: String, spouse: Boolean = false) =
+    Dest("home", "home", if (spouse) SPOUSE_HOME_SPAWN else "home-$villagerId", hidden = true)
 
-private fun destOf(villagerId: String, haunt: Haunt) = if (haunt == Haunt.HOME) homeDest(villagerId) else haunt.dest
+/** The village spawn where the player's house door is: a spouse who moved in goes home to it (CTL-904). */
+internal const val SPOUSE_HOME_SPAWN = "house-door"
+
+private fun destOf(villagerId: String, haunt: Haunt, spouse: Boolean = false) =
+    if (haunt == Haunt.HOME) homeDest(villagerId, spouse) else haunt.dest
 
 private fun resolveDay(
     places: NeighbourPlaces,
@@ -346,9 +472,10 @@ private fun resolveDay(
     stops: List<ScheduleStop>,
     rank: (Dest) -> Int,
     minutes: Int,
+    spouse: Boolean = false,
 ): VillagerResolved {
     fun tile(haunt: Haunt): Tile? {
-        val dest = destOf(villagerId, haunt)
+        val dest = destOf(villagerId, haunt, spouse)
         return places.tileOf(dest, if (dest.hidden || dest.room != null) 0 else rank(dest))
     }
     var place = stops.first().haunt
@@ -378,7 +505,8 @@ private fun centreOf(map: TiledMap, tile: Tile) =
  * Every scheduled villager of [state] at [clock] ([SCHEDULED_VILLAGERS], in that order): where they are, whether they
  * walk, and until when. [places] is the village; [current] and [currentGrid] the map being shown, the only one
  * [VillagerUi.at] is set for. Indoors (not behind a counter) they stand on the room's free tiles, from the far end of
- * the ones the neighbours take first. A place the map lacks (a home spawn, the fountain) means no walk to or from it:
+ * the ones the neighbours take first. [spouse] (CTL-904): the villager who moved in with the player; their home is the
+ * player's house door. A place the map lacks (a home spawn, the fountain) means no walk to or from it:
  * they are there at once. Deterministic.
  */
 fun villagersAt(
@@ -387,6 +515,7 @@ fun villagersAt(
     current: TiledMap,
     currentGrid: CollisionGrid,
     clock: Clock,
+    spouse: String? = null,
 ): List<VillagerUi> {
     val kind = state.dayKind()
     val days = SCHEDULED_VILLAGERS.mapNotNull { id ->
@@ -397,12 +526,14 @@ fun villagersAt(
 
     // A villager's rank among those whose day ever uses the same spot (the first gets the spot itself).
     fun rankOf(index: Int, dest: Dest): Int = (0 until index).count { other ->
-        days[other].second.any { destOf(days[other].first.id, it.haunt).spotKey == dest.spotKey }
+        days[other].second.any {
+            destOf(days[other].first.id, it.haunt, days[other].first.id == spouse).spotKey == dest.spotKey
+        }
     }
     val village = places.village
     return days.mapIndexed { index, (villager, stops) ->
-        val r = resolveDay(places, villager.id, stops, { rankOf(index, it) }, clock.minutes)
-        val dest = destOf(villager.id, r.haunt)
+        val r = resolveDay(places, villager.id, stops, { rankOf(index, it) }, clock.minutes, villager.id == spouse)
+        val dest = destOf(villager.id, r.haunt, villager.id == spouse)
         var mapId: String? = null
         var point: PixelPoint? = null
         var facing = CharacterFacing.Down
@@ -434,12 +565,23 @@ fun villagersAt(
 
             dest.room != null -> {
                 mapId = dest.room
-                // Behind a counter they are drawn by [clerksOn] at the clerk's spawn; elsewhere in the room here.
-                if (current.id == dest.room && r.haunt.counter == null) {
+                // Behind a counter they are drawn by [clerksOn] at the clerk's spawn; at a room spawn there (Rosa at
+                // the Chief's desk, CTL-922); elsewhere in the room on its free tiles.
+                val roomSpawn = r.haunt.roomSpawn?.let { current.spawns[it] }
+                if (current.id == dest.room && roomSpawn != null) {
+                    point = roomSpawn
+                } else if (current.id == dest.room && r.haunt.counter == null) {
                     val spots = places.spotsIn(current, currentGrid)
                     val ranked = (0 until index).count { other ->
                         val o = days[other]
-                        val there = resolveDay(places, o.first.id, o.second, { rankOf(other, it) }, clock.minutes)
+                        val there = resolveDay(
+                            places,
+                            o.first.id,
+                            o.second,
+                            { rankOf(other, it) },
+                            clock.minutes,
+                            o.first.id == spouse,
+                        )
                         there.walk == null && there.haunt == r.haunt
                     }
                     spots.getOrNull(spots.size - 1 - ranked % max(spots.size, 1))?.let { point = centreOf(current, it) }

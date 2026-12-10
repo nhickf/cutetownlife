@@ -132,7 +132,7 @@ core/model               ✓ pure data: calendar (GameDate.weekday, derived: eve
                            never on a payday; Calendar.paydays 15 and 28, festivalOn(date), isPayday(date)) and
                            action clock, items, ids; FurnitureKind (CTL-854: sprite, footprint width x depth,
                            hasUse). Villagers (CTL-862): Villager(id, name, role, birthday: SeasonDay, present),
-                           Villagers.ALL (the sprint 9 roster, 20; the original 7 first; CTL-897: 13 present, the six romance
+                           Villagers.ALL (the sprint 9 roster, 20; the original 7 first; CTL-897: 13 present; CTL-920: all 20 present, the Planting contest run by Joy; the six romance
                            candidates too, Villagers.ROMANCE: dante, ivy, paolo, celine, raf, mika; CTL-900: Villager.pronoun,
                            Pronoun SHE / HE with subject, objective, possessive), Calendar.birthdays /
                            birthdaysOn(season, day | date). No project deps   <- the center
@@ -206,7 +206,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            Decline (leaves; −1 regular past 2 a day); the rest settle at night inside the tier band
                            (halfway to the neighbouring tiers) or at the tier price; 5 HAGGLE XP each. Its numbers are
                            one nested tunable, Tunables.haggling (HaggleTunables): Tunables' constructor has
-                           Tunables.CONSTRUCTOR_SLOTS_LEFT (9, CTL-894) of the JVM's 255 slots left (a Long takes two;
+                           Tunables.CONSTRUCTOR_SLOTS_LEFT (2, CTL-950) of the JVM's 255 slots left (a Long takes two;
                            TunablesSlotsTest measures it), so new groups of numbers come nested. The livestock numbers
                            are Tunables.livestock (LivestockTunables, CTL-609; save version 9 moved them); what-ifs
                            name a nested field or map entry dotted (`--set livestock.chickPrice=150`, `cropYieldKg.rice`),
@@ -260,6 +260,11 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            BuyMiningGear (support beam, hard hat, lamp); XpAction.MINE (8) a swing; own streams only;
                            every find (node or rock) is mineKgPercent (2,150, back-solved, CTL-704; re-solved CTL-838, CTL-839) of the units rolled,
                            a rock from floor 11 down deepFindPercent (38, CTL-839; findPercent(floor)) of that again,
+                           the deep cave (CTL-962): floors 40 (bands from 21: iron, silver, gold ore, amethyst, jade; from 31:
+                           silver, gold ore, jade, ruby, shell and fern fossil; MiningTunables.wholeFinds, the fossils, always
+                           1 unit, never scaled), floor 40 the bottom (DeepestFloor); gold ore smelts to a gold bar; the
+                           junkshop buys gold ore, jade and the fossils at its 60%; none traded; the miner brain stays above
+                           brainMaxFloor (20, a what-if lever),
                            every mined good has a buyer (CTL-803): clay at the Hardware Store; silver ore, quartz and
                            amethyst at the junkshop at junkshopPricePercent (60) of the wholesale formula (coal only smelts),
                            SetCaveDanger(danger) (CTL-817): the world's Tunables.mining.danger, no clock or stamina, humans
@@ -300,10 +305,11 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            relationship tunables at their defaults; version 31: CTL-899, nobody dating, the dating
                            numbers at their defaults; version 32: CTL-901, nobody engaged, no bands ordered, the ring
                            numbers at their defaults; version 33: CTL-902, nobody married, no wedding day set, the
-                           wedding numbers at their defaults)
+                           wedding numbers at their defaults; version 34: CTL-905, no chores asked, no Player.morning, choreHour 6;
+                           version 35: CTL-907, no pet, no stray offered or answered, pet numbers at their defaults; version 36: CTL-915, no children, nobody expecting, family numbers at their defaults; version 37: CTL-918, children with no school skills, never taught, no chores, the school numbers at their defaults; version 38: CTL-924, the sweet rice cake's and the seafood platter's recipes join the saved cooking recipes, any saved recipe of that id kept; version 39: CTL-926, festival stall tunables at their defaults, none rented; version 40: CTL-928, jewelerPercent 150, the gold bar and the ruby join a saved junkshopBuys / junkshopReducedGoods; version 41: CTL-930, the whole roast pig's recipe joins the saved cooking recipes, any saved recipe of that id kept; version 42: CTL-932, no project running, the government tunables at their defaults, built projects kept by name; version 43: CTL-934, an empty Fund book opening at the fund as loaded; version 44: CTL-936, the starting offices to the save's year's end, nobody filed or in office, the government's election numbers at their defaults; version 45: CTL-938, rates 100, nothing pending, no proposal, nothing skipped, the council numbers at their defaults; version 46: CTL-941, nobody a reporter, no stories, each player's harvestMark at its harvest tally, news tunables at their defaults; version 47: CTL-944, an empty book and no sets complete for every player, collection tunables at their defaults; version 48: CTL-947, fiesta budget 0, Carmen Treasurer, no recall or askers, no election kept, the new government numbers at their defaults; version 49: CTL-949, no plaques; version 50: CTL-950, empty albums, no frames, photo tunables at their defaults; version 51: CTL-951, no photo entries, no hall or reader photo, nothing sent to the Daily, the new photo numbers at their defaults; version 52: CTL-956, drama tunables at their defaults (DRAMA, NORMAL), nobody sick, no door lock; version 53: CTL-957, no FINDs, the drama's lost-thing numbers at their defaults; version 54: CTL-958, no skims or scandals, no caught officials, nobody under a scandal, a receipt on every saved Fund book entry, the scandal numbers at their defaults; version 55: CTL-962, saved mining tunables get floors 40, the bands from 21 and 31 appended, the junkshop's deep goods and gold ore's smelt (saved values of the same key kept), brainMaxFloor 20; version 56: CTL-965, fire tunables at their defaults, nobody scorched, no extinguisher, cookedOn none; version 57: CTL-967, nobody in a post, no post shifts or pay due, nobody on duty, the post numbers at their defaults; version 58: CTL-969, the crafting recipes and the festival stalls' crafted pools at their defaults)
                            heart events (CTL-894, HeartEvents.kt; Tunables.relationships, RelationshipTunables:
                            heartEventHearts 2/4/6/8/10, heartEventMinutes 30, heartEventPoints 20, goodReplyPoints 30):
-                           HeartEvents.BY_VILLAGER (fixed data, the thirteen present villagers (CTL-897 added the six romance candidates): HeartEvent(villager, hearts,
+                           HeartEvents.BY_VILLAGER (fixed data, all twenty villagers (CTL-897 added the six romance candidates, CTL-920 the last seven; their words CTL-923): HeartEvent(villager, hearts,
                            beats 2, better = each beat's better reply index)); Friendship.heartEventsSeen (thresholds);
                            Tunables.heartEventDue(player, villager): the lowest threshold ≤ hearts not seen, with an event,
                            else null (hearts never wait). Action.PlayHeartEvent(villager, replies): NotHere, NoHeartEventDue,
@@ -359,6 +365,67 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            (movedIn, a PLANT in the furniture box, PlayerNight.spouseMovedIn; the bed shared). A married
                            player asks nobody out, and nobody asks their spouse out (DatingSomeoneElse); jewelry to the spouse
                            is a gift. Brains never marry
+                           married life (CTL-905, Chore.kt; Tunables.relationships.choreHour 6, choreTime): SetChore(chore
+                           WATER_CROPS | FEED_ANIMALS, everyDay) for a moved-in spouse, no clock (choreRefusal: NotMarried,
+                           NotMovedIn, NoCropsToWater with no plot planted, NoAnimals); Spouse.chore / choreEveryDay /
+                           choreDoneOn (one a day). The morning step after the rain (endDay's withChoresDone): water every
+                           growing plot not watered (the can wears per plot) or feed each hungry animal while the feed
+                           stock covers it (corn untouched); no stamina, clock or XP; a just-today chore clears after;
+                           Player.morning = MorningSummary(date, chore: ChoreResult(chore, done, short)), null on a morning
+                           without one. Asked before 06:00 on a day without one done, it runs at once as today's; from
+                           06:00, tomorrow. Separate (NotMarried): spouse cleared, friendship kept (married false), nothing
+                           charged, the plant stays in the box. Brains never ask chores
+                           the pet (CTL-907, Pets.kt; Tunables.pets, PetTunables: treatPesos 40, careMinutes 5, findChancePercent
+                           10, neglectDays 7, strayDay 3, petBedPesos 300): catalog pet_treat (PET_FOOD ₱40, keeps 30 days, not
+                           in the village demand); FurnitureKind.PET_BED (1 x 1, hasUse, our art `Furniture/Pet bed`), priced by
+                           petBedPesos through Tunables.furnitureBasePrice (not in furniture.prices). Player.pet = Pet(kind CAT |
+                           DOG, name, caredOn, lastCaredOn, atPilar); newSolo(pet: PetChoice, petName) and core:data's NewGame
+                           give the human one (Names rules, else PetKind.defaultName Mochi / Bantay) with a pet bed in the box.
+                           The stray: the morning step after the chores (withPetMornings) offers a human with no pet, none
+                           offered and none answered Player.strayOffer (strayKind: its own stream, world seed and player) from
+                           their strayDay-th play day (joinedDay counts 1; a migrated save's the next morning); AdoptStray(name)
+                           (NoStray, BadPetName) -> the pet with a bed, DeclineStray: strayAnswered, no other. BuyPetTreat(amount)
+                           at the cooperative's hours, an errand, inflated, MoneyFlow.PETS (a sink). CarePet(itemId, quality):
+                           1 pet treat, fish, chicken meat or pork (isPetFood), oldest of that quality; careMinutes, no stamina;
+                           careRefusal NoPet, PetAway, CaredToday, NotFood, NotInBag (TooLate from spend). The morning after a
+                           care day petFind (world seed, day, player) at findChancePercent: a dog 1 of DOG_FINDS (quartz, copper
+                           ore, amethyst), a cat 1 kg tilapia, into the bag and MorningSummary.petFind. INCIDENTS: neglectDays
+                           nights without care (the day's from lastCaredOn) -> atPilar and notice PET_AT_PILAR (name).
+                           BringPetHome (Pilar present, PetNotAway, a pet treat; counts as care, careMinutes). Brains never keep
+                           pets; sim-bots' actors are humans, so each is offered the stray and leaves it waiting
+                           children (CTL-915, Family.kt; Tunables.family, FamilyTunables: babyDays 14, adoptDays 7, adoptionFeePesos
+                           500, maxChildren 3, childTalkPoints 20, childBedPesos 1,200): Player.family = Family(children: List<Child>,
+                           expecting: Expecting(kind BABY | ADOPT, arrivesOn: day)); Child(id "child-N", name, pronoun, birthday = the
+                           arrival day, adopted, ageAtArrival 0 or 1); ageYears / stage(today) FamilyStage BABY, CHILD, TEEN, YOUNG_ADULT
+                           (a year is 112 days; an adopted child is CHILD on arrival), isBirthday, renamable. StartFamily(kind): refusals
+                           in order NotMarried, NotMovedIn, AlreadyExpecting, FamilyFull, NeedBiggerHouse (children >= houseLevel + 1),
+                           NotEnoughCash (ADOPT: inflated fee, MoneyFlow.FAMILY, a sink, paid once now); startFamilyRefusal for the screen;
+                           no clock or stamina. The night before arrivesOn (OVERNIGHT_JOBS, withArrival) the child joins: pronoun then a
+                           name from core:model's FamilyNames (6 + 6, not one of the player's children's) from its own stream (world seed,
+                           arrival day, player); PlayerNight.childArrived (id); a baby brings FurnitureKind.CRIB (2 x 1, never sold) on the
+                           first spot that passes placementRefusal (row by row from the top-left) else the box (PlayerNight.cribBoxed).
+                           RenameChild(id, name): NoSuchChild, InvalidName(problem), TooOldToRename from the first birthday at home.
+                           Talk / GiveGift take a child's id (checked before villagers; friendship kept under it): talk gives
+                           childTalkPoints once a day; gifts by VillagerTastes.CHILD (loves halo-halo and bibingka, likes SNACK and DISH,
+                           dislikes MINED; childReactionTo), TooYoung for a BABY, the child's birthday doubles, never courting.
+                           FurnitureKind.CHILD_BED (1 x 2, childBedPesos via furnitureBasePrice, no use); the night writes NoticeKind
+                           NEEDS_BED (args: child id, name) from VILLAGE_HALL the morning a child turns CHILD or an adopted one arrives
+                           while placed child's beds < children past BABY; no penalty. Separate keeps the children. Brains never start
+                           a family or buy a child's bed
+                           school and teaching (CTL-918, School.kt; FamilyTunables: schoolFeePesos 300, schoolStartHour 8, schoolEndHour
+                           15, schoolXp 10, teachXp 15, teachMinutes 15): isSchoolDay(date) Monday to Friday, never Calendar.festivalOn;
+                           Child.inSchool (CHILD or TEEN), Child.atSchool(date, clock, t) 08:00 up to 15:00 (Talk, GiveGift and Teach
+                           refuse AtSchool(id, until)); schoolSubject(date, player): Mon FARMING, Tue FISHING, Wed BUSINESS, Thu COOKING,
+                           Fri one of SCHOOL_SUBJECTS from its own stream (world seed, day, player); the night after a school day
+                           (OVERNIGHT_JOBS, withSchoolDay) each pupil gains schoolXp in it (Child.skills XP, Child.level by levelFor).
+                           schoolFee(player): inflated schoolFeePesos a pupil, on a season's first night in CASH_FLOWS (MoneyFlow.SCHOOL_FEE,
+                           a sink; what cash can't cover becomes debt). Teach(childId, skill), teachRefusal: NoSuchChild, NotSchoolAge,
+                           AtSchool, TaughtToday (Child.taughtOn), NothingToTeach (the player has 0 XP in it); TooLate from spend; 15 min, no
+                           stamina, +teachXp, and it is the day's talk (talkedWithChild: childTalkPoints unless talked today). The teen's
+                           chore: SetChore(chore, everyDay, childId) (setTeenChore; teenChoreRefusal NoSuchChild, NotATeen, NoCropsToWater,
+                           NoAnimals; no spouse needed); Child.chore / choreEveryDay / choreDoneOn; the morning step runs the spouse's,
+                           then each TEEN's: half (rounded up) of the plots not watered or animals not fed that are left; ChoreResult.childId
+                           (null = the spouse), MorningSummary.teenChores and .chores. Brains never teach or have children
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,
@@ -467,6 +534,292 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            FurnitureKind.hasUse; CTL-871), the Decorate screen's green and red; NeedYourBed / NeedYourChest; a house upgrade's night (OVERNIGHT_JOBS) moves the
                            pieces into the bigger room by tile, the rest to the box (PlayerNight.furnitureBoxed); bought
                            furniture counts in net worth like an upgrade
+                           the pantry (CTL-924, Pantry.kt; DECISIONS 2026-12-09): catalog PANTRY coconut_milk (₱30 a can, keeps 5)
+                           and sugar (₱20 a kg, keeps 60), pantryGoods / isPantry, not in the village demand (never traded),
+                           stored and given (neutral unless a taste says otherwise); BuyPantry(itemId, amount) at the
+                           cooperative's hours, an errand, pantryPrice after inflation, MoneyFlow.PANTRY (a sink); pantryRefusal:
+                           NotOnMenu (not a pantry good), InvalidQuantity, CooperativeClosed, NotEnoughCash. Dishes sweet_rice_cake
+                           (₱120, +20, keeps 3) = 1 kg rice + 1 coconut milk + 1 kg sugar -> 4, Cooking 4, and seafood_platter
+                           (₱900, +50, keeps 1) = 1 kg each squid, crab, round scad -> 2, Cooking 6 (CookingTunables.PANTRY_RECIPES,
+                           in DEFAULT_RECIPES). Tastes: Pilar and Rosa love the sweet rice cake (Pilar's rice and Rosa's bibingka
+                           stand-ins became likes), Tomas dislikes it, every other villager likes it (VillagerTastes.DEFAULT_LIKES,
+                           the "festival favorite"). Brains never cook or buy pantry goods
+                           festival stalls (CTL-926, D-904, FestivalStalls.kt; Tunables.festivalStalls, FestivalStallTunables: slots
+                           4, rentPesos 150, buyerPercent 170, poolPercent 30, ownGoodsPercent 170, ownGoods festival name -> item ids
+                           or category names, roastPigPool 2 / roastPigFiestaPool 4): on foodCartsToday() in the carts' hours;
+                           GameState.festivalStalls (FestivalStall(slot, playerId, listings)), cleared each night. RentFestivalStall(slot):
+                           festivalStallRefusal NoFestivalToday, StallClosed, NoSuchSlot, SlotTaken, AlreadyRented (one a player a day),
+                           NotEnoughCash; an errand, festivalStallRent() inflated, MoneyFlow.FESTIVAL_STALL_RENT (a transfer, in
+                           FUND_INCOME). StockFestivalStall(itemId, quantity, tier) as stockStall, no display limit (NoFestivalStall,
+                           StallClosed, NotSellable: festivalSellable = the village demand's goods and whole_roast_pig); UnstockFestivalStall
+                           (itemId) back to the bag, no clock. The night's CASH_FLOWS first (festivalStallsSettled): each good's
+                           festivalPool (day demand × the day's multiplier × 30% × 1.7, × 1.7 for isFestivalOwnGood; the roast pig fixed)
+                           split by stock (rounded down, the remainder to the earliest stocked) at the stall market's price of the day ×
+                           tier (the pig at its catalog price), stall tax; StallSale.festival, PlayerNight.festivalSales, TOWN_BUYERS and
+                           SALES_TAX; unsold home with their days. The player's own stall and the market are untouched. Brains never rent
+                           the traveling jeweler (CTL-928, D-904, D-1104; Jeweler.kt): catalog MINED gold_bar (₱2,200) and ruby (₱900),
+                           nothing mines them yet, never traded (not in the village demand), the junkshop buys both at its 60%
+                           (junkshopBuys, junkshopReducedGoods); jewelerStockToday() = foodCartsToday(); JEWELER_GOODS (bracelet, simple
+                           and fine ring, wedding bands, gold bar, ruby), jewelerPrice = FestivalStallTunables.jewelerPercent (150) of the
+                           catalog price, rounded, after inflation; jewelerMenu(). BuyFromJeweler(itemId, amount), jewelerRefusal:
+                           NoFestivalToday, JewelerClosed (the carts' hours, cartOpen), NotOnMenu, InvalidQuantity, NotEnoughCash; an errand,
+                           MoneyFlow.JEWELRY. Its rings and bands are Ramon's items (ask out, propose, wed). Tastes: Ramon loves the gold
+                           bar (silver bar a like), Celine and Ivy love the ruby, DEFAULT_LIKES has both (a child still dislikes MINED).
+                           Brains never buy from it
+                           jewelry crafting (CTL-969, D-1104, Crafting.kt; RelationshipTunables.crafted: item id -> CraftSpec(ingredients,
+                           pesos, minutes, miningLevel)): catalog JEWELRY copper_ring ₱600 (1 copper bar + 1 quartz + ₱50, Mining 3),
+                           silver_necklace ₱1,800 (2 silver bars + ₱100, Mining 5), jade_charm ₱1,800 (1 jade + 1 silver bar + ₱150,
+                           Mining 6), ruby_ring ₱4,500 (1 ruby + 1 gold bar + ₱200, Mining 6, 45 min; others 30) = CRAFTED_JEWELRY, keep
+                           forever, never traded, not proposal rings. CraftJewelry(itemId) at the forge, one piece a call, craftRefusal:
+                           NotOnMenu, BlacksmithClosed, SkillTooLow, NotEnoughGoods (oldest first), NotEnoughCash, TooLate (ends by the
+                           forge's closing); craftPrice inflated, MoneyFlow.JEWELRY, no stamina, XpAction.MINE × 2. Festival stalls sell
+                           them (festivalSellable) from fixed pools like the roast pig (FestivalStallTunables.craftedPool 2, craftedFiestaPool
+                           4) at catalog price × tier. Tastes: a villager's own love now wins over the jewelry rule (Pilar and Mika the jade
+                           charm, Ramon, Celine and Ivy the ruby ring, Rosa the silver necklace), DEFAULT_LIKES has the four, a child is
+                           neutral to them. Brains never craft
+                           the whole roast pig (CTL-930, DECISIONS 2026-12-09): catalog whole_roast_pig (ItemCategory.ROAST, new; PIECE,
+                           ₱6,000, keeps 1 day, no stamina: Eat refuses NotFood; not in the village demand, so never traded; a
+                           festival stall sells it from its fixed pool, 2 a festival, 4 at the Village Fiesta, at the catalog price ×
+                           tier). Recipe (CookingTunables.ROAST_RECIPES) 12 kg pork -> 1, Cooking 8; Recipe's optional maxBatches 1
+                           (more is InvalidQuantity), minutes 240 and stamina 20 (minutesOf / staminaOf; null: the cooking tunables'
+                           30 and 5). Tastes: Ben and Mel love it, DEFAULT_LIKES has it. Brains never roast one
+                           town projects (CTL-932, Projects.kt; Tunables.government, GovernmentTunables: projects TownProject ->
+                           ProjectSpec(costPesos, size, buildDays), projectOrder, fundReservePesos 3,000, aiChiefBuilds true,
+                           donationReputationPesos 1,000): TownProject is the Village list in the AI Chief's order (QUARRY_ROAD "Road
+                           repair" ₱15,000 MEDIUM 7, WAITING_SHED 15,000 SMALL 5, FISHING_PIER 40,000 MEDIUM 10, BASKETBALL_COURT
+                           15,000 SMALL 5, COVERED_MARKET 40,000 MEDIUM 10, HEALTH_CENTER and PUBLIC_SCHOOL 100,000 BIG 14), costs
+                           inflated (projectCost). GameState.townProject: ProjectRun(project, funded, donors, startedOn, buildingFrom,
+                           doneOn = buildingFrom + buildDays − 1). The night's last step TOWN_PROJECT: the fund takes in FUND_INCOME
+                           (moved there from the morning, the same pesos), then projectOvernight: a project whose doneOn is tonight is
+                           built (build + completeProject, NightSummary.projectFinished, notice PROJECT_FINISHED); else none running
+                           and aiChiefBuilds: the next unbuilt of projectOrder starts (PROJECT_STARTED); a funding one takes the fund
+                           above the reserve up to the cost (never back); cost met: buildingFrom = tomorrow (PROJECT_FUNDED: project,
+                           doneOn). MoneyFlow.PROJECT_FUNDING (a transfer; no player carries it until CTL-934's Fund book).
+                           Donate(pesos): donateRefusal NoProject, ProjectFullyFunded, InvalidQuantity, NotEnoughCash; at most what is
+                           missing (projectMissing), MoneyFlow.DONATION (a sink and a want); DonateGoods(itemId, kg): NotDonatable (stone
+                           and gravel only), then the same with NotEnoughGoods, valued at fundPricePerKg, no more kg than covers what is
+                           missing; both no clock or stamina; reputation +1 per 1,000 of the donor's running total to the project.
+                           projectProgress() (funded, cost, percent, buildingDaysLeft, donors by amount), projectsNext(). Brains never
+                           donate; sim-bots worlds have the AI Chief off unless a scenario's overrides turn it on
+                           the Fund book (CTL-934, D-1402, FundBook.kt): GameState.fundBook = FundBook(thisSeason, lastSeason, entries):
+                           FundSeason(firstDay, opening, lines: FundLine -> pesos; totalIn, totalOut, closing); FundLine In RENT, PERMITS,
+                           SALES_TAX, LAND_TAX, BOARD_FEES, FESTIVAL_STALL_RENT (FUND_INCOME_LINES, totals only), DONATIONS; Out
+                           STONE_AND_GRAVEL, CONTEST_PRIZES, PROJECTS, HONORARIA (CTL-936); the Out lines and donations keep FundEntry(day,
+                           line, pesos, who: player id or FundBook.VILLAGE, project?), the newest MAX_ENTRIES 50. Every change to
+                           villageFund goes through fundMoved(line, pesos, who, project?); a donation is in on DONATIONS and out on
+                           PROJECTS by the donor (donationBooked: the fund unchanged). The night that turns the season rolls the book
+                           (rolled: this season to last, the new one opens at its closing). FundBookRunTest (core:ai): 30 solo days,
+                           the book's closing equals villageFund every night
+                           offices and elections (CTL-936, D-1401, Elections.kt; GovernmentTunables: councilSeats 3, startingChief
+                           rosa, startingCouncil ben / iris / dante, hallOpens 08:00, hallCloses 17:00, daysToRun 30, filingCloseDay 14,
+                           pollsOpen 06:00, pollsClose 18:00, voteNoise 10, promiseBonus 10, aiChiefScore 40, aiCouncilScore 20,
+                           chiefHonorariumPesos 700, councilorHonorariumPesos 400): GameState.offices = Offices(chief, council: Holder
+                           (Holder.Villager(id) | Holder.Player(id)), termEnds = the year's last day, candidates: Candidacy(playerId,
+                           Seat CHIEF | COUNCILOR, promise?, filedOn), ballots: Ballot); Player.office = Office(seat, termEnds).
+                           FileForOffice(seat, promise) (fileRefusal: NotHere("village-hall") at the quarry, HallClosed, TooNew(daysInVillage,
+                           today counted), FilingClosed after filingCloses() (Cool 14), AlreadyFiled, NotAProject (built or unknown)),
+                           WithdrawCandidacy (NotFiled, FilingClosed), CastVote(chief?, council) (voteRefusal: HumansOnly, NotHere,
+                           NotVotingDay (votingToday(): the term's last day with a player filed), PollsClosed, AlreadyVoted,
+                           NotACandidate (off ballotFor(seat) or twice), TooManyVotes); all free, no clock or stamina. ballotFor(seat): the
+                           race's AI incumbents (kept while fewer players filed than 1 + councilSeats, or fewer run in the race than its
+                           seats), then the filed players. The night's ELECTION step (after CONTESTS) on the term's last day: election()
+                           (null with nobody filed): each present villager rolls 0..voteNoise per candidate from its own stream (world seed,
+                           year, villager; voteRoll) on the score (reputation + promiseBonus when the promise is built; Rosa 40, AI
+                           councilors 20), a Chief and councilSeats councilors; human ballots one vote each; ties to the incumbent, then
+                           the earlier filing; NightSummary.election (ElectionResult: RaceResult a seat, CandidateVotes with percent of
+                           the voters), notice ELECTION_RESULTS to every human. YEAR_END (withNewTerm): the winners seated (an unwon seat
+                           back to its starting villager), else the incumbents stay; termEnds + 112; Player.office follows. Sunday nights
+                           in CASH_FLOWS (honorariaPaid, after the contest prizes): out of the fund, the Chief first, to player holders only
+                           (MoneyFlow.HONORARIUM, a transfer; FundLine.HONORARIA). A player Chief has no desk powers yet (the AI order
+                           still picks projects). Brains never file or vote
+                           the Chief's desk and the council (CTL-938, D-1402, Council.kt; GovernmentTunables: rateStepPercent 10,
+                           rateMinPercent 80, rateMaxPercent 120, aiYesProsperity 40, aiRaiseBelowFund 5,000, rateReputationPerStep 1):
+                           Rate STALL_RENT, PLOT_RENT, SALES_TAX, LAND_TAX, PERMITS (livestock permit, renewal, quarry pass);
+                           GameState.rates (percent of the default, 100 each), pendingRates; rated(rate, pesos) half up, then inflation as
+                           before (stallRentNow, plotRentNow, quarryPassPrice, Tunables.salesTax(income, ratePercent), landTax: bit-identical
+                           at 100); rateNow / rateNext / rateSeasonEstimate(rate, percent) -> RateEstimate(pesos, payers). ProposeChange(Change.Rate
+                           | Change.NextProject) by the player Chief (proposeRefusal: NotChief, NotHere, HallClosed, ProposalOpen, OutOfRange,
+                           NotAProject); GameState.proposal (Proposal: id, change, by, day, votes); CouncilVote(proposalId, yes) by a player
+                           Councilor, any hour (councilVoteRefusal: HumansOnly, NotCouncilor, NoSuchProposal, AlreadyVoted). NightStep.COUNCIL
+                           after ELECTION (councilVoteClosed): AI councilors by mood, unvoted players abstain, a tie passes; a passed rate is
+                           pending until the next season's first night (applied in AI_AND_HELPERS, NightSummary.newRates), the player Chief's
+                           reputation −1 a step up, +1 down; a passed project is chosenProject (starts when none runs), a rejected one
+                           skippedOnce; NightSummary.councilVote (CouncilResult), notice COUNCIL_RESULT. An AI Chief with a player on the
+                           council proposes its next project (voted the next night) instead of starting it. Brains never propose or vote
+                           the reporter (CTL-941, D-1403, Reporter.kt; Tunables.news, NewsTunables: startCredibility 5, maxCredibility 10,
+                           recordHarvestKg 60, tipChancePercent 15, maxLeads 5, leadDays 7, pageOnePesos 600, insidePesos 250,
+                           credibilityBonusPercent 5 (≤ maxBonusPercent 50), boldPercent 120, boldWeakCredibility −2, storyXp 15; the
+                           constructor's slots left 4): TakeReporterJob(villager = NORA) (takeReporterRefusal: HumansOnly, NotHere: not Nora
+                           or not present, AlreadyReporter), QuitReporterJob (NotAReporter); Player.reporter = Reporter(credibility, leads,
+                           storyToday, nextLead); Lead("lead-N", LeadKind PROJECT_STARTED | PROJECT_FINISHED | CONTEST_WINNER | RECORD_HARVEST |
+                           WEDDING | TIP, subject, witness, day, expires = day + leadDays, evidence: Evidence WITNESS | LEDGER, done).
+                           NightStep.NEWS after COUNCIL (newsWritten): expired leads dropped, a lead a reporter for tonight's judged
+                           contest's winner (witness the organiser), each player's day harvest ≥ 60 kg (tally less Player.harvestMark, moved
+                           each night; witness Pilar), each wedding held today (Pilar), and a TIP at 15% from its own stream (newsSeed: world
+                           seed, day, player) about a present villager (subject and witness); project leads (witness Rosa) come from
+                           TOWN_PROJECT (projectLeadsWritten), the night's last step; at most maxLeads open, oldest dropped. NoteEvidence(leadId,
+                           evidence, villager?) (noteEvidenceRefusal: NotAReporter, NoSuchLead, WrongWitness, NotALedgerLead (LEDGER for project
+                           leads only; the screen sends it from the Fund board), AlreadyNoted). FileStory(leadId, bold, villager = NORA)
+                           (fileStoryRefusal: NotAReporter, NotHere, NoSuchLead, NotEnoughEvidence (1 piece), StoryToday): the lead done, a Story
+                           (day = tomorrow, leadKind, subject, by, Page ONE when no other story runs tomorrow else INSIDE, bold, evidence,
+                           pesos) in GameState.stories (the last 7 days). CASH_FLOWS (storiesPaid, after the honoraria): storyPay(page,
+                           credibility, bold) = inflated base × min(100 + 5 × cred, 150)% × 120% if bold, half up, MoneyFlow.STORY_PAY (a
+                           faucet), +15 Public Service XP; then credibility +1, or −2 for a bold story with one piece, in 0..10; notice
+                           STORY_RUNS (lead kind, subject, page, pesos) from NoticeFrom.DAILY (the Village Daily, Nora). Brains never report
+                           the collection book (CTL-944, D-1201, Collection.kt; Tunables.collection, CollectionTunables:
+                           cropSeedDiscountPercent 5, fishRarePercent 5, minedFindPercent 110, dishStaminaPercent 110):
+                           CollectionSet CROPS (catalog CROP, 7), FISH (catalog FISH, 7), MINED (the node and floor tables'
+                           finds, 9: no bars, gold bar or ruby), DISHES (the default recipes' dishes, 8 with the roast pig;
+                           no fruit shake); collectionEntries(set), collectionSetOf(id). Player.book (id -> BookEntry(
+                           firstFoundOn, best, count)) and Player.setsComplete (set -> day), written only by bookFound from
+                           Harvest / EarlyHarvest, a cast's or trap's landed fish (the creel's kg join count at night),
+                           MineNode / MineRock finds (storage overflow too) and Cook; never a purchase, trade, gift or pet
+                           find. Outcome.found (NewFind) and setsCompleted from act()'s before/after diff. Bonuses while the
+                           player's set is complete: seedPrice(player, crop) 95% half up (plant), +5 on rare rows' weight
+                           (pickCatch), mined finds × 1.1 rounded down (Mining's found), DISH and SNACK stamina × 1.1 rounded
+                           down after the gold rule and before the meal cap (mealValue). collectionProgress(player, set),
+                           bookEntry(player, id). Brains never read it; it records for them too
+                           the fiesta budget, the Treasurer and recall (CTL-947, D-1402, Recall.kt, Council.kt; GovernmentTunables:
+                           fiestaBudgetMaxPesos 5,000, fiestaBudgetStepPesos 500, fiestaDemandPercentPer500 1, startingTreasurer
+                           carmen, treasurerMinReputation 5, treasurerSalaryPesos 300, recallAskers 3, recallDays 7): Change.FiestaBudget
+                           (pesos) and Change.Treasurer(holder) through ProposeChange (BudgetOutOfRange: outside 0..max, off the step or
+                           unchanged; SameTreasurer; NotEligible: not a present villager nor a player with reputation ≥ 5); AI
+                           councilors vote a budget raise yes while the fund holds ≥ aiRaiseBelowFund (a cut yes below it), a Treasurer
+                           always yes; a pass applies that night (GameState.fiestaBudget; Offices.treasurer, kept by withNewTerm).
+                           WEATHER_QUEUE, with FESTIVAL_TOMORROW: fiestaPaid pays the budget, at most the fund above fundReservePesos
+                           (FundLine.FIESTA by the Treasurer, MoneyFlow.FIESTA a sink no player carries; GameState.fiestaSpent,
+                           NightSummary.fiestaPaid); that festival's demandMultiplierPercent multiplies fiestaDemandPercent() (100 + 1 a
+                           ₱500 paid). FundEntry.approvedBy: the Treasurer's id on every money-out entry. honorariaPaid adds a player
+                           Treasurer's salary after the councilors (FundLine.SALARIES, MoneyFlow.HONORARIUM). AskRecall (askRecallRefusal:
+                           HumansOnly, NoPlayerChief, IsChief, NotHere, HallClosed, RecallOpen, AlreadyAsked; GameState.recallAskers) opens
+                           GameState.recall = Recall(chief, opened, closesOn = +7, votes) at the third asker; RecallVote(keep)
+                           (recallVoteRefusal: HumansOnly, NoRecall, IsChief, AlreadyVoted), anywhere. COUNCIL step: RECALL_OPEN (chief,
+                           closesOn) the night it opened, recallClosed on closesOn: recall > keep passes, recallSuccessor (the top councilor
+                           of GameState.lastElection still seated, else rosa) is Chief, their council seat to the election's next councilor
+                           (else a starting one), Player.office follows; NightSummary.recall (RecallResult), RECALL_RESULT ("passed" |
+                           "kept", chief, recall, keep, successor). COUNCIL_RESULT's kind "fiesta" (pesos) and "treasurer" (holder id).
+                           withNewTerm keeps the election as lastElection and clears a recall. Brains never propose, ask or vote
+                           the Hall of Fame (CTL-949, D-1201, HallOfFame.kt): enum Plaque GOLD_CROPS, GOLD_FISH, GOLD_DISHES, EVERY_FISH,
+                           TERM_AS_CHIEF, FRIEND_OF_ALL, COMPLETE_MUSEUM, TYCOON, REGIONAL_FAIR (Plaque.comingLater: the last three, no
+                           rule, never awarded); Player.plaques (Plaque -> the day earned, once, never taken back; no tunables). Rules,
+                           met at the end of each night (plaquesEarned(termChief), inside TOWN_PROJECT, the last step): every entry of
+                           CROPS / FISH / DISHES at best GOLD in Player.book; CollectionSet.FISH in setsComplete; 10 hearts (maxPoints /
+                           pointsPerHeart) with every present villager; the player seated Chief when YEAR_END begins on the term's last
+                           night (captured before withNewTerm; a recalled Chief never, a recall successor who sits to the end does).
+                           NoticeKind.PLAQUE_EARNED (args: the Plaque name; from VILLAGE_HALL, to humans, one a plaque) and
+                           PlayerNight.plaques (tonight's, for the morning card); GameState.plaqueHolders(plaque) -> (Player, day)
+                           pairs, earliest day first then id. Brains ignore it; AI neighbours earn plaques too
+                           photos (CTL-950, D-1203, D-1204, Photos.kt; Tunables.photos, PhotoTunables: albumMax 500, maxStickers 8,
+                           frameSmallPesos 150, frameLargePesos 400): metadata only, never pixels (a PNG per id in the save slot, later
+                           tickets). Photo(id "photo-N" from Player.photosTaken, day, clock, map, place?, festival?, people, frame
+                           PhotoFrame NONE | PLAIN | BUNTING | FESTIVAL, filter PhotoFilter NONE | SEASON | OLD, stickers); Player.album
+                           oldest first. TakePhoto(map, place, people, frame, filter, stickers): no clock or stamina; the engine adds day,
+                           clock and festival (photoFestival: photoFestivalDay() = Calendar.festivalOn with economy events on, on
+                           VILLAGE_MAP "village-v1" from festivalFood.opens 12:00); photoRefusal AlbumFull, then InvalidPhoto(PhotoProblem
+                           MAP | STICKERS | FESTIVAL_FRAME (off a festival day) | PERSON: not a player, present villager, the player's
+                           child or Photo.PET "pet" with a pet, or twice); Outcome.photoId. DeletePhoto(id): NoSuchPhoto, PhotoInUse while
+                           framed or on order (photoInUse). FramePhoto(id, FrameSize SMALL | LARGE): framePrice inflated, MoneyFlow.FURNITURE,
+                           no clock; NoSuchPhoto, FramedAlready (that photo and size, made or on order), NotEnoughCash; into
+                           Furnishings.framing, OVERNIGHT_JOBS moves it to Furnishings.framed (FramedPhoto(frameId "frame-N", size,
+                           photoId, placement?); null = in the box; never in box / placed) and PlayerNight.framesArrived.
+                           FurnitureKind.PHOTO_FRAME_SMALL (1 x 1) / _LARGE (2 x 1), onWall, never sold (furnitureBasePrice null).
+                           RoomGrid.wall: the row above the first floor row, above floor tiles, not the door's column. HangFrame(frameId,
+                           x, y) / StoreFrame(frameId) (NoSuchFrame; no clock); placementRefusal(..., hung): a wall piece off the wall
+                           and a floor piece on it are WallOnly, wall pieces SpotTaken only by each other, never blocking a floor piece
+                           or a path. grownTo keeps frames by tile, the rest to the box (furnitureBoxed). Furnishings.bought counts
+                           frames (made or on order) at their base price. Brains never take, frame or hang photos
+                           the photo contest and the reader's photo (CTL-951, D-1204, PhotoContest.kt; PhotoTunables: contestPrizes
+                           500 / 250 / 100, fiestaPrizePercent 200, contestReputation 3 / 2 / 1, festivalPoints 30, personPoints 6,
+                           maxPeople 5, framePoints FESTIVAL 20 / BUNTING 14 / PLAIN 6, filterPoints SEASON 6 / OLD 4, rollMax 10,
+                           mikaScoreMin..Max 40..80, readerPhotoPesos 200, readerWeightBonus 10): photoContestToday() =
+                           photoFestivalDay(); EnterPhoto(photoId) free, no clock, at the main contest's hours (enterPhotoRefusal:
+                           NoContestToday, ContestCancelled, ContestClosed, AlreadyEntered, NoSuchPhoto, NotTodaysFestival: the photo's
+                           festival and day must be today's); GameState.photoEntries (PhotoEntry with the score at entry). photoScore(
+                           playerId, photo): metadata only, festival 30, 6 a person (the pet isn't one) up to 5, frame, filter, a roll
+                           0..10 from its own stream (world seed, day, player, photo id). The night's CONTESTS step after the main
+                           contest (photoContestResults(fund left after the main prizes)), only with a human entrant: Mika (MIKA, while
+                           present) enters 40..80 from the world seed and the day at the closing; ties to the earlier entry; places
+                           1..3 to players get prizes (Mika takes none; a short fund pays best first), reputation and Ribbon(photo =
+                           true); GameState.hallPhoto (HallPhoto: winner id or "mika" with photoId null, festival, day) until the next
+                           judged photo contest; NightSummary.photoContest (ContestResult, contest PHOTO_CONTEST, organiser mika),
+                           notice PHOTO_CONTEST_RESULTS (CONTEST_RESULTS' args); prizes paid in CASH_FLOWS after the main contest's
+                           (contestPrizesPaid). SendToDaily(photoId) Monday to Friday (sendToDailyRefusal: NoSuchPhoto, DailyClosed),
+                           replacing the player's entry (GameState.dailyEntries); Friday night in CASH_FLOWS readerPhotoPicked: one
+                           entry weighted by photoScore + 10 from its own stream (world seed, week), inflated readerPhotoPesos
+                           (MoneyFlow.READER_PHOTO, a faucet, debt first), GameState.readerPhoto (ReaderPhoto, day = Saturday),
+                           NightSummary.readerPhoto, notice READER_PHOTO_PICKED (photo id, pesos) from DAILY; entries clear.
+                           GameState.photoInUse(player, id): framed, entered today, sent this week, printed this week, or hanging at
+                           the Hall (DeletePhoto's PhotoInUse). Brains never enter or send photos
+                           world drama, theft and sickness (CTL-956, D-1404, Drama.kt; Tunables.drama, DramaTunables: politics Politics
+                           CLEAN | DRAMA (default) | AI_ONLY (nothing reads it yet), incidents IncidentLevel NORMAL | LOW (halves, rounded
+                           down) | OFF, incidentQuietDays 7, theftChancePercent 4, theftPercent 20, theftMaxUnits 10, doorLockPrice 1,200,
+                           sickChancePercent 2 (Rainy, Typhoon), sickSkippedMealsPercent 4, sickDays 2, sickStamina 20, sickStaminaFloor
+                           10, sickTreatMinutes 30; the constructor's slots left 1). SetWorldDrama(politics?, incidents?): humans only, no
+                           clock. INCIDENTS (incidentsNight): colds whose until is tonight end; each human (never isNeighbor) past play day
+                           7 gets one roll 0..99 from its own stream (incidentSeed: world seed, day, player): below theft a theft, below
+                           theft + sick a cold (incidentChances: theft only with goods held and no Player.doorLock, a dog at home halves).
+                           Theft: the chest's goods if any, else the bag's (never tools or jewelry, never cash); the good with most units
+                           (ties lowest id) loses 20% rounded down, 1..10, oldest first; PlayerNight.theft (Theft), notice THEFT (item,
+                           units). Cold: Player.sick = Sickness(since = tomorrow, until = tonight + sickDays), PlayerNight.sick, notice SICK
+                           (until); maxStamina − 20, at least 10 (wakes and wake choices capped at it). TreatSickness: an errand of 30 min,
+                           healerFee (MoneyFlow.HILOT), NotSick, NotEnoughCash (no debt), TooLate; clears it, stamina not refilled.
+                           Upgrade.DOOR_LOCK (Hardware Store, inflated, MoneyFlow.UPGRADES; property and net worth). Brains never buy the
+                           lock or treat a cold; sim-bots worlds play incidents Off and politics Clean
+                           fire (CTL-965, Drama.kt; DramaTunables: fireChancePercent 1, fireDryPercent 1, fireCookedPercent 2,
+                           extinguisherPrice 800, scorchStamina 10, fireRepairMinutes 30, fireRepairPesos 500): the INCIDENTS roll's
+                           third outcome after theft and a cold (IncidentChances.fire): only with a placed kitchen counter, no
+                           Player.extinguisher and not scorched; +Dry, +cooked when Player.cookedOn (the last accepted Cook's day) is
+                           tonight's; LOW halves, OFF none. Player.scorched = Scorch(since = tomorrow): Cook refuses KitchenScorched,
+                           maxStamina − scorchStamina (with a cold too, never below sickStaminaFloor); never cash, goods, tools or
+                           furniture; PlayerNight.fire, notice FIRE (no args). Upgrade.FIRE_EXTINGUISHER (Hardware Store, inflated,
+                           MoneyFlow.UPGRADES; property and net worth). RepairKitchen: NotScorched, HardwareStoreClosed (the 30 min
+                           errand ends by closing), NotEnoughCash (no debt); kitchenRepairPrice() inflated, MoneyFlow.REPAIRS, no
+                           stamina, clears it at once. sim-bots' incident report adds Fires (the brains keep their counter boxed: 0)
+                           the public posts (CTL-967, D-1401, Posts.kt; GovernmentTunables: postMinReputation 5, postShiftPesos 300,
+                           postReputationShifts 5, postShiftStarts WATCH_PATROL 18:00, HEALTH_DESK 08:00 / 13:00): Post WATCH | HEALTH_WORKER
+                           (Post.job; Job.post), Player.post / postShifts / postPayDue. ApplyForPost(post) (applyForPostRefusal: HumansOnly,
+                           NotHere("village-hall"), HallClosed, ReputationTooLow(5, have), HasPost; one a player, any number a post; free),
+                           LeavePost (NoPost; any time). Job WATCH_PATROL / HEALTH_DESK: WorkShift refuses NotYourPost without the post;
+                           Tunables.startsOf(job) reads shiftStarts or the post's starts (the brains read only shiftStarts, so they never
+                           see a post's shift); a normal shift (time, stamina, the 2-a-day cap shared), the shift's XP in Public Service
+                           (gainBonusXp), +1 reputation every 5 (postShifts); a Health desk shift cures the worker's cold, no fee;
+                           GameState.onDuty (post -> the day last worked; postWorked). Pay postShiftPay() = 300 × wage index ÷ 1000 half up,
+                           due tonight: CASH_FLOWS after the honoraria (postPayPaid) out of the Village Fund, what it holds above 0, the
+                           rest dropped (never debt): FundLine.SALARIES, MoneyFlow.HONORARIUM, PlayerNight.postPay. INCIDENTS: a Watch
+                           patrol today -> no theft for any human, a desk shift -> no cold; NightSummary.watchOnDuty / healthDeskOpen.
+                           feature:world's jobs board lists only side jobs until CTL-968. Brains never apply (PostsBrainTest)
+                           lost things (CTL-957, D-1404, Requests.kt; DramaTunables: lostChancePercent 10, findPayMin..Max 200..400,
+                           findDueDaysMin..Max 2..3, findMinutes 30, findStamina 5, findXp 10): RequestKind.FIND (itemId one of
+                           LOST_THINGS camera, keys, hat, scarf, notebook, ball; count 0; place one of FIND_PLACES Plaza, Playground,
+                           River, Fishing dock: village `places` names, MapNeeds holds the map to them). Rolled each morning after the
+                           FIXes and before the BRINGs from its own salt inside requestSeed at Tunables.lostChancePercent() (LOW halves,
+                           OFF none), only while no FIND is on the board and maxOpen has room, a human in the world; pay in ₱10, due
+                           2..3 days. FinishRequest(id, spot = the place): fixRefusal (NotHere(place), TooTired, TooLate) with
+                           placeCost(request), the BRING's pay, points and reputation, findXp in the core skill (gainBonusXp), then
+                           tipLeadsWritten(requester): a TIP lead (subject and witness the requester) for every reporter. Expiry as any
+                           request (REQUEST_EXPIRED: requester, thing, place). feature:world hides FIND cards until CTL-960
+                           scandals (CTL-958, D-1404, D-1403, Scandals.kt; DramaTunables: skimPercent 10, skimDelayDays 2,
+                           aiSkimChancePercent 20, scandalLeadDays 14, scandalFairPieces 2 / scandalStrongPieces 3, scandalPayPercent
+                           200, finePercent 50, scandalReputation 15, scandalSalesDays 7, scandalDemandPercent 80, aiCaughtLimit 2).
+                           SkimProject (skimRefusal: NotChief, NotHere, HallClosed, NoProject (none building), AlreadySkimmed,
+                           PoliticsClean (not DRAMA), FundEmpty): skimPesos = 10% of projectCost rounded to ₱10, at most the fund,
+                           into cash (MoneyFlow.SKIM, a transfer), a FundLine.PROJECTS entry by the Chief with FundEntry.receipt false,
+                           doneOn + 2, ProjectRun.skim (Skim: by, pesos, day, clock); no clock or stamina. The AI villager Chief
+                           skims the night a project's cost is met (aiSkimmed in projectOvernight) at 20% from aiSkimSeed (world
+                           seed, project), not in CLEAN, to nobody. Each skim is a GameState.scandals Scandal (official, project,
+                           pesos, day, clock, witness = skimWitness(): a villager Treasurer else JOEL, storyOn, evidence, heard).
+                           TOWN_PROJECT writes LeadKind.SCANDAL leads (scandalLeadsWritten; Lead.project / pesos, open 14 days) for
+                           every reporter. Evidence LEDGER, WITNESS and PHOTO (NoteEvidence(photoId); photoProofRefusal: an album
+                           photo on the "village-hall" map or in the "Village Hall" place, after the skim, else NotProof). FileStory
+                           needs 2 pieces (NotEnoughEvidence(2, n)), always Page.ONE, Story.project, scandalFiled; pay
+                           scandalStoryPay = 200% of storyPay(ONE). NEWS: norasScandalStories runs an unfiled skim by NORA (2
+                           pieces, unpaid) the morning after the lead's last day. COUNCIL, before the recall: hearingsHeld on the
+                           story's day: strong (3) returns pesos + 50% into FundLine.FINES (a player: charge, debt when short,
+                           MoneyFlow.FINE a sink; an AI's from nowhere); a player official −15 reputation (floor 0), Player.scandalUntil
+                           = tonight + 7 (stall buyerWeight × 80%, scandalBuyerPercent), a player Chief's recall opens (none open);
+                           an AI official Offices.caught + 1, caughtOut at 2: off ballotFor, and withNewTerm seats the top AI
+                           councilor / a starting (else present) villager instead. NightSummary.hearing (HearingResult), notice
+                           HEARING (official, project, pesos, fine). Brains never skim or report; sim-bots worlds play CLEAN
                            Catalog: catalog/items.json -> GeneratedCatalog.kt at build time (never edit it)
 core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Butcher, Worker, Fisher) and the play styles: they
                            propose actions for a player id that the caller applies with reduce (GameTable). The
@@ -597,10 +950,12 @@ core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under 
                            SettingsStore (CTL-815): the device settings (core:model DeviceSettings: largeText, leftHanded,
                            highContrast, uiScale AUTO/X2/X3/X4 with UiScale.fitting(height), fullscreen) as settings.json
                            beside the slots; atomic write, missing or unreadable -> defaults, never throws.
+                           PhotoStore (CTL-953): a photo's PNG as slot-N/photos/<id>.png, atomic writes, read, delete (a missing file counts as deleted)
                            May depend only on core:sim (checked in its build file); tests use okio's FakeFileSystem
 core/database              source: Room (collections book, notification schedule)
 core/datastore             source: preferences
-core/data                ✓ repositories; interfaces public, impls internal (dataModule). GameRepository (CTL-504): the
+core/data                ✓ repositories; interfaces public, impls internal (dataModule). PhotoRepository (CTL-953): save / read / delete a
+                           photo's PNG by (slot, id) over core:saves' PhotoStore (FakePhotoRepository in core:testing). GameRepository (CTL-504): the
                            running game as a StateFlow, actions through reduce on one serial dispatcher, the neighbors'
                            day each morning (when any is still awake), the night's NightSummary once on `nights`, autosave
                            after each night; newGame (until sprint 6: farmer "Juan" in "Bagong Nayon"), open, save,
@@ -629,7 +984,8 @@ core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour token
                            The pixel fonts (Jersey 10, Micro 5, SIL OFL; PixelFonts.bundled(), CuteTownTheme's default):
                            syncDesignResources copies docs/design/fonts into the module's resources at build time as
                            font/*.ttf and files/licenses/<font>-OFL.txt (never edit the copies)
-core/render              ✓ the world on screen (CTL-505): Atlas (CTL-401; Atlas.load(read) with the app's Res reader:
+core/render              ✓ the world on screen (CTL-505): encodePng(ImageBitmap) expect/actual (CTL-953: Android Bitmap, desktop and iOS Skia) and
+                           decodePng (Png.kt); Atlas (CTL-401; Atlas.load(read) with the app's Res reader:
                            atlas.png/json and the tileset sheets farm-terrain(-wet) and interior; anything missing ->
                            placeholders, coloured boxes; CTL-910: plus every sheet atlas.json's `sheets` names,
                            Atlas.tilesetSheets, and sheet(tileset, wet) finds a tileset's by its Tileset.image, by name
@@ -673,7 +1029,9 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            2–4 opening SceneLines (SceneSpeaker VILLAGER / YOU), 2 SceneBeats (line, 2 replies, better =
                            core:sim's HeartEvent.better), closingBetter / closingOther picked by the last beat's reply,
                            closing(replies); the seven present villagers' 35 and, CTL-898, the six romance candidates' 30 (8 hints at
-                           Ramon's friendship bracelets, 10 the confession), every line ≤ 70 characters);
+                           Ramon's friendship bracelets, 10 the confession), CTL-923, the last seven's 35 (friendship;
+                           HeartEventTextsSeven.kt; heartScene(id, hearts, hasChild): Joy's 6 has one line in two variants,
+                           feature:world passes Player.family's children), every line ≤ 70 characters);
                            date words (CTL-900, DateTexts.kt): dateScene(villagerId, place, better) -> HeartScene (a place's
                            setting, 2 opening lines, 2 beats whose better reply names something the partner loves or likes,
                            placed at core:sim's dateBetter index; the closing), DatePlace.title(), ASK_OUT_YES, askOutNo;
@@ -685,6 +1043,40 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            line in after), WeddingPlace.title(), movedInLine, spouseGreeting(id, GreetingWeather),
                            choreLines(id, core:sim Chore) -> ChoreLines(asked, done, short), separationCard(id); the
                            WEDDING_TOMORROW / WEDDING_MOVED notice words. feature:world plays `after` from CTL-904
+                           reporter words (CTL-942, NewsTexts.kt; core:sim's LeadKind, Page): Nora's NORA_PITCH, NORA_TAKEN,
+                           NORA_QUIT, noraFiledLine(page, ledger), NORA_NOT_ENOUGH, NORA_ONE_A_DAY, BOLD_NOTE; newsFacts(kind, subject,
+                           playerName, kg) -> NewsFacts ({name} {project} {kg} {villager}, capitals {NAME} {Project} {PROJECT}
+                           {VILLAGER}); leadNotebookLine (" · easy"), witnessLine (Rosa's and Pilar's voices, a TIP's villager in
+                           theirs: a tip each of the 20), storyHeadline(kind, bold) (bold in capitals), storyBody (two lines),
+                           storyByline; the STORY_RUNS notice names the story (storyTopic); every line ≤ NEWS_MAX_LINE 70
+                           collection words (CTL-945, CollectionTexts.kt; core:sim's CollectionSet): CollectionSet.title()
+                           ("Crop log"), setBonusLine(set, CollectionTunables) (numbers from the tunables), entryKind(id,
+                           tunables) ("Crop · 4 days to grow", "Fish · pond and river", "Mined · floors 11–20", "Dish · Cooking 4":
+                           from the catalog, catch tables, the river's traps, node and floor bands, recipes), notFoundHint(id)
+                           (never the name; the rarest fish "???"), firstFindToast, firstFindCard(NewFind, CollectionProgress),
+                           setCompleteCard(set, tunables), Quality.title(); every line ≤ COLLECTION_MAX_LINE 70
+                           Hall of Fame words (CTL-949, HallOfFameTexts.kt; core:sim's Plaque): Plaque.title() ("Gold harvest", "Every fish
+                           caught", "A term as Chief", ...), earnedBy(), COMING_LATER, plaqueMorningLine ("A plaque for you at the Hall of
+                           Fame: every fish caught."; also the PLAQUE_EARNED notice), plaqueWhoLine(name, date) ("Mara · Rainy 9, year 1");
+                           every line ≤ HALL_MAX_LINE 70
+                           incident and scandal words (CTL-959, DramaTexts.kt; core:sim's Politics, IncidentLevel, Theft, Evidence,
+                           DramaTunables): Politics / IncidentLevel .title and .line (POLITICS_LABEL, INCIDENTS_LABEL), theftMorningLine
+                           (chest or bag), THEFT_PREVENTION, sickMorningLine, seeHealerButton, FEELING_BETTER; FIND words findLine ("Mika
+                           lost her camera by the river."), findTitle, findPlacePhrase, findCostLine, findDoneToast; the skim card
+                           (PROJECT_FUNDS_ROW, skimCardLines naming the evidence, KEEP_IT_CLEAN, skimButton, skimToast); scandal stories
+                           (scandalFacts / newsFacts(project, pesos), NewsFacts.pesos; storyHeadline / storyBody(strong): fair "Questions
+                           over ₱1,500 from the road repair fund", strong "Chief Rosa skimmed ₱1,500 from the ..."; scandalStrong,
+                           NORA_BYLINE, HEARING_TONIGHT), evidence (Evidence.title, scandalEvidenceLine, scandalEvidenceToast, NO_RECEIPT,
+                           USE_AS_EVIDENCE, WONT_RUN_AGAIN), hearingScene(project, pesos, fine, strong) (a HeartScene, one reply "Pay back
+                           and the fine" / "Accept"), hearingPaidToast, hearingFairToast, scandalSalesToast; the THEFT, SICK and HEARING
+                           notices and a FIND's REQUEST_EXPIRED; every line ≤ DRAMA_MAX_LINE 70
+                           family words (CTL-916, FamilyTexts.kt; core:sim's Child, FamilyStage): FamilyStage.title() (Baby,
+                           Child, Teen, Young adult), startFamilyCard(spouseName, FamilyTunables, adoptionFee) (the days and
+                           the fee from the tunables; Not now / Have a baby / Adopt · ₱500), arrivalCard(child, adopted,
+                           cribBoxed) (headline by pronoun, rename line, crib placed / boxed), childGreeting(child, stage,
+                           GreetingWeather) (every stage; a baby's in brackets), childGiftLine (a GiftReaction a stage past
+                           BABY, null for a baby), stageUpLine (the morning card's), needsBedNotice(name) (the NEEDS_BED
+                           notice, no pronoun in its args); templates {name} {Sub} {obj} {pos}; every line ≤ 70 characters
 core/notifications         local notifications (expect/actual)
 core/billing               Store interface + rewarded ads
 core/testing             ✓ fakes of core:data (FakeGameRepository on the real engine: neighbors go straight to bed, a
@@ -789,7 +1181,12 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            = LeaveCave; a pending warning (CaveInUi) freezes walking and the VM drops every action but
                            StepBack / ShoreUp / KeepSwinging (the engine refuses the rest too); a swing that hurts (Real only)
                            shows InjuryCard (dropped ore, Health Worker = TreatInjury, Rest a day) and wakes the player in the
-                           village at the stop. Floor art is placeholder (coloured squares) until the atlas has cave tiles
+                           village at the stop. Floor art is placeholder (coloured squares) until the atlas has cave tiles.
+                           CTL-964: the mouth's chips wrap in rows of five ("Start at floor:", numbers; caveFloorRows) to 40;
+                           from DEEP_FLOOR 21 (CaveUi.deep) rocks draw `Cave/Deep rock` under overlay/scrim at 20%; floor 40
+                           never shows a ladder and its chip adds "· Bottom"; the forge's empty line names gold ore; the
+                           jeweler's note becomes "Gems and gold come from floors 21–40 too." on both tabs once
+                           reachedDeepFloors (in the cave there, an elevator past 21, a rock broken there, or a deep-only find)
                            Using ore (CTL-806, Ore.kt, OreViews.kt, D-1104): map objects `use: blacksmith` (Ramon's forge,
                            Smelt: a row per ore held, as many bars as ore, coal and cash allow -> Smelt(ore, bars); what is
                            in the furnace; the morning card's first line says the bars are in the bag), `use: junkshop`
@@ -994,6 +1391,11 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            BRIDGE at the village spawns dante, ivy, celine, library, bridge; MARKET_HALL a visit to the
                            market room, no counter; homes home-<id>, gen_schedules.py); they talk and take gifts (core:ui
                            VillagerLines), no Shop button; their heart events are data in core:sim, the words core:ui's (CTL-898)
+                           The last seven (CTL-922): Rosa, Ben, Lita, Tomas, Iris, Joy and Nora after the six (SCHEDULED_VILLAGERS, 20);
+                           Haunt CHIEF (the hall's `chief` spawn, Haunt.roomSpawn; the desk's Permits button wins), LITA_POST,
+                           WATCH (Tomas from 18:00 to the day's end, rain or festival), JOY_POST (DayKind.schoolDay: isSchoolDay),
+                           PLAYGROUND (Dest.place: the `Playground` place's walkable tile nearest its centre); spawns lita, tomas,
+                           joy and home-<id> are placeholders on village-v1 for Nhick
                            Dating on screen (CTL-900, D-1302; Dating.kt, DatingViews.kt): Ramon's sheet has tabs Smelt · Jewelry
                            (ForgeTab; jewelrySheet: the bracelet, Buy · ₱250 -> BuyBracelet, Make · 1 quartz + ₱60 ->
                            MakeBracelet, Disabled "Mining 2" / "No quartz" / cash / closed). Give of jewelry to a candidate at
@@ -1005,6 +1407,91 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            Not enough cash). Ask plays CTL-896's scene (HeartSceneUi.date, waitMinutes; core:ui dateScene at
                            dateBetter's indexes, Sunset tint at the riverside); past the closing Wait(n) then GoOnDate, toast
                            "Date with Ivy: hearts up". People: the partner first, "Dating you", the profile's datingLines
+                           The proposal and the wedding on screen (CTL-904, D-1303; Proposal.kt, ProposalViews.kt, Wedding.kt,
+                           WeddingViews.kt): the forge's Jewelry tab lists JewelrySheet.rows (bracelet, Simple / Fine ring ->
+                           BuyRing, Make a simple ring -> MakeRing, Make the bands -> MakeBands, Order the bands -> OrderBands,
+                           "Ordered" while Player.bandsOrder waits; Disabled with the engine's reasons). A ring given to the partner
+                           at proposeHearts (proposes(): isProposing's rule) asks first (WorldUiState.propose, "Propose to Ivy?"),
+                           then GiveGift and core:ui proposalScene as a HeartSceneUi (proposal = the ring; nothing sent after it),
+                           toast "You and Ivy are engaged". Scenes play HeartScene.after line by line and draw SceneSpeaker.OFFICIANT
+                           as Grandma Pilar (hasOfficiant). TalkUi.bond: Dating / Engaged / Married. The engaged partner's talk box
+                           has Wedding -> WorldUiState.weddingSheet (place chips, the season grid with days the lead or
+                           weddingDayRefusal refuses dimmed and why, the bands line, Set · Rainy 12, plaza -> SetWeddingDay).
+                           CalendarMark.Wedding (Icon/Heart; in the legend only while a day is set), the Calendar's and Today's
+                           "Your wedding with Ivy · 10:00, plaza". On the day Verb.Wedding wins the context button at the place
+                           (the village's `Plaza` place, or the village-hall room; Disabled "From 10:00" before) -> weddingScene with
+                           weddingGuests(ring) guests (weddingGuestTiles: open ground nearest the place, Ambient's rule) -> HoldWedding,
+                           "Married! You both wear the wedding bands now.". The morning card's movedInLine; a moved-in spouse's
+                           home is the `house-door` spawn (villagersAt(spouse)). People: the spouse first, "Married · since Rainy 12";
+                           the partner's profile has Break up (ConfirmDialog) -> BreakUp. Art: Item/Fine ring (our-art v27,
+                           gen_fine_ring.py)
+                           Married life on screen (CTL-906, D-1303; MarriedLife.kt, MarriedLifeViews.kt): the moved-in spouse's talk
+                           box greets with core:ui's spouseGreeting (greetingWeather) and has Chore in the Date slot (TalkUi.chore;
+                           the engine dates only a partner) -> WorldUiState.choreSheet (ChoreSheetUi: Water the crops / Feed the
+                           animals, Disabled with choreRefusal's reason "No crops planted" / "No animals", Every day / Just today,
+                           "Asked: ...", "Today at 6:00" before 06:00 on a day without one done, else "Tomorrow at 6:00", Ask ->
+                           SetChore; the box then says choreLines' asked). The morning card's first line from Player.morning's
+                           ChoreResult (choreMorningLine: the done line and "Watered 6 plots." / "Fed 3 animals.", or the short line
+                           and "Fed 1, 2 without feed."). People: the spouse's profile adds "Chore: ..." / "No chore asked" and
+                           Separate -> SeparateDialog (core:ui separationCard) -> Action.Separate, toast "Ivy went back home."
+                           The pet on screen (CTL-908, D-1304; Pets.kt, PetViews.kt): in your own house the pet (Player.homePet ->
+                           WorldUiState.homePet: HomePetUi) stands on the first free tile in front of the placed pet bed (or beside
+                           your bed, not on the wake tile, while the bed is in the box), `Pet/Cat` / `Pet/Dog` as one depth-sorted
+                           still actor (never in the collision grid, never blocking; none in the village or while atPilar); the pet
+                           bed's `use` is `pet` (hidden while the pet isn't home) and the pet's tile is a one-tile PET interactable.
+                           Verb.Pet ("Pet", 5 min; Disabled "Cared today", a tap beside it too) opens WorldUiState.petCare (PetCareUi
+                           from petCareSheet: a row per pet food in the bag, treats then fish then meat, SelectPetFood; **Feed and pet
+                           · 5 min** -> CarePet, Disabled "Cared today" / "No pet food"); on accept the sheet closes, `Emote/Love` pops
+                           over the pet (WorldUiState.petEmote) and "Mochi purrs. Petted and fed today: happy." toasts ("Bantay wags.").
+                           The cooperative's third tab is "Bait · Treats": a pet treat row under the bait with its own stepper
+                           (SetTreatAmount, BuyPetTreat, "Bought 3 pet treats for ₱120."), every role. The Furniture tab lists the
+                           pet bed (₱300). The stray: the morning card's first line "A stray dog is waiting by your door.", then (the
+                           night and morning cards away) WorldUiState.stray (StrayUi: picture, name field prefilled with the default,
+                           **Name it** -> AdoptStray, a refused name under the field, toast "Bantay is home."; **Not now**: the first
+                           time the card goes for the day and returns the next morning with "It won't wait another day.", then it
+                           sends DeclineStray; the day is VM memory (StrayView.postponedOn), not saved, so a restart shows the card
+                           as new; it holds walking). The morning card's pet lines (withPet, before the chore's): "Bantay dug up an
+                           amethyst." / "Mochi brought you a tilapia." from Player.morning.petFind, and every morning while the pet
+                           stays with her "Mochi is staying with Grandma Pilar. Bring a pet treat to take Mochi home.". Pilar's talk
+                           box has **Take Mochi home** on its own row (TalkUi.takeHome; Disabled "Needs a pet treat") ->
+                           BringPetHome, toast "Mochi is home again.". People: the All tab's **Family** group (PhonePeople.family:
+                           FamilyRowUi, the spouse then the pet with "Cared today" / "N days since care" / "With Grandma Pilar").
+                           Children on screen (CTL-917, D-1304; Family.kt, FamilyViews.kt): in your own house at your bed with the spouse
+                           moved in (Player.familyButtonShown; the Sleep target with a thing, never the door) WorldUiState.familyButton
+                           is **Family** above the context button -> OpenFamily -> WorldUiState.startFamily (StartFamilyUi from core:ui's
+                           startFamilyCard: title, lines, **Not now** / **Have a baby** / **Adopt · ₱500**, each of the last two Disabled
+                           with startFamilyRefusal's words "Needs a bigger house" / "Family is full" / "Not enough cash" / "Moves in
+                           tonight"; HaveBaby / Adopt -> Action.StartFamily, toast "Your baby arrives in 14 days."); while expecting the
+                           card is the expectingLine ("Your baby arrives in 5 days." / "Your child comes home tomorrow.", no name: it is
+                           rolled the night before) and **Close**; CalendarMark.Arrival (Icon/Heart) marks the day, its detail row
+                           "Your baby arrives" / "Your child comes home", in the legend only while expecting. The arrival: the morning
+                           card's first line is core:ui's arrivalCard headline (withFamily, which also adds stageUpLine for a stage change
+                           not on the arrival day), then WorldUiState.childArrival (ArrivalUi, after the night, landfall and morning
+                           cards and the stray's; ArrivalView = the typed name, its error, the welcomed ids and the night's cribBoxed,
+                           VM memory, not saved; Back doesn't answer it): name field -> **Rename** -> RenameChild (refused: the Names
+                           words under the field; accepted: toast "Renamed to Mara.") and **Welcome, Luz** (SetChildName, RenameChild,
+                           WelcomeChild). At home WorldUiState.homeChildren (HomeChildUi, Player.homeChildren): a BABY in the first
+                           placed crib is not drawn (the crib's sprite holds it; its footprint is the child's one interactable); a CHILD /
+                           TEEN / YOUNG_ADULT stands on the first free tile in front of the Nth placed CHILD_BED (petBedTiles) or beside
+                           your bed (not the wake tile, the pet's or another child's), one still frame (`Family/Child`, `Family/Teen`,
+                           child-1 and -3 plain, child-2 the "2"), a depth-sorted actor (childActors), never in the collision grid;
+                           atSchool(child) is the hook CTL-918 sets. In reach the context button is Verb.Talk (CHILD_KIND interactable, a
+                           tap beside too) -> the talk box (childTalkUi: TalkUi.figure as the portrait, role "Child", hearts "2 of 10",
+                           childGreeting or childGiftLine, **Gift** not for a baby, **Bye**; Talk / GiveGift by the child's id, the gift
+                           picker "A gift for Mara"). People: familyRows has FamilyKind.Child rows after the spouse ("Child · born Dry 3" /
+                           "Adopted · Child", "2 of 10"); a tap -> OpenPerson(child id) -> PhonePeople.child (ChildProfile: stage, "Born" /
+                           "Came home", hearts, "Grows up on Rainy 4"); the NEEDS_BED notice reaches Messages as any notice
+                           School on screen (CTL-919, School.kt, SchoolViews.kt): a CHILD / TEEN at school (core:sim
+                           Child.atSchool, the player's clock) isn't in homeChildren (not drawn, nothing to talk to; a talk
+                           toasts "At school until 15:00"). Their talk box has **Teach** (TalkUi.teach) -> WorldAction.OpenTeach
+                           -> WorldUiState.teachSheet (TeachSheetUi from teachSheet: "Teach Luz", a TeachRowUi per skill the
+                           player has XP in: the child's level and bar, "+15 XP · 15 min", Disabled "Taught today" / "At school
+                           until 15:00" / "Too late") -> TeachSkill(skill) -> Action.Teach, toast "Taught Luz Farming · +15 XP".
+                           A TEEN's box has **Chore** -> the CTL-906 chore sheet ("A chore for Luz", teenChoreRefusal's reasons)
+                           -> SetChore(childId). withChore adds a line a teen chore ("Luz watered 3 plots."). The child's
+                           profile: ChildProfile.school (SchoolProfileUi: the four subjects' rows, "School fee ₱300 a season",
+                           the teen's chore line, "At young adult: helper or her own life"). The night's SCHOOL_FEE reads
+                           "School fees"
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy
@@ -1074,6 +1561,13 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            per food and quality (QualityStar; gold stamina from mealValue) and Eat sends the quality. The
                            Hardware Store's counter row notes "Cook at home". Art: Dish/Braised pork (our-art v24,
                            docs/design/tools/gen_braised_pork.py)
+                           The pantry (CTL-925, Pantry.kt): the cooperative's third tab "Bait · Treats · Pantry" (the tab
+                           row scrolls on phones) lists a PantryRow a pantry good under the treats (pantryRows: price a can /
+                           a kg after inflation, its own stepper SetPantryAmount, Buy · ₱N -> BuyPantry, Disabled with the
+                           engine's pantryRefusal), toast "Bought 2 coconut milk for ₱60."; the Kitchen sheet lists the sweet
+                           rice cake (Cooking 4) and the seafood platter (Cooking 6); pantry goods sit in the gift picker's
+                           Goods tab and the chest. Art: Dish/Sweet rice cake, Dish/Seafood platter, Item/Coconut milk,
+                           Item/Sugar (our-art v30, gen_pantry_art.py)
                            The chest (CTL-888, Storage.kt, StorageViews.kt): a placed chest's `use: storage` is Verb.Open,
                            which opens the chest sheet (WorldUiState.storageView / storage from storageSheet(player, view)):
                            "Chest · 12 of 24 slots" and its cells, then Bag (a cell an item and quality; tools dimmed, a
@@ -1091,6 +1585,232 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            NotEnoughCash line; the Refreshed note from the tunables). The HUD's Refreshed chip under the stamina bar
                            (HudUi.refreshedUntil "16:40", `Icon/Refreshed`); the bag's Food tab lists snacks (snackSprite); the morning card's
                            "Food carts at the plaza from 12:00." right after the festival boom line
+                           Festival stalls (CTL-927, D-904; FestivalStall.kt, FestivalStallViews.kt): the village's four map objects
+                           `use: festivalstall` `slot: 0..3` `festival: stall` (placeholders for Nhick on the plaza; MapNeeds names them),
+                           shown by withFestival while FestivalDress.cart and drawn as `prop/stall` while `placeholder=true`
+                           (festivalStallSprites). Verb.Rent (festivalStallVerb): a free slot asks (WorldUiState.rentStall, RentStallUi
+                           "Rent this stall for ₱150? Unsold goods come home tonight.", Not now / Rent · ₱150 -> RentFestivalStall, toast
+                           "Festival stall 1 is yours today for ₱150.", the sheet opens), Disabled "Taken" (an AI neighbour's: its name) /
+                           "Rented one" / the rent when cash is short / "Closed"; your slot is Verb.Stall -> the festival stall sheet
+                           (WorldUiState.festivalStallView / festivalStall from festivalStallSheet: hours, listings with Take back ->
+                           UnstockFestivalStall, the bag's festivalSellable goods with "≈ N buyers today" (festivalPool) and the "Festival
+                           goods sell more" tag (isFestivalOwnGood), tiers, stepper, Stock -> StockFestivalStall); a tap beside acts too.
+                           WorldUiState.festivalVendors: a still neighbour look behind each shown slot nobody rented (festivalVendorActors).
+                           The night summary's "Festival stall · Pork · 6 of 8" a good (festivalSaleLines, PlayerNight.festivalSales; unsold
+                           back to the bag), the rent "Festival stall rent"; the Calendar's festival detail and Today's festival line add
+                           "Rent a festival stall from 12:00" (FESTIVAL_STALL_LINE; Today only on a food-cart day)
+                           The traveling jeweler (CTL-929, D-904, D-1104; Jeweler.kt, JewelerViews.kt): the village's map object
+                           "Jeweler" `use: jeweler` `festival: cart` (a placeholder for Nhick on the plaza; MapNeeds names it), shown
+                           by withFestival while FestivalDress.cart and drawn as `Prop/Jeweler stand` while `placeholder=true`
+                           (jewelerSprites; our-art v31, gen_jeweler_art.py, with `Item/Ruby`); the jeweler (atlas look `jeweler`,
+                           characters-v1.json; not a villager: no talk, no hearts, never blocking) stands behind it
+                           (WorldUiState.jewelerAt, jewelerFeet, jewelerActor). Verb.Jeweler (a tap beside too; outside its hours
+                           it toasts the engine's NoFestivalToday / JewelerClosed) opens WorldUiState.jewelerView / jeweler
+                           (jewelerSheet: tabs JewelerTab.Rings (bracelet, simple and fine ring, wedding bands, the note "Ramon makes
+                           these for less. Mining 2 and 5 make your own.") and Gems (gold bar, ruby); a JewelRow each with picture,
+                           what it is for, jewelerPrice; SelectJewelerTab, SelectJewel, SetJewelAmount 1..cash (≤ MAX_JEWELS 10),
+                           BuyJewel -> Action.BuyFromJeweler, Disabled with jewelerRefusal's words); toast "Bought a simple ring for
+                           ₱4,500." (jewelerBoughtToast). The gift picker's Mining tab lists gold bars and rubies
+                           The whole roast pig (CTL-931, Cooking.kt, Eating.kt): the Kitchen lists it last ("4 h · 20 stamina ·
+                           sells at festival stalls", locked "Cooking 8"; maxBatches honours Recipe.maxBatches and the recipe's own
+                           minutes / stamina, so the stepper stays at 1; "Cook · 4 h"); the bag's Food tab shows it (FoodRow.edible
+                           false, NOT_EATEN_LINE) with no Eat (BagSheet.eatShown); the gift picker's Food tab holds ROAST; the
+                           festival stall sheet lists it with the Fiesta's tag. Art: Dish/Whole roast pig (our-art v32, gen_roast_pig.py)
+                           Town projects on screen (CTL-933, TownProjects.kt, TownProjectsViews.kt): the Fund sheet's Donate tab
+                           (DonateUi from donateUi: ProjectCardUi "₱9,200 of ₱15,000" and a bar, or "Building · done Dry 21";
+                           −/+100, ₱500 / ₱1,000 / All missing (SetDonateAmount, capped by cash and projectMissing), Donate · ₱N ->
+                           Action.Donate; a GoodsDonationRow a stone / gravel held "Give 40 kg stone · worth ₱200" -> DonateGoods;
+                           Disabled with donateWhy: No project / Fully funded / Not enough cash), toast "Thank you! ₱1,000 to the
+                           road repair. +1 reputation"; at the chief desk WorldUiState.projectsButton (**Projects** above Permits)
+                           -> OpenProjects -> ProjectSheetUi (card, Top donors (five, yours marked), Next up with inflated cost,
+                           "+N residents" (projectResidents) and what it opens, Built). projectBarLine ("Road repair: 61%
+                           funded", "building, 3 days left") in Today in the village, the Village Daily's news (projectNews, with
+                           "The road repair is finished." the morning after) and the quarry stop's No road line; the morning card's
+                           first line withProjectFinished (projectFinishedLine)
+                           The Fund board (CTL-935, D-1402; FundBoard.kt, FundBoardViews.kt): at the chief desk **Fund board** above
+                           Projects (WorldUiState.fundBoardButton) -> OpenFundBoard -> WorldUiState.fundBoardView / fundBoard
+                           (fundBoard(viewer, FundBoardView): tabs This season / Last season (disabled in a world's first season),
+                           "Rainy · Year 1", "Opened with ₱N", In and Out a row a FundLine with the season's total, totals, "Balance
+                           now" / "Closed with"; SelectFundTab, SelectFundLine -> FundEntriesUi: the season's entries newest first
+                           "Rainy 2 · road repair · ₱6,400 · by the Chief" (by you / by <name>; money out "to"), lines without entries
+                           say only their total is kept; FundBoardBack / Esc back to the lines). Read only. Opening it at the Hall sets
+                           TutorialProgress.fundBoardSeen (slot.json fundBoardSeen); from then the phone's Bank app has the Village
+                           Fund row (PhoneBank.fund: "Village Fund ₱N", "This season: in ₱N · out ₱N") -> OpenPhoneFundBoard ->
+                           PhoneSheet.FundBoardApp, its Back to the Bank app
+                           Offices and elections (CTL-937, D-1401; Offices.kt, OfficesViews.kt, ElectionResults.kt): at the chief desk
+                           **Offices** above the Fund board (WorldUiState.officesButton) -> OpenOffices -> officesView / offices
+                           (GameState.officesSheet(player, OfficesView(page Home | Filing | Ballot, seat, promise, chief, council)): the
+                           Chief and council with term ends, the 30-days line, your record (days ✓, reputation, given to the Fund = your
+                           DONATIONS entries in the Fund book), Run for office -> Filing (seat chips, promise from the unbuilt projects,
+                           File · Councilor -> FileForOffice, Disabled with fileRefusal), Withdraw -> WithdrawCandidacy; on votingToday
+                           Vote -> Ballot (PickCandidate: one Chief, up to councilSeats, "Votes stay secret.", Cast your vote -> CastVote,
+                           Disabled with voteRefusal); OfficesBack / Esc. CalendarMark.Election (Mark/Festival stands in) on filingCloses()
+                           and termEnds once filed or eligible; Today and the morning card "Voting day: the Hall is open 6:00 to 18:00.".
+                           WorldUiState.electionResults (electionResultsCard from NightSummary.election) after the contest results and
+                           before the landfall and morning cards: headline, Details, a win's Take office -> the oath (oathSceneUi: Rosa
+                           as the scene's villager, "Take the oath"; nothing sent; toast "You took office: Councilor until Cool 28 next
+                           year."), a loss's "Not this year..." card. People: an office-holding villager's role adds " · Councilor"
+                           (roleWithOffice)
+                           The Chief's desk (CTL-939, D-1402; ChiefDesk.kt, ChiefDeskViews.kt): at the chief desk a player Chief
+                           (isPlayerChief) gets **Chief's desk** above Offices (WorldUiState.chiefDeskButton) -> OpenChiefDesk ->
+                           chiefDeskView / chiefDesk (GameState.chiefDesk(player, ChiefDeskView(page Home | Rate | Project, rate,
+                           percent draft, project, canPayOnly))): "Village Fund ₱N", the open proposal ("Sent: Stall rent 110%. Votes
+                           close tonight."), rows Next project ("Rosa's order: Road repair" / "Chosen: …") and the five rates ("100% →
+                           110% from Typhoon 1" while pending). A rate (OpenDeskRate): "100% → 110%", "₱100 a night → ₱110"
+                           (rateAmount), the rateSeasonEstimate line, −10% / +10% (StepDeskRate; Disabled "At most ±20%"), the notes,
+                           Send to the council -> ProposeChange (deskWhy: "One vote at a time", "Pick a new rate", hall hours). The
+                           next project (OpenDeskProject): chips Can pay now / All (FilterDeskProjects), rows with inflated cost, size,
+                           residents, opens (SelectDeskProject). ChiefDeskBack / Esc to the rows. The morning after a vote
+                           WorldUiState.councilToast waits for the night, results, landfall and morning cards, then toasts the
+                           COUNCIL_RESULT words (+ " From Typhoon 1." for a passed rate; councilResultToast); a rate's first night
+                           adds NightSheet.village "New rates: stall rent 110%" (newRatesLine)
+                           Council votes (CTL-940, D-1402; CouncilVotes.kt, core:ui CouncilTexts.kt): a player Councilor gets
+                           councilVoteCard (CouncilVoteCard: "Council vote.", "Chief Rosa proposes the covered market: ₱40,000
+                           from the Fund." / "... stall rent 110% from next season.", "Votes close tonight; 1 of 3 has voted.")
+                           pinned on top of Messages' Village Hall thread (the thread exists for it alone), **No** / **Yes** ->
+                           VoteOnProposal -> CouncilVote, then "You voted yes."; unvoted it counts one unread (messagesBadge,
+                           the thread row) and glows the phone (councilVoteWaiting); Today in the village "Council vote today:
+                           the covered market" (councilVoteToday); OfficesUi.proposal (proposalRows) for anyone: the vote,
+                           the proposal and "Votes so far: 1 yes, 0 no · 2 to vote tonight"
+                           The fiesta budget, the Treasurer and recall (CTL-948, D-1402; ChiefDesk.kt, CouncilVotes.kt, Offices.kt,
+                           core:ui CouncilTexts.kt): the desk's last rows **Fiesta budget** ("₱1,000 a festival") and **Treasurer**
+                           ("Carmen"); DeskPage.Fiesta (FiestaSheetUi: "₱0 → ₱1,500 a festival", −₱500 / +₱500 StepDeskBudget, Disabled
+                           "₱0 to ₱5,000" at the ends, nextFestival() "Next festival: …", "+3% buyers that day", Send) and
+                           DeskPage.Treasurer (TreasurerSheetUi: "Now: Carmen", treasurerChoices(): players with the reputation, most
+                           first, then present villagers; SelectDeskTreasurer, Send). Council words name a player Treasurer
+                           (treasurerOf; Change.subject(treasurer)); the Offices sheet's "Treasurer: Carmen" and, under a player
+                           Chief, its Recall box ("2 of 3 have asked", **Ask for a recall** -> AskRecall, Disabled with the engine's
+                           reason; "Recall vote open · closes Rainy 19"). recallCard: pinned in the Village Hall thread for every human
+                           (Keep / Recall -> VoteOnRecall -> RecallVote, "You voted to keep."; the Chief's card has no buttons),
+                           counted in the badge and the glow; the morning toast recallResultToast when no council result took the
+                           slot. The Fund board's FIESTA entries read "by Carmen", money out "· approved by Carmen" (FundEntry.approvedBy)
+                           The reporter on screen (CTL-943, D-1403; Reporter.kt, ReporterViews.kt): Nora's talk box has **Work** (TalkUi.work, no
+                           reporter job) -> the pitch in the box (TalkUi.pitch, NORA_PITCH, **Take the job** / **Not now**) -> TakeReporterJob; a
+                           reporter's has **Story** (TalkUi.story) -> WorldUiState.storyBuilder (GameState.storyBuilder(player, StoryVisit(selected,
+                           bold)): "Credibility 6 / 10", a LeadUi an open lead (leadNotebookLine, days left, evidence chips), **Facts only** /
+                           **Bold headline** with BOLD_NOTE, "Pays ₱N" (storyPay on tomorrow's page), **Send to Nora** -> FileStory (Disabled with
+                           fileStoryRefusal's reason), **Quit job** -> QuitReporterJob; Nora's answer (noraFiledLine, NORA_NOT_ENOUGH, NORA_ONE_A_DAY)
+                           is the box's line. A witness's box has **Note it** (TalkUi.noteIt, the first open lead naming them without WITNESS) ->
+                           NoteEvidence(WITNESS), witnessLine in the box, toast "Evidence: a witness (1 of 1 for a good-news story)."; the Hall's Fund
+                           board entries (PROJECTS / DONATIONS lines; FundEntriesUi.noteIt, never the phone's copy) note LEDGER on the first open
+                           project lead without it. The phone's ninth tile **Notebook** (PhoneApp.Notebook; muted "Coming soon" for non-reporters):
+                           PhoneSheet.NotebookApp (phoneNotebook(player, tab)), tabs Open / Published (the player's stories with page and pay). The
+                           Village Daily opens with today's stories (VillageDaily.stories, paperStories(): page one, then inside; storyHeadline,
+                           storyByline, storyBody; RECORD_HARVEST's kg is recordHarvestKg). The morning card's "Your story is on page one." /
+                           "Your story runs inside today." (withStory); the night's STORY_PAY reads "Story pay"
+                           The Collection app (CTL-946, D-1201; PhoneCollection.kt, PhoneCollectionViews.kt): the phone's tenth tile
+                           Collection (PhoneApp.Collection; a fourth tile row), NEW while a book entry's firstFoundOn is past
+                           TutorialProgress.bookSeenDay (slot.json bookSeenDay, set on opening) or a find came this session
+                           (WorldUiState.bookFresh). PhoneSheet.CollectionApp (GameState.phoneBook(player, BookView(set, open))):
+                           tabs Crops · Fish · Mined · Dishes (SelectBookTab), "Crop log · 5 of 7", a bar, setBonusLine or "Complete:
+                           ...", a grid five a row (BookCellUi: bookSprite (crop's ripe frame, dishSprite; fish and mined: the first
+                           4 letters of the name stand in), a silver / gold star for best; "?"). OpenBookEntry(id) -> BookEntryUi:
+                           found: picture, name, entryKind, "First found Dry 9, year 1", "You have grown 120 kg", the three quality
+                           pages (found = at or below BookEntry.best); not found: only notFoundHint. Back / Esc to the grid, then
+                           home. A collector on the running game diffs Player.book: a Positive firstFindToast (FIND_TOAST_DELAY_MS
+                           after the action's own toast) and, for a set's first entry, WorldUiState.firstFind (FirstFindUi, 3 s,
+                           FIRST_FIND_MS, held while night cards are up; OpenFirstFind opens its entry). The sets completed on the day
+                           that ended (Player.setsComplete) become WorldUiState.setComplete after the election results and before
+                           the landfall and morning cards (DismissSetComplete, or the first step)
+                           The Hall of Fame (CTL-949, D-1201; HallOfFame.kt, HallOfFameViews.kt): the village's map object "Hall of Fame"
+                           `use: halloffame` (48 x 32, a placeholder for Nhick in the Plaza, no `festival` property: it stands every day;
+                           MapNeeds names it), drawn as `Prop/Hall of Fame` while `placeholder=true` (hallOfFameSprites). Verb.Read ("Read";
+                           a tap beside too) -> WorldUiState.hallOfFameView / hallOfFame (GameState.hallOfFameSheet(viewer, HallOfFameView(tab,
+                           plaque)) -> HallOfFameUi): tabs Everyone · Yours (SelectHallTab), a PlaqueRowUi per Plaque in enum order (title,
+                           earnedBy, status: the first holder "Mara · Rainy 9, year 1 · +1 more" ("You" for the viewer), "Nobody yet"; Yours:
+                           your day or "Not yet"; the three comingLater "Coming later"; not held = dimmed); SelectPlaque opens every holder
+                           (plaqueHolders, earliest first) in place of the list, Back / Esc to the list first, then closes; read only, no
+                           engine action. The morning card's first lines are plaqueMorningLine for each plaque in PlayerNight.plaques
+                           (withPlaques). HallOfFameSheetView(ui, onAction, layout) is the composable the screenshots render
+                           Photo mode (CTL-953, D-1203; PhotoMode.kt, PhotoModeViews.kt): the phone's eleventh tile Camera (PhoneApp.Camera,
+                           a camera glyph) and P on desktop -> WorldAction.OpenPhotoMode -> WorldUiState.photo (PhotoModeUi: tab, pose, filter,
+                           frame, stickers (PhotoStickerUi: kind, x / y as fractions of the shot, scale) and selected, controlsHidden, the strips'
+                           filters / frames (the festival frame only while photoFestivalDay() is set), the chip clockStoppedChip, card:
+                           PhotoCardUi); holdsWalking, no pause menu, and the VM drops every action but its own (inPhotoMode) so nothing
+                           reaches the engine and the clock stops. Back closes the card, then the selection, then the mode (ClosePhotoMode).
+                           Actions SelectPhotoTab / CyclePhotoTab (Tab) / PickPose / PickFilter / PickFrame / AddSticker (at most
+                           photos.maxStickers, a toast past it) / MoveSticker / ResizeSticker / SelectSticker / RemoveSticker (the bin) /
+                           HidePhotoControls / ShowPhotoControls / Shutter(shot: PixelRect in map px, png) / TakeAnother / PhotoCardAlbum
+                           (Disabled "Coming soon" until CTL-954). The camera (pan, zoom 1x..3x, a sticker drag, the flash) is
+                           PhotoCameraState in Compose state, never the StateFlow: the Walker looks at feet + pan (clampFocus, MapView's
+                           unitPx = unit x zoom); drag, pinch, wheel and the 1x / 2x / 3x chips; the world, its colour-matrix filter
+                           (photoFilterMatrix), the pose emote, the frame and the stickers are recorded into one GraphicsLayer
+                           (PhotoShotOverlay) and the controls (PhotoModeView: brackets, chip, x, Hide, panel, shutter, sticker handles, bin,
+                           card) draw over it, never in the shot. Shutter: the layer's image cut to the shot at 2x with whole pixels
+                           (scaledShot), encodePng, then TakePhoto(map, place = the `places` rect holding the shot's middle, people =
+                           peopleInShot: the player, clerks / villagers, neighbours, the pet (Photo.PET) and home children whose foot tile
+                           middle is in the shot, frame, filter, stickers.size); accepted -> PhotoRepository.save(slot, id, png) and the card
+                           (SAVED_TO_ALBUM, the picture); AlbumFull -> the card says ALBUM_FULL; a write that fails or no PNG -> DeletePhoto
+                           and a PHOTO_NOT_SAVED toast. WorldViewModel's fourth parameter photos defaults to a no-op store
+                           The album (CTL-954, Album.kt, AlbumViews.kt, PhotoMark.kt): PhotoTab.ALBUM, the shutter card's Album and the
+                           panel's last-photo thumbnail open PhotoModeUi.album (AlbumUi, an AdaptiveSheet over photo mode): albumGroups by
+                           season and year, newest first, three a row, 15 a page (Show older); PNGs read through PhotoRepository into
+                           AlbumFiles (a missing file: "Photo missing"). A photo open: its line, Mark On / Off (DeviceSettings.photoMark,
+                           default On, through WorldViewModel's fifth parameter settings: SettingsRepository?), Save / Share pinned in the
+                           footer (the VM sets AlbumUi.request: PhotoFileRequest; WorldRoute runs core:ui's rememberPhotoSaver(), markedPng
+                           when the Mark is on, then PhotoFileDone), Frame it (Small / Large, core:sim frameRefusal's words, FramePhoto),
+                           Send to the Village Daily (Disabled Sent this week / One a week / Monday to Friday; SendToDaily), Enter the
+                           photo contest only for today's festival photos (enterPhotoRefusal; EnterPhoto), Delete (long press, right-click
+                           or the button; ConfirmDialog, DeletePhoto then the file). These take no clock, so they pass inPhotoMode. The
+                           phone's Camera tile shows the newest photo (PhoneTile.picture). core:ui PhotoSaver (expect/actual): Android
+                           MediaStore (Pictures/Cute Town Life; API < 29 the app's own Pictures, scanned) and ACTION_SEND of that
+                           content URI, iOS PHPhotoLibrary add-only and UIActivityViewController (Info.plist
+                           NSPhotoLibraryAddUsageDescription), desktop a save file dialog, no Share
+                           Photos in the village (CTL-955; PhotoContest.kt, PhotoContestViews.kt, HallPhoto.kt, HallPhotoViews.kt,
+                           ReaderPhoto.kt, FramedPhotos.kt, FramedPhotosViews.kt): WorldUiState.photoFiles (AlbumFiles, loadPhotoFiles) holds
+                           PNGs shown outside the album. The contest sheet's second tab Photo contest (ContestView.photoTab, photoContestTab:
+                           rule, prizes, today's festival photos, no score shown; SelectContestTab / SelectContestPhoto / EnterContestPhoto ->
+                           EnterPhoto); WorldUiState.photoContestResults after the main results card, before the election's; the night's
+                           "Photo contest prize" line split out of CONTEST_PRIZE. At the Hall's `use: fund` shelf, while hallPhoto hangs,
+                           Look above the context button (hallPhotoButton -> OpenHallPhoto -> hallPhotoCard: your PNG, else the large frame's
+                           scene). The Saturday Daily opens with VillageDaily.readerPhoto (ReaderPhotoUi); morning lines withReaderPhoto,
+                           withFrameArrived. Decorate lists each arrived frame (DecorateUi.frameBox, TakeFrame), a frame in hand is green only
+                           on RoomGrid.wall (HangFrame; StoreFrame), WorldUiState.homeFrames and FramePhotosLayer draw the photo inside a hung
+                           frame (FrameSize.pictureArea, nearest neighbour)
+                           Incidents on screen (CTL-960, Incidents.kt, FindRequests.kt): the morning card's first lines from
+                           PlayerNight's theft / sick (withIncidents, after withChore in the chain: theftMorningLine + THEFT_PREVENTION,
+                           sickMorningLine); HudUi.sickUntil, the Sick chip under the stamina bar ("Sick · until 06:00 Rainy 13", the
+                           morning after Sickness.until; Icon/Refreshed) -> OpenSickCard -> WorldUiState.sickCard (SickCardUi,
+                           SickCardPanel: the line, See the healer · ₱N -> TreatSickness, Disabled "Not enough cash" / "Too late"; Not
+                           now), toast FEELING_BETTER. The Hardware Store's Tools tab: Door lock -> BuyUpgrade(DOOR_LOCK), Owned. FIND
+                           cards on the board (RequestCard.find / where = findLine, findTitle, findCostLine); a one-tile `search`
+                           interactable on each FIND's place tile (NeighbourPlaces.placeTile: the walkable tile nearest the place's
+                           centre) -> Verb.Search (findVerb: Not taken / Taken / Too tired / Too late) -> FinishRequest(id, place),
+                           FX/Sparkle, the pay float, findDoneToast; the Map app marks a taken FIND's tile (findMarks)
+                           Fire on screen (CTL-966, Incidents.kt, Cooking.kt, Shops.kt): withIncidents(theft, sick, drama, fire) adds
+                           core:ui's fireMorningLine + FIRE_PREVENTION after a theft's or a cold's lines (PlayerNight.fire); HudUi.scorched,
+                           the Scorched chip under the stamina bar (`Upgrade/Extinguisher`) -> OpenScorchedCard -> WorldUiState.scorchedCard
+                           (ScorchedCardUi: SCORCHED_LINE, scorchedStaminaLine; Not now / Back). The Kitchen sheet still opens while scorched:
+                           CookSheet.scorched (SCORCHED_LINE) and every row's Cook Disabled "Scorched". The Tools tab: Fire extinguisher (our art
+                           v34, gen_extinguisher.py) -> BuyUpgrade(FIRE_EXTINGUISHER); while scorched StoreItem.RepairKitchen "Kitchen repair"
+                           (repairKitchenButton, Disabled Closed / Too late / Need ₱N more, repairBlocked) -> RepairKitchen, toast REPAIRED_TOAST.
+                           Your house draws a scorched kitchen counter under `overlay/scrim` at 30% (withFurniture(scorched), core:render's
+                           MapSprite.dim: the scrim over the sprite's own pixels), redrawn when a fire or repair changes it
+                           The posts on screen (CTL-968, Offices.kt, Jobs.kt; core:ui PostTexts.kt): the Offices sheet's Posts
+                           section (OfficesUi.posts, PostRowUi a Post: Post.title, postLine, "Reputation 5 needed", holders "Tomas
+                           and you" (Post.villagerHolder: Tomas, Ivy, then players), **Apply** -> WorldAction.ApplyForPost ->
+                           Action.ApplyForPost, Disabled with the refusal ("Reputation 5 needed (you have 3)", "One post at a time"),
+                           toast appliedToast; **Leave** -> AskLeavePost -> WorldUiState.leavePost (LeavePostDialog, ConfirmDialog) ->
+                           LeavePost, toast leftToast). The jobs board's JobsBoard.post: "Your post" first (the post's job card:
+                           startsOf, "₱300 from the Fund", "· Public Service XP", the side jobs' button rules; allRows), then "Side
+                           jobs"; a post shift's card reads "+₱300 tonight from the Fund" and Public service XP. The night summary
+                           splits PlayerNight.postPay out of HONORARIUM as "Watch shift (Fund)" / "Health desk (Fund)" and adds the
+                           village lines WATCH_ON_DUTY_LINE / HEALTH_DESK_OPEN_LINE (NightSummary.watchOnDuty / healthDeskOpen);
+                           Today in the village "Your Watch shift: 18:00" while unworked (postShiftToday: postPayDue 0, a start
+                           left); People's All tab "You · Village Watch" (PhonePeople.you)
+                           Scandals on screen (CTL-961, Hearing.kt, ChiefDesk.kt, Reporter.kt): a player Chief's desk in DRAMA, a
+                           project building and unskimmed, has the last row Project funds -> OpenDeskSkim -> DeskPage.Skim
+                           (ChiefDeskUi.skim: SkimSheetUi, skimCardLines; Keep it clean = ChiefDeskBack, Skim ₱N -> SkimProject,
+                           skimToast). A SCANDAL lead's chips Ledger / Witness / Photo and LeadUi.note (scandalEvidenceLine);
+                           scandal facts carry the lead's / story's project and the scandal's pesos, strong by evidence, Nora's
+                           stories NORA_BYLINE; scandalEvidenceToast for its pieces; the Fund board tags receipt-less entries
+                           No receipt and Note it prefers that project's lead. Photo mode's card has Use as evidence
+                           (PhotoCardUi.evidence) when the shot proves an open SCANDAL lead -> UsePhotoAsEvidence ->
+                           NoteEvidence(PHOTO, photoId). The morning a scandal story runs toasts HEARING_TONIGHT (WorldUiState
+                           .hearingToast, after the council toast). NightSummary.hearing for the player official waits as
+                           WorldUiState.hearing until the summary, results and set cards are gone, then plays hearingScene as a
+                           HeartSceneUi (hearing set: nothing sent; the senior villager councilor, else Rosa), then the outcome
+                           and scandalSalesToast. People: PersonProfile.caught (WONT_RUN_AGAIN) for caughtOut villagers
                            Fix requests (CTL-892, Requests.kt, RequestsViews.kt; docs/design/tools/gen_fix_spots.py): the village's five
                            map objects `use: fix` `spot: <FixSpots id>` (16 x 16, no sprite or collider; the bridge rail stands at the
                            bridge's west foot, since the River fishing spot covers the bridge and would win the button); the board's
@@ -1122,6 +1842,8 @@ feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(f
                            running game (SettingsViewModel's fromGame, a Koin parameter from SettingsKey.fromGame): Cave
                            danger Real / Mild / Off with a line each (WorldSettingsUi) -> the engine's SetCaveDanger; the
                            chips locked while a player is in the cave; the cave sheet's danger line reads the same tunable
+                           CTL-960: the World tab and character creation's World row also set Politics and Incidents (SegmentedChoice,
+                           core:ui DramaTexts' titles and lines) -> SetWorldDrama / NewGame(politics, incidents), defaults Drama / Normal
 feature/<name>             phone, host, photo, collections, shop
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
@@ -1193,6 +1915,14 @@ tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engi
                            economy events off, the findings' events-off run too; --solve only when event_income is a
                            target, sweeps never: n/a there); a window the twin also loses (≤ ₱0) is the role's rhythm,
                            report only; the findings print each window against the twin and a ±1..3 d phase reading
+                           Town projects (CTL-932): World(aiChief = false) turns the AI Chief off unless the scenario's overrides set
+                           government.aiChiefBuilds (World.aiChiefIn); scenario solo-chief.json turns it on (no scheduled projects, no
+                           quarryOpensDay) and the world report prints each project's median funded and finished night (projectReport,
+                           World.projectDays; report only)
+                           Incidents (CTL-956): World plays drama.incidents OFF and drama.politics CLEAN unless the scenario's overrides
+                           set them (World.dramaIn -> DramaKept, Tunables.withDrama); the 30-day bot report (BOT_TUNABLES) and `payback`
+                           too. solo-incidents.json turns incidents on; World.incidents counts each player's thefts, units and sick days
+                           and the world report prints them per role (incidentReport, report only)
                            Findings (CTL-409): WatchedTable sees every action (corn in and fed, harvests, board fills)
                            and the evening state; days.csv gets idle_stall, feed_held and corn columns
                            Storms on and off (CTL-837, Findings.stormCosts = BadLuck.roleCosts): the findings print each

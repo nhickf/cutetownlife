@@ -64,7 +64,7 @@ private val PLACES: Map<DatePlace, PlaceWords> = mapOf(
 /**
  * Each candidate's better replies, a place's two beats each: every one names something they love or like (core:sim's
  * VillagerTastes, CTL-897: Dante stone, iron and dishes; Ivy chicken soup, dishes, eggs; Paolo the fruit shake,
- * snacks, braised pork; Celine eggs, rice, corn, snacks; Raf grilled fish, fish, pork; Mika amethyst, quartz, snacks).
+ * snacks, braised pork; Celine eggs, rice, corn, snacks; Raf grilled fish, fish, pork; Mika amethyst, quartz, snacks: likes since CTL-963).
  */
 private val BETTER: Map<String, Map<DatePlace, List<String>>> = mapOf(
     "dante" to mapOf(

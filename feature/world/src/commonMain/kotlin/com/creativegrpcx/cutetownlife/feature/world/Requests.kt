@@ -19,6 +19,9 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.fixRefusal
 import com.creativegrpcx.cutetownlife.core.sim.openRequests
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.ui.findCostLine
+import com.creativegrpcx.cutetownlife.core.ui.findLine
+import com.creativegrpcx.cutetownlife.core.ui.findTitle
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.text
@@ -49,6 +52,9 @@ data class RequestCard(
     val fix: Boolean = false,
     /** A fix the storm broke: the card's Storm tag. */
     val storm: Boolean = false,
+    /** A lost thing (CTL-960): [have] is its cost line, [where] says what was lost and where; never "ready". */
+    val find: Boolean = false,
+    val where: String? = null,
 )
 
 /**
@@ -94,30 +100,42 @@ internal fun GameState.requestsView(player: Player): RequestsView {
 
 private fun GameState.requestCard(player: Player, request: Request, mine: Boolean, blocked: String?): RequestCard? {
     val villager = Roster.byId(request.requester) ?: return null
+    val find = request.kind == RequestKind.FIND
+    if (find && request.place == null) return null
     val fix = request.kind == RequestKind.FIX
     val spot = request.place?.let { FixSpots.byId(it) }
     if (fix && spot == null) return null
-    val held = if (fix) 0 else player.inventory.count(request.itemId)
+    val held = if (fix || find) 0 else player.inventory.count(request.itemId)
     val days = request.dueDay - date.day
     return RequestCard(
         requestId = request.id,
         requester = villager.id,
         name = villager.name,
         look = villager.id,
-        title = if (fix) "Fix ${spot?.name}" else "Bring ${requestAmount(request.itemId, request.count)}",
+        title = when {
+            fix -> "Fix ${spot?.name}"
+            find -> findTitle(request.itemId)
+            else -> "Bring ${requestAmount(request.itemId, request.count)}"
+        },
         pay = pesos(request.pay),
-        have = if (fix) fixCostLine(tunables.requests) else "You have $held",
+        have = when {
+            fix -> fixCostLine(tunables.requests)
+            find -> findCostLine(tunables.drama)
+            else -> "You have $held"
+        },
         left = when {
             days <= 0 -> "Due today"
             days == 1 -> "Due tomorrow"
             else -> "$days days left"
         },
         mine = mine,
-        ready = !fix && held >= request.count,
+        ready = !fix && !find && held >= request.count,
         canTake = !mine && blocked == null,
         takeBlocked = if (mine) null else blocked,
         fix = fix,
         storm = fix && request.storm,
+        find = find,
+        where = if (find) findLine(request.requester, request.itemId, request.place.orEmpty()) else null,
     )
 }
 
@@ -131,7 +149,7 @@ internal fun GameState.requestMarks(player: Player): Set<String> {
     return (open + taken.map { it.requester }).toSet()
 }
 
-/** The BRING requests among these (a fix is done at its spot, not by handing goods over). */
+/** The BRING requests among these (a fix or a lost thing is done at its spot, not by handing goods over). */
 internal fun List<Request>.bring(): List<Request> = filter { it.kind == RequestKind.BRING }
 
 /** An interactable's `use` for a fix spot (CTL-892); its `spot` property is a core:model FixSpots id. */
@@ -155,7 +173,7 @@ internal fun minutesLabel(minutes: Int): String = when {
 internal fun fixCostLine(t: RequestTunables): String = "${minutesLabel(t.fixMinutes)} · ${t.fixStamina} stamina · Labor"
 
 /** "Rudy's" (Grandma Pilar: "Pilar's"): whose request it is. */
-private fun requesterOf(request: Request): String =
+internal fun requesterOf(request: Request): String =
     Roster.byId(request.requester)?.name?.substringAfterLast(' ')?.let { "$it's" } ?: "that"
 
 /**

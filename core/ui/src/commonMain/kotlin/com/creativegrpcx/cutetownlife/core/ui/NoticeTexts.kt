@@ -4,10 +4,14 @@ import com.creativegrpcx.cutetownlife.core.model.FixSpots
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Villagers
+import com.creativegrpcx.cutetownlife.core.sim.LOST_THINGS
+import com.creativegrpcx.cutetownlife.core.sim.LeadKind
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
+import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 
 /** A thread's name in the Messages app (CTL-858): "Village Hall", "Cooperative". */
@@ -15,37 +19,177 @@ val NoticeFrom.title: String
     get() = when (this) {
         NoticeFrom.VILLAGE_HALL -> "Village Hall"
         NoticeFrom.COOPERATIVE -> "Cooperative"
+        NoticeFrom.DAILY -> "Village Daily"
     }
 
 /** The line under an opened thread's title: "Notices from the Village Hall". */
 val NoticeFrom.subtitle: String
     get() = "Notices from the $title"
 
-/** The thread's avatar letter: "V", "C". */
-val NoticeFrom.initial: String get() = title.take(1)
+/** The thread's avatar letter: "V", "C", "D" (the Village Daily). */
+val NoticeFrom.initial: String get() = if (this == NoticeFrom.DAILY) "D" else title.take(1)
 
 /** What the notice says, in English, from its kind and [Notice.args] (CTL-858; the args are in core:sim's NoticeKind). */
 fun Notice.text(): String = when (kind) {
     NoticeKind.STORM_WARNING -> stormWarning(args)
+
     NoticeKind.FESTIVAL_TOMORROW -> festivalTomorrow(args)
+
     NoticeKind.LAND_TAX_DUE -> landTaxDue(args)
+
     NoticeKind.CONTRACT_DELIVERED -> contractDelivered(args)
+
     NoticeKind.CONTRACT_SHORT -> contractShort(args)
+
     NoticeKind.ORDER_ENDED -> orderEnded(args)
+
     NoticeKind.LOAN_MISSED -> loanMissed(args)
+
     NoticeKind.INSURANCE_PAID -> insurancePaid(args)
+
     NoticeKind.BIRTHDAY_TOMORROW -> birthdayTomorrow(args)
+
     NoticeKind.REQUEST_EXPIRED -> requestExpired(args)
+
     NoticeKind.CONTEST_RESULTS -> contestResults(args)
+
     NoticeKind.WEDDING_TOMORROW -> weddingTomorrow(args)
+
     NoticeKind.WEDDING_MOVED -> weddingMoved(args)
+
+    NoticeKind.PET_AT_PILAR -> petAtPilar(args)
+
+    NoticeKind.NEEDS_BED -> needsBedNotice(args.arg(1))
+
+    NoticeKind.PROJECT_STARTED -> "The Village Chief started a new project: the ${projectName(args)}."
+
+    NoticeKind.PROJECT_FUNDED ->
+        "The ${projectName(args)} is funded. The builders finish on ${GameDate(args.number(1).toInt()).dayLabel}."
+
+    NoticeKind.PROJECT_FINISHED -> "The ${projectName(args)} is finished.".replaceFirstChar { it.uppercase() }
+
+    NoticeKind.ELECTION_RESULTS -> electionResults(args)
+
+    NoticeKind.COUNCIL_RESULT -> councilResult(args)
+
+    NoticeKind.STORY_RUNS -> storyRuns(args)
+
+    NoticeKind.RECALL_OPEN -> recallOpen(args)
+
+    NoticeKind.RECALL_RESULT -> recallResult(args)
+
+    NoticeKind.PLAQUE_EARNED -> plaqueEarned(args)
+
+    NoticeKind.PHOTO_CONTEST_RESULTS -> photoContestResults(args)
+
+    NoticeKind.READER_PHOTO_PICKED -> readerPhotoPicked(args)
+
+    // CTL-959's words (DramaTexts.kt).
+    NoticeKind.THEFT -> theftNotice(args.arg(0), args.number(1))
+
+    NoticeKind.SICK -> sickNotice(args.number(0).toInt())
+
+    NoticeKind.FIRE -> FIRE_NOTICE
+
+    NoticeKind.HEARING -> hearingNotice(
+        args.arg(0),
+        TownProject.entries.firstOrNull { it.name == args.arg(1) },
+        args.number(2),
+        args.number(3),
+    )
+}
+
+/**
+ * "Players asked to recall the Chief. Vote by Rainy 20." (CTL-947; CTL-948 words the card). Args: the Chief's player id,
+ * the closing day.
+ */
+private fun recallOpen(args: List<String>): String =
+    "Players asked to recall the Chief. Vote by ${GameDate(args.number(1).toInt()).dayLabel}."
+
+/**
+ * "The Chief was recalled (3–1). Chief now: Ben." or "The Chief stays (1–2)." (CTL-947). Args: "passed" or "kept", the
+ * Chief's id, recall votes, keep votes, the new Chief's holder id.
+ */
+private fun recallResult(args: List<String>): String {
+    val count = "(${args.arg(2)}–${args.arg(3)})"
+    if (args.arg(0) != "passed") return "The Chief stays $count."
+    val next = Villagers.byId(args.arg(4))?.name ?: "a neighbour"
+    return "The Chief was recalled $count. Chief now: $next."
+}
+
+/**
+ * "Your story on the road repair ran on page one: ₱630." or "Your story on Lita's tip ran inside: ₱250." (CTL-941,
+ * the words CTL-942's, NewsTexts.kt). Args: the lead kind, the subject, "ONE" or "INSIDE", the pesos.
+ */
+private fun storyRuns(args: List<String>): String {
+    val kind = LeadKind.entries.firstOrNull { it.name == args.arg(0) }
+    val topic = kind?.let { storyTopic(it, args.arg(1)) } ?: "the news"
+    val page = if (args.arg(2) == "ONE") "on page one" else "inside"
+    return "Your story on $topic ran $page: ${pesos(args.number(3))}."
+}
+
+/**
+ * "The council approved stall rent 110% (2–1)." or "The council turned down the waiting shed (1–2)." (CTL-938). Args:
+ * "rate" or "project", the rate's or project's name, the percent, yes, no, abstained, "passed" or "rejected".
+ */
+private fun councilResult(args: List<String>): String {
+    val what = when (args.arg(0)) {
+        "rate" -> {
+            val rate = Rate.entries.firstOrNull {
+                it.name == args.arg(1)
+            }?.let { it.name.lowercase().replace('_', ' ') }
+            "${rate ?: "a rate"} ${args.arg(2)}%"
+        }
+
+        "fiesta" -> "a ${pesos(args.number(1))} fiesta budget"
+
+        "treasurer" -> "${Villagers.byId(args.arg(1))?.name ?: "a neighbour"} as Treasurer"
+
+        else -> "the ${projectName(args.drop(1))}"
+    }
+    return councilResultLine(what, args.arg(6) == "passed", args.number(3).toInt(), args.number(4).toInt())
+}
+
+/**
+ * "You won a council seat. Chief: Rosa (58%).", "You were elected Chief (55%)." or "The votes are counted. Chief: Rosa
+ * (58%)." (CTL-936; CTL-937 shows the results card). Another player as Chief reads "a neighbour": the notice carries no
+ * players' names.
+ */
+private fun electionResults(args: List<String>): String {
+    val share = "${args.arg(1)}%"
+    if (args.arg(2) == "CHIEF") return "You were elected Chief ($share)."
+    val chief = Villagers.byId(args.arg(0))?.name ?: "a neighbour"
+    val head = if (args.arg(2) == "COUNCILOR") "You won a council seat." else "The votes are counted."
+    return "$head Chief: $chief ($share)."
+}
+
+/** A town project's name (CTL-932): "Road repair", "Fishing pier". */
+val TownProject.title: String
+    get() = when (this) {
+        TownProject.QUARRY_ROAD -> "Road repair"
+        TownProject.WAITING_SHED -> "Waiting shed"
+        TownProject.FISHING_PIER -> "Fishing pier"
+        TownProject.BASKETBALL_COURT -> "Basketball court"
+        TownProject.COVERED_MARKET -> "Covered market"
+        TownProject.HEALTH_CENTER -> "Health center"
+        TownProject.PUBLIC_SCHOOL -> "Public school"
+    }
+
+/** The project named by a notice's first arg, lower case for the middle of a sentence ("road repair"). */
+private fun projectName(args: List<String>): String =
+    TownProject.entries.firstOrNull { it.name == args.arg(0) }?.title?.lowercase() ?: "town project"
+
+/** "Mochi is staying with Grandma Pilar. Bring a pet treat to take Mochi home." (CTL-907; the words CTL-908's). */
+private fun petAtPilar(args: List<String>): String {
+    val name = args.arg(0)
+    return "$name is staying with Grandma Pilar. Bring a pet treat to take $name home."
 }
 
 private fun List<String>.arg(index: Int): String = getOrElse(index) { "" }
 
 private fun List<String>.number(index: Int): Long = getOrNull(index)?.toLongOrNull() ?: 0L
 
-private fun units(itemId: String, count: Long): String {
+internal fun units(itemId: String, count: Long): String {
     val unit = if (Catalog.item(itemId).unit == ItemUnit.KG) " kg" else ""
     return "$count$unit ${itemName(itemId).lowercase()}"
 }
@@ -94,6 +238,8 @@ private fun requestExpired(args: List<String>): String {
     val name = Villagers.byId(id)?.name ?: id
     // A fix request (CTL-891): no item, the fix spot third. "Rudy found someone else to fix the market roof."
     FixSpots.byId(args.arg(2))?.let { return "$name found someone else to fix ${it.name}." }
+    // A FIND (CTL-957): the lost thing second, the place third. "Mika found her camera herself."
+    if (args.arg(1) in LOST_THINGS) return findExpired(id, args.arg(1))
     val their = villagerLines(id)?.possessive?.lowercase() ?: "their"
     return "$name found $their ${itemName(args.arg(1)).lowercase()} elsewhere."
 }

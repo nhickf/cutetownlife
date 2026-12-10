@@ -130,6 +130,63 @@ enum class MoneyFlow {
 
     /** Jewelry bought or made at the forge (CTL-899): a want, out of operating income like [FURNITURE]. */
     JEWELRY,
+
+    /** Pet treats bought at the cooperative (CTL-907): a sink. */
+    PETS,
+
+    /** The Village Hall's adoption paperwork (CTL-915): a sink. */
+    FAMILY,
+
+    /** School fees: each child or teen's, on a season's first night (CTL-918). A sink; unpaid, it's debt. */
+    SCHOOL_FEE,
+
+    /** Pantry goods (coconut milk, sugar) bought at the cooperative (CTL-924): a sink. */
+    PANTRY,
+
+    /** A festival stall's rent (CTL-926): into the Village Fund ([FUND_INCOME]), a transfer as the ticket says. */
+    FESTIVAL_STALL_RENT,
+
+    /**
+     * Money a player gives to the running town project (CTL-932, [Action.Donate]): a sink for the player and a want,
+     * out of operating income like [FURNITURE].
+     */
+    DONATION,
+
+    /**
+     * The Village Fund's pesos moving into the running town project at night (CTL-932, [projectOvernight]): a transfer
+     * out of the fund. No player's flows carry it: the fund's own book does ([FundLine.PROJECTS], CTL-934).
+     */
+    PROJECT_FUNDING,
+
+    /**
+     * A player office holder's Sunday honorarium out of the Village Fund (CTL-936, [honorariaPaid]): a transfer, in the
+     * Fund book's [FundLine.HONORARIA].
+     */
+    HONORARIUM,
+
+    /** A story that ran in the Village Daily (CTL-941): the paper's ads pay the reporter, a faucet. */
+    STORY_PAY,
+
+    /** The reader's photo the Village Daily picked (CTL-951): the paper pays its sender, a faucet. */
+    READER_PHOTO,
+
+    /**
+     * The fiesta budget the Village Fund pays the night before a festival (CTL-947, [fiestaPaid]): a sink, out of the
+     * fund. No player's flows carry it: the Fund book does ([FundLine.FIESTA]).
+     */
+    FIESTA,
+
+    /**
+     * A skim of a town project (CTL-958): a player Chief's take from the Village Fund, a transfer (in the Fund book a
+     * [FundLine.PROJECTS] entry without a receipt). An AI Chief's skim leaves the fund to nobody: no player carries it.
+     */
+    SKIM,
+
+    /**
+     * What a scandal's hearing makes a player official pay back to the Village Fund, the skim and its fine (CTL-958,
+     * [FundLine.FINES]): a sink, like rent and taxes into the fund; what cash can't cover becomes debt.
+     */
+    FINE,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -140,20 +197,32 @@ enum class MoneyFlow {
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
             SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY, DAILY_GOAL,
+            STORY_PAY, READER_PHOTO,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE,
             -> FlowClass.SINK
 
-            PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE -> FlowClass.TRANSFER
+            PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,
+            PROJECT_FUNDING, HONORARIUM, SKIM,
+            -> FlowClass.TRANSFER
         }
 }
 
-/** The flows the Village Fund takes in each night (CTL-703): rent, taxes, permits and the board's fees. */
-val FUND_INCOME: Set<MoneyFlow> =
-    setOf(MoneyFlow.RENT, MoneyFlow.SALES_TAX, MoneyFlow.LAND_TAX, MoneyFlow.PERMITS, MoneyFlow.BOARD_FEE)
+/**
+ * The flows the Village Fund takes in each night (CTL-703): rent, taxes, permits, the board's fees and festival stall
+ * rent (CTL-926).
+ */
+val FUND_INCOME: Set<MoneyFlow> = setOf(
+    MoneyFlow.RENT,
+    MoneyFlow.SALES_TAX,
+    MoneyFlow.LAND_TAX,
+    MoneyFlow.PERMITS,
+    MoneyFlow.BOARD_FEE,
+    MoneyFlow.FESTIVAL_STALL_RENT,
+)
 
 /** How a [MoneyFlow] moves the town's money supply (every actor's cash and savings). */
 enum class FlowClass {

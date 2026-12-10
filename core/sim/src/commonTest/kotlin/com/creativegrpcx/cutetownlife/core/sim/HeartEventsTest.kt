@@ -54,8 +54,8 @@ class HeartEventsTest {
     @Test
     fun everyPresentVillagerHasFiveEventsOfTwoBeats() {
         val present = Villagers.ALL.filter { it.present }.map { it.id }
-        // CTL-897: the seven and the six romance candidates, thirteen.
-        assertEquals(13, present.size)
+        // CTL-920: all twenty (the seven, the six romance candidates and the last seven).
+        assertEquals(20, present.size)
         assertEquals(present.toSet(), HeartEvents.BY_VILLAGER.keys)
         present.forEach { id ->
             val events = HeartEvents.of(id)
@@ -67,7 +67,12 @@ class HeartEventsTest {
                 assertTrue(event.better.all { it == 0 || it == 1 }, "$event")
             }
         }
-        assertTrue(HeartEvents.of("rosa").isEmpty())
+        assertTrue(HeartEvents.of("nobody").isEmpty())
+        // CTL-920: none of the last seven is a romance candidate; their events are friendship events.
+        listOf("rosa", "ben", "lita", "tomas", "iris", "joy", "nora").forEach { id ->
+            assertTrue(Villagers.ROMANCE.none { it.id == id }, id)
+            assertEquals(5, HeartEvents.of(id).size, id)
+        }
     }
 
     @Test
@@ -97,7 +102,9 @@ class HeartEventsTest {
         assertNull(withPoints(1_000, seen = setOf(2, 4, 6, 8, 10)).due())
         // Never met, or a villager with no events.
         assertNull(withPoints(500, villager = "mel").due("teddy"))
-        assertNull(withPoints(500, villager = "rosa").due("rosa"))
+        assertNull(withPoints(500, villager = "nobody").due("nobody"))
+        // CTL-920: the last seven have theirs too.
+        assertEquals(2, withPoints(500, villager = "rosa").due("rosa"))
     }
 
     @Test
@@ -141,7 +148,7 @@ class HeartEventsTest {
         val state = withPoints(480)
         fun refused(s: GameState, action: Action) = reduce(s, action).rejection
 
-        assertEquals(Rejection.NotHere("rosa"), refused(state, Action.PlayHeartEvent("rosa", listOf(0, 0))))
+        assertEquals(Rejection.NoHeartEventDue("rosa"), refused(state, Action.PlayHeartEvent("rosa", listOf(0, 0))))
         assertEquals(Rejection.NotHere("nobody"), refused(state, Action.PlayHeartEvent("nobody", listOf(0, 0))))
         assertEquals(Rejection.NoHeartEventDue("mel"), refused(state, Action.PlayHeartEvent("mel", listOf(0, 0))))
         assertEquals(Rejection.InvalidReplies(2), refused(state, Action.PlayHeartEvent("teddy", listOf(0))))
@@ -192,12 +199,12 @@ class HeartEventsTest {
 
     @Test
     fun aVersion29SaveLoadsWithNoEventsSeen() {
-        assertEquals(33, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val state = withPoints(480)
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":29")
             .replace(Regex(",\"heartEventsSeen\":\\[[^\\]]*\\]"), "")
             .replace(Regex(",\"heartEventOn\":null"), "")
-            .replace(Regex(",\"relationships\":\\{[^{}]*\\}"), "")
+            .replaceJsonObject("relationships", null)
         assertFalse("heartEvent" in text || "relationships" in text, text)
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))
         assertEquals(29, result.fromVersion)

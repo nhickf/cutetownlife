@@ -6,6 +6,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
@@ -32,16 +34,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +74,9 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.render.cameraOrigin
 import com.creativegrpcx.cutetownlife.core.render.characterSprites
 import com.creativegrpcx.cutetownlife.core.render.prepare
+import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
+import com.creativegrpcx.cutetownlife.core.ui.PhotoSaveResult
+import com.creativegrpcx.cutetownlife.core.ui.rememberPhotoSaver
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -107,12 +116,30 @@ fun WorldRoute(
             viewModel.onAction(WorldAction.SettingsOpened)
         }
     }
+    // Save and Share (CTL-954): the ViewModel asks, this runs the device's saver (with the Mark when it is on).
+    val saver = rememberPhotoSaver()
+    val measurer = rememberTextMeasurer()
+    val markStyle = CuteTown.type.text
+    val request = state.photo?.album?.request
+    LaunchedEffect(request?.serial) {
+        val asked = request ?: return@LaunchedEffect
+        val png = if (asked.mark) markedPng(asked.png, measurer, markStyle) ?: asked.png else asked.png
+        val name = "cute-town-life-${asked.photoId}"
+        val done: (PhotoSaveResult) -> Unit = {
+            viewModel.onAction(WorldAction.PhotoFileDone(asked.serial, it, desktop = !saver.canShare))
+        }
+        when (asked.kind) {
+            PhotoFileKind.SAVE -> saver.save(png, name, done)
+            PhotoFileKind.SHARE -> saver.share(png, name, done)
+        }
+    }
     WorldScreen(
         state,
         viewModel::onAction,
         loadAtlas = { Atlas.load(read = { resources.read(it) }) },
         quitToDesktop = onQuitToDesktop != null,
         leftHanded = leftHanded,
+        canSharePhotos = saver.canShare,
     )
 }
 
@@ -127,7 +154,8 @@ internal val WorldUiState.holdsWalking: Boolean
     get() = night != null || wake != null || lateSleep != null || talk != null || neighbourTalk != null ||
         haggle != null ||
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
-        contest?.play != null || heartScene != null
+        contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
+        photo != null || sickCard != null || scorchedCard != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -145,6 +173,7 @@ fun WorldScreen(
     loadAtlas: suspend () -> Atlas = { Atlas.Placeholder },
     quitToDesktop: Boolean = false,
     leftHanded: Boolean = false,
+    canSharePhotos: Boolean = true,
 ) {
     val scale = CuteTown.scale
     val atlas by produceState(Atlas.Placeholder) { value = loadAtlas() }
@@ -165,6 +194,9 @@ fun WorldScreen(
     val casting = state.casting?.takeIf { !overlay }
     val bar = remember(casting?.serial) { TimingBarState() }
     val actions by rememberUpdatedState(onAction)
+    // Photo mode's camera (CTL-953): pan, zoom, a sticker drag and the flash live here, never in the state.
+    val photoLayer = rememberGraphicsLayer()
+    val photoCamera = remember(state.photo != null) { state.photo?.let { PhotoCameraState(photoLayer) } }
     LaunchedEffect(casting?.serial) {
         if (casting == null) return@LaunchedEffect
         delay(BITE_WAIT_MS)
@@ -235,7 +267,7 @@ fun WorldScreen(
         val decorate = state.decorate
         if (decorate != null) {
             // Decorate mode (CTL-856): the room, the box and the piece in hand; the HUD and the player hide.
-            DecorateView(decorate, atlas, onAction)
+            DecorateView(decorate, atlas, onAction, files = state.photoFiles)
             ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
         } else if (map != null && arrival != null && arrival.mapId == map.id) {
             Walker(
@@ -251,13 +283,19 @@ fun WorldScreen(
                 feedback = feedback,
                 clerks = state.clerks,
                 neighbours = state.neighbours,
+                vendors = state.festivalVendors,
+                jewelerAt = state.jewelerAt,
+                pet = state.homePet,
+                children = state.homeChildren,
                 emote = state.talk?.let { talk ->
                     val at = state.clerks.firstOrNull { it.villagerId == talk.villagerId }?.at
+                        ?: state.homeChildren.firstOrNull { it.childId == talk.villagerId }?.at
                     // A finished request pops the love bubble over the requester (D-903), a gift its reaction's.
                     talk.done?.let { d -> at?.let { EmotePop(REQUEST_DONE_EMOTE, d.serial, it) } }
                         ?: talk.spent?.let { t -> at?.let { EmotePop(REQUEST_DONE_EMOTE, t.serial, it) } }
                         ?: talk.reaction?.let { r -> at?.let { EmotePop(r.emote, r.serial, it) } }
-                },
+                    // CTL-908: care pops the love bubble over the pet (once per serial).
+                } ?: state.petEmote?.let { e -> state.homePet?.let { EmotePop(REQUEST_DONE_EMOTE, e.serial, it.at) } },
                 marks = state.requestMarks,
                 fixSpots = state.fixSpots,
                 look = state.look,
@@ -265,7 +303,12 @@ fun WorldScreen(
                 rocks = state.rocks,
                 fx = state.fx,
                 ambient = state.ambient,
+                homeFrames = state.homeFrames,
+                photoFiles = state.photoFiles,
                 leftHanded = leftHanded,
+                photo = state.photo,
+                photoCamera = photoCamera,
+                photoLayer = photoLayer,
             )
         }
         val portrait = maxHeight > maxWidth
@@ -274,6 +317,12 @@ fun WorldScreen(
             when {
                 // Decorate mode hides the HUD (D-805), and so does a heart scene (CTL-896).
                 decorate != null -> Unit
+
+                // Photo mode (CTL-953) hides the HUD, hotbar, joystick and context button; toasts stay.
+                state.photo != null -> ToastHost(
+                    toasts,
+                    Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)),
+                )
 
                 state.heartScene != null && !overlay -> ToastHost(
                     toasts,
@@ -318,7 +367,13 @@ fun WorldScreen(
                         casting?.let { CastPanel(it, bar, onReel = reel, onAuto = auto) }
                     }
                     Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
-                        HudStatus(hud, { onAction(WorldAction.ShowStamina) }, atlas = atlas)
+                        HudStatus(
+                            hud,
+                            { onAction(WorldAction.ShowStamina) },
+                            atlas = atlas,
+                            onSick = { onAction(WorldAction.OpenSickCard) },
+                            onScorched = { onAction(WorldAction.OpenScorchedCard) },
+                        )
                         // Money and stamina costs rise from under the wallet and the bar (D-601).
                         FloatStack(
                             feedback.floats.filterNot { it.float.overHead },
@@ -351,6 +406,15 @@ fun WorldScreen(
                         )
                     }
                     ToastHost(toasts, Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP)))
+                    // CTL-946: the first find of a set, under the toast for 3 seconds; play goes on under it.
+                    state.firstFind?.let { find ->
+                        FirstFindPanel(
+                            find,
+                            atlas,
+                            { onAction(WorldAction.OpenFirstFind) },
+                            Modifier.align(Alignment.TopCenter).padding(top = scale.dp(TOAST_TOP + FIRST_FIND_BELOW)),
+                        )
+                    }
                     val talk = state.talk
                     val neighbourTalk = state.neighbourTalk
                     if (talking && neighbourTalk != null) {
@@ -405,6 +469,58 @@ fun WorldScreen(
                             onClick = { worldAction(WorldAction.Use) },
                             modifier = Modifier.align(actionCorner),
                         )
+                        // CTL-933: at the chief desk, Projects sits above the context button (Permits).
+                        if (state.projectsButton) {
+                            ProjectsButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2)),
+                            )
+                        }
+                        // CTL-935: the Fund board sits above Projects.
+                        if (state.fundBoardButton) {
+                            FundBoardButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + FUND_BOARD_ABOVE)),
+                            )
+                        }
+                        // CTL-955: at the records shelf, Look at the winning photo sits above the context button (Fund).
+                        if (state.hallPhotoButton) {
+                            HallPhotoButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2)),
+                            )
+                        }
+                        // CTL-937: Offices sits above the Fund board.
+                        if (state.officesButton) {
+                            OfficesButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + 2 * FUND_BOARD_ABOVE),
+                                    ),
+                            )
+                        }
+                        // CTL-939: a player Chief's desk sits above Offices.
+                        if (state.chiefDeskButton) {
+                            ChiefDeskButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + 3 * FUND_BOARD_ABOVE),
+                                    ),
+                            )
+                        }
+                        // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
+                        if (state.familyButton) {
+                            FamilyButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2)),
+                            )
+                        }
                         state.inReach?.takeIf { it.blocked == null && casting == null }?.cost?.let { cost ->
                             PixelText(
                                 cost,
@@ -423,10 +539,18 @@ fun WorldScreen(
             val wake = state.wake
             val night = state.night
             val results = state.contestResults
+            val photoResults = state.photoContestResults
+            val election = state.electionResults
+            val setComplete = state.setComplete.firstOrNull()
             val landfall = state.landfall
             val morning = state.morning
             when {
                 wake != null -> Unit
+
+                state.photo != null -> Unit
+
+                // CTL-937: the oath plays over the world; the cards that wait come back after it.
+                state.heartScene != null -> Unit
 
                 night != null -> NightSummaryPanel(
                     night,
@@ -441,6 +565,27 @@ fun WorldScreen(
                     Modifier.align(Alignment.Center),
                 )
 
+                // CTL-955: the photo contest's results, after the main contest's.
+                photoResults != null && hud != null -> PhotoContestResultsCardView(
+                    photoResults,
+                    atlas,
+                    { onAction(WorldAction.DismissPhotoContestResults) },
+                    Modifier.align(Alignment.Center),
+                )
+
+                election != null && hud != null -> ElectionResultsPanel(
+                    election,
+                    onAction,
+                    Modifier.align(Alignment.Center),
+                )
+
+                // CTL-946: a collection set completed on the day that ended.
+                setComplete != null && hud != null -> SetCompletePanel(
+                    setComplete,
+                    { onAction(WorldAction.DismissSetComplete) },
+                    Modifier.align(Alignment.Center),
+                )
+
                 landfall != null && hud != null -> LandfallCardPanel(
                     landfall,
                     { onAction(WorldAction.DismissLandfall) },
@@ -452,8 +597,30 @@ fun WorldScreen(
                     { onAction(WorldAction.DismissMorning) },
                     Modifier.align(Alignment.TopCenter),
                 )
+
+                // CTL-908: a stray at the door, once the night's cards and the morning card are away.
+                state.stray != null && hud != null ->
+                    StrayCardPanel(state.stray, atlas, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-917: the child who came home today, after the same cards.
+                state.childArrival != null && hud != null ->
+                    ArrivalCardPanel(state.childArrival, atlas, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-917: the start-family card (or the expecting line) from the Family button.
+                state.startFamily != null && hud != null ->
+                    StartFamilyCardPanel(state.startFamily, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-960: the cold's card from the Sick chip.
+                state.sickCard != null && hud != null ->
+                    SickCardPanel(state.sickCard, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-966: the scorched kitchen's card from the Scorched chip.
+                state.scorchedCard != null && hud != null ->
+                    ScorchedCardPanel(state.scorchedCard, onAction, Modifier.align(Alignment.Center))
             }
         }
+        // Photo mode's controls and card (CTL-953), over the world and under the menus.
+        state.photo?.let { PhotoModeView(it, photoCamera, atlas, onAction, canShare = canSharePhotos) }
         // A heart scene over the world (CTL-896); never over a night card.
         state.heartScene?.takeIf { !overlay }?.let { HeartSceneView(it, atlas, state.look, onAction) }
         state.wake?.let { PassOutScreen(it) { choice -> onAction(WorldAction.ChooseWake(choice)) } }
@@ -486,6 +653,10 @@ fun WorldScreen(
             state.cook?.let { CookSheetView(it, atlas, onAction) }
             state.storage?.let { StorageSheetView(it, onAction) }
             state.foodCart?.let { FoodCartSheetView(it, atlas, onAction) }
+            state.jeweler?.let { JewelerSheetView(it, atlas, onAction) }
+            state.hallOfFame?.let { HallOfFameSheetView(it, onAction) }
+            state.hallPhotoCard?.let { HallPhotoCardView(it, state.photoFiles, atlas, onAction) }
+            state.festivalStall?.let { FestivalStallSheetView(it, onAction) }
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
             state.phone?.let { PhoneSheetView(it, atlas, onAction = onAction) }
@@ -498,12 +669,26 @@ fun WorldScreen(
             state.smelt?.let { SmeltSheetView(it, atlas, onAction) }
             state.junkshop?.let { JunkshopSheetView(it, onAction) }
             state.fund?.let { FundSheetView(it, onAction) }
+            state.projects?.let { ProjectSheetView(it, onAction) }
+            state.fundBoard?.let { FundBoardSheetView(it, phone = false, onAction = onAction) }
+            state.offices?.let { OfficesSheetView(it, onAction = onAction) }
+            state.chiefDesk?.let { ChiefDeskSheetView(it, onAction = onAction) }
             state.dateSheet?.let { DateSheetView(it, onAction) }
+            state.weddingSheet?.let { WeddingSheetView(it, atlas, onAction) }
+            state.choreSheet?.let { ChoreSheetView(it, onAction) }
+            state.teachSheet?.let { TeachSheetView(it, onAction) }
+            state.storyBuilder?.let { StoryBuilderSheetView(it, onAction) }
+            state.petCare?.let { PetCareSheetView(it, atlas, onAction) }
             state.animals?.let { AnimalsSheetView(it, onAction) }
             state.jobs?.let { JobsSheet(it, atlas, onAction = onAction) }
             state.board?.let { BoardSheetView(it, onAction) }
             state.contest?.let { ContestSheetView(it, runState, onAction) }
             state.askOut?.let { AskOutDialog(it, onAction) }
+            state.propose?.let { ProposeDialog(it, onAction) }
+            state.breakUp?.let { BreakUpDialog(it, onAction) }
+            state.leavePost?.let { LeavePostDialog(it, onAction) }
+            state.separate?.let { SeparateDialog(it, onAction) }
+            state.rentStall?.let { RentStallDialog(it, onAction) }
             state.takeDown?.let {
                 ConfirmDialog(
                     title = it.title,
@@ -515,7 +700,7 @@ fun WorldScreen(
                 )
             }
             state.shift?.let { ShiftOverlay(it, onAction) }
-            state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center)) }
+            state.cave?.let { CaveFloorView(it, onAction, Modifier.align(Alignment.Center), atlas) }
             state.caveIn?.let { CaveInPrompt(it, onAction) }
             state.injury?.let { InjuryCardView(it, onAction) }
             state.catchCard?.let { card ->
@@ -565,6 +750,10 @@ private fun Walker(
     feedback: FeedbackState,
     clerks: List<ClerkUi>,
     neighbours: List<NeighbourUi>,
+    vendors: List<FestivalVendorUi> = emptyList(),
+    jewelerAt: PixelPoint? = null,
+    pet: HomePetUi?,
+    children: List<HomeChildUi>,
     emote: EmotePop?,
     look: List<String>,
     marks: Set<String> = emptySet(),
@@ -573,9 +762,15 @@ private fun Walker(
     rocks: List<MapSprite> = emptyList(),
     fx: WeatherFx? = null,
     ambient: AmbientLife? = null,
+    homeFrames: List<HomeFrameUi> = emptyList(),
+    photoFiles: AlbumFiles = AlbumFiles(),
     leftHanded: Boolean = false,
+    photo: PhotoModeUi? = null,
+    photoCamera: PhotoCameraState? = null,
+    photoLayer: GraphicsLayer? = null,
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
+    val cam = photoCamera.takeIf { photo != null }
     val hand by rememberUpdatedState(leftHanded)
     // A storm day's leaves, splashes and puddles: placed once a map and day (D-206).
     val fxSpots = remember(map, fx?.scattered, fx?.seed) {
@@ -593,7 +788,8 @@ private fun Walker(
     // A villager standing beside the player: a tap talks to them (CTL-863).
     val villagerTiles by rememberUpdatedState(
         clerks.filter { it.standing }.map { map.tileAt(it.at) }.toSet() +
-            neighbours.mapNotNull { n -> n.at?.let { map.tileAt(it) } },
+            neighbours.mapNotNull { n -> n.at?.let { map.tileAt(it) } } + listOfNotNull(pet?.tile) +
+            children.flatMap { it.tiles },
     )
     val reached by rememberUpdatedState(inReach?.interactable?.kind)
     // Planted tiles block walking (D-1003's note).
@@ -618,6 +814,33 @@ private fun Walker(
     }
 
     val feet = PixelPoint(walk.pos.x.roundToInt(), walk.pos.y.roundToInt())
+    // Photo mode (CTL-953): the camera looks at the feet plus the pan, zoomed 1x..3x; outside it, at the feet.
+    val drawUnit = if (cam != null) unit * cam.zoom else unit
+    val focusAt = if (cam != null && view != IntSize.Zero) {
+        clampFocus(
+            walk.pos + cam.pan,
+            view.width / drawUnit.toFloat(),
+            view.height / drawUnit.toFloat(),
+            map.pixelWidth,
+            map.pixelHeight,
+        )
+    } else {
+        walk.pos
+    }
+    val clampPan by rememberUpdatedState { pan: Offset ->
+        if (view == IntSize.Zero) {
+            pan
+        } else {
+            clampFocus(
+                walk.pos + pan,
+                view.width / drawUnit.toFloat(),
+                view.height / drawUnit.toFloat(),
+                map.pixelWidth,
+                map.pixelHeight,
+            ) - walk.pos
+        }
+    }
+    LaunchedEffect(cam, cam?.zoom, view) { cam?.let { it.pan = clampPan(it.pan) } }
     // The player from their Cozy People layers (CTL-601): walk frames while moving, the walk's first frame standing.
     // Recoloured once a look (CTL-610), never per frame. The look made at character creation (CTL-607), else the default.
     val prepared = remember(atlas, look) {
@@ -629,7 +852,10 @@ private fun Walker(
         Modifier
             .fillMaxSize()
             .testTag(WORLD_TAG)
-            .onSizeChanged { view = it }
+            .onSizeChanged {
+                view = it
+                photoCamera?.view = it
+            }
             .focusRequester(focus)
             .focusable()
             .onKeyEvent { event ->
@@ -638,12 +864,23 @@ private fun Walker(
                     KeyEventType.KeyDown -> {
                         onInput(true)
                         when (key) {
-                            in MOVE_KEYS -> walk.keys += key
-                            Key.E, Key.Enter, Key.Spacebar -> actions(WorldAction.Use)
+                            // Photo mode (CTL-953): Space is the shutter, Tab the next tab, P closes it.
+                            in MOVE_KEYS -> if (cam == null) walk.keys += key
+
+                            Key.Spacebar -> if (cam != null) cam.shutter?.invoke() else actions(WorldAction.Use)
+
+                            Key.Tab -> actions(if (cam != null) WorldAction.CyclePhotoTab else WorldAction.OpenPhone)
+
+                            Key.P -> actions(if (cam != null) WorldAction.ClosePhotoMode else WorldAction.OpenPhotoMode)
+
+                            Key.E, Key.Enter -> actions(WorldAction.Use)
+
                             Key.B -> actions(WorldAction.OpenBag)
-                            Key.Tab -> actions(WorldAction.OpenPhone)
+
                             Key.F -> actions(WorldAction.OpenDecorate)
+
                             in SLOT_KEYS -> actions(WorldAction.Hold(SLOT_KEYS.indexOf(key)))
+
                             else -> return@onKeyEvent false
                         }
                         true
@@ -656,7 +893,34 @@ private fun Walker(
             }
             // Keyed on [walk] too (CTL-869): every arrival makes a new WalkState, also on the same map (waking at home
             // after sleeping at home), and a gesture loop kept from before would steer the old one.
-            .pointerInput(map, unit, walk) {
+            // Photo mode (CTL-953): drag pans, pinch and the wheel zoom, a tap brings hidden controls back.
+            .pointerInput(cam) {
+                if (cam == null) return@pointerInput
+                detectTransformGestures { _, pan, zoom, _ ->
+                    cam.zoomAccum = (cam.zoomAccum * zoom).coerceIn(PHOTO_ZOOMS.first().toFloat(), PHOTO_ZOOM_TOP)
+                    cam.zoom = cam.zoomAccum.roundToInt().coerceIn(PHOTO_ZOOMS.first(), PHOTO_ZOOMS.last())
+                    cam.pan = clampPan(cam.pan - pan / (unit * cam.zoom).toFloat())
+                }
+            }
+            .pointerInput(cam, photo?.controlsHidden) {
+                if (cam == null) return@pointerInput
+                detectTapGestures(onTap = { if (photo?.controlsHidden == true) actions(WorldAction.ShowPhotoControls) })
+            }
+            .pointerInput(cam) {
+                if (cam == null) return@pointerInput
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Scroll) {
+                            val dy = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                            if (dy != 0f) cam.zoomTo(cam.zoom + if (dy < 0f) 1 else -1)
+                            event.changes.forEach { it.consume() }
+                        }
+                    }
+                }
+            }
+            .pointerInput(map, unit, walk, cam) {
+                if (cam != null) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     onInput(false)
@@ -701,76 +965,105 @@ private fun Walker(
                 }
             },
     ) {
-        val effects = fxSprites(map, feedback.effects, feedback.now)
-        // The shopkeeper behind an open counter (D-702), from their named look; a placeholder box without it.
-        val keeperLooks = remember(atlas, clerks.map { it.look }) {
-            clerks.associate { clerk ->
-                clerk.look to atlas.prepare(
-                    CharacterLook.named(atlas, clerk.look) ?: CharacterLook(listOf("look/${clerk.look}")),
+        // Photo mode records the world, its filter, the frame and the stickers in one layer (CTL-953).
+        Box(
+            Modifier.fillMaxSize()
+                .then(if (cam != null && photoLayer != null) Modifier.recordedIn(photoLayer) else Modifier),
+        ) {
+            Box(Modifier.fillMaxSize().photoColorMatrix(photo?.let { photoFilterMatrix(it.filter, it.season) })) {
+                val effects = fxSprites(map, feedback.effects, feedback.now)
+                // The shopkeeper behind an open counter (D-702), from their named look; a placeholder box without it.
+                val keeperLooks = remember(atlas, clerks.map { it.look }) {
+                    clerks.associate { clerk ->
+                        clerk.look to atlas.prepare(
+                            CharacterLook.named(atlas, clerk.look) ?: CharacterLook(listOf("look/${clerk.look}")),
+                        )
+                    }
+                }
+                val keeper = clerks.filter { !it.standing }.flatMapIndexed { index, clerk ->
+                    characterSprites(
+                        -2 - index,
+                        clerk.name,
+                        keeperLooks[clerk.look] ?: return@flatMapIndexed emptyList(),
+                        CharacterPose.Idle,
+                        CharacterFacing.Down,
+                        clerk.at,
+                    ) + listOfNotNull(
+                        requestMark(atlas, clerk.villagerId in marks, clerk.at, REQUEST_MARK_ID_BASE - index),
+                    )
+                } + villagerActors(
+                    map,
+                    clerks.filter { it.standing },
+                    keeperLooks,
+                    firstId = -2 - clerks.size,
+                    marks = marks.takeIf { REQUEST_MARK in atlas.sprites }.orEmpty(),
+                    markFirstId = REQUEST_MARK_ID_BASE - clerks.size,
                 )
+                val folks =
+                    neighbourActors(map, neighbours, atlas) + festivalVendorActors(vendors, atlas) +
+                        jewelerActor(jewelerAt, atlas)
+                MapView(
+                    map,
+                    atlas,
+                    focus = PixelPoint(focusAt.x.roundToInt(), focusAt.y.roundToInt()),
+                    modifier = Modifier.fillMaxSize(),
+                    unitPx = if (cam != null) drawUnit else null,
+                    wet = wet,
+                    actors =
+                        player + keeper + folks + map.petActor(
+                            pet,
+                        ) + map.childActors(children) + cropSprites(map, plots, atlas) +
+                            rocks +
+                            effects,
+                    // A watered plot's soil turns wet (D-602, the wet terrain sheet).
+                    wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
+                    // Tilled soil under each leased plot (CTL-706), under every actor.
+                    decals = soilDecals(
+                        map,
+                        plots,
+                        atlas,
+                    ) + puddleDecals(map, fxSpots, atlas) + fixDecals(map, fixSpots, atlas),
+                )
+                val camera = origin(focusAt, view, drawUnit, map)
+                if (cam != null) {
+                    SideEffect {
+                        cam.originX = camera.x
+                        cam.originY = camera.y
+                        cam.drawUnit = drawUnit
+                    }
+                }
+                // The photos inside the frames on your house's wall (CTL-955), drawn only.
+                FramePhotosLayer(homeFrames, photoFiles, atlas, map, camera, drawUnit)
+                // The little life above the map and the actors, drawn only (CTL-879), below the weather.
+                ambient?.let { AmbientLayer(it, map, atlas, camera, drawUnit, feet) }
+                // The weather above the actors, below the cursor and the HUD (CTL-813).
+                fx?.let { WeatherFxLayer(it, fxSpots, map, atlas, camera, drawUnit) }
+                val target = if (cam != null) null else inReach?.interactable?.rect ?: inReach?.door?.rect
+                val ready = inReach?.blocked == null
+                Canvas(Modifier.fillMaxSize()) {
+                    if (cam == null && showsPlotOutlines(atlas)) plotOutlines(map, plots, camera, unit.toFloat())
+                    if (target != null) cursor(target, ready, camera, unit.toFloat())
+                }
+                // Items and XP rise from just above the player's head (D-601).
+                FloatStack(
+                    feedback.floats.filter { it.float.overHead },
+                    feedback.now,
+                    Modifier.offset {
+                        IntOffset((feet.x - camera.x) * drawUnit, (feet.y - PLAYER_H - camera.y) * drawUnit)
+                    },
+                )
+                // The reaction's emote pops over their head for 1.5 s (D-701); nothing when the atlas lacks it.
+                emote?.let { EmoteBubble(it, atlas, camera, drawUnit) }
+                // The pose chosen in photo mode: the emote over the player's head, still (CTL-953).
+                if (photo != null) PoseEmote(photo.pose, atlas, feet, camera, drawUnit)
+                walk.stick?.let { stick ->
+                    Canvas(Modifier.fillMaxSize()) {
+                        joystick(stick.centre, stick.knob, unit.toFloat(), colors.panelFill, colors.buttonFill)
+                    }
+                }
             }
-        }
-        val keeper = clerks.filter { !it.standing }.flatMapIndexed { index, clerk ->
-            characterSprites(
-                -2 - index,
-                clerk.name,
-                keeperLooks[clerk.look] ?: return@flatMapIndexed emptyList(),
-                CharacterPose.Idle,
-                CharacterFacing.Down,
-                clerk.at,
-            ) + listOfNotNull(
-                requestMark(atlas, clerk.villagerId in marks, clerk.at, REQUEST_MARK_ID_BASE - index),
-            )
-        } + villagerActors(
-            map,
-            clerks.filter { it.standing },
-            keeperLooks,
-            firstId = -2 - clerks.size,
-            marks = marks.takeIf { REQUEST_MARK in atlas.sprites }.orEmpty(),
-            markFirstId = REQUEST_MARK_ID_BASE - clerks.size,
-        )
-        val folks = neighbourActors(map, neighbours, atlas)
-        MapView(
-            map,
-            atlas,
-            focus = feet,
-            modifier = Modifier.fillMaxSize(),
-            wet = wet,
-            actors = player + keeper + folks + cropSprites(map, plots, atlas) + rocks + effects,
-            // A watered plot's soil turns wet (D-602, the wet terrain sheet).
-            wetTiles = plots.filter { it.stage == PlotStage.Watered }.map { it.tile }.toSet(),
-            // Tilled soil under each leased plot (CTL-706), under every actor.
-            decals = soilDecals(
-                map,
-                plots,
-                atlas,
-            ) + puddleDecals(map, fxSpots, atlas) + fixDecals(map, fixSpots, atlas),
-        )
-        val camera = origin(walk.pos, view, unit, map)
-        // The little life above the map and the actors, drawn only (CTL-879), below the weather.
-        ambient?.let { AmbientLayer(it, map, atlas, camera, unit, feet) }
-        // The weather above the actors, below the cursor and the HUD (CTL-813).
-        fx?.let { WeatherFxLayer(it, fxSpots, map, atlas, camera, unit) }
-        val target = inReach?.interactable?.rect ?: inReach?.door?.rect
-        val ready = inReach?.blocked == null
-        Canvas(Modifier.fillMaxSize()) {
-            if (showsPlotOutlines(atlas)) plotOutlines(map, plots, camera, unit.toFloat())
-            if (target != null) cursor(target, ready, camera, unit.toFloat())
-        }
-        // Items and XP rise from just above the player's head (D-601).
-        FloatStack(
-            feedback.floats.filter { it.float.overHead },
-            feedback.now,
-            Modifier.offset {
-                IntOffset((feet.x - camera.x) * unit, (feet.y - PLAYER_H - camera.y) * unit)
-            },
-        )
-        // The reaction's emote pops over their head for 1.5 s (D-701); nothing when the atlas lacks it.
-        emote?.let { EmoteBubble(it, atlas, camera, unit) }
-        walk.stick?.let { stick ->
-            Canvas(Modifier.fillMaxSize()) {
-                joystick(stick.centre, stick.knob, unit.toFloat(), colors.panelFill, colors.buttonFill)
-            }
+            // The frame and the stickers over the filtered world (CTL-953).
+            if (photo != null && cam != null) PhotoShotOverlay(photo, cam, atlas, photoShotRect(view, unit), unit)
         }
     }
 }
@@ -921,13 +1214,20 @@ internal val WorldUiState.sheetOpen: Boolean
     get() = (today != null && goalsOpen) || seedPicker != null || market != null || store != null || stall != null ||
         eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
         travel != null || pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
-        fund != null || animals != null || jobs != null || board != null || gift != null
+        fund != null || projects != null || animals != null || jobs != null || board != null || gift != null ||
+        fundBoard != null || offices != null || chiefDesk != null
 
 /** Walking speed, art px a second (4 tiles). A feel number, not a rule: the clock counts tiles, not seconds. */
 private const val SPEED = 64f
 private const val MAX_FRAME_MS = 100L
 private const val DEAD_ZONE = 0.2f
+
+/** Pinching rounds to a zoom step; this is the top of the range before it rounds to 3x. */
+private const val PHOTO_ZOOM_TOP = 3.49f
 private const val TOAST_TOP = 40
+
+/** The first-find card sits this far under the toast, art px (CTL-946). */
+private const val FIRST_FIND_BELOW = 24
 
 /** Grandma Pilar's tip, art px above the bottom edge: the hotbar's height and a gap. */
 private const val TIP_ABOVE_HOTBAR = 30

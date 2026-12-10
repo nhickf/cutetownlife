@@ -47,9 +47,12 @@ data class ContestEntry(
     val quality: Quality? = null,
 )
 
-/** A contest ribbon (CTL-867) a player won: [place] 1..3 at the [festival] (its name) of [year]. */
+/**
+ * A contest ribbon (CTL-867) a player won: [place] 1..3 at the [festival] (its name) of [year]; [photo] for the photo
+ * contest's (CTL-951).
+ */
 @Serializable
-data class Ribbon(val festival: String, val year: Int, val place: Int)
+data class Ribbon(val festival: String, val year: Int, val place: Int, val photo: Boolean = false)
 
 /**
  * One entrant's result (CTL-867): [place] (1 = first), [playerId] and [name], [score]; the [prize] paid out of the
@@ -241,8 +244,8 @@ internal fun GameState.contestResults(): Pair<GameState, ContestResult?> {
 internal fun GameState.contestPrizesPaid(result: ContestResult): GameState {
     val paid = result.ranking.filter { it.prize > 0 }
     if (paid.isEmpty()) return this
-    return copy(
-        villageFund = villageFund - paid.sumOf { it.prize },
+    val booked = paid.fold(this) { s, place -> s.fundMoved(FundLine.CONTEST_PRIZES, place.prize, place.playerId) }
+    return booked.copy(
         players = players.map { player ->
             val prize = paid.firstOrNull { it.playerId == player.id }?.prize ?: return@map player
             player.earn(prize).flow(MoneyFlow.CONTEST_PRIZE, prize)

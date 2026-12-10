@@ -24,14 +24,32 @@ enum class FishingSpot {
     DEEP_SEA,
 }
 
-/** A finished town project that opens something ([GameState.projects]); scenarios and later the town build them. */
+/**
+ * A town project (CTL-932: the Village level's list, in the AI Chief's order, [GovernmentTunables.projectOrder]); a
+ * finished one is in [GameState.projects] for good. Saved by name, so older saves keep the two first values.
+ */
 @Serializable
 enum class TownProject {
+    /** "Road repair": opens the quarry and the cave (CTL-703, [Action.GoToQuarry]). */
+    QUARRY_ROAD,
+
+    /** The waiting shed by the jeep stop. */
+    WAITING_SHED,
+
     /** Opens the coast and the pier for fishing ([FishingSpot.COAST]). */
     FISHING_PIER,
 
-    /** Opens the quarry and the cave (CTL-703, [Action.GoToQuarry]). */
-    QUARRY_ROAD,
+    /** The basketball court. */
+    BASKETBALL_COURT,
+
+    /** The covered market. */
+    COVERED_MARKET,
+
+    /** The health center. */
+    HEALTH_CENTER,
+
+    /** The public school. */
+    PUBLIC_SCHOOL,
 }
 
 /** How a cast was timed: by the mini-game's [Score], or [Auto] (normal quality only). */
@@ -254,13 +272,14 @@ internal fun GameState.cast(actor: String, spot: FishingSpot, timing: CastTiming
 }
 
 /** The row a bite lands: by weight among the rows open to [player] at [spot] now, the fisher's perk on rare rows. */
-private fun GameState.pickCatch(player: Player, spot: FishingSpot, random: SeededRandom): CatchEntry {
+internal fun GameState.pickCatch(player: Player, spot: FishingSpot, random: SeededRandom): CatchEntry {
     val level = player.level(Skill.FISHING)
     val open = tunables.fishing.spots.getValue(spot).catches.filter { entry ->
         level >= entry.fromLevel && (entry.nightFrom == null || player.clock >= entry.nightFrom)
     }
     val perk = if (player.role == Role.FISHER) tunables.fishing.rarePerkPercent else 0
-    val weights = open.map { it.weightPercent + if (it.rare) perk else 0 }
+    val set = if (player.setComplete(CollectionSet.FISH)) tunables.collection.fishRarePercent else 0
+    val weights = open.map { it.weightPercent + if (it.rare) perk + set else 0 }
     var roll = random.nextDouble() * weights.sum()
     open.forEachIndexed { i, entry ->
         roll -= weights[i]
@@ -285,6 +304,7 @@ internal fun Player.landed(itemId: String, quality: Quality, grams: Long, on: Ga
     val item = Catalog.item(itemId)
     if (item.unit == ItemUnit.PIECE) {
         return copy(inventory = inventory.add(itemId, 1, on, quality)).fishCounted(item.weightKg.roundToLong())
+            .bookFound(itemId, quality, 1, on.day)
     }
     val held = fishing.creel.firstOrNull { it.itemId == itemId && it.quality == quality }?.grams ?: 0L
     val total = held + grams
@@ -293,6 +313,7 @@ internal fun Player.landed(itemId: String, quality: Quality, grams: Long, on: Ga
     val creel = if (total % GRAMS_PER_KG > 0) others + CreelEntry(itemId, quality, total % GRAMS_PER_KG) else others
     val bag = if (kg > 0) inventory.add(itemId, kg, on, quality) else inventory
     return copy(inventory = bag, fishing = fishing.copy(creel = creel)).fishCounted(kg)
+        .bookFound(itemId, quality, kg, on.day)
 }
 
 /** The night: what is left in the creel goes to the bag as whole kilos, rounded half up (part kilos never keep). */
@@ -302,7 +323,12 @@ internal fun Player.creelEmptied(on: GameDate): Player {
         val kg = roundDiv(entry.grams, GRAMS_PER_KG)
         if (kg > 0) inv.add(entry.itemId, kg, on, entry.quality) else inv
     }
-    return copy(inventory = bag, fishing = fishing.copy(creel = emptyList()))
+    // The creel's kilos were found when they were caught: the entry exists, only its count grows (CTL-944).
+    val booked = fishing.creel.fold(this) { p, entry ->
+        val kg = roundDiv(entry.grams, GRAMS_PER_KG)
+        if (kg > 0) p.bookFound(entry.itemId, entry.quality, kg, on.day) else p
+    }
+    return booked.copy(inventory = bag, fishing = fishing.copy(creel = emptyList()))
         .fishCounted(fishing.creel.sumOf { roundDiv(it.grams, GRAMS_PER_KG) })
 }
 

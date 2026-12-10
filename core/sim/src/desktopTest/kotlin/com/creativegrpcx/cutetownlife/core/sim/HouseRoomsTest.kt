@@ -14,7 +14,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * CTL-854: the engine's rooms ([HouseRooms]) against docs/design/maps/house-N.tmj (size, floor, door, the movable
- * starter bed and chest), and each [FurnitureKind]'s footprint against its sprite in interior-v1.json.
+ * starter bed and chest), and each [FurnitureKind]'s footprint against its sprite in interior-v1.json (our art's for the pet bed, CTL-907).
  */
 class HouseRoomsTest {
     private val design = File(System.getProperty("designDir") ?: "../../docs/design")
@@ -80,13 +80,23 @@ class HouseRoomsTest {
     @Test
     fun footprintsAreTheSpriteWidthInTiles() {
         val sprites = json("atlas/interior-v1.json").getValue("sprites").jsonObject
+        // CTL-907: the pet bed is our art, in the highest our-art-vN.json.
+        val ourArt = File(design, "atlas").listFiles().orEmpty()
+            .mapNotNull { f -> OUR_ART.matchEntire(f.name)?.let { it.groupValues[1].toInt() to f } }
+            .maxBy { it.first }.second
+        val ourSprites = Json.parseToJsonElement(ourArt.readText()).jsonObject.getValue("sprites").jsonObject
         FurnitureKind.entries.forEach { kind ->
-            val width = sprites.getValue(kind.sprite).jsonObject.int("w")
+            val list = if (kind.sprite.startsWith("interior/")) sprites else ourSprites
+            val width = list.getValue(kind.sprite).jsonObject.int("w")
             assertEquals((width + 15) / 16, kind.width, "${kind.name}: ${kind.sprite} is $width px wide")
-            assertEquals(if (kind == FurnitureKind.BED) 2 else 1, kind.depth, kind.name)
+            assertEquals(
+                if (kind == FurnitureKind.BED || kind == FurnitureKind.CHILD_BED) 2 else 1,
+                kind.depth,
+                kind.name,
+            )
         }
         assertEquals(
-            listOf(2 to 2, 2 to 1, 1 to 1, 1 to 1, 1 to 1, 2 to 1, 2 to 1, 4 to 1),
+            listOf(2 to 2, 2 to 1, 1 to 1, 1 to 1, 1 to 1, 2 to 1, 2 to 1, 4 to 1, 1 to 1, 2 to 1, 1 to 2),
             listOf(
                 FurnitureKind.BED,
                 FurnitureKind.CHEST,
@@ -96,7 +106,14 @@ class HouseRoomsTest {
                 FurnitureKind.TABLE,
                 FurnitureKind.WARDROBE,
                 FurnitureKind.KITCHEN_COUNTER,
+                FurnitureKind.PET_BED,
+                FurnitureKind.CRIB,
+                FurnitureKind.CHILD_BED,
             ).map { it.width to it.depth },
         )
+    }
+
+    private companion object {
+        val OUR_ART = Regex("our-art-v(\\d+)\\.json")
     }
 }

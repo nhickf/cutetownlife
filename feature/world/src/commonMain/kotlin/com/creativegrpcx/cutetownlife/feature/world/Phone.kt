@@ -17,14 +17,15 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
 import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
+import com.creativegrpcx.cutetownlife.core.ui.CAMERA_APP
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
 /**
- * The phone's apps (CTL-819, D-202): the tiles of its home, a 3 x 3 grid. [VillageDaily], [Calendar] (CTL-822),
- * [Map] (CTL-820), [MarketBoard] (CTL-825), [Bank] (CTL-827), [VillageGuide] (CTL-857), [Messages] (CTL-858) and
- * [People] (CTL-864) open so far.
+ * The phone's apps (CTL-819, D-202): the tiles of its home, three to a row. [VillageDaily], [Calendar] (CTL-822),
+ * [Map] (CTL-820), [MarketBoard] (CTL-825), [Bank] (CTL-827), [VillageGuide] (CTL-857), [Messages] (CTL-858),
+ * [People] (CTL-864), [Notebook] (CTL-943, for a reporter) and [Collection] (CTL-946) open so far.
  */
 enum class PhoneApp(val label: String, val opens: Boolean = false) {
     VillageDaily("Village Daily", opens = true),
@@ -35,6 +36,15 @@ enum class PhoneApp(val label: String, val opens: Boolean = false) {
     Messages("Messages", opens = true),
     VillageGuide("Village Guide", opens = true),
     People("People", opens = true),
+
+    /** CTL-943: the reporter's Notebook; muted ("Coming soon") until the player takes Nora's job. */
+    Notebook("Notebook", opens = true),
+
+    /** CTL-946: the collection book; the tenth tile (the grid grows a fourth row), NEW while something was found. */
+    Collection("Collection", opens = true),
+
+    /** CTL-953: the Camera; the eleventh tile. It closes the phone and opens photo mode (D-1203). */
+    Camera(CAMERA_APP, opens = true),
 }
 
 /**
@@ -42,7 +52,13 @@ enum class PhoneApp(val label: String, val opens: Boolean = false) {
  * the Calendar's count of today's entries), [muted] while
  * the app doesn't open yet.
  */
-data class PhoneTile(val app: PhoneApp, val badge: String?, val muted: Boolean)
+data class PhoneTile(
+    val app: PhoneApp,
+    val badge: String?,
+    val muted: Boolean,
+    /** The Camera tile's picture (CTL-954): the newest photo, small; null for the glyph. */
+    val picture: PhotoBytes? = null,
+)
 
 /** A storm warning as the home and the paper print it: [title] "Storm warning · level 2", then what to do. */
 data class StormWarningUi(val title: String, val detail: String)
@@ -83,6 +99,10 @@ data class VillageDaily(
     val market: List<MarketRowUi>,
     val news: List<String>,
     val newsEmpty: String?,
+    /** CTL-943: the stories that run today, page one first (CTL-941's Story); empty on most mornings. */
+    val stories: List<PaperStoryUi> = emptyList(),
+    /** CTL-955: Saturday's reader photo, first in the paper; null on every other day or when none was picked. */
+    val readerPhoto: ReaderPhotoUi? = null,
 )
 
 /** What the phone sheet shows: its home, or an app over it (`WorldAction.PhoneBackToHome` goes back). */
@@ -111,6 +131,15 @@ sealed interface PhoneSheet {
 
     /** The People app (CTL-864). */
     data class PeopleApp(val people: PhonePeople) : PhoneSheet
+
+    /** The reporter's Notebook (CTL-943). */
+    data class NotebookApp(val notebook: PhoneNotebook) : PhoneSheet
+
+    /** The Collection app (CTL-946). */
+    data class CollectionApp(val book: PhoneBook) : PhoneSheet
+
+    /** The Fund board, opened from the Bank app's Village Fund row (CTL-935). */
+    data class FundBoardApp(val board: FundBoardUi) : PhoneSheet
 }
 
 internal const val PHONE_EMPTY_TODAY = "Nothing new today."
@@ -140,7 +169,13 @@ internal fun GameState.phoneTitle(player: Player): String {
  * The phone's home for [player] ([unread]: today's paper hasn't been opened; [guideUnread]: a reached tutorial day
  * isn't opened in the Village Guide yet).
  */
-internal fun GameState.phoneHome(player: Player, unread: Boolean, guideUnread: Boolean = false): PhoneHome {
+internal fun GameState.phoneHome(
+    player: Player,
+    unread: Boolean,
+    guideUnread: Boolean = false,
+    bookUnread: Boolean = false,
+    cameraPhoto: PhotoBytes? = null,
+): PhoneHome {
     val storms = stormLines()
     val news = eventChip()
     val message = player.noticeToday(date)
@@ -151,10 +186,16 @@ internal fun GameState.phoneHome(player: Player, unread: Boolean, guideUnread: B
                 PhoneApp.VillageDaily -> "NEW".takeIf { unread }
                 PhoneApp.Calendar -> calendarBadge(player)
                 PhoneApp.VillageGuide -> "NEW".takeIf { guideUnread }
-                PhoneApp.Messages -> player.messagesBadge()
+                PhoneApp.Collection -> "NEW".takeIf { bookUnread }
+                PhoneApp.Messages -> messagesBadge(player)
                 else -> null
             }
-            PhoneTile(it, badge = badge, muted = !it.opens)
+            PhoneTile(
+                it,
+                badge = badge,
+                muted = !it.opens || (it == PhoneApp.Notebook && player.reporter == null),
+                picture = cameraPhoto.takeIf { _ -> it == PhoneApp.Camera },
+            )
         },
         storms = storms,
         news = news,
@@ -173,7 +214,7 @@ internal fun GameState.villageDaily(): VillageDaily {
             Weather.CLEAR -> WeatherTomorrow(WeatherIcon.Clear, "Clear")
         }
     }
-    val news = newsLines()
+    val news = newsLines() + projectNews()
     return VillageDaily(
         header = "${date.dayLabel} · Year ${date.year} · morning edition",
         weather = weather,
@@ -181,6 +222,7 @@ internal fun GameState.villageDaily(): VillageDaily {
         market = marketRows(),
         news = news,
         newsEmpty = PHONE_EMPTY_NEWS.takeIf { news.isEmpty() },
+        stories = paperStories(),
     )
 }
 

@@ -11,6 +11,7 @@ import com.creativegrpcx.cutetownlife.core.sim.insuredOn
 import com.creativegrpcx.cutetownlife.core.sim.loanDailyPayment
 import com.creativegrpcx.cutetownlife.core.sim.loanLimit
 import com.creativegrpcx.cutetownlife.core.sim.seasonStart
+import com.creativegrpcx.cutetownlife.core.sim.stallRentNow
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -135,7 +136,7 @@ private fun GameState.visitCost(): String {
 
 /** What tonight takes from the wallet: the loan's payment and the stall's rent (the night's CASH_FLOWS step). */
 internal fun GameState.tonightsBills(player: Player): Long =
-    (player.loan?.dailyPayment ?: 0L) + (if (player.stall != null) tunables.stallRent else 0L)
+    (player.loan?.dailyPayment ?: 0L) + (if (player.stall != null) stallRentNow() else 0L)
 
 private fun GameState.bankMoney(player: Player, tab: BankTab, amount: Long?): BankMoney {
     val saving = tab == BankTab.Save

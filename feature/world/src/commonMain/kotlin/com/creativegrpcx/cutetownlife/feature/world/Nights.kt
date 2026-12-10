@@ -24,11 +24,14 @@ import com.creativegrpcx.cutetownlife.core.sim.healerFee
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.HEALTH_DESK_OPEN_LINE
+import com.creativegrpcx.cutetownlife.core.ui.WATCH_ON_DUTY_LINE
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.postPayLabel
 
 /** How a [SummaryLine] reads (D-105's `Summary line`): money in, money out, a total, or a warning. */
 enum class LineKind { Plain, Income, Cost, Total, Danger }
@@ -52,7 +55,8 @@ data class SummaryLine(val label: String, val amount: Long? = null, val kind: Li
  * [goods] went back to the bag or spoiled, [growth] is XP, level-ups and regulars, [storms] the warnings (D-206).
  * Then [cashNow], what is [owed] to the Village Fund, [tomorrow]'s date and weather, and how you [wake].
  * [livestock] (CTL-809): the eggs the hens laid and the animals that went hungry. Under a warning, the
- * [stormAdvice] (CTL-813): harvest or pick early, with the engine's numbers.
+ * [stormAdvice] (CTL-813): harvest or pick early, with the engine's numbers. [village] (CTL-939): the rates the
+ * council passed that start tonight ("New rates: stall rent 110%").
  */
 data class NightSheet(
     val title: String,
@@ -68,6 +72,7 @@ data class NightSheet(
     val wake: String,
     val livestock: List<SummaryLine> = emptyList(),
     val stormAdvice: String? = null,
+    val village: List<SummaryLine> = emptyList(),
 ) {
     /** Every money line: they add up to [total]. */
     val moneyLines: List<SummaryLine> get() = stall + today
@@ -116,8 +121,11 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             val what = "${itemName(sale.itemId)} · ${sale.tier.label} · ${sale.sold} of ${sale.stocked}"
             add(SummaryLine(what, sale.income, LineKind.Income))
         }
+        // The festival stall's goods (CTL-927), a line a good.
+        addAll(festivalSaleLines(me.festivalSales))
         // The sale lines are the stall's income; anything the ledger has besides them gets a line of its own.
-        val rest = (flows[MoneyFlow.TOWN_BUYERS] ?: 0L) - me.sales.sumOf { it.income }
+        val rest = (flows[MoneyFlow.TOWN_BUYERS] ?: 0L) - me.sales.sumOf { it.income } -
+            me.festivalSales.sumOf { it.income }
         if (rest != 0L) add(moneyLine(MoneyFlow.TOWN_BUYERS, rest))
         listOf(MoneyFlow.SALES_TAX, MoneyFlow.RENT).forEach { kind ->
             flows[kind]?.takeIf { it != 0L }?.let { add(moneyLine(kind, it)) }
@@ -128,15 +136,27 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
     val delivered = me.contracts.filter { it.seller }.sumOf { it.pesos }
     val received = me.contracts.filter { !it.seller }.sumOf { it.pesos }
     val penalties = me.contracts.sumOf { if (it.seller) -it.penalty else it.penalty }
+    // CTL-955: the photo contest's prize is a line of its own, out of the CONTEST_PRIZE flow (the total is the same).
+    val photoPrize = minOf(
+        summary.photoContest?.placeOf(me.playerId)?.prize ?: 0L,
+        flows[MoneyFlow.CONTEST_PRIZE] ?: 0L,
+    ).coerceAtLeast(0L)
     val boardFlows = flows.toMutableMap().apply {
+        put(MoneyFlow.CONTEST_PRIZE, (get(MoneyFlow.CONTEST_PRIZE) ?: 0L) - photoPrize)
         put(MoneyFlow.PLAYER_TO_PLAYER, (get(MoneyFlow.PLAYER_TO_PLAYER) ?: 0L) - delivered)
         put(MoneyFlow.BOARD_PURCHASES, (get(MoneyFlow.BOARD_PURCHASES) ?: 0L) + received)
         put(MoneyFlow.CONTRACT_PENALTY, (get(MoneyFlow.CONTRACT_PENALTY) ?: 0L) - penalties)
+        // CTL-968: a post shift's pay is a line of its own, out of the HONORARIUM flow (the total is the same).
+        put(MoneyFlow.HONORARIUM, (get(MoneyFlow.HONORARIUM) ?: 0L) - me.postPay)
     }
     val today = MoneyFlow.entries.filter { it !in STALL_FLOWS }
-        .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts
+        .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts +
+        listOfNotNull(
+            photoPrize.takeIf { it > 0L }?.let { moneyLine(PHOTO_PRIZE_LINE, it) },
+            me.postPay.takeIf { it > 0L }?.let { moneyLine(postPayLabel(player.post ?: dayStart.post), it) },
+        )
     val goods = buildList {
-        me.sales.filter { it.stocked > it.sold }.forEach {
+        (me.sales + me.festivalSales).filter { it.stocked > it.sold }.forEach {
             add(SummaryLine("${units(it.itemId, it.stocked - it.sold)} back to the bag"))
         }
         me.spoiled.filterValues { it > 0 }.forEach { (itemId, gone) ->
@@ -184,6 +204,12 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             superTyphoon = (listOfNotNull(summary.landfall) + summary.stormWarnings)
                 .any { it.strength == StormStrength.SUPER_TYPHOON },
         ).takeIf { storms.isNotEmpty() },
+        village = listOfNotNull(
+            newRatesLine(summary.newRates)?.let { SummaryLine(it) },
+            // CTL-968: the posts' guards tonight.
+            SummaryLine(WATCH_ON_DUTY_LINE).takeIf { summary.watchOnDuty },
+            SummaryLine(HEALTH_DESK_OPEN_LINE).takeIf { summary.healthDeskOpen },
+        ),
     )
 }
 
@@ -224,6 +250,8 @@ internal fun morningCard(summary: NightSummary, morning: RunningGame): MorningCa
         }
         state.eventsToday.filter { it.kind == EconomyEventKind.FESTIVAL_BOOM }.forEach { add("${it.title()} today") }
         if (state.foodCartsToday()) add("Food carts at the plaza from ${state.tunables.festivalFood.opens.short()}.")
+        // CTL-937: an election is held today.
+        state.votingLine()?.let { add(it) }
         birthdayLines(morning.player, date).forEach { add(it) }
         if (date.isPayday) add("Payday")
         summary.news.filter { it.what == NewsKind.STARTS && it.event.kind !in CALENDAR_KINDS }
@@ -367,6 +395,19 @@ private fun MoneyFlow.label(): String = when (this) {
     MoneyFlow.DAILY_GOAL -> "Today's goals"
     MoneyFlow.CONTEST_PRIZE -> "Contest prize"
     MoneyFlow.JEWELRY -> "Jewelry"
+    MoneyFlow.PETS -> "Pet treats"
+    MoneyFlow.FAMILY -> "Adoption fee"
+    MoneyFlow.SCHOOL_FEE -> "School fees"
+    MoneyFlow.PANTRY -> "Pantry goods"
+    MoneyFlow.FESTIVAL_STALL_RENT -> "Festival stall rent"
+    MoneyFlow.DONATION -> "Donations"
+    MoneyFlow.PROJECT_FUNDING -> "Town project"
+    MoneyFlow.HONORARIUM -> "Honorarium"
+    MoneyFlow.STORY_PAY -> "Story pay"
+    MoneyFlow.READER_PHOTO -> "Reader's photo"
+    MoneyFlow.FIESTA -> "Fiesta budget"
+    MoneyFlow.SKIM -> "From the Fund"
+    MoneyFlow.FINE -> "Fine"
 }
 
 /** "5 kg tomato", "3 eggs" without the plural: "3 egg". */

@@ -90,9 +90,11 @@ class FurnitureViewModelTest {
             listOf(
                 FurnitureKind.CHAIR,
                 FurnitureKind.SMALL_PLANT,
+                FurnitureKind.PET_BED, // CTL-907: ₱300, after the small plant (same price, kind order)
                 FurnitureKind.PLANT,
                 FurnitureKind.TABLE,
                 FurnitureKind.CHEST,
+                FurnitureKind.CHILD_BED, // CTL-915: ₱1,200
                 FurnitureKind.WARDROBE,
                 FurnitureKind.KITCHEN_COUNTER,
             ).map { StoreItem.Furniture(it) },

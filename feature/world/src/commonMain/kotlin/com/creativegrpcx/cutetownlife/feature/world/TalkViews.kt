@@ -70,7 +70,12 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PixelPanel(style = PanelStyle.Inset, padding = 0) {
-                    CharacterPortrait(atlas, look, Modifier.size(scale.dp(TALK_PORTRAIT)))
+                    if (talk.figure != null) {
+                        // CTL-917: a child's figure (or the baby's crib), natural size in the portrait's box.
+                        FigurePicture(atlas, talk.figure, TALK_PORTRAIT, Modifier.testTag(TALK_FIGURE_TAG))
+                    } else {
+                        CharacterPortrait(atlas, look, Modifier.size(scale.dp(TALK_PORTRAIT)))
+                    }
                 }
                 Column(Modifier.weight(1f)) {
                     PixelText(talk.name, style = CuteTown.type.title)
@@ -88,8 +93,8 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                         }
                         PixelText(talk.hearts, modifier = Modifier.testTag(TALK_HEARTS_TAG))
                     }
-                    if (talk.dating) {
-                        PixelText("Dating", Modifier.testTag(TALK_DATING_TAG), color = colors.statusPositive)
+                    talk.bond?.let {
+                        PixelText(it, Modifier.testTag(TALK_DATING_TAG), color = colors.statusPositive)
                     }
                     PixelProgressBar(talk.heartProgress, "Next heart", widthArtPx = HEART_BAR_WIDTH)
                 }
@@ -143,12 +148,65 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                     Modifier.fillMaxWidth().testTag(TALK_GIVE_TAG),
                 )
             }
+            // CTL-908: Pilar keeps a neglected pet until a treat fetches it (its own row, like Spend time).
+            talk.takeHome?.let { label ->
+                talk.takeHomeBlocked?.let { PixelText(it, color = colors.statusWarning) }
+                PixelButton(
+                    label,
+                    { onAction(WorldAction.TakePetHome) },
+                    Modifier.fillMaxWidth().testTag(TALK_TAKE_HOME_TAG),
+                    enabled = talk.takeHomeBlocked == null,
+                )
+            }
+            // CTL-943: the witness's Note it, on its own row.
+            talk.noteIt?.let {
+                PixelButton(it, {
+                    onAction(WorldAction.NoteWitness)
+                }, Modifier.fillMaxWidth().testTag(TALK_NOTE_IT_TAG))
+            }
+            // CTL-943: Nora's pitch: the two answers take the place of the usual buttons.
+            talk.pitch?.let { pitch ->
+                Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                    PixelButton(
+                        pitch.take,
+                        { onAction(WorldAction.TakeReporterJob) },
+                        Modifier.weight(1f).testTag(TALK_TAKE_JOB_TAG),
+                    )
+                    PixelButton(
+                        pitch.notNow,
+                        { onAction(WorldAction.ClosePitch) },
+                        Modifier.weight(1f).testTag(TALK_NOT_NOW_TAG),
+                    )
+                }
+                return@Column
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
                 if (talk.gift) PixelButton("Gift", { onAction(WorldAction.OpenGift) }, Modifier.weight(1f))
+                // CTL-943: Nora's Work (the pitch) or Story (the builder).
+                talk.work?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenPitch) }, Modifier.weight(1f).testTag(TALK_WORK_TAG))
+                }
+                talk.story?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenStory) }, Modifier.weight(1f).testTag(TALK_STORY_TAG))
+                }
                 talk.shop?.let { PixelButton(it, { onAction(WorldAction.Shop) }, Modifier.weight(1f)) }
+                // CTL-919: a child's or teen's Teach.
+                talk.teach?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenTeach) }, Modifier.weight(1f).testTag(TALK_TEACH_TAG))
+                }
                 // The partner's Date takes the Shop slot (CTL-900): candidates have no counter.
                 talk.date?.let {
                     PixelButton(it, { onAction(WorldAction.OpenDate) }, Modifier.weight(1f).testTag(TALK_DATE_TAG))
+                }
+                // CTL-904: the fiance(e) can set the wedding day; Date stays.
+                talk.wedding?.let {
+                    PixelButton(it, {
+                        onAction(WorldAction.OpenWedding)
+                    }, Modifier.weight(1f).testTag(TALK_WEDDING_TAG))
+                }
+                // CTL-906: the moved-in spouse's Chore takes the Date slot.
+                talk.chore?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenChore) }, Modifier.weight(1f).testTag(TALK_CHORE_TAG))
                 }
                 PixelButton("Bye", { onAction(WorldAction.CloseSheet) }, Modifier.weight(1f))
             }
@@ -265,6 +323,15 @@ const val TALK_HEART_LINE_TAG = "talk-heart-line"
 const val TALK_SPEND_TIME_TAG = "talk-spend-time"
 const val TALK_DATING_TAG = "talk-dating"
 const val TALK_DATE_TAG = "talk-date"
+const val TALK_WEDDING_TAG = "talk-wedding"
+const val TALK_CHORE_TAG = "talk-chore"
+const val TALK_TEACH_TAG = "talk-teach"
+const val TALK_WORK_TAG = "talk-work"
+const val TALK_STORY_TAG = "talk-story"
+const val TALK_TAKE_JOB_TAG = "talk-take-job"
+const val TALK_NOT_NOW_TAG = "talk-not-now"
+const val TALK_NOTE_IT_TAG = "talk-note-it"
+const val TALK_TAKE_HOME_TAG = "talk-take-home"
 const val GIFT_SHEET_TAG = "gift-sheet"
 const val GIFT_BANNER_TAG = "gift-banner"
 const val GIFT_SELECTED_TAG = "gift-selected"

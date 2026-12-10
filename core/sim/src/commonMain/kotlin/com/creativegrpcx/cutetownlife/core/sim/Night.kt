@@ -47,6 +47,24 @@ data class PlayerNight(
     val furnitureBoxed: Boolean = false,
     /** True when the spouse moved in tonight, their plant in the furniture box (CTL-902, [spouseMovesIn]). */
     val spouseMovedIn: Boolean = false,
+    /** The id of the child who arrives tomorrow morning (CTL-915, [withArrival]); null: none. */
+    val childArrived: String? = null,
+    /** True when the baby's crib went to the furniture box: the room had no free spot (CTL-915). */
+    val cribBoxed: Boolean = false,
+    /** Tonight's festival stall sales (CTL-926, [festivalStallsSettled]), one a listing, each `festival = true`. */
+    val festivalSales: List<StallSale> = emptyList(),
+    /** The Hall of Fame plaques this player earned tonight (CTL-949, [plaquesEarned]), for the morning card. */
+    val plaques: List<Plaque> = emptyList(),
+    /** The frames ordered yesterday that came into the furniture box tonight (CTL-950, [framesArrived]). */
+    val framesArrived: List<String> = emptyList(),
+    /** What a thief took from the house tonight (CTL-956, [incidentsNight]); null: nothing. */
+    val theft: Theft? = null,
+    /** The cold the player caught tonight (CTL-956, [incidentsNight]); null: none. */
+    val sick: Sickness? = null,
+    /** True when a kitchen fire scorched the player's kitchen tonight (CTL-965, [incidentsNight]). */
+    val fire: Boolean = false,
+    /** Today's post shifts' pay out of the Village Fund tonight (CTL-967, [postPayPaid]); in [flows] as HONORARIUM. */
+    val postPay: Long = 0,
 )
 
 /**
@@ -54,7 +72,8 @@ data class PlayerNight(
  * [stormWarnings] the storms announced so far and still to land, and [landfall] the storm landing tomorrow morning.
  * [goods] is the day's stall market, one entry per good the village buys. [news] is the night's economy news
  * (Design Review E3): events announced tonight, starting tomorrow or over today. [contest] is tonight's festival contest
- * results (CTL-867), null when none was held.
+ * results (CTL-867), null when none was held. [projectFinished] is the town project finished tonight, open from the
+ * morning (CTL-932), null when none.
  */
 @Serializable
 data class NightSummary(
@@ -66,6 +85,27 @@ data class NightSummary(
     val goods: List<GoodDay> = emptyList(),
     val news: List<EventNews> = emptyList(),
     val contest: ContestResult? = null,
+    val projectFinished: TownProject? = null,
+    /** Tonight's election results (CTL-936), null when no election was held. */
+    val election: ElectionResult? = null,
+    /** How the council voted tonight (CTL-938), null when no proposal closed. */
+    val councilVote: CouncilResult? = null,
+    /** The rates that took effect tonight, on a season's first night (CTL-938), each a percent of its default. */
+    val newRates: Map<Rate, Int> = emptyMap(),
+    /** How tonight's recall vote ended (CTL-947), null when none closed. */
+    val recall: RecallResult? = null,
+    /** What the Village Fund paid toward tomorrow's festival tonight (CTL-947), 0 when nothing. */
+    val fiestaPaid: Long = 0,
+    /** Tonight's photo contest results (CTL-951), null when none was judged. */
+    val photoContest: ContestResult? = null,
+    /** The reader's photo the Village Daily picked tonight, a Friday (CTL-951), null when none. */
+    val readerPhoto: ReaderPhoto? = null,
+    /** Tonight's scandal hearing (CTL-958), null when none was held. */
+    val hearing: HearingResult? = null,
+    /** True when a Watch patrol was worked today: no thefts tonight (CTL-967). */
+    val watchOnDuty: Boolean = false,
+    /** True when a health desk shift was worked today: no colds tonight (CTL-967). */
+    val healthDeskOpen: Boolean = false,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -78,7 +118,12 @@ data class Forecast(val date: GameDate, val weather: Weather)
  * reordering the night.
  */
 enum class NightStep {
-    /** AI neighbors and helpers act (hook until CTL-313). */
+    /**
+     * AI neighbors and helpers act (hook until CTL-313). On a season's first night it also puts the rates the council
+     * passed into force ([pendingRatesApplied], CTL-938), before the day's stall sales and its rent: a rate passed on
+     * day N applies from the next season's first night (that day's sales tax, rent and plot rent, and that season's land
+     * tax).
+     */
     AI_AND_HELPERS,
 
     /** Stall sales settle, wave by wave: income less tax, unsold goods back to the inventory, stalls cleared. */
@@ -91,7 +136,32 @@ enum class NightStep {
     CONTESTS,
 
     /**
-     * Crop insurance pays for this morning's landfall (CTL-843), then the contest's prizes (CTL-867), then wages for the day's shifts (debt first), then
+     * The night of the term's last day (CTL-936, [election]): the villagers' and the humans' votes are counted when a
+     * player filed; the results go in the summary and the notices, and the new term starts in [YEAR_END].
+     */
+    ELECTION,
+
+    /**
+     * The council's vote (CTL-938, [councilVoteClosed]): the proposal whose day is tonight closes, the AI councilors vote
+     * by the village's mood and a player councilor who didn't vote abstains. A passed rate waits for the next season's
+     * first night ([GameState.pendingRates]); a passed project becomes the next to start, in [TOWN_PROJECT] tonight if
+     * none runs. Every human gets the result as a notice. Then the recall (CTL-947): one opened today is announced to
+     * every human, one whose last day is tonight closes ([recallClosed]). Before the recall, the hearings (CTL-958,
+     * [hearingsHeld]) of the scandals whose story ran today; a player Chief's opens a recall tonight.
+     */
+    COUNCIL,
+
+    /**
+     * The reporters' news (CTL-941, [newsWritten]): leads that ran out go, tonight's events (the contest's winner, record
+     * harvests, weddings) and a tip at its chance become leads, at most [NewsTunables.maxLeads] open. Nothing happens
+     * with no reporter. The project leads come from [TOWN_PROJECT], which runs last. Then Nora runs the scandals no
+     * reporter filed in time herself (CTL-958, [norasScandalStories]); the scandal leads come from [TOWN_PROJECT] too.
+     */
+    NEWS,
+
+    /**
+     * The festival stalls sell (CTL-926, [festivalStallsSettled]: unsold goods home), then crop insurance pays for this
+     * morning's landfall (CTL-843), then the contest's prizes (CTL-867), then wages for the day's shifts (debt first), then
      * stall rent and, on a season's first night, plot rent, on its last
      * night land tax, then loan payments; then supply contracts deliver ([contractsOvernight], CTL-511), so the goods
      * are at the buyer's before the market opens.
@@ -115,9 +185,11 @@ enum class NightStep {
     OVERNIGHT_JOBS,
 
     /**
-     * Incidents such as theft or sickness (hook: none yet). Requests past their due day leave the board (CTL-865); a
-     * wedding missed today moves on (CTL-902);
-     * the morning's new ones are rolled after the night, at the opening prices ([withRequestsRolled]).
+     * Incidents (CTL-956): colds that have run their days end, then a human player past their quiet first week may
+     * lose goods to a thief, catch a cold or have a kitchen fire (CTL-965), one roll a night from its own stream
+     * ([incidentsNight]). Requests past their due day leave the board (CTL-865); a wedding missed today moves on
+     * (CTL-902); a pet left without care too long goes to Grandma Pilar (CTL-907); the morning's new ones are rolled after the night, at the opening prices
+     * ([withRequestsRolled]).
      */
     INCIDENTS,
 
@@ -142,8 +214,18 @@ enum class NightStep {
      */
     SEASON_END,
 
-    /** Year-end accounts (hook: none yet). */
+    /**
+     * The term's last night (CTL-936, [withNewTerm]): the election's winners take their seats from the morning, or the
+     * incumbents stay; the next term ends a year later.
+     */
     YEAR_END,
+
+    /**
+     * The Village Fund takes in the day's rent, taxes, permits and fees ([FUND_INCOME]; CTL-703, in the morning until
+     * CTL-932: the same pesos), then the town project's night ([projectOvernight], CTL-932): a project finished tonight
+     * opens, else the AI Chief starts the next, and the fund above its reserve moves into the one being funded.
+     */
+    TOWN_PROJECT,
 }
 
 /**
@@ -154,7 +236,9 @@ internal fun GameState.endDay(): GameState {
     val night = Night(this)
     NightStep.entries.forEach(night::run)
     // The morning's requests are rolled last, at the prices the market opens at (CTL-865).
-    return night.morning().withTodayInHistory().withRequestsRolled(
+    // The spouse's chore at 06:00, after the rain watered the plots (CTL-905).
+    // The pets' finds and the stray after them (CTL-907).
+    return night.morning().withChoresDone().withPetMornings().withTodayInHistory().withRequestsRolled(
         afterLandfall = stormToday != null,
         typhoonLanded = stormToday?.strength.let { it == StormStrength.TYPHOON || it == StormStrength.SUPER_TYPHOON },
     )
@@ -171,6 +255,7 @@ private class Night(private val evening: GameState) {
     private val newSeason = tomorrow.season != date.season
     private val random = SeededRandom(evening.rngState)
     private var sales: List<StallSale> = emptyList()
+    private var festivalSales: List<StallSale> = emptyList()
     private var goods: List<GoodDay> = emptyList()
     private val rent = mutableMapOf<String, Long>()
     private val landTax = mutableMapOf<String, Long>()
@@ -182,7 +267,25 @@ private class Night(private val evening: GameState) {
     private val insurancePayout = mutableMapOf<String, Long>()
     private val furnitureBoxed = mutableSetOf<String>()
     private val spouseMovedIn = mutableSetOf<String>()
+    private val arrivals = mutableMapOf<String, ChildArrival>()
     private var contest: ContestResult? = null
+    private var photoContest: ContestResult? = null
+    private var readerPhoto: ReaderPhoto? = null
+    private var hearing: HearingResult? = null
+    private var projectFinished: TownProject? = null
+    private var election: ElectionResult? = null
+    private var councilVote: CouncilResult? = null
+    private var newRates: Map<Rate, Int> = emptyMap()
+    private var recall: RecallResult? = null
+    private var fiestaPaid: Long = 0
+    private val termEnds = evening.date.day == evening.offices.termEnds
+    private var termChief: String? = null
+    private val plaquesTonight = mutableMapOf<String, List<Plaque>>()
+    private val framesTonight = mutableMapOf<String, List<String>>()
+    private var thefts: Map<String, Theft> = emptyMap()
+    private var sicknesses: Map<String, Sickness> = emptyMap()
+    private var fires: Set<String> = emptySet()
+    private var postPay: Map<String, Long> = emptyMap()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -193,7 +296,11 @@ private class Night(private val evening: GameState) {
 
     fun run(step: NightStep) {
         when (step) {
-            NightStep.AI_AND_HELPERS -> Unit
+            NightStep.AI_AND_HELPERS -> {
+                val (applied, rates) = state.pendingRatesApplied()
+                state = applied
+                newRates = rates
+            }
 
             NightStep.STALL_SALES -> {
                 val day = StallSales.resolve(state, withGoods = true)
@@ -229,9 +336,136 @@ private class Night(private val evening: GameState) {
                         )
                     }
                 }
+                // The photo contest beside it (CTL-951), its prizes out of what the main contest's leave in the fund.
+                val mainPrizes = result?.ranking?.sumOf { it.prize } ?: 0L
+                val (photoJudged, photos) = state.photoContestResults(state.villageFund - mainPrizes)
+                state = photoJudged
+                photoContest = photos
+                photos?.let { photoResult ->
+                    val winner = photoResult.ranking.first()
+                    state.players.filter { it.human }.forEach { player ->
+                        val mine = photoResult.placeOf(player.id)
+                        notify(
+                            player.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.PHOTO_CONTEST_RESULTS,
+                            photoResult.contest,
+                            winner.name,
+                            winner.score,
+                            mine?.place ?: 0,
+                            mine?.score ?: 0,
+                            mine?.prize ?: 0L,
+                        )
+                    }
+                }
             }
 
+            NightStep.ELECTION -> if (termEnds) {
+                election = state.election()
+                election?.let { result ->
+                    val councilIds = result.council.winners.map { it.id }.toTypedArray()
+                    state.players.filter { it.human }.forEach { player ->
+                        val me = Holder.Player(player.id)
+                        val ran = state.offices.candidates.firstOrNull { it.playerId == player.id }?.seat
+                        val share = ran?.let { seat -> result.race(seat).tally.firstOrNull { it.holder == me } }
+                        notify(
+                            player.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.ELECTION_RESULTS,
+                            result.chief.winners.firstOrNull()?.id.orEmpty(),
+                            result.chief.tally.firstOrNull()?.percent ?: 0,
+                            result.wonBy(me)?.name.orEmpty(),
+                            share?.percent ?: 0,
+                            *councilIds,
+                        )
+                    }
+                }
+            }
+
+            NightStep.COUNCIL -> {
+                val (voted, result) = state.councilVoteClosed()
+                state = voted
+                councilVote = result
+                result?.let { vote ->
+                    val kind = when (vote.change) {
+                        is Change.Rate -> "rate"
+                        is Change.NextProject -> "project"
+                        is Change.FiestaBudget -> "fiesta"
+                        is Change.Treasurer -> "treasurer"
+                    }
+                    val what = when (val change = vote.change) {
+                        is Change.Rate -> change.rate.name
+                        is Change.NextProject -> change.project.name
+                        is Change.FiestaBudget -> change.pesos.toString()
+                        is Change.Treasurer -> change.holder.id
+                    }
+                    val percent = (vote.change as? Change.Rate)?.percent?.toString().orEmpty()
+                    state.players.filter { it.human }.forEach { player ->
+                        notify(
+                            player.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.COUNCIL_RESULT,
+                            kind,
+                            what,
+                            percent,
+                            vote.yes,
+                            vote.no,
+                            vote.abstained,
+                            if (vote.passed) "passed" else "rejected",
+                            vote.by,
+                        )
+                    }
+                }
+                // A scandal whose story ran today has its hearing (CTL-958); a player Chief's may open a recall.
+                val (heard, hearings) = state.hearingsHeld()
+                state = heard
+                hearing = hearings.firstOrNull()
+                hearings.forEach { h ->
+                    state.players.filter { it.human }.forEach {
+                        notify(
+                            it.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.HEARING,
+                            h.official.id,
+                            h.project.name,
+                            h.pesos,
+                            h.fine,
+                        )
+                    }
+                }
+                // A recall opened today reaches every human; one whose last day is tonight closes (CTL-947).
+                val humans = state.players.filter { it.human }
+                state.recall?.takeIf { it.opened == date.day }?.let { open ->
+                    humans.forEach {
+                        notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.RECALL_OPEN, open.chief, open.closesOn)
+                    }
+                }
+                val (closed, ended) = state.recallClosed()
+                state = closed
+                recall = ended
+                ended?.let { r ->
+                    humans.forEach {
+                        notify(
+                            it.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.RECALL_RESULT,
+                            if (r.passed) "passed" else "kept",
+                            r.chief,
+                            r.recallVotes,
+                            r.keepVotes,
+                            r.successor?.id.orEmpty(),
+                        )
+                    }
+                }
+            }
+
+            NightStep.NEWS -> state = state.newsWritten(contest).norasScandalStories()
+
             NightStep.CASH_FLOWS -> {
+                // The festival stalls sell after the stall market, at its prices of the day (CTL-926).
+                val festival = state.festivalStallsSettled(goods)
+                state = festival.state
+                festivalSales = festival.sales
                 // Crop insurance pays for this morning's landfall at tonight's middles, before the bills (CTL-843).
                 val claims = state
                 // The day before the season's last night: the Village Hall says what the land tax will be (CTL-858).
@@ -249,17 +483,55 @@ private class Night(private val evening: GameState) {
                 }
                 // The contest's prizes out of the Village Fund, before the bills (CTL-867).
                 contest?.let { state = state.contestPrizesPaid(it) }
+                // The photo contest's prizes after the main contest's (CTL-951).
+                photoContest?.let { state = state.contestPrizesPaid(it) }
+                // Sunday's honoraria to player office holders, out of the Village Fund (CTL-936).
+                state = state.honorariaPaid()
+                // The post shifts' pay, out of the Village Fund after the honoraria (CTL-967).
+                val (posted, postPaid) = state.postPayPaid()
+                state = posted
+                postPay = postPaid
+                // The Village Daily pays the stories that run tomorrow (CTL-941).
+                // Friday night the Village Daily picks the week's reader photo (CTL-951).
+                val (picked, pick) = state.readerPhotoPicked()
+                state = picked
+                readerPhoto = pick
+                pick?.let {
+                    notify(
+                        it.playerId,
+                        NoticeFrom.DAILY,
+                        NoticeKind.READER_PHOTO_PICKED,
+                        it.photoId,
+                        state.inflated(state.tunables.photos.readerPhotoPesos),
+                    )
+                }
+                val (storied, ran) = state.storiesPaid()
+                state = storied
+                ran.forEach {
+                    notify(
+                        it.by,
+                        NoticeFrom.DAILY,
+                        NoticeKind.STORY_RUNS,
+                        it.leadKind.name,
+                        it.subject,
+                        it.page.name,
+                        it.pesos,
+                    )
+                }
                 players { player ->
-                    val due = if (player.stall != null) t.stallRent else 0L
+                    val due = if (player.stall != null) state.stallRentNow() else 0L
                     // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
-                    val plotRent = if (date.dayOfSeason == 1) t.plotRentPerSeason * player.plots.size else 0L
+                    val plotRent = if (date.dayOfSeason == 1) state.plotRentNow() * player.plots.size else 0L
                     rent[player.id] = due + plotRent
                     // Land tax (CTL-407): on a season's last night, on the property as it stands; unpaid, it's debt.
                     val tax = if (newSeason) state.landTax(player) else 0L
                     landTax[player.id] = tax
+                    // School fees (CTL-918): each child or teen's, on a season's first night; unpaid, it's debt.
+                    val schoolFee = if (date.dayOfSeason == 1) state.schoolFee(player) else 0L
                     val billed = player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
                         .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
                         .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
+                        .charge(schoolFee, unpaidRent = false).flow(MoneyFlow.SCHOOL_FEE, -schoolFee)
                     val paid = billed.loanPaid(t)
                     if (paid.debt > billed.debt) {
                         notify(
@@ -363,9 +635,15 @@ private class Night(private val evening: GameState) {
                 val jobsDone = state.bandsOrderedOvernight(state.smeltedOvernight(state.trapsOvernight(player)))
                 val (moved, boxed) = jobsDone.furnitureGrown()
                 if (boxed) furnitureBoxed += player.id
-                val (home, movedIn) = moved.spouseMovesIn()
+                // Frames ordered from the album come into the box (CTL-950).
+                val (framedIn, frames) = moved.framesArrived()
+                if (frames.isNotEmpty()) framesTonight[player.id] = frames
+                val (home, movedIn) = framedIn.spouseMovesIn()
                 if (movedIn) spouseMovedIn += player.id
-                home
+                // A school day's XP for the pupils (CTL-918), then a child arrives tomorrow morning (CTL-915).
+                val (family, arrival) = state.withArrival(state.withSchoolDay(home))
+                if (arrival != null) arrivals[player.id] = arrival
+                family
             }
 
             // Requests past their due day leave the board; a taken one tells its taker (CTL-865).
@@ -394,9 +672,80 @@ private class Night(private val evening: GameState) {
                         day.day,
                     )
                 }
+                // A pet left without care too long stays with Grandma Pilar (CTL-907).
+                val (petsAway, gone) = state.neglectedPetsAway()
+                state = petsAway
+                gone.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PET_AT_PILAR, it.pet!!.name) }
+                // A child turning CHILD with no bed of their own to go to (CTL-915).
+                state.players.forEach { player ->
+                    state.childrenNeedingBeds(player).forEach {
+                        notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.NEEDS_BED, it.id, it.name)
+                    }
+                }
+                // Colds end; a thief, a cold or a kitchen fire (CTL-965) may come to a human's house, one a night
+                // (CTL-956).
+                val incidents = state.incidentsNight(date)
+                state = incidents.state
+                thefts = incidents.thefts
+                sicknesses = incidents.sicknesses
+                thefts.forEach { (id, theft) ->
+                    notify(id, NoticeFrom.VILLAGE_HALL, NoticeKind.THEFT, theft.itemId, theft.units)
+                }
+                sicknesses.forEach { (id, cold) -> notify(id, NoticeFrom.VILLAGE_HALL, NoticeKind.SICK, cold.until) }
+                fires = incidents.fires
+                fires.forEach { notify(it, NoticeFrom.VILLAGE_HALL, NoticeKind.FIRE) }
             }
 
-            NightStep.YEAR_END -> Unit
+            // The term's last night: the new term starts tomorrow (CTL-936).
+            NightStep.YEAR_END -> if (termEnds) {
+                // Who sits as Chief at the term's end earns the plaque, before the seats change (CTL-949).
+                termChief = (state.offices.chief as? Holder.Player)?.id
+                state = state.withNewTerm(election)
+            }
+
+            NightStep.TOWN_PROJECT -> {
+                // The Village Fund takes in the day's rent, taxes, permits and fees (CTL-703).
+                // Each flow on its own line of the Fund book (CTL-934).
+                FUND_INCOME_LINES.forEach { (flow, line) ->
+                    val pesos = state.players.sumOf { p -> -(p.flowsToday[flow] ?: 0L) }
+                    state = state.fundMoved(line, pesos, FundBook.VILLAGE)
+                }
+                val night = state.projectOvernight()
+                state = night.state
+                projectFinished = night.finished
+                state = state.projectLeadsWritten(night.started, night.finished)
+                // Every skim made today, by a player Chief or the AI Chief, is a lead for every reporter (CTL-958).
+                state = state.scandalLeadsWritten()
+                val humans = state.players.filter { it.human }
+                night.finished?.let { project ->
+                    humans.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PROJECT_FINISHED, project.name) }
+                }
+                night.started?.let { project ->
+                    humans.forEach { notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PROJECT_STARTED, project.name) }
+                }
+                night.funded?.let { run ->
+                    humans.forEach {
+                        notify(
+                            it.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.PROJECT_FUNDED,
+                            run.project.name,
+                            run.doneOn!!,
+                        )
+                    }
+                }
+                // The Hall of Fame: plaques met tonight, last of all (CTL-949).
+                val held = state.players.associate { it.id to it.plaques.keys }
+                state = state.plaquesEarned(termChief)
+                state.players.forEach { player ->
+                    val earned = player.plaques.keys.filter { it !in held.getValue(player.id) }
+                    if (earned.isEmpty()) return@forEach
+                    plaquesTonight[player.id] = earned
+                    if (player.human) {
+                        earned.forEach { notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.PLAQUE_EARNED, it.name) }
+                    }
+                }
+            }
 
             NightStep.WHOLESALE_RESTOCK -> state = state.copy(
                 wholesaleStock = state.wholesaleStock.mapValues { (id, stock) ->
@@ -435,6 +784,10 @@ private class Night(private val evening: GameState) {
                     }
                 if (t.calendarEvents(tomorrow).any { it.kind == EconomyEventKind.FESTIVAL_BOOM }) {
                     val name = Calendar.festivalOn(tomorrow)?.name
+                    // The fiesta budget, out of the Fund above its reserve, for tomorrow's festival (CTL-947).
+                    val before = state.villageFund
+                    state = state.fiestaPaid(tomorrow.day)
+                    fiestaPaid = before - state.villageFund
                     if (name != null) {
                         state.players.forEach {
                             notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.FESTIVAL_TOMORROW, name)
@@ -515,6 +868,15 @@ private class Night(private val evening: GameState) {
                     insurancePayout = insurancePayout[player.id] ?: 0L,
                     furnitureBoxed = player.id in furnitureBoxed,
                     spouseMovedIn = player.id in spouseMovedIn,
+                    childArrived = arrivals[player.id]?.childId,
+                    cribBoxed = arrivals[player.id]?.cribBoxed == true,
+                    festivalSales = festivalSales.filter { it.playerId == player.id },
+                    plaques = plaquesTonight[player.id].orEmpty(),
+                    framesArrived = framesTonight[player.id].orEmpty(),
+                    theft = thefts[player.id],
+                    sick = sicknesses[player.id],
+                    fire = player.id in fires,
+                    postPay = postPay[player.id] ?: 0L,
                 )
             },
             weatherTomorrow = weather,
@@ -523,21 +885,32 @@ private class Night(private val evening: GameState) {
             goods = goods,
             news = state.newsTonight(date),
             contest = contest,
+            projectFinished = projectFinished,
+            election = election,
+            councilVote = councilVote,
+            newRates = newRates,
+            recall = recall,
+            fiestaPaid = fiestaPaid,
+            photoContest = photoContest,
+            readerPhoto = readerPhoto,
+            hearing = hearing,
+            watchOnDuty = evening.postWorked(Post.WATCH, date.day),
+            healthDeskOpen = evening.postWorked(Post.HEALTH_WORKER, date.day),
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.
         val starting = stormed.economyEvents.filter { it.startDay == tomorrow.day } + t.calendarEvents(tomorrow)
         val landed = starting.fold(stormed) { s, event -> s.eventStarts(event, s.eventStartSeed(event)) }
-        // The Village Fund takes in the day's rent, taxes, permits and fees (CTL-703).
-        val fundIncome = landed.players.sumOf { p -> FUND_INCOME.sumOf { -(p.flowsToday[it] ?: 0L) } }
+        // The Village Fund took in the day's rent, taxes, permits and fees in TOWN_PROJECT (CTL-703, CTL-932).
         return landed.copy(
-            villageFund = landed.villageFund + fundIncome,
             date = tomorrow,
             rngState = random.state,
             weather = weather,
             lastNight = summary,
             storms = landed.storms.filter { it.landsOn > tomorrow },
             stormToday = landfall,
+            // The season turns: the Fund book's this season becomes last season (CTL-934).
+            fundBook = if (newSeason) landed.fundBook.rolled(tomorrow.day) else landed.fundBook,
             players = landed.players.map { player ->
                 val rain = weather == Weather.RAIN
                 val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
@@ -574,7 +947,7 @@ private class Night(private val evening: GameState) {
  */
 private fun Player.wokenUp(t: Tunables, bedtime: Bedtime?): Player = when {
     bedtime == null || bedtime.passedOut -> copy(stamina = 0, mustChooseWake = true)
-    bedtime.at.isAfterMidnight -> copy(stamina = t.lateSleepStamina)
+    bedtime.at.isAfterMidnight -> copy(stamina = minOf(t.lateSleepStamina, maxStamina(t)))
     else -> copy(stamina = maxStamina(t))
 }
 

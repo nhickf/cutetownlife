@@ -3,6 +3,9 @@ package com.creativegrpcx.cutetownlife.feature.setup
 import com.creativegrpcx.cutetownlife.core.data.NewGame
 import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
 import com.creativegrpcx.cutetownlife.core.render.LookOption
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
+import com.creativegrpcx.cutetownlife.core.sim.PetChoice
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
 import kotlin.test.AfterTest
@@ -43,6 +46,30 @@ class CreateViewModelTest {
     }
 
     private val CreateViewModel.ui get() = state.value
+
+    @Test
+    fun theWorldSettingsDefaultToDramaAndNormal() = runTest {
+        val creator = creator()
+        assertEquals(Politics.DRAMA, creator.ui.politics)
+        assertEquals(IncidentLevel.NORMAL, creator.ui.incidents)
+    }
+
+    @Test
+    fun politicsAndIncidentsAreChosenAndPassedToTheNewGame() = runTest {
+        val creator = creator()
+        creator.onAction(CreateAction.SetPolitics(Politics.AI_ONLY))
+        creator.onAction(CreateAction.SetIncidents(IncidentLevel.OFF))
+        assertEquals(Politics.AI_ONLY, creator.ui.politics)
+        assertEquals(IncidentLevel.OFF, creator.ui.incidents)
+        creator.onAction(CreateAction.SetName("Ana Cruz"))
+        creator.onAction(CreateAction.Create)
+        val setup = game.setups.single()
+        assertEquals(Politics.AI_ONLY, setup.politics)
+        assertEquals(IncidentLevel.OFF, setup.incidents)
+        val drama = game.game.value!!.state.tunables.drama
+        assertEquals(Politics.AI_ONLY, drama.politics)
+        assertEquals(IncidentLevel.OFF, drama.incidents)
+    }
 
     @Test
     fun theNameMustBeOneToSixteenLettersAndSpaces() = runTest {
@@ -100,6 +127,72 @@ class CreateViewModelTest {
         assertEquals(2, player.animals.size)
         assertEquals("San Roque", game.game.value!!.villageName)
         assertEquals(look, game.game.value!!.look)
+    }
+
+    @Test
+    fun theCreatorStartsWithNoPetAndTheStrayNote() = runTest {
+        val creator = creator()
+        assertEquals(PetChoice.NONE, creator.ui.pet)
+        assertEquals("", creator.ui.petName)
+        assertEquals(STRAY_NOTE, creator.ui.strayNote)
+        assertEquals(listOf("Cat", "Dog", "None"), creator.ui.pets.map { it.label })
+        assertEquals(listOf("Pet/Cat", "Pet/Dog", null), creator.ui.pets.map { it.sprite })
+    }
+
+    @Test
+    fun choosingAPetPutsItsDefaultNameInAndACustomNameSurvives() = runTest {
+        val creator = creator()
+        creator.onAction(CreateAction.ChoosePet(PetChoice.CAT))
+        assertEquals("Mochi", creator.ui.petName)
+        assertNull(creator.ui.strayNote)
+        creator.onAction(CreateAction.ChoosePet(PetChoice.DOG))
+        assertEquals("Bantay", creator.ui.petName)
+        creator.onAction(CreateAction.SetPetName("Kiko"))
+        creator.onAction(CreateAction.ChoosePet(PetChoice.CAT))
+        assertEquals("Kiko", creator.ui.petName)
+        creator.onAction(CreateAction.ChoosePet(PetChoice.NONE))
+        assertEquals(STRAY_NOTE, creator.ui.strayNote)
+        assertNull(creator.ui.petNameError)
+    }
+
+    @Test
+    fun aBadPetNameBlocksCreate() = runTest {
+        val creator = creator()
+        creator.onAction(CreateAction.SetName("Ana"))
+        creator.onAction(CreateAction.ChoosePet(PetChoice.DOG))
+        assertTrue(creator.ui.canCreate)
+        creator.onAction(CreateAction.SetPetName("Rex2"))
+        assertEquals("Letters and spaces only.", creator.ui.petNameError)
+        assertFalse(creator.ui.canCreate)
+        creator.onAction(CreateAction.Create)
+        assertTrue(game.newGames.isEmpty())
+        // With no pet the stale name doesn't matter.
+        creator.onAction(CreateAction.ChoosePet(PetChoice.NONE))
+        assertTrue(creator.ui.canCreate)
+    }
+
+    @Test
+    fun createSendsThePetAndItsName() = runTest {
+        val creator = creator()
+        creator.onAction(CreateAction.SetName("Ana"))
+        creator.onAction(CreateAction.ChoosePet(PetChoice.CAT))
+        creator.onAction(CreateAction.SetPetName("  Little   Mochi "))
+        creator.onAction(CreateAction.Create)
+        val setup = game.setups.single()
+        assertEquals(PetChoice.CAT, setup.pet)
+        assertEquals("Little Mochi", setup.petName)
+    }
+
+    @Test
+    fun createWithNoPetSendsNone() = runTest {
+        val creator = creator()
+        creator.onAction(CreateAction.SetName("Ana"))
+        creator.onAction(CreateAction.ChoosePet(PetChoice.DOG))
+        creator.onAction(CreateAction.ChoosePet(PetChoice.NONE))
+        creator.onAction(CreateAction.Create)
+        val setup = game.setups.single()
+        assertEquals(PetChoice.NONE, setup.pet)
+        assertEquals("", setup.petName)
     }
 
     @Test

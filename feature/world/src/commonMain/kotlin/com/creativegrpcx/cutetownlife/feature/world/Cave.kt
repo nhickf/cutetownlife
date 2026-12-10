@@ -36,7 +36,15 @@ data class CaveUi(
     val deepest: Boolean,
     val safe: Boolean,
     val leave: String,
+    /** CTL-964: floors [DEEP_FLOOR] and down draw `Cave/Deep rock` and the darker tint. */
+    val deep: Boolean = false,
 )
+
+/** The first deep floor (CTL-962, M13): jade, gold, ruby and fossils lie from here to the bottom. */
+internal const val DEEP_FLOOR = 21
+
+/** The deep floors' rock (our art v33), drawn while the atlas has no deep cave tiles. */
+internal const val DEEP_ROCK_SPRITE = "Cave/Deep rock"
 
 /** The cave floor for [player], or null when they are not in the cave. */
 fun GameState.caveUi(player: Player): CaveUi? {
@@ -46,21 +54,25 @@ fun GameState.caveUi(player: Player): CaveUi? {
     val broken = player.mining.rocksBroken[floor] ?: 0
     val left = (rocks.size - broken).coerceAtLeast(0)
     val safe = floor in player.mining.shored
+    val deepest = floor >= m.floors
     val band = m.floorBands.last { it.fromFloor <= floor }.finds.joinToString(", ") { itemName(it.itemId) }
     return CaveUi(
         floor = floor,
         rocks = rocks.mapIndexed { i, r ->
             val done = i < broken
-            CaveRockUi(done, ore = r.itemId != ItemIds.STONE, ladder = done && r.ladder)
+            // The bottom floor has no ladder down (CTL-962: DescendLadder refuses there), whatever its rocks rolled.
+            CaveRockUi(done, ore = r.itemId != ItemIds.STONE, ladder = done && r.ladder && !deepest)
         },
-        chip = "Floor $floor · $left ${if (left == 1) "rock" else "rocks"} left" + if (safe) " · safe today" else "",
+        chip = "Floor $floor · $left ${if (left == 1) "rock" else "rocks"} left" +
+            (if (deepest) " · Bottom" else "") + if (safe) " · safe today" else "",
         band = band,
         lamp = player.inventory.count(ItemIds.LAMP) > 0,
         elevator = floor % m.elevatorEvery == 0,
-        ladderFound = rocks.take(broken).any { it.ladder },
-        deepest = floor >= m.floors,
+        ladderFound = !deepest && rocks.take(broken).any { it.ladder },
+        deepest = deepest,
         safe = safe,
         leave = "Back up · ${m.caveMoveCost.minutes} min",
+        deep = floor >= DEEP_FLOOR,
     )
 }
 
@@ -129,7 +141,7 @@ data class CaveMouthSheet(val floors: List<Int>, val worn: String, val danger: S
 /** The cave mouth's sheet for [player]: the danger line is the world's own (Mild offline). */
 fun GameState.caveMouthSheet(player: Player): CaveMouthSheet {
     val m = tunables.mining
-    val elevators = (m.elevatorEvery..player.mining.elevator step m.elevatorEvery).toList()
+    val elevators = (m.elevatorEvery..minOf(player.mining.elevator, m.floors) step m.elevatorEvery).toList()
     val gear = buildList {
         add(if (player.inventory.count(ItemIds.HARD_HAT) > 0) "Hard hat" else "No hard hat")
         add(if (player.inventory.count(ItemIds.LAMP) > 0) "Lamp" else "No lamp")
@@ -145,6 +157,34 @@ fun GameState.caveMouthSheet(player: Player): CaveMouthSheet {
         },
         note = "Floors 1–${m.floors}. Closed on typhoon days.",
     )
+}
+
+/**
+ * The cave mouth's start chips in rows of at most [perRow] (CTL-964: floor 1 and the elevators to 40 make two rows of
+ * five on a phone).
+ */
+internal fun caveFloorRows(floors: List<Int>, perRow: Int = CAVE_CHIPS_PER_ROW): List<List<Int>> =
+    floors.chunked(perRow)
+
+/** The line over the start chips once they wrap (CTL-964). */
+internal const val CAVE_START_LINE = "Start at floor:"
+
+/** Start chips a row on the cave mouth's sheet. */
+internal const val CAVE_CHIPS_PER_ROW = 5
+
+/**
+ * True once [player] has been down to floor [DEEP_FLOOR] (CTL-964): in the cave there now, an elevator past it, a rock
+ * broken there today, or a find in the book that only the deep floors give (gold ore, jade, the fossils).
+ */
+fun GameState.reachedDeepFloors(player: Player): Boolean {
+    val g = player.mining
+    if ((g.floor ?: 0) >= DEEP_FLOOR || g.elevator > DEEP_FLOOR || g.rocksBroken.keys.any { it >= DEEP_FLOOR }) {
+        return true
+    }
+    val bands = tunables.mining.floorBands
+    val shallow = bands.filter { it.fromFloor < DEEP_FLOOR }.flatMap { b -> b.finds.map { it.itemId } }.toSet()
+    val deepOnly = bands.filter { it.fromFloor >= DEEP_FLOOR }.flatMap { b -> b.finds.map { it.itemId } } - shallow
+    return deepOnly.any { it in player.book }
 }
 
 /**

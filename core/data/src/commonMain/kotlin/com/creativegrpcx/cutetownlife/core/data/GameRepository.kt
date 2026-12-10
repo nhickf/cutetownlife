@@ -4,9 +4,12 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
+import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,22 +44,33 @@ data class NeighborStep(val playerId: String, val from: Clock, val until: Clock,
 /** The game time a save holds: its [date] and the player's [clock] (the pause menu's "Saved Year 1, Dry 14, 06:40"). */
 data class SavedAt(val date: GameDate, val clock: Clock)
 
-/** A new game as character creation sets it up (CTL-607): who, where, which role, and the look's layer ids. */
+/**
+ * A new game as character creation sets it up (CTL-607): who, where, which role, and the look's layer ids; the [pet]
+ * and its [petName] (CTL-907; none by default, then a stray may come).
+ */
 data class NewGame(
     val name: String = GameRepository.DEFAULT_NAME,
     val villageName: String = GameRepository.DEFAULT_VILLAGE,
     val role: Role = Role.FARMER,
     val look: List<String> = emptyList(),
+    val pet: PetChoice = PetChoice.NONE,
+    val petName: String = "",
+    val politics: Politics = Politics.DRAMA,
+    val incidents: IncidentLevel = IncidentLevel.NORMAL,
 )
 
 /**
  * Grandma Pilar's tips (CTL-607): the ids shown so far, or [skipped] all of them, and the play days opened in the
- * phone's Village Guide ([guideRead], CTL-857). Saved with the slot.
+ * phone's Village Guide ([guideRead], CTL-857), and [fundBoardSeen] once the player looked at the Fund board at the
+ * Village Hall (CTL-935: the phone's Bank app shows the Village Fund from then on), and [bookSeenDay] the day the
+ * phone's Collection app was last opened (CTL-946; null = never: the app's NEW badge). Saved with the slot.
  */
 data class TutorialProgress(
     val seen: Set<String> = emptySet(),
     val skipped: Boolean = false,
     val guideRead: Set<Int> = emptySet(),
+    val fundBoardSeen: Boolean = false,
+    val bookSeenDay: Int? = null,
 )
 
 /** What opening a slot did. */

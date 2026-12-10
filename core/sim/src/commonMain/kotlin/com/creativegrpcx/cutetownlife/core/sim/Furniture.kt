@@ -6,7 +6,10 @@ import kotlinx.serialization.Serializable
 /** Furniture prices at the Hardware Store (CTL-854, D-805's starting values). Nested in [Tunables.furniture]. */
 @Serializable
 data class FurnitureTunables(
-    /** Each kind's price before inflation; a kind not here (the bed) isn't for sale. */
+    /**
+     * Each kind's price before inflation; a kind not here (the bed) isn't for sale. The pet bed's is
+     * [PetTunables.petBedPesos] (CTL-907), read through [furnitureBasePrice].
+     */
     val prices: Map<FurnitureKind, Long> = mapOf(
         FurnitureKind.CHAIR to 300,
         FurnitureKind.SMALL_PLANT to 300,
@@ -50,6 +53,16 @@ data class RoomGrid(
 ) {
     /** The floor tile in front of the door (inside, above it): it always stays free. */
     val doorFront: Tile get() = Tile(door.x, door.y - 1)
+
+    /**
+     * Where a wall piece ([FurnitureKind.onWall], CTL-950) may hang: the row above the first floor row, each tile above
+     * a floor tile and not in the door's column.
+     */
+    val wall: Set<Tile>
+        get() {
+            val row = floor.minOf { it.y } - 1
+            return floor.filter { it.y == row + 1 && it.x != door.x }.map { Tile(it.x, row) }.toSet()
+        }
 
     /** [kind] at its [starter] tile beside [placed] if the rules allow, else on the first floor tile they do. */
     internal fun firstSpot(placed: List<Placement>, kind: FurnitureKind): Placement {
@@ -101,12 +114,28 @@ data class Furnishings(
     val box: Map<FurnitureKind, Int> = emptyMap(),
     val placed: List<Placement> = HouseRooms.starter(0),
     val houseLevel: Int = 0,
+    /**
+     * The framed photos that have arrived (CTL-950, D-1204): each remembers its photo; hung on the wall when it has a
+     * placement, else in the box. They are never in [box] or [placed].
+     */
+    val framed: List<FramedPhoto> = emptyList(),
+    /** Frames ordered and not yet made: they come into [framed] (the box) the next morning. */
+    val framing: List<FramedPhoto> = emptyList(),
+    /** The number the next frame ordered takes ("frame-N"). */
+    val nextFrame: Int = 1,
 ) {
     /** The room [placed] stands in. */
     val room: RoomGrid get() = HouseRooms.of(houseLevel)
 
-    /** How many of [kind] the player owns, in the box and placed. */
-    fun owned(kind: FurnitureKind): Int = (box[kind] ?: 0) + placed.count { it.kind == kind }
+    /** The wall pieces hung, as placements (the framed photos with a spot). */
+    val hung: List<Placement> get() = framed.mapNotNull { it.placement }
+
+    /** How many of [kind] the player owns, in the box and placed (a frame: arrived, hung or not). */
+    fun owned(kind: FurnitureKind): Int = if (kind.onWall) {
+        framed.count { it.size.kind == kind }
+    } else {
+        (box[kind] ?: 0) + placed.count { it.kind == kind }
+    }
 
     /**
      * The house grown to [level] (an upgrade built overnight): each piece keeps its tile from the room's top-left
@@ -141,16 +170,33 @@ data class Furnishings(
             }
         }
         val box = (this.box.keys + boxed.keys).associateWith { (this.box[it] ?: 0) + (boxed[it] ?: 0) }
-        return Furnishings(box = box, placed = kept, houseLevel = level) to boxed.isNotEmpty()
+        // Frames keep their wall tile too, in the order they hang; one that doesn't fit goes to the box (CTL-950).
+        val hungThere = mutableListOf<Placement>()
+        var frameBoxed = false
+        val frames = framed.map { frame ->
+            val spot = frame.placement ?: return@map frame
+            if (placementRefusal(room, kept, spot, hung = hungThere) == null) {
+                hungThere += spot
+                frame
+            } else {
+                frameBoxed = true
+                frame.copy(placement = null)
+            }
+        }
+        return copy(box = box, placed = kept, houseLevel = level, framed = frames) to (boxed.isNotEmpty() || frameBoxed)
     }
 
-    /** What the pieces owned cost at base prices, less the starter bed and chest (never bought): an asset. */
+    /**
+     * What the pieces owned cost at base prices, less the starter bed and chest (never bought): an asset. A frame,
+     * arrived or on order, counts at its framing price (CTL-950).
+     */
     fun bought(t: Tunables): Long {
         val starter = HouseRooms.starter(0).map { it.kind }
-        return FurnitureKind.entries.sumOf { kind ->
+        val pieces = FurnitureKind.entries.filter { !it.onWall }.sumOf { kind ->
             val count = (owned(kind) - starter.count { it == kind }).coerceAtLeast(0)
-            count * (t.furniture.prices[kind] ?: 0L)
+            count * (t.furnitureBasePrice(kind) ?: 0L)
         }
+        return pieces + (framed + framing).sumOf { t.photos.framePesos(it.size) }
     }
 
     companion object {
@@ -161,14 +207,28 @@ data class Furnishings(
 
 /**
  * Why [piece] can't stand in [room] beside [placed] (without `placed[moving]`, the piece being moved), or null when it
- * can (D-805's rules, one refusal each, checked in this order): [Rejection.NotOnFloor] (a wall, the wall face, the
+ * can. A wall piece ([FurnitureKind.onWall], CTL-950) is checked against the other wall pieces [hung] only: every tile
+ * on [RoomGrid.wall] ([Rejection.WallOnly] otherwise), none on another's ([Rejection.SpotTaken]); floor pieces never
+ * see wall pieces, but one on the wall row is [Rejection.WallOnly]. A floor piece's rules (D-805's, one refusal each,
+ * checked in this order): [Rejection.NotOnFloor] (a wall, the wall face, the
  * door tile or outside), [Rejection.SpotTaken] (another footprint), [Rejection.KeepDoorPath] (the tile in front of
  * the door stays free), [Rejection.KeepBedPath] and [Rejection.KeepUsePath] (a 4-way walkable path from the door to
  * a tile beside the bed and beside every piece in use: a chest, the kitchen counter; CTL-871). The actions use it, and the Decorate screen's green and red too.
  */
-fun placementRefusal(room: RoomGrid, placed: List<Placement>, piece: Placement, moving: Int? = null): Rejection? {
-    val others = placed.filterIndexed { i, _ -> i != moving }
+fun placementRefusal(
+    room: RoomGrid,
+    placed: List<Placement>,
+    piece: Placement,
+    moving: Int? = null,
+    hung: List<Placement> = emptyList(),
+): Rejection? {
     val tiles = piece.footprint
+    if (piece.kind.onWall) {
+        if (tiles.any { it !in room.wall }) return Rejection.WallOnly
+        return if (tiles.any { tile -> hung.any { tile in it.footprint } }) Rejection.SpotTaken else null
+    }
+    if (tiles.any { it in room.wall }) return Rejection.WallOnly
+    val others = placed.filterIndexed { i, _ -> i != moving }
     if (tiles.any { it !in room.floor }) return Rejection.NotOnFloor
     val taken = others.flatMap { it.footprint }.toSet()
     if (tiles.any { it in taken }) return Rejection.SpotTaken
@@ -185,7 +245,7 @@ fun placementRefusal(room: RoomGrid, placed: List<Placement>, piece: Placement, 
 
 /** [placementRefusal] for [piece] in [Player]'s house as it stands. */
 fun Player.placementRefusal(piece: Placement, moving: Int? = null): Rejection? =
-    placementRefusal(furniture.room, furniture.placed, piece, moving)
+    placementRefusal(furniture.room, furniture.placed, piece, moving, hung = furniture.hung)
 
 /** The free floor tiles a 4-way walk from the door's front tile reaches, with [blocked] covered. */
 private fun reachable(room: RoomGrid, blocked: Set<Tile>): Set<Tile> {
@@ -204,8 +264,18 @@ private fun reachable(room: RoomGrid, blocked: Set<Tile>): Set<Tile> {
 
 private fun Tile.neighbours(): List<Tile> = listOf(Tile(x - 1, y), Tile(x + 1, y), Tile(x, y - 1), Tile(x, y + 1))
 
+/**
+ * [kind]'s price before inflation: [FurnitureTunables.prices], the pet bed's [PetTunables.petBedPesos] (CTL-907); null
+ * for a kind that isn't for sale (the bed).
+ */
+fun Tunables.furnitureBasePrice(kind: FurnitureKind): Long? = when (kind) {
+    FurnitureKind.PET_BED -> pets.petBedPesos
+    FurnitureKind.CHILD_BED -> family.childBedPesos
+    else -> furniture.prices[kind]
+}
+
 /** [kind]'s price today at the Hardware Store, after inflation; null for a kind that isn't for sale (the bed). */
-fun GameState.furniturePrice(kind: FurnitureKind): Long? = tunables.furniture.prices[kind]?.let { inflated(it) }
+fun GameState.furniturePrice(kind: FurnitureKind): Long? = tunables.furnitureBasePrice(kind)?.let { inflated(it) }
 
 /** [Action.BuyFurniture]: into the box, at the Hardware Store's hours and errand cost ([MoneyFlow.FURNITURE]). */
 internal fun GameState.buyFurniture(actor: String, kind: FurnitureKind): Outcome {

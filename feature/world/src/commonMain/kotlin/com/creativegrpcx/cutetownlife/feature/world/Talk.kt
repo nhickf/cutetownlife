@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
+import com.creativegrpcx.cutetownlife.core.sim.NORA
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Weather
@@ -78,6 +79,34 @@ data class TalkUi(
     val dating: Boolean = false,
     /** CTL-900: the partner's **Date** button label (opens the date sheet); null for anyone else. */
     val date: String? = null,
+    /**
+     * CTL-904: what sits beside the hearts for a partner: "Dating", "Engaged" (the fiance(e)) or "Married" (the
+     * spouse); null for anyone else.
+     */
+    val bond: String? = null,
+    /** CTL-904: the fiance(e)'s **Wedding** button (opens the wedding sheet), beside Date; null for anyone else. */
+    val wedding: String? = null,
+    /** CTL-906: the moved-in spouse's **Chore** button (opens the chore sheet), in the Date slot; null for anyone else. */
+    val chore: String? = null,
+    /** CTL-908: Grandma Pilar's "Take Mochi home" while the pet stays with her (its own row); null otherwise. */
+    val takeHome: String? = null,
+    /** CTL-908: why **Take home** is Disabled ("Needs a pet treat"); null when it works. */
+    val takeHomeBlocked: String? = null,
+    /**
+     * CTL-917: a child's picture (our art `Family/Child`, `Family/Teen`, or the crib for a baby) drawn as the portrait
+     * instead of [look]; null for every villager.
+     */
+    val figure: String? = null,
+    /** CTL-919: a child's or teen's **Teach** button (opens the teach sheet); null for anyone else. */
+    val teach: String? = null,
+    /** CTL-943: Nora's **Work** (no reporter job: opens the pitch); null for anyone else. */
+    val work: String? = null,
+    /** CTL-943: Nora's **Story** (a reporter: opens the story builder); null for anyone else. */
+    val story: String? = null,
+    /** CTL-943: while Nora's pitch is open, **Take the job** and **Not now** replace the box's buttons. */
+    val pitch: PitchUi? = null,
+    /** CTL-943: **Note it** when this villager is the witness of an open lead of yours (its own row). */
+    val noteIt: String? = null,
 )
 
 /**
@@ -109,14 +138,21 @@ internal fun GameState.talkUi(
     done: RequestDoneUi? = null,
     spent: SpentTimeUi? = null,
     askLine: String? = null,
+    pitching: Boolean = false,
 ): TalkUi? {
+    // CTL-917: a child of the house has their own talk box (Family.kt).
+    if (player.family.children.any { it.id == villagerId }) return childTalkUi(player, villagerId, reaction, askLine)
     val villager = Roster.byId(villagerId) ?: return null
     val lines = villagerLines(villagerId) ?: return null
     val friend = player.friendshipWith(villagerId)
     val per = tunables.friendship.pointsPerHeart
     val closesIn = counter?.let { lastCall(it).minutes - player.clock.minutes }
     val partner = player.partner?.villagerId == villagerId
+    val greeting = spouseLine(player, villagerId)
     val line = when {
+        // CTL-943: Nora's pitch while it is open.
+        pitching -> PITCH_LINE
+
         askLine != null -> askLine
 
         done != null -> REQUEST_THANKS
@@ -129,6 +165,9 @@ internal fun GameState.talkUi(
 
         closesIn != null && closesIn in 1..CLOSING_SOON_MINUTES ->
             "We close at ${lastCall(checkNotNull(counter))}. Quick, what do you need?"
+
+        // The spouse greets you as family (CTL-906): core:ui's spouseGreeting for the day's weather.
+        greeting != null -> greeting
 
         stormWarnings.any { it.landsOn > date } -> lines.storm
 
@@ -157,8 +196,27 @@ internal fun GameState.talkUi(
         spent = spent,
         dating = partner,
         date = DATE_BUTTON.takeIf { partner },
+        wedding = WEDDING_BUTTON.takeIf { player.engaged?.villagerId == villagerId },
+        chore = CHORE_BUTTON.takeIf { player.canAskChoreOf(villagerId) },
+        work = WORK_BUTTON.takeIf { villagerId == NORA && player.reporter == null },
+        story = STORY_BUTTON.takeIf { villagerId == NORA && player.reporter != null },
+        pitch = PitchUi().takeIf { pitching && villagerId == NORA && player.reporter == null },
+        noteIt = noteItButton(player, villagerId),
+        takeHome = player.takeHomeButton(villagerId),
+        takeHomeBlocked = player.takeHomeBlocked().takeIf { player.takeHomeButton(villagerId) != null },
+        bond = when {
+            player.spouse?.villagerId == villagerId -> BOND_MARRIED
+            player.engaged?.villagerId == villagerId -> BOND_ENGAGED
+            partner -> BOND_DATING
+            else -> null
+        },
     )
 }
+
+/** The hearts row's words for a partner (CTL-900, CTL-904). */
+internal const val BOND_DATING = "Dating"
+internal const val BOND_ENGAGED = "Engaged"
+internal const val BOND_MARRIED = "Married"
 
 /** The partner's button in the talk box (CTL-900). */
 internal const val DATE_BUTTON = "Date"
@@ -168,7 +226,7 @@ enum class GiftTab(val label: String) {
     /** Crops, eggs, meat and fish (and any crafted good or ready-made gift). */
     Goods("Goods"),
 
-    /** Mel's dishes and the festival snacks. */
+    /** Mel's dishes, the festival snacks and the whole roast pig (CTL-931). */
     Food("Food"),
 
     /** What the quarry gives: stone, ores, bars, gems. */
@@ -179,7 +237,7 @@ enum class GiftTab(val label: String) {
     ;
 
     internal fun holds(category: ItemCategory): Boolean = when (category) {
-        ItemCategory.DISH, ItemCategory.SNACK -> this == Food
+        ItemCategory.DISH, ItemCategory.SNACK, ItemCategory.ROAST -> this == Food
         ItemCategory.MINED -> this == Mining
         ItemCategory.TOOL -> this == Tools
         else -> this == Goods
@@ -226,8 +284,10 @@ internal fun GameState.giftPicker(
     tab: GiftTab,
     selected: Pair<String, Quality>?,
 ): GiftPicker? {
-    val villager = Roster.byId(villagerId) ?: return null
-    val lines = villagerLines(villagerId) ?: return null
+    val child = player.family.children.firstOrNull { it.id == villagerId }
+    val villager = Roster.byId(villagerId)
+    val lines = villagerLines(villagerId)
+    if (child == null && (villager == null || lines == null)) return null
     val cells = Catalog.all.filter { tab.holds(it.category) }.flatMap { item ->
         val held = player.inventory.batches[item.id].orEmpty()
         Quality.entries.mapNotNull { quality ->
@@ -239,14 +299,18 @@ internal fun GameState.giftPicker(
         ?: cells.firstOrNull { it.enabled }
     return GiftPicker(
         villagerId = villagerId,
-        title = "A gift for ${villager.name}",
+        title = "A gift for ${child?.name ?: villager?.name}",
         tab = tab,
         cells = cells,
         selected = chosen,
-        banner = if (villager.birthday.matches(date)) {
-            "${lines.possessive} birthday today: a gift counts double"
-        } else {
-            null
+        banner = when {
+            child != null && child.isBirthday(date) ->
+                "${child.pronoun.possessive.replaceFirstChar { it.uppercase() }} birthday today: a gift counts double"
+
+            villager != null && lines != null && villager.birthday.matches(date) ->
+                "${lines.possessive} birthday today: a gift counts double"
+
+            else -> null
         },
         seen = chosen?.let { player.friendshipWith(villagerId).seen[it.itemId]?.seenLine() },
         empty = if (cells.isEmpty()) "Nothing here in your bag." else null,

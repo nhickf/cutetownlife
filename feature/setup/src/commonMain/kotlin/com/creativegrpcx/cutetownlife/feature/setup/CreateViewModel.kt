@@ -11,6 +11,10 @@ import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
 import com.creativegrpcx.cutetownlife.core.render.LookOption
+import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
+import com.creativegrpcx.cutetownlife.core.sim.PetChoice
+import com.creativegrpcx.cutetownlife.core.sim.PetKind
+import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,12 +62,36 @@ data class CreateUiState(
     val role: Role = Role.FARMER,
     val lookRows: List<LookRow> = emptyList(),
     val look: List<String> = emptyList(),
+    val pets: List<PetOption> = PET_OPTIONS,
+    val pet: PetChoice = PetChoice.NONE,
+    val petName: String = "",
+    val petNameError: String? = null,
+    /** CTL-960: the world's drama settings, chosen here and kept in the new world. */
+    val politics: Politics = Politics.DRAMA,
+    val incidents: IncidentLevel = IncidentLevel.NORMAL,
     val busy: Boolean = false,
     val destination: SetupDestination? = null,
     val message: String? = null,
 ) {
-    val canCreate: Boolean get() = Names.problem(name) == null && Names.problem(villageName) == null && !busy
+    /** The stray's note, shown while no pet is chosen. */
+    val strayNote: String? get() = if (pet == PetChoice.NONE) STRAY_NOTE else null
+
+    val canCreate: Boolean
+        get() = Names.problem(name) == null && Names.problem(villageName) == null &&
+            (pet == PetChoice.NONE || Names.problem(petName) == null) && !busy
 }
+
+/** A pet choice on the creator: its chip [label] and the atlas [sprite] beside it (none for None). */
+data class PetOption(val label: String, val sprite: String?, val choice: PetChoice)
+
+/** What the creator says under the Pet chips while None is chosen. */
+const val STRAY_NOTE = "With none, a stray may find you in the first week."
+
+internal val PET_OPTIONS = listOf(
+    PetOption("Cat", "Pet/Cat", PetChoice.CAT),
+    PetOption("Dog", "Pet/Dog", PetChoice.DOG),
+    PetOption("None", null, PetChoice.NONE),
+)
 
 sealed interface CreateAction {
     data class SetName(val name: String) : CreateAction
@@ -72,6 +100,17 @@ sealed interface CreateAction {
 
     /** A role on the list; a "coming soon" one is ignored. */
     data class ChooseRole(val role: Role) : CreateAction
+
+    /** The pet step's chip; a cat or dog puts its default name in while the name is empty or the other's default. */
+    data class ChoosePet(val choice: PetChoice) : CreateAction
+
+    data class SetPetName(val name: String) : CreateAction
+
+    /** The World row's Politics chip (CTL-960). */
+    data class SetPolitics(val politics: Politics) : CreateAction
+
+    /** The World row's Incidents chip (CTL-960). */
+    data class SetIncidents(val incidents: IncidentLevel) : CreateAction
 
     /** The next ([step] 1) or previous (-1) style in [family], wrapping round. */
     data class StepStyle(val family: String, val step: Int) : CreateAction
@@ -116,6 +155,14 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
 
             is CreateAction.ChooseRole -> local.update { it.copy(role = action.role) }
 
+            is CreateAction.ChoosePet -> local.update { it.withPet(action.choice) }
+
+            is CreateAction.SetPetName -> local.update { it.copy(petName = action.name, petNameTouched = true) }
+
+            is CreateAction.SetPolitics -> local.update { it.copy(politics = action.politics) }
+
+            is CreateAction.SetIncidents -> local.update { it.copy(incidents = action.incidents) }
+
             is CreateAction.StepStyle -> step(action.family) { choice, family ->
                 choice.copy(style = (choice.style + action.step).mod(family.styles.size))
             }
@@ -143,11 +190,22 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
     private fun create() {
         val ui = local.value
         if (ui.busy) return
-        local.update { it.copy(nameTouched = true, villageTouched = true) }
+        local.update { it.copy(nameTouched = true, villageTouched = true, petNameTouched = true) }
+        val withPet = ui.pet != PetChoice.NONE
         if (Names.problem(ui.name) != null || Names.problem(ui.village) != null) return
+        if (withPet && Names.problem(ui.petName) != null) return
         local.update { it.copy(busy = true) }
         viewModelScope.launch {
-            val setup = NewGame(Names.clean(ui.name), Names.clean(ui.village), ui.role, ui.look())
+            val setup = NewGame(
+                Names.clean(ui.name),
+                Names.clean(ui.village),
+                ui.role,
+                ui.look(),
+                pet = ui.pet,
+                petName = if (withPet) Names.clean(ui.petName) else "",
+                politics = ui.politics,
+                incidents = ui.incidents,
+            )
             val result = game.newGame(slot, setup)
             local.update {
                 when (result) {
@@ -172,6 +230,11 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
         val village: String = GameRepository.DEFAULT_VILLAGE,
         val villageTouched: Boolean = false,
         val role: Role = Role.FARMER,
+        val pet: PetChoice = PetChoice.NONE,
+        val petName: String = "",
+        val petNameTouched: Boolean = false,
+        val politics: Politics = Politics.DRAMA,
+        val incidents: IncidentLevel = IncidentLevel.NORMAL,
         val creator: List<CreatorFamily> = emptyList(),
         val choices: List<LookOption> = emptyList(),
         val fallbackLook: List<String> = emptyList(),
@@ -182,8 +245,25 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
         /** The look's layer ids: the creator's choices, or the atlas's default player look without a creator. */
         fun look(): List<String> = if (creator.isEmpty()) fallbackLook else CharacterLook.of(creator, choices).layers
 
+        /** [choice] chosen: a cat or dog's default name goes in while the name is empty or the other kind's default. */
+        fun withPet(choice: PetChoice): Local {
+            val kind = choice.kind ?: return copy(pet = choice, petName = "", petNameTouched = false)
+            val others = PetKind.entries.filter { it != kind }.map { it.defaultName }
+            val replace = petName.isBlank() || petName in others
+            return copy(pet = choice, petName = if (replace) kind.defaultName else petName)
+        }
+
         fun toUi() = CreateUiState(
             slot = slot,
+            pet = pet,
+            petName = petName,
+            politics = politics,
+            incidents = incidents,
+            petNameError = if (pet != PetChoice.NONE && petNameTouched) {
+                Names.problem(petName)?.message("pet name")
+            } else {
+                null
+            },
             name = name,
             nameError = if (nameTouched) Names.problem(name)?.message("name") else null,
             villageName = village,

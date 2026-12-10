@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -18,6 +19,15 @@ class NoticeTextsTest {
         assertEquals("Notices from the Cooperative", NoticeFrom.COOPERATIVE.subtitle)
         assertEquals("V", NoticeFrom.VILLAGE_HALL.initial)
         assertEquals("C", NoticeFrom.COOPERATIVE.initial)
+    }
+
+    @Test
+    fun theftAndSicknessLines() {
+        val theft = text(NoticeKind.THEFT, "tomato", "4")
+        assertEquals("A thief took 4 kg ${itemName("tomato").lowercase()} from your house.", theft)
+        val sick = text(NoticeKind.SICK, "42")
+        assertEquals("You caught a cold until ${GameDate(42).dayLabel}. The healer can cure it.", sick)
+        assertTrue(theft.length <= 70 && sick.length <= 70)
     }
 
     @Test
@@ -133,6 +143,69 @@ class NoticeTextsTest {
         assertEquals(
             "Insurance paid ₱450 for the storm.",
             text(NoticeKind.INSURANCE_PAID, "450", from = NoticeFrom.COOPERATIVE),
+        )
+    }
+
+    @Test
+    fun townProjects() {
+        assertEquals(
+            "The Village Chief started a new project: the road repair.",
+            text(NoticeKind.PROJECT_STARTED, "QUARRY_ROAD"),
+        )
+        assertEquals(
+            "The fishing pier is funded. The builders finish on Dry 21.",
+            text(NoticeKind.PROJECT_FUNDED, "FISHING_PIER", "21"),
+        )
+        assertEquals("The health center is finished.", text(NoticeKind.PROJECT_FINISHED, "HEALTH_CENTER"))
+        assertEquals("Road repair", TownProject.QUARRY_ROAD.title)
+    }
+
+    @Test
+    fun electionResults() {
+        assertEquals(
+            "You won a council seat. Chief: Rosa (58%).",
+            text(NoticeKind.ELECTION_RESULTS, "rosa", "58", "COUNCILOR", "41", "p1", "ben", "iris"),
+        )
+        assertEquals(
+            "You were elected Chief (55%).",
+            text(NoticeKind.ELECTION_RESULTS, "p1", "55", "CHIEF", "55", "ben", "iris", "dante"),
+        )
+        assertEquals(
+            "The votes are counted. Chief: Rosa (100%).",
+            text(NoticeKind.ELECTION_RESULTS, "rosa", "100", "", "0", "ben", "iris", "dante"),
+        )
+        assertEquals(
+            "The votes are counted. Chief: a neighbour (52%).",
+            text(NoticeKind.ELECTION_RESULTS, "p2", "52", "", "48", "ben", "iris", "dante"),
+        )
+    }
+
+    @Test
+    fun storyRuns() {
+        assertEquals(
+            "Your story on the road repair ran on page one: ₱630.",
+            text(NoticeKind.STORY_RUNS, "PROJECT_STARTED", "QUARRY_ROAD", "ONE", "630"),
+        )
+        assertEquals(
+            "Your story on Lita's tip ran inside: ₱250.",
+            text(NoticeKind.STORY_RUNS, "TIP", "lita", "INSIDE", "250"),
+        )
+        assertEquals("Village Daily", NoticeFrom.DAILY.title)
+        assertEquals("D", NoticeFrom.DAILY.initial)
+    }
+
+    @Test
+    fun councilResult() {
+        assertEquals(
+            "The council approved stall rent 110% (2–1).",
+            text(NoticeKind.COUNCIL_RESULT, "rate", "STALL_RENT", "110", "2", "1", "0", "passed", "p1"),
+        )
+        assertEquals(
+            "The council turned down the waiting shed (1–2).",
+            text(NoticeKind.COUNCIL_RESULT, "project", "WAITING_SHED", "", "1", "2", "0", "rejected", "rosa"),
+        )
+        assertTrue(
+            text(NoticeKind.COUNCIL_RESULT, "rate", "SALES_TAX", "90", "3", "0", "0", "passed", "p1").length <= 70,
         )
     }
 }

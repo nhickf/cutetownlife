@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,10 +13,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +35,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.decodePng
 
 internal const val PHONE_SHEET_TAG = "phone:sheet"
 
@@ -68,7 +74,7 @@ internal fun PhoneSheetView(
             layout = layout,
             tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
         ) {
-            VillageDailyView(sheet.paper)
+            VillageDailyView(sheet.paper, atlas)
         }
 
         is PhoneSheet.MapApp -> AdaptiveSheet(
@@ -101,6 +107,12 @@ internal fun PhoneSheetView(
         is PhoneSheet.MessagesApp -> PhoneMessagesSheetView(sheet.messages, layout, onAction)
 
         is PhoneSheet.PeopleApp -> PhonePeopleSheetView(sheet.people, atlas, layout, onAction)
+
+        is PhoneSheet.NotebookApp -> PhoneNotebookSheetView(sheet.notebook, layout, onAction)
+
+        is PhoneSheet.CollectionApp -> PhoneCollectionSheetView(sheet.book, atlas, layout, onAction)
+
+        is PhoneSheet.FundBoardApp -> FundBoardSheetView(sheet.board, phone = true, layout, onAction)
     }
 }
 
@@ -118,7 +130,7 @@ private fun PhoneHomeView(home: PhoneHome, onAction: (WorldAction) -> Unit) {
             row.forEach { tile ->
                 AppTile(tile, Modifier.weight(1f).fillMaxHeight()) { onAction(WorldAction.OpenPhoneApp(tile.app)) }
             }
-            // A short last row keeps the 3 x 3 grid: empty cells, not wider tiles (CTL-822).
+            // A short last row keeps three columns: empty cells, not wider tiles (CTL-822; ten tiles, CTL-946).
             repeat(TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
@@ -160,7 +172,18 @@ private fun AppTile(tile: PhoneTile, modifier: Modifier, onClick: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
             ) {
-                Glyph(tile.app.icon(), tone)
+                val picture = remember(tile.picture) { tile.picture?.png?.let { decodePng(it) } }
+                if (picture != null) {
+                    Image(
+                        bitmap = picture,
+                        contentDescription = "Your newest photo",
+                        modifier = Modifier.size(scale.dp(CAMERA_PICTURE)).testTag(PHONE_CAMERA_PICTURE_TAG),
+                        contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.None,
+                    )
+                } else {
+                    Glyph(tile.app.icon(), tone)
+                }
                 PixelText(
                     tile.app.label,
                     style = CuteTown.type.text.copy(textAlign = TextAlign.Center),
@@ -189,10 +212,14 @@ private fun StormCard(storm: StormWarningUi) {
 }
 
 @Composable
-private fun VillageDailyView(paper: VillageDaily) {
+private fun VillageDailyView(paper: VillageDaily, atlas: Atlas = Atlas.Placeholder) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     PixelText(paper.header, color = colors.textSecondary)
+    // CTL-955: Saturday's reader photo first.
+    paper.readerPhoto?.let { ReaderPhotoView(it, atlas) }
+    // CTL-943: the day's stories open the paper: page one, then the inside story.
+    paper.stories.forEachIndexed { index, story -> PaperStoryView(story, index) }
     paper.weather?.let { weather ->
         Section("Weather tomorrow")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(scale.dp(2))) {
@@ -221,6 +248,26 @@ private fun VillageDailyView(paper: VillageDaily) {
     paper.newsEmpty?.let { PixelText(it, color = colors.textSecondary) }
 }
 
+/** A story in the paper (CTL-943): the section, the headline (the Title font, in capitals when bold), byline, body. */
+@Composable
+private fun PaperStoryView(story: PaperStoryUi, index: Int) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    PixelPanel(Modifier.fillMaxWidth().testTag("$PAPER_STORY_TAG-$index"), style = PanelStyle.Inset) {
+        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            PixelText(story.section, color = colors.textSecondary)
+            PixelText(
+                story.headline,
+                Modifier.testTag("$PAPER_HEADLINE_TAG-$index"),
+                style = CuteTown.type.title,
+                color = if (story.bold) colors.statusDanger else colors.textPrimary,
+            )
+            PixelText(story.byline, color = colors.textSecondary)
+            story.body.forEach { PixelText(it) }
+        }
+    }
+}
+
 @Composable
 private fun Section(title: String) {
     PixelText(title, Modifier.padding(top = CuteTown.scale.dp(Spacing.Space1)))
@@ -235,6 +282,12 @@ private fun PriceMove.color(): Color = when (this) {
 
 private const val TILES_PER_ROW = 3
 
+/** The Camera tile's photo, art px: as tall as the glyphs. */
+private const val CAMERA_PICTURE = 12
+
+/** The Camera tile's picture (tests). */
+internal const val PHONE_CAMERA_PICTURE_TAG = "phone:camera:picture"
+
 private fun PhoneApp.icon(): List<String> = when (this) {
     PhoneApp.VillageDaily -> NEWSPAPER
     PhoneApp.Calendar -> CALENDAR
@@ -244,7 +297,36 @@ private fun PhoneApp.icon(): List<String> = when (this) {
     PhoneApp.Messages -> ENVELOPE
     PhoneApp.VillageGuide -> BOOK
     PhoneApp.People -> HEART
+    PhoneApp.Notebook -> NOTEBOOK
+    PhoneApp.Collection -> COLLECTION
+    PhoneApp.Camera -> CAMERA
 }
+
+// A camera: the body with its bump on top and the lens (CTL-953; the 16 x 16 `Icon/Camera` stays for the atlas).
+private val CAMERA = listOf(
+    "...####.....",
+    "############",
+    "#..........#",
+    "#...####...#",
+    "#..#....#..#",
+    "#..#....#..#",
+    "#...####...#",
+    "#..........#",
+    "############",
+)
+
+// A book with a star on its cover (CTL-946; the 16 x 16 `Icon/Collection` stays for the atlas).
+private val COLLECTION = listOf(
+    ".##########.",
+    "#.#........#",
+    "#.#...##...#",
+    "#.#..####..#",
+    "#.#...##...#",
+    "#.#..#..#..#",
+    "#.#........#",
+    "#.#........#",
+    ".##########.",
+)
 
 // The app icons, one colour for now (12 px wide; the 16 x 16 art comes with the atlas).
 private val NEWSPAPER = listOf(
@@ -336,6 +418,18 @@ private val BOOK = listOf(
     ".##########.",
 )
 
+private val NOTEBOOK = listOf(
+    ".##########.",
+    "#.#........#",
+    "#.#.######.#",
+    "#.#........#",
+    "#.#.####...#",
+    "#.#........#",
+    "#.#.#####..#",
+    "#.#........#",
+    ".##########.",
+)
+
 private val HEART = listOf(
     "..###..###..",
     ".#...##...#.",
@@ -348,6 +442,10 @@ private val HEART = listOf(
     "....#..#....",
     ".....##.....",
 )
+
+/** The paper's story panels and headlines (UI tests, screenshots). */
+const val PAPER_STORY_TAG = "phone:paper:story"
+const val PAPER_HEADLINE_TAG = "phone:paper:headline"
 
 /** The "Today in the village" card (UI tests). */
 const val PHONE_VILLAGE_TODAY_TAG = "phone-village-today"

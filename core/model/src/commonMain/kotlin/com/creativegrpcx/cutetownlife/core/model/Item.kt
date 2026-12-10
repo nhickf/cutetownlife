@@ -13,6 +13,18 @@ enum class ItemCategory {
 
     /** Jewelry (CTL-899): the friendship bracelet; a gift that asks a romance candidate out. Never traded. */
     JEWELRY,
+
+    /** Pet food (CTL-907): the pet treat, bought at the cooperative. Never traded (not in the village demand). */
+    PET_FOOD,
+
+    /** Pantry goods (CTL-924): coconut milk and sugar, bought at the cooperative to cook with. Never traded. */
+    PANTRY,
+
+    /**
+     * The whole roast pig (CTL-930): cooked at home, not eaten, sold only at a festival stall from a fixed pool, and a
+     * gift everyone likes. Never traded (not in the village demand).
+     */
+    ROAST,
     GIFT,
     TOOL,
 }

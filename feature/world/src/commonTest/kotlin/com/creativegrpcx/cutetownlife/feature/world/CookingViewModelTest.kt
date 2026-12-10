@@ -150,7 +150,8 @@ class CookingViewModelTest {
 
         val expected = engine.tunables.cooking.recipes.entries.sortedBy { Catalog.item(it.value.dish).basePrice }
         assertEquals(expected.map { it.key }, sheet.rows.map { it.recipeId })
-        assertEquals(5, sheet.rows.size)
+        // CTL-924 added the sweet rice cake and the seafood platter, CTL-930 the roast pig.
+        assertEquals(8, sheet.rows.size)
         assertEquals("Cooking 2 · next recipe at 3", sheet.level)
 
         val rice = sheet.row(ItemIds.FRIED_EGG_RICE)
@@ -175,8 +176,13 @@ class CookingViewModelTest {
 
     @Test
     fun theEveryRecipeLearnedLine() = runTest {
+        // CTL-924: the seafood platter is learned at Cooking 6; CTL-930: the whole roast pig at Cooking 8.
         kitchen(xp = 1_000)
-        assertEquals("Cooking 4 · every recipe learned", world().openKitchen().level)
+        assertEquals("Cooking 4 · next recipe at 6", world().openKitchen().level)
+        kitchen(xp = 7_500)
+        assertEquals("Cooking 6 · next recipe at 8", world().openKitchen().level)
+        kitchen(xp = 20_000)
+        assertEquals("Cooking 8 · every recipe learned", world().openKitchen().level)
     }
 
     @Test
@@ -374,6 +380,168 @@ class CookingViewModelTest {
                 StoreItem.Furniture(FurnitureKind.KITCHEN_COUNTER)
         }
         assertEquals(FURNITURE_IN_BOX, boxed.note, "the box note wins")
+    }
+
+    // CTL-925: the sweet rice cake (Cooking 4) and the seafood platter (Cooking 6) on the Kitchen sheet.
+
+    @Test
+    fun theNewDishesAreLockedWithTheirLevels() = runTest {
+        kitchen(xp = 100)
+        val sheet = world().openKitchen()
+
+        val cake = sheet.row(ItemIds.SWEET_RICE_CAKE)
+        assertTrue(cake.locked)
+        assertEquals("Cooking 4", cake.lockLine)
+        assertNull(cake.why, "the lock line says it")
+        assertFalse(cake.canCook)
+        val platter = sheet.row(ItemIds.SEAFOOD_PLATTER)
+        assertTrue(platter.locked)
+        assertEquals("Cooking 6", platter.lockLine)
+        assertFalse(platter.canCook)
+        // Cheapest dish first: the cake (₱120) before the platter (₱900), then CTL-930's roast pig (₱6,000) last.
+        val ids = sheet.rows.map { it.recipeId }
+        assertTrue(ids.indexOf(ItemIds.SWEET_RICE_CAKE) < ids.indexOf(ItemIds.SEAFOOD_PLATTER))
+        assertEquals(listOf(ItemIds.SEAFOOD_PLATTER, ItemIds.WHOLE_ROAST_PIG), ids.takeLast(2))
+    }
+
+    @Test
+    fun cookingFourUnlocksTheCakeAndSixThePlatter() = runTest {
+        kitchen(xp = 1_000) {
+            it.stock(ItemIds.RICE to 1, ItemIds.COCONUT_MILK to 1, ItemIds.SUGAR to 1)
+        }
+        val world = world()
+        val sheet = world.openKitchen()
+        val cake = sheet.row(ItemIds.SWEET_RICE_CAKE)
+        assertFalse(cake.locked)
+        assertNull(cake.lockLine)
+        assertEquals("Sweet rice cake", cake.name)
+        assertEquals("Dish/Sweet rice cake", cake.sprite)
+        assertEquals("+20 stamina · 4 portions", cake.summary)
+        assertEquals(listOf("Rice 1 / 1 kg", "Coconut milk 1 / 1", "Sugar 1 / 1 kg"), cake.lines.map { it.text })
+        assertTrue(cake.canCook)
+        assertTrue(sheet.row(ItemIds.SEAFOOD_PLATTER).locked, "Cooking 4 is short of the platter's 6")
+        world.onAction(WorldAction.CloseSheet)
+
+        human {
+            it.copy(
+                skillMilliXp = mapOf(Skill.COOKING to 7_500_000L),
+                inventory = it.inventory.stock(ItemIds.SQUID to 1, ItemIds.CRAB to 1, ItemIds.ROUND_SCAD to 1),
+            )
+        }
+        val platter = world.openAgain().row(ItemIds.SEAFOOD_PLATTER)
+        assertFalse(platter.locked)
+        assertEquals("Seafood platter", platter.name)
+        assertEquals("Dish/Seafood platter", platter.sprite)
+        assertEquals("+50 stamina · 2 portions", platter.summary)
+        assertTrue(platter.canCook)
+    }
+
+    @Test
+    fun theBagListsTheNewDishes() = runTest {
+        human {
+            it.copy(
+                stamina = 20,
+                inventory = it.inventory
+                    .add(ItemIds.SWEET_RICE_CAKE, 2, engine.date)
+                    .add(ItemIds.SEAFOOD_PLATTER, 1, engine.date),
+            )
+        }
+        val world = world()
+        world.onAction(WorldAction.OpenBag)
+        val rows = assertNotNull(world.ui.bag).rows.map { Triple(it.itemId, it.quality, it.stamina) }
+        assertTrue(Triple(ItemIds.SWEET_RICE_CAKE, Quality.NORMAL, "+20 stamina") in rows, rows.toString())
+        assertTrue(Triple(ItemIds.SEAFOOD_PLATTER, Quality.NORMAL, "+50 stamina") in rows, rows.toString())
+    }
+
+    // CTL-931: the whole roast pig on the Kitchen sheet, in the bag and in the gift picker.
+
+    @Test
+    fun theRoastPigIsLastAndLockedBelowCookingEight() = runTest {
+        kitchen(xp = 13_000) { it.stock(ItemIds.PORK to 12) }
+        val sheet = world().openKitchen()
+
+        assertEquals(ItemIds.WHOLE_ROAST_PIG, sheet.rows.last().recipeId, "the Kitchen lists it last")
+        val pig = sheet.row(ItemIds.WHOLE_ROAST_PIG)
+        assertTrue(pig.locked, "Cooking 7 is short of 8")
+        assertEquals("Cooking 8", pig.lockLine)
+        assertNull(pig.why, "the lock line says it")
+        assertFalse(pig.canCook)
+        assertEquals("Whole roast pig", pig.name)
+        assertEquals("Dish/Whole roast pig", pig.sprite)
+        assertEquals("4 h · 20 stamina · sells at festival stalls", pig.summary)
+        assertEquals(listOf("Pork 12 / 12 kg"), pig.lines.map { it.text })
+    }
+
+    @Test
+    fun cookingEightUnlocksTheRoastPigOneBatchAtATime() = runTest {
+        kitchen(xp = 20_000) { it.stock(ItemIds.PORK to 30) }
+        human { it.copy(stamina = 100, clock = Clock.at(8, 0)) }
+        val world = world()
+        val pig = world.openKitchen().row(ItemIds.WHOLE_ROAST_PIG)
+
+        assertFalse(pig.locked)
+        assertNull(pig.lockLine)
+        assertEquals(1, pig.maxBatches, "30 kg of pork is 2 pigs, but one batch at a time")
+        assertEquals(1, pig.batches)
+        assertEquals("Cook · 4 h", pig.button)
+        assertTrue(pig.canCook)
+
+        world.onAction(WorldAction.SetCookBatches(ItemIds.WHOLE_ROAST_PIG, 2))
+        assertEquals(1, world.ui.cook?.row(ItemIds.WHOLE_ROAST_PIG)?.batches, "the stepper is fixed at 1")
+
+        world.onAction(WorldAction.CookRecipe(ItemIds.WHOLE_ROAST_PIG))
+        assertEquals(1, player.inventory.count(ItemIds.WHOLE_ROAST_PIG))
+        assertEquals(18, player.inventory.count(ItemIds.PORK))
+        assertEquals(80, player.stamina)
+        assertEquals(Clock.at(12, 0), player.clock)
+    }
+
+    @Test
+    fun aRoastPigLateInTheDayIsTooLate() = runTest {
+        kitchen(xp = 20_000) { it.stock(ItemIds.PORK to 12) }
+        human { it.copy(stamina = 100, clock = Clock(Clock.DAY_LENGTH - 3 * 60)) }
+        val pig = world().openKitchen().row(ItemIds.WHOLE_ROAST_PIG)
+
+        assertEquals(0, pig.maxBatches, "3 hours left are short of 4")
+        assertFalse(pig.canCook)
+        assertNotNull(pig.why)
+    }
+
+    @Test
+    fun theBagShowsTheRoastPigWithoutEat() = runTest {
+        human {
+            it.copy(stamina = 20, inventory = it.inventory.add(ItemIds.WHOLE_ROAST_PIG, 1, engine.date))
+        }
+        val world = world()
+        world.onAction(WorldAction.OpenBag)
+        val bag = assertNotNull(world.ui.bag)
+
+        val pig = bag.rows.single { it.itemId == ItemIds.WHOLE_ROAST_PIG }
+        assertFalse(pig.edible)
+        assertEquals(NOT_EATEN_LINE, pig.stamina)
+        assertEquals("×1", pig.count)
+        assertNull(bag.empty)
+        assertEquals(ItemIds.WHOLE_ROAST_PIG, bag.selected)
+        assertFalse(bag.eatShown, "no Eat button for the roast pig")
+        assertFalse(bag.canEat)
+
+        world.onAction(WorldAction.EatFood)
+        assertEquals(1, player.inventory.count(ItemIds.WHOLE_ROAST_PIG), "nothing is eaten")
+        assertEquals(20, player.stamina)
+
+        human { it.copy(inventory = it.inventory.add(ItemIds.BRAISED_PORK, 1, engine.date)) }
+        world.onAction(WorldAction.SelectFood(ItemIds.BRAISED_PORK, Quality.NORMAL))
+        val withPork = assertNotNull(world.ui.bag)
+        assertTrue(withPork.eatShown, "a dish that is eaten has Eat")
+        assertTrue(withPork.canEat)
+        world.onAction(WorldAction.SelectFood(ItemIds.WHOLE_ROAST_PIG, Quality.NORMAL))
+        assertFalse(assertNotNull(world.ui.bag).eatShown)
+    }
+
+    @Test
+    fun theGiftPickersFoodTabHoldsTheRoastPig() {
+        assertTrue(GiftTab.Food.holds(Catalog.item(ItemIds.WHOLE_ROAST_PIG).category))
+        assertFalse(GiftTab.Goods.holds(Catalog.item(ItemIds.WHOLE_ROAST_PIG).category))
     }
 
     @Test

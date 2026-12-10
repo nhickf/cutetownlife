@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.common.NameProblem
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
@@ -87,6 +88,70 @@ data class GameState(
      * at night ([contestResults]). A save before version 25 has none.
      */
     val contestEntries: List<ContestEntry> = emptyList(),
+    /** Today's photo contest entries (CTL-951, [Action.EnterPhoto]); judged and cleared at night. */
+    val photoEntries: List<PhotoEntry> = emptyList(),
+    /** The winning photo that hangs at the Village Hall until the next judged photo contest (CTL-951), or null. */
+    val hallPhoto: HallPhoto? = null,
+    /** This week's photos sent to the Village Daily (CTL-951, [Action.SendToDaily]); picked and cleared Friday night. */
+    val dailyEntries: List<DailyEntry> = emptyList(),
+    /** The reader's photo the Village Daily last picked (CTL-951), or null. */
+    val readerPhoto: ReaderPhoto? = null,
+    /**
+     * Today's rented festival stalls (CTL-926, [Action.RentFestivalStall]), by slot; settled and cleared at night
+     * ([festivalStallsSettled]). A save before version 39 has none.
+     */
+    val festivalStalls: List<FestivalStall> = emptyList(),
+    /**
+     * The town project being funded or built (CTL-932, [ProjectRun]): the AI Chief starts one at night
+     * ([projectOvernight]), the Village Fund and donations ([Action.Donate], [Action.DonateGoods]) fund it. Null when
+     * none runs. A save before version 42 has none.
+     */
+    val townProject: ProjectRun? = null,
+    /**
+     * The Village Fund's public book (CTL-934, [FundBook]): this and last season's lines, opening and closing, and the
+     * newest payments. Every change to [villageFund] writes it ([fundMoved]). A save before version 43 opens an empty
+     * book at the fund as loaded.
+     */
+    val fundBook: FundBook = FundBook.opened(villageFund, date),
+    /**
+     * The village government (CTL-936, [Offices]): the Chief, the council, the term's last day, this term's candidates
+     * and ballots. A save before version 44 starts with the starting holders to its year's last day, nobody filed.
+     */
+    val offices: Offices = Offices.starting(tunables.government, date),
+    /**
+     * The rates the village charges (CTL-938, [Rate]), each a percent of its default: 100 is the default, within
+     * [GovernmentTunables.rateMinPercent]..[GovernmentTunables.rateMaxPercent]. A rate missing reads 100.
+     */
+    val rates: Map<Rate, Int> = Rate.entries.associateWith { 100 },
+    /** Rates the council passed that start on the next season's first night (CTL-938), then join [rates]. */
+    val pendingRates: Map<Rate, Int> = emptyMap(),
+    /** The change the council votes on tonight (CTL-938), or null when none is open. */
+    val proposal: Proposal? = null,
+    /** The id the next [Proposal] gets (CTL-938). */
+    val nextProposalId: Int = 1,
+    /** A project the council chose to start next, ahead of the order (CTL-938); starts when none runs. */
+    val chosenProject: TownProject? = null,
+    /** Projects the council turned down, skipped once in the AI Chief's order (CTL-938). */
+    val skippedOnce: Set<TownProject> = emptySet(),
+    /** The stories that run in the Village Daily (CTL-941): the last 7 days', filed a day before they run. */
+    val stories: List<Story> = emptyList(),
+    /**
+     * What the Village Fund pays toward each festival (CTL-947, [Change.FiestaBudget]): 0 to start, the council sets it
+     * from 0 to [GovernmentTunables.fiestaBudgetMaxPesos]; paid the night before each festival ([fiestaPaid]).
+     */
+    val fiestaBudget: Long = 0,
+    /** The fiesta budget the Fund last paid (CTL-947): the festival's day and the pesos; its demand reads it that day. */
+    val fiestaSpent: FiestaSpend? = null,
+    /** The recall of the player Chief being voted on (CTL-947, [Recall]), or null. */
+    val recall: Recall? = null,
+    /** The players who asked for a recall of the Chief in office (CTL-947), in order; cleared when one opens. */
+    val recallAskers: List<String> = emptyList(),
+    /** The last election's results (CTL-947): a recall's seat goes to its top councilor still on the council. */
+    val lastElection: ElectionResult? = null,
+    /** Every skim of a town project (CTL-958, [Scandal]), oldest first: its lead, its story and its hearing. */
+    val scandals: List<Scandal> = emptyList(),
+    /** Each post's last day ([GameDate.day]) a shift of it was worked (CTL-967): that night's guards read it. */
+    val onDuty: Map<Post, Int> = emptyMap(),
 ) {
     companion object {
         /**
@@ -328,6 +393,53 @@ data class Player(
     val bandsOrder: Int? = null,
     /** The villager this player married (CTL-902); null: not married. Only humans marry (AI neighbours never). */
     val spouse: Spouse? = null,
+    /** What happened at the start of today (CTL-905): the spouse's chore, the pet's find; null when nothing did. */
+    val morning: MorningSummary? = null,
+    /** The player's pet (CTL-907); null: none. Only humans keep one (brains never adopt). */
+    val pet: Pet? = null,
+    /** The stray waiting by the door (CTL-907, [Action.AdoptStray] / [Action.DeclineStray]); null: none. */
+    val strayOffer: PetKind? = null,
+    /** True once a stray was adopted or declined (CTL-907): no other stray comes. */
+    val strayAnswered: Boolean = false,
+    /** The player's children and the one on the way (CTL-915). Only humans start a family. */
+    val family: Family = Family(),
+    /** The seat this player holds and its term's last day (CTL-936); null: no office. */
+    val office: Office? = null,
+    /** The reporter job (CTL-941); null: none. Only humans take it (brains never report). */
+    val reporter: Reporter? = null,
+    /** [Tally.harvestedKg] as the last night found it (CTL-941): the day's harvest is the tally less this. */
+    val harvestMark: Long = 0,
+    /** The collection book (CTL-944): item id to what was found; only harvests, catches, mining and cooking add. */
+    val book: Map<String, BookEntry> = emptyMap(),
+    /** The day each [CollectionSet] was completed (CTL-944); its bonus works from then on. */
+    val setsComplete: Map<CollectionSet, Int> = emptyMap(),
+    /** The Hall of Fame's plaques earned, each with the day ([GameDate.day]) it was earned (CTL-949); never taken back. */
+    val plaques: Map<Plaque, Int> = emptyMap(),
+    /** The player's photos (CTL-950), oldest first, at most [PhotoTunables.albumMax]; metadata only. */
+    val album: List<Photo> = emptyList(),
+    /** Photos taken so far: the next is "photo-(N+1)", so ids never repeat after a delete. */
+    val photosTaken: Int = 0,
+    /** A door lock bought at the Hardware Store (CTL-956, [Upgrade.DOOR_LOCK]): no thief comes. */
+    val doorLock: Boolean = false,
+    /** A cold (CTL-956): while set, [maxStamina] is lower; clears the morning after [Sickness.until] or by [Action.TreatSickness]. */
+    val sick: Sickness? = null,
+    /** A fire extinguisher bought at the Hardware Store (CTL-965, [Upgrade.FIRE_EXTINGUISHER]): no kitchen fire. */
+    val extinguisher: Boolean = false,
+    /** A scorched kitchen after a night's fire (CTL-965); null: none. Cleared only by [Action.RepairKitchen]. */
+    val scorched: Scorch? = null,
+    /** The day ([GameDate.day]) of the player's last accepted [Action.Cook] (CTL-965); null: never cooked. */
+    val cookedOn: Int? = null,
+    /**
+     * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
+     * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
+     */
+    val scandalUntil: Int? = null,
+    /** The public post the player holds (CTL-967, [Action.ApplyForPost]); null: none. Only humans apply. */
+    val post: Post? = null,
+    /** Post shifts worked so far (CTL-967): every [GovernmentTunables.postReputationShifts]th adds 1 reputation. */
+    val postShifts: Int = 0,
+    /** Today's post shifts' pay, paid tonight out of the Village Fund (CTL-967, [postPayPaid]); never debt. */
+    val postPayDue: Long = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -435,6 +547,87 @@ sealed interface Action {
 
     /** Buys [amount] of the snack [itemId] from a festival food cart (CTL-889, [buySnack]) into the bag. */
     data class BuySnack(val itemId: String, val amount: Long = 1) : Action
+
+    /**
+     * Buys [amount] of [itemId] from the traveling jeweler on a festival afternoon (CTL-928, [buyFromJeweler]) into the
+     * bag.
+     */
+    data class BuyFromJeweler(val itemId: String, val amount: Long = 1) : Action
+
+    /** Gives [pesos] (at most what is still missing) to the running town project (CTL-932, [donate]). */
+    data class Donate(val pesos: Long) : Action
+
+    /** Gives [kg] of stone or gravel to the running town project at the fund's price (CTL-932, [donateGoods]). */
+    data class DonateGoods(val itemId: String, val kg: Long) : Action
+
+    /**
+     * Files to run for [seat] in this term's election at the chief desk (CTL-936, [fileForOffice]), promising the town
+     * project [promise] (or none).
+     */
+    data class FileForOffice(val seat: Seat, val promise: TownProject? = null) : Action
+
+    /** Takes the player's candidacy back before filing closes (CTL-936, [withdrawCandidacy]). */
+    data object WithdrawCandidacy : Action
+
+    /**
+     * The player Chief proposes [change] to the council at the chief desk in hall hours (CTL-938, [proposeChange]); it
+     * is voted on tonight. No clock or stamina.
+     */
+    data class ProposeChange(val change: Change) : Action
+
+    /** A player councilor votes on the open proposal [proposalId], at any hour (CTL-938, [councilVote]). */
+    data class CouncilVote(val proposalId: Int, val yes: Boolean) : Action
+
+    /**
+     * A human asks for a recall of the player Chief at the chief desk in hall hours (CTL-947, [askRecall]); once
+     * [GovernmentTunables.recallAskers] distinct players asked, a recall opens. No clock or stamina.
+     */
+    data object AskRecall : Action
+
+    /** A human other than the Chief votes on the open recall, anywhere: [keep] the Chief, or recall them (CTL-947). */
+    data class RecallVote(val keep: Boolean) : Action
+
+    /**
+     * Takes the reporter job from Nora ([villager], CTL-941, [takeReporterJob]); any role, humans only. No clock or
+     * stamina.
+     */
+    data class TakeReporterJob(val villager: String = NORA) : Action
+
+    /** Gives the reporter job up (CTL-941, [quitReporterJob]). */
+    data object QuitReporterJob : Action
+
+    /**
+     * Notes [evidence] on lead [leadId] (CTL-941, [noteEvidence]): a [Evidence.WITNESS] needs [villager] to be the lead's
+     * witness; a [Evidence.LEDGER] is for project leads (the screen sends it from the Fund board). No clock or stamina.
+     */
+    data class NoteEvidence(
+        val leadId: String,
+        val evidence: Evidence,
+        val villager: String? = null,
+        /** The album photo noted as [Evidence.PHOTO] (CTL-958); null for the other pieces. */
+        val photoId: String? = null,
+    ) : Action
+
+    /**
+     * Files a story on lead [leadId] with Nora ([villager], CTL-941, [fileStory]); it runs tomorrow, [bold] or facts only.
+     * One a day. No clock or stamina.
+     */
+    data class FileStory(val leadId: String, val bold: Boolean = false, val villager: String = NORA) : Action
+
+    /**
+     * Casts a ballot on voting day at the hall (CTL-936, [castVote]): [chief] (or none) and up to
+     * [GovernmentTunables.councilSeats] [council] candidates.
+     */
+    data class CastVote(val chief: Holder? = null, val council: List<Holder> = emptyList()) : Action
+
+    /** Rents festival stall [slot] on the plaza for the afternoon (CTL-926, [rentFestivalStall]). */
+    data class RentFestivalStall(val slot: Int) : Action
+
+    /** Puts [quantity] of [itemId] from the bag on the player's festival stall at [tier] (CTL-926). */
+    data class StockFestivalStall(val itemId: String, val quantity: Long, val tier: Tier) : Action
+
+    /** Takes every listing of [itemId] off the player's festival stall back to the bag (CTL-926). */
+    data class UnstockFestivalStall(val itemId: String) : Action
 
     /** The morning after passing out: pick how to recover. */
     data class ChooseWake(val choice: WakeChoice) : Action
@@ -606,6 +799,42 @@ sealed interface Action {
     /** See the healer about a mining injury, instead of a day of rest. */
     data object TreatInjury : Action
 
+    /**
+     * Set this world's drama (CTL-956): [DramaTunables.politics] and / or [DramaTunables.incidents], whichever is not
+     * null. A world setting for humans only, no clock or stamina, saved with the tunables.
+     */
+    data class SetWorldDrama(val politics: Politics? = null, val incidents: IncidentLevel? = null) : Action
+
+    /**
+     * See the healer about a cold (CTL-956, [Player.sick]): the healer's fee ([healerFee], [MoneyFlow.HILOT]), no debt,
+     * [DramaTunables.sickTreatMinutes], no stamina. Clears the cold at once; stamina isn't refilled.
+     */
+    data object TreatSickness : Action
+
+    /**
+     * Repair a scorched kitchen at the Hardware Store (CTL-965, [Player.scorched]): in its hours, an errand of
+     * [DramaTunables.fireRepairMinutes], [kitchenRepairPrice] ([MoneyFlow.REPAIRS]), no debt, no stamina. Clears it at
+     * once; the stamina isn't refilled.
+     */
+    data object RepairKitchen : Action
+
+    /**
+     * Apply for a public [post] at the Village Hall (CTL-967, [applyForPost]): humans only, in the Hall's hours, with
+     * [GovernmentTunables.postMinReputation] reputation, one post a player. Free; no clock or stamina.
+     */
+    data class ApplyForPost(val post: Post) : Action
+
+    /** Give the post up (CTL-967, [leavePost]), any time and anywhere. */
+    data object LeavePost : Action
+
+    /**
+     * Skim the town project being built (CTL-958, [skimProject]): the player Chief at the chief desk in the Hall's hours,
+     * once a project; [DramaTunables.skimPercent] of its cost from the Village Fund into cash ([MoneyFlow.SKIM]), a
+     * Fund book entry without a receipt, and the project finishes [DramaTunables.skimDelayDays] later. No clock or
+     * stamina.
+     */
+    data object SkimProject : Action
+
     /** Take Grandma Pilar's gift for meeting every first-season goal (CTL-607, [claimGoalGift]); once a player. */
     data object ClaimGoalGift : Action
 
@@ -633,6 +862,38 @@ sealed interface Action {
      * still needs (CTL-888). No clock.
      */
     data class StoreFurniture(val index: Int) : Action
+
+    /**
+     * Takes a photo (CTL-950, D-1203) on [map] in [place], with [people] in the shot (the screen sends them), [frame],
+     * [filter] and [stickers]; the engine adds the day, the clock and the festival. No clock or stamina. The outcome's
+     * [Outcome.photoId] names the PNG.
+     */
+    data class TakePhoto(
+        val map: String,
+        val place: String? = null,
+        val people: List<String> = emptyList(),
+        val frame: PhotoFrame = PhotoFrame.NONE,
+        val filter: PhotoFilter = PhotoFilter.NONE,
+        val stickers: Int = 0,
+    ) : Action
+
+    /** Deletes [photoId] from the album, unless it is in use (framed). No clock (CTL-950). */
+    data class DeletePhoto(val photoId: String) : Action
+
+    /** Orders a [size] frame for [photoId] from the album (CTL-950, D-1204); in the furniture box next morning. */
+    data class FramePhoto(val photoId: String, val size: FrameSize) : Action
+
+    /** Hangs the arrived frame [frameId] on the back wall at ([tileX], [tileY]), or moves it there. No clock. */
+    data class HangFrame(val frameId: String, val tileX: Int, val tileY: Int) : Action
+
+    /** Takes the frame [frameId] off the wall into the furniture box. No clock. */
+    data class StoreFrame(val frameId: String) : Action
+
+    /** Enters [photoId], taken at today's festival, in today's photo contest (CTL-951). Free, no clock. */
+    data class EnterPhoto(val photoId: String) : Action
+
+    /** Sends [photoId] to this week's Village Daily (CTL-951), replacing the week's earlier one. Free, no clock. */
+    data class SendToDaily(val photoId: String) : Action
 
     /** Moves [amount] of [itemId] of [quality] from the bag into the house's chests (CTL-888, [storeItems]). */
     data class StoreItems(val itemId: String, val quality: Quality, val amount: Long) : Action
@@ -711,6 +972,12 @@ sealed interface Action {
     /** Orders the wedding bands from Ramon (CTL-901, [orderBands]): [bandsOrderPrice] now, in the bag next morning. */
     data object OrderBands : Action
 
+    /**
+     * Crafts one piece of jewelry [itemId] at the forge (CTL-969, [craftJewelry]): its [CraftSpec] goods, Mining level,
+     * [craftPrice] and minutes; refused by [craftRefusal].
+     */
+    data class CraftJewelry(val itemId: String) : Action
+
     /** Ends dating or an engagement (CTL-901, [breakUp]): nothing lost, no clock. */
     data object BreakUp : Action
 
@@ -726,6 +993,46 @@ sealed interface Action {
      * and before [RelationshipTunables.weddingEndHour]; [RelationshipTunables.weddingMinutes].
      */
     data class HoldWedding(val place: WeddingPlace) : Action
+
+    /**
+     * Asks the moved-in spouse to do [chore] each morning ([everyDay]) or just once (CTL-905, [setChore]): at
+     * [RelationshipTunables.choreTime], today when asked before then, else tomorrow. No clock. CTL-918: with [childId],
+     * asks that teen instead ([setTeenChore]): half of what is left after the spouse's.
+     */
+    data class SetChore(val chore: Chore, val everyDay: Boolean, val childId: String? = null) : Action
+
+    /** The spouse leaves (CTL-905, [separate]): friendship kept, nothing lost, no clock. */
+    data object Separate : Action
+
+    /** Buys [amount] pet treats at the cooperative's animals counter (CTL-907, [buyPetTreat]). */
+    data class BuyPetTreat(val amount: Long) : Action
+
+    /**
+     * Buys [amount] of the pantry good [itemId] (coconut milk, sugar) at the cooperative (CTL-924, [buyPantry]): an
+     * errand in its hours, the catalog price after inflation, [MoneyFlow.PANTRY].
+     */
+    data class BuyPantry(val itemId: String, val amount: Long) : Action
+
+    /** Feeds and pets the pet with one [itemId] of [quality] from the bag (CTL-907, [carePet]): once a day. */
+    data class CarePet(val itemId: String, val quality: Quality = Quality.NORMAL) : Action
+
+    /** Takes the stray offered in as the pet, named [name] (CTL-907, [adoptStray]). */
+    data class AdoptStray(val name: String) : Action
+
+    /** Sends the stray offered away for good (CTL-907, [declineStray]). */
+    data object DeclineStray : Action
+
+    /** Takes the pet home from Grandma Pilar with a pet treat (CTL-907, [bringPetHome]). */
+    data object BringPetHome : Action
+
+    /** Starts a family: a baby or an adoption on its way (CTL-915, [startFamily]). */
+    data class StartFamily(val kind: FamilyKind) : Action
+
+    /** Renames the child [childId] to [name] before its first birthday at home (CTL-915, [renameChild]). */
+    data class RenameChild(val childId: String, val name: String) : Action
+
+    /** Teaches the child [childId] [skill] (CTL-918, [teach]): once a day a child, 15 min, no stamina. */
+    data class Teach(val childId: String, val skill: Skill) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -949,7 +1256,7 @@ sealed interface Rejection {
     /** Contract [contractId] has reached its first delivery day: it can't be cancelled any more. */
     data class ContractStarted(val contractId: Int) : Rejection
 
-    /** [itemId] can't be eaten. */
+    /** [itemId] can't be eaten (by the player, or by the pet: CTL-907's pet treat, fish, chicken meat, pork). */
     data class NotFood(val itemId: String) : Rejection
 
     /** Stamina is already at the player's maximum [max]: food restores only up to it. */
@@ -966,6 +1273,36 @@ sealed interface Rejection {
 
     /** The food carts sell from [opens] while a visit ends by [closes] (CTL-889). */
     data class CartClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** The traveling jeweler sells from [opens] while a visit ends by [closes] (CTL-928): the food carts' hours. */
+    data class JewelerClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** No town project is running to give to (CTL-932). */
+    data object NoProject : Rejection
+
+    /** The running town project has all it costs (CTL-932): the builders are on it. */
+    data object ProjectFullyFunded : Rejection
+
+    /** [itemId] can't be given to a town project (CTL-932): stone and gravel only. */
+    data class NotDonatable(val itemId: String) : Rejection
+
+    /** The festival stalls open from [opens] and a visit ends by [closes] (CTL-926): the food carts' hours. */
+    data class StallClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** There is no festival stall [slot] (CTL-926). */
+    data class NoSuchSlot(val slot: Int) : Rejection
+
+    /** Festival stall [slot] is already rented today (CTL-926). */
+    data class SlotTaken(val slot: Int) : Rejection
+
+    /** The player already rented a festival stall today (CTL-926): one a player a day. */
+    data object AlreadyRented : Rejection
+
+    /** The player hasn't rented a festival stall today (CTL-926). */
+    data object NoFestivalStall : Rejection
+
+    /** [itemId] can't be sold at a festival stall (CTL-926): goods never traded, and snacks. */
+    data class NotSellable(val itemId: String) : Rejection
 
     /** The first-season goals aren't all met, or the first season is over. */
     data object GoalsNotMet : Rejection
@@ -1066,6 +1403,27 @@ sealed interface Rejection {
     /** The player isn't injured. */
     data object NotInjured : Rejection
 
+    /** The player has no cold to treat (CTL-956). */
+    data object NotSick : Rejection
+
+    /** The kitchen isn't scorched: nothing to repair (CTL-965). */
+    data object NotScorched : Rejection
+
+    /** [Action.Cook] while the kitchen is scorched by a fire (CTL-965): repair it first. */
+    data object KitchenScorched : Rejection
+
+    /** The running project was skimmed already (CTL-958): once a project. */
+    data object AlreadySkimmed : Rejection
+
+    /** The world plays politics Clean, or AI only for players (CTL-958): no skims. */
+    data object PoliticsClean : Rejection
+
+    /** The Village Fund holds nothing to skim (CTL-958). */
+    data object FundEmpty : Rejection
+
+    /** The photo isn't proof of the skim (CTL-958): missing, not at the Village Hall, or taken before the skim. */
+    data class NotProof(val photoId: String?) : Rejection
+
     /** The quarry storage is empty. */
     data object StorageEmpty : Rejection
 
@@ -1098,6 +1456,36 @@ sealed interface Rejection {
 
     /** No placed piece at [index]. */
     data class NoSuchPiece(val index: Int) : Rejection
+
+    /** A framed photo hangs only on the back wall, and a floor piece never does (CTL-950). */
+    data object WallOnly : Rejection
+
+    /** The album holds [PhotoTunables.albumMax] photos already (CTL-950). */
+    data object AlbumFull : Rejection
+
+    /** The photo's fields aren't allowed: [problem] says which (CTL-950). */
+    data class InvalidPhoto(val problem: PhotoProblem) : Rejection
+
+    /** No photo [photoId] in the album (CTL-950). */
+    data class NoSuchPhoto(val photoId: String) : Rejection
+
+    /**
+     * Photo [photoId] is framed, entered in today's photo contest, sent to or printed in this week's Daily, or hangs
+     * at the Village Hall, so it stays in the album (CTL-950, CTL-951).
+     */
+    data class PhotoInUse(val photoId: String) : Rejection
+
+    /** Photo [photoId] wasn't taken at today's festival, so it can't enter the photo contest (CTL-951). */
+    data class NotTodaysFestival(val photoId: String) : Rejection
+
+    /** The Village Daily takes reader photos Monday to Friday only (CTL-951). */
+    data object DailyClosed : Rejection
+
+    /** Photo [photoId] already has a [size] frame, made or on order (CTL-950). */
+    data class FramedAlready(val photoId: String, val size: FrameSize) : Rejection
+
+    /** No arrived frame [frameId] (CTL-950): on order frames come the next morning. */
+    data class NoSuchFrame(val frameId: String) : Rejection
 
     /** A piece stands only on the floor: not on a wall, the wall face, the door tile or outside the room. */
     data object NotOnFloor : Rejection
@@ -1260,6 +1648,189 @@ sealed interface Rejection {
 
     /** Weddings start before [ends] (CTL-902, [RelationshipTunables.weddingEndHour]). */
     data class TooLateForWedding(val ends: Clock) : Rejection
+
+    /** The player isn't married (CTL-905): no chore to ask, nobody to separate from. */
+    data object NotMarried : Rejection
+
+    /** [villagerId] hasn't moved in yet (CTL-905): they do chores from the morning after the wedding. */
+    data class NotMovedIn(val villagerId: String) : Rejection
+
+    /** No plot is planted (CTL-905): nothing for the spouse to water. */
+    data object NoCropsToWater : Rejection
+
+    /** The player keeps no animals (CTL-905): nothing for the spouse to feed. */
+    data object NoAnimals : Rejection
+
+    /** The player has no pet (CTL-907). */
+    data object NoPet : Rejection
+
+    /** [name] stays with Grandma Pilar (CTL-907): bring it home first ([Action.BringPetHome]). */
+    data class PetAway(val name: String) : Rejection
+
+    /** [name] is home, not with Grandma Pilar (CTL-907): nothing to bring home. */
+    data class PetNotAway(val name: String) : Rejection
+
+    /** [name] was cared for today already (CTL-907): once a day. */
+    data class CaredToday(val name: String) : Rejection
+
+    /** No stray is waiting (CTL-907). */
+    data object NoStray : Rejection
+
+    /** The pet's name can't be used (CTL-907): core:common's [problem]. */
+    data class BadPetName(val problem: NameProblem) : Rejection
+
+    /** A child is already on the way (CTL-915). */
+    data object AlreadyExpecting : Rejection
+
+    /** The house holds [FamilyTunables.maxChildren] children already (CTL-915). */
+    data object FamilyFull : Rejection
+
+    /** One child more than the house level allows (CTL-915): children must stay under house level + 1. */
+    data object NeedBiggerHouse : Rejection
+
+    /** The player has no child [childId] (CTL-915). */
+    data class NoSuchChild(val childId: String) : Rejection
+
+    /** A name can't be used (CTL-915): core:common's [problem]. */
+    data class InvalidName(val problem: NameProblem) : Rejection
+
+    /** [childId] has had their first birthday at home: the name stays (CTL-915). */
+    data class TooOldToRename(val childId: String) : Rejection
+
+    /** [childId] is a baby (CTL-915): no gifts yet. */
+    data class TooYoung(val childId: String) : Rejection
+
+    /** [childId] is at school until [until] (CTL-918): no talk, gift or teaching then. */
+    data class AtSchool(val childId: String, val until: Clock) : Rejection
+
+    /** [childId] was taught today already (CTL-918): once a day. */
+    data class TaughtToday(val childId: String) : Rejection
+
+    /** The player hasn't started [skill] (CTL-918): nothing to teach in it. */
+    data class NothingToTeach(val skill: Skill) : Rejection
+
+    /** [childId] isn't of school age (CTL-918): only a CHILD or a TEEN is taught. */
+    data class NotSchoolAge(val childId: String) : Rejection
+
+    /** [childId] isn't a teen (CTL-918): only a TEEN takes a chore. */
+    data class NotATeen(val childId: String) : Rejection
+
+    /** The chief desk is open from [opens] up to [closes] (CTL-936). */
+    data class HallClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** A player runs after [needed] days in the village; they have lived [days] (CTL-936). */
+    data class TooNew(val needed: Int, val days: Int) : Rejection
+
+    /** Filing for this term's election closed after [closedOn] (CTL-936). */
+    data class FilingClosed(val closedOn: GameDate) : Rejection
+
+    /** The player filed already this term (CTL-936): one seat a year. */
+    data object AlreadyFiled : Rejection
+
+    /** The player hasn't filed this term (CTL-936): nothing to withdraw. */
+    data object NotFiled : Rejection
+
+    /** [project] can't be promised: it is built already, or not a project of the list (CTL-936). */
+    data class NotAProject(val project: TownProject) : Rejection
+
+    /** Voting is on [day], the term's last, and only when a player filed (CTL-936). */
+    data class NotVotingDay(val day: GameDate) : Rejection
+
+    /** The polls are open from [opens] up to [closes] (CTL-936). */
+    data class PollsClosed(val opens: Clock, val closes: Clock) : Rejection
+
+    /** The player voted already this election (CTL-936) or on this proposal (CTL-938). */
+    data object AlreadyVoted : Rejection
+
+    /** Only the player Chief proposes changes to the council (CTL-938). */
+    data object NotChief : Rejection
+
+    /** A proposal is open already (CTL-938): one at a time. */
+    data object ProposalOpen : Rejection
+
+    /**
+     * [percent] isn't a rate for [rate] (CTL-938): it is outside [min]..[max], not a multiple of [step] from 100, or the
+     * rate is at [percent] already.
+     */
+    data class OutOfRange(val rate: Rate, val percent: Int, val min: Int, val max: Int, val step: Int) : Rejection
+
+    /** Only a player councilor votes on a proposal (CTL-938). */
+    data object NotCouncilor : Rejection
+
+    /** No open proposal has the id [id] (CTL-938). */
+    data class NoSuchProposal(val id: Int) : Rejection
+
+    /**
+     * [pesos] isn't a fiesta budget (CTL-947): outside 0..[max], not a multiple of [step], or the budget is [pesos]
+     * already.
+     */
+    data class BudgetOutOfRange(val pesos: Long, val max: Long, val step: Long) : Rejection
+
+    /** [holder] is the Treasurer already (CTL-947). */
+    data class SameTreasurer(val holder: Holder) : Rejection
+
+    /**
+     * [holder] can't be Treasurer (CTL-947): not a present villager, nor a player in the village with at least
+     * [minReputation] reputation.
+     */
+    data class NotEligible(val holder: Holder, val minReputation: Int) : Rejection
+
+    /** The Chief can't ask for their own recall or vote on it (CTL-947). */
+    data object IsChief : Rejection
+
+    /** Only a player Chief can be recalled (CTL-947): the Chief is a villager. */
+    data object NoPlayerChief : Rejection
+
+    /** A post needs [needed] reputation; the player has [have] (CTL-967). */
+    data class ReputationTooLow(val needed: Int, val have: Int) : Rejection
+
+    /** The player holds [post] already (CTL-967): one post a player. */
+    data class HasPost(val post: Post) : Rejection
+
+    /** The player holds no post (CTL-967): nothing to leave. */
+    data object NoPost : Rejection
+
+    /** [post]'s shift is only for a player holding it (CTL-967). */
+    data class NotYourPost(val post: Post) : Rejection
+
+    /** The player asked for this recall already (CTL-947). */
+    data object AlreadyAsked : Rejection
+
+    /** A recall is open already (CTL-947): vote on it instead. */
+    data object RecallOpen : Rejection
+
+    /** No recall is open (CTL-947). */
+    data object NoRecall : Rejection
+
+    /** The player is a reporter already (CTL-941). */
+    data object AlreadyReporter : Rejection
+
+    /** Only a reporter does that (CTL-941). */
+    data object NotAReporter : Rejection
+
+    /** No open lead has the id [id]: unknown, filed or expired (CTL-941). */
+    data class NoSuchLead(val id: String) : Rejection
+
+    /** Lead [id]'s witness is [expected]; that isn't who the player talked to (CTL-941). */
+    data class WrongWitness(val id: String, val expected: String) : Rejection
+
+    /** A ledger shows only a town project's lead (CTL-941). */
+    data class NotALedgerLead(val id: String) : Rejection
+
+    /** [evidence] is noted on lead [id] already (CTL-941). */
+    data class AlreadyNoted(val id: String, val evidence: Evidence) : Rejection
+
+    /** Good news needs [needed] pieces of evidence; the lead has [have] (CTL-941). Nothing is charged. */
+    data class NotEnoughEvidence(val needed: Int, val have: Int) : Rejection
+
+    /** A story was filed today: one a day (CTL-941). */
+    data object StoryToday : Rejection
+
+    /** [id] isn't on that race's ballot, or was chosen twice (CTL-936). */
+    data class NotACandidate(val id: String) : Rejection
+
+    /** At most [max] council votes a ballot (CTL-936). */
+    data class TooManyVotes(val max: Int) : Rejection
 }
 
 /**
@@ -1279,6 +1850,12 @@ data class Outcome(
     val date: DateResult? = null,
     /** What an accepted [Action.HoldWedding] did (CTL-902); null for every other action. */
     val wedding: WeddingResult? = null,
+    /** The book entries this accepted action found for the first time (CTL-944), for the first-find card. */
+    val found: List<NewFind> = emptyList(),
+    /** The collection sets this accepted action completed (CTL-944). */
+    val setsCompleted: List<CollectionSet> = emptyList(),
+    /** The id of the photo an accepted [Action.TakePhoto] took (CTL-950), for its PNG; null for every other action. */
+    val photoId: String? = null,
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -1310,7 +1887,15 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
     if (action == Action.Sleep) return outcome
     // The player was active today (the size factor's ratchet counts recent humans); a night may already have run.
     val counted = if (outcome.state.date == state.date) outcome.state.countDaily(actor, action) else outcome.state
-    return outcome.copy(state = counted.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) })
+    val after = counted.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) }
+    val (found, sets) = newFinds(
+        state.players.firstOrNull { it.id == actor },
+        after.players.firstOrNull {
+            it.id ==
+                actor
+        },
+    )
+    return outcome.copy(state = after, found = found, setsCompleted = sets)
 }
 
 private fun actOn(state: GameState, actor: String, action: Action): Outcome {
@@ -1375,6 +1960,41 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.OrderMeal -> state.orderMeal(actor, action.itemId, action.eatHere)
 
         is Action.BuySnack -> state.buySnack(actor, action.itemId, action.amount)
+
+        is Action.BuyFromJeweler -> state.buyFromJeweler(actor, action.itemId, action.amount)
+
+        is Action.Donate -> state.donate(actor, action.pesos)
+
+        is Action.DonateGoods -> state.donateGoods(actor, action.itemId, action.kg)
+
+        is Action.FileForOffice -> state.fileForOffice(actor, action.seat, action.promise)
+
+        Action.WithdrawCandidacy -> state.withdrawCandidacy(actor)
+
+        is Action.CastVote -> state.castVote(actor, action.chief, action.council)
+
+        is Action.ProposeChange -> state.proposeChange(actor, action.change)
+
+        is Action.CouncilVote -> state.councilVote(actor, action.proposalId, action.yes)
+
+        Action.AskRecall -> state.askRecall(actor)
+
+        is Action.RecallVote -> state.recallVote(actor, action.keep)
+
+        is Action.TakeReporterJob -> state.takeReporterJob(actor, action.villager)
+
+        is Action.QuitReporterJob -> state.quitReporterJob(actor)
+
+        is Action.NoteEvidence ->
+            state.noteEvidence(actor, action.leadId, action.evidence, action.villager, action.photoId)
+
+        is Action.FileStory -> state.fileStory(actor, action.leadId, action.bold, action.villager)
+
+        is Action.RentFestivalStall -> state.rentFestivalStall(actor, action.slot)
+
+        is Action.StockFestivalStall -> state.stockFestivalStall(actor, action.itemId, action.quantity, action.tier)
+
+        is Action.UnstockFestivalStall -> state.unstockFestivalStall(actor, action.itemId)
 
         is Action.ChooseWake -> state.chooseWake(actor, action.choice)
 
@@ -1469,6 +2089,18 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         Action.TreatInjury -> state.treatInjury(actor)
 
+        is Action.SetWorldDrama -> state.setWorldDrama(actor, action.politics, action.incidents)
+
+        Action.TreatSickness -> state.treatSickness(actor)
+
+        Action.RepairKitchen -> state.repairKitchen(actor)
+
+        is Action.ApplyForPost -> state.applyForPost(actor, action.post)
+
+        Action.LeavePost -> state.leavePost(actor)
+
+        Action.SkimProject -> state.skimProject(actor)
+
         is Action.SetCaveDanger -> state.setCaveDanger(actor, action.danger)
 
         is Action.BuyFurniture -> state.buyFurniture(actor, action.kind)
@@ -1479,6 +2111,20 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.MoveFurniture -> state.moveFurniture(actor, action.index, action.tileX, action.tileY, action.flipped)
 
         is Action.StoreFurniture -> state.storeFurniture(actor, action.index)
+
+        is Action.TakePhoto -> state.takePhoto(actor, action)
+
+        is Action.DeletePhoto -> state.deletePhoto(actor, action.photoId)
+
+        is Action.FramePhoto -> state.framePhoto(actor, action.photoId, action.size)
+
+        is Action.HangFrame -> state.hangFrame(actor, action.frameId, action.tileX, action.tileY)
+
+        is Action.StoreFrame -> state.storeFrame(actor, action.frameId)
+
+        is Action.EnterPhoto -> state.enterPhoto(actor, action.photoId)
+
+        is Action.SendToDaily -> state.sendToDaily(actor, action.photoId)
 
         is Action.StoreItems -> state.storeItems(actor, action.itemId, action.quality, action.amount)
 
@@ -1518,11 +2164,39 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         Action.OrderBands -> state.orderBands(actor)
 
+        is Action.CraftJewelry -> state.craftJewelry(actor, action.itemId)
+
         Action.BreakUp -> state.breakUp(actor)
 
         is Action.SetWeddingDay -> state.setWeddingDay(actor, action.day, action.place)
 
         is Action.HoldWedding -> state.holdWedding(actor, action.place)
+
+        is Action.SetChore -> if (action.childId != null) {
+            state.setTeenChore(actor, action.chore, action.everyDay, action.childId)
+        } else {
+            state.setChore(actor, action.chore, action.everyDay)
+        }
+
+        Action.Separate -> state.separate(actor)
+
+        is Action.BuyPetTreat -> state.buyPetTreat(actor, action.amount)
+
+        is Action.BuyPantry -> state.buyPantry(actor, action.itemId, action.amount)
+
+        is Action.CarePet -> state.carePet(actor, action.itemId, action.quality)
+
+        is Action.AdoptStray -> state.adoptStray(actor, action.name)
+
+        Action.DeclineStray -> state.declineStray(actor)
+
+        Action.BringPetHome -> state.bringPetHome(actor)
+
+        is Action.StartFamily -> state.startFamily(actor, action.kind)
+
+        is Action.RenameChild -> state.renameChild(actor, action.childId, action.name)
+
+        is Action.Teach -> state.teach(actor, action.childId, action.skill)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }
@@ -1577,11 +2251,12 @@ private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
     val woken = when (choice) {
         // What cash can't cover becomes debt, as rent does.
         WakeChoice.HEALER -> tunables.healerFee(netWorth(actor)).let { fee ->
-            player.charge(fee, unpaidRent = false).copy(stamina = tunables.healerWakeStamina)
+            player.charge(fee, unpaidRent = false)
+                .copy(stamina = minOf(tunables.healerWakeStamina, player.maxStamina(tunables)))
                 .flow(MoneyFlow.HILOT, -fee)
         }
 
-        WakeChoice.REST -> player.copy(stamina = tunables.restStamina)
+        WakeChoice.REST -> player.copy(stamina = minOf(tunables.restStamina, player.maxStamina(tunables)))
     }
     return Outcome(updatePlayer(actor) { woken.copy(mustChooseWake = false) })
 }

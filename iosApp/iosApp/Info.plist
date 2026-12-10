@@ -24,5 +24,8 @@
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- Saving a photo from the album asks for add-only access to the library (CTL-954). -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>So the photos you take in the game can be kept in your phone's library</string>
 </dict>
 </plist>

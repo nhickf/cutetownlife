@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
+import com.creativegrpcx.cutetownlife.core.data.PhotoRepository
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
+import com.creativegrpcx.cutetownlife.core.data.SettingsRepository
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.model.Calendar
@@ -20,37 +22,64 @@ import com.creativegrpcx.cutetownlife.core.render.Door
 import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
+import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
+import com.creativegrpcx.cutetownlife.core.sim.Chore
+import com.creativegrpcx.cutetownlife.core.sim.CollectionSet
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
+import com.creativegrpcx.cutetownlife.core.sim.Evidence
+import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
+import com.creativegrpcx.cutetownlife.core.sim.FrameSize
+import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
+import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
+import com.creativegrpcx.cutetownlife.core.sim.HearingResult
+import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Job
+import com.creativegrpcx.cutetownlife.core.sim.LeadKind
+import com.creativegrpcx.cutetownlife.core.sim.NORA
+import com.creativegrpcx.cutetownlife.core.sim.NewFind
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
+import com.creativegrpcx.cutetownlife.core.sim.PhotoFilter
+import com.creativegrpcx.cutetownlife.core.sim.PhotoFrame
 import com.creativegrpcx.cutetownlife.core.sim.Placement
+import com.creativegrpcx.cutetownlife.core.sim.Plaque
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
+import com.creativegrpcx.cutetownlife.core.sim.Post
 import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
+import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Seat
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
+import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
+import com.creativegrpcx.cutetownlife.core.sim.ballotFor
 import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.cartOpen
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.collectionEntries
+import com.creativegrpcx.cutetownlife.core.sim.collectionProgress
+import com.creativegrpcx.cutetownlife.core.sim.collectionSetOf
 import com.creativegrpcx.cutetownlife.core.sim.contestCancelled
 import com.creativegrpcx.cutetownlife.core.sim.contestEntryOf
 import com.creativegrpcx.cutetownlife.core.sim.contestToday
@@ -61,21 +90,61 @@ import com.creativegrpcx.cutetownlife.core.sim.goalProgress
 import com.creativegrpcx.cutetownlife.core.sim.houseLevel
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
+import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
+import com.creativegrpcx.cutetownlife.core.sim.photo
+import com.creativegrpcx.cutetownlife.core.sim.photoInUse
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.sim.skimPesos
+import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.ALBUM_FULL
 import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
+import com.creativegrpcx.cutetownlife.core.ui.DELETE_PHOTO_NOTE
+import com.creativegrpcx.cutetownlife.core.ui.FEELING_BETTER
+import com.creativegrpcx.cutetownlife.core.ui.FRAMED_OVERNIGHT
+import com.creativegrpcx.cutetownlife.core.ui.HEARING_TONIGHT
+import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
+import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
+import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
+import com.creativegrpcx.cutetownlife.core.ui.NORA_TAKEN
+import com.creativegrpcx.cutetownlife.core.ui.PHOTO_ENTERED
+import com.creativegrpcx.cutetownlife.core.ui.PHOTO_MISSING
+import com.creativegrpcx.cutetownlife.core.ui.PHOTO_NOT_SAVED
+import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
+import com.creativegrpcx.cutetownlife.core.ui.PhotoSaveResult
+import com.creativegrpcx.cutetownlife.core.ui.PhotoSticker
+import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
+import com.creativegrpcx.cutetownlife.core.ui.REPAIRED_TOAST
+import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
+import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
+import com.creativegrpcx.cutetownlife.core.ui.appliedToast
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
+import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
+import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
+import com.creativegrpcx.cutetownlife.core.ui.firstFindToast
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
+import com.creativegrpcx.cutetownlife.core.ui.leftToast
+import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
+import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
+import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
+import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
+import com.creativegrpcx.cutetownlife.core.ui.scandalEvidenceToast
+import com.creativegrpcx.cutetownlife.core.ui.skimToast
+import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
+import com.creativegrpcx.cutetownlife.core.ui.title
+import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -121,6 +190,10 @@ data class HudUi(
     val wet: Boolean = weather == WeatherIcon.Rain,
     /** "16:40" while Refreshed (CTL-890, D-904): the chip under the stamina bar; null otherwise. */
     val refreshedUntil: String? = null,
+    /** "06:00 Rainy 12" while sick (CTL-960): the chip under the stamina bar; null otherwise. */
+    val sickUntil: String? = null,
+    /** True while the kitchen is scorched (CTL-966): the Scorched chip under the stamina bar. */
+    val scorched: Boolean = false,
 )
 
 /**
@@ -229,6 +302,60 @@ data class WorldUiState(
     val junkshop: JunkshopSheet? = null,
     val fund: FundSheet? = null,
     val orePlace: OrePlace? = null,
+    /** The Donate tab's chosen amount (CTL-933); null: the default, capped by cash and what the project needs. */
+    val donateAmount: Long? = null,
+    /** The chief desk's project sheet (CTL-933): [projectsOpen] while it is open, [projects] what it shows. */
+    val projectsOpen: Boolean = false,
+    val projects: ProjectSheetUi? = null,
+    /** The **Projects** button beside Permits while the chief desk is in reach (CTL-933). */
+    val projectsButton: Boolean = false,
+    /**
+     * The Fund board at the chief desk (CTL-935): [fundBoardView] the tab and line chosen while it is open, [fundBoard]
+     * what it shows; [fundBoardButton] the **Fund board** button while the desk is in reach.
+     */
+    val fundBoardView: FundBoardView? = null,
+    val fundBoard: FundBoardUi? = null,
+    val fundBoardButton: Boolean = false,
+    /**
+     * The Offices sheet at the chief desk (CTL-937, D-1401): [officesView] the page and picks chosen while it is open,
+     * [offices] what it shows; [officesButton] the **Offices** button while the desk is in reach.
+     */
+    val officesView: OfficesView? = null,
+    val offices: OfficesUi? = null,
+    val officesButton: Boolean = false,
+    /**
+     * The Chief's desk (CTL-939, D-1402): [chiefDeskView] the page and draft while it is open, [chiefDesk] what it shows;
+     * [chiefDeskButton] the **Chief's desk** button while the desk is in reach and the player is the Chief.
+     */
+    val chiefDeskView: ChiefDeskView? = null,
+    val chiefDesk: ChiefDeskUi? = null,
+    val chiefDeskButton: Boolean = false,
+    /** The council's result (CTL-939), toasted once the night's and the morning's cards are away. */
+    val councilToast: ToastMessage? = null,
+
+    /** "Hearing tonight at the Hall." (CTL-961): toasted after [councilToast], when the cards are away. */
+    val hearingToast: ToastMessage? = null,
+
+    /**
+     * The hearing of a scandal whose official is you (CTL-961): pending until the night summary, the results and the
+     * set cards are away, then it becomes the hearing scene ([heartScene]) before the landfall and morning cards.
+     */
+    val hearing: HearingResult? = null,
+
+    /** The election's results after the night (CTL-937): between the contest results and the landfall card. */
+    val electionResults: ElectionResultsCard? = null,
+
+    /**
+     * The collection sets completed on the day that just ended (CTL-946, D-1201), the first one shown as a card after the
+     * election results and before the landfall and morning cards.
+     */
+    val setComplete: List<SetCompleteUi> = emptyList(),
+
+    /** The first-find card (CTL-946): shown for 3 seconds on the first entry of a set, never over a night card. */
+    val firstFind: FirstFindUi? = null,
+
+    /** A find was made since the Collection app was last opened this session (CTL-946): its tile says NEW. Not saved. */
+    val bookFresh: Boolean = false,
     /** The kitchen counter's sheet (CTL-887): [cookBatches] is each recipe's stepper (missing: 1); null while closed. */
     val cookBatches: Map<String, Int>? = null,
     val cook: CookSheet? = null,
@@ -238,6 +365,26 @@ data class WorldUiState(
     /** The festival food cart's sheet (CTL-890, D-904): [foodCartView] is the choice in it, [foodCart] what it shows. */
     val foodCartView: FoodCartView? = null,
     val foodCart: FoodCartSheet? = null,
+    /**
+     * The festival stalls (CTL-927, D-904): [rentStall] asks before renting a free slot, [festivalStallView] is the
+     * choice in your festival stall's sheet and [festivalStall] what it shows; [festivalVendors] stand at the slots
+     * nobody rented.
+     */
+    val rentStall: RentStallUi? = null,
+    val festivalStallView: FestivalStallView? = null,
+    val festivalStall: FestivalStallSheet? = null,
+    val festivalVendors: List<FestivalVendorUi> = emptyList(),
+
+    /**
+     * The traveling jeweler (CTL-929, D-904): [jewelerView] is the choice in the sheet, [jeweler] what it shows;
+     * [jewelerAt] is where the jeweler stands behind the stand while the stand is on the map.
+     */
+    val jewelerView: JewelerView? = null,
+    val jeweler: JewelerSheet? = null,
+    /** The Hall of Fame (CTL-949): [hallOfFameView] the tab and plaque chosen while it is open, [hallOfFame] what it shows. */
+    val hallOfFameView: HallOfFameView? = null,
+    val hallOfFame: HallOfFameUi? = null,
+    val jewelerAt: PixelPoint? = null,
     val fundTab: FundTab = FundTab.Sell,
 
     /** Ramon's forge tab (CTL-900): Smelt or Jewelry. */
@@ -246,8 +393,72 @@ data class WorldUiState(
     /** The partner's date sheet over the talk box (CTL-900, D-1302); null while closed. */
     val dateSheet: DateSheetUi? = null,
 
+    /** The wedding sheet over the fiance(e)'s talk box (CTL-904, D-1303): place, day and bands; null while closed. */
+    val weddingSheet: WeddingSheetUi? = null,
+
     /** The ask-out card over the gift picker (CTL-900, D-1302): jewelry for a candidate at 8 hearts asks first. */
     val askOut: AskOutUi? = null,
+
+    /** The propose card over the gift picker (CTL-904, D-1303): a ring for the partner at 10 hearts asks first. */
+    val propose: ProposeUi? = null,
+
+    /** The break-up card over the People profile (CTL-904); null while closed. */
+    val breakUp: BreakUpUi? = null,
+
+    /** The Leave question over the Offices sheet (CTL-968); null while closed. */
+    val leavePost: LeavePostUi? = null,
+
+    /** The chore sheet over the spouse's talk box (CTL-906): which chore, how often; null while closed. */
+    val choreSheet: ChoreSheetUi? = null,
+
+    /** CTL-919: the teach sheet over a child's talk box; null while closed. */
+    val teachSheet: TeachSheetUi? = null,
+
+    /** CTL-943: the story builder over Nora's talk box (a reporter's **Story**); null while closed. */
+    val storyBuilder: StoryBuilderUi? = null,
+
+    /** The separation card over the spouse's People profile (CTL-906); null while closed. */
+    val separate: SeparateUi? = null,
+
+    /** Your pet at home (CTL-908, D-1304): on its tile in your house, drawn as an actor; null elsewhere. */
+    val homePet: HomePetUi? = null,
+
+    /** The pet's care sheet (CTL-908): [petCareView] is the choice in it, [petCare] what it shows; null while closed. */
+    val petCareView: PetCareView? = null,
+    val petCare: PetCareUi? = null,
+
+    /** The love emote over the pet after care (CTL-908), once per serial; the screen plays it. */
+    val petEmote: PetEmoteUi? = null,
+
+    /** The stray's card (CTL-908): [strayView] is what it remembers (not saved), [stray] what it shows; null while none. */
+    val strayView: StrayView = StrayView(),
+    val stray: StrayUi? = null,
+
+    /** Your children at home (CTL-917, D-1304): standing figures and the baby's crib tiles; empty elsewhere. */
+    val homeChildren: List<HomeChildUi> = emptyList(),
+
+    /** The **Family** button above the context button: your own bed with your spouse moved in (CTL-917). */
+    val familyButton: Boolean = false,
+
+    /** True while the start-family card is open (CTL-917); [startFamily] is what it shows (null: closed). */
+    val startFamilyOpen: Boolean = false,
+
+    /** The Sick chip was tapped (CTL-960): [sickCard] shows while the player is still sick. */
+    val sickOpen: Boolean = false,
+
+    /** The cold's card with the healer's cure (CTL-960); null while closed or healthy. */
+    val sickCard: SickCardUi? = null,
+
+    /** The Scorched chip was tapped (CTL-966): [scorchedCard] shows while the kitchen is still scorched. */
+    val scorchedOpen: Boolean = false,
+
+    /** The scorched kitchen's card (CTL-966); null while closed or not scorched. */
+    val scorchedCard: ScorchedCardUi? = null,
+    val startFamily: StartFamilyUi? = null,
+
+    /** The arrival card (CTL-917): [arrivalView] is what it remembers (not saved), [childArrival] what it shows. */
+    val arrivalView: ArrivalView = ArrivalView(),
+    val childArrival: ArrivalUi? = null,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
     val jobs: JobsBoard? = null,
@@ -265,6 +476,26 @@ data class WorldUiState(
     val contest: ContestSheet? = null,
     val contestView: ContestView? = null,
     val takeDown: TakeDownUi? = null,
+    /** Photo mode (CTL-953, D-1203): the camera over the world; the camera's pan and zoom are Compose state. */
+    val photo: PhotoModeUi? = null,
+    /** The newest photo for the phone's Camera tile (CTL-954), read when the phone opens. */
+    val cameraPhoto: PhotoBytes? = null,
+    /**
+     * Photo PNGs shown outside the album (CTL-955: the hall photo, the Daily's reader photo, framed photos at home), by
+     * photo id, read through [loadPhotoFiles]; a null value is a missing file.
+     */
+    val photoFiles: AlbumFiles = AlbumFiles(),
+    /** The framed photos hanging on your own house's back wall (CTL-955); empty elsewhere. */
+    val homeFrames: List<HomeFrameUi> = emptyList(),
+    /** The photo contest's results card (CTL-955): after the main contest's, before the election's. */
+    val photoContestResults: PhotoContestResultsCard? = null,
+    /**
+     * The Village Hall's winning photo (CTL-955): the **Look** button at the records shelf while one hangs
+     * ([hallPhotoButton]), [hallPhotoOpen] once looked at, [hallPhotoCard] what it shows.
+     */
+    val hallPhotoButton: Boolean = false,
+    val hallPhotoOpen: Boolean = false,
+    val hallPhotoCard: HallPhotoUi? = null,
     val toast: ToastMessage? = null,
     val pause: PauseMenu? = null,
     /** Decorate mode (CTL-856, D-805): the room, the box and the piece in hand; the HUD and the player hide. */
@@ -285,8 +516,10 @@ data class WorldUiState(
             eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
-            fund != null || animals != null || jobs != null || board != null || contest != null || casting != null ||
-            catchCard != null || cook != null || storage != null || foodCart != null
+            fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
+            fundBoard != null || offices != null || chiefDesk != null || casting != null ||
+            catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
+            festivalStall != null || jeweler != null || hallOfFame != null || hallPhotoCard != null
 }
 
 sealed interface WorldAction {
@@ -532,6 +765,123 @@ sealed interface WorldAction {
     /** The Village Fund's tab. */
     data class ChooseFundTab(val tab: FundTab) : WorldAction
 
+    /** The Donate tab's amount (CTL-933): −/+100, ₱500, ₱1,000, All missing; kept within cash and what is missing. */
+    data class SetDonateAmount(val pesos: Long) : WorldAction
+
+    /** **Donate · ₱N** (CTL-933): the chosen amount to the running town project ([Action.Donate]). */
+    data object DonateMoney : WorldAction
+
+    /** "Give 40 kg stone" (CTL-933): the row's kg of [itemId] to the running project ([Action.DonateGoods]). */
+    data class DonateGoods(val itemId: String) : WorldAction
+
+    /** The chief desk's **Projects** button (CTL-933): opens the project sheet. */
+    data object OpenProjects : WorldAction
+
+    /** The chief desk's **Fund board** button (CTL-935): opens the board and unlocks the phone's Village Fund row. */
+    data object OpenFundBoard : WorldAction
+
+    /** **Offices** at the chief desk (CTL-937): opens the sheet. */
+    data object OpenOffices : WorldAction
+
+    /** **Chief's desk** at the chief desk (CTL-939): opens the desk, for a player Chief. */
+    data object OpenChiefDesk : WorldAction
+
+    /** A rate's row on the desk: its page, the draft at next season's percent. */
+    data class OpenDeskRate(val rate: Rate) : WorldAction
+
+    /** The desk's Next project row: the project page. */
+    data object OpenDeskProject : WorldAction
+
+    /** **−10%** / **+10%** on a rate's page (view state only). */
+    data class StepDeskRate(val up: Boolean) : WorldAction
+
+    /** The **Can pay now** / **All** chips on the project page. */
+    data class FilterDeskProjects(val canPayOnly: Boolean) : WorldAction
+
+    /** A project picked on the project page. */
+    data class SelectDeskProject(val project: TownProject) : WorldAction
+
+    /** **Send to the council**: the engine's ProposeChange with the page's change. */
+    data object SendToCouncil : WorldAction
+
+    /** The desk's Fiesta budget row (CTL-948): its page, the draft at the budget now. */
+    data object OpenDeskFiesta : WorldAction
+
+    /** The desk's Treasurer row (CTL-948): its page. */
+    data object OpenDeskTreasurer : WorldAction
+
+    /** The desk's **Project funds** row (CTL-961): the skim card. */
+    data object OpenDeskSkim : WorldAction
+
+    /** **Skim ₱N** on the skim card (CTL-961): the engine's SkimProject. **Keep it clean** is ChiefDeskBack. */
+    data object SkimProject : WorldAction
+
+    /** **−₱500** / **+₱500** on the fiesta budget's page (view state only; CTL-948). */
+    data class StepDeskBudget(val up: Boolean) : WorldAction
+
+    /** Someone picked on the Treasurer's page (CTL-948). */
+    data class SelectDeskTreasurer(val holder: Holder) : WorldAction
+
+    /** **Ask for a recall** on the Offices sheet (CTL-948): the engine's AskRecall. */
+    data object AskRecall : WorldAction
+
+    /** **Apply** on a post's row of the Offices sheet (CTL-968): the engine's ApplyForPost. */
+    data class ApplyForPost(val post: Post) : WorldAction
+
+    /** **Leave** on the post the player holds (CTL-968): asks first ([WorldUiState.leavePost]). */
+    data class AskLeavePost(val post: Post) : WorldAction
+
+    /** The Leave question's answer (CTL-968): **Leave** sends LeavePost, **Not now** closes the card. */
+    data class ConfirmLeavePost(val leave: Boolean) : WorldAction
+
+    /** **Back** on a rate's or the project page: the desk's rows. */
+    data object ChiefDeskBack : WorldAction
+
+    /** **Run for office** (CTL-937): the filing sheet. */
+    data object OpenFiling : WorldAction
+
+    /** A seat chip on the filing sheet. */
+    data class SelectOfficeSeat(val seat: Seat) : WorldAction
+
+    /** A promise row on the filing sheet; null is "No promise". */
+    data class SelectPromise(val project: TownProject?) : WorldAction
+
+    /** **File · Councilor**: sends the engine's FileForOffice. */
+    data object SubmitFiling : WorldAction
+
+    /** **Withdraw** your candidacy. */
+    data object WithdrawCandidacy : WorldAction
+
+    /** **Vote** on voting day: the ballot page. */
+    data object OpenBallot : WorldAction
+
+    /** A name tapped on the ballot: picked or unpicked in [seat]'s race (view state only). */
+    data class PickCandidate(val seat: Seat, val holder: Holder) : WorldAction
+
+    /** **Cast your vote**: sends the engine's CastVote. */
+    data object SubmitBallot : WorldAction
+
+    /** **Back** on the filing sheet or the ballot: the offices. */
+    data object OfficesBack : WorldAction
+
+    /** OK on the election's results card. */
+    data object DismissElectionResults : WorldAction
+
+    /** **Take office** on a win: the oath scene (nothing is sent). */
+    data object TakeOffice : WorldAction
+
+    /** The Bank app's Village Fund row (CTL-935): opens the board on the phone, once it was seen at the Hall. */
+    data object OpenPhoneFundBoard : WorldAction
+
+    /** A tab of the open Fund board (CTL-935). */
+    data class SelectFundTab(val tab: FundBoardTab) : WorldAction
+
+    /** A line of the open Fund board whose entries to list (CTL-935); null back to the lines. */
+    data class SelectFundLine(val line: FundLine?) : WorldAction
+
+    /** The Fund board's Back (CTL-935): a line's entries to the lines, then the phone's board to the Bank app. */
+    data object FundBoardBack : WorldAction
+
     /** A tab of Ramon's forge (CTL-900): Smelt or Jewelry. */
     data class ChooseForgeTab(val tab: ForgeTab) : WorldAction
 
@@ -540,6 +890,147 @@ sealed interface WorldAction {
 
     /** **Make** on the forge's Jewelry tab (CTL-900): a bracelet from a quartz and thread. */
     data object MakeBracelet : WorldAction
+
+    /** **Buy** on a ring row of the forge's Jewelry tab (CTL-904): Ramon's ready-made ring of [tier]. */
+    data class BuyRing(val tier: RingTier) : WorldAction
+
+    /** **Make** the simple ring (CTL-904): 1 silver bar, 1 amethyst and the fee. */
+    data object MakeRing : WorldAction
+
+    /** **Make** the wedding bands (CTL-904): 2 silver bars and the fee. */
+    data object MakeBands : WorldAction
+
+    /** **Order** the wedding bands from Ramon (CTL-904): in the bag tomorrow morning. */
+    data object OrderBands : WorldAction
+
+    /** The propose card's answer (CTL-904): **Propose** sends the ring, **Not now** keeps the picker. */
+    data class ConfirmPropose(val propose: Boolean) : WorldAction
+
+    /** **Break up** on the partner's People profile (CTL-904): the card asks first. */
+    data class AskBreakUp(val villagerId: String) : WorldAction
+
+    /** The break-up card's answer (CTL-904): **Break up** sends [Action.BreakUp], **Not now** closes the card. */
+    data class ConfirmBreakUp(val breakUp: Boolean) : WorldAction
+
+    /** **Chore** in the moved-in spouse's talk box (CTL-906): the chore sheet opens. */
+    data object OpenChore : WorldAction
+
+    /** Back in the chore sheet: the talk box again. */
+    data object CloseChore : WorldAction
+
+    /** A chore on the chore sheet (a blocked one is chosen too; Ask then says why). */
+    data class ChooseChore(val chore: Chore) : WorldAction
+
+    /** **Every day** (true) or **Just today** (false) on the chore sheet. */
+    data class ChooseChoreEveryDay(val everyDay: Boolean) : WorldAction
+
+    /** **Ask** on the chore sheet: sends [Action.SetChore]; the spouse's asked line shows in the talk box. */
+    data object AskChore : WorldAction
+
+    /** **Teach** in a child's or teen's talk box (CTL-919): the teach sheet opens. */
+    data object OpenTeach : WorldAction
+
+    /** Back in the teach sheet: the talk box again. */
+    data object CloseTeach : WorldAction
+
+    /** **Teach** on a row of the teach sheet: sends [Action.Teach]. */
+    data class TeachSkill(val skill: Skill) : WorldAction
+
+    /** **Work** in Nora's talk box (CTL-943): her pitch opens in the box. */
+    data object OpenPitch : WorldAction
+
+    /** **Not now** on the pitch: back to the usual box. */
+    data object ClosePitch : WorldAction
+
+    /** **Take the job** on the pitch: sends [Action.TakeReporterJob]. */
+    data object TakeReporterJob : WorldAction
+
+    /** **Story** in a reporter's Nora box: the story builder opens. */
+    data object OpenStory : WorldAction
+
+    /** Back in the story builder: Nora's box again. */
+    data object CloseStory : WorldAction
+
+    /** A lead's card on the story builder. */
+    data class SelectLead(val leadId: String) : WorldAction
+
+    /** **Facts only** (false) or **Bold headline** (true) on the story builder. */
+    data class SetBold(val bold: Boolean) : WorldAction
+
+    /** **Send to Nora** on the story builder: sends [Action.FileStory]. */
+    data object SendStory : WorldAction
+
+    /** **Quit job** on the story builder: sends [Action.QuitReporterJob]. */
+    data object QuitReporterJob : WorldAction
+
+    /** **Note it** in the witness's talk box: sends [Action.NoteEvidence] (WITNESS). */
+    data object NoteWitness : WorldAction
+
+    /** **Note it** on a project money line of the Hall's Fund board: sends [Action.NoteEvidence] (LEDGER). */
+    data object NoteLedger : WorldAction
+
+    /** A tab of the phone's Notebook (CTL-943). */
+    data class SelectNotebookTab(val tab: NotebookTab) : WorldAction
+
+    /** A food row on the pet's care sheet (CTL-908). */
+    data class SelectPetFood(val itemId: String, val quality: Quality) : WorldAction
+
+    /** **Feed and pet · 5 min** on the care sheet: sends [Action.CarePet] with the selected food (CTL-908). */
+    data object CarePet : WorldAction
+
+    /** Typing in the stray's name field (CTL-908). */
+    data class SetStrayName(val name: String) : WorldAction
+
+    /** **Name it** on the stray's card: sends [Action.AdoptStray]; a refused name shows under the field (CTL-908). */
+    data object AdoptStray : WorldAction
+
+    /**
+     * **Not now** on the stray's card (CTL-908): the first time it keeps the offer and the card returns the next
+     * morning, the next time sends [Action.DeclineStray].
+     */
+    data object PostponeStray : WorldAction
+
+    /** **Family** at your bed (CTL-917): the start-family card opens (or the expecting line). */
+    data object OpenFamily : WorldAction
+
+    /** **Not now** or **Close** on the start-family card (CTL-917). */
+    data object CloseFamily : WorldAction
+
+    /** **Have a baby** on the start-family card: sends [Action.StartFamily] (BABY). */
+    data object HaveBaby : WorldAction
+
+    /** **Adopt** on the start-family card: sends [Action.StartFamily] (ADOPT). */
+    data object Adopt : WorldAction
+
+    /** Typing in the arrival card's name field (CTL-917). */
+    data class SetChildName(val name: String) : WorldAction
+
+    /** **Rename** on the arrival card: sends [Action.RenameChild]; a refused name shows under the field. */
+    data object RenameChild : WorldAction
+
+    /** **Welcome, Luz** on the arrival card: puts it away (its answer is kept here, not saved). */
+    data object WelcomeChild : WorldAction
+
+    /** **Take Mochi home** in Grandma Pilar's talk box while the pet stays with her (CTL-908): [Action.BringPetHome]. */
+    data object TakePetHome : WorldAction
+
+    /** The pet treat's stepper on the cooperative's Bait tab (CTL-908). */
+    data class SetTreatAmount(val amount: Long) : WorldAction
+
+    /** **Buy** on the pet treat row of the cooperative's Bait tab: sends [Action.BuyPetTreat] (CTL-908). */
+    data object BuyPetTreat : WorldAction
+
+    /** A pantry good's stepper on the cooperative's Bait · Treats · Pantry tab (CTL-925). */
+    data class SetPantryAmount(val itemId: String, val amount: Long) : WorldAction
+
+    /** **Buy** on a pantry row of the cooperative: sends [Action.BuyPantry] with the row's amount (CTL-925). */
+    data class BuyPantry(val itemId: String) : WorldAction
+
+    /** **Separate** on the spouse's People profile (CTL-906): the separation card asks first. */
+    data class AskSeparate(val villagerId: String) : WorldAction
+
+    /** The separation card's answer (CTL-906): **Separate** sends [Action.Separate], **Not now** closes the card. */
+    data class ConfirmSeparate(val separate: Boolean) : WorldAction
 
     /** **Date** in the partner's talk box (CTL-900): the date sheet opens. */
     data object OpenDate : WorldAction
@@ -552,6 +1043,24 @@ sealed interface WorldAction {
 
     /** **Ask · Riverside at sunset** on the date sheet: the date scene starts; nothing is sent until it ends. */
     data object AskOnDate : WorldAction
+
+    /** **Wedding** in the fiance(e)'s talk box (CTL-904): the wedding sheet opens on the set day, else the earliest. */
+    data object OpenWedding : WorldAction
+
+    /** Back in the wedding sheet: the talk box again. */
+    data object CloseWedding : WorldAction
+
+    /** A place chip on the wedding sheet. */
+    data class ChooseWeddingPlace(val place: WeddingPlace) : WorldAction
+
+    /** A day on the wedding sheet's grid: an allowed day is picked, a dimmed one shows why. */
+    data class SelectWeddingDay(val day: Int) : WorldAction
+
+    /** `<` / `>` on the wedding sheet's grid: [delta] seasons, from this season to three on. */
+    data class PageWedding(val delta: Int) : WorldAction
+
+    /** **Set · Rainy 12, plaza** on the wedding sheet: sends [Action.SetWeddingDay]. */
+    data object SetWedding : WorldAction
 
     /** The ask-out card's answer (CTL-900): **Ask her out** sends the gift, **Not now** keeps the picker. */
     data class ConfirmAskOut(val ask: Boolean) : WorldAction
@@ -619,6 +1128,9 @@ sealed interface WorldAction {
     /** A piece of [kind] in the furniture box tapped: it comes out in hand (a piece already in hand goes back). */
     data class TakeFromBox(val kind: FurnitureKind) : WorldAction
 
+    /** A framed photo (CTL-955) in the box tapped: it comes out in hand; only the back wall's row is green. */
+    data class TakeFrame(val frameId: String) : WorldAction
+
     /**
      * The pointer (finger or mouse) over room [tile] while a piece is in hand: the piece follows it, snapped to tiles.
      * Sent once a tile, never per frame.
@@ -682,11 +1194,29 @@ sealed interface WorldAction {
     /** Back from an opened thread to the Messages list (CTL-858). */
     data object CloseMessagesThread : WorldAction
 
+    /** **No** / **Yes** on the council vote card in Messages (CTL-940): CouncilVote on the open proposal. */
+    data class VoteOnProposal(val yes: Boolean) : WorldAction
+
+    /** **Keep** / **Recall** on the recall card in Messages (CTL-948): RecallVote. */
+    data class VoteOnRecall(val keep: Boolean) : WorldAction
+
     /** A tab of the phone's People app (CTL-864). */
     data class SelectPeopleTab(val tab: PeopleTab) : WorldAction
 
     /** A met villager's profile in the People app (CTL-864), or null to go back to the list. */
     data class OpenPerson(val villagerId: String?) : WorldAction
+
+    /** A tab of the phone's Collection app (CTL-946). */
+    data class SelectBookTab(val set: CollectionSet) : WorldAction
+
+    /** An entry of the Collection app's grid (found or not), or null to go back to the grid (CTL-946). */
+    data class OpenBookEntry(val itemId: String?) : WorldAction
+
+    /** A tap on the first-find card: the phone at the Collection app on that entry (CTL-946). */
+    data object OpenFirstFind : WorldAction
+
+    /** The set-complete card put away (CTL-946). */
+    data object DismissSetComplete : WorldAction
 
     /** The Back button of a phone app: to the phone's home. */
     data object PhoneBackToHome : WorldAction
@@ -710,6 +1240,57 @@ sealed interface WorldAction {
 
     /** The food cart's **Buy**: the picked snack, the stepper's amount (CTL-890). */
     data object BuySnack : WorldAction
+
+    /** A tab picked on the jeweler's sheet (CTL-929); the choice goes back to the tab's first good. */
+    data class SelectJewelerTab(val tab: JewelerTab) : WorldAction
+
+    /** A good picked on the jeweler's sheet (CTL-929). */
+    data class SelectJewel(val itemId: String) : WorldAction
+
+    /** The jeweler's stepper (CTL-929). */
+    data class SetJewelAmount(val amount: Int) : WorldAction
+
+    /** The jeweler's **Buy**: the picked good by the stepper's amount (CTL-929). */
+    data object BuyJewel : WorldAction
+
+    /** The Hall of Fame: the tab picked on its sheet (CTL-949). */
+    data class SelectHallTab(val tab: HallTab) : WorldAction
+
+    /** A plaque opened for who and when on the Hall of Fame; null goes back to the list (CTL-949). */
+    data class SelectPlaque(val plaque: Plaque?) : WorldAction
+
+    /** The Sick chip (CTL-960): opens the sick card. */
+    data object OpenSickCard : WorldAction
+
+    /** **Not now** on the sick card, or Back (CTL-960). */
+    data object CloseSickCard : WorldAction
+
+    /** **See the healer** on the sick card (CTL-960): TreatSickness; the card closes and "Feeling better." toasts. */
+    data object TreatSickness : WorldAction
+
+    /** The Scorched chip (CTL-966): opens the scorched kitchen's card. */
+    data object OpenScorchedCard : WorldAction
+
+    /** **Not now** on the Scorched card, or Back (CTL-966). */
+    data object CloseScorchedCard : WorldAction
+
+    /** The answer to [WorldUiState.rentStall] (CTL-927): rent the festival stall, or not now. */
+    data class ConfirmRentStall(val rent: Boolean) : WorldAction
+
+    /** A good picked on the festival stall sheet (CTL-927). */
+    data class SelectFestivalGood(val itemId: String) : WorldAction
+
+    /** The festival stall sheet's stepper (CTL-927). */
+    data class SetFestivalQuantity(val quantity: Long) : WorldAction
+
+    /** Cheap, Fair or Premium on the festival stall sheet (CTL-927). */
+    data class ChooseFestivalTier(val tier: Tier) : WorldAction
+
+    /** The festival stall sheet's **Stock** (CTL-927): the picked good, amount and tier. */
+    data object StockFestivalStall : WorldAction
+
+    /** **Take back** on a festival stall listing (CTL-927): every listing of [itemId] back to the bag. */
+    data class TakeBackFestivalGood(val itemId: String) : WorldAction
 
     /** A bag row picked on the contest sheet (CTL-868). */
     data class SelectContestRow(val itemId: String, val quality: Quality) : WorldAction
@@ -735,6 +1316,21 @@ sealed interface WorldAction {
     /** The results card's OK, or a tap on it (the first step puts it away too). */
     data object DismissContestResults : WorldAction
 
+    /** The photo contest's results card's OK (CTL-955); the first step puts it away too. */
+    data object DismissPhotoContestResults : WorldAction
+
+    /** The contest sheet's tab (CTL-955): the Photo contest ([photo]) or the festival's own contest. */
+    data class SelectContestTab(val photo: Boolean) : WorldAction
+
+    /** A photo picked on the Photo contest tab. */
+    data class SelectContestPhoto(val id: String) : WorldAction
+
+    /** **Enter** on the Photo contest tab: the picked photo goes in (EnterPhoto). */
+    data object EnterContestPhoto : WorldAction
+
+    /** The Village Hall's **Look** at the winning photo (CTL-955); Close, Back and Esc are CloseSheet. */
+    data object OpenHallPhoto : WorldAction
+
     /** The landfall card's OK, or a tap on it (the first step dismisses it too; D-206). */
     data object DismissLandfall : WorldAction
 
@@ -759,6 +1355,86 @@ sealed interface WorldAction {
 
     /** Save and go back to the title (the load error's Back). */
     data object Quit : WorldAction
+
+    /** Photo mode (CTL-953, D-1203): the Camera tile and P open it; nothing reaches the engine while it is open. */
+    data object OpenPhotoMode : WorldAction
+
+    data object ClosePhotoMode : WorldAction
+
+    data class SelectPhotoTab(val tab: PhotoTab) : WorldAction
+
+    /** Tab on desktop while photo mode is open. */
+    data object CyclePhotoTab : WorldAction
+
+    data class PickPose(val pose: PhotoPose) : WorldAction
+
+    data class PickFilter(val filter: PhotoFilter) : WorldAction
+
+    data class PickFrame(val frame: PhotoFrame) : WorldAction
+
+    /** A sticker in the middle of the shot; refused past the most a photo takes. */
+    data class AddSticker(val kind: PhotoSticker) : WorldAction
+
+    /** A dragged sticker let go at ([x], [y]), fractions of the shot. */
+    data class MoveSticker(val index: Int, val x: Float, val y: Float) : WorldAction
+
+    data class ResizeSticker(val index: Int, val scale: Float) : WorldAction
+
+    data class SelectSticker(val index: Int?) : WorldAction
+
+    /** A sticker dragged onto the bin. */
+    data class RemoveSticker(val index: Int) : WorldAction
+
+    data object HidePhotoControls : WorldAction
+
+    data object ShowPhotoControls : WorldAction
+
+    /** The shutter: [shot] is the framed area in map px, [png] the picture (null when it couldn't be encoded). */
+    class Shutter(val shot: PixelRect, val png: ByteArray?) : WorldAction
+
+    /** The card's Take another. */
+    data object TakeAnother : WorldAction
+
+    /** The card's **Use as evidence** (CTL-961): the shot becomes the PHOTO piece of the scandal lead it proves. */
+    data object UsePhotoAsEvidence : WorldAction
+
+    /** The card's Album (and the thumbnail at the shutter's left): opens the album (CTL-954). */
+    data object PhotoCardAlbum : WorldAction
+
+    /** The album (CTL-954, D-1203, D-1204) over photo mode: opens it, closes it, and what goes on inside it. */
+    data object OpenAlbum : WorldAction
+
+    data object CloseAlbum : WorldAction
+
+    /** The grid's Show older: another page of photos. */
+    data object ShowOlderPhotos : WorldAction
+
+    data class OpenAlbumPhoto(val id: String) : WorldAction
+
+    data object CloseAlbumPhoto : WorldAction
+
+    /** The Mark chips: a small "Cute Town Life" on saved and shared copies (a device setting). */
+    data class SetPhotoMark(val on: Boolean) : WorldAction
+
+    /** Frame it: shows the size choices, or goes back to the photo's buttons. */
+    data class ShowFrameChoices(val show: Boolean) : WorldAction
+
+    data class FrameAlbumPhoto(val size: FrameSize) : WorldAction
+
+    data object SendAlbumPhotoToDaily : WorldAction
+
+    data object EnterAlbumPhoto : WorldAction
+
+    /** A long press or right-click on a photo, or the open photo's Delete: asks first. */
+    data class AskDeletePhoto(val id: String) : WorldAction
+
+    data class AnswerDeletePhoto(val delete: Boolean) : WorldAction
+
+    /** Save or Share the open photo: the ViewModel sets [AlbumUi.request], the route runs it. */
+    data class FileAlbumPhoto(val kind: PhotoFileKind) : WorldAction
+
+    /** The route's answer to request [serial] ([desktop]: no share sheet, so "Saved." not "your phone's photos"). */
+    class PhotoFileDone(val serial: Int, val result: PhotoSaveResult, val desktop: Boolean = false) : WorldAction
 
     /**
      * Esc (desktop) or the system Back (Android), D-802: the Controls list goes back, an open sheet or prompt closes,
@@ -794,8 +1470,14 @@ sealed interface WorldAction {
  * Sleep (the bed, or the house door from 18:00) ends the day: the repository runs the night and autosaves, the
  * night card shows its totals, and the player wakes at home.
  */
-class WorldViewModel(private val slot: Int, private val game: GameRepository, private val resources: WorldResources) :
-    ViewModel() {
+class WorldViewModel(
+    private val slot: Int,
+    private val game: GameRepository,
+    private val resources: WorldResources,
+    private val photos: PhotoRepository = NoPhotoFiles,
+    /** This device's settings (CTL-954: the photo Mark); null stores nothing and keeps the Mark on. */
+    private val settings: SettingsRepository? = null,
+) : ViewModel() {
     private val local = MutableStateFlow(WorldUiState())
     private val maps = mutableMapOf<String, Pair<TiledMap, CollisionGrid>>()
 
@@ -804,7 +1486,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private val houseSteps = mutableMapOf<Pair<String, Int>, Pair<TiledMap, CollisionGrid>>()
 
     /** Your house as last furnished ([load]): the map and layout it was built for, and the map and its grid. */
-    private var furnished: Pair<Pair<String, List<Placement>>, Pair<TiledMap, CollisionGrid>>? = null
+    private var furnished: Pair<Triple<String, List<Placement>, Boolean>, Pair<TiledMap, CollisionGrid>>? = null
 
     /** The last ambient life built (CTL-879): it only changes with the hour, the day, the weather or the map. */
     private var ambientMemo: Pair<List<Any?>, AmbientLife?>? = null
@@ -839,6 +1521,9 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** The phone's screen, null while it is closed (CTL-819). */
     private val phoneScreen = MutableStateFlow<PhoneScreen?>(null)
 
+    /** The first-find card's timer (CTL-946). */
+    private var firstFindJob: kotlinx.coroutines.Job? = null
+
     /** The day whose Village Daily was opened (CTL-819): unread while it isn't today. Not saved. */
     private val paperRead = MutableStateFlow<Int?>(null)
 
@@ -855,7 +1540,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private var feedbacks = 0
     private var casts = 0
     private var reactions = 0
+    private var emotes = 0
     private var scenes = 0
+
+    /** The talk box to come back to once the proposal scene is over (CTL-904). */
+    private var proposalVisit: ShopVisit? = null
     private var shifts = 0
 
     /** Where the last catch was landed: Cast again casts there. */
@@ -913,18 +1602,70 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val everyone = neighboursNow(running, ui.map)
         val drawn = everyone.filter { it.at != null }
         val folk = villagersNow(running, ui.map)
+        val grid = ui.map?.let { m -> maps[m.id]?.takeIf { it.first === m }?.second ?: CollisionGrid.of(m) }
+        val homePet = ui.map?.let { m -> grid?.let { player.homePet(m, it, world.date.day) } }
+        val homeChildren = ui.map?.let { m ->
+            grid?.let { player.homeChildren(m, it, world.date, homePet?.tile, world.tunables.family) }
+        }
+            .orEmpty()
+        // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
+        val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null &&
+            ui.photoContestResults == null && ui.hearing == null &&
+            ui.electionResults == null && ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null &&
+            !player.mustChooseWake &&
+            player.bedtime == null &&
+            menu == null &&
+            ui.heartScene == null && ui.caveIn == null && player.mining.floor == null
+        val stray = if (cardsAway) strayCard(player, ui.strayView, world.date.day) else null
+        val arrival = if (cardsAway && stray == null) {
+            player.arrivalFor(ui.arrivalView, world.date) { player.cribBoxed(it, ui.arrivalView) }
+        } else {
+            null
+        }
+        val reach = if (player.mining.floor != null && ui.map != null) {
+            world.caveVerb(player)
+        } else if (ui.map != null && ui.tile != null) {
+            target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn, folk, homePet, homeChildren)
+        } else {
+            null
+        }
+        // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
+        val atChiefDesk = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
+            ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
+            ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
+            reach?.interactable?.kind == CHIEF_DESK
         ui.copy(
+            photo = ui.photo?.let { photo -> photo.copy(album = photo.album?.resolved(world, player)) },
+            homePet = homePet,
+            homeChildren = homeChildren,
+            // CTL-955: the framed photos on your house's wall, none anywhere else.
+            homeFrames = if (ui.map?.id == player.furniture.room.map) player.furniture.hungFrames() else emptyList(),
+            petCare = ui.petCareView?.let { world.petCareSheet(player, it) },
+            stray = stray,
+            childArrival = arrival,
+            startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
+            sickCard = if (cardsAway && ui.sickOpen) world.sickCard(player) else null,
+            scorchedCard = if (cardsAway && ui.scorchedOpen) world.scorchedCard(player) else null,
+            projectsButton = atChiefDesk,
+            fundBoardButton = atChiefDesk,
+            // CTL-955: Look at the winning photo, at the records shelf, while one hangs (Fund stays the context button).
+            hallPhotoButton = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
+                ui.shift == null && visit == null && decor == null && ui.photo == null && ui.orePlace == null &&
+                !ui.hallPhotoOpen && world.hallPhoto != null && reach?.interactable?.kind == FUND,
+            hallPhotoCard = if (ui.hallPhotoOpen) world.hallPhotoCard(player) else null,
+            officesButton = atChiefDesk,
+            chiefDeskButton = atChiefDesk && world.isPlayerChief(player),
+            chiefDesk = ui.chiefDeskView?.let { world.chiefDesk(player, it) },
+            fundBoard = ui.fundBoardView?.let { world.fundBoard(player, it) },
+            offices = ui.officesView?.let { world.officesSheet(player, it) },
+            familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null &&
+                ui.lateSleep == null && ui.shift == null && visit == null && decor == null &&
+                player.familyButtonShown(ui.map, reach),
             loading = ui.map == null && ui.error == null,
             hud = hudOf(running),
             hotbar = hotbar,
             plots = ui.map?.let { plotsOn(it, player) }.orEmpty(),
-            inReach = if (player.mining.floor != null && ui.map != null) {
-                world.caveVerb(player)
-            } else if (ui.map != null && ui.tile != null) {
-                target(running, ui.map, ui.tile, ui.facing, hotbar[ui.held].tool, drawn, folk)
-            } else {
-                null
-            },
+            inReach = reach,
             seedPicker = picker?.takeIf { player.plots.getOrNull(it) == Plot.Empty }
                 ?.let { seedPicker(running.state, player, it) },
             wake = if (player.mustChooseWake) wakeOf(running) else null,
@@ -934,12 +1675,30 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ?.let { world.neighbourTalkUi(it) },
             talk = visit?.takeIf { it.talking }
                 ?.let {
-                    world.talkUi(player, it.villagerId, it.counter, it.reaction, it.done, it.spent, it.askLine)
+                    world.talkUi(
+                        player,
+                        it.villagerId,
+                        it.counter,
+                        it.reaction,
+                        it.done,
+                        it.spent,
+                        it.askLine,
+                        pitching = it.pitch,
+                    )
                 },
+            storyBuilder = visit?.takeIf { it.talking }?.story?.let { world.storyBuilder(player, it) },
             dateSheet = visit?.takeIf { it.talking }?.let { v ->
                 v.date?.let { world.dateSheet(player, v.villagerId, it.place) }
             },
+            weddingSheet = visit?.takeIf { it.talking }?.let { v ->
+                v.wedding?.let { world.weddingSheet(player, it) }
+            },
+            choreSheet = visit?.takeIf { it.talking }?.let { v ->
+                v.chore?.let { world.choreSheet(player, v.villagerId, it.chore, it.everyDay) }
+            },
+            teachSheet = visit?.takeIf { it.talking && it.teach }?.let { world.teachSheet(player, it.villagerId) },
             askOut = visit?.takeIf { it.talking && it.asking }?.let { world.askOutUi(it.villagerId) },
+            propose = visit?.takeIf { it.talking && it.proposing }?.let { world.proposeUi(it.villagerId) },
             gift = visit?.takeIf { it.talking }?.let { v ->
                 v.gift?.let { world.giftPicker(player, v.villagerId, it.tab, it.selected) }
             },
@@ -952,19 +1711,31 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
                 ?.let { world.eaterySheet(player, it.selected) },
             coop = visit?.takeIf { !it.talking && it.counter == Counter.COOP_ANIMALS }
-                ?.let { world.coopSheet(player, it.coopTab, it.quantity) },
+                ?.let { world.coopSheet(player, it.coopTab, it.quantity, it.treatQuantity, it.pantryQuantities) },
             bank = visit?.takeIf { !it.talking && it.counter == Counter.COOP_BANK }
                 ?.let { world.bankSheet(player, it.bankTab, it.quantity) },
             phone = when (phoneAt) {
                 PhoneScreen.Home -> PhoneSheet.Home(
-                    world.phoneHome(player, unread = read != world.date.day, guideUnread = running.guideUnread()),
+                    world.phoneHome(
+                        player,
+                        unread = read != world.date.day,
+                        guideUnread = running.guideUnread(),
+                        bookUnread = player.bookUnread(running.tutorial.bookSeenDay, ui.bookFresh),
+                        cameraPhoto = ui.cameraPhoto?.takeIf { p -> player.album.any { it.id == p.id } },
+                    ),
                 )
 
-                PhoneScreen.Paper -> PhoneSheet.Paper(world.villageDaily())
+                PhoneScreen.Paper -> PhoneSheet.Paper(
+                    world.villageDaily().copy(readerPhoto = world.readerPhotoUi(player, ui.photoFiles)),
+                )
 
                 is PhoneScreen.Map -> maps[VILLAGE]?.let { (village, grid) ->
                     val you = youOnVillage(village, ui.map, ui.tile)
-                    PhoneSheet.MapApp(world.phoneMap(player, village, grid, you, phoneAt.selected))
+                    PhoneSheet.MapApp(
+                        world.phoneMap(player, village, grid, you, phoneAt.selected) { place ->
+                            villagePlaces()?.placeTile(place)
+                        },
+                    )
                 }
 
                 is PhoneScreen.Calendar ->
@@ -973,28 +1744,50 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 is PhoneScreen.Market ->
                     PhoneSheet.MarketApp(world.phoneMarket(player, phoneAt.tab, phoneAt.selected))
 
-                PhoneScreen.Bank -> PhoneSheet.BankApp(world.phoneBank(player, missedPayment))
+                PhoneScreen.Bank ->
+                    PhoneSheet.BankApp(world.phoneBank(player, missedPayment, running.tutorial.fundBoardSeen))
+
+                // CTL-943: the phone's copy of the board is read only, with no Note it.
+                is PhoneScreen.FundBoard -> PhoneSheet.FundBoardApp(
+                    world.fundBoard(player, phoneAt.view).let { it.copy(open = it.open?.copy(noteIt = null)) },
+                )
+
+                is PhoneScreen.Notebook ->
+                    world.phoneNotebook(player, phoneAt.tab)?.let { PhoneSheet.NotebookApp(it) }
 
                 is PhoneScreen.Guide -> PhoneSheet.GuideApp(phoneGuide(running, phoneAt.open))
 
-                is PhoneScreen.Messages -> PhoneSheet.MessagesApp(phoneMessages(player, phoneAt.open))
+                is PhoneScreen.Collection -> PhoneSheet.CollectionApp(world.phoneBook(player, phoneAt.view))
+
+                is PhoneScreen.Messages ->
+                    PhoneSheet.MessagesApp(
+                        phoneMessages(player, phoneAt.open, world.councilVoteCard(player), world.recallCard(player)),
+                    )
 
                 is PhoneScreen.People -> PhoneSheet.PeopleApp(world.phonePeople(player, phoneAt.tab, phoneAt.open))
 
                 null -> null
             },
-            phoneGlow = read != world.date.day,
+            // CTL-940: a council vote card not voted yet glows the phone too.
+            phoneGlow = read != world.date.day || world.councilVoteWaiting(player) || world.recallVoteWaiting(player),
             bag = bag?.let { world.bagSheet(player, it.selected, it.quality).copy(tab = it.tab) },
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
-            tip = if (ui.map == null || ui.night != null || ui.contestResults != null || ui.landfall != null ||
-                ui.morning != null ||
+            tip = if (ui.map == null || ui.night != null || ui.contestResults != null ||
+                ui.photoContestResults != null || ui.electionResults != null || ui.hearing != null ||
+                ui.setComplete.isNotEmpty() || ui.landfall != null || ui.morning != null ||
                 player.mustChooseWake
             ) {
                 null
             } else {
                 tipFor(running)
+            },
+            // CTL-946: the first-find card never shows over a night card.
+            firstFind = ui.firstFind?.takeIf {
+                ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
+                    ui.electionResults == null && ui.hearing == null &&
+                    ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null
             },
             goals = goalsFor(running),
             today = todayFor(running),
@@ -1011,8 +1804,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             cook = ui.cookBatches?.let { world.cookSheet(player, it) },
             storage = ui.storageView?.let { world.storageSheet(player, it) },
             foodCart = ui.foodCartView?.let { world.foodCartSheet(player, it) },
+            festivalStall = ui.festivalStallView?.let { world.festivalStallSheet(player, it) },
+            festivalVendors = ui.map?.let { world.festivalVendors(it) }.orEmpty(),
+            jeweler = ui.jewelerView?.let { world.jewelerSheet(player, it) },
+            hallOfFame = ui.hallOfFameView?.let { world.hallOfFameSheet(player, it) },
+            jewelerAt = ui.map?.let { jewelerFeet(it) },
             junkshop = world.junkshopSheet(player).takeIf { ui.orePlace == OrePlace.Junkshop },
-            fund = world.fundSheet(player, ui.fundTab).takeIf { ui.orePlace == OrePlace.Fund },
+            fund = world.fundSheet(player, ui.fundTab, ui.donateAmount).takeIf { ui.orePlace == OrePlace.Fund },
+            projects = world.projectSheet(player).takeIf { ui.projectsOpen },
             jobs = if (ui.jobsOpen) {
                 world.jobsBoard(player).copy(tab = ui.jobsTab, requests = world.requestsView(player))
             } else {
@@ -1021,7 +1820,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             requestMarks = world.requestMarks(player),
             fixSpots = world.fixSpotsShown(),
             board = ui.boardView?.let { world.boardSheet(player, it) },
-            contest = ui.contestView?.let { world.contestSheet(player.id, it.chosen, it.play) },
+            contest = ui.contestView?.let { view ->
+                world.contestSheet(player.id, view.chosen, view.play)
+                    ?.withPhotoTab(world, player.id, view, ui.photoFiles)
+            },
             pause = menu?.let {
                 PauseMenu(
                     saved = savedLine(running.saved),
@@ -1035,6 +1837,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
                 visit == null && ui.cookBatches == null && ui.storageView == null && ui.foodCartView == null &&
+                ui.festivalStallView == null && ui.jewelerView == null && ui.hallOfFameView == null &&
+                ui.petCareView == null && !ui.startFamilyOpen &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
                 ui.takeDown == null && ui.mealConfirm == null && !ui.skipConfirm && !ui.goalsOpen,
             fx = ui.map?.let {
@@ -1106,7 +1910,38 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         landfall = night.landfall?.let { storm -> landfallCard(storm, morning) },
                         // The festival's results (CTL-868), when the player was in the ranking.
                         contestResults = night.contest?.let { contestResultsCard(it, morning.player.id) },
+                        // The photo contest's results (CTL-955), after the main contest's.
+                        photoContestResults = night.photoContest?.let {
+                            photoContestResultsCard(it, morning.player.id)
+                        },
                         contestView = null,
+                        // The election's results (CTL-937), for a human in a world that held one.
+                        electionResults = night.election?.takeIf { morning.player.human }
+                            ?.let { electionResultsCard(morning.state, it, morning.player) },
+                        // The sets completed on the day that ended (CTL-946), after the results, before the landfall.
+                        setComplete = morning.player.setsComplete
+                            .filterValues { day -> day == night.night.day }.keys
+                            .map { set -> setCompleteUi(set, morning.state.tunables.collection) },
+                        // The hearing of your own scandal (CTL-961): the scene starts when the cards before it are away.
+                        hearing = hearingFor(night.hearing, morning.player),
+                        officesView = null,
+                        chiefDeskView = null,
+                        // The morning a scandal story runs (CTL-961): the hearing is tonight.
+                        hearingToast = if (morning.player.human && morning.state.scandalStoryRunsToday()) {
+                            ToastMessage(HEARING_TONIGHT, ToastType.Info)
+                        } else {
+                            null
+                        },
+                        // The council's vote (CTL-939): its toast waits for the cards to go.
+                        // CTL-948: a recall's result the same way, when no council vote took the slot.
+                        councilToast = night.councilVote?.takeIf { morning.player.human }?.let { vote ->
+                            ToastMessage(
+                                councilResultToast(vote, night.night, morning.state.treasurerOf(vote.change)),
+                                if (vote.passed) ToastType.Positive else ToastType.Info,
+                            )
+                        } ?: night.recall?.takeIf { morning.player.human }?.let { result ->
+                            ToastMessage(morning.state.recallResultToast(result), ToastType.Info)
+                        },
                         morning = morningCard(night, morning).withBars(bars).withEggs(eggs)
                             .withMissedPayment(if (missed) due else 0, morning.player.creditScore)
                             // An upgrade bought yesterday: the builders finished overnight (CTL-828, D-804).
@@ -1116,10 +1951,76 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                                 night.players.any { p -> p.playerId == morning.player.id && p.furnitureBoxed },
                             )
                             // A request taken and not done by its day: the requester found it elsewhere (CTL-866).
-                            .withExpiredRequests(morning.player, morning.state.date.day),
+                            .withExpiredRequests(morning.player, morning.state.date.day)
+                            // What the pet found, or that it stays with Grandma Pilar (CTL-908).
+                            .withPet(morning.player, morning.state.date)
+                            // The spouse's chore at 06:00 (CTL-906): what they did, or what lacked.
+                            .withChore(morning.player, morning.state.date)
+                            // The night's theft, cold and kitchen fire, before the chore's line (CTL-960, CTL-966).
+                            .withIncidents(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }?.theft,
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }?.sick,
+                                morning.state.tunables.drama,
+                                fire = night.players.any { p -> p.playerId == morning.player.id && p.fire },
+                            )
+                            // The spouse married yesterday moved in overnight (CTL-904, D-1303).
+                            .withMovedIn(
+                                morning.player.spouse?.villagerId?.takeIf {
+                                    night.players.any { p -> p.playerId == morning.player.id && p.spouseMovedIn }
+                                },
+                            )
+                            // A stray waits at the door (CTL-908): the first line, the card follows the morning card.
+                            .withStray(morning.player)
+                            // The child who came home, and any stage change: first of all (CTL-917).
+                            .withFamily(morning.player, morning.state.date)
+                            // A story of yours runs in today's paper (CTL-943).
+                            .withStory(morning.state, morning.player)
+                            // A town project finished last night (CTL-933): first of all.
+                            .withProjectFinished(morning.state, night.projectFinished)
+                            // A plaque earned last night: the Hall of Fame's line, first of all (CTL-949).
+                            .withPlaques(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                    ?.plaques.orEmpty(),
+                            )
+                            // The Saturday paper printed your photo (CTL-955).
+                            .withReaderPhoto(night.readerPhoto, morning.player.id)
+                            // A framed photo came into the furniture box (CTL-955).
+                            .withFrameArrived(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                    ?.framesArrived.orEmpty().isNotEmpty(),
+                            ),
+                        arrivalView = it.arrivalView.copy(
+                            cribBoxed = it.arrivalView.cribBoxed + listOfNotNull(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                    ?.let { p -> p.childArrived?.let { id -> id to p.cribBoxed } },
+                            ),
+                        ),
                     )
                 }
                 arrive(homeMap(morning.player), WAKE_SPAWN)
+            }
+        }
+        viewModelScope.launch {
+            // The council's result (CTL-939) shows once the night summary, the results and the morning card are away.
+            local.collect { ui ->
+                if (ui.hearing != null && ui.heartScene == null && ui.night == null && ui.contestResults == null &&
+                    ui.photoContestResults == null && ui.electionResults == null && ui.setComplete.isEmpty()
+                ) {
+                    startHearing(ui.hearing)
+                    return@collect
+                }
+                val cardsAway = ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
+                    ui.electionResults == null && ui.hearing == null && ui.heartScene == null &&
+                    ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null
+                if (!cardsAway) return@collect
+                val message = ui.councilToast
+                if (message != null) {
+                    local.update { it.copy(councilToast = null, toast = message) }
+                    return@collect
+                }
+                // CTL-961: "Hearing tonight at the Hall." comes after the council's toast was shown and gone.
+                val later = ui.hearingToast ?: return@collect
+                if (ui.toast == null) local.update { it.copy(hearingToast = null, toast = later) }
             }
         }
         viewModelScope.launch {
@@ -1164,6 +2065,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 running?.player?.mining?.smelting?.takeIf { it.isNotEmpty() }?.let { furnace = it }
             }
         }
+        viewModelScope.launch {
+            // Every new entry of the book (CTL-946), whatever put it there: the toast, the card, the tile's NEW.
+            var known: Set<String>? = null
+            game.game.collect { running ->
+                val player = running?.player ?: return@collect
+                val before = known
+                known = player.book.keys
+                booked(before, player, running.state.tunables)
+            }
+        }
         noonCollectors()
         viewModelScope.launch {
             // At 01:30, once a day: bed by 02:00 or you pass out (D-206).
@@ -1205,6 +2116,17 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 local.update { ui -> if (ui.map?.id == loaded.first.id) ui.copy(map = loaded.first) else ui }
             }
         }
+        viewModelScope.launch {
+            // Your house's kitchen counter is tinted while scorched (CTL-966): redrawn when a fire or a repair changes it.
+            game.game.collect { running ->
+                running ?: return@collect
+                val shown = local.value.map ?: return@collect
+                val built = furnished?.first ?: return@collect
+                if (built.first != shown.id || built.third == (running.player.scorched != null)) return@collect
+                val loaded = load(shown.id) ?: return@collect
+                local.update { ui -> if (ui.map?.id == loaded.first.id) ui.copy(map = loaded.first) else ui }
+            }
+        }
     }
 
     /** The dress for the player's clock and the date now. */
@@ -1224,6 +2146,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         if (paused.value != null && !action.whilePaused()) return
         // A heart scene holds the world too (CTL-896): only its own actions and the screen's bookkeeping go through.
         if (local.value.heartScene != null && !action.inHeartScene()) return
+        // Photo mode holds the world too (CTL-953): the clock stops, so only its own actions go through.
+        if (local.value.photo != null && !action.inPhotoMode()) return
         when (action) {
             is WorldAction.Moved -> moved(action.tile)
 
@@ -1250,9 +2174,21 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                         trapsOpen = false,
                         quarrySheet = null,
                         orePlace = null,
+                        projectsOpen = false,
+                        fundBoardView = null,
+                        officesView = null,
+                        chiefDeskView = null,
                         cookBatches = null,
                         storageView = null,
                         foodCartView = null,
+                        festivalStallView = null,
+                        jewelerView = null,
+                        hallOfFameView = null,
+                        hallPhotoOpen = false,
+                        petCareView = null,
+                        startFamilyOpen = false,
+                        sickOpen = false,
+                        scorchedOpen = false,
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
@@ -1344,11 +2280,290 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.ChooseFundTab -> local.update { it.copy(fundTab = action.tab) }
 
+            is WorldAction.SetDonateAmount -> local.update { it.copy(donateAmount = action.pesos.coerceAtLeast(0)) }
+
+            WorldAction.DonateMoney -> donateMoney()
+
+            is WorldAction.DonateGoods -> donateGoods(action.itemId)
+
+            WorldAction.OpenProjects -> if (state.value.projectsButton) local.update { it.copy(projectsOpen = true) }
+
+            WorldAction.OpenFundBoard -> openFundBoard()
+
+            WorldAction.OpenOffices -> if (state.value.officesButton) {
+                local.update { it.copy(officesView = OfficesView()) }
+            }
+
+            WorldAction.OpenChiefDesk -> if (state.value.chiefDeskButton) {
+                local.update { it.copy(chiefDeskView = ChiefDeskView()) }
+            }
+
+            is WorldAction.OpenDeskRate -> deskViewed {
+                it.copy(page = DeskPage.Rate, rate = action.rate, percent = null)
+            }
+
+            WorldAction.OpenDeskProject -> deskViewed { it.copy(page = DeskPage.Project) }
+
+            is WorldAction.StepDeskRate -> stepDeskRate(action.up)
+
+            is WorldAction.FilterDeskProjects -> deskViewed { it.copy(canPayOnly = action.canPayOnly) }
+
+            is WorldAction.SelectDeskProject -> deskViewed { it.copy(project = action.project) }
+
+            WorldAction.SendToCouncil -> sendToCouncil()
+
+            WorldAction.ChiefDeskBack -> deskViewed { ChiefDeskView(canPayOnly = it.canPayOnly) }
+
+            WorldAction.OpenDeskFiesta -> deskViewed { it.copy(page = DeskPage.Fiesta, budget = null) }
+
+            WorldAction.OpenDeskTreasurer -> deskViewed { it.copy(page = DeskPage.Treasurer, treasurer = null) }
+
+            WorldAction.OpenDeskSkim -> deskViewed { it.copy(page = DeskPage.Skim) }
+
+            WorldAction.SkimProject -> skimProject()
+
+            is WorldAction.StepDeskBudget -> stepDeskBudget(action.up)
+
+            is WorldAction.SelectDeskTreasurer -> deskViewed { it.copy(treasurer = action.holder) }
+
+            WorldAction.AskRecall -> askRecall()
+
+            is WorldAction.ApplyForPost -> applyForPost(action.post)
+
+            is WorldAction.AskLeavePost -> if (game.game.value?.player?.post == action.post) {
+                local.update { it.copy(leavePost = LeavePostUi(action.post)) }
+            }
+
+            is WorldAction.ConfirmLeavePost -> confirmLeavePost(action.leave)
+
+            WorldAction.OpenFiling -> officesViewed { it.copy(page = OfficesPage.Filing) }
+
+            is WorldAction.SelectOfficeSeat -> officesViewed { it.copy(seat = action.seat) }
+
+            is WorldAction.SelectPromise -> officesViewed { it.copy(promise = action.project) }
+
+            WorldAction.SubmitFiling -> submitFiling()
+
+            WorldAction.WithdrawCandidacy -> withdrawCandidacy()
+
+            WorldAction.OpenBallot ->
+                officesViewed { it.copy(page = OfficesPage.Ballot, chief = null, council = emptyList()) }
+
+            is WorldAction.PickCandidate -> pickCandidate(action.seat, action.holder)
+
+            WorldAction.SubmitBallot -> submitBallot()
+
+            WorldAction.OfficesBack -> officesViewed { it.copy(page = OfficesPage.Home) }
+
+            WorldAction.DismissElectionResults -> local.update { it.copy(electionResults = null) }
+
+            WorldAction.TakeOffice -> takeOffice()
+
+            WorldAction.OpenPhoneFundBoard -> if (phoneScreen.value == PhoneScreen.Bank &&
+                game.game.value?.tutorial?.fundBoardSeen == true
+            ) {
+                phoneScreen.value = PhoneScreen.FundBoard(FundBoardView())
+            }
+
+            is WorldAction.SelectFundTab -> fundBoardViewed { FundBoardView(tab = action.tab) }
+
+            is WorldAction.SelectFundLine -> fundBoardViewed { it.copy(line = action.line) }
+
+            WorldAction.FundBoardBack -> fundBoardBack()
+
             is WorldAction.ChooseForgeTab -> local.update { it.copy(forgeTab = action.tab) }
 
             WorldAction.BuyBracelet -> buyBracelet()
 
             WorldAction.MakeBracelet -> makeBracelet()
+
+            is WorldAction.BuyRing -> forgeRow(
+                if (action.tier == RingTier.SIMPLE) JewelryItem.SimpleRing else JewelryItem.FineRing,
+                Action.BuyRing(action.tier),
+            ) { "Bought a ${itemName(action.tier.itemId).lowercase()}" }
+
+            WorldAction.MakeRing -> forgeRow(JewelryItem.MakeRing, Action.MakeRing) { "Made a simple ring" }
+
+            WorldAction.MakeBands -> forgeRow(JewelryItem.MakeBands, Action.MakeBands) { "Made the wedding bands" }
+
+            WorldAction.OrderBands -> forgeRow(JewelryItem.OrderBands, Action.OrderBands) {
+                "Ordered the wedding bands: ready tomorrow morning"
+            }
+
+            is WorldAction.ConfirmPropose -> {
+                shop.update { it?.copy(proposing = false) }
+                if (action.propose) giveGift(asked = true)
+            }
+
+            is WorldAction.AskBreakUp -> {
+                val player = game.game.value?.player
+                if (player != null && player.canBreakUpWith(action.villagerId)) {
+                    local.update { it.copy(breakUp = breakUpUi(action.villagerId)) }
+                }
+            }
+
+            is WorldAction.ConfirmBreakUp -> confirmBreakUp(action.breakUp)
+
+            WorldAction.OpenChore -> shop.update { visit ->
+                val player = game.game.value?.player
+                if (visit != null && player != null && visit.talking && visit.gift == null &&
+                    (player.canAskChoreOf(visit.villagerId) || canAskTeenOf(visit.villagerId))
+                ) {
+                    visit.copy(chore = ChoreVisit(), askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.CloseChore -> shop.update { it?.copy(chore = null) }
+
+            is WorldAction.ChooseChore -> shop.update { visit ->
+                visit?.copy(chore = visit.chore?.copy(chore = action.chore))
+            }
+
+            is WorldAction.ChooseChoreEveryDay -> shop.update { visit ->
+                visit?.copy(chore = visit.chore?.copy(everyDay = action.everyDay))
+            }
+
+            WorldAction.AskChore -> askChore()
+
+            WorldAction.OpenTeach -> shop.update { visit ->
+                val running = game.game.value
+                if (visit != null && visit.talking && visit.gift == null && running != null &&
+                    running.state.teachSheet(running.player, visit.villagerId) != null
+                ) {
+                    visit.copy(teach = true, askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.CloseTeach -> shop.update { it?.copy(teach = false) }
+
+            WorldAction.OpenPitch -> shop.update { visit ->
+                val player = game.game.value?.player
+                if (visit != null && visit.talking && visit.gift == null && visit.villagerId == NORA &&
+                    player?.reporter == null
+                ) {
+                    visit.copy(pitch = true, askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.ClosePitch -> shop.update { it?.copy(pitch = false) }
+
+            WorldAction.TakeReporterJob -> takeReporterJob()
+
+            WorldAction.OpenStory -> shop.update { visit ->
+                val player = game.game.value?.player
+                if (visit != null && visit.talking && visit.gift == null && visit.villagerId == NORA &&
+                    player?.reporter != null
+                ) {
+                    visit.copy(story = StoryVisit(), askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.CloseStory -> shop.update { it?.copy(story = null) }
+
+            is WorldAction.SelectLead -> shop.update { visit ->
+                visit?.copy(story = visit.story?.copy(selected = action.leadId))
+            }
+
+            is WorldAction.SetBold -> shop.update { visit ->
+                visit?.copy(story = visit.story?.copy(bold = action.bold))
+            }
+
+            WorldAction.SendStory -> sendStory()
+
+            WorldAction.QuitReporterJob -> quitReporterJob()
+
+            WorldAction.NoteWitness -> noteWitness()
+
+            WorldAction.NoteLedger -> noteLedger()
+
+            is WorldAction.SelectNotebookTab -> (phoneScreen.value as? PhoneScreen.Notebook)?.let {
+                phoneScreen.value = it.copy(tab = action.tab)
+            }
+
+            is WorldAction.TeachSkill -> teachSkill(action.skill)
+
+            is WorldAction.SelectPetFood -> local.update { ui ->
+                ui.copy(petCareView = ui.petCareView?.copy(selected = action.itemId to action.quality))
+            }
+
+            WorldAction.CarePet -> carePet()
+
+            is WorldAction.SetStrayName -> local.update {
+                it.copy(strayView = it.strayView.copy(name = action.name, error = null))
+            }
+
+            WorldAction.AdoptStray -> adoptStray()
+
+            WorldAction.PostponeStray -> postponeStray()
+
+            WorldAction.TakePetHome -> takePetHome()
+
+            WorldAction.OpenFamily -> if (state.value.familyButton) local.update { it.copy(startFamilyOpen = true) }
+
+            WorldAction.CloseFamily -> local.update { it.copy(startFamilyOpen = false) }
+
+            WorldAction.OpenSickCard -> if (game.game.value?.player?.sick != null) {
+                local.update { it.copy(sickOpen = true) }
+            }
+
+            WorldAction.CloseSickCard -> local.update { it.copy(sickOpen = false) }
+
+            WorldAction.TreatSickness -> treatSickness()
+
+            WorldAction.OpenScorchedCard -> if (game.game.value?.player?.scorched != null) {
+                local.update { it.copy(scorchedOpen = true) }
+            }
+
+            WorldAction.CloseScorchedCard -> local.update { it.copy(scorchedOpen = false) }
+
+            WorldAction.HaveBaby -> startFamily(Birth.BABY)
+
+            WorldAction.Adopt -> startFamily(Birth.ADOPT)
+
+            is WorldAction.SetChildName -> local.update {
+                it.copy(arrivalView = it.arrivalView.copy(name = action.name, error = null))
+            }
+
+            WorldAction.RenameChild -> renameChild()
+
+            WorldAction.WelcomeChild -> state.value.childArrival?.let { card ->
+                local.update {
+                    it.copy(
+                        arrivalView = it.arrivalView.copy(
+                            answered = it.arrivalView.answered + card.childId,
+                            name = null,
+                            error = null,
+                        ),
+                    )
+                }
+            }
+
+            is WorldAction.SetTreatAmount -> shop.update { it?.copy(treatQuantity = action.amount.coerceAtLeast(1)) }
+
+            WorldAction.BuyPetTreat -> buyPetTreat()
+
+            is WorldAction.SetPantryAmount -> shop.update {
+                it?.copy(pantryQuantities = it.pantryQuantities + (action.itemId to action.amount.coerceAtLeast(1)))
+            }
+
+            is WorldAction.BuyPantry -> buyPantry(action.itemId)
+
+            is WorldAction.AskSeparate -> {
+                val player = game.game.value?.player
+                if (player != null && player.spouse?.villagerId == action.villagerId) {
+                    local.update { it.copy(separate = separateUi(action.villagerId)) }
+                }
+            }
+
+            is WorldAction.ConfirmSeparate -> confirmSeparate(action.separate)
 
             WorldAction.OpenDate -> shop.update { visit ->
                 visit?.takeIf { it.talking && it.gift == null && it.dating(game.game.value) }
@@ -1362,6 +2577,36 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             }
 
             WorldAction.AskOnDate -> startDateScene()
+
+            WorldAction.OpenWedding -> shop.update { visit ->
+                val running = game.game.value
+                val open = running?.state?.openWeddingVisit(running.player)
+                if (visit != null && open != null && visit.talking && visit.gift == null &&
+                    running.player.engaged?.villagerId == visit.villagerId
+                ) {
+                    visit.copy(wedding = open, askLine = null)
+                } else {
+                    visit
+                }
+            }
+
+            WorldAction.CloseWedding -> shop.update { it?.copy(wedding = null) }
+
+            is WorldAction.ChooseWeddingPlace -> shop.update { visit ->
+                visit?.copy(wedding = visit.wedding?.copy(place = action.place))
+            }
+
+            is WorldAction.SelectWeddingDay -> selectWeddingDay(action.day)
+
+            is WorldAction.PageWedding -> shop.update { visit ->
+                visit?.copy(
+                    wedding = visit.wedding?.let {
+                        it.copy(page = (it.page + action.delta).coerceIn(0, CALENDAR_LAST_PAGE))
+                    },
+                )
+            }
+
+            WorldAction.SetWedding -> setWedding()
 
             is WorldAction.ConfirmAskOut -> if (action.ask) {
                 shop.update { it?.copy(asking = false) }
@@ -1446,8 +2691,22 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 ui.copy(heartScene = ui.heartScene?.copy(leaving = true))
             }
 
-            is WorldAction.ConfirmLeaveScene -> local.update { ui ->
-                ui.copy(heartScene = if (action.leave) null else ui.heartScene?.copy(leaving = false))
+            is WorldAction.ConfirmLeaveScene -> {
+                val scene = local.value.heartScene
+                if (action.leave && scene?.hearing != null) {
+                    // The hearing was held in the night: leaving it only skips the scene (CTL-961).
+                    finishHearing(scene.hearing)
+                } else if (action.leave && scene?.oath != null) {
+                    // The term starts anyway: leaving the oath only skips it (CTL-937).
+                    finishOath(scene.oath)
+                } else if (action.leave && scene?.proposal != null) {
+                    // The ring is already given: leaving the scene doesn't undo the engagement (CTL-904).
+                    finishProposal(scene)
+                } else {
+                    local.update { ui ->
+                        ui.copy(heartScene = if (action.leave) null else ui.heartScene?.copy(leaving = false))
+                    }
+                }
             }
 
             is WorldAction.ChooseGiftTab -> shop.update { it?.copy(gift = GiftVisit(tab = action.tab)) }
@@ -1562,6 +2821,50 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             WorldAction.BuySnack -> buySnack()
 
+            is WorldAction.SelectJewelerTab -> local.update { ui ->
+                ui.copy(jewelerView = JewelerView(tab = action.tab))
+            }
+
+            is WorldAction.SelectJewel -> local.update { ui ->
+                ui.copy(jewelerView = ui.jewelerView?.copy(itemId = action.itemId, amount = 1))
+            }
+
+            is WorldAction.SetJewelAmount -> local.update { ui ->
+                ui.copy(jewelerView = ui.jewelerView?.copy(amount = action.amount.coerceAtLeast(1)))
+            }
+
+            WorldAction.BuyJewel -> buyJewel()
+
+            is WorldAction.SelectHallTab -> local.update { ui ->
+                ui.copy(hallOfFameView = ui.hallOfFameView?.copy(tab = action.tab, plaque = null))
+            }
+
+            is WorldAction.SelectPlaque -> local.update { ui ->
+                ui.copy(hallOfFameView = ui.hallOfFameView?.copy(plaque = action.plaque))
+            }
+
+            is WorldAction.ConfirmRentStall -> {
+                val ask = state.value.rentStall
+                local.update { it.copy(rentStall = null) }
+                if (action.rent && ask != null) rentFestivalStall(ask.slot)
+            }
+
+            is WorldAction.SelectFestivalGood -> local.update { ui ->
+                ui.copy(festivalStallView = ui.festivalStallView?.copy(selected = action.itemId, quantity = null))
+            }
+
+            is WorldAction.SetFestivalQuantity -> local.update { ui ->
+                ui.copy(festivalStallView = ui.festivalStallView?.copy(quantity = action.quantity.coerceAtLeast(1)))
+            }
+
+            is WorldAction.ChooseFestivalTier -> local.update { ui ->
+                ui.copy(festivalStallView = ui.festivalStallView?.copy(tier = action.tier))
+            }
+
+            WorldAction.StockFestivalStall -> stockFestivalStall()
+
+            is WorldAction.TakeBackFestivalGood -> takeBackFestivalGood(action.itemId)
+
             is WorldAction.SelectStorage -> local.update { ui ->
                 ui.copy(storageView = ui.storageView?.copy(action.itemId, action.quality, action.fromChest, amount = 1))
             }
@@ -1576,7 +2879,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.OpenSkill -> bagVisit.update { it?.copy(skill = action.skill) }
 
-            WorldAction.EatFood -> state.value.bag?.let { bag ->
+            WorldAction.EatFood -> state.value.bag?.takeIf { it.eatShown }?.let { bag ->
                 bag.selected?.let { askThenEat(Action.Eat(it, bag.selectedQuality), it, bag.selectedQuality) }
             }
 
@@ -1599,6 +2902,11 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 when (action.app) {
                     PhoneApp.VillageDaily -> {
                         paperRead.value = game.game.value?.state?.date?.day
+                        // Saturday's reader photo, when it is yours (CTL-955).
+                        game.game.value?.let { running ->
+                            running.state.readerPhotoUi(running.player)?.takeIf { it.yours }
+                                ?.let { loadPhotoFiles(listOf(it.photoId)) }
+                        }
                         phoneScreen.value = PhoneScreen.Paper
                     }
 
@@ -1623,6 +2931,18 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     PhoneApp.Messages -> phoneScreen.value = PhoneScreen.Messages(open = null)
 
                     PhoneApp.People -> phoneScreen.value = PhoneScreen.People(PeopleTab.All, open = null)
+
+                    PhoneApp.Collection -> openBook(BookView())
+
+                    // CTL-953: the Camera closes the phone and opens photo mode.
+                    PhoneApp.Camera -> openPhotoMode(fromPhone = true)
+
+                    // CTL-943: the Notebook is a reporter's; the rest see the tile muted.
+                    PhoneApp.Notebook -> if (game.game.value?.player?.reporter != null) {
+                        phoneScreen.value = PhoneScreen.Notebook(NotebookTab.Open)
+                    } else {
+                        toast(PHONE_COMING_SOON, ToastType.Info)
+                    }
                 }
             }
 
@@ -1658,6 +2978,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             is WorldAction.OpenMessagesThread -> openMessagesThread(action.from)
 
+            is WorldAction.VoteOnProposal -> voteOnProposal(action.yes)
+
+            is WorldAction.VoteOnRecall -> voteOnRecall(action.keep)
+
             is WorldAction.SelectPeopleTab -> if (phoneScreen.value is PhoneScreen.People) {
                 phoneScreen.value = PhoneScreen.People(action.tab, open = null)
             }
@@ -1681,6 +3005,38 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             WorldAction.DismissLandfall -> local.update { it.copy(landfall = null) }
 
             WorldAction.DismissContestResults -> local.update { it.copy(contestResults = null) }
+
+            WorldAction.DismissPhotoContestResults -> local.update { it.copy(photoContestResults = null) }
+
+            is WorldAction.SelectContestTab -> {
+                local.update { ui -> ui.copy(contestView = ui.contestView?.copy(photoTab = action.photo)) }
+                if (action.photo) loadContestPhotos()
+            }
+
+            is WorldAction.SelectContestPhoto -> local.update { ui ->
+                ui.copy(contestView = ui.contestView?.copy(chosenPhoto = action.id))
+            }
+
+            WorldAction.EnterContestPhoto -> state.value.contest?.photo?.choice?.let(::enterContestPhoto)
+
+            WorldAction.OpenHallPhoto -> openHallPhoto()
+
+            WorldAction.DismissSetComplete -> local.update { it.copy(setComplete = it.setComplete.drop(1)) }
+
+            is WorldAction.SelectBookTab -> (phoneScreen.value as? PhoneScreen.Collection)?.let {
+                phoneScreen.value = PhoneScreen.Collection(BookView(action.set))
+            }
+
+            is WorldAction.OpenBookEntry -> (phoneScreen.value as? PhoneScreen.Collection)?.let { at ->
+                val id = action.itemId
+                if (id == null) {
+                    phoneScreen.value = at.copy(view = at.view.copy(open = null))
+                } else if (id in collectionEntries(at.view.set)) {
+                    phoneScreen.value = at.copy(view = at.view.copy(open = id))
+                }
+            }
+
+            WorldAction.OpenFirstFind -> openFirstFind()
 
             is WorldAction.SelectContestRow -> local.update { ui ->
                 ui.copy(contestView = ui.contestView?.copy(chosen = ContestChoice(action.itemId, action.quality)))
@@ -1741,15 +3097,113 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 local.update { it.copy(left = true) }
             }
 
+            WorldAction.OpenPhotoMode -> openPhotoMode(fromPhone = false)
+
+            WorldAction.ClosePhotoMode -> local.update { it.copy(photo = null) }
+
+            is WorldAction.SelectPhotoTab -> selectPhotoTab(action.tab)
+
+            WorldAction.UsePhotoAsEvidence -> usePhotoAsEvidence()
+
+            WorldAction.CyclePhotoTab ->
+                local.value.photo?.let {
+                    selectPhotoTab(PhotoTab.entries[(it.tab.ordinal + 1) % PhotoTab.entries.size])
+                }
+
+            is WorldAction.PickPose -> photoUpdate { it.copy(pose = action.pose) }
+
+            is WorldAction.PickFilter -> photoUpdate { ui ->
+                if (ui.filters.any { it.value == action.filter }) ui.copy(filter = action.filter) else ui
+            }
+
+            is WorldAction.PickFrame -> photoUpdate { ui ->
+                if (ui.frames.any { it.value == action.frame }) ui.copy(frame = action.frame) else ui
+            }
+
+            is WorldAction.AddSticker -> addSticker(action.kind)
+
+            is WorldAction.MoveSticker -> photoUpdate { ui ->
+                ui.withSticker(action.index) { it.copy(x = action.x.coerceIn(0f, 1f), y = action.y.coerceIn(0f, 1f)) }
+            }
+
+            is WorldAction.ResizeSticker -> photoUpdate { ui ->
+                ui.withSticker(action.index) {
+                    it.copy(scale = action.scale.coerceIn(STICKER_MIN_SCALE, STICKER_MAX_SCALE))
+                }
+            }
+
+            is WorldAction.SelectSticker -> photoUpdate { ui ->
+                ui.copy(selected = action.index?.takeIf { it in ui.stickers.indices })
+            }
+
+            is WorldAction.RemoveSticker -> photoUpdate { ui ->
+                if (action.index !in ui.stickers.indices) {
+                    ui
+                } else {
+                    ui.copy(stickers = ui.stickers.filterIndexed { i, _ -> i != action.index }, selected = null)
+                }
+            }
+
+            WorldAction.HidePhotoControls -> photoUpdate { it.copy(controlsHidden = true) }
+
+            WorldAction.ShowPhotoControls -> photoUpdate { it.copy(controlsHidden = false) }
+
+            is WorldAction.Shutter -> shutter(action.shot, action.png)
+
+            WorldAction.TakeAnother -> photoUpdate { it.copy(card = null) }
+
+            WorldAction.PhotoCardAlbum, WorldAction.OpenAlbum -> openAlbum()
+
+            WorldAction.CloseAlbum -> closeAlbum()
+
+            WorldAction.ShowOlderPhotos -> {
+                albumUpdate { it.copy(shown = it.shown + ALBUM_PAGE) }
+                loadAlbumFiles()
+            }
+
+            is WorldAction.OpenAlbumPhoto -> {
+                albumUpdate { it.copy(openId = action.id, framing = false) }
+                loadAlbumFiles()
+            }
+
+            WorldAction.CloseAlbumPhoto -> albumUpdate { it.copy(openId = null, framing = false) }
+
+            is WorldAction.SetPhotoMark -> {
+                albumUpdate { it.copy(mark = action.on) }
+                settings?.let { repo -> viewModelScope.launch { repo.update { s -> s.copy(photoMark = action.on) } } }
+            }
+
+            is WorldAction.ShowFrameChoices -> albumUpdate { it.copy(framing = action.show && it.openId != null) }
+
+            is WorldAction.FrameAlbumPhoto -> albumAct(FRAMED_OVERNIGHT) { Action.FramePhoto(it, action.size) }
+
+            WorldAction.SendAlbumPhotoToDaily -> albumAct(SENT_TO_DAILY) { Action.SendToDaily(it) }
+
+            WorldAction.EnterAlbumPhoto -> albumAct(PHOTO_ENTERED) { Action.EnterPhoto(it) }
+
+            is WorldAction.AskDeletePhoto -> albumUpdate { album ->
+                if (game.game.value?.player?.photo(action.id) != null) album.copy(deleting = action.id) else album
+            }
+
+            is WorldAction.AnswerDeletePhoto -> answerDelete(action.delete)
+
+            is WorldAction.FileAlbumPhoto -> fileAlbumPhoto(action.kind)
+
+            is WorldAction.PhotoFileDone -> photoFileDone(action)
+
             WorldAction.Back -> back()
 
             WorldAction.OpenDecorate -> if (state.value.canDecorate) {
                 // The morning card is put away, as the first step would (D-604).
                 local.update { it.copy(morning = null) }
                 decorating.value = Decorating()
+                // The box shows each frame's photo small (CTL-955).
+                game.game.value?.player?.furniture?.let { f -> loadPhotoFiles(f.framed.map { it.photoId }) }
             }
 
             is WorldAction.TakeFromBox -> takeFromBox(action.kind)
+
+            is WorldAction.TakeFrame -> takeFrame(action.frameId)
 
             is WorldAction.HoverPiece -> hover(action.tile)
 
@@ -1793,6 +3247,25 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             menu != null -> paused.value = if (menu.controls && menu.fromMenu) Paused() else null
 
+            // Photo mode closes by steps (CTL-953): the card, a selected sticker, then the mode.
+            ui.photo != null -> photoUpdate { photo ->
+                val album = photo.album
+                when {
+                    album != null -> when {
+                        album.deleting != null -> photo.copy(album = album.copy(deleting = null))
+                        album.framing -> photo.copy(album = album.copy(framing = false))
+                        album.openId != null -> photo.copy(album = album.copy(openId = null))
+                        else -> photo.copy(album = null, tab = photo.tab.outOfAlbum())
+                    }
+
+                    photo.card != null -> photo.copy(card = null)
+
+                    photo.selected != null -> photo.copy(selected = null)
+
+                    else -> null
+                }
+            }
+
             // A heart scene asks before it is left (CTL-896); Back again keeps watching.
             ui.heartScene != null ->
                 onAction(
@@ -1808,6 +3281,16 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // The night cards and the pass-out choice have their own buttons.
             ui.wake != null || ui.night != null || ui.injury != null -> Unit
 
+            // The stray's and the arrival's cards have their own buttons (CTL-908, CTL-917): Back doesn't answer them.
+            ui.stray != null || ui.childArrival != null -> Unit
+
+            // The start-family card closes first (CTL-917).
+            ui.startFamily != null -> onAction(WorldAction.CloseFamily)
+
+            ui.sickCard != null -> onAction(WorldAction.CloseSickCard)
+
+            ui.scorchedCard != null -> onAction(WorldAction.CloseScorchedCard)
+
             ui.lateSleep != null -> onAction(WorldAction.ConfirmLateSleep(sleep = false))
 
             ui.mealConfirm != null -> onAction(WorldAction.ConfirmMeal(eat = false))
@@ -1815,6 +3298,8 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             ui.skipConfirm -> onAction(WorldAction.ConfirmSkip(skip = false))
 
             ui.takeDown != null -> onAction(WorldAction.ConfirmTakeDown(takeDown = false))
+
+            ui.rentStall != null -> onAction(WorldAction.ConfirmRentStall(rent = false))
 
             ui.shift != null -> onAction(WorldAction.DismissShift)
 
@@ -1830,22 +3315,59 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             // An opened guide day goes back to the guide's list first (CTL-857), then the app to the home.
             ui.phone is PhoneSheet.GuideApp && ui.phone.guide.open != null -> onAction(WorldAction.OpenGuideDay(null))
 
+            // An opened entry goes back to the grid first (CTL-946), then the app to the home.
+            ui.phone is PhoneSheet.CollectionApp && ui.phone.book.entry != null -> onAction(
+                WorldAction.OpenBookEntry(null),
+            )
+
             // An opened thread goes back to the Messages list first (CTL-858), then the app to the home.
             ui.phone is PhoneSheet.MessagesApp && ui.phone.messages.open != null ->
                 onAction(WorldAction.CloseMessagesThread)
 
             // An opened profile goes back to the People list first (CTL-864), then the app to the home.
-            ui.phone is PhoneSheet.PeopleApp && ui.phone.people.open != null -> onAction(WorldAction.OpenPerson(null))
+            ui.phone is PhoneSheet.PeopleApp && ui.phone.people.isOpen -> onAction(WorldAction.OpenPerson(null))
+
+            // The Fund board goes back from a line to the lines (CTL-935), then the phone's to the Bank app.
+            ui.phone is PhoneSheet.FundBoardApp -> onAction(WorldAction.FundBoardBack)
 
             ui.phone != null && ui.phone !is PhoneSheet.Home -> onAction(WorldAction.PhoneBackToHome)
 
             // The ask-out card is answered first (CTL-900), then the date sheet and the picker go back to the talk box.
             ui.askOut != null -> onAction(WorldAction.ConfirmAskOut(ask = false))
 
+            ui.propose != null -> onAction(WorldAction.ConfirmPropose(propose = false))
+
+            ui.breakUp != null -> onAction(WorldAction.ConfirmBreakUp(breakUp = false))
+
+            ui.leavePost != null -> onAction(WorldAction.ConfirmLeavePost(leave = false))
+
+            ui.separate != null -> onAction(WorldAction.ConfirmSeparate(separate = false))
+
+            ui.teachSheet != null -> onAction(WorldAction.CloseTeach)
+
+            ui.storyBuilder != null -> onAction(WorldAction.CloseStory)
+
+            ui.talk?.pitch != null -> onAction(WorldAction.ClosePitch)
+
+            ui.choreSheet != null -> onAction(WorldAction.CloseChore)
+
             ui.dateSheet != null -> onAction(WorldAction.CloseDate)
+
+            ui.weddingSheet != null -> onAction(WorldAction.CloseWedding)
 
             // The gift picker goes back to the talk box first (CTL-863).
             ui.gift != null -> onAction(WorldAction.CloseGift)
+
+            ui.fundBoard?.open != null -> onAction(WorldAction.FundBoardBack)
+
+            // An opened plaque goes back to the Hall of Fame's list first (CTL-949).
+            ui.hallOfFame?.open != null -> onAction(WorldAction.SelectPlaque(null))
+
+            // A rate's page and the project page go back to the desk's rows first (CTL-939).
+            ui.chiefDesk != null && ui.chiefDesk.page != DeskPage.Home -> onAction(WorldAction.ChiefDeskBack)
+
+            // The filing sheet and the ballot go back to the offices first (CTL-937).
+            ui.offices != null && ui.offices.page != OfficesPage.Home -> onAction(WorldAction.OfficesBack)
 
             ui.sheetOpen -> onAction(WorldAction.CloseSheet)
 
@@ -1857,7 +3379,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun canPause(): Boolean {
         val ui = state.value
         return ui.hud != null && ui.haggle == null && ui.caveIn == null && ui.wake == null && ui.night == null &&
-            ui.lateSleep == null && ui.heartScene == null && !ui.left
+            ui.lateSleep == null && ui.heartScene == null && ui.photo == null && !ui.left
     }
 
     /** Save and quit, or Quit to desktop: saved first; a save that fails keeps the game running and says so. */
@@ -1885,6 +3407,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             val facing = from?.let { Facing.of(it, tile) } ?: ui.facing
             if (ui.contestResults != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, contestResults = null)
+            } else if (ui.photoContestResults != null && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, photoContestResults = null)
+            } else if (ui.electionResults != null && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, electionResults = null)
+            } else if (ui.setComplete.isNotEmpty() && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, setComplete = emptyList())
             } else if (ui.landfall != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, landfall = null)
             } else {
@@ -1919,7 +3447,22 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val grid = maps[map.id]?.second ?: return emptyList()
         val places = neighbourPlaces?.takeIf { it.village === village }
             ?: NeighbourPlaces(village, villageGrid).also { neighbourPlaces = it }
-        return villagersAt(running.state, places, map, grid, running.player.clock)
+        val spouse = running.player.spouse?.takeIf { it.movedIn }?.villagerId
+        return villagersAt(running.state, places, map, grid, running.player.clock, spouse)
+    }
+
+    /** The village as the neighbours walk it, for the village map (null before it is loaded). */
+    private fun villagePlaces(): NeighbourPlaces? {
+        val (village, villageGrid) = maps[VILLAGE] ?: return null
+        return neighbourPlaces?.takeIf { it.village === village }
+            ?: NeighbourPlaces(village, villageGrid).also { neighbourPlaces = it }
+    }
+
+    /** The search tile of each lost thing on the board (CTL-960), on the village map only. */
+    private fun searchTiles(world: GameState, map: TiledMap): Map<String, Tile> {
+        if (map.id != VILLAGE) return emptyMap()
+        val places = villagePlaces()?.takeIf { it.village === map } ?: return emptyMap()
+        return world.findPlaces().mapNotNull { place -> places.placeTile(place)?.let { place to it } }.toMap()
     }
 
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
@@ -1931,14 +3474,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         held: Tool?,
         neighbours: List<NeighbourUi>,
         villagers: List<VillagerUi>,
+        homePet: HomePetUi?,
+        homeChildren: List<HomeChildUi>,
     ): InReach? {
         val player = running.player
         val people = map.villagerThings(running.state.clerksOn(map, player.clock, villagers)) +
-            map.neighbourThings(neighbours)
+            map.neighbourThings(neighbours) + map.petThings(homePet) + map.childThings(homeChildren) +
+            map.searchThings(searchTiles(running.state, map))
         val fixShown = running.state.fixSpotsShown()
         val hidden = { thing: Interactable ->
-            thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true
+            thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true ||
+                (thing.kind == PET && homePet == null)
         }
+        // CTL-904: on the wedding day at its place the Wedding verb wins over everything in reach for its two hours.
+        running.state.weddingVerb(player, map, tile)?.let { return it }
         inReach(map, tile, player.clock, hidden, people)?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
@@ -1971,8 +3520,21 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
                 Verb.Cook -> return running.state.cookVerb(player).copy(interactable = thing)
 
+                // CTL-908: the pet's tile (or its bed) opens the care sheet; Disabled once it was cared for today.
+                Verb.Pet -> return running.state.petVerb(player).copy(interactable = thing)
+
                 Verb.Fix -> thing?.fixSpot?.let { spot ->
                     return running.state.fixVerb(player, spot).copy(interactable = thing)
+                }
+
+                // CTL-960: the search spot of a lost thing.
+                Verb.Search -> thing?.searchPlace?.let { place ->
+                    return running.state.findVerb(player, place).copy(interactable = thing)
+                }
+
+                // CTL-927: a festival stall slot is Rent (free), Stall (yours) or Disabled with why.
+                Verb.Rent -> thing?.festivalSlot?.let { slot ->
+                    return running.state.festivalStallVerb(player, slot).copy(interactable = thing)
                 }
 
                 else -> Unit
@@ -2005,11 +3567,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     return@let
                 }
                 val counter = thing.counter
-                val who = counter?.let { shopkeeper(it).villagerId } ?: thing.villagerId
+                val who = counter?.let { shopkeeper(it).villagerId } ?: thing.villagerId ?: thing.childId
                 if (who != null) startTalk(who, counter) else thing.neighbourId?.let(::startNeighbourTalk)
             }
 
-            Verb.Stall -> stallVisit.value = StallVisit()
+            Verb.Stall -> if (target.interactable?.kind == FESTIVAL_STALL) {
+                local.update { it.copy(festivalStallView = FestivalStallView()) }
+            } else {
+                stallVisit.value = StallVisit()
+            }
+
+            Verb.Rent -> target.interactable?.festivalSlot?.let { slot ->
+                val running = game.game.value ?: return@let
+                local.update { it.copy(rentStall = running.state.rentStallUi(slot)) }
+            }
 
             Verb.Plant -> pickerPlot.value = plot
 
@@ -2039,7 +3610,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             Verb.Sell -> local.update { it.copy(orePlace = OrePlace.Junkshop) }
 
-            Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell) }
+            Verb.Fund -> local.update { it.copy(orePlace = OrePlace.Fund, fundTab = FundTab.Sell, donateAmount = null) }
 
             Verb.FeedAll -> feedAll()
 
@@ -2051,9 +3622,19 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
 
             Verb.Open -> local.update { it.copy(storageView = StorageView()) }
 
+            Verb.Pet -> local.update { it.copy(petCareView = PetCareView()) }
+
             Verb.Snacks -> openFoodCart()
 
+            Verb.Jeweler -> openJeweler()
+
+            Verb.Read -> local.update { it.copy(hallOfFameView = HallOfFameView()) }
+
             Verb.Fix -> fixSpot(target)
+
+            Verb.Search -> searchSpot(target)
+
+            Verb.Wedding -> startWedding()
 
             else -> toast("${target.verb.label}: coming soon")
         }
@@ -2266,11 +3847,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
      * day's first talk sends [Action.Talk] (the heart); later ones the same day send nothing (D-701).
      */
     private fun startTalk(villagerId: String, counter: Counter?) {
+        // CTL-919: a child at school isn't there to talk to.
+        game.game.value?.let { running ->
+            if (running.state.childAtSchool(running.player, villagerId)) {
+                toast(running.state.atSchoolLine(), ToastType.Info)
+                return
+            }
+        }
         shop.value = ShopVisit(villagerId, counter)
         val running = game.game.value ?: return
         if (running.player.friendshipWith(villagerId).talkedOn == running.state.date.day) return
         viewModelScope.launch {
-            game.act(Action.Talk(villagerId))?.rejection?.let { toast(it.message(), ToastType.Warning) }
+            game.act(Action.Talk(villagerId))?.rejection?.let {
+                toast(it.familyReason() ?: it.message(), ToastType.Warning)
+            }
         }
     }
 
@@ -2290,6 +3880,10 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             shop.update { it?.copy(asking = true) }
             return
         }
+        if (!asked && running.state.proposes(running.player, visit.villagerId, cell.itemId)) {
+            shop.update { it?.copy(proposing = true) }
+            return
+        }
         viewModelScope.launch {
             val outcome = game.act(Action.GiveGift(visit.villagerId, cell.itemId, cell.quality)) ?: return@launch
             outcome.rejection?.let { rejection ->
@@ -2297,7 +3891,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                     val line = askOutNo(rejection.playerDates?.let(::villagerName))
                     shop.update { it?.copy(gift = null, reaction = null, done = null, spent = null, askLine = line) }
                 } else {
-                    toast(rejection.message(), ToastType.Warning)
+                    toast(rejection.familyReason() ?: rejection.message(), ToastType.Warning)
                 }
                 return@launch
             }
@@ -2313,6 +3907,277 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             val line = ASK_OUT_YES.takeIf { gift.askedOut }
             shop.update { it?.copy(gift = null, reaction = reaction, done = null, spent = null, askLine = line) }
             if (gift.askedOut) toast(datingToast(villagerName(visit.villagerId)), ToastType.Positive)
+            if (gift.proposed) startProposal(visit, reaction, cell.itemId, outcome.state)
+        }
+    }
+
+    /**
+     * The ring was taken and the engagement is made (CTL-904): plays core:ui's proposal scene over the world. The gift
+     * is already sent, so the scene sends nothing; the talk box comes back with their love emote after it.
+     */
+    private fun startProposal(visit: ShopVisit, reaction: ReactionUi, itemId: String, state: GameState) {
+        val ring = RingTier.of(itemId) ?: return
+        val player = game.game.value?.player ?: return
+        val scene = state.proposalSceneUi(player, visit.villagerId, ring, ++scenes)
+        if (scene == null) {
+            toast(engagedToast(villagerName(visit.villagerId)), ToastType.Positive)
+            return
+        }
+        proposalVisit = visit.copy(gift = null, reaction = reaction, done = null, spent = null)
+        shop.value = null
+        local.update { it.copy(heartScene = scene, morning = null) }
+    }
+
+    /** The proposal scene is over or left (CTL-904): back to the talk box with the emote, and the engaged toast. */
+    private fun finishProposal(scene: HeartSceneUi) {
+        local.update { it.copy(heartScene = null) }
+        proposalVisit?.let { shop.value = it }
+        proposalVisit = null
+        toast(engagedToast(scene.name), ToastType.Positive)
+    }
+
+    /** A ring or bands row's button (CTL-904): Disabled toasts why, else sends [action] and toasts [done]. */
+    private fun forgeRow(item: JewelryItem, action: Action, done: () -> String) {
+        val button = state.value.smelt?.jewelry?.rows?.firstOrNull { it.item == item }?.button ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        shopAct(action) { _, _ -> done() }
+    }
+
+    /** **Apply** on a post (CTL-968): a Disabled button toasts why; else ApplyForPost and "You joined the ...". */
+    private fun applyForPost(post: Post) {
+        val button = state.value.offices?.posts?.firstOrNull { it.post == post }?.apply ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.ApplyForPost(post)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val first = outcome.state.tunables.startsOf(post.job).firstOrNull()?.toString() ?: ""
+            toast(appliedToast(post, first), ToastType.Positive)
+        }
+    }
+
+    /** The Leave question's answer (CTL-968): LeavePost and "You left the ...", or nothing. */
+    private fun confirmLeavePost(leave: Boolean) {
+        val card = local.value.leavePost ?: return
+        local.update { it.copy(leavePost = null) }
+        if (!leave) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.LeavePost) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(leftToast(card.post), ToastType.Info)
+        }
+    }
+
+    /** The break-up card's answer (CTL-904). */
+    private fun confirmBreakUp(breakUp: Boolean) {
+        val card = local.value.breakUp ?: return
+        local.update { it.copy(breakUp = null) }
+        if (!breakUp) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.BreakUp) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(breakUpToast(villagerName(card.villagerId)), ToastType.Info)
+        }
+    }
+
+    /**
+     * **Ask** on the chore sheet (CTL-906): a blocked chore toasts why, else sends [Action.SetChore]; the sheet closes
+     * and the spouse's asked line shows in the talk box.
+     */
+    private fun askChore() {
+        val visit = shop.value?.takeIf { it.talking } ?: return
+        val choice = visit.chore ?: return
+        val running = game.game.value ?: return
+        val sheet = running.state.choreSheet(running.player, visit.villagerId, choice.chore, choice.everyDay) ?: return
+        sheet.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        // CTL-919: a teen's chore is asked of the teen (the child's id), the spouse's of the spouse.
+        val teen = running.player.family.children.any { it.id == visit.villagerId }
+        viewModelScope.launch {
+            val ask = Action.SetChore(sheet.selected, sheet.everyDay, childId = visit.villagerId.takeIf { teen })
+            val outcome = game.act(ask) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.choreReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            val line = if (teen) TEEN_CHORE_ASKED else choreAskedLine(visit.villagerId, sheet.selected)
+            shop.update { it?.copy(chore = null, askLine = line) }
+        }
+    }
+
+    /** True while [childId] is a teen of the player in play (CTL-919: the talk box's Chore). */
+    private fun canAskTeenOf(childId: String): Boolean {
+        val running = game.game.value ?: return false
+        return running.state.canAskTeen(running.player, childId)
+    }
+
+    /**
+     * **Teach** on the teach sheet (CTL-919): a blocked row toasts why, else sends [Action.Teach]; the sheet closes, the
+     * toast says what was taught and the talk box shows again.
+     */
+    private fun teachSkill(skill: Skill) {
+        val visit = shop.value?.takeIf { it.talking && it.teach } ?: return
+        val running = game.game.value ?: return
+        val sheet = running.state.teachSheet(running.player, visit.villagerId) ?: return
+        val row = sheet.rows.firstOrNull { it.skill == skill } ?: return
+        row.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val xp = running.state.tunables.family.teachXp
+        viewModelScope.launch {
+            val outcome = game.act(Action.Teach(visit.villagerId, skill)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.schoolReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(teach = false) }
+            toast(taughtToast(sheet.name, skill, xp), ToastType.Info)
+        }
+    }
+
+    /** **Take the job** on Nora's pitch (CTL-943): [Action.TakeReporterJob]; her welcome shows in the box. */
+    private fun takeReporterJob() {
+        val visit = shop.value?.takeIf { it.talking && it.pitch && it.villagerId == NORA } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.TakeReporterJob(visit.villagerId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(pitch = false, askLine = NORA_TAKEN) }
+            toast(JOB_TAKEN_TOAST, ToastType.Positive)
+        }
+    }
+
+    /** **Quit job** on the story builder (CTL-943): [Action.QuitReporterJob]; Nora's goodbye shows in the box. */
+    private fun quitReporterJob() {
+        shop.value?.takeIf { it.talking && it.story != null } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.QuitReporterJob) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(story = null, askLine = NORA_QUIT) }
+            toast(JOB_QUIT_TOAST, ToastType.Info)
+        }
+    }
+
+    /**
+     * **Send to Nora** (CTL-943): a Disabled builder toasts why; else [Action.FileStory] with the chosen lead and
+     * headline. Accepted, the builder closes and Nora's answer (page one or inside) is the box's line; the engine's
+     * refusals show Nora's own words.
+     */
+    private fun sendStory() {
+        val visit = shop.value?.takeIf { it.talking && it.villagerId == NORA } ?: return
+        val choices = visit.story ?: return
+        val running = game.game.value ?: return
+        val builder = running.state.storyBuilder(running.player, choices) ?: return
+        builder.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val lead = running.player.reporter?.leads?.firstOrNull { it.id == builder.selected } ?: return
+        val page = running.state.pageForNewStory()
+        viewModelScope.launch {
+            val outcome = game.act(Action.FileStory(lead.id, choices.bold, visit.villagerId)) ?: return@launch
+            outcome.rejection?.let { rejection ->
+                val line = when (rejection) {
+                    is Rejection.NotEnoughEvidence -> NORA_NOT_ENOUGH
+                    Rejection.StoryToday -> NORA_ONE_A_DAY
+                    else -> null
+                }
+                if (line != null) {
+                    shop.update { it?.copy(story = null, askLine = line) }
+                } else {
+                    toast(rejection.reporterReason() ?: rejection.message(), ToastType.Warning)
+                }
+                return@launch
+            }
+            val ledgerOnly = lead.evidence == setOf(Evidence.LEDGER)
+            shop.update { it?.copy(story = null, askLine = noraFiledLine(page, ledgerOnly)) }
+        }
+    }
+
+    /** **Note it** in the witness's talk box (CTL-943): the witness's words become the box's line. */
+    private fun noteWitness() {
+        val visit = shop.value?.takeIf { it.talking } ?: return
+        val running = game.game.value ?: return
+        val lead = running.state.witnessLead(running.player, visit.villagerId) ?: return
+        val says = running.state.witnessSays(lead, visit.villagerId)
+        viewModelScope.launch {
+            val outcome = game.act(Action.NoteEvidence(lead.id, Evidence.WITNESS, visit.villagerId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(askLine = says, reaction = null, done = null, spent = null) }
+            toast(
+                if (lead.kind == LeadKind.SCANDAL) {
+                    scandalEvidenceToast(Evidence.WITNESS, lead.evidence.size + 1, running.state.tunables.drama)
+                } else {
+                    WITNESS_NOTED_TOAST
+                },
+                ToastType.Positive,
+            )
+        }
+    }
+
+    /**
+     * **Note it** on a project money line of the Hall's Fund board (CTL-943): the Fund book is the lead's ledger
+     * evidence. Never from the phone's read-only copy.
+     */
+    private fun noteLedger() {
+        if (phoneScreen.value is PhoneScreen.FundBoard || local.value.fundBoardView == null) return
+        val running = game.game.value ?: return
+        val skimmed = running.state.fundBook.entries.lastOrNull { !it.receipt }?.project
+        val lead = running.state.ledgerLead(running.player, skimmed) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.NoteEvidence(lead.id, Evidence.LEDGER, null)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(
+                if (lead.kind == LeadKind.SCANDAL) {
+                    scandalEvidenceToast(Evidence.LEDGER, lead.evidence.size + 1, running.state.tunables.drama)
+                } else {
+                    LEDGER_NOTED_TOAST
+                },
+                ToastType.Positive,
+            )
+        }
+    }
+
+    /** The separation card's answer (CTL-906). */
+    private fun confirmSeparate(separate: Boolean) {
+        val card = local.value.separate ?: return
+        local.update { it.copy(separate = null) }
+        if (!separate) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.Separate) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.choreReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(separatedToast(card.villagerId), ToastType.Info)
         }
     }
 
@@ -2382,6 +4247,80 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /** A day tapped on the wedding sheet's grid (CTL-904): an allowed day is picked, a dimmed one shows its why. */
+    private fun selectWeddingDay(day: Int) {
+        val running = game.game.value ?: return
+        shop.update { visit ->
+            val choice = visit?.wedding ?: return@update visit
+            val engaged = running.player.engaged ?: return@update visit
+            val why = running.state.weddingDayWhy(running.player, engaged.villagerId, day)
+            visit.copy(
+                wedding = if (why ==
+                    null
+                ) {
+                    choice.copy(selected = day, tapped = null)
+                } else {
+                    choice.copy(tapped = day)
+                },
+            )
+        }
+    }
+
+    /** **Set** on the wedding sheet (CTL-904): a blocked button toasts why, else sends [Action.SetWeddingDay]. */
+    private fun setWedding() {
+        val visit = shop.value?.takeIf { it.talking } ?: return
+        val choice = visit.wedding ?: return
+        val running = game.game.value ?: return
+        val sheet = running.state.weddingSheet(running.player, choice) ?: return
+        sheet.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val day = GameDate(sheet.selected ?: return)
+        viewModelScope.launch {
+            val outcome = game.act(Action.SetWeddingDay(day, choice.place)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.weddingMessage() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            shop.update { it?.copy(wedding = null) }
+            toast(weddingSetToast(day, choice.place), ToastType.Positive)
+        }
+    }
+
+    /**
+     * **Wedding** at the place on the day (CTL-904): the scene starts over the world with the guests around. Nothing is
+     * sent until it ends.
+     */
+    private fun startWedding() {
+        val running = game.game.value ?: return
+        val map = local.value.map ?: return
+        val scene = running.state.weddingSceneUi(
+            running.player,
+            map,
+            maps[map.id]?.takeIf { it.first === map }?.second ?: CollisionGrid.of(map),
+            local.value.tile,
+            ++scenes,
+        ) ?: return
+        local.update { it.copy(heartScene = scene, morning = null) }
+    }
+
+    /** The wedding scene's last line was passed (CTL-904): [Action.HoldWedding]; "Married!" or the engine's reason. */
+    private fun finishWedding(scene: HeartSceneUi, place: WeddingPlace) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.HoldWedding(place)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.weddingMessage() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            if (after.state.date != before.state.date) return@launch
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
+            toast(MARRIED_TOAST, ToastType.Positive)
+        }
+    }
+
     /**
      * **Spend time** (CTL-896): the due heart scene of the villager in the talk box starts over the world. Nothing is
      * sent until it ends; a scene that can't play now toasts why.
@@ -2404,9 +4343,25 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
      */
     private fun finishHeartScene(replies: List<Int>) {
         val scene = local.value.heartScene ?: return
+        scene.hearing?.let {
+            finishHearing(it)
+            return
+        }
+        scene.oath?.let {
+            finishOath(it)
+            return
+        }
+        if (scene.proposal != null) {
+            finishProposal(scene)
+            return
+        }
         local.update { it.copy(heartScene = null) }
         scene.date?.let { place ->
             finishDate(scene, place, replies)
+            return
+        }
+        scene.wedding?.let { place ->
+            finishWedding(scene, place)
             return
         }
         viewModelScope.launch {
@@ -2491,6 +4446,60 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    /**
+     * Search at the spot of the player's taken lost-thing request (CTL-960): FinishRequest(id, place); the sparkle
+     * plays on the spot when the atlas has it, the pay and XP float, and a toast "Found it! Mika paid ₱300.".
+     */
+    private fun searchSpot(target: InReach) {
+        val thing = target.interactable ?: return
+        val place = thing.searchPlace ?: return
+        val tile = local.value.map?.tileAt(PixelPoint(thing.rect.x, thing.rect.y))
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val request = before.state.requestsTakenBy(before.player.id)
+                .firstOrNull { it.kind == RequestKind.FIND && it.place == place } ?: return@launch
+            val outcome = game.act(Action.FinishRequest(request.id, place)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            // Passing out ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            val fx = tile?.let { Fx(FIND_FX, it) }
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player), fx)) }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
+            }
+            toast(findDoneToast(request.requester, request.pay), ToastType.Positive)
+        }
+    }
+
+    /** **See the healer** (CTL-960): the engine's refusal in words first, else TreatSickness and "Feeling better.". */
+    private fun treatSickness() {
+        val running = game.game.value ?: return
+        running.state.treatBlocked(running.player)?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.TreatSickness) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            local.update {
+                it.copy(
+                    sickOpen = false,
+                    feedback = Feedback(++feedbacks, floatsOf(before.player, after.player)),
+                )
+            }
+            toast(FEELING_BETTER, ToastType.Positive)
+        }
+    }
+
     /** A tap on a plot next to the player: they turn to it and act on it, as the button would (D-603). */
     private fun useAt(tile: Tile) {
         val ui = state.value
@@ -2510,16 +4519,47 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             startTalk(person.villagerId, counter = null)
             return
         }
+        // A child (or the baby's crib) beside you: a tap talks to them (CTL-917).
+        ui.homeChildren.firstOrNull { tile in it.tiles }?.let { child ->
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            startTalk(child.childId, counter = null)
+            return
+        }
+        // The pet beside you: a tap opens the care sheet (CTL-908), as the button would.
+        ui.homePet?.takeIf { it.tile == tile }?.let { pet ->
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            use(running.state.petVerb(running.player).copy(interactable = map.petThings(pet).firstOrNull()))
+            return
+        }
         // The contest table beside you: a tap opens its sheet (CTL-868).
         map.interactables.firstOrNull { it.kind == CONTEST && it.rect.intersects(map.rectOf(tile)) }?.let {
             local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
             openContest()
             return
         }
+        // A festival stall slot beside you: a tap rents it or opens your stall, as the button would (CTL-927).
+        map.interactables.firstOrNull { it.festivalSlot != null && it.rect.intersects(map.rectOf(tile)) }?.let {
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            use(running.state.festivalStallVerb(running.player, checkNotNull(it.festivalSlot)).copy(interactable = it))
+            return
+        }
         // The food cart beside you: a tap opens its sheet (CTL-890).
         map.interactables.firstOrNull { it.kind == FOOD_CART && it.rect.intersects(map.rectOf(tile)) }?.let {
             local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
             openFoodCart()
+            return
+        }
+        // The jeweler's stand beside you: a tap opens its sheet (CTL-929).
+        map.interactables.firstOrNull { it.kind == JEWELER && it.rect.intersects(map.rectOf(tile)) }?.let {
+            local.update { ui -> ui.copy(facing = Facing.of(here, tile) ?: ui.facing) }
+            openJeweler()
+            return
+        }
+        // The Hall of Fame's wall beside you: a tap reads it (CTL-949).
+        map.interactables.firstOrNull { it.kind == HALL_OF_FAME && it.rect.intersects(map.rectOf(tile)) }?.let {
+            local.update { ui ->
+                ui.copy(facing = Facing.of(here, tile) ?: ui.facing, hallOfFameView = HallOfFameView())
+            }
             return
         }
         val thing = map.interactables.firstOrNull {
@@ -2558,6 +4598,71 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         shopAct(Action.BuySnack(itemId, amount.toLong())) { _, _ ->
             local.update { ui -> ui.copy(foodCartView = ui.foodCartView?.copy(amount = 1)) }
             "Bought $amount ${itemName(itemId).lowercase()}"
+        }
+    }
+
+    /** The jeweler's sheet (CTL-929); the engine's reason toasts when the jeweler isn't here or the hours are over. */
+    private fun openJeweler() {
+        val running = game.game.value ?: return
+        val refusal = running.state.jewelerRefusal(running.player, ItemIds.RUBY, 1)
+        if (refusal is Rejection.NoFestivalToday || refusal is Rejection.JewelerClosed) {
+            toast(refusal.message(), ToastType.Warning)
+            return
+        }
+        local.update { it.copy(jewelerView = JewelerView()) }
+    }
+
+    /** **Buy** on the jeweler's sheet: the picked good by the stepper's amount; a refusal toasts, else "Bought a ring". */
+    private fun buyJewel() {
+        val sheet = state.value.jeweler ?: return
+        val itemId = sheet.selected ?: return
+        val amount = sheet.amount
+        val total = (sheet.rows.firstOrNull { it.itemId == itemId }?.unitPrice ?: 0L) * amount
+        shopAct(Action.BuyFromJeweler(itemId, amount.toLong())) { _, _ ->
+            local.update { ui -> ui.copy(jewelerView = ui.jewelerView?.copy(amount = 1)) }
+            jewelerBoughtToast(itemId, amount, total)
+        }
+    }
+
+    /** Rents festival stall [slot] (CTL-927); a refusal toasts, else the stall's sheet opens. */
+    private fun rentFestivalStall(slot: Int) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.RentFestivalStall(slot)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            val paid = pesos(before.player.cash - after.player.cash)
+            toast("Festival stall ${slot + 1} is yours today for $paid.", ToastType.Positive)
+            local.update { it.copy(festivalStallView = FestivalStallView()) }
+        }
+    }
+
+    /** Puts the festival stall sheet's selected good on your festival stall (CTL-927); a refusal toasts. */
+    private fun stockFestivalStall() {
+        val sheet = state.value.festivalStall ?: return
+        val itemId = sheet.selected ?: return
+        shopAct(Action.StockFestivalStall(itemId, sheet.quantity, sheet.tier)) { before, after ->
+            val shown = before.player.inventory.count(itemId) - after.player.inventory.count(itemId)
+            local.update { ui -> ui.copy(festivalStallView = ui.festivalStallView?.copy(quantity = null)) }
+            "$shown ${itemName(itemId).lowercase()} on the festival stall at ${sheet.tier.label}."
+        }
+    }
+
+    /** **Take back**: every listing of [itemId] on your festival stall back to the bag (CTL-927). */
+    private fun takeBackFestivalGood(itemId: String) {
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.UnstockFestivalStall(itemId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            val back = after.player.inventory.count(itemId) - before.player.inventory.count(itemId)
+            toast("$back ${itemName(itemId).lowercase()} back in the bag.")
         }
     }
 
@@ -2665,12 +4770,20 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             StoreItem.Trap -> Action.BuyTrap
             StoreItem.Backpack -> Action.BuyBackpack
             is StoreItem.Furniture -> Action.BuyFurniture(item.kind)
+            StoreItem.RepairKitchen -> Action.RepairKitchen
             StoreItem.Mansion -> return
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
         shopAct(action) { before, after ->
             val paid = pesos(before.player.cash - after.player.cash)
-            if (item is StoreItem.Furniture) "$name: $paid. It's in your furniture box." else "$name: done for $paid."
+            when (item) {
+                is StoreItem.Furniture -> "$name: $paid. It's in your furniture box."
+
+                // CTL-966: the kitchen is good as new.
+                StoreItem.RepairKitchen -> REPAIRED_TOAST
+
+                else -> "$name: done for $paid."
+            }
         }
     }
 
@@ -2869,6 +4982,37 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     }
 
     /**
+     * Gives the Donate tab's amount to the running town project (CTL-933, [Action.Donate]); the toast thanks the player
+     * and names the reputation it earned. A refusal toasts the engine's reason.
+     */
+    private fun donateMoney() {
+        val sheet = state.value.fund?.donate ?: return
+        val project = game.game.value?.state?.townProject?.project ?: return
+        if (!sheet.enabled) {
+            sheet.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        shopAct(Action.Donate(sheet.amount)) { before, after ->
+            val given = before.player.cash - after.player.cash
+            donationToast(project, pesos(given), after.player.reputation - before.player.reputation)
+        }
+    }
+
+    /** Gives the row's stone or gravel to the running town project (CTL-933, [Action.DonateGoods]). */
+    private fun donateGoods(itemId: String) {
+        val row = state.value.fund?.donate?.goods?.firstOrNull { it.itemId == itemId } ?: return
+        val project = game.game.value?.state?.townProject?.project ?: return
+        if (!row.enabled) {
+            row.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        shopAct(Action.DonateGoods(itemId, row.kg)) { before, after ->
+            val kg = before.player.inventory.count(itemId) - after.player.inventory.count(itemId)
+            donationToast(project, amountOf(itemId, kg), after.player.reputation - before.player.reputation)
+        }
+    }
+
+    /**
      * Sells all of [itemId] in the bag to [buyer] (D-1104) at the engine's price; a refusal (closed, the fund can't
      * pay) toasts the engine's reason and nothing changes hands.
      */
@@ -2895,7 +5039,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
      * wait already made stays). On success the board closes and the shift card shows, unless the day ended.
      */
     private fun workJob(job: Job) {
-        val row = state.value.jobs?.rows?.firstOrNull { it.job == job } ?: return
+        val row = state.value.jobs?.allRows?.firstOrNull { it.job == job } ?: return
         if (!row.enabled) {
             row.detail?.let { toast(it, ToastType.Warning) }
             return
@@ -2937,6 +5081,160 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         shopAct(Action.BuyBait(count)) { before, after ->
             shop.update { it?.copy(quantity = null) }
             "Bought $count bait for ${pesos(before.player.cash - after.player.cash)}."
+        }
+    }
+
+    /** Buys the cooperative sheet's quantity of pet treats (CTL-908); a refusal toasts its reason. */
+    private fun buyPetTreat() {
+        val count = state.value.coop?.treats?.quantity ?: return
+        shopAct(Action.BuyPetTreat(count), refusal = { it.petReason() ?: it.message() }) { before, after ->
+            shop.update { it?.copy(treatQuantity = null) }
+            "Bought $count pet ${if (count == 1L) "treat" else "treats"} for " +
+                "${pesos(before.player.cash - after.player.cash)}."
+        }
+    }
+
+    /**
+     * Buys the pantry row's amount of [itemId] (CTL-925): a Disabled row toasts why; a refusal toasts the engine's
+     * reason; else "Bought 2 coconut milk for ₱60.".
+     */
+    private fun buyPantry(itemId: String) {
+        val row = state.value.coop?.pantry?.firstOrNull { it.itemId == itemId } ?: return
+        row.why?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val count = row.quantity
+        shopAct(Action.BuyPantry(itemId, count), refusal = { it.pantryReason() ?: it.message() }) { before, after ->
+            shop.update { it?.copy(pantryQuantities = it.pantryQuantities - itemId) }
+            pantryBoughtToast(itemId, count, before.player.cash - after.player.cash)
+        }
+    }
+
+    /**
+     * **Feed and pet** on the care sheet (CTL-908): a blocked sheet toasts why; else [Action.CarePet] with the selected
+     * food. Accepted: the sheet closes, the love emote pops over the pet and "Mochi purrs. Petted and fed today:
+     * happy." toasts (a dog wags).
+     */
+    private fun carePet() {
+        val sheet = state.value.petCare ?: return
+        sheet.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        val food = sheet.rows.firstOrNull { it.selected } ?: return
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.CarePet(food.itemId, food.quality)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.petReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            local.update { it.copy(petCareView = null) }
+            // Passing out on the last minutes ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            val pet = after.player.pet ?: return@launch
+            local.update { it.copy(petEmote = PetEmoteUi(++emotes)) }
+            toast(petCaredToast(pet), ToastType.Positive)
+        }
+    }
+
+    /**
+     * **Have a baby** / **Adopt** on the start-family card (CTL-917): a blocked button toasts why; else
+     * [Action.StartFamily] for [kind]. Accepted: the card closes and "Your baby arrives in 14 days." toasts.
+     */
+    private fun startFamily(kind: Birth) {
+        val card = state.value.startFamily ?: return
+        (if (kind == Birth.BABY) card.babyBlocked else card.adoptBlocked)?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.StartFamily(kind)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.familyReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(startFamilyOpen = false) }
+            val after = game.game.value ?: return@launch
+            after.player.family.expecting?.let {
+                toast(expectingLine(it, after.state.date.day), ToastType.Positive)
+            }
+        }
+    }
+
+    /** **Rename** on the arrival card (CTL-917): [Action.RenameChild]; a name the engine refuses shows under the field. */
+    private fun renameChild() {
+        val card = state.value.childArrival ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.RenameChild(card.childId, card.name)) ?: return@launch
+            outcome.rejection?.let { rejection ->
+                if (rejection is Rejection.InvalidName) {
+                    local.update { it.copy(arrivalView = it.arrivalView.copy(error = rejection.familyReason())) }
+                } else {
+                    toast(rejection.familyReason() ?: rejection.message(), ToastType.Warning)
+                }
+                return@launch
+            }
+            local.update { it.copy(arrivalView = it.arrivalView.copy(name = null, error = null)) }
+            game.game.value?.player?.family?.children?.firstOrNull { it.id == card.childId }?.let {
+                toast(renamedToast(it.name), ToastType.Positive)
+            }
+        }
+    }
+
+    /** **Name it** on the stray's card (CTL-908): [Action.AdoptStray]; a name the engine refuses shows under the field. */
+    private fun adoptStray() {
+        val card = state.value.stray ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.AdoptStray(card.name)) ?: return@launch
+            outcome.rejection?.let { rejection ->
+                if (rejection is Rejection.BadPetName) {
+                    local.update { it.copy(strayView = it.strayView.copy(error = rejection.petReason())) }
+                } else {
+                    toast(rejection.petReason() ?: rejection.message(), ToastType.Warning)
+                }
+                return@launch
+            }
+            local.update { it.copy(strayView = StrayView()) }
+            game.game.value?.player?.pet?.let { toast(strayHomeToast(it), ToastType.Positive) }
+        }
+    }
+
+    /**
+     * **Not now** on the stray's card (CTL-908): the first time the card goes for today and comes back tomorrow (the day
+     * is kept here, not saved); on a later morning it sends [Action.DeclineStray] and the stray is gone.
+     */
+    private fun postponeStray() {
+        val today = game.game.value?.state?.date?.day ?: return
+        val view = local.value.strayView
+        if (!view.lastCall(today)) {
+            local.update { it.copy(strayView = it.strayView.copy(postponedOn = today, error = null)) }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.DeclineStray) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.petReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(strayView = StrayView()) }
+            toast(STRAY_GONE_TOAST)
+        }
+    }
+
+    /** **Take Mochi home** in Pilar's talk box (CTL-908): [Action.BringPetHome]; a refusal toasts why. */
+    private fun takePetHome() {
+        val visit = shop.value ?: return
+        val player = game.game.value?.player ?: return
+        if (player.takeHomeButton(visit.villagerId) == null) return
+        player.takeHomeBlocked()?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        shopAct(Action.BringPetHome, refusal = { it.petReason() ?: it.message() }) { _, after ->
+            after.player.pet?.let(::petHomeToast) ?: "Home again."
         }
     }
 
@@ -3166,9 +5464,23 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
                 trapsOpen = false,
                 quarrySheet = null,
                 orePlace = null,
+                projectsOpen = false,
+                fundBoardView = null,
+                officesView = null,
+                chiefDeskView = null,
                 cookBatches = null,
                 storageView = null,
                 foodCartView = null,
+                festivalStallView = null,
+                jewelerView = null,
+                hallOfFameView = null,
+                hallPhotoOpen = false,
+                rentStall = null,
+                petCareView = null,
+                startFamilyOpen = false,
+                sickOpen = false,
+                scorchedOpen = false,
+                petEmote = null,
                 animalsPlace = null,
                 jobsOpen = false,
                 boardView = null,
@@ -3207,12 +5519,330 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val shown = if (home == null) {
             stepped
         } else {
-            furnished?.takeIf { it.first == mapId to home.placed }?.second ?: stepped.first.withFurniture(home.placed)
-                .let { it to CollisionGrid.of(it) }
-                .also { furnished = (mapId to home.placed) to it }
+            // The framed photos' files are read once the house is shown (CTL-955).
+            loadPhotoFiles(home.framed.filter { it.placement != null }.map { it.photoId })
+            val layout = home.placed + home.hung
+            // CTL-966: a scorched kitchen counter draws under the scrim's tint.
+            val scorched = game.game.value?.player?.scorched != null
+            val key = Triple(mapId, layout, scorched)
+            furnished?.takeIf { it.first == key }?.second
+                ?: stepped.first.withFurniture(home.placed, home.hung, scorched)
+                    .let { it to CollisionGrid.of(it) }
+                    .also { furnished = key to it }
         }
         maps[mapId] = shown
         return shown
+    }
+
+    /** Changes the open Chief's desk's view (CTL-939). */
+    private fun deskViewed(change: (ChiefDeskView) -> ChiefDeskView) {
+        if (local.value.chiefDeskView == null) return
+        local.update { ui -> ui.copy(chiefDeskView = ui.chiefDeskView?.let(change)) }
+    }
+
+    /** **−10%** / **+10%** (CTL-939): the draft moves a step within the band; a Disabled step toasts the limit. */
+    private fun stepDeskRate(up: Boolean) {
+        val view = local.value.chiefDeskView ?: return
+        val rate = view.rate?.takeIf { view.page == DeskPage.Rate } ?: return
+        val button = state.value.chiefDesk?.rate?.let { if (up) it.up else it.down } ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val world = game.game.value?.state ?: return
+        val step = world.tunables.government.rateStepPercent
+        val draft = world.draftPercent(rate, view.percent)
+        deskViewed { it.copy(percent = world.draftPercent(rate, draft + if (up) step else -step)) }
+    }
+
+    /** **−₱500** / **+₱500** (CTL-948): the fiesta budget's draft moves a step; a Disabled step toasts the range. */
+    private fun stepDeskBudget(up: Boolean) {
+        val view = local.value.chiefDeskView?.takeIf { it.page == DeskPage.Fiesta } ?: return
+        val button = state.value.chiefDesk?.fiesta?.let { if (up) it.up else it.down } ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val world = game.game.value?.state ?: return
+        val step = world.tunables.government.fiestaBudgetStepPesos
+        val draft = world.draftBudget(view.budget)
+        deskViewed { it.copy(budget = world.draftBudget(draft + if (up) step else -step)) }
+    }
+
+    /** **Ask for a recall** (CTL-948): a Disabled button toasts why; else AskRecall and a toast with the count. */
+    private fun askRecall() {
+        val button = state.value.offices?.recall?.ask ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val before = game.game.value?.state?.recallAskers?.size ?: 0
+            val outcome = game.act(Action.AskRecall) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val needed = outcome.state.tunables.government.recallAskers
+            toast(recallAskedToast(before + 1, needed), ToastType.Positive)
+        }
+    }
+
+    /**
+     * **Skim ₱N** (CTL-961): a Disabled button toasts why; else SkimProject, back to the desk's rows and "₱1,500 is in
+     * your pocket." (the row is gone once skimmed).
+     */
+    private fun skimProject() {
+        val button = state.value.chiefDesk?.skim?.skim ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val pesos = game.game.value?.state?.let { world -> world.townProject?.let { world.skimPesos(it.project) } }
+            ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.SkimProject) ?: return@launch
+            outcome.rejection?.let {
+                toast(outcome.state.deskWhy(it), ToastType.Warning)
+                return@launch
+            }
+            deskViewed { ChiefDeskView() }
+            toast(skimToast(pesos), ToastType.Positive)
+        }
+    }
+
+    /** **Send to the council** (CTL-939): ProposeChange with the page's change, a toast, back to the rows. */
+    private fun sendToCouncil() {
+        val view = local.value.chiefDeskView ?: return
+        val desk = state.value.chiefDesk ?: return
+        val button = when (view.page) {
+            DeskPage.Home, DeskPage.Skim -> null
+            DeskPage.Rate -> desk.rate?.send
+            DeskPage.Project -> desk.project?.send
+            DeskPage.Fiesta -> desk.fiesta?.send
+            DeskPage.Treasurer -> desk.treasurer?.send
+        } ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val change = game.game.value?.state?.deskChange(view) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.ProposeChange(change)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            deskViewed { ChiefDeskView() }
+            toast(SENT_TOAST, ToastType.Positive)
+        }
+    }
+
+    /** Changes the open Offices sheet's view (CTL-937). */
+    private fun officesViewed(change: (OfficesView) -> OfficesView) {
+        if (local.value.officesView == null) return
+        local.update { ui -> ui.copy(officesView = ui.officesView?.let(change)) }
+    }
+
+    /** **File · Councilor** (CTL-937): a Disabled button toasts why; else FileForOffice, a toast, the offices again. */
+    private fun submitFiling() {
+        val view = local.value.officesView ?: return
+        val button = state.value.offices?.filing?.file ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.FileForOffice(view.seat, view.promise)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            officesViewed { it.copy(page = OfficesPage.Home) }
+            toast(filedToast(view.seat), ToastType.Positive)
+        }
+    }
+
+    /** **Withdraw** (CTL-937): WithdrawCandidacy and a toast, or the engine's reason. */
+    private fun withdrawCandidacy() {
+        val button = state.value.offices?.withdraw ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.WithdrawCandidacy) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(WITHDREW_TOAST, ToastType.Positive)
+        }
+    }
+
+    /** A name on the ballot picked or unpicked (CTL-937): view state only. */
+    private fun pickCandidate(seat: Seat, holder: Holder) {
+        val world = game.game.value?.state ?: return
+        if (local.value.officesView?.page != OfficesPage.Ballot || holder !in world.ballotFor(seat)) return
+        officesViewed { world.picked(it, seat, holder) }
+    }
+
+    /** **Cast your vote** (CTL-937): CastVote with the picks; a toast, back to the offices ("You voted today."). */
+    private fun submitBallot() {
+        val view = local.value.officesView ?: return
+        val button = state.value.offices?.ballot?.cast ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val (chief, council) = game.game.value?.state?.ballotOf(view) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.CastVote(chief, council)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            officesViewed { OfficesView() }
+            toast(VOTE_TOAST, ToastType.Positive)
+        }
+    }
+
+    /** **Take office** on a win (CTL-937): Rosa's oath plays over the world; nothing is sent. */
+    private fun takeOffice() {
+        val card = local.value.electionResults ?: return
+        val seat = card.won ?: return
+        val player = game.game.value?.player ?: return
+        val scene = oathSceneUi(player, OathUi(seat, card.termEnds), ++scenes)
+        if (scene == null) {
+            toast(tookOfficeToast(OathUi(seat, card.termEnds)), ToastType.Positive)
+            local.update { it.copy(electionResults = null) }
+            return
+        }
+        local.update { it.copy(heartScene = scene, electionResults = null) }
+    }
+
+    /** The hearing's scene starts (CTL-961): the senior councilor reads the outcome; the landfall and morning cards wait. */
+    private fun startHearing(hearing: HearingResult) {
+        val running = game.game.value
+        val scene = running?.let { it.state.hearingSceneUi(it.player, hearing, ++scenes) }
+        local.update { it.copy(hearing = null, heartScene = scene) }
+        if (scene == null) hearingToasts(hearing)
+    }
+
+    /** The hearing is over or skipped (CTL-961): the scene goes, the outcome toasts, then the stall-sales toast. */
+    private fun finishHearing(hearing: HearingResult) {
+        local.update { it.copy(heartScene = null) }
+        hearingToasts(hearing)
+    }
+
+    private fun hearingToasts(hearing: HearingResult) {
+        val toasts = game.game.value?.state?.hearingToasts(hearing) ?: return
+        toast(toasts[0], ToastType.Warning)
+        viewModelScope.launch {
+            delay(HEARING_TOAST_GAP_MS)
+            toast(toasts[1], ToastType.Warning)
+        }
+    }
+
+    /** The oath is over or skipped (CTL-937): the scene goes, the toast says the seat and the term. */
+    private fun finishOath(oath: OathUi) {
+        local.update { it.copy(heartScene = null) }
+        toast(tookOfficeToast(oath), ToastType.Positive)
+    }
+
+    /** Opens the Fund board at the chief desk (CTL-935) and, the first time, unlocks the phone's Village Fund row. */
+    private fun openFundBoard() {
+        if (!state.value.fundBoardButton) return
+        local.update { it.copy(fundBoardView = FundBoardView()) }
+        val running = game.game.value ?: return
+        if (!running.tutorial.fundBoardSeen) {
+            viewModelScope.launch { game.updateTutorial(running.tutorial.copy(fundBoardSeen = true)) }
+        }
+    }
+
+    /** Changes the open Fund board's view: the phone's when it shows the board, else the Hall's. */
+    private fun fundBoardViewed(change: (FundBoardView) -> FundBoardView) {
+        val onPhone = phoneScreen.value as? PhoneScreen.FundBoard
+        if (onPhone != null) {
+            phoneScreen.value = PhoneScreen.FundBoard(change(onPhone.view))
+        } else if (local.value.fundBoardView != null) {
+            local.update { ui -> ui.copy(fundBoardView = ui.fundBoardView?.let(change)) }
+        }
+    }
+
+    /** A line's entries back to the lines; with none open, the phone's board back to the Bank app, the Hall's closed. */
+    private fun fundBoardBack() {
+        val onPhone = phoneScreen.value as? PhoneScreen.FundBoard
+        val open = onPhone?.view ?: local.value.fundBoardView ?: return
+        when {
+            open.line != null -> fundBoardViewed { it.copy(line = null) }
+            onPhone != null -> phoneScreen.value = PhoneScreen.Bank
+            else -> local.update { it.copy(fundBoardView = null) }
+        }
+    }
+
+    /**
+     * Opens the Collection app at [view] and remembers today as the day it was last opened (CTL-946: the tile's NEW).
+     * The save keeps [TutorialProgress.bookSeenDay]; the session's memory of a find since is cleared.
+     */
+    private fun openBook(view: BookView) {
+        phoneScreen.value = PhoneScreen.Collection(view)
+        local.update { it.copy(bookFresh = false) }
+        val running = game.game.value ?: return
+        val today = running.state.date.day
+        if (running.tutorial.bookSeenDay != today) {
+            viewModelScope.launch { game.updateTutorial(running.tutorial.copy(bookSeenDay = today)) }
+        }
+    }
+
+    /** A tap on the first-find card: the phone at its page, on its entry. Not over a night card or a haggle. */
+    private fun openFirstFind() {
+        val ui = state.value
+        val card = ui.firstFind ?: return
+        if (ui.hud == null || ui.night != null || ui.wake != null || ui.haggle != null || ui.caveIn != null) return
+        firstFindJob?.cancel()
+        local.update { it.copy(firstFind = null) }
+        openBook(BookView(card.set, open = card.itemId))
+    }
+
+    /**
+     * What an action added to the book (CTL-946), seen from the player's state, whatever the source (a harvest, a catch,
+     * a mined find, a cooked batch): a Positive toast for each new entry, the first-find card for the first entry of a
+     * set, and the tile's NEW. [before] is the book's ids as the state was last seen (null: the first state, nothing new).
+     */
+    private fun booked(before: Set<String>?, player: Player, tunables: Tunables) {
+        if (before == null) return
+        val fresh = player.book.keys.filter { it !in before }
+        if (fresh.isEmpty()) return
+        val more = if (fresh.size > 1) " (+${fresh.size - 1} more)" else ""
+        // A beat after the action's own toast ("Cooked 6 ...", "The traps held ..."), so it doesn't replace it.
+        viewModelScope.launch {
+            delay(FIND_TOAST_DELAY_MS)
+            toast(firstFindToast(fresh.first()) + more, ToastType.Positive)
+        }
+        if (phoneScreen.value !is PhoneScreen.Collection) local.update { it.copy(bookFresh = true) }
+        val first = fresh.firstOrNull { id ->
+            val set = collectionSetOf(id) ?: return@firstOrNull false
+            collectionEntries(set).none { it in before }
+        } ?: return
+        val set = collectionSetOf(first) ?: return
+        val find = NewFind(first, set, player.book.getValue(first).best)
+        showFirstFind(FirstFindUi(first, set, firstFindCard(find, collectionProgress(player, set), tunables)))
+    }
+
+    /** The first-find card for 3 seconds, once the night's cards are away (CTL-946); it never holds play. */
+    private fun showFirstFind(card: FirstFindUi) {
+        firstFindJob?.cancel()
+        firstFindJob = viewModelScope.launch {
+            local.first {
+                it.night == null && it.contestResults == null && it.photoContestResults == null &&
+                    it.electionResults == null && it.hearing == null &&
+                    it.setComplete.isEmpty() && it.landfall == null && it.morning == null
+            }
+            local.update { it.copy(firstFind = card) }
+            delay(FIRST_FIND_MS)
+            local.update { it.copy(firstFind = null) }
+        }
     }
 
     /** Opens a reached guide [day] (and saves it read), or back to the guide's list with null (CTL-857). */
@@ -3236,10 +5866,41 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun openMessagesThread(from: NoticeFrom) {
         if (phoneScreen.value !is PhoneScreen.Messages) return
         val running = game.game.value ?: return
-        if (running.player.inbox.none { it.from == from }) return
+        val vote = from == NoticeFrom.VILLAGE_HALL && (
+            running.state.councilVoteCard(running.player) != null || running.state.recallCard(running.player) != null
+            )
+        if (running.player.inbox.none { it.from == from } && !vote) return
         phoneScreen.value = PhoneScreen.Messages(open = from)
         if (running.player.unreadNotices(from).isNotEmpty()) {
             viewModelScope.launch { game.act(Action.ReadNotices(from)) }
+        }
+    }
+
+    /** **No** / **Yes** on the council vote card (CTL-940): CouncilVote; the card then says "You voted yes.". */
+    private fun voteOnProposal(yes: Boolean) {
+        val running = game.game.value ?: return
+        val card = running.state.councilVoteCard(running.player)?.takeIf { it.canVote } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.CouncilVote(card.proposalId, yes)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(youVotedLine(yes), ToastType.Positive)
+        }
+    }
+
+    /** **Keep** / **Recall** on the recall card (CTL-948): RecallVote; the card then says "You voted to keep.". */
+    private fun voteOnRecall(keep: Boolean) {
+        val running = game.game.value ?: return
+        running.state.recallCard(running.player)?.takeIf { it.canVote } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.RecallVote(keep)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(recallVotedLine(keep), ToastType.Positive)
         }
     }
 
@@ -3250,6 +5911,7 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
             phoneScreen.value = null
         } else if (ui.hud != null && ui.night == null && ui.wake == null && ui.haggle == null && ui.caveIn == null) {
             phoneScreen.value = PhoneScreen.Home
+            loadCameraPhoto()
         }
     }
 
@@ -3268,6 +5930,15 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         decorating.value = Decorating(Held(kind, from = null, tile = Tile(start.x, start.y), flipped = false))
     }
 
+    /** A framed photo out of the box into the hand, on the first wall spot it may hang (CTL-955). */
+    private fun takeFrame(frameId: String) {
+        val furniture = game.game.value?.player?.furniture ?: return
+        if (decorating.value == null) return
+        val frame = furniture.framed.firstOrNull { it.frameId == frameId && it.placement == null } ?: return
+        val start = furniture.frameStartTile(frame)
+        decorating.value = Decorating(Held(frame.size.kind, null, start, flipped = false, frameId = frameId))
+    }
+
     /** The piece in hand follows the pointer, snapped to the tile under it. */
     private fun hover(pointer: Tile) {
         decorating.update { d ->
@@ -3281,6 +5952,14 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         val d = decorating.value ?: return
         val furniture = game.game.value?.player?.furniture ?: return
         if (d.held == null) {
+            // A hung frame comes down (CTL-955): moved with HangFrame, or stored.
+            furniture.frameAt(tile)?.let { frame ->
+                val spot = frame.placement ?: return
+                decorating.value = Decorating(
+                    Held(frame.size.kind, null, Tile(spot.tileX, spot.tileY), flipped = false, frameId = frame.frameId),
+                )
+                return
+            }
             val index = furniture.pieceAt(tile) ?: return
             val piece = furniture.placed[index]
             decorating.value = Decorating(Held(piece.kind, index, Tile(piece.tileX, piece.tileY), piece.flipped))
@@ -3297,6 +5976,15 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     private fun placePiece() {
         val held = decorating.value?.held ?: return
         val player = game.game.value?.player ?: return
+        // A photo frame hangs on the back wall only (CTL-955): the engine's wall rule, HangFrame.
+        held.frameId?.let { frameId ->
+            player.furniture.frameRefusal(frameId, held.kind, held.tile)?.let {
+                toast(photoRefusalLine(it) ?: it.message(), ToastType.Warning)
+                return
+            }
+            decorateAct(Action.HangFrame(frameId, held.tile.x, held.tile.y))
+            return
+        }
         player.placementRefusal(held.placement, moving = held.from)?.let {
             toast(it.message(), ToastType.Warning)
             return
@@ -3311,6 +5999,12 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
     /** Store: a piece from the box goes back; a placed one through the engine (never the bed or the last chest). */
     private fun storePiece() {
         val held = decorating.value?.held ?: return
+        // A hung frame back in the box (CTL-955); one that came out of the box just goes back.
+        held.frameId?.let { frameId ->
+            val hung = game.game.value?.player?.furniture?.framed?.firstOrNull { it.frameId == frameId }?.placement
+            if (hung != null) decorateAct(Action.StoreFrame(frameId)) else decorating.value = Decorating()
+            return
+        }
         val index = held.from
         if (index == null) {
             decorating.value = Decorating()
@@ -3349,11 +6043,323 @@ class WorldViewModel(private val slot: Int, private val game: GameRepository, pr
         }
     }
 
+    // ---- Photo mode (CTL-953, D-1203) ----
+
+    /**
+     * Opens photo mode when nothing else holds the world ([fromPhone]: the phone is closed first, it is the one sheet
+     * that may be open). The clock stops: nothing is sent to the engine while it is open.
+     */
+    private fun openPhotoMode(fromPhone: Boolean) {
+        val ui = state.value
+        val running = game.game.value ?: return
+        val blocked = ui.hud == null || ui.map == null || ui.photo != null || ui.decorate != null ||
+            ui.holdsWalking || ui.heartScene != null ||
+            (!fromPhone && (ui.sheetOpen || ui.phone != null))
+        if (blocked || ui.loading) return
+        phoneScreen.value = null
+        local.update { it.copy(photo = photoModeFor(running.state, running.player)) }
+        loadLastPhoto()
+    }
+
+    /** Changes the open photo mode with [change]; null closes it. A card in the way blocks the strips' picks. */
+    private fun photoUpdate(change: (PhotoModeUi) -> PhotoModeUi?) {
+        local.update { ui ->
+            val photo = ui.photo ?: return@update ui
+            ui.copy(photo = change(photo))
+        }
+    }
+
+    private fun PhotoModeUi.withSticker(index: Int, change: (PhotoStickerUi) -> PhotoStickerUi): PhotoModeUi =
+        if (index !in stickers.indices) {
+            this
+        } else {
+            copy(stickers = stickers.mapIndexed { i, s -> if (i == index) change(s) else s })
+        }
+
+    private fun addSticker(kind: PhotoSticker) {
+        val photo = local.value.photo ?: return
+        if (photo.stickers.size >= photo.stickerMax) {
+            toast(stickerLimitLine(photo.stickerMax), ToastType.Warning)
+            return
+        }
+        photoUpdate { it.copy(stickers = it.stickers + PhotoStickerUi(kind), selected = it.stickers.size) }
+    }
+
+    /**
+     * The shutter: [shot] (map px) is what the camera frames, [png] the picture. The photo's metadata goes to the
+     * engine (TakePhoto, no clock), then the PNG to the photo files; a file that can't be written takes the photo back
+     * out of the album.
+     */
+    private fun shutter(shot: PixelRect, png: ByteArray?) {
+        val photo = local.value.photo ?: return
+        if (photo.card != null || photo.taking) return
+        val ui = state.value
+        val map = ui.map ?: return
+        val running = game.game.value ?: return
+        val people = peopleInShot(
+            map = map,
+            shot = shot,
+            playerId = running.player.id,
+            playerTile = ui.tile,
+            folk = ui.clerks.map { it.villagerId to it.at },
+            neighbours = ui.neighbours.mapNotNull { n -> n.at?.let { n.playerId to it } },
+            pet = ui.homePet?.tile,
+            children = ui.homeChildren.map { it.childId to it.tile },
+        ).filter { id -> running.state.isPhotoPerson(running.player, id) }
+        val action = Action.TakePhoto(
+            map = map.id,
+            place = placeOfShot(map, shot),
+            people = people,
+            frame = photo.frame,
+            filter = photo.filter,
+            stickers = photo.stickers.size,
+        )
+        photoUpdate { it.copy(taking = true) }
+        viewModelScope.launch {
+            val outcome = game.act(action)
+            val rejection = outcome?.rejection
+            val id = outcome?.photoId
+            when {
+                outcome == null -> photoUpdate { it.copy(taking = false) }
+
+                rejection != null -> photoUpdate {
+                    it.copy(
+                        taking = false,
+                        card = PhotoCardUi(null, null, photoRefusalLine(rejection) ?: rejection.message()),
+                    )
+                }
+
+                id != null && png != null && photos.save(slot, id, png) -> {
+                    val now = game.game.value
+                    val proof = now?.state?.proofLead(now.player, id)?.id
+                    photoUpdate {
+                        it.copy(taking = false, card = savedCard(id, png, proof), last = PhotoBytes(id, png))
+                    }
+                }
+
+                else -> {
+                    // The file wasn't written: the photo goes back out of the album.
+                    if (id != null) game.act(Action.DeletePhoto(id))
+                    photoUpdate { it.copy(taking = false) }
+                    toast(PHOTO_NOT_SAVED, ToastType.Warning)
+                }
+            }
+        }
+    }
+
+    /**
+     * **Use as evidence** on the shutter's card (CTL-961): NoteEvidence(PHOTO) on the scandal lead the shot proves, a
+     * toast with the count, and the button goes. No clock, so it passes photo mode's filter.
+     */
+    private fun usePhotoAsEvidence() {
+        val card = local.value.photo?.card?.takeIf { it.evidence != null } ?: return
+        val photoId = card.photoId ?: return
+        val running = game.game.value ?: return
+        val lead = running.state.proofLead(running.player, photoId) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.NoteEvidence(lead.id, Evidence.PHOTO, null, photoId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.reporterReason() ?: it.message(), ToastType.Warning)
+                return@launch
+            }
+            photoUpdate { it.copy(card = it.card?.withEvidence(null)) }
+            toast(
+                scandalEvidenceToast(Evidence.PHOTO, lead.evidence.size + 1, running.state.tunables.drama),
+                ToastType.Positive,
+            )
+        }
+    }
+
+    // ---- The album (CTL-954, D-1203, D-1204) ----
+
+    private fun selectPhotoTab(tab: PhotoTab) {
+        if (tab == PhotoTab.ALBUM) {
+            openAlbum()
+        } else {
+            photoUpdate { it.copy(tab = tab, selected = null, album = null) }
+        }
+    }
+
+    private fun PhotoTab.outOfAlbum(): PhotoTab = if (this == PhotoTab.ALBUM) PhotoTab.POSE else this
+
+    private fun openAlbum() {
+        val photo = local.value.photo ?: return
+        if (photo.album != null) return
+        val mark = settings?.settings?.value?.photoMark ?: true
+        photoUpdate { it.copy(tab = PhotoTab.ALBUM, selected = null, album = AlbumUi(mark = mark)) }
+        loadAlbumFiles()
+    }
+
+    private fun closeAlbum() {
+        photoUpdate { it.copy(album = null, tab = it.tab.outOfAlbum()) }
+    }
+
+    private fun albumUpdate(change: (AlbumUi) -> AlbumUi) {
+        photoUpdate { photo -> photo.album?.let { photo.copy(album = change(it)) } ?: photo }
+    }
+
+    /** Reads the PNGs the open album shows (its page of photos and the open one) that aren't in memory yet. */
+    private fun loadAlbumFiles() {
+        val running = game.game.value ?: return
+        val album = local.value.photo?.album ?: return
+        val wanted = (
+            albumGroups(running.player.album).firstPhotos(album.shown).flatMap { it.photos } +
+                listOfNotNull(album.openId)
+            ).filterNot { album.files.has(it) }.distinct()
+        if (wanted.isEmpty()) return
+        viewModelScope.launch {
+            wanted.forEach { id ->
+                val png = photos.read(slot, id)
+                albumUpdate { if (it.files.has(id)) it else it.copy(files = it.files.with(id, png)) }
+            }
+        }
+    }
+
+    /** The newest photo at the shutter's left, read from its file; none while the album is empty. */
+    private fun loadLastPhoto() {
+        val newest = game.game.value?.player?.album?.lastOrNull()
+        if (newest == null) {
+            photoUpdate { it.copy(last = null) }
+            return
+        }
+        viewModelScope.launch {
+            val png = photos.read(slot, newest.id)
+            photoUpdate { it.copy(last = PhotoBytes(newest.id, png)) }
+        }
+    }
+
+    /** An engine action on the open photo that takes no clock ([done] toasts); a refusal toasts the engine's words. */
+    private fun albumAct(done: String, make: (String) -> Action) {
+        val id = local.value.photo?.album?.openId ?: return
+        viewModelScope.launch {
+            val outcome = game.act(make(id)) ?: return@launch
+            val rejection = outcome.rejection
+            if (rejection != null) {
+                toast(photoRefusalLine(rejection) ?: rejection.message(), ToastType.Warning)
+            } else {
+                toast(done, ToastType.Positive)
+                albumUpdate { it.copy(framing = false) }
+            }
+        }
+    }
+
+    /** The delete question's answer: Delete takes the photo out of the album (the engine may refuse) and its file. */
+    private fun answerDelete(delete: Boolean) {
+        val id = local.value.photo?.album?.deleting ?: return
+        albumUpdate { it.copy(deleting = null) }
+        if (!delete) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.DeletePhoto(id)) ?: return@launch
+            val rejection = outcome.rejection
+            if (rejection != null) {
+                toast(photoRefusalLine(rejection) ?: rejection.message(), ToastType.Warning)
+                return@launch
+            }
+            photos.delete(slot, id)
+            albumUpdate { album ->
+                album.copy(files = album.files.without(id), openId = album.openId.takeIf { it != id }, framing = false)
+            }
+            photoUpdate { photo ->
+                photo.copy(card = photo.card?.takeIf { it.photoId != id })
+            }
+            loadLastPhoto()
+            loadAlbumFiles()
+        }
+    }
+
+    /** Save or Share: the open photo's file and the Mark go to the route as a request; a missing file toasts. */
+    private fun fileAlbumPhoto(kind: PhotoFileKind) {
+        val album = local.value.photo?.album ?: return
+        val id = album.openId ?: return
+        if (album.request != null) return
+        val png = album.files[id]
+        if (png == null) {
+            toast(PHOTO_MISSING, ToastType.Warning)
+            return
+        }
+        fileSerial += 1
+        albumUpdate { it.copy(request = PhotoFileRequest(kind, id, png, it.mark, fileSerial)) }
+    }
+
+    private var fileSerial = 0
+
+    private fun photoFileDone(done: WorldAction.PhotoFileDone) {
+        albumUpdate { if (it.request?.serial == done.serial) it.copy(request = null) else it }
+        photoSaveLine(done.result, done.desktop)?.let {
+            toast(it, if (done.result == PhotoSaveResult.SAVED) ToastType.Positive else ToastType.Warning)
+        }
+    }
+
+    /** The Camera tile's picture: the newest photo's file, read when the phone opens. */
+    private fun loadCameraPhoto() {
+        val newest = game.game.value?.player?.album?.lastOrNull()
+        if (newest == null) {
+            local.update { it.copy(cameraPhoto = null) }
+            return
+        }
+        if (local.value.cameraPhoto?.id == newest.id && local.value.cameraPhoto?.png != null) return
+        viewModelScope.launch {
+            val png = photos.read(slot, newest.id)
+            local.update { it.copy(cameraPhoto = PhotoBytes(newest.id, png)) }
+        }
+    }
+
+    /**
+     * Reads the PNGs of [ids] (the viewer's own photos: offline, only this slot's player takes photos) that aren't in
+     * [WorldUiState.photoFiles] yet (CTL-955). A missing file is kept as null, so it is read once.
+     */
+    private fun loadPhotoFiles(ids: Collection<String>) {
+        val wanted = ids.filterNot { local.value.photoFiles.has(it) }.distinct()
+        if (wanted.isEmpty()) return
+        viewModelScope.launch {
+            wanted.forEach { id ->
+                val png = photos.read(slot, id)
+                local.update { if (it.photoFiles.has(id)) it else it.copy(photoFiles = it.photoFiles.with(id, png)) }
+            }
+        }
+    }
+
+    /** Reads the thumbnails of today's festival photos for the contest sheet's Photo contest tab (CTL-955). */
+    private fun loadContestPhotos() {
+        val running = game.game.value ?: return
+        loadPhotoFiles(running.state.photoContestPhotoIds(running.player.id))
+    }
+
+    /** **Enter** on the Photo contest tab: the engine's refusal toasts its words, an entry says it is in (CTL-955). */
+    private fun enterContestPhoto(photoId: String) {
+        viewModelScope.launch {
+            val outcome = game.act(Action.EnterPhoto(photoId)) ?: return@launch
+            val rejection = outcome.rejection
+            if (rejection != null) {
+                toast(contestRefusalLine(rejection), ToastType.Warning)
+            } else {
+                toast(PHOTO_ENTERED, ToastType.Positive)
+            }
+        }
+    }
+
+    /** **Look** at the Village Hall's winning photo (CTL-955): only while one hangs and the records shelf is in reach. */
+    private fun openHallPhoto() {
+        if (!state.value.hallPhotoButton) return
+        val running = game.game.value ?: return
+        val card = running.state.hallPhotoCard(running.player) ?: return
+        local.update { it.copy(hallPhotoOpen = true) }
+        card.photoId?.let { loadPhotoFiles(listOf(it)) }
+    }
+
     private fun toast(message: String, type: ToastType = ToastType.Info) {
         local.update { it.copy(toast = ToastMessage(message, type)) }
     }
 
     companion object {
+        /** How long the first-find card stays (CTL-946, D-1201). */
+        const val FIRST_FIND_MS = 3_000L
+
+        /** The new-entry toast waits this long so it doesn't replace the action's own toast (CTL-946). */
+        const val FIND_TOAST_DELAY_MS = 1_200L
+
+        /** The hearing's second toast waits this long after its first (CTL-961). */
+        const val HEARING_TOAST_GAP_MS = 2_500L
         const val VILLAGE = "village-v1"
         const val VILLAGE_START = "player-start"
         const val WAKE_SPAWN = "wake"
@@ -3390,15 +6396,34 @@ private data class ShopVisit(
     val askLine: String? = null,
     /** CTL-900: the ask-out card is up over the picker. */
     val asking: Boolean = false,
+    /** CTL-904: the propose card is up over the picker. */
+    val proposing: Boolean = false,
     /** CTL-900: the date sheet is open on this place. */
     val date: DateVisit? = null,
+    /** CTL-904: the wedding sheet is open with these choices. */
+    val wedding: WeddingVisit? = null,
+    /** CTL-906: the chore sheet is open with these choices. */
+    val chore: ChoreVisit? = null,
+    /** CTL-919: the teach sheet is open over a child's talk box. */
+    val teach: Boolean = false,
+    /** CTL-943: Nora's pitch is open in her talk box. */
+    val pitch: Boolean = false,
+    /** CTL-943: the story builder is open over Nora's talk box with these choices. */
+    val story: StoryVisit? = null,
     val marketTab: MarketTab = MarketTab.Buy,
     val selected: String? = null,
     val quantity: Long? = null,
     val storeTab: StoreTab = StoreTab.Tools,
     val coopTab: CoopTab = CoopTab.Animals,
+    /** CTL-908: the pet treat stepper on the cooperative's Bait tab (null: 1). */
+    val treatQuantity: Long? = null,
+    /** CTL-925: each pantry good's stepper on the cooperative's Bait · Treats · Pantry tab (missing: 1). */
+    val pantryQuantities: Map<String, Long> = emptyMap(),
     val bankTab: BankTab = BankTab.Save,
 )
+
+/** The open chore sheet's choices (CTL-906): null means the sheet's default. */
+private data class ChoreVisit(val chore: Chore? = null, val everyDay: Boolean? = null)
 
 /** The open date sheet's chosen [place] (CTL-900). */
 private data class DateVisit(val place: DatePlace = DatePlace.RIVERSIDE_SUNSET)
@@ -3473,6 +6498,20 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.CartClosed -> "The food carts sell from $opens to $closes."
 
+    is Rejection.StallClosed -> "The festival stalls open from $opens to $closes."
+
+    is Rejection.JewelerClosed -> "The jeweler sells from $opens to $closes."
+
+    is Rejection.NoSuchSlot -> "There is no festival stall there."
+
+    is Rejection.SlotTaken -> "Someone rented this stall today."
+
+    Rejection.AlreadyRented -> "You rented a festival stall today already."
+
+    Rejection.NoFestivalStall -> "Rent a festival stall first."
+
+    is Rejection.NotSellable -> "${itemName(itemId)} doesn't sell at a festival stall."
+
     is Rejection.NotFood -> "You can't eat that."
 
     is Rejection.NotOnMenu -> "Mel doesn't cook that."
@@ -3513,6 +6552,17 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NoQuarryPass -> "You need a quarry pass: the Village Hall sells it."
 
     is Rejection.AlreadyHasQuarryPass -> "You already have the quarry pass."
+
+    is Rejection.HallClosed, is Rejection.TooNew, is Rejection.FilingClosed, Rejection.AlreadyFiled,
+    Rejection.NotFiled, is Rejection.NotAProject, is Rejection.NotVotingDay, is Rejection.PollsClosed,
+    Rejection.AlreadyVoted, is Rejection.NotACandidate, is Rejection.TooManyVotes,
+    -> officeWhy()
+
+    Rejection.NoProject -> "No town project is running. The Village Chief picks the next one tonight."
+
+    Rejection.ProjectFullyFunded -> "The project is fully funded: the builders are on it."
+
+    is Rejection.NotDonatable -> "Only stone and gravel go to a town project."
 
     is Rejection.AlreadyHasBackpack -> "You already have the backpack."
 
@@ -3645,6 +6695,10 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.NoKitchen -> "You need a kitchen counter in your house."
 
+    Rejection.KitchenScorched -> SCORCHED_LINE
+
+    Rejection.NotScorched -> "Your kitchen isn't scorched."
+
     is Rejection.UnknownRecipe -> "Nobody knows that recipe."
 
     is Rejection.RecipeLocked -> "That recipe needs Cooking $level."
@@ -3664,6 +6718,15 @@ internal fun Rejection.message(): String = when (this) {
     Rejection.DateToday -> "You've had a date today."
 
     is Rejection.InvalidReplies -> "Answer all $beats questions first."
+
+    // CTL-968: the public posts.
+    is Rejection.ReputationTooLow -> "A post needs reputation $needed; you have $have."
+
+    is Rejection.HasPost -> "You're in the ${post.title} already. One post at a time."
+
+    Rejection.NoPost -> "You hold no post."
+
+    is Rejection.NotYourPost -> "That shift is for the ${post.title}."
 
     else -> "You can't do that now."
 }
@@ -3702,6 +6765,8 @@ private fun hudOf(running: RunningGame): HudUi {
         maxStamina = player.maxStamina(running.state.tunables),
         wet = running.state.weather == Weather.RAIN || running.state.stormToday != null,
         refreshedUntil = player.boost?.takeIf { player.refreshed() }?.until?.short(),
+        sickUntil = player.sick?.let(::sickUntilLabel),
+        scorched = player.scorched != null,
     )
 }
 
@@ -3714,6 +6779,28 @@ private fun WorldAction.answersCaveIn(): Boolean = this is WorldAction.StepBack 
 private fun WorldAction.inHeartScene(): Boolean = this is WorldAction.FinishHeartScene ||
     this is WorldAction.LeaveHeartScene || this is WorldAction.ConfirmLeaveScene || this is WorldAction.Back ||
     this is WorldAction.ToastShown || this is WorldAction.FeedbackShown || this is WorldAction.Quit
+
+/** What goes through while photo mode is open (CTL-953): its own actions, Back and the screen's bookkeeping. */
+private fun WorldAction.inPhotoMode(): Boolean = this is WorldAction.ClosePhotoMode ||
+    this is WorldAction.SelectPhotoTab || this is WorldAction.CyclePhotoTab || this is WorldAction.PickPose ||
+    this is WorldAction.PickFilter || this is WorldAction.PickFrame || this is WorldAction.AddSticker ||
+    this is WorldAction.MoveSticker || this is WorldAction.ResizeSticker || this is WorldAction.SelectSticker ||
+    this is WorldAction.RemoveSticker || this is WorldAction.HidePhotoControls ||
+    this is WorldAction.ShowPhotoControls || this is WorldAction.Shutter || this is WorldAction.TakeAnother ||
+    this is WorldAction.PhotoCardAlbum || this is WorldAction.UsePhotoAsEvidence || this.inAlbum() ||
+    this is WorldAction.Back ||
+    this is WorldAction.ToastShown || this is WorldAction.FeedbackShown || this is WorldAction.Quit
+
+/**
+ * The album's own actions (CTL-954): none of the engine's actions they send takes clock time, so they may run while
+ * photo mode holds the world.
+ */
+private fun WorldAction.inAlbum(): Boolean = this is WorldAction.OpenAlbum || this is WorldAction.CloseAlbum ||
+    this is WorldAction.ShowOlderPhotos || this is WorldAction.OpenAlbumPhoto ||
+    this is WorldAction.CloseAlbumPhoto || this is WorldAction.SetPhotoMark || this is WorldAction.ShowFrameChoices ||
+    this is WorldAction.FrameAlbumPhoto || this is WorldAction.SendAlbumPhotoToDaily ||
+    this is WorldAction.EnterAlbumPhoto || this is WorldAction.AskDeletePhoto ||
+    this is WorldAction.AnswerDeletePhoto || this is WorldAction.FileAlbumPhoto || this is WorldAction.PhotoFileDone
 
 /** What still goes through while the pause menu is open: the menu's own actions and the screen's bookkeeping. */
 private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
@@ -3751,6 +6838,15 @@ private sealed interface PhoneScreen {
 
     /** The People app (CTL-864) on [tab], [open] a met villager's profile or the list. */
     data class People(val tab: PeopleTab, val open: String?) : PhoneScreen
+
+    /** The reporter's Notebook (CTL-943) on [tab]. */
+    data class Notebook(val tab: NotebookTab) : PhoneScreen
+
+    /** The Collection app (CTL-946) at [view]. */
+    data class Collection(val view: BookView) : PhoneScreen
+
+    /** The Fund board opened from the Bank app (CTL-935), at [view]. */
+    data class FundBoard(val view: FundBoardView) : PhoneScreen
 }
 
 /** The small view-model flows combined into one, so the state's `combine` stays within its typed arities. */

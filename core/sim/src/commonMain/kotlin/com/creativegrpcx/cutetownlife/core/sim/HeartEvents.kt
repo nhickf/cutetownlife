@@ -23,6 +23,10 @@ import kotlinx.serialization.Serializable
  * [weddingEndHour] for [weddingMinutes]; reputation [simpleWeddingReputation] / [fineWeddingReputation] and
  * [simpleWeddingGuests] / [fineWeddingGuests] guests by the ring; a fine ring's day lifts the village's demand to
  * [fineWeddingDemandPercent]; a missed wedding moves at least [weddingMissedDays] days on.
+ *
+ * Married life (CTL-905, Chore.kt): a moved-in spouse does the chore asked at [choreHour] (06:00) each morning.
+ *
+ * Jewelry crafting (CTL-969, Crafting.kt): [crafted] holds what each piece made at the forge takes ([CraftSpec]).
  */
 @Serializable
 data class RelationshipTunables(
@@ -59,6 +63,8 @@ data class RelationshipTunables(
     val fineWeddingGuests: Int = 24,
     val fineWeddingDemandPercent: Int = 115,
     val weddingMissedDays: Int = 3,
+    val choreHour: Int = 6,
+    val crafted: Map<String, CraftSpec> = CraftSpec.DEFAULTS,
 )
 
 /**
@@ -90,6 +96,14 @@ object HeartEvents {
         "celine" to listOf(listOf(0, 0), listOf(1, 0), listOf(0, 1), listOf(1, 1), listOf(0, 0)),
         "raf" to listOf(listOf(1, 0), listOf(0, 0), listOf(1, 1), listOf(0, 1), listOf(1, 1)),
         "mika" to listOf(listOf(0, 1), listOf(1, 0), listOf(0, 0), listOf(1, 0), listOf(1, 1)),
+        // CTL-920: the last seven, friendship events (their words are CTL-923's).
+        "rosa" to listOf(listOf(1, 0), listOf(0, 0), listOf(1, 1), listOf(0, 1), listOf(1, 0)),
+        "ben" to listOf(listOf(0, 1), listOf(1, 1), listOf(0, 0), listOf(1, 0), listOf(0, 1)),
+        "lita" to listOf(listOf(1, 1), listOf(0, 1), listOf(1, 0), listOf(0, 0), listOf(1, 1)),
+        "tomas" to listOf(listOf(0, 0), listOf(1, 0), listOf(0, 1), listOf(1, 1), listOf(0, 0)),
+        "iris" to listOf(listOf(1, 0), listOf(1, 1), listOf(0, 0), listOf(0, 1), listOf(1, 0)),
+        "joy" to listOf(listOf(0, 1), listOf(0, 0), listOf(1, 1), listOf(1, 0), listOf(0, 1)),
+        "nora" to listOf(listOf(1, 1), listOf(1, 0), listOf(0, 1), listOf(0, 0), listOf(1, 0)),
     )
 
     /** The thresholds the events are written for, in order (the default [RelationshipTunables.heartEventHearts]). */

@@ -4,6 +4,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.model.FixSpots
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.FIND_PLACES
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -79,6 +80,9 @@ internal object MapNeeds {
 
     private fun place(name: String, purpose: String, building: String?, tiles: Pair<Int, Int>) =
         Need("places", name = name, purpose = purpose, building = building, tiles = tiles)
+
+    /** The FIND places' sizes in tiles, for a placeholder (the map's River and Fishing dock today). */
+    private val FIND_PLACE_TILES = mapOf("River" to (4 to 48), "Fishing dock" to (8 to 9))
 
     private val marketDoor = Haunt.MARKET.dest.spawn!!
     private val hardwareDoor = Haunt.HARDWARE.dest.spawn!!
@@ -242,6 +246,35 @@ internal object MapNeeds {
                 "use" to FOOD_CART,
             ),
         )
+        add(
+            obj(
+                "The traveling jeweler's stand on the plaza (32 x 16, a placeholder drawn as Prop/Jeweler stand); shown from 12:00 on a festival day with the food cart (Jeweler.kt JEWELER).",
+                "Plaza",
+                2 to 1,
+                "use" to JEWELER,
+                "festival" to "cart",
+            ),
+        )
+        add(
+            obj(
+                "The Hall of Fame on the plaza (48 x 32, a placeholder drawn as Prop/Hall of Fame); plaques, CTL-949.",
+                "Plaza",
+                3 to 2,
+                "use" to HALL_OF_FAME,
+            ),
+        )
+        (0 until Balance.DEFAULT.festivalStalls.slots).forEach { slot ->
+            add(
+                obj(
+                    "Festival stall ${slot + 1} on the plaza: players rent it on a festival afternoon, an NPC vendor stands at it otherwise; shown while the food cart is (FestivalStall.kt FESTIVAL_STALL).",
+                    "Plaza",
+                    2 to 1,
+                    "use" to FESTIVAL_STALL,
+                    "slot" to "$slot",
+                    "festival" to "stall",
+                ),
+            )
+        }
         FixSpots.ALL.forEach {
             add(
                 obj(
@@ -310,6 +343,25 @@ internal object MapNeeds {
             ),
         )
         add(place("Your farm", "The Map app draws it as a field (PhoneMap.kt placeKind).", "Farm", 16 to 20))
+        add(
+            place(
+                Haunt.PLAYGROUND.dest.place!!,
+                "Where Joy takes the children after school: its walkable tile nearest the centre (Schedules.kt Haunt.PLAYGROUND).",
+                "Playground",
+                5 to 5,
+            ),
+        )
+        // Lost things (CTL-957): a FIND request names one of these places; the ones not listed above get their own need.
+        FIND_PLACES.filter { name -> none { it.layer == "places" && it.name == name } }.forEach { name ->
+            add(
+                place(
+                    name,
+                    "Where a villager's lost thing is found: a FIND request's place (core:sim Requests.kt FIND_PLACES).",
+                    name,
+                    FIND_PLACE_TILES[name] ?: (4 to 4),
+                ),
+            )
+        }
 
         add(
             Need(
@@ -430,7 +482,11 @@ internal object MapNeeds {
         "interior",
         listOf(
             spawn("door", "Where you stand coming in from the village.", "Village Hall"),
-            spawn("chief", "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK).", "Village Hall"),
+            spawn(
+                Haunt.CHIEF.roomSpawn!!,
+                "Where the Chief stands at the desk (Quarry.kt CHIEF_DESK): Rosa in her hours (Schedules.kt Haunt.CHIEF).",
+                "Village Hall",
+            ),
             obj(
                 "The Chief's desk: the quarry pass sheet (Quarry.kt CHIEF_DESK).",
                 "Village Hall",

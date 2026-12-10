@@ -6,12 +6,16 @@ import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.Friendship
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
+import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.caughtOut
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
+import com.creativegrpcx.cutetownlife.core.ui.WONT_RUN_AGAIN
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
+import com.creativegrpcx.cutetownlife.core.ui.title
 
 /** The People app's tabs (CTL-864, D-704): everyone met, the shopkeepers, and the AI neighbours (later). */
 enum class PeopleTab(val label: String) {
@@ -32,7 +36,10 @@ data class PersonRow(
     val birthday: String,
     val hearts: String,
     val heartProgress: Float,
-    /** "Dating you" while this villager is the player's partner (CTL-900), else null. */
+    /**
+     * The bond line (CTL-900, CTL-904): "Married · since Rainy 12" for the spouse, "Engaged" for the fiance(e), "Dating
+     * you" for the partner, else null.
+     */
     val dating: String? = null,
 )
 
@@ -57,10 +64,30 @@ data class PersonProfile(
     val heartEvents: List<HeartEventRow>,
     /** The partner's lines (CTL-900): "Dating you · since Rainy 4", "Last date: Rainy 9" or "No date yet". */
     val datingLines: List<String> = emptyList(),
+    /** CTL-904: the **Break up** button's label for the dating or engaged partner, else null. */
+    val breakUp: String? = null,
+    /** CTL-906: the **Separate** button's label for the spouse, else null. */
+    val separate: String? = null,
+    /** CTL-961: "Won't run again" for an AI official the hearings caught twice (caughtOut), else null. */
+    val caught: String? = null,
 )
 
 /** The People app (CTL-864): the [tab]'s [rows] (met villagers only), why it is [empty], or a profile [open] over it. */
-data class PhonePeople(val tab: PeopleTab, val rows: List<PersonRow>, val empty: String?, val open: PersonProfile?)
+data class PhonePeople(
+    val tab: PeopleTab,
+    val rows: List<PersonRow>,
+    val empty: String?,
+    val open: PersonProfile?,
+    /** CTL-908: the **Family** group above the All tab's list: the spouse, then the pet; empty with neither. */
+    val family: List<FamilyRowUi> = emptyList(),
+    /** CTL-917: a child's profile over the list (their row in the Family group opened); null otherwise. */
+    val child: ChildProfile? = null,
+    /** CTL-968: the player's own line on the All tab, "You · Village Watch" while they hold a post; else null. */
+    val you: String? = null,
+) {
+    /** True while a profile (a villager's or a child's) is open over the list: Back goes to the list first. */
+    val isOpen: Boolean get() = open != null || child != null
+}
 
 internal const val PEOPLE_EMPTY = "Talk to people to meet them."
 internal const val PEOPLE_AI_LATER = "AI neighbours come later."
@@ -94,12 +121,12 @@ private fun GameState.personRow(player: Player, villager: Villager): PersonRow {
     return PersonRow(
         villagerId = villager.id,
         name = villager.name,
-        role = villager.role,
+        role = roleWithOffice(villager.id, villager.role),
         look = villager.id,
         birthday = villager.birthday.label,
         hearts = hearts,
         heartProgress = progress,
-        dating = DATING_YOU.takeIf { player.partner?.villagerId == villager.id },
+        dating = bondLine(player, villager),
     )
 }
 
@@ -107,11 +134,32 @@ private fun GameState.personRow(player: Player, villager: Villager): PersonRow {
 internal const val DATING_YOU = "Dating you"
 internal const val NO_DATE_YET = "No date yet"
 
-/** [villager]'s dating lines when they are [player]'s partner: since when, and the last date. */
+/** The People app's married and engaged words (CTL-904). */
+internal const val ENGAGED = "Engaged"
+
+/** The row's bond line: the spouse first, then the fiance(e), then the partner. */
+private fun bondLine(player: Player, villager: Villager): String? = when {
+    player.spouse?.villagerId == villager.id -> "Married · since ${player.spouse?.since?.dayLabel}"
+    player.engaged?.villagerId == villager.id -> ENGAGED
+    player.partner?.villagerId == villager.id -> DATING_YOU
+    else -> null
+}
+
+/** [villager]'s lines when they are [player]'s spouse, fiance(e) or partner: since when, and the last date. */
 private fun datingLines(player: Player, villager: Villager): List<String> {
+    player.spouse?.takeIf {
+        it.villagerId == villager.id
+    }?.let { return listOf("Married · since ${it.since.dayLabel}", it.profileChoreLine()) }
     val partner = player.partner?.takeIf { it.villagerId == villager.id } ?: return emptyList()
+    val engaged = player.engaged?.takeIf { it.villagerId == villager.id }
     return listOf(
-        "$DATING_YOU · since ${partner.since.dayLabel}",
+        if (engaged !=
+            null
+        ) {
+            "$ENGAGED · since ${engaged.since.dayLabel}"
+        } else {
+            "$DATING_YOU · since ${partner.since.dayLabel}"
+        },
         partner.lastDate?.let { "Last date: ${it.dayLabel}" } ?: NO_DATE_YET,
     )
 }
@@ -149,6 +197,9 @@ internal fun GameState.personProfile(player: Player, villager: Villager): Person
         dayLocked = THEIR_DAY_LOCKED.takeIf { !knows },
         heartEvents = heartEventRows(player, villager.id),
         datingLines = datingLines(player, villager),
+        breakUp = BREAK_UP.takeIf { player.canBreakUpWith(villager.id) },
+        separate = SEPARATE.takeIf { player.spouse?.villagerId == villager.id },
+        caught = WONT_RUN_AGAIN.takeIf { caughtOut(Holder.Villager(villager.id)) },
     )
 }
 
@@ -157,9 +208,15 @@ internal fun GameState.personProfile(player: Player, villager: Villager): Person
  * id shows the list). Rows only for met villagers, in the roster's order; the AI tab is empty until neighbours show.
  */
 internal fun GameState.phonePeople(player: Player, tab: PeopleTab, open: String?): PhonePeople {
-    // The partner first (CTL-900), then the roster's order.
+    // The spouse first (CTL-904), then the partner (CTL-900), then the roster's order.
     val met = Roster.ALL.filter { player.friendshipWith(it.id).met }
-        .sortedBy { if (it.id == player.partner?.villagerId) 0 else 1 }
+        .sortedBy {
+            when (it.id) {
+                player.spouse?.villagerId -> 0
+                player.partner?.villagerId -> 1
+                else -> 2
+            }
+        }
     val shown = when (tab) {
         PeopleTab.All -> met
         PeopleTab.Shops -> met.filter { it.id in SHOPKEEPERS }
@@ -175,5 +232,8 @@ internal fun GameState.phonePeople(player: Player, tab: PeopleTab, open: String?
         rows = shown.map { personRow(player, it) },
         empty = empty,
         open = met.firstOrNull { it.id == open }?.let { personProfile(player, it) },
+        family = if (tab == PeopleTab.All) familyRows(player) else emptyList(),
+        child = open?.let { childProfile(player, it) },
+        you = player.post?.takeIf { tab == PeopleTab.All }?.let { "You · ${it.title}" },
     )
 }

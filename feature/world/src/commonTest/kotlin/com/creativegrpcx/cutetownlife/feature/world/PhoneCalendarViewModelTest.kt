@@ -86,13 +86,17 @@ class PhoneCalendarViewModelTest {
                 3 to listOf(CalendarMark.Festival),
                 // Mel's birthday is Rainy 11 too (CTL-864): the storm first.
                 11 to listOf(CalendarMark.Storm, CalendarMark.Birthday),
+                // Iris's (14) and Ben's (21) since CTL-920.
+                14 to listOf(CalendarMark.Birthday),
                 15 to listOf(CalendarMark.Payday),
                 18 to listOf(CalendarMark.Festival),
+                21 to listOf(CalendarMark.Birthday),
                 28 to listOf(CalendarMark.Payday),
             ),
             marked,
         )
-        assertEquals(CalendarMark.entries, calendar.legend)
+        // CTL-904: the wedding's mark joins the legend only once a wedding day is set (WeddingViewModelTest).
+        assertEquals(CalendarMark.entries - CalendarMark.Wedding - CalendarMark.Arrival, calendar.legend)
 
         // Past days shaded, today outlined and selected when the app opens.
         assertTrue(calendar.days.take(8).all { it.past })
@@ -122,7 +126,8 @@ class PhoneCalendarViewModelTest {
                 CalendarEntryUi(
                     CalendarEntryKind.Festival,
                     "Rainy Day Bazaar",
-                    "Best catch at the cooperative, 12:00 to 18:00 · more shoppers at the stalls",
+                    "Best catch at the cooperative, 12:00 to 18:00 · more shoppers at the stalls\n" +
+                        "Rent a festival stall from 12:00",
                 ),
             ),
             world.calendar.detail!!.entries,
@@ -243,6 +248,8 @@ class PhoneCalendarViewModelTest {
         world.onAction(WorldAction.SelectCalendarDay(5))
         assertEquals(
             listOf(
+                // Dry 5 is Rosa's birthday (CTL-920: present).
+                CalendarEntryUi(CalendarEntryKind.Birthday, "Rosa's birthday", null),
                 CalendarEntryUi(
                     CalendarEntryKind.Order,
                     "Board order ends · Buying 10 kg Cabbage",

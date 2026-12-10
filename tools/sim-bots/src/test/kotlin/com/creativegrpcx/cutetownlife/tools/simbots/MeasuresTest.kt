@@ -23,7 +23,10 @@ class MeasuresTest {
         // A wide display, so the vendor has room for a 15:00 reserve and waits for it (Design Review B2's room is
         // otherwise mostly used by the morning listing).
         val wide = mapOf("displayAllowance" to 200, "stallCap" to 200).mapValues { JsonPrimitive(it.value) }
-        val tunables = Balance.DEFAULT.withOverrides(wide)
+        // The AI Chief off, as the world runner below plays it (CTL-932): its projects would grow the village.
+        val tunables = Balance.DEFAULT.withOverrides(wide).let {
+            it.copy(government = it.government.copy(aiChiefBuilds = false))
+        }
         val vendor = VendorBrain(seed = 1, start = GameState.newVendor(seed = 1, tunables)).apply {
             play(GameDate.DAYS_PER_YEAR)
         }

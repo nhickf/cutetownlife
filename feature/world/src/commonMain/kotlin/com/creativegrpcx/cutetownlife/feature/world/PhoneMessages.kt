@@ -19,6 +19,8 @@ data class MessageDay(val label: String, val bubbles: List<MessageBubble>)
 /**
  * One sender's thread (CTL-858, D-302): the list row ([title], [initial], the newest notice's [dayLabel] and its
  * [lastLine], how many are [unread]) and the conversation ([subtitle], [days] oldest first, the newest at the bottom).
+ * The Village Hall's thread also holds a player Councilor's [vote] card while a proposal is open (CTL-940), pinned
+ * above the bubbles; not voted yet, it counts as one unread and is the list row's line.
  */
 data class MessageThread(
     val from: NoticeFrom,
@@ -29,6 +31,8 @@ data class MessageThread(
     val lastLine: String,
     val unread: Int,
     val days: List<MessageDay>,
+    val vote: CouncilVoteCard? = null,
+    val recall: RecallCard? = null,
 )
 
 /**
@@ -39,31 +43,56 @@ data class PhoneMessages(val threads: List<MessageThread>, val open: NoticeFrom?
 
 internal const val MESSAGES_EMPTY = "No messages yet."
 
-/** The tile's badge: how many notices are unread, null at 0. */
-internal fun Player.messagesBadge(): String? = unreadNotices().size.takeIf { it > 0 }?.toString()
-
 /** Today's newest notice (dated [today]) as a line for the phone home's "Today", or null. */
 internal fun Player.noticeToday(today: GameDate): String? = inbox.lastOrNull { it.day == today.day }?.text()
 
-/** The Messages app for [player] with [open] (a sender with notices) over the list, or the list alone. */
-internal fun phoneMessages(player: Player, open: NoticeFrom?): PhoneMessages {
+/**
+ * The Messages app for [player] with [open] (a sender with notices or the [vote] card) over the list, or the list
+ * alone. [vote] is the player's council vote card ([councilVoteCard]; CTL-940), in the Village Hall's thread.
+ */
+internal fun phoneMessages(
+    player: Player,
+    open: NoticeFrom?,
+    vote: CouncilVoteCard? = null,
+    recall: RecallCard? = null,
+): PhoneMessages {
     val unread = player.unreadNotices().toSet()
     val threads = NoticeFrom.entries.mapNotNull { from ->
         val notices = player.inbox.filter { it.from == from }
-        val newest = notices.lastOrNull() ?: return@mapNotNull null
+        val card = vote.takeIf { from == NoticeFrom.VILLAGE_HALL }
+        val recallCard = recall.takeIf { from == NoticeFrom.VILLAGE_HALL }
+        val newest = notices.lastOrNull()
+        if (newest == null && card == null && recallCard == null) return@mapNotNull null
+        val waiting = card?.canVote == true
+        val recallWaiting = recallCard?.canVote == true
+        // The row's line: a vote waiting first, then a recall waiting, then the newest notice, else a card's line.
+        val pinned = (card?.lines ?: recallCard?.lines)?.drop(1)?.first()
         MessageThread(
             from = from,
             title = from.title,
             initial = from.initial,
             subtitle = from.subtitle,
-            dayLabel = GameDate(newest.day).dayLabel,
-            lastLine = newest.text(),
-            unread = notices.count { it in unread },
+            dayLabel = card?.day ?: recallCard?.day ?: GameDate(newest!!.day).dayLabel,
+            lastLine = when {
+                waiting -> card!!.lines.drop(1).first()
+                recallWaiting -> recallCard!!.lines.drop(1).first()
+                newest == null -> pinned!!
+                else -> newest.text()
+            },
+            unread = notices.count { it in unread } + (if (waiting) 1 else 0) + if (recallWaiting) 1 else 0,
             days = notices.groupBy { it.day }.map { (day, group) ->
                 MessageDay(GameDate(day).dayLabel, group.map { MessageBubble(it.text(), it in unread) })
             },
+            vote = card,
+            recall = recallCard,
         )
-    }.sortedByDescending { thread -> player.inbox.last { it.from == thread.from }.day }
+    }.sortedByDescending { thread ->
+        if (thread.vote != null || thread.recall != null) {
+            Int.MAX_VALUE
+        } else {
+            player.inbox.last { it.from == thread.from }.day
+        }
+    }
     return PhoneMessages(
         threads = threads,
         open = open?.takeIf { from -> threads.any { it.from == from } },

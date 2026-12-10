@@ -81,8 +81,26 @@ enum class Verb(val label: String) {
     /** The festival food cart on the plaza: its snack sheet (CTL-890). */
     Snacks("Snacks"),
 
+    /** The traveling jeweler's stand on the plaza: its sheet (CTL-929). */
+    Jeweler("Jeweler"),
+
+    /** The Hall of Fame's wall on the plaza: its plaques (CTL-949). */
+    Read("Read"),
+
     /** A fix spot you took a request for: hammer it, 1 h and 15 stamina (CTL-892, D-602). */
     Fix("Fix"),
+
+    /** Your wedding at its place, from 10:00 to 12:00 on the day (CTL-904): the scene, then HoldWedding. */
+    Wedding("Wedding"),
+
+    /** Your pet at home: the care sheet (CTL-908). */
+    Pet("Pet"),
+
+    /** A free festival stall slot on the plaza: the rent confirm (CTL-927). Your own slot is [Stall]. */
+    Rent("Rent"),
+
+    /** The search spot of a lost thing you took a request for (CTL-960). */
+    Search("Search"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -164,7 +182,13 @@ private fun verbOf(kind: String): Verb = when (kind) {
     MARKET_BOARD -> Verb.Board
     CONTEST -> Verb.Talk
     FOOD_CART -> Verb.Snacks
+    JEWELER -> Verb.Jeweler
+    HALL_OF_FAME -> Verb.Read
+    FESTIVAL_STALL -> Verb.Rent
     FIX -> Verb.Fix
+    SEARCH -> Verb.Search
+    PET -> Verb.Pet
+    CHILD_KIND -> Verb.Talk
     COOP, PEN -> Verb.FeedAll
     else -> Verb.Use
 }

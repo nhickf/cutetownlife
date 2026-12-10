@@ -10,5 +10,15 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.core.render)
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(compose.desktop.currentOs)
+            }
+        }
     }
+}
+
+// Screenshot tests write their PNGs here; the PR commits them.
+tasks.withType<Test>().configureEach {
+    systemProperty("screenshotsOut", rootProject.layout.projectDirectory.dir("docs/screenshots").asFile.absolutePath)
 }

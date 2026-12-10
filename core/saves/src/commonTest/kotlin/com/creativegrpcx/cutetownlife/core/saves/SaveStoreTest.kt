@@ -73,6 +73,21 @@ class SaveStoreTest {
     }
 
     @Test
+    fun theCollectionAppsSeenDayIsKeptOnTheCardAndOlderCardsHaveNone() {
+        // CTL-946: bookSeenDay rides in slot.json; a card from before it decodes to null.
+        assertEquals(WriteResult.Done, store.save(1, played(1), meta.copy(bookSeenDay = 7)))
+        assertEquals(7, assertIs<LoadResult.Loaded>(store.load(1)).info?.bookSeenDay)
+
+        val card = root / "slot-1" / "slot.json"
+        val text = fs.read(card) { readUtf8() }
+        assertTrue("bookSeenDay" in text, "written once set")
+        val old = text.replace(Regex(",\\s*\"bookSeenDay\"\\s*:\\s*7|\"bookSeenDay\"\\s*:\\s*7\\s*,"), "")
+        assertTrue("bookSeenDay" !in old)
+        fs.write(card) { writeUtf8(old) }
+        assertNull(assertIs<LoadResult.Loaded>(store.load(1)).info?.bookSeenDay)
+    }
+
+    @Test
     fun threeSlotsListedEmptyOrFilled() {
         assertEquals((1..3).map { SlotEntry.Empty(it) }, store.slots())
         store.save(2, played(1), meta)

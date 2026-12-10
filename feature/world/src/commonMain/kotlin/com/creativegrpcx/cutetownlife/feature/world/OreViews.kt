@@ -21,6 +21,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.Sprite
+import com.creativegrpcx.cutetownlife.core.sim.RingTier
 
 /** One good a buyer takes (D-1104): the name and the price a unit, what you have, why not, and **Sell all · ₱N**. */
 @Composable
@@ -138,6 +139,48 @@ private fun JewelryView(jewelry: JewelrySheet, atlas: Atlas, onAction: (WorldAct
             Modifier.fillMaxWidth().testTag(JEWELRY_MAKE_TAG),
             enabled = jewelry.make.enabled,
         )
+        jewelry.rows.forEach { JewelryRowView(it, atlas, onAction) }
+    }
+}
+
+/** A ring or bands row (CTL-904): picture, title, detail, the reason it is Disabled, and its button. */
+@Composable
+private fun JewelryRowView(row: JewelryRow, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    val action = when (row.item) {
+        JewelryItem.SimpleRing -> WorldAction.BuyRing(RingTier.SIMPLE)
+        JewelryItem.FineRing -> WorldAction.BuyRing(RingTier.FINE)
+        JewelryItem.MakeRing -> WorldAction.MakeRing
+        JewelryItem.MakeBands -> WorldAction.MakeBands
+        JewelryItem.OrderBands -> WorldAction.OrderBands
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag("$JEWELRY_ROW_TAG-${row.item.name}")
+            .background(colors.insetFill)
+            .border(scale.dp(1), colors.insetBorder)
+            .padding(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Sprite(atlas, row.sprite, Modifier.size(scale.dp(JEWELRY_PICTURE)))
+            Column(Modifier.weight(1f)) {
+                PixelText(row.title)
+                row.detail?.let { PixelText(it, color = colors.textSecondary) }
+            }
+        }
+        row.button.why?.let { PixelText(it, color = colors.statusWarning) }
+        PixelButton(
+            row.button.label,
+            { onAction(action) },
+            Modifier.fillMaxWidth().testTag("$JEWELRY_ROW_BUTTON_TAG-${row.item.name}"),
+            enabled = row.button.enabled,
+        )
     }
 }
 
@@ -145,6 +188,8 @@ private const val JEWELRY_PICTURE = 24
 
 /** The Jewelry tab's nodes (UI tests). */
 const val JEWELRY_TAG = "forge-jewelry"
+const val JEWELRY_ROW_TAG = "forge-jewelry-row"
+const val JEWELRY_ROW_BUTTON_TAG = "forge-jewelry-row-button"
 const val JEWELRY_IN_BAG_TAG = "forge-jewelry-in-bag"
 const val JEWELRY_BUY_TAG = "forge-jewelry-buy"
 const val JEWELRY_MAKE_TAG = "forge-jewelry-make"
@@ -193,10 +238,7 @@ internal fun FundSheetView(sheet: FundSheet, onAction: (WorldAction) -> Unit) {
                 sheet.rows.forEach { SellRowView(it, OreBuyer.Fund, onAction) }
             }
 
-            FundTab.Donate -> {
-                sheet.donate.forEach { PixelText(it, color = colors.textSecondary) }
-                PixelButton("Donate", {}, Modifier.fillMaxWidth(), enabled = false)
-            }
+            FundTab.Donate -> DonatePart(sheet.donate, onAction)
         }
     }
 }

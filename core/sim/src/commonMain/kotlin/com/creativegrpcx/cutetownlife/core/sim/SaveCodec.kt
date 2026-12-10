@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -36,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 33
+    const val CURRENT_VERSION = 58
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -72,7 +74,282 @@ object SaveCodec {
         30 to ::dating,
         31 to ::rings,
         32 to ::wedding,
+        33 to ::chores,
+        34 to ::pets,
+        35 to ::family,
+        36 to ::school,
+        37 to ::pantry,
+        38 to ::festivalStalls,
+        39 to ::jeweler,
+        40 to ::roastPig,
+        41 to ::townProjects,
+        42 to ::fundBook,
+        43 to ::offices,
+        44 to ::council,
+        45 to ::reporter,
+        46 to ::collection,
+        47 to ::fiestaTreasurerRecall,
+        48 to ::hallOfFame,
+        49 to ::photos,
+        50 to ::photoContest,
+        51 to ::drama,
+        52 to ::lostThings,
+        53 to ::scandals,
+        54 to ::deepCave,
+        55 to ::fire,
+        56 to ::posts,
+        57 to ::jewelryCrafting,
     )
+
+    /**
+     * Version 57 → 58: jewelry crafting (CTL-969). Saved relationship tunables get [RelationshipTunables.crafted] and the
+     * festival stall tunables [FestivalStallTunables.craftedPool] / [FestivalStallTunables.craftedFiestaPool] at their
+     * defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun jewelryCrafting(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 56 → 57: the public posts (CTL-967). Nobody holds a post, no post shifts worked or pay due, nobody on
+     * duty, the government's post numbers at their defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun posts(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 55 → 56: fire (CTL-965). The drama's fire numbers at their defaults, nobody's kitchen scorched, no fire
+     * extinguisher, nobody has cooked yet ([Player.cookedOn] null), which the defaults give. Nothing needs writing.
+     */
+    internal fun fire(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 54 → 55: the deep cave (CTL-962). An older world's saved mining tunables get [MiningTunables.floors] 40
+     * (a saved number above it kept), the bands from floor 21 and 31 appended after the saved ones (unless a band from
+     * that floor is saved), gold ore, jade and both fossils in `junkshopBuys` and `junkshopReducedGoods` and gold ore's
+     * smelt to a gold bar in `bars` (any saved value of the same key kept); [MiningTunables.wholeFinds] and
+     * [MiningTunables.brainMaxFloor] (20) load at their defaults. Everything else stays.
+     */
+    internal fun deepCave(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val mining = tunables["mining"] as? JsonObject ?: return state
+        val defaults = MiningTunables()
+        val deep = defaults.floorBands.filter { it.fromFloor > DEEP_CAVE_FROM }
+        var updated = mining
+        val floors = (mining["floors"] as? JsonPrimitive)?.int ?: defaults.floors
+        updated = JsonObject(updated + ("floors" to JsonPrimitive(maxOf(floors, defaults.floors))))
+        (mining["floorBands"] as? JsonArray)?.let { saved ->
+            val from = saved.mapNotNull { ((it as? JsonObject)?.get("fromFloor") as? JsonPrimitive)?.int }
+            val more = deep.filter {
+                it.fromFloor !in from
+            }.map { json.encodeToJsonElement(FloorBand.serializer(), it) }
+            if (more.isNotEmpty()) updated = JsonObject(updated + ("floorBands" to JsonArray(saved + more)))
+        }
+        val added = listOf(ItemIds.GOLD_ORE, ItemIds.JADE, ItemIds.SHELL_FOSSIL, ItemIds.FERN_FOSSIL)
+        updated = listOf("junkshopBuys", "junkshopReducedGoods").fold(updated) { acc, key ->
+            val saved = acc[key] as? JsonArray ?: return@fold acc
+            val ids = saved.map { it.jsonPrimitive.content }
+            val more = added.filter { it !in ids }.map { JsonPrimitive(it) }
+            if (more.isEmpty()) acc else JsonObject(acc + (key to JsonArray(saved + more)))
+        }
+        (updated["bars"] as? JsonObject)?.let { bars ->
+            if (ItemIds.GOLD_ORE !in bars) {
+                updated =
+                    JsonObject(
+                        updated + ("bars" to JsonObject(bars + (ItemIds.GOLD_ORE to JsonPrimitive(ItemIds.GOLD_BAR)))),
+                    )
+            }
+        }
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("mining" to updated))))
+    }
+
+    /** The last floor band before the deep cave's (CTL-962): bands from a floor above it are the new ones. */
+    private const val DEEP_CAVE_FROM = 20
+
+    /**
+     * Version 53 → 54: scandals (CTL-958). No skims, no scandals, no caught officials, nobody's stall under a scandal, a
+     * receipt behind every saved Fund book entry, the new drama numbers at their defaults, which the defaults give.
+     * Nothing needs writing.
+     */
+    internal fun scandals(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 52 → 53: lost things (CTL-957). No FIND requests on the board, the new drama numbers (lostChancePercent,
+     * findPay*, findDueDays*, findMinutes, findStamina, findXp) at their defaults, which the defaults give. Nothing needs
+     * writing.
+     */
+    internal fun lostThings(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 51 → 52: world drama settings, theft and sickness (CTL-956). The drama tunables at their defaults (politics
+     * DRAMA, incidents NORMAL), nobody sick, no door lock, which the defaults give. Nothing needs writing.
+     */
+    internal fun drama(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 50 → 51: the photo contest and the reader's photo (CTL-951). No photo entries, no photo at the Village Hall,
+     * nothing sent to the Daily, no reader photo, the new photo tunables at their defaults, which the defaults give.
+     * Nothing needs writing.
+     */
+    internal fun photoContest(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 49 → 50: photos (CTL-950). Every album empty, no frames made or on order, the photo tunables at their
+     * defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun photos(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 48 → 49: the Hall of Fame (CTL-949). No plaques for anyone; the night after loading awards what is already
+     * met. Nothing needs writing.
+     */
+    internal fun hallOfFame(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 47 → 48: the fiesta budget, the Treasurer and recall (CTL-947). A world saved before has a fiesta budget of
+     * 0 and nothing spent ([GameState.fiestaBudget], [GameState.fiestaSpent]), Carmen as Treasurer ([Offices.treasurer]'s
+     * default), no recall and no askers, no election kept ([GameState.lastElection]) and the government's new numbers at
+     * their defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun fiestaTreasurerRecall(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 46 → 47: the collection book (CTL-944). A world saved before has an empty [Player.book] and no
+     * [Player.setsComplete] for every player (nothing is rebuilt from tallies) and the collection tunables at their
+     * defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun collection(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 45 → 46: the reporter (CTL-941). A world saved before has nobody a reporter, no stories
+     * ([GameState.stories]) and the news tunables at their defaults, which the defaults give. Each player's
+     * [Player.harvestMark] starts at the kg they had harvested, so the first night counts only that day's harvest.
+     */
+    internal fun reporter(state: JsonObject): JsonObject {
+        val players = state["players"] as? JsonArray ?: return state
+        val marked = players.map { element ->
+            val player = element as? JsonObject ?: return@map element
+            val tally = player["tally"] as? JsonObject
+            val kg = (tally?.get("harvestedKg") as? JsonPrimitive)?.longOrNull ?: 0L
+            if ("harvestMark" in player) player else JsonObject(player + ("harvestMark" to JsonPrimitive(kg)))
+        }
+        return JsonObject(state + ("players" to JsonArray(marked)))
+    }
+
+    /**
+     * Version 44 → 45: the council (CTL-938). A world saved before has every rate at 100%, nothing pending, no proposal
+     * ([GameState.rates], [GameState.pendingRates], [GameState.proposal], [GameState.nextProposalId],
+     * [GameState.chosenProject], [GameState.skippedOnce] all have defaults) and the government's new numbers at their
+     * defaults, so the JSON passes through unchanged.
+     */
+    internal fun council(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 43 → 44: offices and elections (CTL-936). A world saved before gets the starting government (Chief Rosa,
+     * Councilors Ben, Iris and Dante, [Offices.starting]) to its year's last day, nobody filed; nobody holds an office
+     * ([Player.office] null, its default) and the government's new numbers take their defaults.
+     */
+    internal fun offices(state: JsonObject): JsonObject {
+        if ("offices" in state) return state
+        val day = state["date"]?.jsonPrimitive?.int ?: GameDate.FIRST.day
+        val starting = Offices.starting(GovernmentTunables(), GameDate(day))
+        return JsonObject(state + ("offices" to json.encodeToJsonElement(starting)))
+    }
+
+    /**
+     * Version 42 → 43: the Fund book (CTL-934). A world saved before gets an empty book whose season opens at the fund
+     * as loaded ([FundBook.opened]: no lines, no entries, no last season).
+     */
+    internal fun fundBook(state: JsonObject): JsonObject {
+        if ("fundBook" in state) return state
+        val fund = state["villageFund"]?.jsonPrimitive?.longOrNull ?: MiningTunables().villageFundStart
+        val day = state["date"]?.jsonPrimitive?.int ?: GameDate.FIRST.day
+        return JsonObject(state + ("fundBook" to json.encodeToJsonElement(FundBook.opened(fund, GameDate(day)))))
+    }
+
+    /**
+     * Version 41 → 42: town projects (CTL-932). A world saved before has no project running ([GameState.townProject]
+     * null) and [GovernmentTunables] at their defaults; both have defaults, so the JSON passes through unchanged. The
+     * projects it already built ([GameState.projects], by name) stay, and the AI Chief skips them.
+     */
+    internal fun townProjects(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 40 → 41: the whole roast pig (CTL-930). Its recipe ([CookingTunables.ROAST_RECIPES]) joins an older world's
+     * `cooking.recipes` unless it has a recipe of that id; any other saved recipe or cooking number stays. The older
+     * recipes have no `maxBatches`, `minutes` or `stamina` and read as null (the cooking tunables' own).
+     */
+    internal fun roastPig(state: JsonObject): JsonObject = withRecipes(state, CookingTunables.ROAST_RECIPES)
+
+    /** [state] with [recipes] added to its saved `cooking.recipes`, each unless a recipe of that id is there. */
+    private fun withRecipes(state: JsonObject, recipes: Map<String, Recipe>): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val cooking = tunables["cooking"] as? JsonObject ?: return state
+        val saved = cooking["recipes"] as? JsonObject ?: return state
+        val added = recipes.filterKeys { it !in saved }
+            .mapValues { (_, recipe) -> json.encodeToJsonElement(Recipe.serializer(), recipe) }
+        if (added.isEmpty()) return state
+        val withRecipes = JsonObject(cooking + ("recipes" to JsonObject(saved + added)))
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("cooking" to withRecipes))))
+    }
+
+    /**
+     * Version 39 → 40: the traveling jeweler (CTL-928). [FestivalStallTunables.jewelerPercent] has a default, so an older
+     * world gets 150. The new gold bar and ruby join an older world's saved `mining.junkshopBuys` and
+     * `mining.junkshopReducedGoods` (the junkshop buys them at its reduced price) unless already there; any other saved
+     * number stays.
+     */
+    internal fun jeweler(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val mining = tunables["mining"] as? JsonObject ?: return state
+        val added = listOf(ItemIds.GOLD_BAR, ItemIds.RUBY)
+        val updated = listOf("junkshopBuys", "junkshopReducedGoods").fold(mining) { acc, key ->
+            val saved = acc[key] as? JsonArray ?: return@fold acc
+            val ids = saved.map { it.jsonPrimitive.content }
+            val more = added.filter { it !in ids }.map { JsonPrimitive(it) }
+            if (more.isEmpty()) acc else JsonObject(acc + (key to JsonArray(saved + more)))
+        }
+        if (updated == mining) return state
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("mining" to updated))))
+    }
+
+    /**
+     * Version 38 → 39: festival stalls (CTL-926). A world saved before has [FestivalStallTunables] at their defaults and
+     * no rented stalls ([GameState.festivalStalls] empty); both have defaults, so the JSON passes through unchanged.
+     */
+    internal fun festivalStalls(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 37 → 38: the pantry and two new dishes (CTL-924). The sweet rice cake's and the seafood platter's recipes
+     * ([CookingTunables.PANTRY_RECIPES]) join an older world's `cooking.recipes` unless it has a recipe of that id; any
+     * other saved recipe or cooking number stays. Pantry goods and [MoneyFlow.PANTRY] need nothing.
+     */
+    internal fun pantry(state: JsonObject): JsonObject = withRecipes(state, CookingTunables.PANTRY_RECIPES)
+
+    /**
+     * Version 36 → 37: school, teaching and the teen's chore (CTL-918). A world saved before has children with no school
+     * skills, never taught and no chore ([Child.skills] empty, [Child.taughtOn] and [Child.chore] null), no
+     * [MorningSummary.teenChores] and the new [FamilyTunables] at their defaults; all have defaults, so the JSON passes
+     * through unchanged.
+     */
+    internal fun school(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 35 → 36: children (CTL-915). A world saved before has no children ([Player.family] empty, nobody
+     * expecting) and [FamilyTunables] at their defaults; all have defaults, so the JSON passes through unchanged.
+     */
+    internal fun family(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 34 → 35: the pet (CTL-907). A world saved before has no pet ([Player.pet] null), no stray offered or
+     * answered, no [MorningSummary.petFind] and [PetTunables] at their defaults; all have defaults, so the JSON passes
+     * through unchanged. Its players get the stray the first morning on or after their [PetTunables.strayDay].
+     */
+    internal fun pets(state: JsonObject): JsonObject = state
+
+    /**
+     * Version 33 → 34: married life (CTL-905). A world saved before has no chore asked ([Spouse.chore] null, never done),
+     * no [Player.morning] and [RelationshipTunables.choreHour] at its default; all have defaults, so the JSON passes
+     * through unchanged.
+     */
+    internal fun chores(state: JsonObject): JsonObject = state
 
     /**
      * Version 32 → 33: the wedding (CTL-902). A world saved before has nobody married ([Player.spouse] null), no

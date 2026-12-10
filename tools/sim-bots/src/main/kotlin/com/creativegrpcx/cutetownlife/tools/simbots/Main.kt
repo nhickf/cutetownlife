@@ -5,12 +5,16 @@ import com.creativegrpcx.cutetownlife.core.ai.ButcherBrain
 import com.creativegrpcx.cutetownlife.core.ai.DayReport
 import com.creativegrpcx.cutetownlife.core.ai.FarmerBrain
 import com.creativegrpcx.cutetownlife.core.ai.FisherBrain
+import com.creativegrpcx.cutetownlife.core.ai.Table
 import com.creativegrpcx.cutetownlife.core.ai.VendorBrain
 import com.creativegrpcx.cutetownlife.core.ai.WorkerBrain
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
+import com.creativegrpcx.cutetownlife.core.sim.SOLO_PLAYER_ID
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.tools.simbots.World.Companion.withDrama
 import java.io.File
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -55,7 +59,7 @@ data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val
 
 /**
  * The day's cash change less what went to upgrades ([MoneyFlow.UPGRADES], [MoneyFlow.FURNITURE], CTL-854, and
- * [MoneyFlow.JEWELRY], CTL-899; negative
+ * [MoneyFlow.JEWELRY], CTL-899, and [MoneyFlow.DONATION], CTL-932; negative
  * when spent): the operating income
  * the world runner's checks use (income less upgrades). A bot plays alone at its table, so the night's players are
  * its own.
@@ -63,7 +67,7 @@ data class BotRun(val bot: String, val seed: Int, val days: List<DayReport>, val
 val DayReport.operatingNet: Long
     get() = net - night.players.sumOf {
         (it.flows[MoneyFlow.UPGRADES] ?: 0L) + (it.flows[MoneyFlow.FURNITURE] ?: 0L) +
-            (it.flows[MoneyFlow.JEWELRY] ?: 0L)
+            (it.flows[MoneyFlow.JEWELRY] ?: 0L) + (it.flows[MoneyFlow.DONATION] ?: 0L)
     }
 
 /** One bot's result over every seed: the median of the seeds' 7-day averages, and whether each is in its range. */
@@ -126,9 +130,17 @@ val SEEDS: List<Int> = listOf(1, 2, 3, 4, 5)
 
 const val REPORT_DAYS = 30
 
-/** The bots in the report, one of each role, for [seed]. */
-fun bots(seed: Int): List<Brain> =
-    listOf(FarmerBrain(seed), VendorBrain(seed), ButcherBrain(seed), WorkerBrain(seed), FisherBrain(seed))
+/** The report's tunables: the defaults with incidents Off and politics Clean, as in the worlds (CTL-956). */
+val BOT_TUNABLES: Tunables = Balance.DEFAULT.withDrama(DramaKept())
+
+/** The bots in the report, one of each role, for [seed], each alone on a new game at [BOT_TUNABLES]. */
+fun bots(seed: Int): List<Brain> = listOf(
+    FarmerBrain(Table(GameState.newFarmer(seed, BOT_TUNABLES)), SOLO_PLAYER_ID),
+    VendorBrain(seed, GameState.newVendor(seed, BOT_TUNABLES)),
+    ButcherBrain(seed, GameState.newButcher(seed, BOT_TUNABLES)),
+    WorkerBrain(seed, GameState.newWorker(seed, BOT_TUNABLES)),
+    FisherBrain(seed, GameState.newFisher(seed, BOT_TUNABLES)),
+)
 
 /** Plays every bot on every seed for [REPORT_DAYS] days. */
 fun runAll(play: (Int) -> List<Brain> = ::bots): List<BotRun> = SEEDS.flatMap { seed ->

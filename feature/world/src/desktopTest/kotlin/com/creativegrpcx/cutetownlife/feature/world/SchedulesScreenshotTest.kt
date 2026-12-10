@@ -67,7 +67,8 @@ class SchedulesScreenshotTest {
     fun plazaAt1800() {
         val s = state(monday, village, Clock.at(18, 0), PixelPoint(fountain.x, fountain.y + 24))
         println("18:00 plaza: " + s.clerks.map { "${it.name} ${it.at} walking=${it.walking}" })
-        assertEquals(10, s.clerks.size, "eight on the plaza, Teddy and Raf walking in")
+        // CTL-922: Rosa, Ben, Lita, Iris and Joy on the plaza too, Tomas at his watch on its south side.
+        assertEquals(16, s.clerks.size, "thirteen on the plaza, Teddy and Raf walking in, Tomas on watch")
         shot("plaza-1800.png", 412, 915, s)
         shot("plaza-1800-landscape.png", 915, 412, s)
     }
@@ -75,7 +76,7 @@ class SchedulesScreenshotTest {
     @Test
     fun plazaAt1830() {
         val s = state(monday, village, Clock.at(18, 30), PixelPoint(fountain.x, fountain.y + 24))
-        assertEquals(10, s.clerks.count { !it.walking })
+        assertEquals(16, s.clerks.count { !it.walking }, "fifteen on the plaza and Tomas on watch")
         shot("plaza-1830.png", 412, 915, s)
     }
 
@@ -85,7 +86,7 @@ class SchedulesScreenshotTest {
         val wet = monday.copy(weather = Weather.RAIN)
         val door = assertNotNull(eatery.spawns["door"])
         val s = state(wet, eatery, Clock.at(18, 30), door)
-        assertEquals(11, s.clerks.size, "Mel behind her counter and ten at the tables")
+        assertEquals(17, s.clerks.size, "Mel behind her counter and sixteen at the tables (CTL-922: six more)")
         shot("eatery-rainy-1830.png", 412, 915, s)
         shot("eatery-rainy-1830-landscape.png", 915, 412, s)
     }

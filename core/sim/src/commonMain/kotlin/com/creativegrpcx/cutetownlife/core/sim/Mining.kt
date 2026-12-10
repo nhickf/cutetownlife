@@ -55,6 +55,10 @@ data class FloorBand(val fromFloor: Int, val finds: List<MiningFind>)
  * miner-worker scenario, then [mineKgPercent] 2,150 for the miner-farmer's Mining pays (73%), both scenarios at 2.5×.
  * The backpack
  * (CTL-804, Hardware Store) costs [backpackPrice] (the doc's band is ₱300–2,000).
+ *
+ * The deep cave (CTL-962): [floors] 40, floors 21–30 and 31–40 with their own bands (gold ore, jade, ruby, fossils);
+ * floor 40 is the bottom. [wholeFinds] (the fossils) are always the units rolled (1), never scaled by [findPercent].
+ * The miner brain goes no deeper than [brainMaxFloor] (20; a what-if lever, the brains' play unchanged).
  */
 @Serializable
 data class MiningTunables(
@@ -69,7 +73,7 @@ data class MiningTunables(
         MiningFind(ItemIds.GRAVEL, 30, 3, 6),
         MiningFind(ItemIds.CLAY, 20, 3, 6),
     ),
-    val floors: Int = 20,
+    val floors: Int = 40,
     val minRocks: Int = 8,
     val maxRocks: Int = 12,
     val ladderPercent: Int = 15,
@@ -94,6 +98,28 @@ data class MiningTunables(
                 MiningFind(ItemIds.IRON_ORE, 55),
                 MiningFind(ItemIds.SILVER_ORE, 35),
                 MiningFind(ItemIds.AMETHYST, 10),
+            ),
+        ),
+        // CTL-962 (DECISIONS 2026-12-10): the deep cave, floors 21–40 (M13: jade, gold, ruby and rare fossils).
+        FloorBand(
+            21,
+            listOf(
+                MiningFind(ItemIds.IRON_ORE, 25),
+                MiningFind(ItemIds.SILVER_ORE, 40),
+                MiningFind(ItemIds.GOLD_ORE, 15),
+                MiningFind(ItemIds.AMETHYST, 12),
+                MiningFind(ItemIds.JADE, 8),
+            ),
+        ),
+        FloorBand(
+            31,
+            listOf(
+                MiningFind(ItemIds.SILVER_ORE, 30),
+                MiningFind(ItemIds.GOLD_ORE, 30),
+                MiningFind(ItemIds.JADE, 20),
+                MiningFind(ItemIds.RUBY, 10),
+                MiningFind(ItemIds.SHELL_FOSSIL, 6),
+                MiningFind(ItemIds.FERN_FOSSIL, 4),
             ),
         ),
     ),
@@ -123,8 +149,24 @@ data class MiningTunables(
         ItemIds.SILVER_ORE,
         ItemIds.QUARTZ,
         ItemIds.AMETHYST,
+        ItemIds.GOLD_BAR,
+        ItemIds.RUBY,
+        ItemIds.GOLD_ORE,
+        ItemIds.JADE,
+        ItemIds.SHELL_FOSSIL,
+        ItemIds.FERN_FOSSIL,
     ),
-    val junkshopReducedGoods: List<String> = listOf(ItemIds.SILVER_ORE, ItemIds.QUARTZ, ItemIds.AMETHYST),
+    val junkshopReducedGoods: List<String> = listOf(
+        ItemIds.SILVER_ORE,
+        ItemIds.QUARTZ,
+        ItemIds.AMETHYST,
+        ItemIds.GOLD_BAR,
+        ItemIds.RUBY,
+        ItemIds.GOLD_ORE,
+        ItemIds.JADE,
+        ItemIds.SHELL_FOSSIL,
+        ItemIds.FERN_FOSSIL,
+    ),
     val junkshopPricePercent: Int = 60,
     val junkshopOpens: Clock = Clock.at(8, 0),
     val junkshopCloses: Clock = Clock.at(17, 0),
@@ -139,10 +181,13 @@ data class MiningTunables(
         ItemIds.COPPER_ORE to ItemIds.COPPER_BAR,
         ItemIds.IRON_ORE to ItemIds.IRON_BAR,
         ItemIds.SILVER_ORE to ItemIds.SILVER_BAR,
+        ItemIds.GOLD_ORE to ItemIds.GOLD_BAR,
     ),
     val mineKgPercent: Int = 2_150,
     val backpackPrice: Long = 800,
     val deepFindPercent: Int = 38,
+    val wholeFinds: List<String> = listOf(ItemIds.SHELL_FOSSIL, ItemIds.FERN_FOSSIL),
+    val brainMaxFloor: Int = 20,
 )
 
 /** The first cave floor whose rocks find [MiningTunables.deepFindPercent] more (CTL-839): floors 11 and below. */
@@ -198,7 +243,9 @@ fun GameState.caveFloor(playerId: String, floor: Int): List<CaveRock> {
     val finds = m.floorBands.last { it.fromFloor <= floor }.finds
     return List(random.nextInt(m.minRocks, m.maxRocks + 1)) {
         val find = pick(finds, random)
-        val units = m.scaled(roll(find, random), random, m.findPercent(floor))
+        val rolled = roll(find, random)
+        // CTL-962: a fossil is one whole find, never scaled up.
+        val units = if (find.itemId in m.wholeFinds) rolled else m.scaled(rolled, random, m.findPercent(floor))
         CaveRock(find.itemId, units, ladder = random.nextInt(0, 100) < m.ladderPercent)
     }
 }
@@ -226,7 +273,7 @@ val Player.carriedGrams: Long get() = mining.trip.entries.sumOf { (id, units) ->
 /** [Action.BuyQuarryPass] at the village hall: [MiningTunables.passPrice] after inflation, [MoneyFlow.PERMITS]. */
 internal fun GameState.buyQuarryPass(actor: String): Outcome {
     val player = player(actor)
-    val price = inflated(tunables.mining.passPrice)
+    val price = quarryPassPrice()
     return when {
         player.mining.pass -> reject(Rejection.AlreadyHasQuarryPass)
 
@@ -545,7 +592,7 @@ internal fun GameState.sellToFund(actor: String, itemId: String, kg: Long): Outc
         else -> spend(tunables.errandCost, actor) {
             it.copy(inventory = it.inventory.take(itemId, kg).first).earn(paid).flow(MoneyFlow.FUND_SALES, paid)
         }.let { out ->
-            if (out.accepted) out.copy(state = out.state.copy(villageFund = out.state.villageFund - paid)) else out
+            if (out.accepted) out.copy(state = out.state.fundMoved(FundLine.STONE_AND_GRAVEL, paid, actor)) else out
         }
     }
 }
@@ -673,10 +720,20 @@ private fun Player.injured(m: MiningTunables, random: SeededRandom): Player {
 }
 
 /** [units] of [itemId] found: what fits in this trip's carry goes to the bag, the rest to quarry storage. */
-private fun Player.found(itemId: String, units: Long, state: GameState): Player {
+private fun Player.found(itemId: String, found: Long, state: GameState): Player {
+    // The mined set's bonus (CTL-944) comes after the scaling the roll already had, rounded down to whole kg.
+    val units = if (setComplete(
+            CollectionSet.MINED,
+        )
+    ) {
+        found * state.tunables.collection.minedFindPercent / 100
+    } else {
+        found
+    }
     val fits = minOf(units, (state.tunables.carryGrams(this) - carriedGrams).coerceAtLeast(0) / unitGrams(itemId))
     val stored = units - fits
-    val carried = if (fits > 0) carried(itemId, fits, state) else this
+    val carried = (if (fits > 0) carried(itemId, fits, state) else this)
+        .let { if (units > 0) it.bookFound(itemId, Quality.NORMAL, units, state.date.day) else it }
     return carried.copy(
         mining = carried.mining.copy(
             trip = if (fits >

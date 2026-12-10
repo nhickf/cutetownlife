@@ -10,6 +10,9 @@ enum class NoticeFrom {
 
     /** Loans and crop insurance. */
     COOPERATIVE,
+
+    /** Nora and the Village Daily (CTL-941): the stories that ran. */
+    DAILY,
 }
 
 /**
@@ -72,6 +75,92 @@ enum class NoticeKind {
 
     /** The player's wedding was missed today and moved (CTL-902). Args: the partner's villager id, the new day. */
     WEDDING_MOVED,
+
+    /**
+     * The pet went [PetTunables.neglectDays] nights without care and stays with Grandma Pilar now (CTL-907). Args: the
+     * pet's name.
+     */
+    PET_AT_PILAR,
+
+    /**
+     * A child needs a bed of their own (CTL-915): the morning they turn CHILD (or an adopted child arrives) with fewer
+     * child's beds placed than children past BABY. Args: the child's id, the child's name.
+     */
+    NEEDS_BED,
+
+    /** The AI Chief started a town project tonight (CTL-932), to every human. Args: the [TownProject] name. */
+    PROJECT_STARTED,
+
+    /**
+     * The running town project has all it costs (CTL-932): the builders start tomorrow. Args: the [TownProject] name,
+     * the day it is finished (the night of [ProjectRun.doneOn], [GameDate.day]).
+     */
+    PROJECT_FUNDED,
+
+    /** A town project was finished tonight and is open from the morning (CTL-932). Args: the [TownProject] name. */
+    PROJECT_FINISHED,
+
+    /**
+     * Tonight's election results (CTL-936), to every human. Args: the Chief's holder id (a villager or player id), the
+     * Chief's share %, the seat this player won ([Seat] name, or "" for none), this player's share % in the race they
+     * ran ("0" when they didn't run), then the councilors' holder ids in seat order.
+     */
+    ELECTION_RESULTS,
+
+    /**
+     * The council voted on the Chief's proposal tonight (CTL-938), to every human. Args: "rate", "project", "fiesta" or
+     * "treasurer" (CTL-947), the [Rate] name, the [TownProject] name, the fiesta budget's pesos or the Treasurer's holder
+     * id, the new percent ("" but for a rate), yes votes, no votes, abstentions, "passed" or "rejected", the proposer's
+     * id (a player or villager id).
+     */
+    COUNCIL_RESULT,
+
+    /**
+     * A reporter's story runs in tomorrow's Village Daily (CTL-941), from [NoticeFrom.DAILY], written the night it was
+     * filed. Args: the [LeadKind] name, the lead's subject (a [TownProject] name, a player id or a villager id), the
+     * [Page] name ("ONE" or "INSIDE"), the pesos it paid.
+     */
+    STORY_RUNS,
+
+    /**
+     * Enough players asked to recall the Chief (CTL-947): every human may vote until the night of the closing day. Args:
+     * the Chief's player id, the closing day ([GameDate.day]).
+     */
+    RECALL_OPEN,
+
+    /**
+     * The recall closed tonight (CTL-947), to every human. Args: "passed" or "kept", the Chief's player id, recall votes,
+     * keep votes, the new Chief's holder id ("" when kept).
+     */
+    RECALL_RESULT,
+
+    /** A plaque was earned tonight (CTL-949), one notice each, to every human. Args: the [Plaque] name. */
+    PLAQUE_EARNED,
+
+    /**
+     * Tonight's photo contest results (CTL-951), to every human, as [CONTEST_RESULTS]. Args: the contest's name, the
+     * winner's name, the winner's score, this player's place (0: didn't enter), their score, their prize.
+     */
+    PHOTO_CONTEST_RESULTS,
+
+    /** The Village Daily picked this player's photo (CTL-951), from [NoticeFrom.DAILY]. Args: the photo id, the pesos. */
+    READER_PHOTO_PICKED,
+
+    /** A thief took goods from the house in the night (CTL-956), from [NoticeFrom.VILLAGE_HALL]. Args: the item id, the units. */
+    THEFT,
+
+    /** The player caught a cold (CTL-956), from [NoticeFrom.VILLAGE_HALL]. Args: the last sick day ([GameDate.day]). */
+    SICK,
+
+    /** A kitchen fire scorched the player's kitchen in the night (CTL-965), from [NoticeFrom.VILLAGE_HALL]. No args. */
+    FIRE,
+
+    /**
+     * A scandal's hearing was held tonight (CTL-958), to every human, from [NoticeFrom.VILLAGE_HALL]. Args: the official's
+     * holder id (a villager or player id), the [TownProject] name, the pesos skimmed, the fine (0 for a fair story: no
+     * claw-back).
+     */
+    HEARING,
 }
 
 /**

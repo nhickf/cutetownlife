@@ -25,6 +25,11 @@ val FurnitureKind.label: String
         FurnitureKind.TABLE -> "Table"
         FurnitureKind.WARDROBE -> "Wardrobe"
         FurnitureKind.KITCHEN_COUNTER -> "Kitchen counter"
+        FurnitureKind.PET_BED -> "Pet bed"
+        FurnitureKind.CRIB -> "Crib"
+        FurnitureKind.CHILD_BED -> "Child bed"
+        FurnitureKind.PHOTO_FRAME_SMALL -> "Small photo frame"
+        FurnitureKind.PHOTO_FRAME_LARGE -> "Large photo frame"
     }
 
 /** "2 × 1": a piece's footprint in tiles, wide × deep. */
@@ -37,8 +42,14 @@ val FurnitureKind.footprintLabel: String get() = "$width × $depth"
 internal val FurnitureKind.use: String?
     get() = when (this) {
         FurnitureKind.BED -> "sleep"
+
         FurnitureKind.CHEST -> "storage"
+
         FurnitureKind.KITCHEN_COUNTER -> "cook"
+
+        // CTL-908: standing by the pet bed reaches the pet (Pets.kt; hidden while the pet isn't home).
+        FurnitureKind.PET_BED -> PET
+
         else -> null
     }
 
@@ -85,7 +96,11 @@ internal const val KITCHEN_NOTE = "Cook at home"
  * bottom centre, mirrored when flipped), the footprint blocking walking, and the bed's `sleep` and a chest's `storage`
  * where they stand. The `wake` spawn follows the bed: the first free tile beside it.
  */
-internal fun TiledMap.withFurniture(placed: List<Placement>): TiledMap {
+internal fun TiledMap.withFurniture(
+    placed: List<Placement>,
+    hung: List<Placement> = emptyList(),
+    scorched: Boolean = false,
+): TiledMap {
     val movable = sprites.filter { it.isMovable }
     // A movable object's collider spans its sprite's width and ends on its bottom edge (gen_interior.py).
     val colliders = collision.filterNot { r ->
@@ -99,6 +114,17 @@ internal fun TiledMap.withFurniture(placed: List<Placement>): TiledMap {
             rect = footprintRect(piece),
             properties = mapOf(MOVABLE to "true"),
             flipped = piece.flipped,
+            // CTL-966: a scorched kitchen counter under `overlay/scrim` at 30%.
+            dim = if (scorched && piece.kind == FurnitureKind.KITCHEN_COUNTER) SCORCHED_DIM else 0f,
+        )
+    }
+    // CTL-955: frames on the back wall are sprites only: no collider, no use, nothing to bump into.
+    val frames = hung.mapIndexed { index, piece ->
+        MapSprite(
+            id = FURNITURE_ID_BASE + FRAME_ID_OFFSET + index,
+            name = piece.kind.label,
+            sprite = piece.kind.sprite,
+            rect = footprintRect(piece),
         )
     }
     val uses = placed.mapIndexedNotNull { index, piece ->
@@ -115,7 +141,7 @@ internal fun TiledMap.withFurniture(placed: List<Placement>): TiledMap {
         properties = properties,
         tilesets = tilesets,
         layers = layers,
-        sprites = sprites.filterNot { it.isMovable } + pieces,
+        sprites = sprites.filterNot { it.isMovable } + pieces + frames,
         collision = colliders + placed.map(::footprintRect),
         doors = doors,
         interactables = interactables.filterNot { it.properties[MOVABLE] == "true" } + uses,
@@ -143,14 +169,18 @@ private fun TiledMap.footprintRect(piece: Placement) = PixelRect(
  */
 private fun TiledMap.besideBed(bed: Placement): PixelPoint? {
     val grid = CollisionGrid.of(this)
+    val free = bedSideTiles(bed).firstOrNull { grid.isWalkable(it) && grid.doorAt(it) == null } ?: return null
+    return PixelPoint(free.x * tileWidth + tileWidth / 2, free.y * tileHeight + tileHeight / 2)
+}
+
+/** The tiles beside [bed], in the order a person (and the pet, CTL-908) takes them: see [besideBed]. */
+internal fun bedSideTiles(bed: Placement): List<Tile> {
     val left = bed.tileX - 1
     val right = bed.tileX + bed.kind.width
     val bottom = bed.tileY + bed.kind.depth - 1
-    val candidates = listOf(Tile(left, bottom), Tile(right, bottom)) +
+    return listOf(Tile(left, bottom), Tile(right, bottom)) +
         (bed.tileX until right).map { Tile(it, bottom + 1) } +
         (bed.tileY until bottom).flatMap { listOf(Tile(left, it), Tile(right, it)) }
-    val free = candidates.firstOrNull { grid.isWalkable(it) && grid.doorAt(it) == null } ?: return null
-    return PixelPoint(free.x * tileWidth + tileWidth / 2, free.y * tileHeight + tileHeight / 2)
 }
 
 private fun TiledMap.withSpawn(name: String, at: PixelPoint) = TiledMap(
@@ -176,3 +206,9 @@ private const val MOVABLE = "movable"
 
 /** Placed pieces' sprite and interactable ids, clear of the maps' own object ids. */
 private const val FURNITURE_ID_BASE = 100_000
+
+/** Hung frames' sprite ids start this far past [FURNITURE_ID_BASE], clear of the placed pieces'. */
+private const val FRAME_ID_OFFSET = 5_000
+
+/** The scorched kitchen counter's tint: `overlay/scrim` at 30% (CTL-966). */
+internal const val SCORCHED_DIM = 0.3f

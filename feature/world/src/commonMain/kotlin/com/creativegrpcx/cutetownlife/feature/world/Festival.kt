@@ -90,7 +90,8 @@ internal val TiledMap.hasFestival: Boolean get() = hasFestivalObjects()
  * The map on a festival day (CTL-868): without a [dress] every object tagged `festival` goes; with one, the bunting is
  * the festival's, the parols stay only at Christmas, and the table stays where the contest is held (`at: plaza`, or
  * `at: indoor` in the cooperative for the Rainy Day Bazaar), and the food cart stays only while [FestivalDress.cart]
- * (CTL-890; its sprite is the festival's). Pure; a map without festival objects comes back as it is.
+ * (CTL-890; its sprite is the festival's), and so do the festival stall slots, drawn as the market stall while they
+ * are placeholders (CTL-927). Pure; a map without festival objects comes back as it is.
  */
 internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
     if (!hasFestival) return this
@@ -109,9 +110,13 @@ internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
 
             "cart" -> dress.cart
 
+            // The festival stall slots (CTL-927) stand while the food carts do.
+            "stall" -> dress.cart
+
             else -> true
         }
     }
+    val shown = interactables.filter { kept(it.properties) }
     return TiledMap(
         id = id,
         width = width,
@@ -130,10 +135,10 @@ internal fun TiledMap.withFestival(dress: FestivalDress?): TiledMap {
 
                 else -> it
             }
-        },
+        } + festivalStallSprites(shown) + jewelerSprites(shown) + hallOfFameSprites(shown),
         collision = collision,
         doors = doors,
-        interactables = interactables.filter { kept(it.properties) },
+        interactables = shown,
         spawns = spawns,
         places = places,
         walkways = walkways,
@@ -199,6 +204,9 @@ data class ContestSheet(
     val enteredScore: Int? = null,
     val canAct: Boolean = false,
     val play: ContestPlay? = null,
+    /** The photo contest's tab (CTL-955), only on a photo-contest day; [photoTab] when it is the one showing. */
+    val photo: PhotoContestTabUi? = null,
+    val photoTab: Boolean = false,
 ) {
     /** The row Enter would send, or null. */
     val choice: ContestRow? get() = rows.firstOrNull { it.selected }
@@ -211,7 +219,13 @@ data class ContestChoice(val itemId: String, val quality: Quality)
 data class PlayView(val serial: Int, val rested: Boolean, val runScore: Int? = null)
 
 /** The contest sheet's own state while it is open (CTL-868): the row [chosen] and the mini-game [play]. */
-data class ContestView(val chosen: ContestChoice? = null, val play: PlayView? = null)
+data class ContestView(
+    val chosen: ContestChoice? = null,
+    val play: PlayView? = null,
+    /** CTL-955: the Photo contest tab shows, with [chosenPhoto] picked on it (null: the newest). */
+    val photoTab: Boolean = false,
+    val chosenPhoto: String? = null,
+)
 
 /** The contest's prizes line: "Prizes ₱800 · ₱400 · ₱200", doubled at the Fiesta. */
 internal fun Tunables.prizesLine(contest: Contest): String {

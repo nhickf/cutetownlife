@@ -43,7 +43,8 @@ data class Stall(val listings: List<StallListing> = emptyList())
 /**
  * What one listing did in a day: units [sold] of the [stocked], gross [income] and the [tax] taken from it.
  * [soldOutInMorning] is true when it was on display in the morning wave and had nothing left when it ended (10:00).
- * [haggles] counts the hagglers among its buyers ([Haggling], settled at night).
+ * [haggles] counts the hagglers among its buyers ([Haggling], settled at night). [festival] marks a festival stall's
+ * sale (CTL-926, [festivalStallsSettled]).
  */
 @Serializable
 data class StallSale(
@@ -56,6 +57,7 @@ data class StallSale(
     val tax: Long,
     val soldOutInMorning: Boolean = false,
     val haggles: Int = 0,
+    val festival: Boolean = false,
 )
 
 /** The state after a day of stall sales, what each listing sold and, at night, the day's market per good. */
@@ -237,8 +239,9 @@ object StallSales {
             val listings = byItem[itemId].orEmpty()
             // A good's own demand from the day's economy events (rice in a conflict, meat in a disease).
             val percent = multiplier * state.goodDemandPercent(itemId) / 100
-            val price = sellItem(t, state.population, itemId, listings, Clock.DAY_END, percent).price
-            Good(itemId, listings, t.dailyDemand(itemId, state.population) * percent / 100.0, price, t)
+            val day = state.date.day
+            val price = sellItem(t, state.population, itemId, listings, Clock.DAY_END, percent, day = day).price
+            Good(itemId, listings, t.dailyDemand(itemId, state.population) * percent / 100.0, price, t, day)
         }
         // Needs first: the staples, then fish (CTL-701), then the rest.
         val (needs, rest) = goods.partition { it.itemId in t.householdStaples }
@@ -272,8 +275,9 @@ object StallSales {
             }
             if (wave.end == morningEnd) goods.forEach { it.leftAtMorningEnd = it.sellers.map { s -> s.remaining } }
         }
-        val days = goods.map { it.day(t, morningEnd) }
-        return trimToBudget(t, days, state.householdBudget())
+        val taxRate = state.ratePercent(Rate.SALES_TAX)
+        val days = goods.map { it.day(t, morningEnd, taxRate) }
+        return trimToBudget(t, days, state.householdBudget(), taxRate)
     }
 
     /**
@@ -316,7 +320,7 @@ object StallSales {
      * Whole units round half up, so a day's pay can pass the budget by a few units' price: those units go unsold,
      * the dearest offers first, until what the buyers pay is within [budget].
      */
-    private fun trimToBudget(t: Tunables, days: List<ItemDay>, budget: Long): List<ItemDay> {
+    private fun trimToBudget(t: Tunables, days: List<ItemDay>, budget: Long, taxRate: Int): List<ItemDay> {
         fun paid(of: List<ItemDay>) = of.sumOf { day ->
             day.sales.sumOf { it.second.income } + total(day.price * Tier.FAIR.priceFactor(t), day.npcSold)
         }
@@ -344,7 +348,7 @@ object StallSales {
                         pair
                     } else {
                         pair.first to
-                            pair.first.saleOf(t, pair.second, pair.second.sold - 1, day.price)
+                            pair.first.saleOf(t, pair.second, pair.second.sold - 1, day.price, taxRate)
                     }
                 }
                 ItemDay(sales, day.price, day.npcBrought, day.npcSold, day.itemId)
@@ -354,9 +358,9 @@ object StallSales {
     }
 
     /** [sale] with only [sold] units sold, its income and tax recomputed at the day's [price]. */
-    private fun StallListing.saleOf(t: Tunables, sale: StallSale, sold: Long, price: Double): StallSale {
+    private fun StallListing.saleOf(t: Tunables, sale: StallSale, sold: Long, price: Double, taxRate: Int): StallSale {
         val income = t.valueOf(splitOldest(batches, sold).second, price * tier.priceFactor(t))
-        return sale.copy(sold = sold, income = income, tax = (income * t.salesTaxPercent + 50) / 100)
+        return sale.copy(sold = sold, income = income, tax = t.salesTax(income, taxRate))
     }
 
     /** One good in the day's [market]: its sellers (the players' listings and the NPC vendors) at fixed prices. */
@@ -366,13 +370,21 @@ object StallSales {
         val demand: Double,
         val price: Double,
         t: Tunables,
+        day: Int,
     ) {
         val sellers = listings.map { (player, listing) ->
             // The budget prices a listing at its best quality, so the buyers never pay more than they hold.
             val best = listing.batches.maxOfOrNull { t.qualityFactor(it.quality) } ?: 1.0
             Seller(
                 listing.quantity.toDouble(),
-                buyerWeight(t, listing.tier, player.regulars, player.role, player.stallDisplay),
+                buyerWeight(
+                    t,
+                    listing.tier,
+                    player.regulars,
+                    player.role,
+                    player.stallDisplay,
+                    player.scandalBuyerPercent(t, day),
+                ),
                 listing.stockedAt,
                 price * listing.tier.priceFactor(t) * best,
             )
@@ -387,13 +399,13 @@ object StallSales {
         var npcBrought = 0.0
         var leftAtMorningEnd: List<Double>? = null
 
-        fun day(t: Tunables, morningEnd: Clock): ItemDay {
+        fun day(t: Tunables, morningEnd: Clock, taxRate: Int): ItemDay {
             val sales = listings.zip(sellers).mapIndexed { i, (pair, seller) ->
                 val (player, listing) = pair
                 val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
                 val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
                 val sale = StallSale(player.id, itemId, listing.tier, listing.quantity, 0, 0, 0, outInMorning)
-                listing to listing.saleOf(t, sale, sold, price)
+                listing to listing.saleOf(t, sale, sold, price, taxRate)
             }
             return ItemDay(sales, price, npcBrought, floor(npc.sold + 0.5).toLong(), itemId)
         }
@@ -406,13 +418,22 @@ object StallSales {
         listings: List<Pair<Player, StallListing>>,
         until: Clock,
         multiplierPercent: Int,
+        taxRate: Int = 100,
+        day: Int = 0,
     ): ItemDay {
         // D: the day's demand × the day's multiplier (a storm keeps buyers home). NPC supply and price use it too.
         val demand = t.dailyDemand(itemId, population) * multiplierPercent / 100.0
         val sellers = listings.map { (player, listing) ->
             Seller(
                 listing.quantity.toDouble(),
-                buyerWeight(t, listing.tier, player.regulars, player.role, player.stallDisplay),
+                buyerWeight(
+                    t,
+                    listing.tier,
+                    player.regulars,
+                    player.role,
+                    player.stallDisplay,
+                    player.scandalBuyerPercent(t, day),
+                ),
                 listing.stockedAt,
             )
         }
@@ -441,7 +462,7 @@ object StallSales {
             val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
             // The units sold leave oldest first; silver and gold ones sell for more (CTL-310).
             val income = t.valueOf(splitOldest(listing.batches, sold).second, price * listing.tier.priceFactor(t))
-            val tax = (income * t.salesTaxPercent + 50) / 100
+            val tax = t.salesTax(income, taxRate)
             val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
             listing to StallSale(player.id, itemId, listing.tier, listing.quantity, sold, income, tax, outInMorning)
         }
@@ -504,12 +525,21 @@ object StallSales {
      * How strongly a listing at [tier] draws buyers, before its stock: `priceMultiplier^-4 × (1 + regulars / 60)`,
      * × 1.05 for a vendor (the vendor's perk is a bigger share; village demand stays the same).
      */
-    internal fun buyerWeight(t: Tunables, tier: Tier, regulars: Int, role: Role?, display: Boolean = false): Double {
+    internal fun buyerWeight(
+        t: Tunables,
+        tier: Tier,
+        regulars: Int,
+        role: Role?,
+        display: Boolean = false,
+        scandalPercent: Int = 100,
+    ): Double {
         val base =
             DetMath.pow(tier.priceFactor(t), -t.priceWeightExponent) *
                 (1 + regulars.toDouble() / t.regularsWeightDivisor)
         val vendor = if (role == Role.VENDOR) base * (100 + t.vendorBuyerBonusPercent) / 100 else base
-        return if (display) vendor * t.stallDisplayWeightPercent / 100 else vendor
+        val shown = if (display) vendor * t.stallDisplayWeightPercent / 100 else vendor
+        // After a scandal's hearing fewer villagers stop at the player's stall (CTL-958), after the display weight.
+        return if (scandalPercent == 100) shown else shown * scandalPercent / 100
     }
 
     private fun BuyerWave.fractionFrom(stockedAt: Clock): Double {
@@ -552,7 +582,8 @@ fun GameState.displayRoom(playerId: String, itemId: String): Long {
  * The day's demand multiplier in percent: every multiplier of the day multiplied together, capped at
  * [Tunables.maxDemandMultiplierPercent]: a payday's ([CalendarTunables.paydayDemandPercent], CTL-821), a storm's
  * ([Tunables.stormBuyerPercent]), a festival boom's ([festivalPercent]) and a fine ring's wedding day's
- * ([RelationshipTunables.fineWeddingDemandPercent], [fineWeddingToday], CTL-902).
+ * ([RelationshipTunables.fineWeddingDemandPercent], [fineWeddingToday], CTL-902) and the fiesta budget's
+ * ([fiestaDemandPercent], CTL-947).
  */
 fun GameState.demandMultiplierPercent(): Int = tunables.combinedMultiplierPercent(
     listOfNotNull(
@@ -560,6 +591,7 @@ fun GameState.demandMultiplierPercent(): Int = tunables.combinedMultiplierPercen
         if (stormToday?.strength == StormStrength.STORM) tunables.stormBuyerPercent else null,
         festivalPercent(),
         tunables.relationships.fineWeddingDemandPercent.takeIf { fineWeddingToday() },
+        fiestaDemandPercent(),
     ),
 )
 

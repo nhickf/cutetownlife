@@ -72,10 +72,16 @@ class GameRepositoryTest {
 
     @Test
     fun theTutorialAndTheGuidesReadDaysAreSavedWithTheSlot() = runTest {
-        // CTL-857: the Village Guide's read days live in slot.json beside the tips seen.
+        // CTL-857: the Village Guide's read days live in slot.json beside the tips seen; CTL-935 the Fund board seen.
         val repository = repository()
         repository.newGame(slot = 3)
-        val progress = TutorialProgress(seen = setOf("move", "context"), skipped = true, guideRead = setOf(1, 2))
+        val progress = TutorialProgress(
+            seen = setOf("move", "context"),
+            skipped = true,
+            guideRead = setOf(1, 2),
+            fundBoardSeen = true,
+            bookSeenDay = 5, // CTL-946: the day the Collection app was last opened
+        )
         repository.updateTutorial(progress)
         assertTrue(repository.save())
 

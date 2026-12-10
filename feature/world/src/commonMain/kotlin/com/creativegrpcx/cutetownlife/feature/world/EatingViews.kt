@@ -125,7 +125,7 @@ internal fun BagSheetView(
                 PixelText(row.count)
             }
         }
-        if (sheet.rows.isNotEmpty()) {
+        if (sheet.rows.isNotEmpty() && sheet.eatShown) {
             PixelButton(sheet.eat, { onAction(WorldAction.EatFood) }, Modifier.fillMaxWidth(), enabled = sheet.canEat)
         }
     }

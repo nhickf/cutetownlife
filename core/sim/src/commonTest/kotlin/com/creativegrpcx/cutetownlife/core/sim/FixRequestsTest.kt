@@ -34,7 +34,8 @@ class FixRequestsTest {
 
     private fun GameState.withRequests(t: RequestTunables) = copy(tunables = tunables.copy(requests = t))
 
-    private fun farmerOn(day: Int = 3) = GameState.newFarmer(seed = 1).noStorms().copy(date = GameDate(day))
+    private fun farmerOn(day: Int = 3) =
+        GameState.newFarmer(seed = 1).noStorms().noTownProjects().copy(date = GameDate(day))
 
     private fun typhoon(day: Int) = Storm(StormStrength.TYPHOON, GameDate(day), GameDate(day - 2), 30)
 
@@ -287,7 +288,7 @@ class FixRequestsTest {
 
     @Test
     fun aVersion28SavesRequestsLoadAsBrings() {
-        assertEquals(33, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val bring =
             Request(id = 1, requester = "mel", itemId = ItemIds.TOMATO, count = 3, pay = 300, postedOn = 3, dueDay = 5)
         val state = farmerOn().copy(requests = listOf(bring), nextRequestId = 2)
