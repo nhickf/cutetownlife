@@ -1043,6 +1043,11 @@ core/netplay             ✓ source (CTL-981): what a server and a client say, n
                            announce(current, port = DISCOVERY_PORT 4041, address = 255.255.255.255) once a second until cancelled,
                            listen(port): Flow<Heard>; desktop (and the server) plain UDP broadcast (SO_REUSEADDR); Android and iOS
                            stubs (available false) until sprint 24
+                           Transport (CTL-985, Transport.kt): send(ClientMessage), incoming: Flow<ServerMessage> (one collector; ends
+                           when the connection closes), suspend close(). LoopbackHost(session, now, onChange): a HostSession in this
+                           process; connect() gives a Transport per local device, Outgoing routed by device, one call at a time (a
+                           lock); tick(), drop(device) (a network drop), kick(device) (Bye, then onBye), stop() (Bye to all, no new
+                           connections), read { session }
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
                            iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,
@@ -1070,6 +1075,27 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            SettingsRepository (CTL-815): settings as a StateFlow<DeviceSettings>, update { } stores them
                            CTL-974: GameRepository.updateLook(look) replaces the running game's look and saves it (slot.json's portrait
                            layers); FakeGameRepository too
+                           Playing together (CTL-985, ServerGames.kt, DefaultServerGames.kt; core:data depends on core:netplay, features
+                           see only core:data's types): SettingsRepository.deviceId() (DeviceSettings.deviceId, 32 hex made once and kept
+                           in settings.json). ServerGames (dataModule; FakeServerGames in core:testing): host(slot, HostSetup(maxPlayers
+                           PHONE_MAX_PLAYERS 4 / PC_MAX_PLAYERS 8, HostTimer, HostReach WIFI | ADDRESS, password?, port 4040)) ->
+                           HostResult: loads the slot, binds the save's human to this device, SetHost, a HostSession behind a
+                           LoopbackHost at 127.0.0.1:port (LoopbackNetwork, until CTL-993), saved into the slot each night, ticked
+                           each second, and the host's own device joins through it; hosted: StateFlow<HostedGame?> (world id "w" +
+                           worldSeed hex, join link, players: HostedPlayer(device, connected, pingMillis 0 / null, today PlayerToday
+                           Asleep | Up(clock) | Away(helpers)), banned); kick, ban / unban (the host's Action.Ban, then a kick),
+                           stopHosting (saves, Bye to all, the game ends here). join(JoinTarget.Link | Address, password?):
+                           Flow<JoinState> Reaching, CheckingVersion, Loading, FirstVisit(worldName, date, players, maxPlayers,
+                           residents) until makeCharacter(name, role, look, pronoun) sends JoinWorld, InWorld, or Failed(JoinFailure
+                           CantReach | Full | OtherVersion | WrongPassword | NeedsPassword | Banned); passwords remembered per world id
+                           for the run. A server world is a RunningGame like a solo one (DefaultGameRepository.attach: act sends Act
+                           and returns the outcome on the host's next StateChanged; nights from a StateChanged's new date; save: the
+                           host saves its slot, a guest true; close leaves (a host stops hosting)); RunningGame.server: ServerInfo
+                           (world, hostName, youAreHost, players, dayWaitsFor, timerEndsAt from the TimerWarning, connection
+                           Connected | Lost(attempt) | GaveUp | HostStopped(hostName)); a guest's slot is RunningGame.SERVER_SLOT
+                           (-1). Reconnect (D-1002): a drop retries after 1, 2, 4, 8 and 15 s, act returns null while Lost, then
+                           GaveUp. Real time through WallClock (SystemWallClock; tests the scheduler's). composeApp provides
+                           GameVersion(AppVersion.NAME). A kick reads as HostStopped (no kick message yet)
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light, Dusk and High contrast, CTL-818; Primitives; Spacing; never

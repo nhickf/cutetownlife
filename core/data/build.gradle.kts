@@ -12,6 +12,8 @@ kotlin {
             api(projects.core.model)
             implementation(projects.core.ai)
             implementation(projects.core.saves)
+            // CTL-985: the game client and the loopback host; features see only core:data's own types.
+            implementation(projects.core.netplay)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

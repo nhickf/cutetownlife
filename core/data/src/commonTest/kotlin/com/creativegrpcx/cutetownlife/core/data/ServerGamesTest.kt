@@ -1,0 +1,284 @@
+package com.creativegrpcx.cutetownlife.core.data
+
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.saves.LoadResult
+import com.creativegrpcx.cutetownlife.core.saves.SaveStore
+import com.creativegrpcx.cutetownlife.core.saves.SettingsStore
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Outcome
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
+
+/**
+ * CTL-985: hosting and joining over the loopback, with two and three devices in one test, each with its own files,
+ * settings and repositories; real time is the test scheduler's (the reconnect's 30 s pass at once).
+ */
+class ServerGamesTest {
+    private val network = LoopbackNetwork()
+
+    private inner class Device(scope: TestScope, val id: String, version: String = VERSION) {
+        private val fs = FakeFileSystem()
+        private val root = "/data/saves".toPath()
+        private val dispatcher = StandardTestDispatcher(scope.testScheduler)
+        val store = SaveStore(fs, root)
+        val games = DefaultGameRepository(store, dispatcher, seeds = { 7 })
+        val settings = DefaultSettingsRepository(SettingsStore(fs, root), dispatcher) { id }
+        private val clock = object : WallClock {
+            override fun nowMillis(): Long = scope.testScheduler.currentTime
+
+            override suspend fun sleep(millis: Long) = delay(millis)
+        }
+        val servers = DefaultServerGames(
+            games = games,
+            store = store,
+            settings = settings,
+            network = network,
+            gameVersion = version,
+            clock = clock,
+            dispatcher = dispatcher,
+            scope = CoroutineScope(scope.backgroundScope.coroutineContext + dispatcher),
+        )
+
+        val game: RunningGame get() = assertNotNull(games.game.value)
+        val server: ServerInfo get() = assertNotNull(game.server)
+    }
+
+    /** A host device with a new game in slot 1, hosting it. */
+    private suspend fun TestScope.host(setup: HostSetup = HostSetup(maxPlayers = 4)): Pair<Device, HostedGame> {
+        val host = Device(this, "d-host")
+        assertEquals(OpenResult.Opened(), host.games.newGame(1))
+        assertNull(host.game.server, "offline: no server")
+        val hosted = assertIs<HostResult.Hosting>(host.servers.host(1, setup)).game
+        return host to hosted
+    }
+
+    /** [device] joins [link] and, on a first visit, makes a character; every state it went through. */
+    private fun TestScope.join(
+        device: Device,
+        link: String,
+        password: String? = null,
+        name: String = "Mara",
+        role: Role = Role.VENDOR,
+    ): List<JoinState> {
+        val states = mutableListOf<JoinState>()
+        backgroundScope.launch { device.servers.join(JoinTarget.Link(link), password).toList(states) }
+        runCurrent()
+        if (states.lastOrNull() is JoinState.FirstVisit) {
+            backgroundScope.launch { assertNull(device.servers.makeCharacter(name, role, emptyList())) }
+            runCurrent()
+        }
+        return states
+    }
+
+    @Test
+    fun aFirstVisitMakesACharacterAndPlaysInTheHostsWorld() = runTest {
+        val (host, hosted) = host()
+        assertEquals("Bagong Nayon", hosted.worldName)
+        assertTrue(hosted.joinLink.startsWith("ctl://join?"))
+        val hostServer = host.server
+        assertTrue(hostServer.youAreHost)
+        assertEquals("Juan", hostServer.hostName)
+        assertEquals(Connection.Connected, hostServer.connection)
+
+        val guest = Device(this, "d-mara")
+        val states = join(guest, hosted.joinLink)
+        assertEquals(JoinState.Reaching, states[0])
+        assertEquals(JoinState.CheckingVersion, states[1])
+        assertEquals(JoinState.Loading, states[2])
+        val visit = assertIs<JoinState.FirstVisit>(states[3])
+        assertEquals("Bagong Nayon", visit.worldName)
+        assertEquals(GameDate.FIRST, visit.date)
+        assertEquals(1, visit.players)
+        assertEquals(4, visit.maxPlayers)
+        assertTrue(visit.residents > 0)
+        assertEquals(JoinState.InWorld, states.last())
+
+        assertEquals("Mara", guest.game.player.name)
+        assertEquals(Role.VENDOR, guest.game.player.role)
+        assertEquals(RunningGame.SERVER_SLOT, guest.game.slot)
+        assertEquals("Juan", guest.server.hostName)
+        assertEquals(false, guest.server.youAreHost)
+        assertEquals(listOf("Juan", "Mara"), guest.server.players.map { it.name })
+        // The hosting screen's players: both connected, on the loopback.
+        val players = assertNotNull(host.servers.hosted.value).players
+        assertEquals(listOf("d-host", "d-mara"), players.map { it.deviceId })
+        assertTrue(players.all { it.connected && it.pingMillis == 0 })
+        assertTrue(players.first().isHost)
+
+        // Coming back later finds the player again: no first visit.
+        guest.games.close()
+        runCurrent()
+        val again = join(guest, hosted.joinLink)
+        assertTrue(again.none { it is JoinState.FirstVisit })
+        assertEquals(JoinState.InWorld, again.last())
+        assertEquals("Mara", guest.game.player.name)
+    }
+
+    @Test
+    fun twoPlayersActAndSeeEachOthersStateAndBothSleepingRunsOneNight() = runTest {
+        val (host, hosted) = host()
+        val guest = Device(this, "d-mara")
+        join(guest, hosted.joinLink)
+        val maraId = guest.game.playerId
+
+        val walked = assertNotNull(guest.games.act(Action.Walk(30)))
+        assertTrue(walked.accepted)
+        runCurrent()
+        val maraOnHost = host.game.state.players.first { it.id == maraId }
+        assertEquals(guest.game.player.clock, maraOnHost.clock)
+        assertTrue(assertNotNull(host.games.act(Action.Walk(60))).accepted)
+        runCurrent()
+        assertEquals(host.game.player.clock, guest.game.state.players.first { it.id == host.game.playerId }.clock)
+
+        // A refusal comes back as the engine's.
+        val refused = assertNotNull(guest.games.act(Action.Ban("d-host")))
+        assertEquals(Rejection.NotHost, refused.rejection)
+
+        assertTrue(assertNotNull(host.games.act(Action.Sleep)).accepted)
+        runCurrent()
+        assertEquals(GameDate.FIRST, host.game.state.date)
+        assertEquals(listOf(maraId), host.server.dayWaitsFor)
+        assertEquals(listOf(maraId), guest.server.dayWaitsFor)
+        assertIs<PlayerToday.Asleep>(guest.server.players.first { it.isHost }.today)
+
+        val hostNights = mutableListOf<GameDate>()
+        val guestNights = mutableListOf<GameDate>()
+        backgroundScope.launch { host.games.nights.collect { hostNights += it.night } }
+        backgroundScope.launch { guest.games.nights.collect { guestNights += it.night } }
+        assertTrue(assertNotNull(guest.games.act(Action.Sleep)).accepted)
+        runCurrent()
+        assertEquals(listOf(GameDate.FIRST), hostNights)
+        assertEquals(listOf(GameDate.FIRST), guestNights)
+        assertEquals(GameDate(2), host.game.state.date)
+        assertEquals(GameDate(2), guest.game.state.date)
+        // The host saved the night into its slot.
+        assertEquals(GameDate(2), assertIs<LoadResult.Loaded>(host.store.load(1)).state.date)
+    }
+
+    @Test
+    fun eachFailure() = runTest {
+        val (host, hosted) = host(HostSetup(maxPlayers = 2, password = "sampaguita"))
+        assertEquals("sampaguita", hosted.password)
+        val mara = Device(this, "d-mara")
+        assertEquals(JoinState.Failed(JoinFailure.NeedsPassword), join(mara, hosted.joinLink).last())
+        assertEquals(JoinState.Failed(JoinFailure.WrongPassword), join(mara, hosted.joinLink, "rose").last())
+        assertEquals(JoinState.InWorld, join(mara, hosted.joinLink, "sampaguita").last())
+
+        // Two of two: a third device is refused.
+        val ben = Device(this, "d-ben")
+        assertEquals(JoinState.Failed(JoinFailure.Full), join(ben, hosted.joinLink, "sampaguita").last())
+
+        // Another version.
+        val old = Device(this, "d-old", version = "0.0.9")
+        assertEquals(
+            JoinState.Failed(JoinFailure.OtherVersion(VERSION)),
+            join(old, hosted.joinLink, "sampaguita").last(),
+        )
+
+        // Nobody at that address, or no network.
+        val states = mutableListOf<JoinState>()
+        backgroundScope.launch { ben.servers.join(JoinTarget.Address("10.0.0.9"), null).toList(states) }
+        runCurrent()
+        assertEquals(listOf(JoinState.Reaching, JoinState.Failed(JoinFailure.CantReach)), states)
+        network.down = true
+        assertEquals(JoinState.Failed(JoinFailure.CantReach), join(ben, hosted.joinLink).last())
+        network.down = false
+
+        // Banned: sent away, and refused after.
+        backgroundScope.launch { assertNull(host.servers.ban("d-mara")) }
+        runCurrent()
+        assertEquals(Connection.HostStopped("Juan"), mara.server.connection)
+        assertEquals(listOf("d-mara"), host.servers.hosted.value!!.banned)
+        mara.games.close()
+        runCurrent()
+        assertEquals(JoinState.Failed(JoinFailure.Banned), join(mara, hosted.joinLink).last())
+
+        // The password is remembered for the run: unbanned, Mara comes back without typing it.
+        backgroundScope.launch { assertNull(host.servers.unban("d-mara")) }
+        runCurrent()
+        assertEquals(JoinState.InWorld, join(mara, hosted.joinLink).last())
+    }
+
+    @Test
+    fun aDropReconnectsWithin30SecondsAndGivesUpAfter() = runTest {
+        val (host, hosted) = host()
+        val guest = Device(this, "d-mara")
+        join(guest, hosted.joinLink)
+
+        network.drop("d-mara")
+        runCurrent()
+        assertEquals(Connection.Lost(1), guest.server.connection)
+        var acted: Outcome? = null
+        backgroundScope.launch { acted = guest.games.act(Action.Walk(30)) }
+        runCurrent()
+        assertNull(acted, "input waits while the connection is lost")
+        assertTrue(host.servers.hosted.value!!.players.first { it.deviceId == "d-mara" }.pingMillis == null)
+
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(Connection.Connected, guest.server.connection)
+        assertTrue(assertNotNull(guest.games.act(Action.Walk(30))).accepted)
+        assertTrue(host.servers.hosted.value!!.players.all { it.connected })
+
+        // No network this time: five tries over 30 s, then it gives up.
+        network.down = true
+        network.drop("d-mara")
+        runCurrent()
+        assertEquals(Connection.Lost(1), guest.server.connection)
+        advanceTimeBy(1_001 + 2_000)
+        runCurrent()
+        assertEquals(Connection.Lost(3), guest.server.connection)
+        advanceTimeBy(4_000 + 8_000 + 15_000)
+        runCurrent()
+        assertEquals(Connection.GaveUp, guest.server.connection)
+        assertNull(guest.games.act(Action.Walk(30)))
+        // The host sets the player away after the grace (at its next tick).
+        advanceTimeBy(TICK)
+        runCurrent()
+        assertIs<PlayerToday.Away>(host.server.players.first { !it.isHost }.today)
+    }
+
+    @Test
+    fun stoppingTheHostTellsTheGuests() = runTest {
+        val (host, hosted) = host()
+        val mara = Device(this, "d-mara")
+        val ben = Device(this, "d-ben")
+        join(mara, hosted.joinLink)
+        join(ben, hosted.joinLink, name = "Ben", role = Role.FISHER)
+        assertEquals(3, host.server.players.size)
+
+        host.servers.stopHosting()
+        runCurrent()
+        assertEquals(Connection.HostStopped("Juan"), mara.server.connection)
+        assertEquals(Connection.HostStopped("Juan"), ben.server.connection)
+        assertNull(host.servers.hosted.value)
+        assertNull(host.games.game.value)
+        // The world is in the host's slot, the guests in it; nobody answers at the link now.
+        val saved = assertIs<LoadResult.Loaded>(host.store.load(1)).state
+        assertEquals(3, saved.players.count { it.human })
+        assertEquals(JoinState.Failed(JoinFailure.CantReach), join(Device(this, "d-cy"), hosted.joinLink).last())
+    }
+
+    private companion object {
+        const val VERSION = "0.1.0"
+        const val TICK = DefaultServerGames.TICK_MILLIS + 1
+    }
+}

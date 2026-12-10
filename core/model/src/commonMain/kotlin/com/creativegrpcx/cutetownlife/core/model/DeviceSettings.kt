@@ -28,7 +28,8 @@ enum class UiScale(val dpPerArtPx: Int?) {
  * This device's settings (D-207), kept beside the save slots and never in a save: [largeText] (3 dp per art px on
  * phones and tablets), [leftHanded] (the joystick and the context button swap sides), [highContrast] (the HUD's third
  * colour mode, CTL-818), the desktop window's [uiScale] and [fullscreen], and [photoMark] (CTL-954, D-1203: a small
- * "Cute Town Life" in the corner of saved and shared photos).
+ * "Cute Town Life" in the corner of saved and shared photos). [deviceId] is this device's id for multiplayer (CTL-985):
+ * made once at random by core:data on its first read and kept, so a server knows the device again; null until then.
  */
 @Serializable
 data class DeviceSettings(
@@ -38,4 +39,5 @@ data class DeviceSettings(
     val uiScale: UiScale = UiScale.AUTO,
     val fullscreen: Boolean = false,
     val photoMark: Boolean = true,
+    val deviceId: String? = null,
 )

@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
  * [saved] is the game time of what the slot holds now (the save opened, or the last save written; CTL-814).
  * [neighborSteps] are today's actions of the AI neighbors, in the order they played them (CTL-877: the world draws each
  * neighbor where its day puts it); empty when the neighbors played before this game was opened (a save loaded mid-day).
+ * [server] is set while the game is a server world (CTL-985: hosted here or joined; null offline): the other players,
+ * who the day waits for and the connection. A joined world's [slot] is [SERVER_SLOT] (the host keeps it).
  */
 data class RunningGame(
     val slot: Int,
@@ -30,9 +32,15 @@ data class RunningGame(
     val tutorial: TutorialProgress = TutorialProgress(),
     val saved: SavedAt? = null,
     val neighborSteps: List<NeighborStep> = emptyList(),
+    val server: ServerInfo? = null,
 ) {
     /** The human player of this device. */
     val player: Player get() = state.players.first { it.id == playerId }
+
+    companion object {
+        /** The slot of a world joined on another device's server: none here. */
+        const val SERVER_SLOT: Int = -1
+    }
 }
 
 /**

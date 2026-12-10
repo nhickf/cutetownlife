@@ -30,4 +30,20 @@ class SettingsRepositoryTest {
         val again = DefaultSettingsRepository(SettingsStore(fs, root), dispatcher)
         assertEquals(expected, again.settings.value)
     }
+
+    @Test
+    fun theDeviceIdIsMadeOnceAndKept() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        var made = 0
+        val repository = DefaultSettingsRepository(SettingsStore(fs, root), dispatcher) { "id-${++made}" }
+        assertEquals(null, repository.settings.value.deviceId)
+        assertEquals("id-1", repository.deviceId())
+        assertEquals("id-1", repository.deviceId())
+        // Other settings keep it; the next start reads it back.
+        repository.update { it.copy(largeText = true) }
+        val again = DefaultSettingsRepository(SettingsStore(fs, root), dispatcher) { "id-${++made}" }
+        assertEquals("id-1", again.deviceId())
+        assertEquals(1, made)
+        assertEquals(32, newDeviceId().length)
+    }
 }
