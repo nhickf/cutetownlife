@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.CollectionTunables
 import com.creativegrpcx.cutetownlife.core.sim.NewFind
 import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.collectionEntries
+import com.creativegrpcx.cutetownlife.core.sim.collectionSetOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -69,6 +70,10 @@ class CollectionTextsTest {
         assertEquals("Mined · floors 15–30", entryKind("amethyst"))
         assertEquals("Mined · floors 21–40", entryKind("gold_ore"))
         assertEquals("Mined · floors 31–40", entryKind("ruby"))
+        // CTL-963: the deep finds.
+        assertEquals("Mined · floors 21–40", entryKind("jade"))
+        assertEquals("Mined · floors 31–40", entryKind("shell_fossil"))
+        assertEquals("Mined · floors 31–40", entryKind("fern_fossil"))
         assertEquals("Dish · Cooking 4", entryKind("sweet_rice_cake"))
         assertEquals("Dish · Cooking 8", entryKind("whole_roast_pig"))
     }
@@ -85,6 +90,26 @@ class CollectionTextsTest {
         assertEquals("Cave floors 11–30", notFoundHint("iron_ore"))
         assertEquals("Quarry rocks or cave floors 1–10", notFoundHint("stone"))
         assertEquals("A recipe at Cooking 6", notFoundHint("seafood_platter"))
+        // CTL-963: the deep finds; a fossil never says where exactly.
+        assertEquals("Cave floors 21–40", notFoundHint("gold_ore"))
+        assertEquals("Cave floors 21–40", notFoundHint("jade"))
+        assertEquals("Something old, deep down.", notFoundHint("shell_fossil"))
+        assertEquals("Something old, deep down.", notFoundHint("fern_fossil"))
+    }
+
+    @Test
+    fun theDeepFindsHaveNamesAndShortLines() {
+        // CTL-963: the four new goods by name; every line about them within COLLECTION_MAX_LINE.
+        assertEquals("Gold ore", itemName("gold_ore"))
+        assertEquals("Jade", itemName("jade"))
+        assertEquals("Shell fossil", itemName("shell_fossil"))
+        assertEquals("Fern fossil", itemName("fern_fossil"))
+        listOf("gold_ore", "jade", "shell_fossil", "fern_fossil", "ruby").forEach { id ->
+            assertEquals(CollectionSet.MINED, collectionSetOf(id), id)
+            listOf(entryKind(id), notFoundHint(id), firstFindToast(id)).forEach { line ->
+                assertTrue(line.length <= COLLECTION_MAX_LINE, "$id: $line")
+            }
+        }
     }
 
     @Test

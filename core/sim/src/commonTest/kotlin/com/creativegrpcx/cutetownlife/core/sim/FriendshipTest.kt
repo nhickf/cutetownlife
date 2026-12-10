@@ -49,7 +49,8 @@ class FriendshipTest {
         fun check(id: String, itemId: String, expected: GiftReaction, quality: Quality = Quality.NORMAL) =
             assertEquals(expected, reactionTo(villager(id), itemId, quality), "$id $itemId $quality")
 
-        check("pilar", ItemIds.AMETHYST, GiftReaction.LOVED)
+        check("pilar", ItemIds.JADE, GiftReaction.LOVED)
+        check("pilar", ItemIds.AMETHYST, GiftReaction.LIKED) // CTL-963: jade took its place
         check("pilar", ItemIds.RICE, GiftReaction.LIKED) // CTL-924: the sweet rice cake took its place
         check("pilar", ItemIds.SWEET_RICE_CAKE, GiftReaction.LOVED)
         check("pilar", ItemIds.FRIED_EGG_RICE, GiftReaction.LIKED)
@@ -108,8 +109,10 @@ class FriendshipTest {
             Triple("tomas", ItemIds.BIBINGKA, GiftReaction.DISLIKED),
             Triple("tomas", ItemIds.PORK_BBQ, GiftReaction.DISLIKED),
             Triple("tomas", ItemIds.TOMATO, GiftReaction.NEUTRAL),
-            Triple("iris", ItemIds.AMETHYST, GiftReaction.LOVED),
-            Triple("iris", ItemIds.QUARTZ, GiftReaction.LOVED),
+            Triple("iris", ItemIds.SHELL_FOSSIL, GiftReaction.LOVED),
+            Triple("iris", ItemIds.FERN_FOSSIL, GiftReaction.LOVED),
+            Triple("iris", ItemIds.AMETHYST, GiftReaction.LIKED),
+            Triple("iris", ItemIds.QUARTZ, GiftReaction.LIKED),
             Triple("iris", ItemIds.CHICKEN_SOUP, GiftReaction.LIKED),
             Triple("iris", ItemIds.COAL, GiftReaction.NEUTRAL),
             Triple("joy", ItemIds.FRUIT_SHAKE, GiftReaction.LOVED),
@@ -159,7 +162,8 @@ class FriendshipTest {
             Triple("raf", ItemIds.TILAPIA, GiftReaction.LIKED),
             Triple("raf", ItemIds.PORK, GiftReaction.LIKED),
             Triple("raf", ItemIds.CLAY, GiftReaction.DISLIKED),
-            Triple("mika", ItemIds.AMETHYST, GiftReaction.LOVED),
+            Triple("mika", ItemIds.JADE, GiftReaction.LOVED),
+            Triple("mika", ItemIds.AMETHYST, GiftReaction.LIKED),
             Triple("mika", ItemIds.QUARTZ, GiftReaction.LIKED),
             Triple("mika", ItemIds.COAL, GiftReaction.DISLIKED),
             Triple("mika", ItemIds.TOMATO, GiftReaction.NEUTRAL),
@@ -168,6 +172,34 @@ class FriendshipTest {
             assertEquals(expected, reactionTo(villager(id), itemId), "$id $itemId")
         }
         Villagers.ROMANCE.forEach { assertTrue(it.present, it.id) }
+    }
+
+    @Test
+    fun theDeepFindsRetireTheStandIns() {
+        // CTL-963: jade, gold ore and the fossils exist now; the stand-ins became likes.
+        val table = listOf(
+            Triple("pilar", ItemIds.JADE, GiftReaction.LOVED),
+            Triple("pilar", ItemIds.AMETHYST, GiftReaction.LIKED),
+            Triple("mika", ItemIds.JADE, GiftReaction.LOVED),
+            Triple("mika", ItemIds.AMETHYST, GiftReaction.LIKED),
+            Triple("iris", ItemIds.SHELL_FOSSIL, GiftReaction.LOVED),
+            Triple("iris", ItemIds.FERN_FOSSIL, GiftReaction.LOVED),
+            Triple("iris", ItemIds.AMETHYST, GiftReaction.LIKED),
+            Triple("iris", ItemIds.QUARTZ, GiftReaction.LIKED),
+            Triple("ramon", ItemIds.GOLD_BAR, GiftReaction.LOVED),
+            Triple("ramon", ItemIds.GOLD_ORE, GiftReaction.LIKED),
+            // DEFAULT_LIKES has jade; a dislike still wins, and the fossils are nobody else's.
+            Triple("teddy", ItemIds.JADE, GiftReaction.LIKED),
+            Triple("rudy", ItemIds.JADE, GiftReaction.LIKED),
+            Triple("rudy", ItemIds.SHELL_FOSSIL, GiftReaction.NEUTRAL),
+            Triple("rudy", ItemIds.GOLD_ORE, GiftReaction.NEUTRAL),
+        )
+        table.forEach { (id, itemId, expected) ->
+            assertEquals(expected, reactionTo(villager(id), itemId), "$id $itemId")
+        }
+        listOf(ItemIds.JADE, ItemIds.GOLD_ORE, ItemIds.SHELL_FOSSIL, ItemIds.FERN_FOSSIL).forEach {
+            assertEquals(GiftReaction.DISLIKED, childReactionTo(it), "a child dislikes $it")
+        }
     }
 
     @Test
