@@ -36,7 +36,7 @@ import com.creativegrpcx.cutetownlife.core.sim.dayWaitsFor
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.playerFor
 import com.creativegrpcx.cutetownlife.core.sim.reduce
-import kotlin.time.Clock
+import kotlin.time.Clock.System as UtcClock
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -137,7 +137,7 @@ internal class DefaultServerGames(
     private val clock: WallClock,
     private val dispatcher: CoroutineDispatcher,
     private val scope: CoroutineScope,
-    private val epochMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val epochMillis: () -> Long = { UtcClock.now().toEpochMilliseconds() },
     private val listen: () -> Flow<Heard> = { if (Discovery.available) Discovery.listen() else emptyFlow() },
 ) : ServerGames {
     private val versions = Versions(gameVersion, PROTOCOL_VERSION)
