@@ -34,6 +34,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
@@ -486,7 +487,9 @@ class AppShellTest {
         val board = village.interactables.single { it.kind == "jobs" }
         val below = village.tileAt(PixelPoint(board.rect.x + 8, board.rect.bottom + 8))
         assertTrue(CollisionGrid.of(village).isWalkable(below))
-        assertEquals(Verb.Jobs, inReach(village, below, Clock.at(9, 0))?.verb)
+        // Off a festival day: the festival's table and cart (CTL-868) are hidden, as the world hides them.
+        val offFestival = { thing: Interactable -> "festival" in thing.properties }
+        assertEquals(Verb.Jobs, inReach(village, below, Clock.at(9, 0), hidden = offFestival)?.verb)
     }
 
     @Test

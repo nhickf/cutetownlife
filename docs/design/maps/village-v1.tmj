@@ -39596,8 +39596,8 @@
     {
      "id": 1069,
      "name": "player-start",
-     "x": 56,
-     "y": 360,
+     "x": 72,
+     "y": 328,
      "width": 0,
      "height": 0,
      "point": true
