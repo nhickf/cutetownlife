@@ -336,9 +336,30 @@ class WorldTest {
         assertEquals(BEFORE_CTL_978, sha256(withoutJoining(root).toString()))
     }
 
+    @Test
+    fun awayPlayersLeaveTheBrainsPlayAsItWas() {
+        // CTL-979: no brain goes away or times out, and the night still runs when the last player goes to bed; the save
+        // differs only by each player's `away` and version 62: without them it is byte for byte CTL-978's
+        // (BEFORE_CTL_979).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.away == null })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_979, sha256(withoutAway(root).toString()))
+    }
+
+    /** [root] (a save) as version 61 wrote it: none of CTL-979's fields. withoutJoining starts from it. */
+    private fun withoutAway(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val players = JsonArray(state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "away") })
+        return JsonObject(
+            root + ("version" to JsonPrimitive(61)) + ("state" to JsonObject(state + ("players" to players))),
+        )
+    }
+
     /** [root] (a save) as version 60 wrote it: none of CTL-978's fields. withoutNextGeneration starts from it. */
     private fun withoutJoining(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutAway(root).getValue("state").jsonObject
         val players = JsonArray(
             state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "deviceId" - "look" - "pronoun") },
         )
@@ -1841,7 +1862,13 @@ class WorldTest {
         // CTL-978: save version 61, each player's deviceId, look and pronoun, the world's hostDeviceId, banned and
         // maxPlayers; no brain joins, hosts or bans, so the play is unchanged (joiningLeavesTheBrainsPlayAsItWas:
         // without them the save hashes to CTL-973's, BEFORE_CTL_978). withoutNextGeneration strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "4da320fcb01e760e57ce97f5e1276a433c36e16d0453d52ee90d804a0eed9ffa"
+        // CTL-979: save version 62, each player's away; no brain goes away or times out, so the play is unchanged
+        // (awayPlayersLeaveTheBrainsPlayAsItWas: without it the save hashes to CTL-978's, BEFORE_CTL_979). withoutJoining
+        // strips it first since then.
+        const val SOLO_SEED_1_DAY_112 = "e5f398a6d09f00be1da6bc1d44a6ce4f300d840b6b1611d3d80eb5c8d66f5d78"
+
+        /** CTL-978's pin (the save before away players), given back without CTL-979's fields. */
+        const val BEFORE_CTL_979 = "4da320fcb01e760e57ce97f5e1276a433c36e16d0453d52ee90d804a0eed9ffa"
 
         /** CTL-973's pin (the save before joining a server world), given back without CTL-978's fields. */
         const val BEFORE_CTL_978 = "d7c13ac56312dc7760fdf51e612bb5df54f2cc8f74707abbc4e1b822999a064a"

@@ -371,7 +371,7 @@ class FiestaTreasurerRecallTest {
 
     @Test
     fun theNewStateIsSavedAndAVersion47SaveMigrates() {
-        assertEquals(61, SaveCodec.CURRENT_VERSION)
+        assertEquals(62, SaveCodec.CURRENT_VERSION)
         val s = world(humans = 3).copy(
             fiestaBudget = 1_500,
             fiestaSpent = FiestaSpend(10, 1_500),

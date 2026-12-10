@@ -329,7 +329,7 @@ class PhotosTest {
 
     @Test
     fun aVersion49SaveHasEmptyAlbumsNoFramesAndThePhotoNumbersAtTheirDefaults() {
-        assertEquals(61, SaveCodec.CURRENT_VERSION)
+        assertEquals(62, SaveCodec.CURRENT_VERSION)
         val played = home.act(Action.Sleep)
         val root = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = root.getValue("state").jsonObject
