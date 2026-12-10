@@ -1862,6 +1862,13 @@ sealed interface Rejection {
     @Serializable
     data class NoSuchDevice(val deviceId: String) : Rejection
 
+    /**
+     * The host's, never the engine's (CTL-982): a device sent a world action only the server sends ([Action.SetHost],
+     * [Action.TimeUp]) or one about another device ([Action.JoinWorld], [Action.SetAway]).
+     */
+    @Serializable
+    data object NotYours : Rejection
+
     /** [kind] isn't sold (the bed comes with the house). */
     @Serializable
     data class NotForSale(val kind: FurnitureKind) : Rejection
