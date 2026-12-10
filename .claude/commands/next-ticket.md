@@ -31,7 +31,12 @@ must be exactly one of the `LOOP:` lines below, because the script reads it.
    worked). Resolve a `docs/STATUS.md` conflict by keeping develop's text and rows, then set your ticket's row to
    `in review` and "Next ticket for the CLI" to develop's next ticket that isn't yours. A PR with a conflict gets no
    CI and no review, and the loop waits on it forever.
-7. Push and open the PR into `develop`: `gh pr create --base develop --title "CTL-<id>: <ticket title>"` with the
+7. **Docs-only tickets get no PR** (an inventory, a plan, notes: the change touches only `*.md`, `docs/**` outside
+   `docs/design/{maps,atlas,fonts}/` and `tokens.json`, or `.claude/**`): CI skips such pushes, so a PR gets no PO
+   review and never merges (PR #372, 2026-12-10). Commit the work straight to `develop` with the ticket set to `done`
+   ("done (docs only, PO reviews on develop)") and "Next ticket for the CLI" moved on, push, and end with
+   `LOOP: PR none (docs only)`. The PO check-in reviews it there.
+   Otherwise push and open the PR into `develop`: `gh pr create --base develop --title "CTL-<id>: <ticket title>"` with the
    body from `docs/plan/README.md` step 5.
 8. End with `LOOP: PR <number>`.
 

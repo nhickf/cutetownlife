@@ -39,6 +39,8 @@ Differences from the Mac loop, which win over those files:
   the CLI" to the next `todo` whose dependencies are done, add a row to docs/plan/DECISIONS.md marked
   `held for Nhick`, commit `Status: CTL-<id> blocked` straight to develop and push, then stop. The
   daily PO check-in in claude.ai picks it up.
+- **Docs-only tickets go straight to develop, no PR** (next-ticket.md step 7): CI never runs on a docs-only PR, so it
+  would wait forever for a review (PR #372).
 - **Idle runs commit nothing.** When no `todo` ticket is buildable and STATUS.md already says why (the ticket
   already `blocked`, "Next ticket for the CLI" already names what it waits for), don't edit STATUS.md, don't add a
   "checked again" line and don't push: end with `LOOP: IDLE: <why in one line>`. Every push that changes
