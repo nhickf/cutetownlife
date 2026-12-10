@@ -96,7 +96,11 @@ internal const val KITCHEN_NOTE = "Cook at home"
  * bottom centre, mirrored when flipped), the footprint blocking walking, and the bed's `sleep` and a chest's `storage`
  * where they stand. The `wake` spawn follows the bed: the first free tile beside it.
  */
-internal fun TiledMap.withFurniture(placed: List<Placement>, hung: List<Placement> = emptyList()): TiledMap {
+internal fun TiledMap.withFurniture(
+    placed: List<Placement>,
+    hung: List<Placement> = emptyList(),
+    scorched: Boolean = false,
+): TiledMap {
     val movable = sprites.filter { it.isMovable }
     // A movable object's collider spans its sprite's width and ends on its bottom edge (gen_interior.py).
     val colliders = collision.filterNot { r ->
@@ -110,6 +114,8 @@ internal fun TiledMap.withFurniture(placed: List<Placement>, hung: List<Placemen
             rect = footprintRect(piece),
             properties = mapOf(MOVABLE to "true"),
             flipped = piece.flipped,
+            // CTL-966: a scorched kitchen counter under `overlay/scrim` at 30%.
+            dim = if (scorched && piece.kind == FurnitureKind.KITCHEN_COUNTER) SCORCHED_DIM else 0f,
         )
     }
     // CTL-955: frames on the back wall are sprites only: no collider, no use, nothing to bump into.
@@ -203,3 +209,6 @@ private const val FURNITURE_ID_BASE = 100_000
 
 /** Hung frames' sprite ids start this far past [FURNITURE_ID_BASE], clear of the placed pieces'. */
 private const val FRAME_ID_OFFSET = 5_000
+
+/** The scorched kitchen counter's tint: `overlay/scrim` at 30% (CTL-966). */
+internal const val SCORCHED_DIM = 0.3f

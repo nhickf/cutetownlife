@@ -87,8 +87,28 @@ internal fun theftNotice(itemId: String, count: Long): String = "A thief took ${
 internal fun sickNotice(until: Int): String =
     "You caught a cold until ${GameDate(until).dayLabel}. The healer can cure it."
 
-/** The FIRE notice (CTL-965; CTL-966 adds the rest of the fire's words). No args. */
-internal const val FIRE_NOTICE = "A kitchen fire in the night. Nobody was hurt."
+// --- Fire (CTL-966) ---
+
+/** The morning card's fire line (CTL-965's PlayerNight.fire), and the FIRE notice's words. */
+fun fireMorningLine(): String = "A kitchen fire in the night. Nobody was hurt."
+
+/** What keeps kitchen fires away, under the fire line. */
+const val FIRE_PREVENTION = "An extinguisher from the Hardware Store stops kitchen fires."
+
+/** The scorched kitchen's line: the Scorched card's and the Kitchen sheet's. */
+const val SCORCHED_LINE = "Your kitchen is scorched: repair it at the Hardware Store."
+
+/** What the scorch costs until the repair: "−10 max stamina until the kitchen is repaired." */
+fun scorchedStaminaLine(t: DramaTunables): String = "−${t.scorchStamina} max stamina until the kitchen is repaired."
+
+/** The Hardware Store's kitchen repair button: "Repair · ₱500". */
+fun repairKitchenButton(pesos: Long): String = "Repair · ${pesos(pesos)}"
+
+/** The toast once the kitchen is repaired. */
+const val REPAIRED_TOAST = "Your kitchen is good as new."
+
+/** The FIRE notice (CTL-965). No args. */
+internal val FIRE_NOTICE: String get() = fireMorningLine()
 
 // --- Lost things (FIND requests) ---
 

@@ -73,6 +73,7 @@ const val REFRESHED_CHIP_TAG = "refreshed-chip"
 
 /** The Sick chip's node (CTL-960). */
 const val SICK_CHIP_TAG = "sick-chip"
+const val SCORCHED_CHIP_TAG = "scorched-chip"
 
 /** HUD/Status (D-103): the wallet, then the heart and a 48 px stamina bar (a tap shows the number). */
 @Composable
@@ -82,6 +83,7 @@ internal fun HudStatus(
     modifier: Modifier = Modifier,
     atlas: Atlas = Atlas.Placeholder,
     onSick: () -> Unit = {},
+    onScorched: () -> Unit = {},
 ) {
     val scale = CuteTown.scale
     PixelPanel(modifier, padding = Spacing.Space1) {
@@ -129,6 +131,20 @@ internal fun HudStatus(
                 ) {
                     Sprite(atlas, "Icon/Refreshed", Modifier.size(scale.dp(REFRESHED_ICON)))
                     PixelText("Sick · until $until", color = CuteTown.colors.statusDanger)
+                }
+            }
+            // The Scorched chip (CTL-966): the kitchen burned in the night; a tap opens its card.
+            if (hud.scorched) {
+                Row(
+                    Modifier.testTag(SCORCHED_CHIP_TAG).clickable(
+                        onClickLabel = "Open the scorched kitchen card",
+                        onClick = onScorched,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(scale.dp(2)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Sprite(atlas, EXTINGUISHER_SPRITE, Modifier.size(scale.dp(REFRESHED_ICON)))
+                    PixelText("Scorched", color = CuteTown.colors.statusDanger)
                 }
             }
         }

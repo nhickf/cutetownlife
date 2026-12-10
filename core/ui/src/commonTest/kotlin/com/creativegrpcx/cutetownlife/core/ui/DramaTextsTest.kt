@@ -63,6 +63,13 @@ class DramaTextsTest {
             add(seeHealerButton(bigPesos))
             add(FEELING_BETTER)
             add(notice(NoticeKind.SICK, lastDay))
+            add(fireMorningLine())
+            add(FIRE_PREVENTION)
+            add(SCORCHED_LINE)
+            add(scorchedStaminaLine(t))
+            add(repairKitchenButton(bigPesos))
+            add(REPAIRED_TOAST)
+            add(notice(NoticeKind.FIRE))
             Villagers.ALL.forEach { v ->
                 LOST_THINGS.forEach { thing ->
                     FIND_PLACES.forEach { place -> add(findLine(v.id, thing, place)) }
@@ -180,6 +187,17 @@ class DramaTextsTest {
         )
         assertEquals("You caught a cold. −20 max stamina until Dry 12.", sickMorningLine(12, t))
         assertEquals("See the healer · ₱300", seeHealerButton(300))
+    }
+
+    @Test
+    fun theFireLines() {
+        assertEquals("A kitchen fire in the night. Nobody was hurt.", fireMorningLine())
+        assertEquals(fireMorningLine(), notice(NoticeKind.FIRE))
+        assertEquals("An extinguisher from the Hardware Store stops kitchen fires.", FIRE_PREVENTION)
+        assertEquals("Your kitchen is scorched: repair it at the Hardware Store.", SCORCHED_LINE)
+        assertEquals("−10 max stamina until the kitchen is repaired.", scorchedStaminaLine(t))
+        assertEquals("Repair · ₱500", repairKitchenButton(500))
+        assertEquals("Your kitchen is good as new.", REPAIRED_TOAST)
     }
 
     @Test
