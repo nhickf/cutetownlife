@@ -40,6 +40,7 @@ internal const val PERSON_PROFILE_TAG = "phone:people:profile"
 
 /** Test tag of the partner's "Dating you" lines (CTL-900). */
 internal const val PERSON_DATING_TAG = "phone:people:dating"
+internal const val PERSON_CAUGHT_TAG = "phone:people:caught"
 
 /** Test tag of the profile's Break up button (CTL-904). */
 internal const val PERSON_BREAK_UP_TAG = "phone:people:break-up"
@@ -269,6 +270,10 @@ private fun ProfileView(profile: PersonProfile, atlas: Atlas, onAction: (WorldAc
                 HeartsCount(row, atlas)
                 HeartBar(row)
             }
+        }
+
+        profile.caught?.let {
+            PixelText(it, Modifier.testTag(PERSON_CAUGHT_TAG), color = colors.statusWarning)
         }
 
         if (profile.datingLines.isNotEmpty()) {

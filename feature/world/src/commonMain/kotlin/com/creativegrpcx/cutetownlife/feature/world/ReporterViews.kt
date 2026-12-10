@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -89,6 +91,7 @@ internal fun StoryBuilderSheetView(
 }
 
 /** A lead's card: its line, the days left and the evidence chips; [onClick] (null: not tappable) selects it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LeadCard(lead: LeadUi, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val scale = CuteTown.scale
@@ -107,7 +110,7 @@ private fun LeadCard(lead: LeadUi, modifier: Modifier = Modifier, onClick: (() -
         verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
     ) {
         PixelText(lead.line)
-        Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
             PixelText(lead.daysLeft, color = colors.textSecondary)
             lead.chips.forEach { chip ->
                 PixelText(
@@ -117,6 +120,8 @@ private fun LeadCard(lead: LeadUi, modifier: Modifier = Modifier, onClick: (() -
                 )
             }
         }
+        // CTL-961: a scandal's "2 of 3 for a fair story, 3 for a strong one.".
+        lead.note?.let { PixelText(it, Modifier.testTag("$LEAD_NOTE_TAG-${lead.id}"), color = colors.textSecondary) }
     }
 }
 
@@ -184,6 +189,7 @@ const val STORY_CREDIBILITY_TAG = "story-credibility"
 const val STORY_EMPTY_TAG = "story-empty"
 const val STORY_LEAD_TAG = "story-lead"
 const val LEAD_CHIP_TAG = "lead-chip"
+const val LEAD_NOTE_TAG = "lead-note"
 const val STORY_BOLD_TAG = "story-bold"
 const val STORY_BOLD_NOTE_TAG = "story-bold-note"
 const val STORY_PAY_TAG = "story-pay"
