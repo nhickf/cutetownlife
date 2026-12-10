@@ -374,6 +374,9 @@ scales nothing: pixel art draws at its own size.
 | `Prop/Food cart` | summer | `100-summer-things-global.png` | 435, 11, 27, 37 | the popcorn cart (was 32 x 32) |
 | `Prop/Food cart christmas` | winter | `winter_global.png` | 357, 196, 40, 60 | the cotton candy cart (was 32 x 32) |
 
+**Switched (CTL-977):** every part 1 row above is in `sprites.json` under its own name (a "reuse" row copies the
+rect of the row it names) and left `our-art-v35.json`; the lists' `sources` gained `fishing`, `winter` and `summer`.
+
 ### Part 2 (2026-12-10, 19:00 check-in): world props, furniture, birds, the chicken, the firefly
 
 New pack key: `nature` (`nature full.zip`, top folder `nature full/`) joins the lists' `sources`.

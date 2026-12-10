@@ -54,8 +54,7 @@ class AtlasBuilderTest {
         assertEquals(0, image.width and (image.width - 1), "width ${image.width} is a power of two")
         assertEquals(0, image.height and (image.height - 1), "height ${image.height} is a power of two")
 
-        val ourLists = listOf(Fixtures.ourArtJson, File(Fixtures.atlasDocs, "our-art-v3.json"))
-        val sources = Fixtures.packSources() + ourLists.flatMap { Inputs.ourArtSprites(it).second }
+        val sources = Fixtures.packSources() + Inputs.ourArtSprites(Fixtures.ourArtJson).second
         for (src in sources) {
             val name = src.name
             val dst = placed[name]?.jsonObject ?: error("$name is not in atlas.json")
@@ -312,7 +311,7 @@ class AtlasBuilderTest {
         val inputs = manifest.getValue("inputs").jsonObject
         assertEquals(1, inputs.getValue("sprites.json").jsonObject.getValue("version").jsonPrimitive.int)
         assertTrue(
-            "our-art-v5.json" in inputs && "interior-v1.json" in inputs && "our-art" in inputs,
+            Fixtures.ourArtJson.name in inputs && "interior-v1.json" in inputs && "our-art" in inputs,
             inputs.keys.toString(),
         )
     }
