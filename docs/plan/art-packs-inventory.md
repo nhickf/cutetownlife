@@ -417,9 +417,36 @@ areas follow the new sizes (FramedPhotos.kt `pictureArea`, the PO checks them ag
 Frame sizes: where a strip's frames grow (8 to 16), CTL-977b reads the frame width from the sprite (or changes the
 constant beside its draw code) so the screens show whole frames; a test that pins 8 px frames is updated.
 
-Still to pick (part 3, the next check-ins): the jobs board and the notice board, the mine cart, the children
-(Cozy People's layers drawn shorter: characters-v1.json's `child`, not a sprite), the UI marks, emotes, Door and Moon,
-the tricycle, and the parol. Unused rows are dropped from the list instead of picked (CTL-977c removes them).
+### Part 3 (2026-12-10, 20:00 check-in): boards, the mine cart, the children, marks, emotes, Door and Moon, the tricycle, the parol
+
+| Sprite | Pack | File | Rect | Note |
+|---|---|---|---|---|
+| `board/notice` | town | `interior/interior.png` | 112, 320, 16, 32 | two green chalk menu boards, stacked |
+| `town/jobs-board` | — | — | reuse `board/notice` | no outdoor notice board in the packs (16 x 32, was 32 x 32) |
+| `Prop/Mine cart` | town | `train/train  .png` | 424, 130, 56, 40 | the red open wagon full of stone, couplers cut (was 24 x 16; the file name has two spaces) |
+| `Deco/Parol` | winter | `winter_global.png` | 240, 304, 16, 16 | the star cookie (near one: no lantern star in the packs) |
+| `Mark/Birthday` | farm | `animals/heart.png` | 0, 0, 7, 7 | the little heart (near one) |
+| `Mark/Festival` | town | `items_inventory.png` | 320, 16, 16, 16 | the yellow star (was 7 x 7) |
+| `Mark/Payday` | town | `items_inventory.png` | 560, 16, 16, 16 | the yellow token (was 7 x 7) |
+| `Mark/Storm` | town | `items_inventory.png` | 608, 16, 16, 16 | the grey-purple token (near one: no cloud in the packs; was 7 x 7) |
+| `Mark/Request` | farm | `ui/UI_all.png` | 320, 0, 16, 16 | the wooden "!" tile |
+| `Icon/Door` | town | `global.png` | 1104, 12, 16, 20 | the dark green door (was 16 x 16) |
+| `Icon/Moon` | town | `items_inventory.png` | 672, 16, 16, 16 | the neon "MOON" sign (near one) |
+| `Icon/Refreshed` | — | — | reuse `Snack/Halo-halo` | the snack that refreshes (was 8 x 8) |
+| `Emote/Smile` | town | `items_inventory.png` | 704, 16, 16, 16 | the blue smiling face |
+| `Emote/Thumbs up` | town | `items_inventory.png` | 720, 16, 16, 16 | the green grinning face |
+| `Emote/Laugh` | town | `items_inventory.png` | 736, 16, 16, 16 | the orange laughing face |
+| `Emote/Love` | town | `items_inventory.png` | 752, 16, 16, 16 | the pink face with heart eyes |
+| `Emote/Flat` | town | `items_inventory.png` | 768, 16, 16, 16 | the beige dazed face (near one) |
+| `Emote/Frown` | town | `items_inventory.png` | 784, 16, 16, 16 | the red cross face |
+| `Emote/Wave` | town | `items_inventory.png` | 800, 16, 16, 16 | the purple happy face |
+| `Emote/Come here` | — | — | reuse `Emote/Wave` | |
+| `vehicle-tricycle-right-0-back`, `vehicle-tricycle-right-1-back` | town | `global.png` | 720, 654, 80, 50 | the green food truck facing right, one frame for both (was 44 x 32) |
+| `vehicle-tricycle-right-0-front`, `vehicle-tricycle-right-1-front` | — | — | dropped | the truck has its own cab: CTL-977c draws the back layer only and no rider |
+| `Family/Child`, `Family/Child 2`, `Family/Teen`, `Family/Teen 2` | — | — | dropped: atlas looks | drawn with `CharacterFigure` from characters-v1.json's looks: `child-girl` and a new `child-boy` in the `child` group, `teen-girl` and a new `teen-boy`, built from layer ids already in the file (no new rects) |
+
+The emotes are faces, not speech bubbles: EmoteBubble draws them as they are. Unused rows are dropped from the list
+instead of picked (CTL-977c removes them).
 
 **Effects stay our art** (PO decision, 2026-12-10): no pack has rain, wind, splashes, puddles, ripples, seeds, pops,
 sparkles or a hammer blow (the asset notes: "None has rain or wind: weather FX are our own"), so the 16 `FX/*` rows keep

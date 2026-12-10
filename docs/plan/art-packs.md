@@ -57,6 +57,26 @@ rules); CTL-977c the rows of part 3 once the PO picks them. Notes for part 2:
   (bunting, stalls, jeweler, contest table, Hall of Fame), the quarry rocks, a deep cave floor, the house with frames,
   pet bed, child bed and crib, and the village with birds and chickens, before and after.
 
+**PO, 2026-12-10 20:00: part 3.** CTL-977c switches the inventory's "Part 3" rows (after CTL-977b, same rules) and
+ends the switch. Notes for part 3:
+- The train sheet's file is `train/train  .png` (two spaces before `.png`): name it exactly.
+- Calendar marks grow from 7 x 7 to 16 x 16 (the birthday heart stays 7 x 7): draw each at its own size, centred in
+  the day cell; if a cell can't hold two marks side by side, stack them or shrink the cell's mark row in the layout
+  (never scale the art). The HUD context button's icons (Door 16 x 20, Moon) draw at their own size, centred.
+- The tricycle: `AmbientViews.kt` draws only the `-back` sprite (one frame for both, so the strip doesn't flicker)
+  and no rider; the `-front` rows leave the lists; the truck's speed and bridge row stay. Screenshot it on the bridge.
+- The children: `Family.kt` draws a child with core:render's `CharacterFigure` from the atlas looks (`child-girl` /
+  `child-boy` for CHILD, `teen-girl` / `teen-boy` for TEEN and YOUNG_ADULT; the "plain" child the girl, the other the
+  boy) instead of the `Family/*` sprites; add `child-boy` and `teen-boy` to characters-v1.json's `child` and `teen`
+  looks from layer ids already listed there. The talk box's portrait (`TalkUi.figure`) follows; update
+  FamilyScreenshotTest's expectations. The four `Family/*` rows leave the lists.
+- Emotes are face icons, not bubbles: EmoteBubble keeps its pop and timing.
+- Then remove every unused our-art row (the inventory's **unused** rows) from the lists, so the highest our-art list
+  holds only the 16 `FX/*` effects. SpriteNamesTest must still pass (a name the code uses but no list has is a failure).
+- Done when no our-art sprite but `FX/*` is in use and the build passes; screenshots of the Calendar app with marks,
+  the request board, a gift reaction, photo mode's poses, the HUD's Enter and Sleep buttons, the bridge with the
+  truck, the quarry's mine cart, a child and a teen at home, before and after.
+
 ## Maps
 
 Old atlas pictures on `village-v1` that were our art (world props since our-art v22) are replaced by Nhick in the
