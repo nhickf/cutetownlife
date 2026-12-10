@@ -113,6 +113,77 @@ fun stageUpLine(child: Child, stage: FamilyStage): String? = when (stage) {
  */
 fun needsBedNotice(name: String): String = "$name is a child now and needs a bed. Teddy sells one."
 
+/**
+ * The young adult's choice (CTL-972, D-1304): the [headline] ("Luz is a young adult now."), the [question], the buttons
+ * [later] / [help] / [ownLife], and the own-life confirm: [confirm] ("Luz moves out tonight. She'll write each
+ * season.") with [confirmYes] / [confirmNo].
+ */
+data class FutureChoiceCard(
+    val headline: String,
+    val question: String,
+    val later: String,
+    val help: String,
+    val ownLife: String,
+    val confirm: String,
+    val confirmYes: String,
+    val confirmNo: String,
+) {
+    /** Every line, for checks. */
+    val all: List<String> get() = listOf(headline, question, later, help, ownLife, confirm, confirmYes, confirmNo)
+}
+
+/** The young adult's choice for [child] (CTL-972), by the pronoun. */
+fun futureChoiceCard(child: Child): FutureChoiceCard = FutureChoiceCard(
+    headline = "{name} is a young adult now.".fill(child),
+    question = "Stay and help at home, or a life of {pos} own in the village?".fill(child),
+    later = "Later",
+    help = "Help at home",
+    ownLife = "Own life",
+    confirm = "{name} moves out tonight. {Sub}'ll write each season.".fill(child),
+    confirmYes = "Move out",
+    confirmNo = "Not yet",
+)
+
+/** A helper's role in the talk box and the People app (CTL-972). */
+const val HELPER_ROLE: String = "Helper"
+
+/** The chore sheet's note for a helper (CTL-972): a helper does everything left after the spouse and the teens. */
+const val HELPER_CHORE_NOTE: String = "Does every plot left"
+
+/** The same note for feeding: "Feeds every animal left". */
+const val HELPER_FEED_NOTE: String = "Feeds every animal left"
+
+/** The toast after **Help at home** (CTL-972): "Luz will stay and help at home." */
+fun helperChosenToast(child: Child): String = "{name} will stay and help at home.".fill(child)
+
+/** The toast after the own-life confirm (CTL-972): "Luz moves out tonight." */
+fun ownLifeChosenToast(child: Child): String = "{name} moves out tonight.".fill(child)
+
+/** The profile's line for a helper (CTL-972): "Helps at home". */
+const val HELPS_AT_HOME: String = "Helps at home"
+
+/** The profile's line before the choice (CTL-972): "Not chosen yet: helper or her own life". */
+fun futureUnchosenLine(child: Child): String = "Not chosen yet: helper or {pos} own life".fill(child)
+
+/** The profile's line between the choice and the move (CTL-972): "Moves out tonight". */
+const val MOVES_OUT_TONIGHT: String = "Moves out tonight"
+
+/** A moved-out child in the People app (CTL-972): "Lives in the village · since Rainy 4". */
+fun livesInVillageLine(since: String): String = "Lives in the village · since $since"
+
+/** The MOVED_OUT notice for [child] (CTL-972): "Luz moved into her own home in the village." */
+fun movedOutNotice(child: Child): String = "{name} moved into {pos} own home in the village.".fill(child)
+
+/** The FAMILY_LETTER notice for [child] (CTL-972): "A letter from Luz with ₱300. She sends her love." */
+fun familyLetterNotice(child: Child, pesos: Long): String =
+    "A letter from {name} with ${pesos(pesos)}. {Sub} sends {pos} love.".fill(child)
+
+/** The morning card's line for [child]'s letter (CTL-972): "A letter from Luz with ₱300." */
+fun letterMorningLine(child: Child, pesos: Long): String = "A letter from ${child.name} with ${pesos(pesos)}."
+
+/** The night summary's line for [name]'s letter (CTL-972): "Letter from Luz". */
+fun letterNightLine(name: String): String = "Letter from $name"
+
 /** The stages with gift lines: every one but BABY. */
 val STAGES_WITH_GIFT_LINES: List<FamilyStage> = FamilyStage.entries - FamilyStage.BABY
 

@@ -136,4 +136,35 @@ class FamilyTextsTest {
         assertTrue(other.lines[1].endsWith("comes home in 5."))
         assertEquals("Adopt · ₱550", other.adopt)
     }
+
+    @Test
+    fun theYoungAdultsChoiceWordsFitAndUseThePronoun() {
+        val lines = (listOf(luz, paco) + longest).flatMap { c ->
+            futureChoiceCard(c).all + listOf(
+                helperChosenToast(c),
+                ownLifeChosenToast(c),
+                futureUnchosenLine(c),
+                movedOutNotice(c),
+                familyLetterNotice(c, 1_250),
+                letterMorningLine(c, 1_250),
+                letterNightLine(c.name),
+                livesInVillageLine("Rainy 4"),
+            )
+        } + listOf(HELPER_ROLE, HELPER_CHORE_NOTE, HELPER_FEED_NOTE, HELPS_AT_HOME, MOVES_OUT_TONIGHT)
+        for (line in lines) {
+            assertTrue(line.length <= VillagerLines.MAX_LINE, "too long (${line.length}): $line")
+            assertFalse(line.contains('{') || line.contains('}'), "a template left: $line")
+            assertTrue(line.first().isUpperCase(), "sentence case: $line")
+        }
+        val card = futureChoiceCard(luz)
+        assertEquals("Luz is a young adult now.", card.headline)
+        assertEquals("Stay and help at home, or a life of her own in the village?", card.question)
+        assertEquals(listOf("Later", "Help at home", "Own life"), listOf(card.later, card.help, card.ownLife))
+        assertEquals("Luz moves out tonight. She'll write each season.", card.confirm)
+        assertEquals("Paco moves out tonight. He'll write each season.", futureChoiceCard(paco).confirm)
+        assertEquals("A letter from Luz with ₱300.", letterMorningLine(luz, 300))
+        assertEquals("Letter from Luz", letterNightLine("Luz"))
+        assertEquals("Paco moved into his own home in the village.", movedOutNotice(paco))
+        assertEquals("A letter from Luz with ₱300. She sends her love.", familyLetterNotice(luz, 300))
+    }
 }
