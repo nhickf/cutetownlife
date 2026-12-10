@@ -25,10 +25,12 @@ import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.inSchool
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.startFamilyRefusal
+import com.creativegrpcx.cutetownlife.core.ui.HELPER_ROLE
 import com.creativegrpcx.cutetownlife.core.ui.arrivalCard
 import com.creativegrpcx.cutetownlife.core.ui.childGiftLine
 import com.creativegrpcx.cutetownlife.core.ui.childGreeting
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.livesInVillageLine
 import com.creativegrpcx.cutetownlife.core.ui.stageUpLine
 import com.creativegrpcx.cutetownlife.core.ui.startFamilyCard
 import com.creativegrpcx.cutetownlife.core.ui.title
@@ -320,7 +322,8 @@ internal fun Player.homeChildren(
     var babies = 0
     var grown = 0
     val shown = mutableListOf<HomeChildUi>()
-    for (child in family.children) {
+    // CTL-972: a child who moved out lives in the village, not here (and frees their bed).
+    for (child in family.atHome) {
         val stage = child.stage(today)
         if (stage == FamilyStage.BABY) {
             val crib = cribs.getOrNull(babies++)
@@ -424,7 +427,7 @@ internal fun GameState.childTalkUi(
     return TalkUi(
         villagerId = childId,
         name = child.name,
-        role = stage.title(),
+        role = if (child.isHelper(date)) HELPER_ROLE else stage.title(),
         look = childId,
         counter = null,
         hearts = "${friend.hearts(tunables)} of ${max / per}",
@@ -435,7 +438,9 @@ internal fun GameState.childTalkUi(
         reaction = reaction,
         figure = child.picture(stage),
         teach = TEACH_BUTTON.takeIf { child.inSchool(date) },
-        chore = CHORE_BUTTON.takeIf { stage == FamilyStage.TEEN },
+        chore = CHORE_BUTTON.takeIf { stage == FamilyStage.TEEN || child.isHelper(date) },
+        // CTL-972: a young adult who hasn't chosen yet (after Later) is asked again here.
+        future = FUTURE_BUTTON.takeIf { child.choosing(date) },
     )
 }
 
@@ -448,7 +453,12 @@ internal fun GameState.childRows(player: Player): List<FamilyRowUi> = player.fam
     FamilyRowUi(
         kind = FamilyKind.Child,
         title = child.name,
-        line = if (child.adopted) {
+        line = if (child.movedOutOn != null) {
+            // CTL-972: "Lives in the village · since Rainy 4".
+            livesInVillageLine(GameDate(child.movedOutOn!!).dayLabel)
+        } else if (child.isHelper(date)) {
+            "$HELPER_ROLE · ${stage.title()}"
+        } else if (child.adopted) {
             "Adopted · ${stage.title()}"
         } else {
             "${stage.title()} · born ${child.birthday.dayLabel}"

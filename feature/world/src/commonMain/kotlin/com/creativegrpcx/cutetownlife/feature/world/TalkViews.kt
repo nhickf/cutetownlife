@@ -190,6 +190,10 @@ internal fun TalkBox(talk: TalkUi, atlas: Atlas, onAction: (WorldAction) -> Unit
                     PixelButton(it, { onAction(WorldAction.OpenStory) }, Modifier.weight(1f).testTag(TALK_STORY_TAG))
                 }
                 talk.shop?.let { PixelButton(it, { onAction(WorldAction.Shop) }, Modifier.weight(1f)) }
+                // CTL-972: a young adult's Future (the choice card) until they choose.
+                talk.future?.let {
+                    PixelButton(it, { onAction(WorldAction.OpenFuture) }, Modifier.weight(1f).testTag(TALK_FUTURE_TAG))
+                }
                 // CTL-919: a child's or teen's Teach.
                 talk.teach?.let {
                     PixelButton(it, { onAction(WorldAction.OpenTeach) }, Modifier.weight(1f).testTag(TALK_TEACH_TAG))
@@ -326,6 +330,7 @@ const val TALK_DATE_TAG = "talk-date"
 const val TALK_WEDDING_TAG = "talk-wedding"
 const val TALK_CHORE_TAG = "talk-chore"
 const val TALK_TEACH_TAG = "talk-teach"
+const val TALK_FUTURE_TAG = "talk-future"
 const val TALK_WORK_TAG = "talk-work"
 const val TALK_STORY_TAG = "talk-story"
 const val TALK_TAKE_JOB_TAG = "talk-take-job"

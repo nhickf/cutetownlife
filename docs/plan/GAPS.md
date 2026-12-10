@@ -5,31 +5,33 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-10 (third): sprint 22 (M3 village life, part 14)
+## Round of 2026-12-10 (fourth): sprint 23 (M4 multiplayer, part 1)
 
-Sprint 21 is done but CTL-966, 967, 968. Simulations 48443946012 and 48447896035 (after CTL-962 and CTL-963) read:
-identical to each other and to 48411723199 but for small drifts (Roles even 120–173% off, Mining pays 94%, Money
-supply year 2 72%) and one scenario's No runaway now passing; the known warnings stand (Roles even, Jobs vs business,
-Tycoon pace, Things to spend on, Inputs from players, Steady progress, Something to look forward to). No balance
-ticket: none breaks play. The last offline M3 gaps:
+Sprint 22 is done but CTL-973 (in progress) and CTL-974. Simulations 48477733242 and 48492425821 (after CTL-969 to
+CTL-971) read: the known warnings stand and nothing new (Money supply year 2 48%, report only; No runaway 3.1x in one
+scenario; Early targets: the butcher's days 24–30 ₱1,872 just under in solo; Bad luck super 3.1 for the vendor; Tycoon
+pace, Things to spend on, Inputs from players, Something to look forward to). No balance ticket: none breaks play.
+Nhick's art direction (pack art only) is CTL-975 to 977: the PO picked part 1 (CTL-976), CTL-977 switches it.
+M3 is complete offline; the next milestone is M4:
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Jewelry crafting with copper, silver, jade, gold, ruby | Jewelry table, D-1104 | S + S | yes | CTL-969, 970 |
-| The young adult's choice (helper, own life) | D-1304, Children | M + S | yes | CTL-971, 972 |
-| The next generation (retire into a young adult) | Long game 1 | M + M | yes | CTL-973, 974 |
-| Bribes, kickbacks, ghost projects; group photos; retiring in multiplayer | D-1404, D-1204, Long game | M | server (M4) | M4 |
-| The museum at the library | D-1202 | M | no: the library's room map (Nhick) | Nhick |
-| Promotion to Town (300 residents, road, school, health center), firefighters | Population, Town level, D-15xx | M | yes | M5 |
-| Things to spend on, Tycoon pace: vehicles + fuel | D-1502, PR #261 Q1 | L | yes | transport batch (M5) |
-| Multiplayer: server, host and join, day sync, trade | ROADMAP M4 | L | yes (Ktor, Linux) | next round: M3 is then complete offline |
-| Wardrobe and cosmetics (the bands as worn, set rewards) | D-1301 | M | no until atlas v3 (hats; Nhick) | Nhick |
-| Controller | D-803 | L | no: gamepad library pin (Nhick) | Nhick |
-| Sound and music | D-1703 | M | cue list yes; packs need Nhick | design track |
-| Maps from the studio (CTL-914), placeholders to place, device pass | studio-1, CTL-913, CTL-608 | S–M | no (Nhick) | Nhick |
+| Pack sprites for the 112 used our-art rows | art-packs.md | M | PO picks, cloud switches | CTL-976 (PO), 977, 977b |
+| Joining a server world, bans, max players | D-1002, design doc Multiplayer | M | yes | CTL-978 |
+| Away players, the day timer's end | D-1003 | M | yes | CTL-979 |
+| Helpers while away, on hold after 7 days | D-1003 | M | yes | CTL-980 |
+| The protocol, chat ids, join link | D-1001, D-1002, D-1004 | M | yes | CTL-981 |
+| The host loop (server logic without the network) | D-1001, D-1003 | M | yes | CTL-982 |
+| Server libraries | — | S | needs Nhick's merge | CTL-983 |
+| LAN discovery | D-1001, D-1002 | S | yes (JVM; phones later) | CTL-984 |
+| The Ktor server, the client, reconnect | D-1001, D-1002 | M + M | yes after 983 | sprint 24 |
+| Play together, host setup and screen, join screens, Sleeping, chat tray, player card | D-1001 to D-1004 | L | yes | sprint 24–25 |
+| Android foreground service, iOS local network, QR camera | D-1001, D-1002 | M | device checks (Nhick) | sprint 25 |
+| The museum, wardrobe, controller, sound packs, maps from the studio, device pass | see the third round | — | Nhick | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-10 (third): sprint 22, CTL-969 to CTL-974 (jewelry crafting, the young adult's choice, the next generation); all done but 973, 974.
 - 2026-12-10 (second): sprint 21, CTL-962 to CTL-968 (the deep cave, fire, the Watch and Health Worker posts); all done but 966–968.
 - 2026-12-10 (first): sprint 20, CTL-956 to CTL-961 (world settings, theft, sickness, lost items, scandals); all done but 960, 961.
 - 2026-12-09 (sixth): sprint 19, CTL-950 to CTL-955 (photo mode, the album, photos in the village); all done but 954, 955.

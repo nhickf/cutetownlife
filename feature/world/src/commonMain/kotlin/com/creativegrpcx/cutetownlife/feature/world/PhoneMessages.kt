@@ -7,7 +7,6 @@ import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.initial
 import com.creativegrpcx.cutetownlife.core.ui.subtitle
-import com.creativegrpcx.cutetownlife.core.ui.text
 import com.creativegrpcx.cutetownlife.core.ui.title
 
 /** One notice as a bubble: its [text] and whether it was [unread] when the app was built. */
@@ -44,7 +43,7 @@ data class PhoneMessages(val threads: List<MessageThread>, val open: NoticeFrom?
 internal const val MESSAGES_EMPTY = "No messages yet."
 
 /** Today's newest notice (dated [today]) as a line for the phone home's "Today", or null. */
-internal fun Player.noticeToday(today: GameDate): String? = inbox.lastOrNull { it.day == today.day }?.text()
+internal fun Player.noticeToday(today: GameDate): String? = inbox.lastOrNull { it.day == today.day }?.let(::noticeText)
 
 /**
  * The Messages app for [player] with [open] (a sender with notices or the [vote] card) over the list, or the list
@@ -77,11 +76,11 @@ internal fun phoneMessages(
                 waiting -> card!!.lines.drop(1).first()
                 recallWaiting -> recallCard!!.lines.drop(1).first()
                 newest == null -> pinned!!
-                else -> newest.text()
+                else -> player.noticeText(newest)
             },
             unread = notices.count { it in unread } + (if (waiting) 1 else 0) + if (recallWaiting) 1 else 0,
             days = notices.groupBy { it.day }.map { (day, group) ->
-                MessageDay(GameDate(day).dayLabel, group.map { MessageBubble(it.text(), it in unread) })
+                MessageDay(GameDate(day).dayLabel, group.map { MessageBubble(player.noticeText(it), it in unread) })
             },
             vote = card,
             recall = recallCard,
