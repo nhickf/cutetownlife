@@ -374,12 +374,43 @@ scales nothing: pixel art draws at its own size.
 | `Prop/Food cart` | summer | `100-summer-things-global.png` | 435, 11, 27, 37 | the popcorn cart (was 32 x 32) |
 | `Prop/Food cart christmas` | winter | `winter_global.png` | 357, 196, 40, 60 | the cotton candy cart (was 32 x 32) |
 
-Still to pick (the next check-ins): the other world props (bunting, parol, stall, forge, junkshop, coop door, pen gate,
-jobs board, notice board, quarry and deep rocks, mine cart, contest table, broken fence and roof, the jeweler's stand,
-the Hall of Fame), the furniture (photo frames, pet bed, crib, child bed: `town/interior/interior.png`), the birds and
-the chicken (`town/animals/bird_robin_animations.png`, `farm/animals/chicken animation.png`), the firefly and the window
-glow, the children (Cozy People's layers drawn shorter: characters-v1.json's `child`, not a sprite), the UI marks,
-emotes, Door and Moon, and the tricycle.
+### Part 2 (2026-12-10, 19:00 check-in): world props, furniture, birds, the chicken, the firefly
+
+New pack key: `nature` (`nature full.zip`, top folder `nature full/`) joins the lists' `sources`.
+
+| Sprite | Pack | File | Rect | Note |
+|---|---|---|---|---|
+| `Deco/Bunting` | summer | `100-summer-things-global.png` | 288, 197, 16, 12 | one swag of pastel flags (was 48 x 12; drawn at its own size, once) |
+| `Deco/Bunting planting`, `Deco/Bunting harvest`, `Deco/Bunting christmas` | — | — | reuse `Deco/Bunting` | one bunting for every festival (the parol and the cart still say Christmas) |
+| `prop/stall` | summer | `100-summer-things-global.png` | 416, 312, 44, 56 | the wooden stall without a sign (was 32 x 32) |
+| `town/junkshop` | summer | `100-summer-things-global.png` | 496, 166, 32, 42 | the orange-awning stall without a sign (was 32 x 32) |
+| `Prop/Jeweler stand` | summer | `100-summer-things-global.png` | 417, 65, 44, 52 | the purple-awning stall without a sign (was 32 x 32) |
+| `Prop/Contest table` | summer | `100-summer-things-global.png` | 48, 353, 47, 47 | the thatched table with string lights (was 32 x 24) |
+| `town/blacksmith` | town | `interior/interior.png` | 596, 672, 25, 32 | the lit stone hearth (was 32 x 32) |
+| `Prop/Hall of Fame` | town | `interior/interior.png` | 556, 256, 40, 38 | the red TROPHY stand (was 48 x 32) |
+| `farm/coop-door` | farm | `Buildings/buildings.png` | 355, 117, 25, 27 | the little red-roofed hut (was 32 x 24) |
+| `farm/pen-gate` | town | `tiles/tiles.png` | 0, 432, 32, 16 | the brown rail fence |
+| `Prop/Broken fence` | town | `tiles/tiles.png` | 48, 432, 16, 16 | the rail fence's loose end |
+| `Prop/Broken roof` | — | — | reuse `Prop/Broken fence` | no roof decal in the packs (near one) |
+| `quarry/rock` | nature | `global.png` | 0, 144, 16, 16 | the grey boulder |
+| `Cave/Deep rock` | nature | `global.png` | 112, 144, 16, 16 | the dark coal rock |
+| `Furniture/Photo frame (small)` | town | `interior/interior.png` | 209, 720, 14, 16 | a wood-framed portrait |
+| `Furniture/Photo frame (large)` | town | `interior/interior.png` | 626, 977, 26, 25 | the pinned black-and-white photo (was 32 x 24) |
+| `Furniture/Pet bed` | town | `interior/interior.png` | 1264, 512, 16, 16 | the orange round cushion |
+| `Furniture/Child bed` | — | — | reuse `interior/bed-metal` | no single bed in the packs; 27 wide on a 16-wide footprint (screenshot it) |
+| `Furniture/Crib (baby)` | — | — | reuse `interior/bed-metal` | no crib in the packs; the baby isn't drawn (screenshot it) |
+| `Life/Bird` | town | `animals/bird_robin_animations.png` | 0, 0, 32, 16 | the robin perched, 2 frames of 16 x 16 (were 8 x 8) |
+| `Life/Bird fly` | town | `animals/bird_robin_animations.png` | 0, 96, 32, 16 | the robin flying, 2 frames of 16 x 16 |
+| `Life/Chicken` | farm | `animals/chicken animation.png` | 0, 0, 32, 16 | the hen, 2 frames of 16 x 16 |
+| `Life/Firefly` | nature | `glow.png` | 0, 0, 16, 16 | the soft glow, one frame (was 4 of 8 x 8: CTL-977b draws it as one frame, blinking by alpha if the code animates) |
+| `Life/Window glow` | — | — | reuse `Life/Firefly` | 16 x 16 (was 8 x 8) |
+
+Frame sizes: where a strip's frames grow (8 to 16), CTL-977b reads the frame width from the sprite (or changes the
+constant beside its draw code) so the screens show whole frames; a test that pins 8 px frames is updated.
+
+Still to pick (part 3, the next check-ins): the jobs board and the notice board, the mine cart, the children
+(Cozy People's layers drawn shorter: characters-v1.json's `child`, not a sprite), the UI marks, emotes, Door and Moon,
+the tricycle, and the parol. Unused rows are dropped from the list instead of picked (CTL-977c removes them).
 
 **Effects stay our art** (PO decision, 2026-12-10): no pack has rain, wind, splashes, puddles, ripples, seeds, pops,
 sparkles or a hammer blow (the asset notes: "None has rain or wind: weather FX are our own"), so the 16 `FX/*` rows keep
