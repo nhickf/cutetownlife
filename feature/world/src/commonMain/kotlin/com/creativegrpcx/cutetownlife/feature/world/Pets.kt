@@ -23,6 +23,7 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.isPetFood
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.eldersLine
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
@@ -373,8 +374,8 @@ data class FamilyRowUi(
     val childId: String? = null,
 )
 
-/** What a Family row is: the spouse, a child (CTL-917) or the pet. */
-enum class FamilyKind { Spouse, Child, Pet }
+/** What a Family row is: the spouse, a child (CTL-917), the pet or the retired parents (CTL-974). */
+enum class FamilyKind { Spouse, Child, Pet, Elders }
 
 /** The People app's Family group: the spouse (CTL-906) first, then the children (CTL-917), then the pet; empty with none. */
 internal fun GameState.familyRows(player: Player): List<FamilyRowUi> {
@@ -387,6 +388,17 @@ internal fun GameState.familyRows(player: Player): List<FamilyRowUi> {
             line = "Married · since ${spouse.since.dayLabel}",
             sprite = null,
             villagerId = spouse.villagerId,
+            status = null,
+        )
+    }
+    // CTL-974: the retired parents, after the spouse.
+    player.elders?.let { elders ->
+        rows += FamilyRowUi(
+            kind = FamilyKind.Elders,
+            title = elders.name,
+            line = eldersLine(elders.spouseVillagerId?.let { Roster.byId(it)?.name ?: it }),
+            sprite = null,
+            villagerId = null,
             status = null,
         )
     }

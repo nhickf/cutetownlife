@@ -28,13 +28,20 @@ import com.creativegrpcx.cutetownlife.core.sim.atSchool
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.inSchool
 import com.creativegrpcx.cutetownlife.core.sim.inflated
+import com.creativegrpcx.cutetownlife.core.sim.retireRefusal
 import com.creativegrpcx.cutetownlife.core.sim.startFamilyRefusal
 import com.creativegrpcx.cutetownlife.core.ui.HELPER_ROLE
+import com.creativegrpcx.cutetownlife.core.ui.RETIRE_BUTTON
+import com.creativegrpcx.cutetownlife.core.ui.RETIRE_INTRO
+import com.creativegrpcx.cutetownlife.core.ui.RETIRE_IN_OFFICE
+import com.creativegrpcx.cutetownlife.core.ui.RETIRE_RECALL_OPEN
 import com.creativegrpcx.cutetownlife.core.ui.arrivalCard
 import com.creativegrpcx.cutetownlife.core.ui.childGiftLine
 import com.creativegrpcx.cutetownlife.core.ui.childGreeting
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.livesInVillageLine
+import com.creativegrpcx.cutetownlife.core.ui.retireAsButton
+import com.creativegrpcx.cutetownlife.core.ui.siblingLine
 import com.creativegrpcx.cutetownlife.core.ui.stageUpLine
 import com.creativegrpcx.cutetownlife.core.ui.startFamilyCard
 import com.creativegrpcx.cutetownlife.core.ui.title
@@ -54,6 +61,9 @@ internal const val FAMILY_EXPECTING_TITLE = "Your family"
 
 /** The expecting card's only button. */
 internal const val FAMILY_CLOSE = "Close"
+
+/** The card's button when it holds only Retire (CTL-974). */
+internal const val FAMILY_NOT_NOW = "Not now"
 
 /** The arrival card's buttons and the name field's label. */
 internal const val RENAME_BUTTON = "Rename"
@@ -124,7 +134,27 @@ data class StartFamilyUi(
     val adoptBlocked: String?,
     val expecting: String? = null,
     val close: String = FAMILY_CLOSE,
+    /** CTL-974: false without a spouse (a card for Retire alone): no Have a baby / Adopt. */
+    val canStart: Boolean = true,
+    /** CTL-974: the line over the retire buttons; null with no young adult to retire as. */
+    val retireIntro: String? = null,
+    /** CTL-974: a button a young adult at home who could take over, in family order. */
+    val retire: List<RetireOptionUi> = emptyList(),
 )
+
+/** One retire button on the Family card (CTL-974): its [label], and why it is Disabled ([blocked], null: it works). */
+data class RetireOptionUi(val childId: String, val label: String, val blocked: String?)
+
+/** The children [this] player could retire as today (CTL-974): at home, not moved out, YOUNG_ADULT. */
+internal fun Player.retireCandidates(today: GameDate): List<Child> =
+    family.children.filter { !it.movedOut && it.stage(today) == FamilyStage.YOUNG_ADULT }
+
+/** The engine's reason Retire is refused, as the screen says it (CTL-974). */
+internal fun Rejection.retireReason(): String = when (this) {
+    Rejection.InOffice -> RETIRE_IN_OFFICE
+    Rejection.RecallOpen -> RETIRE_RECALL_OPEN
+    else -> familyReason() ?: message()
+}
 
 /** "Your baby arrives in 5 days." / "Your child comes home tomorrow.": [expecting] seen on day [today]. */
 internal fun expectingLine(expecting: Expecting, today: Int): String {
@@ -136,9 +166,36 @@ internal fun expectingLine(expecting: Expecting, today: Int): String {
 /** "Your baby arrives" / "Your child comes home": the Calendar's detail row on the arrival day. */
 internal fun Expecting.arrivalTitle(): String = if (kind == Birth.BABY) "Your baby arrives" else "Your child comes home"
 
-/** The start-family card for [player] (spouse's name, the engine's days, fee and refusals), or null: not married. */
+/**
+ * The start-family card for [player] (spouse's name, the engine's days, fee and refusals), with Retire (CTL-974) for
+ * each young adult at home; null when there is neither a spouse nor a young adult to retire as.
+ */
 internal fun GameState.startFamilyUi(player: Player): StartFamilyUi? {
-    val spouse = player.spouse ?: return null
+    val candidates = player.retireCandidates(date)
+    val retire = candidates.map { child ->
+        RetireOptionUi(
+            childId = child.id,
+            label = if (candidates.size == 1) RETIRE_BUTTON else retireAsButton(child),
+            blocked = retireRefusal(player, child.id)?.retireReason(),
+        )
+    }
+    val intro = RETIRE_INTRO.takeIf { retire.isNotEmpty() }
+    val spouse = player.spouse
+    if (spouse == null) {
+        if (retire.isEmpty()) return null
+        return StartFamilyUi(
+            title = FAMILY_EXPECTING_TITLE,
+            lines = emptyList(),
+            notNow = FAMILY_NOT_NOW,
+            haveBaby = "",
+            adopt = "",
+            babyBlocked = null,
+            adoptBlocked = null,
+            canStart = false,
+            retireIntro = intro,
+            retire = retire,
+        )
+    }
     val name = Roster.byId(spouse.villagerId)?.name ?: spouse.villagerId
     val card = startFamilyCard(name, tunables.family, inflated(tunables.family.adoptionFeePesos))
     val expecting = player.family.expecting
@@ -153,6 +210,8 @@ internal fun GameState.startFamilyUi(player: Player): StartFamilyUi? {
             babyBlocked = null,
             adoptBlocked = null,
             expecting = expectingLine(expecting, date.day),
+            retireIntro = intro,
+            retire = retire,
         )
     } else {
         StartFamilyUi(
@@ -163,17 +222,20 @@ internal fun GameState.startFamilyUi(player: Player): StartFamilyUi? {
             adopt = card.adopt,
             babyBlocked = blocked(Birth.BABY),
             adoptBlocked = blocked(Birth.ADOPT),
+            retireIntro = intro,
+            retire = retire,
         )
     }
 }
 
 /**
  * True when the **Family** button shows (CTL-917): [reach] is your own bed in your own house and your spouse has moved
- * in. It never shows at the house door (that Sleep has no thing).
+ * in, or (CTL-974, with [today] given) a young adult at home could be retired as. It never shows at the house door
+ * (that Sleep has no thing).
  */
-internal fun Player.familyButtonShown(map: TiledMap?, reach: InReach?): Boolean =
-    map?.id == furniture.room.map && spouse?.movedIn == true && reach?.verb == Verb.Sleep &&
-        reach.interactable != null
+internal fun Player.familyButtonShown(map: TiledMap?, reach: InReach?, today: GameDate? = null): Boolean =
+    map?.id == furniture.room.map && reach?.verb == Verb.Sleep && reach.interactable != null &&
+        (spouse?.movedIn == true || (today != null && retireCandidates(today).isNotEmpty()))
 
 // The arrival.
 
@@ -464,6 +526,9 @@ internal fun GameState.childRows(player: Player): List<FamilyRowUi> = player.fam
         line = if (child.movedOutOn != null) {
             // CTL-972: "Lives in the village · since Rainy 4".
             livesInVillageLine(GameDate(child.movedOutOn!!).dayLabel)
+        } else if (player.elders != null && child.birthday.day < player.elders!!.since.day) {
+            // CTL-974: a child of the retired parents is a sibling.
+            siblingLine(stage)
         } else if (child.isHelper(date)) {
             "$HELPER_ROLE · ${stage.title()}"
         } else if (child.adopted) {

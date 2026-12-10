@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -81,51 +83,101 @@ internal fun StartFamilyCardPanel(card: StartFamilyUi, onAction: (WorldAction) -
         modifier.widthIn(max = scale.dp(FAMILY_CARD_WIDTH)).fillMaxWidth().testTag(START_FAMILY_TAG),
         padding = Spacing.Space3,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        ) {
             PixelText(card.title, Modifier.testTag(START_FAMILY_TITLE_TAG), style = CuteTown.type.title)
             card.lines.forEach { PixelParagraph(it, Modifier.testTag(START_FAMILY_LINE_TAG)) }
             if (card.expecting != null) {
+                RetireOptions(card, onAction)
                 PixelButton(
                     card.close,
                     { onAction(WorldAction.CloseFamily) },
                     Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space1)).testTag(START_FAMILY_CLOSE_TAG),
                 )
             } else {
-                Row(
-                    Modifier.padding(top = scale.dp(Spacing.Space1)),
-                    horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-                        PixelButton(
-                            card.haveBaby,
-                            { onAction(WorldAction.HaveBaby) },
-                            Modifier.fillMaxWidth().testTag(START_FAMILY_BABY_TAG),
-                            enabled = card.babyBlocked == null,
-                        )
-                        card.babyBlocked?.let {
-                            PixelText(it, Modifier.testTag(START_FAMILY_BABY_BLOCKED_TAG), color = colors.statusWarning)
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
-                        PixelButton(
-                            card.adopt,
-                            { onAction(WorldAction.Adopt) },
-                            Modifier.fillMaxWidth().testTag(START_FAMILY_ADOPT_TAG),
-                            enabled = card.adoptBlocked == null,
-                        )
-                        card.adoptBlocked?.let {
-                            PixelText(
-                                it,
-                                Modifier.testTag(START_FAMILY_ADOPT_BLOCKED_TAG),
-                                color = colors.statusWarning,
+                if (card.canStart) {
+                    Row(
+                        Modifier.padding(top = scale.dp(Spacing.Space1)),
+                        horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+                    ) {
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+                        ) {
+                            PixelButton(
+                                card.haveBaby,
+                                { onAction(WorldAction.HaveBaby) },
+                                Modifier.fillMaxWidth().testTag(START_FAMILY_BABY_TAG),
+                                enabled = card.babyBlocked == null,
                             )
+                            card.babyBlocked?.let {
+                                PixelText(
+                                    it,
+                                    Modifier.testTag(START_FAMILY_BABY_BLOCKED_TAG),
+                                    color = colors.statusWarning,
+                                )
+                            }
+                        }
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+                        ) {
+                            PixelButton(
+                                card.adopt,
+                                { onAction(WorldAction.Adopt) },
+                                Modifier.fillMaxWidth().testTag(START_FAMILY_ADOPT_TAG),
+                                enabled = card.adoptBlocked == null,
+                            )
+                            card.adoptBlocked?.let {
+                                PixelText(
+                                    it,
+                                    Modifier.testTag(START_FAMILY_ADOPT_BLOCKED_TAG),
+                                    color = colors.statusWarning,
+                                )
+                            }
                         }
                     }
                 }
+                RetireOptions(card, onAction)
                 PixelButton(
                     card.notNow,
                     { onAction(WorldAction.CloseFamily) },
                     Modifier.fillMaxWidth().testTag(START_FAMILY_NOT_NOW_TAG),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The Family card's retire section (CTL-974): the intro line and a button a young adult at home ([RETIRE_BUTTON] with
+ * one, "Retire as Luz" with two or more), each Disabled with the engine's reason under it ("Finish your term first",
+ * "A recall is open"). Nothing without a candidate.
+ */
+@Composable
+private fun RetireOptions(card: StartFamilyUi, onAction: (WorldAction) -> Unit) {
+    if (card.retire.isEmpty()) return
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        card.retireIntro?.let { PixelParagraph(it, Modifier.testTag(START_FAMILY_RETIRE_INTRO_TAG)) }
+        card.retire.forEach { option ->
+            PixelButton(
+                option.label,
+                { onAction(WorldAction.OpenRetire(option.childId)) },
+                Modifier.fillMaxWidth().testTag("$START_FAMILY_RETIRE_TAG-${option.childId}"),
+                enabled = option.blocked == null,
+            )
+            option.blocked?.let {
+                PixelText(
+                    it,
+                    Modifier.testTag("$START_FAMILY_RETIRE_BLOCKED_TAG-${option.childId}"),
+                    color = colors.statusWarning,
                 )
             }
         }
@@ -258,6 +310,11 @@ const val START_FAMILY_BABY_BLOCKED_TAG = "start-family-baby-blocked"
 const val START_FAMILY_ADOPT_BLOCKED_TAG = "start-family-adopt-blocked"
 const val START_FAMILY_NOT_NOW_TAG = "start-family-not-now"
 const val START_FAMILY_CLOSE_TAG = "start-family-close"
+
+/** CTL-974: the retire buttons are `<prefix>-<child id>`, the reasons under them `<blocked prefix>-<child id>`. */
+const val START_FAMILY_RETIRE_TAG = "start-family-retire"
+const val START_FAMILY_RETIRE_BLOCKED_TAG = "start-family-retire-blocked"
+const val START_FAMILY_RETIRE_INTRO_TAG = "start-family-retire-intro"
 const val ARRIVAL_CARD_TAG = "arrival-card"
 const val ARRIVAL_HEADLINE_TAG = "arrival-headline"
 const val ARRIVAL_RENAME_LINE_TAG = "arrival-rename-line"

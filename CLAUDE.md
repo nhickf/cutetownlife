@@ -992,6 +992,8 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            .tutorial (TutorialProgress: tips seen, skipped, the guide's read days, CTL-857), kept in slot.json with the portrait layers;
                            updateTutorial saves it
                            SettingsRepository (CTL-815): settings as a StateFlow<DeviceSettings>, update { } stores them
+                           CTL-974: GameRepository.updateLook(look) replaces the running game's look and saves it (slot.json's portrait
+                           layers); FakeGameRepository too
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light, Dusk and High contrast, CTL-818; Primitives; Spacing; never
@@ -1034,6 +1036,8 @@ core/render              ✓ the world on screen (CTL-505): encodePng(ImageBitma
                            (char/<layer>/<animation>-<direction>), placeholder boxes without them; CharacterPortrait;
                            CharacterFigure (CTL-896: the whole idle frame, any facing);
                            Atlas.looks = atlas.json's named looks (player, pilar, teddy, carmen, rudy, mel)
+                           The creator's look logic (CTL-974, CreatorLooks.kt): LookRow, creatorChoices, creatorRows, stepCreatorStyle /
+                           stepCreatorColour, shared by feature:setup's creator and feature:world's next-generation look sheet
                            Palette swaps (CTL-610, Recolour.kt): Atlas.layers (creator layer id -> index sheet and
                            palette) and Atlas.creator (option groups; CharacterLook.of(creator, LookOption(family,
                            style, colour))); Atlas.prepare(look) recolours a look's creator layers once into an image
@@ -1531,6 +1535,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            SchoolProfileUi.future (futureLine). Player.noticeText words MOVED_OUT / FAMILY_LETTER by pronoun in Messages (the
                            Family thread, "F") and Today; the night summary splits FAMILY_GIFT into "Letter from Luz" a child (lettersOn, the
                            morning's FAMILY_LETTER notices); the morning card's first line "A letter from Luz with ₱300." (withLetters)
+                           The next generation on screen (CTL-974, D-1304; Retire.kt, RetireViews.kt; core:ui FamilyTexts' retire words): the
+                           bed's Family button also shows with a young adult at home (no spouse needed); StartFamilyUi.canStart (married),
+                           retireIntro and retire (RetireOptionUi a candidate: "Retire", "Retire as Luz" with two or more, Disabled "Finish
+                           your term first" / "A recall is open" from retireRefusal) -> OpenRetire -> WorldUiState.retire (RetireCardUi:
+                           "Retire and play as Luz?", Passes on / Changes, Not now / Retire) -> ConfirmRetire -> Action.Retire, then
+                           WorldUiState.lookSheet (LookSheetUi from the atlas's creator, read lazily through WorldResources, starting from
+                           the parent's look; StepLookStyle / StepLookColour; FinishLook (Done or Back) -> GameRepository.updateLook) and
+                           WorldUiState.newGeneration ("Generation 2 · Luz", "Your parents retired to the old house."; no creator: straight
+                           to it). RetireView is VM memory. Pilar's first talk after retiring (Player.elders, talkedOn null, captured in the
+                           visit) says pilarNewGenerationGreeting. People's Family group: FamilyKind.Elders ("Retired · with Ivy") after
+                           the spouse; children who arrived before Elders.since read "Sibling · Teen"
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy

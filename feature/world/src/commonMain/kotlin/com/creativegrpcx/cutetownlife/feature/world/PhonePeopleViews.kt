@@ -129,6 +129,7 @@ private fun FamilyGroup(family: List<FamilyRowUi>, atlas: Atlas, onAction: (Worl
                             FamilyKind.Spouse -> PEOPLE_FAMILY_SPOUSE_TAG
                             FamilyKind.Child -> PEOPLE_FAMILY_CHILD_TAG
                             FamilyKind.Pet -> PEOPLE_FAMILY_PET_TAG
+                            FamilyKind.Elders -> PEOPLE_FAMILY_ELDERS_TAG
                         },
                     )
                     .then(
@@ -363,6 +364,7 @@ const val PEOPLE_FAMILY_TAG = "phone:people:family"
 const val PEOPLE_YOU_TAG = "phone:people:you"
 const val PEOPLE_FAMILY_SPOUSE_TAG = "phone:people:family:spouse"
 const val PEOPLE_FAMILY_PET_TAG = "phone:people:family:pet"
+const val PEOPLE_FAMILY_ELDERS_TAG = "phone:people:family:elders"
 const val PEOPLE_FAMILY_STATUS_TAG = "phone:people:family:status"
 private const val PEOPLE_HEART_SIZE = 10
 private const val PEOPLE_HEART_BAR_WIDTH = 48

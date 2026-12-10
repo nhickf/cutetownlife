@@ -53,7 +53,7 @@ internal class DefaultGameRepository(
         val villageName: String,
         val playedBefore: Long,
         val since: TimeMark,
-        val portraitLayers: List<String>,
+        var portraitLayers: List<String>,
         var tutorial: TutorialProgress,
         var saved: SavedAt?,
     ) {
@@ -163,6 +163,13 @@ internal class DefaultGameRepository(
     override suspend fun updateTutorial(progress: TutorialProgress) = withContext(dispatcher) {
         val current = session ?: return@withContext
         current.tutorial = progress
+        saveNow()
+        publish(current)
+    }
+
+    override suspend fun updateLook(look: List<String>) = withContext(dispatcher) {
+        val current = session ?: return@withContext
+        current.portraitLayers = look
         saveNow()
         publish(current)
     }

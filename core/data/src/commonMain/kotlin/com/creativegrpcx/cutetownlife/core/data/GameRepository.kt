@@ -110,6 +110,12 @@ interface GameRepository {
     /** Keeps [progress] as the running game's tutorial tips and saves it, so a tip shown isn't shown again. */
     suspend fun updateTutorial(progress: TutorialProgress)
 
+    /**
+     * Keeps [look] (Cozy People layer ids) as the running game's player look and saves it into the slot (slot.json's
+     * portrait layers): the next generation's look after a retirement (CTL-974).
+     */
+    suspend fun updateLook(look: List<String>)
+
     /** Saves the running game into its slot; false when there is none or the write failed. */
     suspend fun save(): Boolean
 

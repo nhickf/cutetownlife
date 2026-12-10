@@ -167,4 +167,44 @@ class FamilyTextsTest {
         assertEquals("Paco moved into his own home in the village.", movedOutNotice(paco))
         assertEquals("A letter from Luz with ₱300. She sends her love.", familyLetterNotice(luz, 300))
     }
+
+    @Test
+    fun theNextGenerationWordsFitAndReadTheTunables() {
+        // CTL-974: the Family card's Retire, the retire card, the look sheet, the new generation card, People, Pilar.
+        val lines = (listOf(luz, paco) + longest).flatMap { c ->
+            retireCard(c).all + listOf(
+                retireAsButton(c),
+                newLookTitle(c.name),
+                newGenerationHeadline(12, c.name),
+                pilarNewGenerationGreeting(c.name, 12),
+                eldersLine(c.name),
+            )
+        } + listOf(
+            RETIRE_BUTTON,
+            RETIRE_INTRO,
+            RETIRE_IN_OFFICE,
+            RETIRE_RECALL_OPEN,
+            NEW_LOOK_LINE,
+            NEW_LOOK_DONE,
+            PARENTS_RETIRED,
+            NEW_GENERATION_OK,
+            eldersLine(null),
+        ) + FamilyStage.entries.map { siblingLine(it) }
+        for (line in lines) {
+            assertTrue(line.length <= VillagerLines.MAX_LINE, "too long (${line.length}): $line")
+            assertFalse(line.contains('{') || line.contains('}'), "a template left: $line")
+            assertTrue(line.first().isUpperCase(), "sentence case: $line")
+        }
+        val card = retireCard(luz)
+        assertEquals("Retire and play as Luz?", card.title)
+        assertTrue("Skills: Luz's, plus a quarter of yours" in card.changes)
+        assertTrue("Friends remember the family: half the hearts" in card.changes)
+        assertEquals(listOf("Not now", "Retire"), listOf(card.notNow, card.retire))
+        val other = retireCard(luz, FamilyTunables(inheritPercent = 30, retireFriendshipPercent = 75))
+        assertTrue("Skills: Luz's, plus 30% of yours" in other.changes)
+        assertTrue("Friends remember the family: three quarters the hearts" in other.changes)
+        assertEquals("Generation 2 · Luz", newGenerationHeadline(2, "Luz"))
+        assertEquals("Retired · with Ivy", eldersLine("Ivy"))
+        assertEquals("Luz, generation 2! Your parents must be proud.", pilarNewGenerationGreeting("Luz", 2))
+    }
 }

@@ -243,3 +243,96 @@ private val GIFTS: Map<FamilyStage, Map<GiftReaction, String>> = mapOf(
         GiftReaction.DISLIKED to "Ah. I'll pass this one on, if that's okay.",
     ),
 )
+
+// The next generation (CTL-974, D-1304, the doc's Long game).
+
+/** The Family card's button to retire into a young adult at home (CTL-974). */
+const val RETIRE_BUTTON: String = "Retire"
+
+/** The Family card's retire picker's button for [child] when there are two or more: "Retire as Luz". */
+fun retireAsButton(child: Child): String = "Retire as ${child.name}"
+
+/** The Family card's line over the retire buttons (CTL-974). */
+const val RETIRE_INTRO: String = "You can retire and keep playing as a grown child."
+
+/** Why Retire is disabled (CTL-974): the engine's InOffice. */
+const val RETIRE_IN_OFFICE: String = "Finish your term first"
+
+/** Why Retire is disabled (CTL-974): the engine's RecallOpen. */
+const val RETIRE_RECALL_OPEN: String = "A recall is open"
+
+/**
+ * The retire card (CTL-974): the [title] question, what [passes] on, what [changes], then [notNow] / [retire].
+ */
+data class RetireCard(
+    val title: String,
+    val passesTitle: String,
+    val passes: List<String>,
+    val changesTitle: String,
+    val changes: List<String>,
+    val notNow: String,
+    val retire: String,
+) {
+    /** Every line, for checks. */
+    val all: List<String> get() = listOf(title, passesTitle, changesTitle, notNow, retire) + passes + changes
+}
+
+/** The retire card for playing on as [child] (CTL-974), the shares from [tunables] (a quarter, half). */
+fun retireCard(child: Child, tunables: FamilyTunables = FamilyTunables()): RetireCard = RetireCard(
+    title = "Retire and play as {name}?".fill(child),
+    passesTitle = "Passes on",
+    passes = listOf(
+        "The house, its furniture and the chest",
+        "Your money, savings and loans",
+        "Your business: plots, animals, tools, stall",
+        "The collection book, plaques and the album",
+    ),
+    changesTitle = "Changes",
+    changes = listOf(
+        "Skills: {name}'s, plus ${shareWords(tunables.inheritPercent)} of yours".fill(child),
+        "Friends remember the family: ${shareWords(tunables.retireFriendshipPercent)} the hearts",
+        "Reputation: ${shareWords(tunables.retireReputationPercent)} of yours",
+        "Your spouse retires with you; a reporter job ends",
+    ),
+    notNow = "Not now",
+    retire = RETIRE_BUTTON,
+)
+
+/** A share in words: 25 "a quarter", 50 "half", else "N%". */
+private fun shareWords(percent: Int): String = when (percent) {
+    25 -> "a quarter"
+    50 -> "half"
+    75 -> "three quarters"
+    else -> "$percent%"
+}
+
+/** The look sheet's title after retiring (CTL-974): "How does Luz look?" */
+fun newLookTitle(name: String): String = "How does $name look?"
+
+/** The look sheet's line (CTL-974). */
+const val NEW_LOOK_LINE: String = "Starts from your look. Change what you like."
+
+/** The look sheet's button (CTL-974). */
+const val NEW_LOOK_DONE: String = "Done"
+
+/** The new generation card's headline (CTL-974): "Generation 2 · Luz". */
+fun newGenerationHeadline(generation: Int, name: String): String = "Generation $generation · $name"
+
+/** The new generation card's line (CTL-974). */
+const val PARENTS_RETIRED: String = "Your parents retired to the old house."
+
+/** The new generation card's button (CTL-974). */
+const val NEW_GENERATION_OK: String = "OK"
+
+/** The People app's line for the retired parents (CTL-974): "Retired" or "Retired · with Ivy". */
+fun eldersLine(spouseName: String?): String = if (spouseName == null) "Retired" else "Retired · with $spouseName"
+
+/** A sibling's role in the People app's Family group after retiring (CTL-974): "Sibling · Teen". */
+fun siblingLine(stage: FamilyStage): String = "Sibling · ${stage.title()}"
+
+/**
+ * Grandma Pilar's greeting to a new generation (CTL-974), her first after the retirement: "Luz, generation 2! Your
+ * parents must be proud."
+ */
+fun pilarNewGenerationGreeting(name: String, generation: Int): String =
+    "$name, generation $generation! Your parents must be proud."
