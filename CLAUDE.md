@@ -1020,6 +1020,18 @@ core/netplay             ✓ source (CTL-981): what a server and a client say, n
                            ChatLimiter (one line every 2 s a player; time passed in, immutable: refusal / sent / forget).
                            JoinLink(host, port, worldId, version): format / parse `ctl://join?h=&p=&w=&v=`, values
                            percent-encoded, any other key (a password) refused
+                           The host loop (CTL-982, HostSession.kt): HostSession(start, HostConfig(worldId, worldName, versions,
+                           password?, dayTimer DayTimer OFF / TEN / TWENTY / THIRTY, reconnectMillis 30 s), WorldStore) holds the
+                           world on a core:ai Table; each call returns Outgoing(to device, ServerMessage) and takes `now` millis (no
+                           clock reads; not thread-safe: the transport calls it serially). onHello -> Welcome / Refused (joinCheck);
+                           an away player's hello sends SetAway(false), its away nights in Welcome.awayNights. onAct: only the
+                           device's own player (SetHost / TimeUp and JoinWorld / SetAway naming another device are Rejection.NotYours,
+                           the host's only; no player yet: only JoinWorld, else NoSuchDevice), Accepted / Rejected to the sender,
+                           StateChanged to every device. onChat: chatRefusal + ChatLimiter, relayed to every device (sender too),
+                           never applied or saved. onDisconnect keeps the player for the grace; onTick past it sends SetAway(true);
+                           Bye is away at once. The day timer starts when the first human sleeps, ServerMessage.TimerWarning
+                           (millisLeft, waitingFor) once at 2 min left, TimeUp for every dayWaitsFor player at the end. After each
+                           night WorldStore.save, then the neighbours' morning (core:ai Neighbors), only while the world has a human
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
                            iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,

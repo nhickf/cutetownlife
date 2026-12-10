@@ -66,12 +66,19 @@ sealed interface ClientMessage {
 sealed interface ServerMessage {
     /**
      * The join went through: the world [worldId] named [worldName], [you] the device's player id (null on a first
-     * visit: the client makes its character and sends [Action.JoinWorld], D-1002) and the whole [state].
+     * visit: the client makes its character and sends [Action.JoinWorld], D-1002) and the whole [state]. A player who
+     * was away is back from this hello on ([Action.SetAway] false, sent by the host).
      */
     @Serializable
     @SerialName("welcome")
-    data class Welcome(val worldId: String, val worldName: String, val you: String?, val state: GameState) :
-        ServerMessage
+    data class Welcome(
+        val worldId: String,
+        val worldName: String,
+        val you: String?,
+        val state: GameState,
+        /** The nights the player was away (CTL-982: the host brings them back on the hello), for "While you were away". */
+        val awayNights: List<PlayerNight> = emptyList(),
+    ) : ServerMessage
 
     /** The join was refused; the connection closes after it. */
     @Serializable
@@ -92,6 +99,14 @@ sealed interface ServerMessage {
     @Serializable
     @SerialName("state")
     data class StateChanged(val state: GameState) : ServerMessage
+
+    /**
+     * The day timer (CTL-982, D-1001) ends in [millisLeft]: sent once a day, [DayTimer.WARNING_MILLIS] before the end,
+     * to every device. [waitingFor] are the players still up ([com.creativegrpcx.cutetownlife.core.sim.dayWaitsFor]).
+     */
+    @Serializable
+    @SerialName("timerWarning")
+    data class TimerWarning(val millisLeft: Long, val waitingFor: List<String>) : ServerMessage
 
     /** A chat line [from] a player, passed on to every device (D-1004). */
     @Serializable
