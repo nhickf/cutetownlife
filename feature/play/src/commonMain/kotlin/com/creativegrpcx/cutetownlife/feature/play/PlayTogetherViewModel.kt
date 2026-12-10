@@ -24,6 +24,9 @@ sealed interface PlayDestination {
     /** The world in [slot], hosted (the session keeps running). */
     data class World(val slot: Int) : PlayDestination
 
+    /** Character creation for a first visit to a joined world (CTL-988), coming back to the Join screen. */
+    data object MakeCharacter : PlayDestination
+
     /** Back to the title (stopped hosting). */
     data object Title : PlayDestination
 

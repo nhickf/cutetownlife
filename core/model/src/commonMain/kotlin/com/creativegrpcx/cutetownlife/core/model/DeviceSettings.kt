@@ -30,6 +30,7 @@ enum class UiScale(val dpPerArtPx: Int?) {
  * colour mode, CTL-818), the desktop window's [uiScale] and [fullscreen], and [photoMark] (CTL-954, D-1203: a small
  * "Cute Town Life" in the corner of saved and shared photos). [deviceId] is this device's id for multiplayer (CTL-985):
  * made once at random by core:data on its first read and kept, so a server knows the device again; null until then.
+ * [recentWorlds] (CTL-988, D-1002): the server worlds this device joined, newest first, at most [MAX_RECENT_WORLDS].
  */
 @Serializable
 data class DeviceSettings(
@@ -40,4 +41,26 @@ data class DeviceSettings(
     val fullscreen: Boolean = false,
     val photoMark: Boolean = true,
     val deviceId: String? = null,
+    val recentWorlds: List<RecentWorld> = emptyList(),
+)
+
+/** The most server worlds Join a game lists under Recent (CTL-988, D-1002). */
+const val MAX_RECENT_WORLDS = 5
+
+/**
+ * A server world this device joined (CTL-988, D-1002's Recent): the world's id and name, its host's name, where it was
+ * reached ([address], [port]), this device's character there ([characterName], [role]: core:sim's Role name, null
+ * without one), the world's [date] when last seen and when it was last played ([lastPlayedMillis], epoch millis).
+ */
+@Serializable
+data class RecentWorld(
+    val worldId: String,
+    val worldName: String,
+    val hostName: String,
+    val address: String,
+    val port: Int,
+    val characterName: String,
+    val role: String?,
+    val date: GameDate,
+    val lastPlayedMillis: Long,
 )

@@ -1,19 +1,25 @@
 package com.creativegrpcx.cutetownlife.core.data
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.MAX_RECENT_WORLDS
 import com.creativegrpcx.cutetownlife.core.model.Pronoun
+import com.creativegrpcx.cutetownlife.core.model.RecentWorld
 import com.creativegrpcx.cutetownlife.core.netplay.ActResult
 import com.creativegrpcx.cutetownlife.core.netplay.ClientMessage
 import com.creativegrpcx.cutetownlife.core.netplay.DayTimer
+import com.creativegrpcx.cutetownlife.core.netplay.Discovery
+import com.creativegrpcx.cutetownlife.core.netplay.Heard
 import com.creativegrpcx.cutetownlife.core.netplay.HostConfig
 import com.creativegrpcx.cutetownlife.core.netplay.HostSession
 import com.creativegrpcx.cutetownlife.core.netplay.JoinLink
 import com.creativegrpcx.cutetownlife.core.netplay.LoopbackHost
+import com.creativegrpcx.cutetownlife.core.netplay.NearbyTag
 import com.creativegrpcx.cutetownlife.core.netplay.PROTOCOL_VERSION
 import com.creativegrpcx.cutetownlife.core.netplay.RefusedReason
 import com.creativegrpcx.cutetownlife.core.netplay.ServerMessage
 import com.creativegrpcx.cutetownlife.core.netplay.Transport
 import com.creativegrpcx.cutetownlife.core.netplay.Versions
+import com.creativegrpcx.cutetownlife.core.netplay.gamesNearby
 import com.creativegrpcx.cutetownlife.core.saves.LoadResult
 import com.creativegrpcx.cutetownlife.core.saves.SaveMeta
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
@@ -21,6 +27,7 @@ import com.creativegrpcx.cutetownlife.core.saves.SlotInfo
 import com.creativegrpcx.cutetownlife.core.saves.WriteResult
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
@@ -29,6 +36,7 @@ import com.creativegrpcx.cutetownlife.core.sim.dayWaitsFor
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.playerFor
 import com.creativegrpcx.cutetownlife.core.sim.reduce
+import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,8 +48,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -125,6 +137,8 @@ internal class DefaultServerGames(
     private val clock: WallClock,
     private val dispatcher: CoroutineDispatcher,
     private val scope: CoroutineScope,
+    private val epochMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val listen: () -> Flow<Heard> = { if (Discovery.available) Discovery.listen() else emptyFlow() },
 ) : ServerGames {
     private val versions = Versions(gameVersion, PROTOCOL_VERSION)
     private val hostedState = MutableStateFlow<HostedGame?>(null)
@@ -315,7 +329,32 @@ internal class DefaultServerGames(
         current.client?.let { games.detach(it) }
     }
 
-    override fun join(target: JoinTarget, password: String?): Flow<JoinState> = flow {
+    override fun gamesNearby(): Flow<List<NearbyWorld>> = flow { emitAll(gamesNearby(listen(), clock::nowMillis)) }
+        .map { games ->
+            games.map { game ->
+                val a = game.announcement
+                NearbyWorld(
+                    worldId = a.worldId,
+                    worldName = a.worldName,
+                    hostName = a.hostName,
+                    address = game.address,
+                    port = game.port,
+                    players = a.players,
+                    maxPlayers = a.maxPlayers,
+                    status = when (val tag = a.tagFor(versions)) {
+                        null -> NearbyStatus.Open
+                        NearbyTag.Password -> NearbyStatus.Password
+                        NearbyTag.Full -> NearbyStatus.Full
+                        is NearbyTag.NeedsVersion -> NearbyStatus.NeedsVersion(tag.gameVersion)
+                    },
+                )
+            }
+        }
+        .catch { emit(emptyList()) }
+
+    override val recentWorlds: Flow<List<RecentWorld>> = settings.settings.map { it.recentWorlds }
+
+    override fun join(target: JoinTarget, password: String?, remember: Boolean): Flow<JoinState> = flow {
         emit(JoinState.Reaching)
         val address = resolve(target)
         if (address == null) {
@@ -346,12 +385,18 @@ internal class DefaultServerGames(
             else -> error("not a hello's answer: $reply")
         }
         emit(JoinState.Loading)
-        if (pw != null) passwords[welcome.worldId] = pw
+        if (pw != null && remember) passwords[welcome.worldId] = pw
         var inWorld = false
         try {
+            var kit: WelcomeKit? = null
             if (client.playerId == null) {
                 visiting = client
                 val state = welcome.state
+                val host = state.players.firstOrNull { it.deviceId != null && it.deviceId == state.hostDeviceId }
+                val humans = state.players.filter { it.human && it !== host }
+                val people = listOfNotNull(host).map { it.asPerson(host = true) } +
+                    humans.map { it.asPerson(host = false) } +
+                    state.players.filter { it.isNeighbor }.map { it.asPerson(host = false) }
                 emit(
                     JoinState.FirstVisit(
                         worldName = welcome.worldName,
@@ -359,14 +404,20 @@ internal class DefaultServerGames(
                         players = state.players.count { it.human },
                         maxPlayers = state.maxPlayers,
                         residents = state.population,
+                        hostName = host?.name.orEmpty(),
+                        people = people,
                     ),
                 )
                 client.inWorld.first { it }
                 visiting = null
+                kit = client.currentState?.let { now -> now.playerFor(device)?.let { welcomeKit(now, it) } }
             }
             attach(client)
             inWorld = true
-            emit(JoinState.InWorld)
+            client.currentState?.let { now ->
+                remember(client, welcome.worldId, welcome.worldName, now)
+            }
+            emit(JoinState.InWorld(kit))
         } finally {
             if (!inWorld) {
                 withContext(NonCancellable) {
@@ -374,6 +425,61 @@ internal class DefaultServerGames(
                     client.leave()
                 }
             }
+        }
+    }
+
+    /** The welcome kit of a character just made, or null on the world's first day. */
+    private fun welcomeKit(state: GameState, player: Player): WelcomeKit? {
+        val role = player.role ?: return null
+        if (state.date.day <= 1) return null
+        return WelcomeKit(
+            day = state.date.day,
+            role = role,
+            cash = player.cash,
+            grant = player.flowsToday[MoneyFlow.JOIN_GRANT] ?: 0L,
+            goods = player.inventory.totals.filterValues { it > 0 }.mapValues { it.value.toInt() },
+            tools = player.tools.keys.sortedBy { it.ordinal },
+            plots = player.plots.size,
+            animals = player.animals.size,
+        )
+    }
+
+    /** Puts the world at the top of the recent worlds (the same world replaced, at most [MAX_RECENT_WORLDS]). */
+    private suspend fun remember(client: Client, worldId: String, worldName: String, state: GameState) {
+        val me = state.playerFor(client.deviceId) ?: return
+        val host = state.players.firstOrNull { it.deviceId != null && it.deviceId == state.hostDeviceId }
+        val entry = RecentWorld(
+            worldId = worldId,
+            worldName = worldName,
+            hostName = host?.name.orEmpty(),
+            address = client.address.address,
+            port = client.address.port,
+            characterName = me.name,
+            role = me.role?.name,
+            date = state.date,
+            lastPlayedMillis = epochMillis(),
+        )
+        settings.update { s ->
+            s.copy(
+                recentWorlds = (
+                    listOf(entry) + s.recentWorlds.filter {
+                        it.worldId != worldId
+                    }
+                    ).take(MAX_RECENT_WORLDS),
+            )
+        }
+    }
+
+    /** Brings a recent world's date and time up to date as the client leaves it. */
+    private suspend fun refreshRecent(worldId: String, date: GameDate) {
+        if (settings.settings.value.recentWorlds.none { it.worldId == worldId }) return
+        val now = epochMillis()
+        settings.update { s ->
+            s.copy(
+                recentWorlds = s.recentWorlds.map {
+                    if (it.worldId == worldId) it.copy(date = date, lastPlayedMillis = now) else it
+                },
+            )
         }
     }
 
@@ -392,7 +498,7 @@ internal class DefaultServerGames(
 
     private fun resolve(target: JoinTarget): Address? = when (target) {
         is JoinTarget.Link -> JoinLink.parse(target.link)?.let { Address(it.host, it.port, it.worldId) }
-        is JoinTarget.Address -> Address(target.address.trim(), target.port, null)
+        is JoinTarget.Address -> Address(target.address.trim(), target.port, target.worldId)
     }
 
     private fun hostedOf(current: Hosting, session: HostSession): HostedGame {
@@ -457,6 +563,9 @@ internal class DefaultServerGames(
         private var welcome: CompletableDeferred<ServerMessage?>? = null
         private var reconnecting = false
         private var state: GameState? = null
+
+        /** The world's state as last heard. */
+        val currentState: GameState? get() = state
         private var worldId = ""
         private var worldName = ""
         private var connection: Connection = Connection.Connected
@@ -631,6 +740,7 @@ internal class DefaultServerGames(
                 leaving = true
                 failPending()
             }
+            state?.let { refreshRecent(worldId, it.date) }
             transport?.send(ClientMessage.Bye)
             transport?.close()
         }
@@ -687,6 +797,8 @@ private fun Player.asServerPlayer(state: GameState) = ServerPlayer(
     isHost = deviceId != null && deviceId == state.hostDeviceId,
     today = today,
 )
+
+private fun Player.asPerson(host: Boolean) = WorldPerson(name, role, isHost = host, ai = isNeighbor)
 
 private fun SlotInfo?.toMeta() = SaveMeta(
     villageName = this?.villageName ?: GameRepository.DEFAULT_VILLAGE,

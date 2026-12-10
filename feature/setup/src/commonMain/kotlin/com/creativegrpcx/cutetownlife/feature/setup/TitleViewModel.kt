@@ -31,6 +31,9 @@ sealed interface SetupDestination {
 
     /** Play together: host or join (CTL-986). */
     data object PlayTogether : SetupDestination
+
+    /** The character was made in a joined world (CTL-988): back to the Join screen, which goes on. */
+    data object Joined : SetupDestination
 }
 
 /** The last save, under Continue: "name · village · date". */

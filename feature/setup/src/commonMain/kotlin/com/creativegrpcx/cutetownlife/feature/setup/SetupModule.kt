@@ -9,5 +9,5 @@ import org.koin.dsl.module
 val setupModule: Module = module {
     viewModelOf(::TitleViewModel)
     viewModelOf(::SavesViewModel)
-    viewModel { (slot: Int) -> CreateViewModel(slot, get(), get()) }
+    viewModel { (slot: Int, joining: Boolean) -> CreateViewModel(slot, get(), get(), joining, getOrNull()) }
 }

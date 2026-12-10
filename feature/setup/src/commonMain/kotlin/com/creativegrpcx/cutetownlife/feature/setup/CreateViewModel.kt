@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.common.Names
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.NewGame
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
+import com.creativegrpcx.cutetownlife.core.data.ServerGames
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
@@ -19,6 +20,7 @@ import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.PetKind
 import com.creativegrpcx.cutetownlife.core.sim.Politics
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,6 +67,8 @@ data class CreateUiState(
     val politics: Politics = Politics.DRAMA,
     val incidents: IncidentLevel = IncidentLevel.NORMAL,
     val busy: Boolean = false,
+    /** CTL-988: making a character in a joined world: no village name, pet or world rules. */
+    val joining: Boolean = false,
     val destination: SetupDestination? = null,
     val message: String? = null,
 ) {
@@ -72,8 +76,12 @@ data class CreateUiState(
     val strayNote: String? get() = if (pet == PetChoice.NONE) STRAY_NOTE else null
 
     val canCreate: Boolean
-        get() = Names.problem(name) == null && Names.problem(villageName) == null &&
-            (pet == PetChoice.NONE || Names.problem(petName) == null) && !busy
+        get() = Names.problem(name) == null && !busy && (
+            joining || (
+                Names.problem(villageName) == null &&
+                    (pet == PetChoice.NONE || Names.problem(petName) == null)
+                )
+            )
 }
 
 /** A pet choice on the creator: its chip [label] and the atlas [sprite] beside it (none for None). */
@@ -123,14 +131,20 @@ sealed interface CreateAction {
 
 /**
  * The creator for a new game in [slot]: the look's options come from the fetched atlas's creator (read through
- * [resources]); Create starts the game through [game] as set up and goes into the world.
+ * [resources]); Create starts the game through [game] as set up and goes into the world. With [joining] (CTL-988) it
+ * makes the character of a first visit to a joined world through [servers] instead and goes [SetupDestination.Joined].
  */
-class CreateViewModel(private val slot: Int, private val game: GameRepository, private val resources: SetupResources) :
-    ViewModel() {
+class CreateViewModel(
+    private val slot: Int,
+    private val game: GameRepository,
+    private val resources: SetupResources,
+    private val joining: Boolean = false,
+    private val servers: ServerGames? = null,
+) : ViewModel() {
     private val local = MutableStateFlow(Local())
 
-    val state: StateFlow<CreateUiState> = local.map { it.toUi() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Local(slot = slot).toUi())
+    val state: StateFlow<CreateUiState> = local.map { it.toUi(joining) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Local(slot = slot).toUi(joining))
 
     init {
         local.update { it.copy(slot = slot) }
@@ -166,11 +180,43 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
                 it.copy(choices = stepCreatorColour(it.creator, it.choices, action.family, action.step))
             }
 
-            CreateAction.Create -> create()
+            CreateAction.Create -> if (joining) createCharacter() else create()
 
             CreateAction.Navigated -> local.update { it.copy(destination = null) }
 
             CreateAction.DismissMessage -> local.update { it.copy(message = null) }
+        }
+    }
+
+    /** A joined world's first visit (CTL-988): the name and look go to the server; its refusal is the message. */
+    private fun createCharacter() {
+        val ui = local.value
+        if (ui.busy) return
+        local.update { it.copy(nameTouched = true) }
+        if (Names.problem(ui.name) != null) return
+        val servers = servers
+        if (servers == null) {
+            local.update { it.copy(message = "Couldn't join: not connected.") }
+            return
+        }
+        local.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val refusal = servers.makeCharacter(Names.clean(ui.name), ui.role, ui.look())
+            local.update {
+                when (refusal) {
+                    null -> it.copy(busy = false, destination = SetupDestination.Joined)
+
+                    is Rejection.InvalidName -> it.copy(
+                        busy = false,
+                        nameTouched = true,
+                        message = refusal.problem.message("name"),
+                    )
+
+                    is Rejection.WorldFull -> it.copy(busy = false, message = "The world is full now.")
+
+                    else -> it.copy(busy = false, message = "Couldn't join: $refusal")
+                }
+            }
         }
     }
 
@@ -240,8 +286,9 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
             return copy(pet = choice, petName = if (replace) kind.defaultName else petName)
         }
 
-        fun toUi() = CreateUiState(
+        fun toUi(joining: Boolean) = CreateUiState(
             slot = slot,
+            joining = joining,
             pet = pet,
             petName = petName,
             politics = politics,
