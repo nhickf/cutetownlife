@@ -176,14 +176,30 @@ internal fun tricycleRoad(map: TiledMap, grid: CollisionGrid): Int? {
  * Where lit windows glow after dark: two spots on each `house/` or `building/` sprite, as fractions of its width and
  * height from the top left. [WINDOW_SPOTS] is by sprite name; [DEFAULT_WINDOWS] (the pair at 0.3 and 0.7 of the
  * width, 0.62 down) is a guess to tune against the pack art.
+ *
+ * CTL-914: a studio map draws its buildings as tiles (no sprite), so a door outside every such sprite lights the
+ * wall beside it instead: [DOOR_WINDOW_DX] art px to either side of the door's middle, [DOOR_WINDOW_DY] above its
+ * top edge (also a guess to tune).
  */
-internal fun windowSpots(map: TiledMap): List<PixelPoint> = map.sprites
-    .filter { it.sprite.startsWith("house/") || it.sprite.startsWith("building/") }
-    .flatMap { s ->
+internal fun windowSpots(map: TiledMap): List<PixelPoint> {
+    val buildings = map.sprites.filter { it.sprite.startsWith("house/") || it.sprite.startsWith("building/") }
+    val onSprites = buildings.flatMap { s ->
         (WINDOW_SPOTS[s.sprite] ?: DEFAULT_WINDOWS).map { (fx, fy) ->
             PixelPoint(s.rect.x + (s.rect.w * fx).toInt(), s.rect.y + (s.rect.h * fy).toInt())
         }
     }
+    val byDoors = map.doors
+        .filter { door -> buildings.none { it.rect.intersects(door.rect) } }
+        .flatMap { door ->
+            val mid = door.rect.x + door.rect.w / 2
+            val y = door.rect.y - DOOR_WINDOW_DY
+            listOf(PixelPoint(mid - DOOR_WINDOW_DX, y), PixelPoint(mid + DOOR_WINDOW_DX, y))
+        }
+    return onSprites + byDoors
+}
+
+internal const val DOOR_WINDOW_DX = 24
+internal const val DOOR_WINDOW_DY = 8
 
 /** Per sprite name, the window spots (fractions of its rect); none named yet. */
 internal val WINDOW_SPOTS: Map<String, List<Pair<Float, Float>>> = emptyMap()

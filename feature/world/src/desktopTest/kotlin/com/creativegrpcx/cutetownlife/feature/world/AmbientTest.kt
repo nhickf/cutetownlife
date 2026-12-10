@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Weather
@@ -108,8 +109,21 @@ class AmbientTest {
     }
 
     @Test
-    fun theVillagesTricycleRoadIsRow31() {
-        assertEquals(31, assertNotNull(life()?.tricycle).row)
+    fun theVillagesTricycleRoadIsRow21() {
+        // CTL-914: the studio's village has its bridge on rows 21 to 23; row 21 is the one open edge to edge.
+        assertEquals(21, assertNotNull(life()?.tricycle).row)
+    }
+
+    @Test
+    fun aStudioVillageLightsTheWallBesideEachDoor() {
+        // CTL-914: its buildings are tiles, not house/ sprites, so each door gets its two windows.
+        val night = assertNotNull(life(clock = Clock.at(21, 0)))
+        for (door in village.doors) {
+            val mid = door.rect.x + door.rect.w / 2
+            val y = door.rect.y - DOOR_WINDOW_DY
+            assertTrue(PixelPoint(mid - DOOR_WINDOW_DX, y) in night.windows, door.name)
+            assertTrue(PixelPoint(mid + DOOR_WINDOW_DX, y) in night.windows, door.name)
+        }
     }
 
     @Test

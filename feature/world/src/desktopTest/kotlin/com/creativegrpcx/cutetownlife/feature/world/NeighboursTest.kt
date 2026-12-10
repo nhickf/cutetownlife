@@ -173,22 +173,23 @@ class NeighboursTest {
 
     @Test
     fun aWalkLongerThanItsStepArrivesWhenTheStepEnds() {
+        // CTL-914: on the studio's village the river is the long walk from nb-home-1 (the market is 17 tiles).
         val steps = listOf(
-            step("p2", Clock.at(6, 0), Clock.at(6, 10), Action.BuyWholesale("tomato", 5)),
-            step("p2", Clock.at(6, 10), Clock.at(6, 10), Action.Sleep),
+            step("p2", Clock.at(6, 0), Clock.at(6, 5), Action.Cast(FishingSpot.RIVER)),
+            step("p2", Clock.at(6, 5), Clock.at(6, 5), Action.Sleep),
         )
         val home = spawnTile("nb-home-1")
-        val door = spawnTile("market-door")
-        val length = assertNotNull(places.path(home, door)).size
-        assertTrue(length > 9 * TILES_PER_WALK_MINUTE, "the walk is longer than the step is easy on")
+        val river = spawnTile("nb-river")
+        val length = assertNotNull(places.path(home, river)).size
+        assertTrue(length > 6 * TILES_PER_WALK_MINUTE, "the walk is longer than the step is easy on")
         assertNull(one(solo, steps, "p2", Clock.at(6, 0)).mapId, "at home until it leaves")
-        val mid = one(solo, steps, "p2", Clock.at(6, 5))
+        val mid = one(solo, steps, "p2", Clock.at(6, 3))
         assertTrue(mid.walking)
         assertNotNull(mid.at)
-        val inside = one(solo, steps, "p2", Clock.at(6, 10))
-        assertEquals("market", inside.mapId)
-        assertFalse(inside.walking)
-        assertNull(inside.at, "not drawn on the village inside the market")
+        val there = one(solo, steps, "p2", Clock.at(6, 5))
+        assertEquals("river", there.place)
+        assertFalse(there.walking)
+        assertEquals(centre(river), there.at, "at the river when the step ends")
     }
 
     @Test
@@ -304,7 +305,8 @@ class NeighboursTest {
         val stall = centre(spawnTile("nb-stall-1"))
         assertEquals(stall, one(state, steps, "p2", Clock.at(12, 0)).at)
         assertEquals(stall, one(state, steps, "p2", Clock.at(19, 0)).at, "still there when the last wave ends")
-        val leaving = one(state, steps, "p2", Clock.at(19, 5))
+        // One minute after the wave: the studio's village is a short walk from the stall home (CTL-914).
+        val leaving = one(state, steps, "p2", Clock.at(19, 1))
         assertTrue(leaving.walking)
         assertEquals("home", leaving.place)
         val gone = one(state, steps, "p2", Clock.at(20, 30))
@@ -318,7 +320,7 @@ class NeighboursTest {
             step("p3", Clock.at(5, 0), Clock.at(5, 30), Action.Plant(0, "tomato")),
             step("p3", Clock.at(5, 30), Clock.at(5, 30), Action.Sleep),
         )
-        assertTrue(one(solo, steps, "p3", Clock.at(5, 35)).walking)
+        assertTrue(one(solo, steps, "p3", Clock.at(5, 31)).walking)
         assertNull(one(solo, steps, "p3", Clock.at(12, 0)).mapId)
     }
 

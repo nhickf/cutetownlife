@@ -117,9 +117,11 @@ class JewelerViewModelTest {
         val dressed = map.withFestival(festivalDress(dayOf("Christmas Festival"), Clock.at(13, 0), carts = true))
         assertEquals(1, dressed.stands().size)
         val grid = com.creativegrpcx.cutetownlife.core.render.CollisionGrid.of(dressed)
-        val below = Tile(jeweler.rect.x / 16 + 2, jeweler.rect.y / 16)
-        assertTrue(grid.isWalkable(below), "$below")
-        assertEquals(Verb.Jeweler, inReach(dressed, below, Clock.at(13, 0))?.verb)
+        // The tile west of the stand (CTL-914: on the studio's plaza the food cart stands just east of it and a
+        // festival stall just under it).
+        val beside = Tile(jeweler.rect.x / 16 - 1, jeweler.rect.y / 16)
+        assertTrue(grid.isWalkable(beside), "$beside")
+        assertEquals(Verb.Jeweler, inReach(dressed, beside, Clock.at(13, 0))?.verb)
     }
 
     // ---- The sheet ----------------------------------------------------------------------------------------------
