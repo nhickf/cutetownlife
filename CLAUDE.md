@@ -441,8 +441,8 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            MovedOut(id), pays no school fee and frees their bed (childrenNeedingBeds). A season's last night in
                            CASH_FLOWS (withLetters, before the loan) each moved-out child sends letterPesos() inflated
                            (MoneyFlow.FAMILY_GIFT, a faucet, debt first), notice FAMILY_LETTER (child id, name, pesos).
-                           startFamilyRefusal's FamilyFull / NeedBiggerHouse count Family.atHome. core:ui has placeholder words for
-                           the two notices and the Family thread until CTL-972. Brains never choose
+                           startFamilyRefusal's FamilyFull / NeedBiggerHouse count Family.atHome. feature:world words the two
+                           notices by pronoun since CTL-972 (core:ui's Notice.text() is the fallback). Brains never choose
                            cooking (CTL-886, Cooking.kt; Tunables.cooking, CookingTunables: 30 min and 5 stamina a batch,
                            xpPerPortion 10 (XpAction.COOK, Skill COOKING; Tunables.xpFor), goldStaminaPercent 120, recipes
                            id -> Recipe(dish, ingredients as Ingredient(anyOf, units), portions, level): fried egg rice,
@@ -1509,6 +1509,19 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            profile: ChildProfile.school (SchoolProfileUi: the four subjects' rows, "School fee ₱300 a season",
                            the teen's chore line, "At young adult: helper or her own life"). The night's SCHOOL_FEE reads
                            "School fees"
+                           The young adult's choice on screen (CTL-972, D-1304; YoungAdult.kt, YoungAdultViews.kt; core:ui FamilyTexts
+                           futureChoiceCard and the letter words): the morning a child turns YOUNG_ADULT (stage-up line), after the night,
+                           landfall, morning, stray and arrival cards, WorldUiState.futureChoice (FutureChoiceUi from futureChoiceFor(FutureView):
+                           "Luz is a young adult now.", the question, **Help at home** / **Own life** / **Later**; Own life asks first
+                           (confirming: "Luz moves out tonight. She'll write each season.", **Not yet** / **Move out**; Back = Not yet) ->
+                           Action.ChooseFuture, toasts helperChosenToast / ownLifeChosenToast). Later (FutureView.later, VM memory, not saved)
+                           puts **Future** in the child's talk box (TalkUi.future, while Child.choosing) -> OpenFuture ends the talk and opens
+                           the card. A helper's talk box: role "Helper", **Chore** (canAskTeen takes helpers; ChoreSheetUi.note "Does every
+                           plot left" / "Feeds every animal left"); the morning line as the teen's. A moved-out child isn't in homeChildren
+                           (Family.atHome); People's row "Lives in the village · since Rainy 4", "Helper · Young adult"; the profile's
+                           SchoolProfileUi.future (futureLine). Player.noticeText words MOVED_OUT / FAMILY_LETTER by pronoun in Messages (the
+                           Family thread, "F") and Today; the night summary splits FAMILY_GIFT into "Letter from Luz" a child (lettersOn, the
+                           morning's FAMILY_LETTER notices); the morning card's first line "A letter from Luz with ₱300." (withLetters)
                            Villagers walk their day (CTL-878; Schedules.kt): baseSchedule(id, restDay) per present villager
                            (ScheduleStop(at, Haunt, arriveBy): home, counter or post, lunch at the eatery, the plaza, home;
                            work starts arriveBy the engine's opening), scheduleOf(id, dayKind): a festival day (economy

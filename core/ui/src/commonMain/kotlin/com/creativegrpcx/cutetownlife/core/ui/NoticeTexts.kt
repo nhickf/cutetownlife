@@ -99,7 +99,8 @@ fun Notice.text(): String = when (kind) {
         args.number(3),
     )
 
-    // CTL-971: the moved-out children; CTL-972 words them by pronoun.
+    // CTL-971: the moved-out children. CTL-972: the screen words them by pronoun (movedOutNotice, familyLetterNotice)
+    // when it knows the child; these are the fallback.
     NoticeKind.MOVED_OUT -> "${args.arg(1)} moved out to a home in the village."
 
     NoticeKind.FAMILY_LETTER -> "A letter from ${args.arg(1)} with ${pesos(args.number(2))}."

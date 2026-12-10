@@ -19,6 +19,8 @@ import com.creativegrpcx.cutetownlife.core.sim.schoolEnds
 import com.creativegrpcx.cutetownlife.core.sim.teachRefusal
 import com.creativegrpcx.cutetownlife.core.sim.teenChoreRefusal
 import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.HELPER_CHORE_NOTE
+import com.creativegrpcx.cutetownlife.core.ui.HELPER_FEED_NOTE
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.title
 
@@ -131,7 +133,7 @@ internal fun taughtToast(name: String, skill: Skill, xp: Int): String = "Taught 
 
 /** True when [childId] is one of [player]'s teens (the talk box offers **Chore**). */
 internal fun GameState.canAskTeen(player: Player, childId: String): Boolean =
-    player.childOf(childId)?.stage(date) == FamilyStage.TEEN
+    player.childOf(childId)?.let { it.stage(date) == FamilyStage.TEEN || it.isHelper(date) } == true
 
 /** "Water the crops · every day": the chore [child] was asked, or null. */
 internal fun Child.choreLine(): String? =
@@ -159,6 +161,12 @@ internal fun GameState.teenChoreSheet(
         asked = child.choreLine()?.let { "Asked: $it" },
         runs = if (today) CHORE_TODAY else CHORE_TOMORROW,
         blocked = reasons[chosen],
+        // CTL-972: a helper does everything left after the spouse's and the teens' chores.
+        note = if (child.isHelper(date)) {
+            if (chosen == Chore.WATER_CROPS) HELPER_CHORE_NOTE else HELPER_FEED_NOTE
+        } else {
+            null
+        },
     )
 }
 
@@ -199,7 +207,18 @@ internal fun GameState.schoolProfile(child: Child): SchoolProfileUi? {
     return SchoolProfileUi(
         rows = rows,
         fee = if (inSchool) "School fee ${pesos(inflated(tunables.family.schoolFeePesos))} a season" else null,
-        chore = if (stage == FamilyStage.TEEN) child.choreLine()?.let { "Chore: $it" } ?: "No chore asked" else null,
-        future = if (inSchool) "At young adult: helper or ${child.pronoun.possessive} own life" else null,
+        chore = if (stage == FamilyStage.TEEN || child.isHelper(date)) {
+            child.choreLine()?.let { "Chore: $it" } ?: "No chore asked"
+        } else {
+            null
+        },
+        // CTL-972: a young adult's (or a moved-out child's) future line.
+        future = if (inSchool) {
+            "At young adult: helper or ${child.pronoun.possessive} own life"
+        } else {
+            child.futureLine(
+                date,
+            )
+        },
     )
 }

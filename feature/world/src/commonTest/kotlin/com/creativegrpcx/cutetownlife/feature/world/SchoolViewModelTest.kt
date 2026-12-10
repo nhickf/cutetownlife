@@ -330,7 +330,8 @@ class SchoolViewModelTest {
         val school = assertNotNull(engine.childProfile(player, "child-1")?.school)
         assertEquals(listOf("Cooking"), school.rows.map { it.name })
         assertNull(school.fee)
-        assertNull(school.future)
+        // CTL-972: a young adult's profile says their future (not chosen yet here).
+        assertEquals("Not chosen yet: helper or her own life", school.future)
     }
 
     // The morning.

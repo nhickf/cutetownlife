@@ -108,6 +108,8 @@ data class TalkUi(
     val pitch: PitchUi? = null,
     /** CTL-943: **Note it** when this villager is the witness of an open lead of yours (its own row). */
     val noteIt: String? = null,
+    /** CTL-972: a young adult's **Future** (opens the choice card) until they choose; null for anyone else. */
+    val future: String? = null,
 )
 
 /**

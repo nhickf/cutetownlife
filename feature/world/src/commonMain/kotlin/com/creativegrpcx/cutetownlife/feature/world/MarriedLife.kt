@@ -64,6 +64,8 @@ data class ChoreSheetUi(
     val runs: String,
     val button: String = CHORE_ASK,
     val blocked: String?,
+    /** CTL-972: a helper's full-chore note ("Does every plot left"); null for the spouse and a teen. */
+    val note: String? = null,
 )
 
 /** True while [villagerId] is [player]'s spouse and has moved in: only then the talk box offers **Chore**. */

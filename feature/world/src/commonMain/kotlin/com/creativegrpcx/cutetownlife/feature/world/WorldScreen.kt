@@ -155,6 +155,7 @@ internal val WorldUiState.holdsWalking: Boolean
         haggle != null ||
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
+        futureChoice != null ||
         photo != null || sickCard != null || scorchedCard != null
 
 /**
@@ -605,6 +606,10 @@ fun WorldScreen(
                 // CTL-917: the child who came home today, after the same cards.
                 state.childArrival != null && hud != null ->
                     ArrivalCardPanel(state.childArrival, atlas, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-972: the young adult's choice, after the arrival's card.
+                state.futureChoice != null && hud != null ->
+                    FutureChoicePanel(state.futureChoice, atlas, onAction, Modifier.align(Alignment.Center))
 
                 // CTL-917: the start-family card (or the expecting line) from the Family button.
                 state.startFamily != null && hud != null ->

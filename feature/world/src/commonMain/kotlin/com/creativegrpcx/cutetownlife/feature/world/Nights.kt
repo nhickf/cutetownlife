@@ -30,6 +30,7 @@ import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
+import com.creativegrpcx.cutetownlife.core.ui.letterNightLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.postPayLabel
 
@@ -141,7 +142,11 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
         summary.photoContest?.placeOf(me.playerId)?.prize ?: 0L,
         flows[MoneyFlow.CONTEST_PRIZE] ?: 0L,
     ).coerceAtLeast(0L)
+    // CTL-972: each moved-out child's letter is a line of its own ("Letter from Luz"), out of FAMILY_GIFT.
+    val letters = player.lettersOn(summary.night.next().day).filter { it.second > 0L }
+        .takeIf { list -> list.sumOf { it.second } <= (flows[MoneyFlow.FAMILY_GIFT] ?: 0L) }.orEmpty()
     val boardFlows = flows.toMutableMap().apply {
+        put(MoneyFlow.FAMILY_GIFT, (get(MoneyFlow.FAMILY_GIFT) ?: 0L) - letters.sumOf { it.second })
         put(MoneyFlow.CONTEST_PRIZE, (get(MoneyFlow.CONTEST_PRIZE) ?: 0L) - photoPrize)
         put(MoneyFlow.PLAYER_TO_PLAYER, (get(MoneyFlow.PLAYER_TO_PLAYER) ?: 0L) - delivered)
         put(MoneyFlow.BOARD_PURCHASES, (get(MoneyFlow.BOARD_PURCHASES) ?: 0L) + received)
@@ -154,7 +159,7 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
         listOfNotNull(
             photoPrize.takeIf { it > 0L }?.let { moneyLine(PHOTO_PRIZE_LINE, it) },
             me.postPay.takeIf { it > 0L }?.let { moneyLine(postPayLabel(player.post ?: dayStart.post), it) },
-        )
+        ) + letters.map { (name, pesos) -> moneyLine(letterNightLine(name), pesos) }
     val goods = buildList {
         (me.sales + me.festivalSales).filter { it.stocked > it.sold }.forEach {
             add(SummaryLine("${units(it.itemId, it.stocked - it.sold)} back to the bag"))

@@ -38,6 +38,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.FrameSize
 import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
+import com.creativegrpcx.cutetownlife.core.sim.Future
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.HearingResult
@@ -132,10 +133,12 @@ import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
 import com.creativegrpcx.cutetownlife.core.ui.firstFindToast
+import com.creativegrpcx.cutetownlife.core.ui.helperChosenToast
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.leftToast
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
+import com.creativegrpcx.cutetownlife.core.ui.ownLifeChosenToast
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
 import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
@@ -462,6 +465,10 @@ data class WorldUiState(
     /** The arrival card (CTL-917): [arrivalView] is what it remembers (not saved), [childArrival] what it shows. */
     val arrivalView: ArrivalView = ArrivalView(),
     val childArrival: ArrivalUi? = null,
+
+    /** The young adult's choice (CTL-972): [futureView] is what it remembers (not saved), [futureChoice] what it shows. */
+    val futureView: FutureView = FutureView(),
+    val futureChoice: FutureChoiceUi? = null,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
     val jobs: JobsBoard? = null,
@@ -1019,6 +1026,24 @@ sealed interface WorldAction {
 
     /** **Take Mochi home** in Grandma Pilar's talk box while the pet stays with her (CTL-908): [Action.BringPetHome]. */
     data object TakePetHome : WorldAction
+
+    /** **Future** in a young adult's talk box (CTL-972): the talk ends and the choice card opens. */
+    data object OpenFuture : WorldAction
+
+    /** **Later** on the choice card (CTL-972): it goes for today; **Future** in the talk box asks again. */
+    data object FutureLater : WorldAction
+
+    /** **Help at home** on the choice card (CTL-972): sends [Action.ChooseFuture] (HELPER). */
+    data object FutureHelp : WorldAction
+
+    /** **Own life** on the choice card (CTL-972): asks first ("Luz moves out tonight..."). */
+    data object FutureOwnLife : WorldAction
+
+    /** **Move out** on the own-life confirm (CTL-972): sends [Action.ChooseFuture] (OWN_LIFE). */
+    data object FutureConfirmOwnLife : WorldAction
+
+    /** **Not yet** on the own-life confirm (CTL-972): back to the three choices. */
+    data object FutureCancelOwnLife : WorldAction
 
     /** The pet treat's stepper on the cooperative's Bait tab (CTL-908). */
     data class SetTreatAmount(val amount: Long) : WorldAction
@@ -1628,6 +1653,12 @@ class WorldViewModel(
         } else {
             null
         }
+        // CTL-972: the young adult's choice, after the stray's and the arrival's cards.
+        val future = if (cardsAway && stray == null && arrival == null) {
+            player.futureChoiceFor(ui.futureView, world.date)
+        } else {
+            null
+        }
         val reach = if (player.mining.floor != null && ui.map != null) {
             world.caveVerb(player)
         } else if (ui.map != null && ui.tile != null) {
@@ -1636,7 +1667,7 @@ class WorldViewModel(
             null
         }
         // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
-        val atChiefDesk = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
+        val atChiefDesk = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
             ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
             reach?.interactable?.kind == CHIEF_DESK
@@ -1649,13 +1680,14 @@ class WorldViewModel(
             petCare = ui.petCareView?.let { world.petCareSheet(player, it) },
             stray = stray,
             childArrival = arrival,
+            futureChoice = future,
             startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
             sickCard = if (cardsAway && ui.sickOpen) world.sickCard(player) else null,
             scorchedCard = if (cardsAway && ui.scorchedOpen) world.scorchedCard(player) else null,
             projectsButton = atChiefDesk,
             fundBoardButton = atChiefDesk,
             // CTL-955: Look at the winning photo, at the records shelf, while one hangs (Fund stays the context button).
-            hallPhotoButton = cardsAway && stray == null && arrival == null && ui.lateSleep == null &&
+            hallPhotoButton = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
                 ui.shift == null && visit == null && decor == null && ui.photo == null && ui.orePlace == null &&
                 !ui.hallPhotoOpen && world.hallPhoto != null && reach?.interactable?.kind == FUND,
             hallPhotoCard = if (ui.hallPhotoOpen) world.hallPhotoCard(player) else null,
@@ -1664,7 +1696,7 @@ class WorldViewModel(
             chiefDesk = ui.chiefDeskView?.let { world.chiefDesk(player, it) },
             fundBoard = ui.fundBoardView?.let { world.fundBoard(player, it) },
             offices = ui.officesView?.let { world.officesSheet(player, it) },
-            familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null &&
+            familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null && future == null &&
                 ui.lateSleep == null && ui.shift == null && visit == null && decor == null &&
                 player.familyButtonShown(ui.map, reach),
             loading = ui.map == null && ui.error == null,
@@ -1979,6 +2011,8 @@ class WorldViewModel(
                             .withStray(morning.player)
                             // The child who came home, and any stage change: first of all (CTL-917).
                             .withFamily(morning.player, morning.state.date)
+                            // A moved-out child's letter on a season's first morning (CTL-972).
+                            .withLetters(morning.player, morning.state.date)
                             // A story of yours runs in today's paper (CTL-943).
                             .withStory(morning.state, morning.player)
                             // A town project finished last night (CTL-933): first of all.
@@ -2552,6 +2586,24 @@ class WorldViewModel(
                         ),
                     )
                 }
+            }
+
+            WorldAction.OpenFuture -> openFuture()
+
+            WorldAction.FutureLater -> state.value.futureChoice?.let { card ->
+                local.update {
+                    it.copy(futureView = FutureView(later = it.futureView.later + card.childId))
+                }
+            }
+
+            WorldAction.FutureHelp -> chooseFuture(Future.HELPER)
+
+            WorldAction.FutureOwnLife -> local.update { it.copy(futureView = it.futureView.copy(confirming = true)) }
+
+            WorldAction.FutureConfirmOwnLife -> chooseFuture(Future.OWN_LIFE)
+
+            WorldAction.FutureCancelOwnLife -> local.update {
+                it.copy(futureView = it.futureView.copy(confirming = false))
             }
 
             is WorldAction.SetTreatAmount -> shop.update { it?.copy(treatQuantity = action.amount.coerceAtLeast(1)) }
@@ -3291,6 +3343,11 @@ class WorldViewModel(
 
             // The stray's and the arrival's cards have their own buttons (CTL-908, CTL-917): Back doesn't answer them.
             ui.stray != null || ui.childArrival != null -> Unit
+
+            // CTL-972: the own-life confirm goes back to the choices; the choice itself has its own buttons.
+            ui.futureChoice?.confirming == true -> onAction(WorldAction.FutureCancelOwnLife)
+
+            ui.futureChoice != null -> Unit
 
             // The start-family card closes first (CTL-917).
             ui.startFamily != null -> onAction(WorldAction.CloseFamily)
@@ -5201,6 +5258,35 @@ class WorldViewModel(
             game.game.value?.player?.family?.children?.firstOrNull { it.id == card.childId }?.let {
                 toast(renamedToast(it.name), ToastType.Positive)
             }
+        }
+    }
+
+    /** **Future** in a young adult's talk box (CTL-972): the talk ends and their choice card opens. */
+    private fun openFuture() {
+        val visit = shop.value?.takeIf { it.talking } ?: return
+        val running = game.game.value ?: return
+        running.player.choosingChild(visit.villagerId, running.state.date) ?: return
+        shop.value = null
+        local.update { it.copy(futureView = it.futureView.copy(open = visit.villagerId, confirming = false)) }
+    }
+
+    /**
+     * **Help at home** or the own-life confirm's **Move out** (CTL-972): [Action.ChooseFuture]; accepted, the card goes
+     * and a toast says what was chosen; refused, the engine's reason toasts and the card stays.
+     */
+    private fun chooseFuture(future: Future) {
+        val card = state.value.futureChoice ?: return
+        val running = game.game.value ?: return
+        val child = running.player.family.children.firstOrNull { it.id == card.childId } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.ChooseFuture(card.childId, future)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(futureView = FutureView(later = it.futureView.later)) }
+            val words = if (future == Future.HELPER) helperChosenToast(child) else ownLifeChosenToast(child)
+            toast(words, ToastType.Positive)
         }
     }
 

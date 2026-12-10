@@ -31,6 +31,8 @@ internal fun ChoreSheetView(sheet: ChoreSheetUi, onAction: (WorldAction) -> Unit
         layout = layout,
         footer = {
             PixelText(sheet.runs, Modifier.testTag(CHORE_RUNS_TAG), color = colors.textSecondary)
+            // CTL-972: a helper's full-chore note.
+            sheet.note?.let { PixelText(it, Modifier.testTag(CHORE_NOTE_TAG), color = colors.textSecondary) }
             sheet.blocked?.let { PixelText(it, Modifier.testTag(CHORE_BLOCKED_TAG), color = colors.statusWarning) }
             PixelButton(
                 sheet.button,
@@ -88,5 +90,6 @@ const val CHORE_OPTION_TAG = "chore-option"
 const val CHORE_EVERY_DAY_TAG = "chore-every-day"
 const val CHORE_ASKED_TAG = "chore-asked"
 const val CHORE_RUNS_TAG = "chore-runs"
+const val CHORE_NOTE_TAG = "chore-note"
 const val CHORE_BLOCKED_TAG = "chore-blocked"
 const val CHORE_ASK_TAG = "chore-ask"
