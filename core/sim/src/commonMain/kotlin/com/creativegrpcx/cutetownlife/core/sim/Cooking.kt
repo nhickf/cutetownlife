@@ -148,6 +148,7 @@ fun Tunables.cookRefusal(player: Player, recipeId: String, batches: Int): Reject
         batches < 1 -> Rejection.InvalidQuantity(batches.toLong())
         recipe.maxBatches != null && batches > recipe.maxBatches -> Rejection.InvalidQuantity(batches.toLong())
         !player.hasKitchen() -> Rejection.NoKitchen
+        player.scorched != null -> Rejection.KitchenScorched
         player.level(Skill.COOKING) < recipe.level -> Rejection.RecipeLocked(recipe.level)
         batchesHeld(player, recipe) < batches -> Rejection.MissingIngredients(recipeId)
         stamina > player.stamina -> Rejection.TooTired(stamina, player.stamina)
@@ -161,7 +162,7 @@ fun Tunables.cookRefusal(player: Player, recipeId: String, batches: Int): Reject
  * oldest first (any quality; an any-of line from the kind whose oldest unit is oldest) and makes the recipe's portions
  * of the dish, fresh today, of the lowest quality among that batch's ingredients. [CookingTunables.minutes] and
  * [CookingTunables.stamina] a batch (the recipe's own when it has them, CTL-930); [CookingTunables.xpPerPortion] Cooking
- * XP a portion.
+ * XP a portion. It sets [Player.cookedOn] (a fire's chance, CTL-965).
  */
 internal fun GameState.cook(actor: String, recipeId: String, batches: Int): Outcome {
     tunables.cookRefusal(player(actor), recipeId, batches)?.let { return reject(it) }
@@ -180,7 +181,11 @@ internal fun GameState.cook(actor: String, recipeId: String, batches: Int): Outc
             inventory = inventory.add(recipe.dish, recipe.portions.toLong(), date, quality)
             booked = booked.bookFound(recipe.dish, quality, recipe.portions.toLong(), date.day)
         }
-        booked.copy(inventory = inventory).gainXp(tunables, XpAction.COOK, recipe.portions * batches)
+        booked.copy(inventory = inventory, cookedOn = date.day).gainXp(
+            tunables,
+            XpAction.COOK,
+            recipe.portions * batches,
+        )
     }
 }
 

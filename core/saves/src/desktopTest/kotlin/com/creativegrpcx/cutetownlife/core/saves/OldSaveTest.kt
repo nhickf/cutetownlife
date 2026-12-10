@@ -202,10 +202,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v55.json")
+        assertEquals(55, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(56, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v55 -> 56 migration (CTL-965): the fire numbers at their defaults, nobody scorched, no extinguisher, nobody
+        // has cooked.
+        assertEquals(DramaTunables(), loaded.state.tunables.drama)
+        assertEquals(true, loaded.state.players.all { it.scorched == null && !it.extinguisher && it.cookedOn == null })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion54SaveLoads() {
         val loaded = load("world-v54.json")
         assertEquals(54, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(55, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v54 -> 55 migration (CTL-962): the deep cave's floors, bands, junkshop goods and gold smelt; the miner
         // brain's brainMaxFloor 20.

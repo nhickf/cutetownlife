@@ -61,6 +61,8 @@ data class PlayerNight(
     val theft: Theft? = null,
     /** The cold the player caught tonight (CTL-956, [incidentsNight]); null: none. */
     val sick: Sickness? = null,
+    /** True when a kitchen fire scorched the player's kitchen tonight (CTL-965, [incidentsNight]). */
+    val fire: Boolean = false,
 )
 
 /**
@@ -178,9 +180,9 @@ enum class NightStep {
 
     /**
      * Incidents (CTL-956): colds that have run their days end, then a human player past their quiet first week may
-     * lose goods to a thief or catch a cold, one roll a night from its own stream ([incidentsNight]). Requests past
-     * their due day leave the board (CTL-865); a wedding missed today moves on (CTL-902); a pet left without care too
-     * long goes to Grandma Pilar (CTL-907); the morning's new ones are rolled after the night, at the opening prices
+     * lose goods to a thief, catch a cold or have a kitchen fire (CTL-965), one roll a night from its own stream
+     * ([incidentsNight]). Requests past their due day leave the board (CTL-865); a wedding missed today moves on
+     * (CTL-902); a pet left without care too long goes to Grandma Pilar (CTL-907); the morning's new ones are rolled after the night, at the opening prices
      * ([withRequestsRolled]).
      */
     INCIDENTS,
@@ -276,6 +278,7 @@ private class Night(private val evening: GameState) {
     private val framesTonight = mutableMapOf<String, List<String>>()
     private var thefts: Map<String, Theft> = emptyMap()
     private var sicknesses: Map<String, Sickness> = emptyMap()
+    private var fires: Set<String> = emptySet()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -668,7 +671,8 @@ private class Night(private val evening: GameState) {
                         notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.NEEDS_BED, it.id, it.name)
                     }
                 }
-                // Colds end; a thief or a cold may come to a human's house, one a night (CTL-956).
+                // Colds end; a thief, a cold or a kitchen fire (CTL-965) may come to a human's house, one a night
+                // (CTL-956).
                 val incidents = state.incidentsNight(date)
                 state = incidents.state
                 thefts = incidents.thefts
@@ -677,6 +681,8 @@ private class Night(private val evening: GameState) {
                     notify(id, NoticeFrom.VILLAGE_HALL, NoticeKind.THEFT, theft.itemId, theft.units)
                 }
                 sicknesses.forEach { (id, cold) -> notify(id, NoticeFrom.VILLAGE_HALL, NoticeKind.SICK, cold.until) }
+                fires = incidents.fires
+                fires.forEach { notify(it, NoticeFrom.VILLAGE_HALL, NoticeKind.FIRE) }
             }
 
             // The term's last night: the new term starts tomorrow (CTL-936).
@@ -858,6 +864,7 @@ private class Night(private val evening: GameState) {
                     framesArrived = framesTonight[player.id].orEmpty(),
                     theft = thefts[player.id],
                     sick = sicknesses[player.id],
+                    fire = player.id in fires,
                 )
             },
             weatherTomorrow = weather,

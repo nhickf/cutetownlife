@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 55
+    const val CURRENT_VERSION = 56
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -96,7 +96,14 @@ object SaveCodec {
         52 to ::lostThings,
         53 to ::scandals,
         54 to ::deepCave,
+        55 to ::fire,
     )
+
+    /**
+     * Version 55 → 56: fire (CTL-965). The drama's fire numbers at their defaults, nobody's kitchen scorched, no fire
+     * extinguisher, nobody has cooked yet ([Player.cookedOn] null), which the defaults give. Nothing needs writing.
+     */
+    internal fun fire(state: JsonObject): JsonObject = state
 
     /**
      * Version 54 → 55: the deep cave (CTL-962). An older world's saved mining tunables get [MiningTunables.floors] 40

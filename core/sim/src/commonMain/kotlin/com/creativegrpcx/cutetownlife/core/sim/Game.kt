@@ -421,6 +421,12 @@ data class Player(
     val doorLock: Boolean = false,
     /** A cold (CTL-956): while set, [maxStamina] is lower; clears the morning after [Sickness.until] or by [Action.TreatSickness]. */
     val sick: Sickness? = null,
+    /** A fire extinguisher bought at the Hardware Store (CTL-965, [Upgrade.FIRE_EXTINGUISHER]): no kitchen fire. */
+    val extinguisher: Boolean = false,
+    /** A scorched kitchen after a night's fire (CTL-965); null: none. Cleared only by [Action.RepairKitchen]. */
+    val scorched: Scorch? = null,
+    /** The day ([GameDate.day]) of the player's last accepted [Action.Cook] (CTL-965); null: never cooked. */
+    val cookedOn: Int? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -796,6 +802,13 @@ sealed interface Action {
      * [DramaTunables.sickTreatMinutes], no stamina. Clears the cold at once; stamina isn't refilled.
      */
     data object TreatSickness : Action
+
+    /**
+     * Repair a scorched kitchen at the Hardware Store (CTL-965, [Player.scorched]): in its hours, an errand of
+     * [DramaTunables.fireRepairMinutes], [kitchenRepairPrice] ([MoneyFlow.REPAIRS]), no debt, no stamina. Clears it at
+     * once; the stamina isn't refilled.
+     */
+    data object RepairKitchen : Action
 
     /**
      * Skim the town project being built (CTL-958, [skimProject]): the player Chief at the chief desk in the Hall's hours,
@@ -1369,6 +1382,12 @@ sealed interface Rejection {
 
     /** The player has no cold to treat (CTL-956). */
     data object NotSick : Rejection
+
+    /** The kitchen isn't scorched: nothing to repair (CTL-965). */
+    data object NotScorched : Rejection
+
+    /** [Action.Cook] while the kitchen is scorched by a fire (CTL-965): repair it first. */
+    data object KitchenScorched : Rejection
 
     /** The running project was skimmed already (CTL-958): once a project. */
     data object AlreadySkimmed : Rejection
@@ -2038,6 +2057,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SetWorldDrama -> state.setWorldDrama(actor, action.politics, action.incidents)
 
         Action.TreatSickness -> state.treatSickness(actor)
+
+        Action.RepairKitchen -> state.repairKitchen(actor)
 
         Action.SkimProject -> state.skimProject(actor)
 
