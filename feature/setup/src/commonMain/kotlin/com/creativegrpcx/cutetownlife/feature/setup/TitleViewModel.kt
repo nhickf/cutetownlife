@@ -28,14 +28,18 @@ sealed interface SetupDestination {
 
     /** Character creation for a new game in [slot] (CTL-607). */
     data class Create(val slot: Int) : SetupDestination
+
+    /** Play together: host or join (CTL-986). */
+    data object PlayTogether : SetupDestination
 }
 
 /** The last save, under Continue: "name · village · date". */
 data class ContinueGame(val slot: Int, val line: String)
 
 /**
- * The title (D-201). [continueGame] is null on first launch (no save), so only New game and Settings show; Saves
- * shows once a slot is filled. Settings opens the settings screen (CTL-815).
+ * The title (D-201). [continueGame] is null on first launch (no save), so only New game, Play together and Settings
+ * show; Saves shows once a slot is filled. Play together (CTL-986, D-1001) opens hosting and joining; Settings opens
+ * the settings screen (CTL-815).
  */
 data class TitleUiState(
     val loading: Boolean = true,
@@ -53,6 +57,9 @@ sealed interface TitleAction {
     data object NewGame : TitleAction
 
     data object OpenSaves : TitleAction
+
+    /** Play together: host or join (CTL-986). */
+    data object PlayTogether : TitleAction
 
     data object OpenSettings : TitleAction
 
@@ -81,6 +88,8 @@ class TitleViewModel(private val game: GameRepository, private val saves: SavesR
             }
 
             TitleAction.OpenSaves -> local.update { it.copy(destination = SetupDestination.Saves) }
+
+            TitleAction.PlayTogether -> local.update { it.copy(destination = SetupDestination.PlayTogether) }
 
             TitleAction.OpenSettings -> local.update { it.copy(destination = SetupDestination.Settings) }
 

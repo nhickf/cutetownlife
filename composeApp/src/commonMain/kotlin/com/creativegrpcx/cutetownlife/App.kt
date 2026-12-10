@@ -23,6 +23,14 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
 import com.creativegrpcx.cutetownlife.core.designsystem.ThemeMode
 import com.creativegrpcx.cutetownlife.core.model.DeviceSettings
 import com.creativegrpcx.cutetownlife.core.model.UiScale
+import com.creativegrpcx.cutetownlife.feature.play.HostSetupKey
+import com.creativegrpcx.cutetownlife.feature.play.HostSetupRoute
+import com.creativegrpcx.cutetownlife.feature.play.HostingKey
+import com.creativegrpcx.cutetownlife.feature.play.HostingRoute
+import com.creativegrpcx.cutetownlife.feature.play.JoinKey
+import com.creativegrpcx.cutetownlife.feature.play.JoinRoute
+import com.creativegrpcx.cutetownlife.feature.play.PlayTogetherKey
+import com.creativegrpcx.cutetownlife.feature.play.PlayTogetherRoute
 import com.creativegrpcx.cutetownlife.feature.settings.SettingsKey
 import com.creativegrpcx.cutetownlife.feature.settings.SettingsRoute
 import com.creativegrpcx.cutetownlife.feature.setup.CreateKey
@@ -48,6 +56,10 @@ private val navKeys = SavedStateConfiguration {
             subclass(CreateKey::class, CreateKey.serializer())
             subclass(WorldKey::class, WorldKey.serializer())
             subclass(SettingsKey::class, SettingsKey.serializer())
+            subclass(PlayTogetherKey::class, PlayTogetherKey.serializer())
+            subclass(HostSetupKey::class, HostSetupKey.serializer())
+            subclass(HostingKey::class, HostingKey.serializer())
+            subclass(JoinKey::class, JoinKey.serializer())
         }
     }
 }
@@ -93,6 +105,7 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
                         onSaves = { backStack.add(SavesKey) },
                         onCreate = { backStack.add(CreateKey(it)) },
                         onSettings = { backStack.add(SettingsKey()) },
+                        onPlayTogether = { backStack.add(PlayTogetherKey) },
                     )
                 }
                 entry<SavesKey> {
@@ -103,8 +116,39 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
                     )
                 }
                 entry<CreateKey> { key ->
-                    CreateRoute(key, onPlay = { backStack.enterWorld(it) }, onBack = { backStack.removeLastOrNull() })
+                    CreateRoute(
+                        key,
+                        onPlay = { if (key.forHosting) backStack.backToHostSetup(it) else backStack.enterWorld(it) },
+                        onBack = { backStack.removeLastOrNull() },
+                    )
                 }
+                entry<PlayTogetherKey> {
+                    PlayTogetherRoute(
+                        version = AppVersion.NAME,
+                        onHost = { backStack.add(HostSetupKey()) },
+                        onJoin = { backStack.add(JoinKey) },
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<HostSetupKey> { key ->
+                    HostSetupRoute(
+                        key,
+                        onCreateWorld = { backStack.add(CreateKey(it, forHosting = true)) },
+                        // Settings' World tab acts on the world the host setup opened (CTL-817 / CTL-960).
+                        onWorldRules = { backStack.add(SettingsKey(fromGame = true)) },
+                        onHosting = { backStack.startHosting(it) },
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<HostingKey> { key ->
+                    HostingRoute(
+                        key,
+                        // The session keeps running; the hosting screen stays under the world.
+                        onPlay = { backStack.add(WorldKey(it)) },
+                        onTitle = { backStack.backToTitle() },
+                    )
+                }
+                entry<JoinKey> { JoinRoute(onBack = { backStack.removeLastOrNull() }) }
                 entry<WorldKey> { key ->
                     WorldRoute(
                         key,
@@ -146,6 +190,24 @@ private const val LARGE_DP_PER_ART_PX = 3
 private fun NavBackStack<NavKey>.enterWorld(slot: Int) {
     backToTitle()
     add(WorldKey(slot))
+}
+
+/** Back from character creation to the host setup, with the new world in [slot] picked (CTL-986). */
+private fun NavBackStack<NavKey>.backToHostSetup(slot: Int) {
+    removeLastOrNull()
+    val setup = indexOfLast { it is HostSetupKey }
+    if (setup < 0) {
+        add(HostSetupKey(slot))
+        return
+    }
+    while (size > setup) removeAt(lastIndex)
+    add(HostSetupKey(slot))
+}
+
+/** From the host setup to the hosting screen: only the title stays under it (CTL-986). */
+private fun NavBackStack<NavKey>.startHosting(slot: Int) {
+    backToTitle()
+    add(HostingKey(slot))
 }
 
 private fun NavBackStack<NavKey>.backToTitle() {

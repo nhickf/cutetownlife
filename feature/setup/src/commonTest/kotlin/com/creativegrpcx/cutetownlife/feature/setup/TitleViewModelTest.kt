@@ -50,6 +50,15 @@ class TitleViewModelTest {
     }
 
     @Test
+    fun playTogetherOpensHostOrJoin() = runTest {
+        val viewModel = TitleViewModel(FakeGameRepository(), FakeSavesRepository())
+        viewModel.state.test {
+            viewModel.onAction(TitleAction.PlayTogether)
+            assertEquals(SetupDestination.PlayTogether, expectMostRecentItem().destination)
+        }
+    }
+
+    @Test
     fun settingsOpensTheSettingsScreen() = runTest {
         val viewModel = TitleViewModel(FakeGameRepository(), FakeSavesRepository())
         viewModel.state.test {

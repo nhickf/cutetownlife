@@ -11,6 +11,9 @@ data object TitleKey : NavKey
 @Serializable
 data object SavesKey : NavKey
 
-/** Character creation for a new game in [slot] (CTL-607). */
+/**
+ * Character creation for a new game in [slot] (CTL-607). [forHosting]: the host setup's New world (CTL-986), so the
+ * app goes back to the host setup instead of into the world.
+ */
 @Serializable
-data class CreateKey(val slot: Int) : NavKey
+data class CreateKey(val slot: Int, val forHosting: Boolean = false) : NavKey
