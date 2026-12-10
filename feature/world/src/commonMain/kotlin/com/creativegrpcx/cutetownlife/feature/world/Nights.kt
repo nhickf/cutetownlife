@@ -24,11 +24,14 @@ import com.creativegrpcx.cutetownlife.core.sim.healerFee
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.HEALTH_DESK_OPEN_LINE
+import com.creativegrpcx.cutetownlife.core.ui.WATCH_ON_DUTY_LINE
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.postPayLabel
 
 /** How a [SummaryLine] reads (D-105's `Summary line`): money in, money out, a total, or a warning. */
 enum class LineKind { Plain, Income, Cost, Total, Danger }
@@ -143,10 +146,15 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
         put(MoneyFlow.PLAYER_TO_PLAYER, (get(MoneyFlow.PLAYER_TO_PLAYER) ?: 0L) - delivered)
         put(MoneyFlow.BOARD_PURCHASES, (get(MoneyFlow.BOARD_PURCHASES) ?: 0L) + received)
         put(MoneyFlow.CONTRACT_PENALTY, (get(MoneyFlow.CONTRACT_PENALTY) ?: 0L) - penalties)
+        // CTL-968: a post shift's pay is a line of its own, out of the HONORARIUM flow (the total is the same).
+        put(MoneyFlow.HONORARIUM, (get(MoneyFlow.HONORARIUM) ?: 0L) - me.postPay)
     }
     val today = MoneyFlow.entries.filter { it !in STALL_FLOWS }
         .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts +
-        listOfNotNull(photoPrize.takeIf { it > 0L }?.let { moneyLine(PHOTO_PRIZE_LINE, it) })
+        listOfNotNull(
+            photoPrize.takeIf { it > 0L }?.let { moneyLine(PHOTO_PRIZE_LINE, it) },
+            me.postPay.takeIf { it > 0L }?.let { moneyLine(postPayLabel(player.post ?: dayStart.post), it) },
+        )
     val goods = buildList {
         (me.sales + me.festivalSales).filter { it.stocked > it.sold }.forEach {
             add(SummaryLine("${units(it.itemId, it.stocked - it.sold)} back to the bag"))
@@ -196,7 +204,12 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             superTyphoon = (listOfNotNull(summary.landfall) + summary.stormWarnings)
                 .any { it.strength == StormStrength.SUPER_TYPHOON },
         ).takeIf { storms.isNotEmpty() },
-        village = listOfNotNull(newRatesLine(summary.newRates)?.let { SummaryLine(it) }),
+        village = listOfNotNull(
+            newRatesLine(summary.newRates)?.let { SummaryLine(it) },
+            // CTL-968: the posts' guards tonight.
+            SummaryLine(WATCH_ON_DUTY_LINE).takeIf { summary.watchOnDuty },
+            SummaryLine(HEALTH_DESK_OPEN_LINE).takeIf { summary.healthDeskOpen },
+        ),
     )
 }
 

@@ -7,20 +7,29 @@ import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Post
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Seat
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.applyForPostRefusal
 import com.creativegrpcx.cutetownlife.core.sim.askRecallRefusal
 import com.creativegrpcx.cutetownlife.core.sim.ballotFor
 import com.creativegrpcx.cutetownlife.core.sim.daysInVillage
 import com.creativegrpcx.cutetownlife.core.sim.fileRefusal
+import com.creativegrpcx.cutetownlife.core.sim.postHolders
+import com.creativegrpcx.cutetownlife.core.sim.postShiftPay
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.voteRefusal
 import com.creativegrpcx.cutetownlife.core.sim.votingToday
 import com.creativegrpcx.cutetownlife.core.sim.withdrawRefusal
 import com.creativegrpcx.cutetownlife.core.ui.ASK_RECALL
+import com.creativegrpcx.cutetownlife.core.ui.LEAVE_POST_LINE
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.leavePostTitle
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.postHoldersLine
+import com.creativegrpcx.cutetownlife.core.ui.postLine
+import com.creativegrpcx.cutetownlife.core.ui.postNeedLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskersLine
 import com.creativegrpcx.cutetownlife.core.ui.recallOpenLine
 import com.creativegrpcx.cutetownlife.core.ui.title
@@ -118,7 +127,54 @@ data class OfficesUi(
     val proposal: List<String> = emptyList(),
     val treasurer: String = "",
     val recall: RecallSectionUi? = null,
+    val posts: List<PostRowUi> = emptyList(),
 )
+
+/**
+ * A public post on the Offices sheet (CTL-968, D-1401): its [title] and [line], the reputation it [need]s, who
+ * [holders] it ("Tomas and you"), and **Apply** ([apply], Disabled with the engine's refusal) or **Leave** ([leave])
+ * for the post the player holds.
+ */
+data class PostRowUi(
+    val post: Post,
+    val title: String,
+    val line: String,
+    val need: String,
+    val holders: String,
+    val apply: OfficeButton?,
+    val leave: OfficeButton?,
+)
+
+/** The villager who has always held [post] (CTL-967: they keep it): Tomas the night watchman, Ivy the nurse. */
+internal val Post.villagerHolder: String
+    get() = when (this) {
+        Post.WATCH -> "tomas"
+        Post.HEALTH_WORKER -> "ivy"
+    }
+
+internal const val APPLY_BUTTON = "Apply"
+internal const val LEAVE_BUTTON = "Leave"
+
+/** The Offices sheet's Posts section for [player] (CTL-968): a row a post. */
+internal fun GameState.postRows(player: Player): List<PostRowUi> = Post.entries.map { post ->
+    val villager = Roster.byId(post.villagerHolder)?.takeIf { it.present }?.name
+    val others = postHolders(post).filter { it.id != player.id }.map { it.name }
+    val names = listOfNotNull(villager) + others + listOfNotNull("you".takeIf { player.post == post })
+    val holds = player.post == post
+    val why = applyForPostRefusal(player, post)
+    PostRowUi(
+        post = post,
+        title = post.title,
+        line = postLine(post, postShiftPay()),
+        need = postNeedLine(tunables.government.postMinReputation),
+        holders = postHoldersLine(names),
+        apply = if (holds) null else OfficeButton(APPLY_BUTTON, why == null, why?.officeWhy()),
+        leave = if (holds) OfficeButton(LEAVE_BUTTON) else null,
+    )
+}
+
+/** The Leave question (CTL-968): a ConfirmDialog, **Not now** / **Leave**. */
+data class LeavePostUi(val post: Post, val title: String = leavePostTitle(post), val message: String = LEAVE_POST_LINE)
 
 /**
  * The Offices sheet's recall part (CTL-948), while a player is Chief or a recall is open: its [lines] ("2 of 3 have
@@ -184,6 +240,8 @@ internal fun Rejection.officeWhy(): String = when (this) {
     Rejection.RecallOpen -> "A recall is open"
     Rejection.IsChief -> "You're the Chief"
     Rejection.NoPlayerChief -> "Only a player Chief"
+    is Rejection.ReputationTooLow -> "Reputation $needed needed (you have $have)"
+    is Rejection.HasPost -> "One post at a time"
     else -> message()
 }
 
@@ -246,6 +304,7 @@ fun GameState.officesSheet(player: Player, view: OfficesView): OfficesUi {
         proposal = proposalRows(),
         treasurer = treasurerLine(treasurerName(offices.treasurer)),
         recall = recallSection(player),
+        posts = postRows(player),
     )
 }
 

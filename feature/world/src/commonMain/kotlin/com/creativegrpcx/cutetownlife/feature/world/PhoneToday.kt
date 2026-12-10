@@ -8,10 +8,12 @@ import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.foodCartsToday
 import com.creativegrpcx.cutetownlife.core.sim.openRequests
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.weddingToday
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleMiddle
 import com.creativegrpcx.cutetownlife.core.sim.yesterdayMiddle
 import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.postShiftTodayLine
 
 internal const val VILLAGE_TODAY_QUIET = "A quiet day in the village."
 
@@ -29,6 +31,8 @@ private const val MAX_VILLAGE_LINES = 5
 internal fun GameState.villageToday(player: Player): List<String> {
     val lines = buildList {
         weddingToday(player.id)?.let { add(weddingLine(it.villagerId, it.place, today = true)) }
+        // CTL-968: the post's shift while it is unworked today.
+        postShiftToday(player)?.let(::add)
         val open = openRequests().size
         if (open > 0) add(if (open == 1) "1 request on the board" else "$open requests on the board")
         val due = requestsTakenBy(player.id).count { it.dueDay == date.day }
@@ -52,6 +56,18 @@ internal fun GameState.villageToday(player: Player): List<String> {
         projectBarLine()?.let(::add)
     }
     return lines.take(MAX_VILLAGE_LINES).ifEmpty { listOf(VILLAGE_TODAY_QUIET) }
+}
+
+/**
+ * "Your Watch shift: 18:00" (CTL-968): the post's starts still ahead today while the player has worked no shift of it
+ * today ([Player.postPayDue] is 0 until the night pays it); null without a post or a start left.
+ */
+internal fun GameState.postShiftToday(player: Player): String? {
+    val post = player.post ?: return null
+    if (player.postPayDue > 0) return null
+    val starts = tunables.startsOf(post.job).filter { it >= player.clock }
+    if (starts.isEmpty()) return null
+    return postShiftTodayLine(post, starts.map { it.toString() })
 }
 
 /** "Tomato up 25% at the market": the traded good furthest above yesterday's middle, from [PRICE_SPIKE_PERCENT]. */

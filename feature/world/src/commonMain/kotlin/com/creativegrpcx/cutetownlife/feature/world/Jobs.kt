@@ -9,10 +9,14 @@ import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
+import com.creativegrpcx.cutetownlife.core.sim.post
+import com.creativegrpcx.cutetownlife.core.sim.postShiftPay
 import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 import com.creativegrpcx.cutetownlife.core.sim.shiftPay
+import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.postPayLine
 import com.creativegrpcx.cutetownlife.core.ui.skillUnlocks
 
 /** An interactable's `use` for the jobs board beside the Village Hall (D-204). */
@@ -53,7 +57,12 @@ data class JobsBoard(
     val rows: List<JobRow>,
     val tab: JobsTab = JobsTab.Jobs,
     val requests: RequestsView? = null,
-)
+    /** CTL-968: the post's shift card, listed first under "Your post" while the player holds one; else null. */
+    val post: JobRow? = null,
+) {
+    /** Every card on the Jobs tab: the post's first, then the side jobs. */
+    val allRows: List<JobRow> get() = listOfNotNull(post) + rows
+}
 
 /** The jobs board for [player] now: what each job pays, costs and when it can be started. */
 fun GameState.jobsBoard(player: Player): JobsBoard {
@@ -62,12 +71,12 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
     val cost = t.shiftCost(level)
     val pay = pesos(t.shiftPay(level, player.role, wageIndexPermille))
     val done = player.shiftsToday >= t.maxShiftsADay
-    // The posts' shifts (CTL-967) get their own card with CTL-968; the board lists the side jobs.
-    val rows = Job.entries.filter { it in t.shiftStarts }.map { job ->
-        val starts = t.shiftStarts.getValue(job)
+    val hours = cost.minutes / MINUTES_PER_HOUR
+
+    // The side jobs; the post's shift (CTL-967) gets its own card first (CTL-968), paid from the Fund.
+    fun row(job: Job, pay: String, costLine: String): JobRow {
+        val starts = t.startsOf(job)
         val next = starts.firstOrNull { it >= player.clock }
-        val hours = cost.minutes / MINUTES_PER_HOUR
-        val costLine = "$hours h · ${cost.stamina} stamina · paid tonight"
         val (name, place) = job.label()
         val wait = next?.let { it.minutes - player.clock.minutes } ?: 0
         // Why it can't be done, most final first: the day's limit, no start left, the stamina, the 02:00 end.
@@ -87,7 +96,7 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
 
             else -> null
         }
-        JobRow(
+        return JobRow(
             job = job,
             name = name,
             place = place,
@@ -104,6 +113,12 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
             detail = why?.second,
         )
     }
+    val rows = Job.entries.filter { it in t.shiftStarts }.map {
+        row(it, pay, "$hours h · ${cost.stamina} stamina · paid tonight")
+    }
+    val post = player.post?.let {
+        row(it.job, postPayLine(postShiftPay()), "$hours h · ${cost.stamina} stamina · Public Service XP")
+    }
     return JobsBoard(
         clock = "Now ${player.clock}",
         stamina = "Stamina ${player.stamina}/${player.maxStamina(t)}",
@@ -115,6 +130,7 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
             "Shift ${player.shiftsToday + 1} of ${t.maxShiftsADay}"
         },
         rows = rows,
+        post = post,
     )
 }
 
@@ -153,22 +169,28 @@ data class ShiftCard(
 internal fun shiftCard(id: Int, job: Job, before: Player, after: Player, state: GameState): ShiftCard {
     val t = state.tunables
     val (name, place) = job.label()
-    val level = after.level(Skill.LABOR)
-    val xp = after.xp(Skill.LABOR)
-    val gained = xp - before.xp(Skill.LABOR)
+    // A post's shift (CTL-968) gives Public Service XP and its pay comes out of the Fund tonight.
+    val skill = if (job.post != null) Skill.PUBLIC_SERVICE else Skill.LABOR
+    val skillName = skill.label()
+    val level = after.level(skill)
+    val xp = after.xp(skill)
+    val gained = xp - before.xp(skill)
     val core = if (after.role?.let { Balance.CORE_SKILL[it] } ==
-        Skill.LABOR
+        skill
     ) {
         " (core +${t.coreSkillXpBonusPercent}%)"
     } else {
         ""
     }
     // The level-up lines share the skills panel's wording (CTL-811): Labor 2 and 4 say what they give.
-    val unlocks = t.skillUnlocks(Skill.LABOR)
-    val levels = ((before.level(Skill.LABOR) + 1)..level).map { reached ->
+    val unlocks = t.skillUnlocks(skill)
+    val levels = ((before.level(skill) + 1)..level).map { reached ->
         val got = unlocks.filter { it.level == reached }
-        if (got.isEmpty()) "Labor level $reached!" else "Labor level $reached! " + got.joinToString(" · ") { it.text }
+        val head = "$skillName level $reached!"
+        if (got.isEmpty()) head else "$head " + got.joinToString(" · ") { it.text }
     }
+    val paid = (after.wagesDue + after.postPayDue) - (before.wagesDue + before.postPayDue)
+    val fund = if (job.post != null) " from the Fund" else ""
     val next = Balance.XP_FOR_LEVEL.getOrNull(level)
     return ShiftCard(
         id = id,
@@ -176,9 +198,9 @@ internal fun shiftCard(id: Int, job: Job, before: Player, after: Player, state: 
         place = place,
         start = before.clock,
         end = after.clock,
-        pay = "+${pesos(after.wagesDue - before.wagesDue)} tonight",
+        pay = "+${pesos(paid)} tonight$fund",
         stamina = "−${before.stamina - after.stamina} stamina",
-        xp = "+$gained Labor XP$core",
+        xp = "+$gained $skillName XP$core",
         levelUps = levels,
         bar = next?.let { "$xp / $it to level ${level + 1}" },
         barFraction = next?.let { (xp.toFloat() / it).coerceIn(0f, 1f) } ?: 1f,

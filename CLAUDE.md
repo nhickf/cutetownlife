@@ -1775,6 +1775,18 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            (repairKitchenButton, Disabled Closed / Too late / Need ₱N more, repairBlocked) -> RepairKitchen, toast REPAIRED_TOAST.
                            Your house draws a scorched kitchen counter under `overlay/scrim` at 30% (withFurniture(scorched), core:render's
                            MapSprite.dim: the scrim over the sprite's own pixels), redrawn when a fire or repair changes it
+                           The posts on screen (CTL-968, Offices.kt, Jobs.kt; core:ui PostTexts.kt): the Offices sheet's Posts
+                           section (OfficesUi.posts, PostRowUi a Post: Post.title, postLine, "Reputation 5 needed", holders "Tomas
+                           and you" (Post.villagerHolder: Tomas, Ivy, then players), **Apply** -> WorldAction.ApplyForPost ->
+                           Action.ApplyForPost, Disabled with the refusal ("Reputation 5 needed (you have 3)", "One post at a time"),
+                           toast appliedToast; **Leave** -> AskLeavePost -> WorldUiState.leavePost (LeavePostDialog, ConfirmDialog) ->
+                           LeavePost, toast leftToast). The jobs board's JobsBoard.post: "Your post" first (the post's job card:
+                           startsOf, "₱300 from the Fund", "· Public Service XP", the side jobs' button rules; allRows), then "Side
+                           jobs"; a post shift's card reads "+₱300 tonight from the Fund" and Public service XP. The night summary
+                           splits PlayerNight.postPay out of HONORARIUM as "Watch shift (Fund)" / "Health desk (Fund)" and adds the
+                           village lines WATCH_ON_DUTY_LINE / HEALTH_DESK_OPEN_LINE (NightSummary.watchOnDuty / healthDeskOpen);
+                           Today in the village "Your Watch shift: 18:00" while unworked (postShiftToday: postPayDue 0, a start
+                           left); People's All tab "You · Village Watch" (PhonePeople.you)
                            Scandals on screen (CTL-961, Hearing.kt, ChiefDesk.kt, Reporter.kt): a player Chief's desk in DRAMA, a
                            project building and unskimmed, has the last row Project funds -> OpenDeskSkim -> DeskPage.Skim
                            (ChiefDeskUi.skim: SkimSheetUi, skimCardLines; Keep it clean = ChiefDeskBack, Skim ₱N -> SkimProject,

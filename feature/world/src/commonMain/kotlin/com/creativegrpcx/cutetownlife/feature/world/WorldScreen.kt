@@ -686,6 +686,7 @@ fun WorldScreen(
             state.askOut?.let { AskOutDialog(it, onAction) }
             state.propose?.let { ProposeDialog(it, onAction) }
             state.breakUp?.let { BreakUpDialog(it, onAction) }
+            state.leavePost?.let { LeavePostDialog(it, onAction) }
             state.separate?.let { SeparateDialog(it, onAction) }
             state.rentStall?.let { RentStallDialog(it, onAction) }
             state.takeDown?.let {
