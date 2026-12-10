@@ -13,6 +13,9 @@ enum class NoticeFrom {
 
     /** Nora and the Village Daily (CTL-941): the stories that ran. */
     DAILY,
+
+    /** The player's children who moved out (CTL-971): their moving out and their letters. */
+    FAMILY,
 }
 
 /**
@@ -161,6 +164,15 @@ enum class NoticeKind {
      * claw-back).
      */
     HEARING,
+
+    /** A young adult moved out tonight to a life of their own (CTL-971), from [NoticeFrom.FAMILY]. Args: child id, name. */
+    MOVED_OUT,
+
+    /**
+     * A moved-out child's letter with money, on a season's first morning (CTL-971), from [NoticeFrom.FAMILY]. Args: child
+     * id, name, the pesos.
+     */
+    FAMILY_LETTER,
 }
 
 /**

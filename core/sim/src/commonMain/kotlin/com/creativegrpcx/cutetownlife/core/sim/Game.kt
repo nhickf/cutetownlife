@@ -1033,6 +1033,12 @@ sealed interface Action {
 
     /** Teaches the child [childId] [skill] (CTL-918, [teach]): once a day a child, 15 min, no stamina. */
     data class Teach(val childId: String, val skill: Skill) : Action
+
+    /**
+     * Chooses the young adult [childId]'s [future] (CTL-971, [chooseFuture]): help at home or a life of their own (moving
+     * out tonight). Once; no clock, stamina or money.
+     */
+    data class ChooseFuture(val childId: String, val future: Future) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1712,8 +1718,17 @@ sealed interface Rejection {
     /** [childId] isn't of school age (CTL-918): only a CHILD or a TEEN is taught. */
     data class NotSchoolAge(val childId: String) : Rejection
 
-    /** [childId] isn't a teen (CTL-918): only a TEEN takes a chore. */
+    /** [childId] isn't a teen (CTL-918): only a TEEN takes a chore (CTL-971: or a young adult helping at home). */
     data class NotATeen(val childId: String) : Rejection
+
+    /** [childId] isn't a young adult yet (CTL-971): only a YOUNG_ADULT chooses a future. */
+    data class NotYoungAdult(val childId: String) : Rejection
+
+    /** [childId]'s future is chosen already (CTL-971): once. */
+    data class AlreadyChosen(val childId: String) : Rejection
+
+    /** [childId] has moved out to a life of their own (CTL-971): no talks, gifts, teaching or chores at home. */
+    data class MovedOut(val childId: String) : Rejection
 
     /** The chief desk is open from [opens] up to [closes] (CTL-936). */
     data class HallClosed(val opens: Clock, val closes: Clock) : Rejection
@@ -2197,6 +2212,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.RenameChild -> state.renameChild(actor, action.childId, action.name)
 
         is Action.Teach -> state.teach(actor, action.childId, action.skill)
+
+        is Action.ChooseFuture -> state.chooseFuture(actor, action.childId, action.future)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

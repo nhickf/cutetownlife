@@ -241,7 +241,7 @@ class NoticesTest {
 
     @Test
     fun aVersion19SaveLoadsWithAnEmptyInbox() {
-        assertEquals(58, SaveCodec.CURRENT_VERSION)
+        assertEquals(59, SaveCodec.CURRENT_VERSION)
         val state = farmerOn(3)
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":19")
             .replace(Regex("\"inbox\":\\[\\],?"), "").replace(Regex("\"noticesReadUpTo\":\\{\\},?"), "")

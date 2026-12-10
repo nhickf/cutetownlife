@@ -31,7 +31,18 @@ data class FamilyTunables(
     /** CTL-918: XP an [Action.Teach] gives the child, and the minutes it takes ([teachMinutes], no stamina). */
     val teachXp: Int = 15,
     val teachMinutes: Int = 15,
+    /** CTL-971: the reputation a player gains the night a young adult moves out to a life of their own. */
+    val ownLifeReputation: Int = 2,
+    /** CTL-971: what a moved-out child sends each season's first morning, before inflation ([MoneyFlow.FAMILY_GIFT]). */
+    val letterPesos: Long = 300,
 )
+
+/**
+ * What a young adult does with their life (CTL-971, D-1304): stay and help at home ([HELPER], a chore each morning
+ * doing everything left) or a life of their own in the village ([OWN_LIFE], moving out the night after the choice).
+ */
+@Serializable
+enum class Future { HELPER, OWN_LIFE }
 
 /** How a family grows (CTL-915): a baby is born ([FamilyTunables.babyDays]) or a child is adopted ([FamilyTunables.adoptDays]). */
 @Serializable
@@ -66,7 +77,18 @@ data class Child(
     val chore: Chore? = null,
     val choreEveryDay: Boolean = false,
     val choreDoneOn: GameDate? = null,
+    /** CTL-971: the young adult's choice ([Action.ChooseFuture]); null until chosen. */
+    val future: Future? = null,
+    /** CTL-971: the [GameDate.day] of the first morning after moving out ([Future.OWN_LIFE]); null while at home. */
+    val movedOutOn: Int? = null,
 ) {
+    /** True once the child has moved out to a life of their own (CTL-971): never at home again. */
+    val movedOut: Boolean get() = movedOutOn != null
+
+    /** True on [today] for a young adult who stays to help at home (CTL-971): a chore that does all that is left. */
+    fun isHelper(today: GameDate): Boolean =
+        !movedOut && future == Future.HELPER && stage(today) == FamilyStage.YOUNG_ADULT
+
     /** Whole years old on [today]. */
     fun ageYears(today: GameDate): Int =
         ageAtArrival + ((today.day - birthday.day) / GameDate.DAYS_PER_YEAR).coerceAtLeast(0)
@@ -90,16 +112,20 @@ fun Child.level(skill: Skill): Int = levelFor(xp(skill).toLong())
 
 /** The player's family (CTL-915): the [children] and the child [expecting], if any. */
 @Serializable
-data class Family(val children: List<Child> = emptyList(), val expecting: Expecting? = null)
+data class Family(val children: List<Child> = emptyList(), val expecting: Expecting? = null) {
+    /** The children still living at home (CTL-971): every child but the ones who moved out. */
+    val atHome: List<Child> get() = children.filter { !it.movedOut }
+}
 
 /**
  * Why [player] can't start a family of [kind] today (CTL-915), or null when they can, checked in this order:
  * [Rejection.NotMarried], [Rejection.NotMovedIn], [Rejection.AlreadyExpecting], [Rejection.FamilyFull],
- * [Rejection.NeedBiggerHouse] and, adopting, [Rejection.NotEnoughCash].
+ * [Rejection.NeedBiggerHouse] and, adopting, [Rejection.NotEnoughCash]. CTL-971: only children still at home count.
  */
 fun GameState.startFamilyRefusal(player: Player, kind: FamilyKind): Rejection? {
     val spouse = player.spouse ?: return Rejection.NotMarried
-    val children = player.family.children.size
+    // CTL-971: a child who moved out no longer counts toward the house.
+    val children = player.family.atHome.size
     val fee = inflated(tunables.family.adoptionFeePesos)
     return when {
         !spouse.movedIn -> Rejection.NotMovedIn(spouse.villagerId)
@@ -187,13 +213,96 @@ internal fun GameState.withArrival(player: Player): Pair<Player, ChildArrival?> 
  */
 internal fun GameState.childrenNeedingBeds(player: Player): List<Child> {
     val tomorrow = date.next()
-    val past = player.family.children.count { it.stage(tomorrow) != FamilyStage.BABY }
+    // CTL-971: a child who moved out frees their bed.
+    val past = player.family.atHome.count { it.stage(tomorrow) != FamilyStage.BABY }
     val beds = player.furniture.placed.count { it.kind == FurnitureKind.CHILD_BED }
     if (beds >= past) return emptyList()
     return player.family.children.filter {
         it.stage(tomorrow) == FamilyStage.CHILD && (it.stage(date) == FamilyStage.BABY || it.birthday == tomorrow)
     }
 }
+
+/**
+ * Why [player] can't choose [childId]'s future (CTL-971), or null when they can, checked in this order:
+ * [Rejection.NoSuchChild], [Rejection.NotYoungAdult] (below YOUNG_ADULT on [today]), [Rejection.AlreadyChosen].
+ */
+fun chooseFutureRefusal(player: Player, childId: String, today: GameDate): Rejection? {
+    val child = player.family.children.firstOrNull { it.id == childId } ?: return Rejection.NoSuchChild(childId)
+    return when {
+        child.stage(today) != FamilyStage.YOUNG_ADULT -> Rejection.NotYoungAdult(childId)
+        child.future != null -> Rejection.AlreadyChosen(childId)
+        else -> null
+    }
+}
+
+/**
+ * [Action.ChooseFuture] (CTL-971): [childId]'s [future] is set. No clock, stamina or money. A helper takes chores
+ * ([Action.SetChore] with the child's id); a child choosing [Future.OWN_LIFE] moves out tonight ([withMovedOut]).
+ */
+internal fun GameState.chooseFuture(actor: String, childId: String, future: Future): Outcome {
+    chooseFutureRefusal(player(actor), childId, date)?.let { return reject(it) }
+    return Outcome(
+        updatePlayer(actor) { p ->
+            p.copy(
+                family = p.family.copy(
+                    children = p.family.children.map { if (it.id == childId) it.copy(future = future) else it },
+                ),
+            )
+        },
+    )
+}
+
+/**
+ * The night a young adult who chose [Future.OWN_LIFE] moves out (CTL-971, [NightStep.OVERNIGHT_JOBS]):
+ * [Child.movedOutOn] = tomorrow, their chore cleared, the player's reputation +[FamilyTunables.ownLifeReputation], and
+ * the village's population +1 each (never above the village ceiling). Returns the state and who moved out, a
+ * (player id, child) pair each, for the notices.
+ */
+internal fun GameState.withMovedOut(): Pair<GameState, List<Pair<String, Child>>> {
+    val moving = players.flatMap { p ->
+        p.family.children.filter { it.future == Future.OWN_LIFE && !it.movedOut }.map { p.id to it }
+    }
+    if (moving.isEmpty()) return this to emptyList()
+    val tomorrow = date.day + 1
+    val moved = copy(
+        players = players.map { p ->
+            val leaving = moving.count { it.first == p.id }
+            if (leaving == 0) {
+                p
+            } else {
+                val children = p.family.children.map {
+                    if (it.future == Future.OWN_LIFE && !it.movedOut) {
+                        it.copy(movedOutOn = tomorrow, chore = null, choreEveryDay = false)
+                    } else {
+                        it
+                    }
+                }
+                p.copy(
+                    family = p.family.copy(children = children),
+                    reputation = p.reputation + leaving * tunables.family.ownLifeReputation,
+                )
+            }
+        },
+    )
+    val population = minOf(population + moving.size, maxOf(population, villageCeiling))
+    return moved.copy(population = population) to moving
+}
+
+/**
+ * Each moved-out child's letter (CTL-971), on a season's last night ([NightStep.CASH_FLOWS]), so it arrives on the
+ * season's first morning: [FamilyTunables.letterPesos] after inflation each ([MoneyFlow.FAMILY_GIFT], a faucet; debt
+ * first). Returns [player] and the children who wrote.
+ */
+internal fun GameState.withLetters(player: Player): Pair<Player, List<Child>> {
+    val writers = player.family.children.filter { it.movedOut }
+    if (writers.isEmpty()) return player to emptyList()
+    val pesos = letterPesos()
+    val paid = writers.fold(player) { p, _ -> p.earn(pesos).flow(MoneyFlow.FAMILY_GIFT, pesos) }
+    return paid to writers
+}
+
+/** CTL-971: what one moved-out child's letter holds: [FamilyTunables.letterPesos] after inflation. */
+fun GameState.letterPesos(): Long = inflated(tunables.family.letterPesos)
 
 private fun childSalt(id: String): Int = id.fold(CHILD_SALT) { h, c -> h * 31 + c.code }
 

@@ -187,6 +187,9 @@ enum class MoneyFlow {
      * [FundLine.FINES]): a sink, like rent and taxes into the fund; what cash can't cover becomes debt.
      */
     FINE,
+
+    /** A moved-out child's letter each season's first morning (CTL-971, [withLetters]): from the town, a faucet. */
+    FAMILY_GIFT,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -197,7 +200,7 @@ enum class MoneyFlow {
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
             SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY, DAILY_GOAL,
-            STORY_PAY, READER_PHOTO,
+            STORY_PAY, READER_PHOTO, FAMILY_GIFT,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,

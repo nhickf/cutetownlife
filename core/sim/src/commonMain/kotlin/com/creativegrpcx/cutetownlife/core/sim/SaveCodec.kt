@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 58
+    const val CURRENT_VERSION = 59
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -99,7 +99,15 @@ object SaveCodec {
         55 to ::fire,
         56 to ::posts,
         57 to ::jewelryCrafting,
+        58 to ::youngAdultsChoice,
     )
+
+    /**
+     * Version 58 → 59: the young adult's choice (CTL-971). Children with no [Child.future] and nobody moved out
+     * ([Child.movedOutOn] null), the family tunables' [FamilyTunables.ownLifeReputation] and
+     * [FamilyTunables.letterPesos] at their defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun youngAdultsChoice(state: JsonObject): JsonObject = state
 
     /**
      * Version 57 → 58: jewelry crafting (CTL-969). Saved relationship tunables get [RelationshipTunables.crafted] and the

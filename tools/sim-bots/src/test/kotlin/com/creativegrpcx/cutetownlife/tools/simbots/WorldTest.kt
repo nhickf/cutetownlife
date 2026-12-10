@@ -300,9 +300,32 @@ class WorldTest {
         assertEquals(BEFORE_CTL_969, sha256(withoutCrafting(root).toString()))
     }
 
+    @Test
+    fun theYoungAdultsChoiceLeavesTheBrainsPlayAsItWas() {
+        // CTL-971: no brain has children, so none chooses a future, moves out or writes; the save differs only by the
+        // family tunables' `ownLifeReputation` and `letterPesos` and version 59: without them it is byte for byte
+        // CTL-969's (BEFORE_CTL_971).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.family.children.isEmpty() })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_971, sha256(withoutYoungAdults(root).toString()))
+    }
+
+    /** [root] (a save) as version 58 wrote it: none of CTL-971's fields. withoutCrafting starts from it. */
+    private fun withoutYoungAdults(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val family = tunables["family"]?.let { JsonObject(it.jsonObject - "ownLifeReputation" - "letterPesos") }
+        val older = if (family == null) tunables else JsonObject(tunables + ("family" to family))
+        return JsonObject(
+            root + ("version" to JsonPrimitive(58)) + ("state" to JsonObject(state + ("tunables" to older))),
+        )
+    }
+
     /** [root] (a save) as version 57 wrote it: none of CTL-969's fields. withoutPosts starts from it. */
     private fun withoutCrafting(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutYoungAdults(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val relationships = tunables["relationships"]?.let { JsonObject(it.jsonObject - "crafted") }
         val stalls = tunables["festivalStalls"]?.let { JsonObject(it.jsonObject - "craftedPool" - "craftedFiestaPool") }
@@ -1752,7 +1775,13 @@ class WorldTest {
         // CTL-969: save version 58, the relationships' crafted recipes and the festival stalls' crafted pools; no brain
         // crafts or rents a festival stall, so the play is unchanged (craftingLeavesTheBrainsPlayAsItWas: without them
         // the save hashes to CTL-967's, BEFORE_CTL_969). withoutPosts strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "722224bcbeeb85da9f061fc66fb24398592c305d3b867c23b28666f4ff506a62"
+        // CTL-971: save version 59 and the family's ownLifeReputation and letterPesos; no brain has children, so the
+        // play is unchanged (theYoungAdultsChoiceLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-969's,
+        // BEFORE_CTL_971). withoutCrafting strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "c4fcbd2bf5e74ad6697a41485074b066f0188a81f1d9784db5595036b38c516c"
+
+        /** CTL-969's pin (the save before the young adult's choice), given back without CTL-971's fields. */
+        const val BEFORE_CTL_971 = "722224bcbeeb85da9f061fc66fb24398592c305d3b867c23b28666f4ff506a62"
 
         /** CTL-967's pin (the save before jewelry crafting), which the save gives back with CTL-969's fields left out. */
         const val BEFORE_CTL_969 = "84a43e3a201fe7771d371d5e71187178d6c593eb8c37ea8805c5da73c790cfea"

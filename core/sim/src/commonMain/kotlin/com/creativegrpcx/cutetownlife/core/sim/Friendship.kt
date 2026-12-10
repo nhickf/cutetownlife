@@ -314,6 +314,8 @@ internal fun GameState.talk(actor: String, villagerId: String): Outcome {
     // CTL-915: one of the player's own children; the day's first talk gives FamilyTunables.childTalkPoints.
     val child = player(actor).family.children.firstOrNull { it.id == villagerId }
     if (child != null) {
+        // CTL-971: not once they have moved out.
+        if (child.movedOut) return reject(Rejection.MovedOut(villagerId))
         // CTL-918: not while they are at school.
         if (child.atSchool(date, player(actor).clock, tunables.family)) {
             return reject(Rejection.AtSchool(villagerId, tunables.family.schoolEnds))
@@ -344,6 +346,8 @@ internal fun GameState.talk(actor: String, villagerId: String): Outcome {
 internal fun GameState.giveGift(actor: String, villagerId: String, itemId: String, quality: Quality): Outcome {
     val player = player(actor)
     val child = player.family.children.firstOrNull { it.id == villagerId }
+    // CTL-971: not once they have moved out.
+    if (child != null && child.movedOut) return reject(Rejection.MovedOut(villagerId))
     // CTL-915: a baby takes no gifts; a child takes them like a villager, by their own tastes, never courting.
     if (child != null && child.stage(date) == FamilyStage.BABY) return reject(Rejection.TooYoung(villagerId))
     // CTL-918: not while they are at school.
