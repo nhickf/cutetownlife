@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.JEWELER_GOODS
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.jewelerPrice
 import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
@@ -33,6 +34,9 @@ internal const val MAX_JEWELS = 10
 
 /** "Ramon makes these for less. Mining 2 and 5 make your own." under the Rings tab. */
 internal const val JEWELER_RINGS_NOTE = "Ramon makes these for less. Mining 2 and 5 make your own."
+
+/** CTL-964: the note once the player has been down to the deep floors ("Gems and gold come from floors 21–40 too."). */
+internal fun Tunables.jewelerDeepNote(): String = "Gems and gold come from floors $DEEP_FLOOR–${mining.floors} too."
 
 /**
  * The jeweler's stand drawn while it is a placeholder (CTL-929): each `use: jeweler` object marked `placeholder` gets
@@ -131,7 +135,12 @@ fun GameState.jewelerSheet(player: Player, view: JewelerView): JewelerSheet {
         button = if (chosen != null) "Buy · ${pesos(unit * amount)}" else "Buy",
         canBuy = chosen != null && why == null,
         why = why,
-        note = JEWELER_RINGS_NOTE.takeIf { view.tab == JewelerTab.Rings },
+        // CTL-964: once the player has been to floor 21 the note points at the deep floors, on either tab.
+        note = if (reachedDeepFloors(player)) {
+            tunables.jewelerDeepNote()
+        } else {
+            JEWELER_RINGS_NOTE.takeIf { view.tab == JewelerTab.Rings }
+        },
     )
 }
 

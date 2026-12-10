@@ -418,11 +418,24 @@ fun GameState.smeltSheet(player: Player, tab: ForgeTab = ForgeTab.Smelt): SmeltS
         )} a bar.",
         coal = "Coal: $coal kg held · ${m.smeltCoalKg} kg a bar",
         rows = rows,
-        empty = "Bring copper, iron or silver ore from the cave. Leftover ore stays in your bag.",
+        empty = "Bring ${oreList(m.bars.keys.toList())} from the cave. Leftover ore stays in your bag.",
         furnace = furnace,
         tab = tab,
         jewelry = jewelrySheet(player),
     )
+}
+
+/** The ores Ramon smelts as a line reads them (CTL-964: gold too): "copper, iron, silver or gold ore". */
+private fun oreList(ores: List<String>): String {
+    val names = ores.map { itemName(it).lowercase().removeSuffix(" ore") }
+    val list = if (names.size <
+        2
+    ) {
+        names.joinToString()
+    } else {
+        names.dropLast(1).joinToString(", ") + " or " + names.last()
+    }
+    return "$list ore"
 }
 
 /** "1 bar", "2 bars". */

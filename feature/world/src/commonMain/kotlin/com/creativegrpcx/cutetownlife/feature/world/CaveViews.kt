@@ -18,25 +18,38 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.render.Atlas
 
 /**
  * A cave floor (D-1103), drawn from the engine's rocks as placeholder art until the atlas has the cave tiles: dark
  * earth, a rock a square (ore with a glint, a broken one dark, the ladder where a broken rock showed it), and the lamp's
- * warm circle when worn. **Back up** climbs out.
+ * warm circle when worn. **Back up** climbs out. CTL-964: from floor [DEEP_FLOOR] an unbroken rock is `Cave/Deep rock`
+ * from the [atlas] (a darker square without it) and the floor takes `overlay/scrim` at 20%.
  */
 @Composable
-internal fun CaveFloorView(cave: CaveUi, onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun CaveFloorView(
+    cave: CaveUi,
+    onAction: (WorldAction) -> Unit,
+    modifier: Modifier = Modifier,
+    atlas: Atlas = Atlas.Placeholder,
+) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
+    val deepTint = colors.overlayScrim.copy(alpha = DEEP_TINT_ALPHA)
+    val deepRock = atlas.sprites[DEEP_ROCK_SPRITE]
+    val image = atlas.image
     PixelPanel(
         modifier.testTag(CAVE_FLOOR_TAG).semantics {
             contentDescription = "${cave.chip}. Finds here: ${cave.band}."
@@ -64,12 +77,25 @@ internal fun CaveFloorView(cave: CaveUi, onAction: (WorldAction) -> Unit, modifi
 
                         rock.broken -> drawRect(Color(0xFF3B322B), at, box)
 
+                        cave.deep && image != null && deepRock != null -> {
+                            drawImage(
+                                image = image,
+                                srcOffset = IntOffset(deepRock.x, deepRock.y),
+                                srcSize = IntSize(deepRock.frameWidth, deepRock.h),
+                                dstOffset = IntOffset(at.x.toInt(), at.y.toInt()),
+                                dstSize = IntSize(box.width.toInt(), box.height.toInt()),
+                                filterQuality = FilterQuality.None,
+                            )
+                            if (rock.ore) drawRect(Color(0xFFF2D36B), at + Offset(cell * 0.45f, cell * 0.1f), box / 5f)
+                        }
+
                         else -> {
-                            drawRect(Color(0xFF8A7F73), at, box)
+                            drawRect(Color(if (cave.deep) 0xFF5E564E else 0xFF8A7F73), at, box)
                             if (rock.ore) drawRect(Color(0xFFF2D36B), at + Offset(cell * 0.45f, cell * 0.1f), box / 5f)
                         }
                     }
                 }
+                if (cave.deep) drawRect(deepTint)
                 if (cave.lamp) {
                     drawRect(
                         Brush.radialGradient(
@@ -98,13 +124,20 @@ internal fun CaveMouthSheetView(sheet: CaveMouthSheet, onAction: (WorldAction) -
         PixelText(sheet.note)
         PixelText(sheet.worn, color = colors.textSecondary)
         PixelText(sheet.danger, color = colors.textSecondary)
-        Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
-            sheet.floors.forEach { floor ->
-                PixelButton(
-                    if (floor == 1) "Floor 1" else "Floor $floor",
-                    { onAction(WorldAction.EnterCave(floor)) },
-                    Modifier.weight(1f).testTag("$CAVE_START_TAG$floor"),
-                )
+        // CTL-964: floor 1 and the elevators to 40 wrap into rows of five (two rows on a phone), numbers only.
+        val wraps = sheet.floors.size > CAVE_CHIPS_PER_ROW
+        if (wraps) PixelText(CAVE_START_LINE, color = colors.textSecondary)
+        caveFloorRows(sheet.floors).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
+                row.forEach { floor ->
+                    PixelButton(
+                        if (wraps) "$floor" else "Floor $floor",
+                        { onAction(WorldAction.EnterCave(floor)) },
+                        Modifier.weight(1f).testTag("$CAVE_START_TAG$floor"),
+                    )
+                }
+                // Keep the last row's chips the width of the full rows'.
+                if (wraps) repeat(CAVE_CHIPS_PER_ROW - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
@@ -179,6 +212,9 @@ internal fun InjuryCardView(card: InjuryCard, onAction: (WorldAction) -> Unit) {
 }
 
 private const val CAVE_COLUMNS = 4
+
+/** The deep floors' tint: `overlay/scrim` at 20% (CTL-964). */
+private const val DEEP_TINT_ALPHA = 0.2f
 private const val CAVE_WIDTH = 128
 private const val CAVE_HEIGHT = 96
 private const val PROMPT_WIDTH = 200
