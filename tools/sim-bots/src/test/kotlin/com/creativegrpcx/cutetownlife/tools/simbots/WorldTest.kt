@@ -262,9 +262,58 @@ class WorldTest {
         assertEquals(BEFORE_CTL_962, sha256(withoutDeepCave(root).toString()))
     }
 
+    @Test
+    fun fireLeavesTheBrainsPlayAsItWas() {
+        // CTL-965: worlds play incidents Off and no brain cooks, buys the extinguisher or repairs a kitchen; the save
+        // differs only by each player's `extinguisher`, `scorched` and `cookedOn`, the night's players' `fire`, the
+        // drama tunables' fire numbers and version 56: without them it is byte for byte CTL-962's (BEFORE_CTL_965).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { !it.extinguisher && it.scorched == null && it.cookedOn == null })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_965, sha256(withoutFire(root).toString()))
+    }
+
+    /** [root] (a save) as version 55 wrote it: none of CTL-965's fields. withoutDeepCave starts from it. */
+    private fun withoutFire(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val fireNumbers = setOf(
+            "fireChancePercent",
+            "fireDryPercent",
+            "fireCookedPercent",
+            "extinguisherPrice",
+            "scorchStamina",
+            "fireRepairMinutes",
+            "fireRepairPesos",
+        )
+        val drama = tunables["drama"]?.let { d -> JsonObject(d.jsonObject.filterKeys { it !in fireNumbers }) }
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map {
+                JsonObject(it.jsonObject - "extinguisher" - "scorched" - "cookedOn")
+            },
+        )
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night is JsonObject) {
+                val nightPlayers = night["players"]?.jsonArray?.map { JsonObject(it.jsonObject - "fire") }
+                if (nightPlayers == null) night else JsonObject(night + ("players" to JsonArray(nightPlayers)))
+            } else {
+                night
+            }
+        }
+        val before = JsonObject(
+            state + ("players" to players) +
+                listOfNotNull(
+                    drama?.let { "tunables" to JsonObject(tunables + ("drama" to it)) },
+                    lastNight?.let { "lastNight" to it },
+                ),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(55)) + ("state" to before))
+    }
+
     /** [root] (a save) as version 54 wrote it: none of CTL-962's mining numbers. withoutScandals starts from it. */
     private fun withoutDeepCave(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutFire(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val mining = tunables.getValue("mining").jsonObject
         val deepGoods = setOf("gold_ore", "jade", "shell_fossil", "fern_fossil")
@@ -1621,7 +1670,14 @@ class WorldTest {
         // CTL-962: save version 55 and the deep cave's mining numbers; the miner brain stays on floors 1–20
         // (brainMaxFloor), so the play is unchanged (theDeepCaveLeavesTheBrainsPlayAsItWas: without them the save
         // hashes to CTL-958's, BEFORE_CTL_962). withoutScandals strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "4e400b1366b8f3359afc6a8d92f7b0d5ed45eb0eafae326c54a2e9aec6dde5f8"
+        // CTL-965: save version 56, each player's extinguisher, scorched and cookedOn, the night's fire and the fire
+        // numbers; worlds play incidents Off and no brain cooks, so the play is unchanged
+        // (fireLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-962's, BEFORE_CTL_965). withoutDeepCave
+        // strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "1593ad9cd4809c6620852537d7b446f4448cdc2963ab0b7ccfdff34994bd5edb"
+
+        /** CTL-962's pin (the save before fire), which the save gives back with CTL-965's fields left out. */
+        const val BEFORE_CTL_965 = "4e400b1366b8f3359afc6a8d92f7b0d5ed45eb0eafae326c54a2e9aec6dde5f8"
 
         /** CTL-958's pin (the save before the deep cave), which the save gives back with CTL-962's numbers left out. */
         const val BEFORE_CTL_962 = "13d31827cb471a2bd8db635321dfa566df7e6dc2d57937db5952eb56bfe398bf"
