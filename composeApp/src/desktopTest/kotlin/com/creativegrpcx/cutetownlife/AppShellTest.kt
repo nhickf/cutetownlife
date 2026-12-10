@@ -100,6 +100,7 @@ import com.creativegrpcx.cutetownlife.feature.world.stallSheet
 import com.creativegrpcx.cutetownlife.feature.world.worldModule
 import com.creativegrpcx.cutetownlife.resources.Res
 import java.io.File
+import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -214,8 +215,14 @@ class AppShellTest {
             waitForIdle()
         }
 
-        // North from the start into your house's door, then to the bed.
-        hold(Key.W, 1_000)
+        // From the studio's start (CTL-914: read from the map, never moved) across to the house door's column, then
+        // north into the door, then to the bed. The walker moves WALK_PX_PER_S art px a second.
+        val village = TiledMap.parse("village-v1", Res.readBytes("files/maps/village-v1.tmj").decodeToString())
+        val start = village.spawns.getValue("player-start")
+        val door = village.doors.first { it.targetMap == "house-1" }.rect
+        val across = door.x + door.w / 2 - start.x
+        if (across != 0) hold(if (across > 0) Key.D else Key.A, abs(across) * 1_000L / WALK_PX_PER_S)
+        hold(Key.W, (start.y - door.bottom) * 1_000L / WALK_PX_PER_S + 500)
         waitUntil(timeoutMillis = 5_000) {
             onAllNodes(hasContentDescription("Enter")).fetchSemanticsNodes().isNotEmpty()
         }
@@ -591,3 +598,6 @@ private val SAMPLE_NIGHT = NightSheet(
     tomorrow = "Dry 2 · Tue · Rain",
     wake = "Wake at 05:00 with full stamina",
 )
+
+/** The world walker's speed in art px a second (WorldScreen's SPEED). */
+private const val WALK_PX_PER_S = 64

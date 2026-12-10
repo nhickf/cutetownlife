@@ -114,7 +114,19 @@ class NeighbourPlaces(val village: TiledMap, val grid: CollisionGrid) {
 
     internal fun path(from: Tile, to: Tile): List<Tile>? = paths.getOrPut(from to to) { findPath(grid, from, to) }
 
-    private fun spawnTile(name: String): Tile? = village.spawns[name]?.let(village::tileAt)
+    private val spawnTiles = HashMap<String, Tile?>()
+
+    /**
+     * The tile of the village's spawn called [name], or, when the studio put it where nobody can walk (a fenced garden,
+     * CTL-914), the reachable tile nearest it (ties by row, then column; no door), as [placeTile] does for places.
+     */
+    private fun spawnTile(name: String): Tile? = spawnTiles.getOrPut(name) {
+        val spawn = village.spawns[name]?.let(village::tileAt) ?: return@getOrPut null
+        if (spawn in reachable || reachable.isEmpty()) return@getOrPut spawn
+        reachable.filter { grid.doorAt(it) == null }
+            .minWithOrNull(compareBy({ abs(it.x - spawn.x) + abs(it.y - spawn.y) }, { it.y }, { it.x }))
+            ?: spawn
+    }
 
     /** [Dest]'s tile on the village (indoors: the building's door): `rank` > 0 moves it aside for another neighbour. */
     internal fun tileOf(dest: Dest, rank: Int): Tile? {
