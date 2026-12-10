@@ -1032,6 +1032,17 @@ core/netplay             ✓ source (CTL-981): what a server and a client say, n
                            Bye is away at once. The day timer starts when the first human sleeps, ServerMessage.TimerWarning
                            (millisLeft, waitingFor) once at 2 min left, TimeUp for every dayWaitsFor player at the end. After each
                            night WorldStore.save, then the neighbours' morning (core:ai Neighbors), only while the world has a human
+                           LAN discovery (CTL-984, D-1002; Announcement.kt, GamesNearby.kt, Discovery.kt): Announcement (worldId,
+                           worldName, hostName, players, maxPlayers, gameVersion, protocolVersion, password on / off, port, app
+                           "cutetownlife"; texts capped 32 / 24 / 16 chars, no control chars, fitName; encode / decode as UTF-8
+                           JSON, ≤ MAX_ANNOUNCEMENT_BYTES 512, unknown keys ignored, decode never throws), tagFor(local Versions):
+                           NearbyTag NeedsVersion, Full, Password (the first two not joinable), null = open. GamesNearby
+                           (immutable, time passed in): heard(Heard(address, announcement), now) adds or refreshes a host address
+                           and game port, list(now) / expired(now) drop it NEARBY_EXPIRES_MILLIS 5 s after its last announcement;
+                           gamesNearby(heard, now) the list as a Flow (expiry ticks once a second). expect object Discovery:
+                           announce(current, port = DISCOVERY_PORT 4041, address = 255.255.255.255) once a second until cancelled,
+                           listen(port): Flow<Heard>; desktop (and the server) plain UDP broadcast (SO_REUSEADDR); Android and iOS
+                           stubs (available false) until sprint 24
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
                            iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,
