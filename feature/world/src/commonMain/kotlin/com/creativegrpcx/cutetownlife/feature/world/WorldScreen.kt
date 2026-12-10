@@ -155,7 +155,7 @@ internal val WorldUiState.holdsWalking: Boolean
         haggle != null ||
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
-        photo != null || sickCard != null
+        photo != null || sickCard != null || scorchedCard != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -372,6 +372,7 @@ fun WorldScreen(
                             { onAction(WorldAction.ShowStamina) },
                             atlas = atlas,
                             onSick = { onAction(WorldAction.OpenSickCard) },
+                            onScorched = { onAction(WorldAction.OpenScorchedCard) },
                         )
                         // Money and stamina costs rise from under the wallet and the bar (D-601).
                         FloatStack(
@@ -612,6 +613,10 @@ fun WorldScreen(
                 // CTL-960: the cold's card from the Sick chip.
                 state.sickCard != null && hud != null ->
                     SickCardPanel(state.sickCard, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-966: the scorched kitchen's card from the Scorched chip.
+                state.scorchedCard != null && hud != null ->
+                    ScorchedCardPanel(state.scorchedCard, onAction, Modifier.align(Alignment.Center))
             }
         }
         // Photo mode's controls and card (CTL-953), over the world and under the menus.

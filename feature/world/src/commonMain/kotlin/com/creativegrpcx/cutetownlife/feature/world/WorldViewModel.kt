@@ -118,6 +118,8 @@ import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
 import com.creativegrpcx.cutetownlife.core.ui.PhotoSaveResult
 import com.creativegrpcx.cutetownlife.core.ui.PhotoSticker
 import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
+import com.creativegrpcx.cutetownlife.core.ui.REPAIRED_TOAST
+import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
@@ -185,6 +187,8 @@ data class HudUi(
     val refreshedUntil: String? = null,
     /** "06:00 Rainy 12" while sick (CTL-960): the chip under the stamina bar; null otherwise. */
     val sickUntil: String? = null,
+    /** True while the kitchen is scorched (CTL-966): the Scorched chip under the stamina bar. */
+    val scorched: Boolean = false,
 )
 
 /**
@@ -436,6 +440,12 @@ data class WorldUiState(
 
     /** The cold's card with the healer's cure (CTL-960); null while closed or healthy. */
     val sickCard: SickCardUi? = null,
+
+    /** The Scorched chip was tapped (CTL-966): [scorchedCard] shows while the kitchen is still scorched. */
+    val scorchedOpen: Boolean = false,
+
+    /** The scorched kitchen's card (CTL-966); null while closed or not scorched. */
+    val scorchedCard: ScorchedCardUi? = null,
     val startFamily: StartFamilyUi? = null,
 
     /** The arrival card (CTL-917): [arrivalView] is what it remembers (not saved), [childArrival] what it shows. */
@@ -1241,6 +1251,12 @@ sealed interface WorldAction {
     /** **See the healer** on the sick card (CTL-960): TreatSickness; the card closes and "Feeling better." toasts. */
     data object TreatSickness : WorldAction
 
+    /** The Scorched chip (CTL-966): opens the scorched kitchen's card. */
+    data object OpenScorchedCard : WorldAction
+
+    /** **Not now** on the Scorched card, or Back (CTL-966). */
+    data object CloseScorchedCard : WorldAction
+
     /** The answer to [WorldUiState.rentStall] (CTL-927): rent the festival stall, or not now. */
     data class ConfirmRentStall(val rent: Boolean) : WorldAction
 
@@ -1453,7 +1469,7 @@ class WorldViewModel(
     private val houseSteps = mutableMapOf<Pair<String, Int>, Pair<TiledMap, CollisionGrid>>()
 
     /** Your house as last furnished ([load]): the map and layout it was built for, and the map and its grid. */
-    private var furnished: Pair<Pair<String, List<Placement>>, Pair<TiledMap, CollisionGrid>>? = null
+    private var furnished: Pair<Triple<String, List<Placement>, Boolean>, Pair<TiledMap, CollisionGrid>>? = null
 
     /** The last ambient life built (CTL-879): it only changes with the hour, the day, the weather or the map. */
     private var ambientMemo: Pair<List<Any?>, AmbientLife?>? = null
@@ -1612,6 +1628,7 @@ class WorldViewModel(
             childArrival = arrival,
             startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
             sickCard = if (cardsAway && ui.sickOpen) world.sickCard(player) else null,
+            scorchedCard = if (cardsAway && ui.scorchedOpen) world.scorchedCard(player) else null,
             projectsButton = atChiefDesk,
             fundBoardButton = atChiefDesk,
             // CTL-955: Look at the winning photo, at the records shelf, while one hangs (Fund stays the context button).
@@ -1922,11 +1939,12 @@ class WorldViewModel(
                             .withPet(morning.player, morning.state.date)
                             // The spouse's chore at 06:00 (CTL-906): what they did, or what lacked.
                             .withChore(morning.player, morning.state.date)
-                            // The night's theft and cold, before the chore's line (CTL-960).
+                            // The night's theft, cold and kitchen fire, before the chore's line (CTL-960, CTL-966).
                             .withIncidents(
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }?.theft,
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }?.sick,
                                 morning.state.tunables.drama,
+                                fire = night.players.any { p -> p.playerId == morning.player.id && p.fire },
                             )
                             // The spouse married yesterday moved in overnight (CTL-904, D-1303).
                             .withMovedIn(
@@ -2081,6 +2099,17 @@ class WorldViewModel(
                 local.update { ui -> if (ui.map?.id == loaded.first.id) ui.copy(map = loaded.first) else ui }
             }
         }
+        viewModelScope.launch {
+            // Your house's kitchen counter is tinted while scorched (CTL-966): redrawn when a fire or a repair changes it.
+            game.game.collect { running ->
+                running ?: return@collect
+                val shown = local.value.map ?: return@collect
+                val built = furnished?.first ?: return@collect
+                if (built.first != shown.id || built.third == (running.player.scorched != null)) return@collect
+                val loaded = load(shown.id) ?: return@collect
+                local.update { ui -> if (ui.map?.id == loaded.first.id) ui.copy(map = loaded.first) else ui }
+            }
+        }
     }
 
     /** The dress for the player's clock and the date now. */
@@ -2142,6 +2171,7 @@ class WorldViewModel(
                         petCareView = null,
                         startFamilyOpen = false,
                         sickOpen = false,
+                        scorchedOpen = false,
                         animalsPlace = null,
                         jobsOpen = false,
                         boardView = null,
@@ -2462,6 +2492,12 @@ class WorldViewModel(
             WorldAction.CloseSickCard -> local.update { it.copy(sickOpen = false) }
 
             WorldAction.TreatSickness -> treatSickness()
+
+            WorldAction.OpenScorchedCard -> if (game.game.value?.player?.scorched != null) {
+                local.update { it.copy(scorchedOpen = true) }
+            }
+
+            WorldAction.CloseScorchedCard -> local.update { it.copy(scorchedOpen = false) }
 
             WorldAction.HaveBaby -> startFamily(Birth.BABY)
 
@@ -3227,6 +3263,8 @@ class WorldViewModel(
             ui.startFamily != null -> onAction(WorldAction.CloseFamily)
 
             ui.sickCard != null -> onAction(WorldAction.CloseSickCard)
+
+            ui.scorchedCard != null -> onAction(WorldAction.CloseScorchedCard)
 
             ui.lateSleep != null -> onAction(WorldAction.ConfirmLateSleep(sleep = false))
 
@@ -4672,12 +4710,20 @@ class WorldViewModel(
             StoreItem.Trap -> Action.BuyTrap
             StoreItem.Backpack -> Action.BuyBackpack
             is StoreItem.Furniture -> Action.BuyFurniture(item.kind)
+            StoreItem.RepairKitchen -> Action.RepairKitchen
             StoreItem.Mansion -> return
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
         shopAct(action) { before, after ->
             val paid = pesos(before.player.cash - after.player.cash)
-            if (item is StoreItem.Furniture) "$name: $paid. It's in your furniture box." else "$name: done for $paid."
+            when (item) {
+                is StoreItem.Furniture -> "$name: $paid. It's in your furniture box."
+
+                // CTL-966: the kitchen is good as new.
+                StoreItem.RepairKitchen -> REPAIRED_TOAST
+
+                else -> "$name: done for $paid."
+            }
         }
     }
 
@@ -5373,6 +5419,7 @@ class WorldViewModel(
                 petCareView = null,
                 startFamilyOpen = false,
                 sickOpen = false,
+                scorchedOpen = false,
                 petEmote = null,
                 animalsPlace = null,
                 jobsOpen = false,
@@ -5415,10 +5462,13 @@ class WorldViewModel(
             // The framed photos' files are read once the house is shown (CTL-955).
             loadPhotoFiles(home.framed.filter { it.placement != null }.map { it.photoId })
             val layout = home.placed + home.hung
-            furnished?.takeIf { it.first == mapId to layout }?.second
-                ?: stepped.first.withFurniture(home.placed, home.hung)
+            // CTL-966: a scorched kitchen counter draws under the scrim's tint.
+            val scorched = game.game.value?.player?.scorched != null
+            val key = Triple(mapId, layout, scorched)
+            furnished?.takeIf { it.first == key }?.second
+                ?: stepped.first.withFurniture(home.placed, home.hung, scorched)
                     .let { it to CollisionGrid.of(it) }
-                    .also { furnished = (mapId to layout) to it }
+                    .also { furnished = key to it }
         }
         maps[mapId] = shown
         return shown
@@ -6585,6 +6635,10 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.NoKitchen -> "You need a kitchen counter in your house."
 
+    Rejection.KitchenScorched -> SCORCHED_LINE
+
+    Rejection.NotScorched -> "Your kitchen isn't scorched."
+
     is Rejection.UnknownRecipe -> "Nobody knows that recipe."
 
     is Rejection.RecipeLocked -> "That recipe needs Cooking $level."
@@ -6643,6 +6697,7 @@ private fun hudOf(running: RunningGame): HudUi {
         wet = running.state.weather == Weather.RAIN || running.state.stormToday != null,
         refreshedUntil = player.boost?.takeIf { player.refreshed() }?.until?.short(),
         sickUntil = player.sick?.let(::sickUntilLabel),
+        scorched = player.scorched != null,
     )
 }
 

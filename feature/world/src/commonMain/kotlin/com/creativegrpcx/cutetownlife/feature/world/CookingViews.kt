@@ -33,6 +33,8 @@ internal fun CookSheetView(sheet: CookSheet, atlas: Atlas, onAction: (WorldActio
         modifier = Modifier.testTag(COOK_SHEET_TAG),
     ) {
         PixelText(sheet.level, color = colors.textSecondary)
+        // CTL-966: the scorched kitchen's line, over the rows it disables.
+        sheet.scorched?.let { PixelText(it, Modifier.testTag(COOK_SCORCHED_TAG), color = colors.statusDanger) }
         sheet.rows.forEach { CookRowView(it, atlas, onAction) }
     }
 }
@@ -104,4 +106,5 @@ private fun CookRowView(row: CookRow, atlas: Atlas, onAction: (WorldAction) -> U
 
 /** The kitchen sheet's node and each of its recipe rows (UI tests, screenshots). */
 const val COOK_SHEET_TAG = "cook-sheet"
+const val COOK_SCORCHED_TAG = "cook-scorched"
 const val COOK_ROW_TAG = "cook-row"

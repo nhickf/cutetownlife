@@ -1753,6 +1753,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            interactable on each FIND's place tile (NeighbourPlaces.placeTile: the walkable tile nearest the place's
                            centre) -> Verb.Search (findVerb: Not taken / Taken / Too tired / Too late) -> FinishRequest(id, place),
                            FX/Sparkle, the pay float, findDoneToast; the Map app marks a taken FIND's tile (findMarks)
+                           Fire on screen (CTL-966, Incidents.kt, Cooking.kt, Shops.kt): withIncidents(theft, sick, drama, fire) adds
+                           core:ui's fireMorningLine + FIRE_PREVENTION after a theft's or a cold's lines (PlayerNight.fire); HudUi.scorched,
+                           the Scorched chip under the stamina bar (`Upgrade/Extinguisher`) -> OpenScorchedCard -> WorldUiState.scorchedCard
+                           (ScorchedCardUi: SCORCHED_LINE, scorchedStaminaLine; Not now / Back). The Kitchen sheet still opens while scorched:
+                           CookSheet.scorched (SCORCHED_LINE) and every row's Cook Disabled "Scorched". The Tools tab: Fire extinguisher (our art
+                           v34, gen_extinguisher.py) -> BuyUpgrade(FIRE_EXTINGUISHER); while scorched StoreItem.RepairKitchen "Kitchen repair"
+                           (repairKitchenButton, Disabled Closed / Too late / Need ₱N more, repairBlocked) -> RepairKitchen, toast REPAIRED_TOAST.
+                           Your house draws a scorched kitchen counter under `overlay/scrim` at 30% (withFurniture(scorched), core:render's
+                           MapSprite.dim: the scrim over the sprite's own pixels), redrawn when a fire or repair changes it
                            Scandals on screen (CTL-961, Hearing.kt, ChiefDesk.kt, Reporter.kt): a player Chief's desk in DRAMA, a
                            project building and unskimmed, has the last row Project funds -> OpenDeskSkim -> DeskPage.Skim
                            (ChiefDeskUi.skim: SkimSheetUi, skimCardLines; Keep it clean = ChiefDeskBack, Skim ₱N -> SkimProject,

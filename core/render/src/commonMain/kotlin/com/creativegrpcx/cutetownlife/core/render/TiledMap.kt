@@ -73,6 +73,11 @@ data class MapSprite(
     val source: AtlasSprite? = null,
     /** Mirrored left to right (a placed piece of furniture turned the other way, D-805). */
     val flipped: Boolean = false,
+    /**
+     * The design system's `overlay/scrim` laid over the sprite's own pixels at this alpha (0: none); a scorched
+     * kitchen counter's 30% (CTL-966).
+     */
+    val dim: Float = 0f,
 ) : Depth {
     /** Where it stands: the bottom edge, which orders it against everything else. */
     override val footY: Int get() = rect.bottom

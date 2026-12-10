@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Ingredient
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Recipe
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.batchesHeld
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
@@ -18,10 +19,14 @@ import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.minutesOf
 import com.creativegrpcx.cutetownlife.core.sim.nextOfAnyOf
 import com.creativegrpcx.cutetownlife.core.sim.staminaOf
+import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 
-/** The kitchen counter's sheet (CTL-887): the [level] line and a [CookRow] per recipe, cheapest dish first. */
-data class CookSheet(val level: String, val rows: List<CookRow>)
+/**
+ * The kitchen counter's sheet (CTL-887): the [level] line and a [CookRow] per recipe, cheapest dish first; while the
+ * kitchen is scorched (CTL-966) the [scorched] line, and every row's Cook Disabled "Scorched".
+ */
+data class CookSheet(val level: String, val rows: List<CookRow>, val scorched: String? = null)
 
 /** One ingredient line of a [CookRow]: "Eggplant 2 / 1 kg" ([text]), [enough] when the bag holds what the batches need. */
 data class CookLine(val text: String, val enough: Boolean)
@@ -61,7 +66,10 @@ internal fun dishSprite(itemId: String): String? = when (itemId) {
     else -> null
 }
 
-/** The context button at your kitchen counter: Cook, or Disabled when a batch can't be started now (CTL-887). */
+/**
+ * The context button at your kitchen counter: Cook, or Disabled when a batch can't be started now (CTL-887). A
+ * scorched kitchen (CTL-966) still opens the sheet, which says why every row's Cook is Disabled.
+ */
 internal fun GameState.cookVerb(player: Player): InReach {
     val cooking = tunables.cooking
     val blocked = when {
@@ -141,10 +149,14 @@ fun GameState.cookSheet(player: Player, batches: Map<String, Int>): CookSheet {
                 maxBatches = max,
                 button = "Cook · ${cookTime(recipe, tunables.cooking.minutesOf(recipe) * chosen)}",
                 canCook = refusal == null,
-                why = if (locked) null else refusal?.message(),
+                why = when {
+                    locked -> null
+                    refusal == Rejection.KitchenScorched -> SCORCHED
+                    else -> refusal?.message()
+                },
             )
         }
-    return CookSheet(levelLine(level), rows)
+    return CookSheet(levelLine(level), rows, scorched = SCORCHED_LINE.takeIf { player.scorched != null })
 }
 
 /** What a finished cook says: "Cooked 4 vegetable stew · +40 Cooking XP". */
@@ -155,3 +167,6 @@ private const val ANY_FISH = "Fish"
 
 /** Where a dish that isn't eaten goes (the whole roast pig, CTL-931): the Kitchen row's and the bag's line. */
 internal const val SELLS_AT_FESTIVAL = "sells at festival stalls"
+
+/** Why Cook is Disabled while the kitchen is scorched (CTL-966): the context button's label and each row's line. */
+internal const val SCORCHED = "Scorched"

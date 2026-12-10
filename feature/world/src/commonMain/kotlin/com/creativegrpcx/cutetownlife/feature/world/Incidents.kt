@@ -22,30 +22,46 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Sickness
 import com.creativegrpcx.cutetownlife.core.sim.Theft
 import com.creativegrpcx.cutetownlife.core.sim.healerFee
+import com.creativegrpcx.cutetownlife.core.sim.kitchenRepairPrice
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
+import com.creativegrpcx.cutetownlife.core.ui.FIRE_PREVENTION
+import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.THEFT_PREVENTION
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.fireMorningLine
+import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.scorchedStaminaLine
 import com.creativegrpcx.cutetownlife.core.ui.seeHealerButton
 import com.creativegrpcx.cutetownlife.core.ui.sickMorningLine
 import com.creativegrpcx.cutetownlife.core.ui.theftMorningLine
 
 /*
  * Incidents on screen (CTL-960, D-1404): the night's theft and cold on the morning card, the HUD's Sick chip, and
- * the small card that opens from it with the healer's cure. The engine's numbers (healerFee, sickTreatMinutes)
+ * the small card that opens from it with the healer's cure. CTL-966: a kitchen fire's lines, the Scorched chip and
+ * its card, and the Hardware Store's kitchen repair. The engine's numbers (healerFee, sickTreatMinutes)
  * are read, never copied.
  */
 
 /**
  * The morning card with the night's incidents first (CTL-960): a [theft]'s line and what keeps thieves away, then a
- * cold's line ([sick]), within the card's lines.
+ * cold's line ([sick]), then a kitchen [fire]'s line and what stops fires (CTL-966), within the card's lines.
  */
-internal fun MorningCard.withIncidents(theft: Theft?, sick: Sickness?, drama: DramaTunables): MorningCard {
+internal fun MorningCard.withIncidents(
+    theft: Theft?,
+    sick: Sickness?,
+    drama: DramaTunables,
+    fire: Boolean = false,
+): MorningCard {
     val lines = buildList {
         theft?.let {
             add(theftMorningLine(it))
             add(THEFT_PREVENTION)
         }
         sick?.let { add(sickMorningLine(it.until, drama)) }
+        if (fire) {
+            add(fireMorningLine())
+            add(FIRE_PREVENTION)
+        }
     }
     if (lines.isEmpty()) return this
     return copy(today = (lines + today).take(MORNING_LINES))
@@ -124,6 +140,63 @@ internal fun SickCardPanel(card: SickCardUi, onAction: (WorldAction) -> Unit, mo
                     enabled = card.blocked == null,
                 )
             }
+        }
+    }
+}
+
+// --- Fire (CTL-966) ---
+
+/** The Scorched card's title. */
+internal const val SCORCHED_TITLE = "Kitchen scorched"
+
+/**
+ * The small card the Scorched chip opens (CTL-966): the scorch's [lines] (where to repair it, the stamina it costs)
+ * and **Not now**. The repair itself is at the Hardware Store.
+ */
+data class ScorchedCardUi(val lines: List<String>, val dismiss: String = SICK_NOT_NOW)
+
+/** The Scorched card for [player], or null when their kitchen isn't scorched. */
+internal fun GameState.scorchedCard(player: Player): ScorchedCardUi? {
+    player.scorched ?: return null
+    return ScorchedCardUi(listOf(SCORCHED_LINE, scorchedStaminaLine(tunables.drama)))
+}
+
+/**
+ * Why the kitchen can't be repaired now, from the engine's refusals computed before sending ([Action.RepairKitchen]'s
+ * order after NotScorched): the store closed for the errand ("Closed", or "Too late" while it is open but the
+ * errand wouldn't end by closing), then the cash ("Need ₱N more"); null when it can.
+ */
+internal fun GameState.repairBlocked(player: Player, price: Long = kitchenRepairPrice()): String? {
+    val minutes = tunables.drama.fireRepairMinutes
+    return when {
+        player.clock < tunables.hardwareOpens || player.clock >= tunables.hardwareCloses -> "Closed"
+        player.clock.minutes + minutes > tunables.hardwareCloses.minutes -> "Too late"
+        player.cash < price -> "Need ${pesos(price - player.cash)} more"
+        else -> null
+    }
+}
+
+/** Test tags of the Scorched card's parts. */
+const val SCORCHED_CARD_TAG = "scorched-card"
+const val SCORCHED_NOT_NOW_TAG = "scorched-not-now"
+
+/** The Scorched card (CTL-966): its title, its lines and **Not now**. */
+@Composable
+internal fun ScorchedCardPanel(card: ScorchedCardUi, onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    PixelPanel(
+        modifier.widthIn(max = scale.dp(SICK_WIDTH)).fillMaxWidth().testTag(SCORCHED_CARD_TAG),
+        padding = Spacing.Space3,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            PixelText(SCORCHED_TITLE, style = CuteTown.type.title)
+            card.lines.forEach { PixelText(it, color = colors.textSecondary) }
+            PixelButton(
+                card.dismiss,
+                { onAction(WorldAction.CloseScorchedCard) },
+                Modifier.padding(top = scale.dp(Spacing.Space1)).fillMaxWidth().testTag(SCORCHED_NOT_NOW_TAG),
+            )
         }
     }
 }
