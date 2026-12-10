@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.FINE_RING
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.FRIENDSHIP_BRACELET
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds.GOLD_BAR
@@ -255,9 +256,9 @@ class JewelerTest {
 
     @Test
     fun aVersion39SaveGetsTheJewelerAndTheJunkshopsNewGoods() {
-        assertEquals(54, SaveCodec.CURRENT_VERSION)
+        assertEquals(55, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
-        val result = SaveCodec.decode(asVersion39(played) { it - setOf(GOLD_BAR, RUBY) })
+        val result = SaveCodec.decode(asVersion39(played) { it - setOf(GOLD_BAR, RUBY) - deepGoods })
         assertIs<DecodeResult.Ok>(result)
         assertEquals(39, result.fromVersion)
         assertEquals(played, result.state)
@@ -270,11 +271,15 @@ class JewelerTest {
         // A what-if junkshop that buys only copper ore: the new goods join it, nothing else comes back.
         val result = SaveCodec.decode(asVersion39(played) { listOf("copper_ore") })
         val mining = assertIs<DecodeResult.Ok>(result).state.tunables.mining
-        assertEquals(listOf("copper_ore", GOLD_BAR, RUBY), mining.junkshopBuys)
-        assertEquals(listOf("copper_ore", GOLD_BAR, RUBY), mining.junkshopReducedGoods)
+        // Save 55 (CTL-962) appends the deep cave's goods after them.
+        assertEquals(listOf("copper_ore", GOLD_BAR, RUBY) + deepGoods, mining.junkshopBuys)
+        assertEquals(listOf("copper_ore", GOLD_BAR, RUBY) + deepGoods, mining.junkshopReducedGoods)
         // A current world passes through the migration unchanged and round-trips.
         val state = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject.getValue("state").jsonObject
         assertEquals(state, SaveCodec.jeweler(state))
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
     }
+
+    /** The goods save 55 (CTL-962) adds to the junkshop lists: a version 39 save never had them. */
+    private val deepGoods = listOf(ItemIds.GOLD_ORE, ItemIds.JADE, ItemIds.SHELL_FOSSIL, ItemIds.FERN_FOSSIL)
 }

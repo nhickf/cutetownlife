@@ -70,17 +70,22 @@ class CollectionTest {
             CRAB in collectionEntries(CollectionSet.FISH) && GIANT_GROUPER in collectionEntries(CollectionSet.FISH),
         )
         assertEquals(
-            setOf("stone", "gravel", "clay", "coal", "copper_ore", "iron_ore", "silver_ore", "quartz", "amethyst"),
+            setOf(
+                "stone", "gravel", "clay", "coal", "copper_ore", "iron_ore", "silver_ore", "quartz", "amethyst",
+                // CTL-962: the deep cave's floors 21–40.
+                "gold_ore", "jade", "ruby", "shell_fossil", "fern_fossil",
+            ),
             collectionEntries(CollectionSet.MINED).toSet(),
         )
-        assertEquals(9, collectionEntries(CollectionSet.MINED).size)
+        assertEquals(14, collectionEntries(CollectionSet.MINED).size)
         assertEquals(8, collectionEntries(CollectionSet.DISHES).size)
         assertFalse(ItemIds.FRUIT_SHAKE in collectionEntries(CollectionSet.DISHES))
         assertTrue(ItemIds.WHOLE_ROAST_PIG in collectionEntries(CollectionSet.DISHES))
         assertEquals(CollectionSet.CROPS, collectionSetOf(TOMATO))
         assertNull(collectionSetOf(ItemIds.COPPER_BAR))
         assertNull(collectionSetOf(ItemIds.GOLD_BAR))
-        assertNull(collectionSetOf(ItemIds.RUBY))
+        // CTL-962: floors 31–40 mine rubies, so the ruby joined the mined set.
+        assertEquals(CollectionSet.MINED, collectionSetOf(ItemIds.RUBY))
     }
 
     @Test
@@ -406,7 +411,7 @@ class CollectionTest {
 
     @Test
     fun aVersion46SaveLoadsWithAnEmptyBookAndTheDefaults() {
-        assertEquals(54, SaveCodec.CURRENT_VERSION)
+        assertEquals(55, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 3)
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
         val stateJson = root.getValue("state").jsonObject

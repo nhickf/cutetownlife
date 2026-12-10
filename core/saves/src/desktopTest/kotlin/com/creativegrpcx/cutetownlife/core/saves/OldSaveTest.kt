@@ -21,6 +21,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GoalKind
 import com.creativegrpcx.cutetownlife.core.sim.GovernmentTunables
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Inventory
+import com.creativegrpcx.cutetownlife.core.sim.MiningTunables
 import com.creativegrpcx.cutetownlife.core.sim.NewsTunables
 import com.creativegrpcx.cutetownlife.core.sim.Offices
 import com.creativegrpcx.cutetownlife.core.sim.Rate
@@ -160,12 +161,22 @@ class OldSaveTest {
 
     /**
      * The numbers of a v11 save, written before CTL-803: no buyer for clay, silver ore, quartz or amethyst. The v39 -> 40
-     * migration (CTL-928) adds the gold bar and the ruby to the junkshop's saved lists.
+     * migration (CTL-928) adds the gold bar and the ruby to the junkshop's saved lists, the v54 -> 55 one (CTL-962) the
+     * deep cave's gold ore, jade and fossils.
      */
     private val beforeMinedBuyers = beforeFishKgPercent.copy(
         mining = beforeFishKgPercent.mining.copy(
             hardwareBuys = listOf("stone", "gravel", "copper_bar", "iron_bar", "silver_bar"),
-            junkshopBuys = listOf("copper_ore", "iron_ore", "gold_bar", "ruby"),
+            junkshopBuys = listOf(
+                "copper_ore",
+                "iron_ore",
+                "gold_bar",
+                "ruby",
+                "gold_ore",
+                "jade",
+                "shell_fossil",
+                "fern_fossil",
+            ),
             junkshopReducedGoods = beforeFishKgPercent.mining.junkshopReducedGoods,
             junkshopPricePercent = beforeFishKgPercent.mining.junkshopPricePercent,
         ),
@@ -191,12 +202,18 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
-        val loaded = load("world-v52.json")
-        assertEquals(52, loaded.fromVersion)
+        val loaded = load("world-v54.json")
+        assertEquals(54, loaded.fromVersion)
         // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(54, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(55, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
-        // The v52 -> 53 migration (CTL-957): no FIND requests, the drama's lost-thing numbers at their defaults.
+        // The v54 -> 55 migration (CTL-962): the deep cave's floors, bands, junkshop goods and gold smelt; the miner
+        // brain's brainMaxFloor 20.
+        assertEquals(40, loaded.state.tunables.mining.floors)
+        assertEquals(listOf(1, 11, 15, 21, 31), loaded.state.tunables.mining.floorBands.map { it.fromFloor })
+        assertEquals(20, loaded.state.tunables.mining.brainMaxFloor)
+        assertEquals(MiningTunables(), loaded.state.tunables.mining)
+        // Through v52 -> 53 (CTL-957), which v54 wrote too: no FIND requests, the drama's lost-thing numbers at their defaults.
         assertEquals(DramaTunables(), loaded.state.tunables.drama)
         assertEquals(true, loaded.state.requests.none { it.kind == RequestKind.FIND })
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

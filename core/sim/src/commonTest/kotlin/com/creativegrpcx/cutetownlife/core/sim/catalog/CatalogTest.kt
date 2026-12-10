@@ -94,6 +94,11 @@ class CatalogTest {
         // Sprint 15 (CTL-928): the traveling jeweler's gold bar and ruby, mined goods nothing mines yet.
         Item("gold_bar", MINED, PIECE, 2200, 1.0, null),
         Item("ruby", MINED, PIECE, 900, 0.2, null),
+        // Sprint 21 (CTL-962): the deep cave's finds, floors 21–40.
+        Item("gold_ore", MINED, PIECE, 500, 2.0, null),
+        Item("jade", MINED, PIECE, 600, 0.2, null),
+        Item("shell_fossil", MINED, PIECE, 1000, 0.5, null),
+        Item("fern_fossil", MINED, PIECE, 1500, 0.5, null),
         // Sprint 15 (CTL-930): the whole roast pig, cooked, not eaten, sold at festival stalls.
         Item("whole_roast_pig", ROAST, PIECE, 6000, 12.0, 1),
     )

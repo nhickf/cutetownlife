@@ -63,9 +63,12 @@ class CollectionTextsTest {
         assertEquals("Fish · coast at night", entryKind("squid"))
         assertEquals("Mined · quarry rocks", entryKind("clay"))
         assertEquals("Mined · quarry rocks, floors 1–10", entryKind("stone"))
-        assertEquals("Mined · floors 11–20", entryKind("iron_ore"))
+        // CTL-962: iron ore and amethyst are found on floors 21–30 too.
+        assertEquals("Mined · floors 11–30", entryKind("iron_ore"))
         assertEquals("Mined · floors 11–14", entryKind("quartz"))
-        assertEquals("Mined · floors 15–20", entryKind("amethyst"))
+        assertEquals("Mined · floors 15–30", entryKind("amethyst"))
+        assertEquals("Mined · floors 21–40", entryKind("gold_ore"))
+        assertEquals("Mined · floors 31–40", entryKind("ruby"))
         assertEquals("Dish · Cooking 4", entryKind("sweet_rice_cake"))
         assertEquals("Dish · Cooking 8", entryKind("whole_roast_pig"))
     }
@@ -79,7 +82,7 @@ class CollectionTextsTest {
         assertEquals("Deep sea · Fishing 8", notFoundHint("tuna"))
         assertEquals("???", notFoundHint("giant_grouper"))
         assertEquals("River traps · Fishing 5", notFoundHint("crab"))
-        assertEquals("Cave floors 11–20", notFoundHint("iron_ore"))
+        assertEquals("Cave floors 11–30", notFoundHint("iron_ore"))
         assertEquals("Quarry rocks or cave floors 1–10", notFoundHint("stone"))
         assertEquals("A recipe at Cooking 6", notFoundHint("seafood_platter"))
     }
