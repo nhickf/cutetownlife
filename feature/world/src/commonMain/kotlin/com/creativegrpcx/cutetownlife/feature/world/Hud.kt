@@ -118,7 +118,7 @@ internal fun HudStatus(
                     horizontalArrangement = Arrangement.spacedBy(scale.dp(2)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Sprite(atlas, "Icon/Refreshed", Modifier.size(scale.dp(REFRESHED_ICON)))
+                    OwnSizeSprite(atlas, "Icon/Refreshed", REFRESHED_ICON)
                     PixelText("Refreshed until $until", color = CuteTown.colors.textSecondary)
                 }
             }
@@ -129,7 +129,7 @@ internal fun HudStatus(
                     horizontalArrangement = Arrangement.spacedBy(scale.dp(2)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Sprite(atlas, "Icon/Refreshed", Modifier.size(scale.dp(REFRESHED_ICON)))
+                    OwnSizeSprite(atlas, "Icon/Refreshed", REFRESHED_ICON)
                     PixelText("Sick · until $until", color = CuteTown.colors.statusDanger)
                 }
             }
@@ -143,7 +143,7 @@ internal fun HudStatus(
                     horizontalArrangement = Arrangement.spacedBy(scale.dp(2)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Sprite(atlas, EXTINGUISHER_SPRITE, Modifier.size(scale.dp(REFRESHED_ICON)))
+                    OwnSizeSprite(atlas, EXTINGUISHER_SPRITE, REFRESHED_ICON)
                     PixelText("Scorched", color = CuteTown.colors.statusDanger)
                 }
             }
@@ -249,6 +249,17 @@ internal fun ContextButton(
     }
 }
 
+/**
+ * [name] drawn at its own size from [atlas] (CTL-977c: pack art isn't scaled), or a [fallback] square while the atlas
+ * lacks it.
+ */
+@Composable
+private fun OwnSizeSprite(atlas: Atlas, name: String, fallback: Int) {
+    val scale = CuteTown.scale
+    val sprite = atlas.sprites[name]
+    Sprite(atlas, name, Modifier.size(scale.dp(sprite?.frameWidth ?: fallback), scale.dp(sprite?.h ?: fallback)))
+}
+
 /** The context button's words (CTL-875): one a line under the [icon], at the largest size that fits the circle. */
 @Composable
 private fun ContextLabel(label: String, icon: String?, atlas: Atlas, color: Color, outline: Color?) {
@@ -259,10 +270,14 @@ private fun ContextLabel(label: String, icon: String?, atlas: Atlas, color: Colo
     val words = contextWords(label)
     val measurer = rememberTextMeasurer()
     val widths = words.map { measurer.measure(it, base, maxLines = 1, softWrap = false).size.width / unit }
-    val fit = contextLabelScale(widths, iconHeight = if (icon != null) CONTEXT_ICON.toFloat() else 0f)
+    // CTL-977c: the icon at its own size (the pack's door is 16 x 20), centred above the words.
+    val iconSprite = icon?.let { atlas.sprites[it] }
+    val iconWidth = iconSprite?.frameWidth ?: CONTEXT_ICON
+    val iconHeight = iconSprite?.h ?: CONTEXT_ICON
+    val fit = contextLabelScale(widths, iconHeight = if (icon != null) iconHeight.toFloat() else 0f)
     val style = base.shrunkTo(fit)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        if (icon != null) Sprite(atlas, icon, Modifier.size(scale.dp(CONTEXT_ICON)))
+        if (icon != null) Sprite(atlas, icon, Modifier.size(scale.dp(iconWidth), scale.dp(iconHeight)))
         words.forEach { word ->
             PixelText(word, style = style, color = color, outline = outline, maxLines = 1)
         }

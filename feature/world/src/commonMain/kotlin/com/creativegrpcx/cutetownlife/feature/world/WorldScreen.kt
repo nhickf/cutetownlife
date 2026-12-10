@@ -985,6 +985,12 @@ private fun Walker(
                         )
                     }
                 }
+                // CTL-977c: your children wear atlas looks, prepared once like the keepers'.
+                val childLooks = remember(atlas, childLookNames(children)) {
+                    childLookNames(children).associateWith { name ->
+                        atlas.prepare(CharacterLook.named(atlas, name) ?: CharacterLook(listOf("look/$name")))
+                    }
+                }
                 val keeper = clerks.filter { !it.standing }.flatMapIndexed { index, clerk ->
                     characterSprites(
                         -2 - index,
@@ -1017,7 +1023,7 @@ private fun Walker(
                     actors =
                         player + keeper + folks + map.petActor(
                             pet,
-                        ) + map.childActors(children) + cropSprites(map, plots, atlas) +
+                        ) + childActors(children, childLooks) + cropSprites(map, plots, atlas) +
                             rocks +
                             effects,
                     // A watered plot's soil turns wet (D-602, the wet terrain sheet).

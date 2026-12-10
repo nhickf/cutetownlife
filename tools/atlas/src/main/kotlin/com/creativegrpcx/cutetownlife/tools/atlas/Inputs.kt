@@ -200,7 +200,14 @@ object Inputs {
         (layers.keys.toList() + styles.flatMap { it.layers }).groupBy { it }.filterValues { it.size > 1 }.keys
             .firstOrNull()?.let { throw AtlasException("$source: layer \"$it\" is named more than once") }
 
-        val looks = root["looks"]?.jsonObject.orEmpty().mapValues { (name, value) ->
+        // CTL-977c: the `child` group's looks (the kids: Bea, Jun, your child) are named looks too, drawn at full
+        // height for now (its `cut` / `at` shortening isn't built yet). A name in both groups fails.
+        val adults = root["looks"]?.jsonObject.orEmpty()
+        val kids = root["child"]?.jsonObject?.get("looks")?.jsonObject.orEmpty()
+        kids.keys.firstOrNull { it in adults }?.let {
+            throw AtlasException("$source: look \"$it\" is in both looks and child.looks")
+        }
+        val looks = (adults + kids).mapValues { (name, value) ->
             value.jsonArray.map { it.jsonPrimitive.content }.onEach {
                 if (it !in known) throw AtlasException("$source: look \"$name\" uses \"$it\", which isn't a layer")
             }

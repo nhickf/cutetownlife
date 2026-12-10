@@ -86,10 +86,14 @@ class ContextLabelsTest {
             !contextLabelFits(w, 0f, contextLabelScale(w))
         }
         assertTrue(misfits.isEmpty(), "too long for the context button even at 7 px: $misfits")
-        // Sleep and Enter carry their 16 px icon above the word when the atlas has it.
-        for (verb in listOf(Verb.Sleep, Verb.Enter)) {
+        // Sleep and Enter carry their icon above the word when the atlas has it, at its own size (CTL-977c: the
+        // pack's moon is 16 px tall, its door 20).
+        for ((verb, iconHeight) in listOf(Verb.Sleep to 16f, Verb.Enter to 20f)) {
             val w = widths.getValue(verb.label)
-            assertTrue(contextLabelFits(w, 16f, contextLabelScale(w, 16f)), "${verb.label} with its icon")
+            assertTrue(
+                contextLabelFits(w, iconHeight, contextLabelScale(w, iconHeight)),
+                "${verb.label} with its icon",
+            )
         }
     }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -26,15 +27,29 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.CharacterFigure
+import com.creativegrpcx.cutetownlife.core.render.CharacterLook
+import com.creativegrpcx.cutetownlife.core.render.FIGURE_CELL
 import com.creativegrpcx.cutetownlife.core.render.Sprite
+import com.creativegrpcx.cutetownlife.core.render.prepare
 
 /**
  * A picture drawn at its natural size (art px) and centred in a [box] x [box] square: a child's figure or the crib.
- * A name the atlas lacks draws its placeholder box at 16 x 24.
+ * A figure (an atlas look, [isLookPicture]; CTL-977c) is the look's whole idle frame facing down, a [FIGURE_CELL]
+ * square (the box grows to it), prepared once. A sprite the atlas lacks draws its placeholder box at 16 x 24.
  */
 @Composable
 internal fun FigurePicture(atlas: Atlas, name: String, box: Int, modifier: Modifier = Modifier) {
     val scale = CuteTown.scale
+    if (isLookPicture(name)) {
+        val look = remember(atlas, name) {
+            atlas.prepare(CharacterLook.named(atlas, name) ?: CharacterLook(listOf("look/$name")))
+        }
+        Box(modifier.size(scale.dp(maxOf(box, FIGURE_CELL))), contentAlignment = Alignment.Center) {
+            CharacterFigure(atlas, look, Modifier.size(scale.dp(FIGURE_CELL)))
+        }
+        return
+    }
     val sprite = atlas.sprites[name]
     val width = (sprite?.frameWidth ?: FIGURE_FALLBACK_WIDTH).coerceAtMost(box)
     val height = (sprite?.h ?: FIGURE_FALLBACK_HEIGHT).coerceAtMost(box)

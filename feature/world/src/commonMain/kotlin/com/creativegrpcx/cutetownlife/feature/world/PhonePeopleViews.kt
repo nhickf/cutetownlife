@@ -156,7 +156,8 @@ private fun FamilyGroup(family: List<FamilyRowUi>, atlas: Atlas, onAction: (Worl
                             rememberPortrait(atlas, spouse),
                             Modifier.size(scale.dp(PEOPLE_PORTRAIT)),
                         )
-                    } else if (row.sprite != null && row.sprite in atlas.sprites) {
+                    } else if (row.sprite != null && (row.sprite in atlas.sprites || row.sprite in atlas.looks)) {
+                        // CTL-977c: a child's picture is an atlas look; the crib and the pet are sprites.
                         FigurePicture(atlas, row.sprite, if (child != null) PEOPLE_CHILD_SIZE else PEOPLE_PET_SIZE)
                     }
                     Column(Modifier.weight(1f)) {
@@ -355,7 +356,7 @@ private fun ProfileView(profile: PersonProfile, atlas: Atlas, onAction: (WorldAc
 
 private const val PEOPLE_PORTRAIT = 24
 private const val PEOPLE_PET_SIZE = 16
-private const val PEOPLE_CHILD_SIZE = 28
+private const val PEOPLE_CHILD_SIZE = 32
 
 /** The People app's Family group and its rows (CTL-908; UI tests, screenshots). */
 const val PEOPLE_FAMILY_TAG = "phone:people:family"
