@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.CRAFTED_JEWELRY
 import com.creativegrpcx.cutetownlife.core.sim.CookingTunables
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.Family
@@ -287,9 +288,36 @@ class WorldTest {
         assertEquals(BEFORE_CTL_967, sha256(withoutPosts(root).toString()))
     }
 
+    @Test
+    fun craftingLeavesTheBrainsPlayAsItWas() {
+        // CTL-969: no brain crafts jewelry or rents a festival stall; the save differs only by the relationships'
+        // `crafted` recipes, the festival stalls' `craftedPool` and `craftedFiestaPool`, and version 58: without them it
+        // is byte for byte CTL-967's (BEFORE_CTL_969).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.none { p -> CRAFTED_JEWELRY.any { p.inventory.count(it) > 0 } })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_969, sha256(withoutCrafting(root).toString()))
+    }
+
+    /** [root] (a save) as version 57 wrote it: none of CTL-969's fields. withoutPosts starts from it. */
+    private fun withoutCrafting(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val relationships = tunables["relationships"]?.let { JsonObject(it.jsonObject - "crafted") }
+        val stalls = tunables["festivalStalls"]?.let { JsonObject(it.jsonObject - "craftedPool" - "craftedFiestaPool") }
+        val older = JsonObject(
+            tunables +
+                listOfNotNull(relationships?.let { "relationships" to it }, stalls?.let { "festivalStalls" to it }),
+        )
+        return JsonObject(
+            root + ("version" to JsonPrimitive(57)) + ("state" to JsonObject(state + ("tunables" to older))),
+        )
+    }
+
     /** [root] (a save) as version 56 wrote it: none of CTL-967's fields. withoutFire starts from it. */
     private fun withoutPosts(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutCrafting(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val postNumbers = setOf("postMinReputation", "postShiftPesos", "postReputationShifts", "postShiftStarts")
         val government = tunables["government"]?.let { g -> JsonObject(g.jsonObject.filterKeys { it !in postNumbers }) }
@@ -1721,7 +1749,13 @@ class WorldTest {
         // postPay, watchOnDuty and healthDeskOpen, the government's post numbers; no brain takes a post, so the play is
         // unchanged (postsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-965's, BEFORE_CTL_967).
         // withoutFire strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "84a43e3a201fe7771d371d5e71187178d6c593eb8c37ea8805c5da73c790cfea"
+        // CTL-969: save version 58, the relationships' crafted recipes and the festival stalls' crafted pools; no brain
+        // crafts or rents a festival stall, so the play is unchanged (craftingLeavesTheBrainsPlayAsItWas: without them
+        // the save hashes to CTL-967's, BEFORE_CTL_969). withoutPosts strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "722224bcbeeb85da9f061fc66fb24398592c305d3b867c23b28666f4ff506a62"
+
+        /** CTL-967's pin (the save before jewelry crafting), which the save gives back with CTL-969's fields left out. */
+        const val BEFORE_CTL_969 = "84a43e3a201fe7771d371d5e71187178d6c593eb8c37ea8805c5da73c790cfea"
 
         /** CTL-965's pin (the save before the posts), which the save gives back with CTL-967's fields left out. */
         const val BEFORE_CTL_967 = "1593ad9cd4809c6620852537d7b446f4448cdc2963ab0b7ccfdff34994bd5edb"

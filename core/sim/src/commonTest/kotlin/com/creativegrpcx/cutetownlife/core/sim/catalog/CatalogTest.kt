@@ -101,6 +101,11 @@ class CatalogTest {
         Item("fern_fossil", MINED, PIECE, 1500, 0.5, null),
         // Sprint 15 (CTL-930): the whole roast pig, cooked, not eaten, sold at festival stalls.
         Item("whole_roast_pig", ROAST, PIECE, 6000, 12.0, 1),
+        // Sprint 22 (CTL-969): jewelry crafted at the forge, kept forever, sold only at festival stalls.
+        Item("copper_ring", JEWELRY, PIECE, 600, 0.01, null),
+        Item("silver_necklace", JEWELRY, PIECE, 1800, 0.03, null),
+        Item("jade_charm", JEWELRY, PIECE, 1800, 0.05, null),
+        Item("ruby_ring", JEWELRY, PIECE, 4500, 0.01, null),
     )
 
     @Test

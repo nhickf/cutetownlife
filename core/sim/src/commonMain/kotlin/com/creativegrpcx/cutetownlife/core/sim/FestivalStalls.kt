@@ -13,6 +13,8 @@ import kotlinx.serialization.Serializable
  * festival's [ownGoods]: festival name -> item ids or [com.creativegrpcx.cutetownlife.core.model.ItemCategory] names).
  * The whole roast pig has no day demand: [roastPigPool] a festival, [roastPigFiestaPool] at the Village Fiesta.
  * CTL-928: the traveling jeweler sells at [jewelerPercent] of the catalog price ([jewelerPrice]).
+ * CTL-969: each piece of crafted jewelry ([CRAFTED_JEWELRY]) has a fixed pool too: [craftedPool] a festival,
+ * [craftedFiestaPool] at the Village Fiesta, sold at the catalog price.
  */
 @Serializable
 data class FestivalStallTunables(
@@ -32,6 +34,8 @@ data class FestivalStallTunables(
     val roastPigPool: Long = 2,
     val roastPigFiestaPool: Long = 4,
     val jewelerPercent: Int = 150,
+    val craftedPool: Long = 2,
+    val craftedFiestaPool: Long = 4,
 ) {
     companion object {
         /** The whole roast pig's id (in the catalog since CTL-930); its festival pool is fixed. */
@@ -53,11 +57,15 @@ fun GameState.festivalStallOf(playerId: String): FestivalStall? = festivalStalls
 fun GameState.festivalStallRent(): Long = inflated(tunables.festivalStalls.rentPesos)
 
 /**
- * True when [itemId] may go on a festival stall: a good the village buys ([Tunables.villageDemand]) or the whole roast
- * pig. Never-traded goods (pantry, jewelry, pet food, tools) and snacks are not.
+ * True when [itemId] may go on a festival stall: a good the village buys ([Tunables.villageDemand]), the whole roast
+ * pig or a piece of crafted jewelry (CTL-969). Never-traded goods (pantry, other jewelry, pet food, tools) and snacks
+ * are not.
  */
-fun Tunables.festivalSellable(itemId: String): Boolean =
-    itemId in villageDemand || itemId == FestivalStallTunables.WHOLE_ROAST_PIG
+fun Tunables.festivalSellable(itemId: String): Boolean = itemId in villageDemand || hasFixedFestivalPool(itemId)
+
+/** True for goods whose festival pool is fixed and sold at the catalog price: the roast pig and crafted jewelry. */
+internal fun hasFixedFestivalPool(itemId: String): Boolean =
+    itemId == FestivalStallTunables.WHOLE_ROAST_PIG || isCraftedJewelry(itemId)
 
 /** True when [itemId] is today's festival's own good ([FestivalStallTunables.ownGoods]); false on other days. */
 fun GameState.isFestivalOwnGood(itemId: String): Boolean {
@@ -73,18 +81,15 @@ fun GameState.isFestivalOwnGood(itemId: String): Boolean {
  * multiplier and the events' own, as the stall market's) × [FestivalStallTunables.poolPercent] ×
  * [FestivalStallTunables.buyerPercent], × [FestivalStallTunables.ownGoodsPercent] for the festival's own goods. The whole
  * roast pig's is fixed ([FestivalStallTunables.roastPigPool], [FestivalStallTunables.roastPigFiestaPool] at the Village
- * Fiesta). 0 for a good nobody buys and on a day without food carts.
+ * Fiesta), and so is each crafted piece's ([FestivalStallTunables.craftedPool], [FestivalStallTunables.craftedFiestaPool];
+ * CTL-969). 0 for a good nobody buys and on a day without food carts.
  */
 fun GameState.festivalPool(itemId: String): Long {
     if (!foodCartsToday()) return 0
     val f = tunables.festivalStalls
-    if (itemId == FestivalStallTunables.WHOLE_ROAST_PIG) {
-        return if (Calendar.festivalOn(date)?.name == FestivalStallTunables.VILLAGE_FIESTA) {
-            f.roastPigFiestaPool
-        } else {
-            f.roastPigPool
-        }
-    }
+    val fiesta = Calendar.festivalOn(date)?.name == FestivalStallTunables.VILLAGE_FIESTA
+    if (itemId == FestivalStallTunables.WHOLE_ROAST_PIG) return if (fiesta) f.roastPigFiestaPool else f.roastPigPool
+    if (isCraftedJewelry(itemId)) return if (fiesta) f.craftedFiestaPool else f.craftedPool
     if (itemId !in tunables.villageDemand) return 0
     val dayPercent = demandMultiplierPercent().toLong() * goodDemandPercent(itemId) / 100
     val own = if (isFestivalOwnGood(itemId)) f.ownGoodsPercent.toLong() else 100L
@@ -190,7 +195,7 @@ internal data class FestivalNight(val state: GameState, val sales: List<StallSal
  * The night's festival stall sales (CTL-926), after the stall market ([goods] holds each good's price of the day).
  * For each good its [festivalPool] is shared among the listings in proportion to their stock (whole units, rounded
  * down; the remainder to the earliest stocked, as far as their stock goes), at the stall's tier price of the day
- * (the roast pig at its catalog price); the units leave oldest first and silver and gold sell for more. Stall tax as
+ * (the roast pig and crafted jewelry at their catalog price); the units leave oldest first and silver and gold sell for more. Stall tax as
  * the stall's; income is [MoneyFlow.TOWN_BUYERS], tax [MoneyFlow.SALES_TAX]. Unsold goods go back to the bag with
  * their days, and the stalls are cleared.
  */
@@ -218,7 +223,7 @@ internal fun GameState.festivalStallsSettled(goods: List<GoodDay>): FestivalNigh
     }
     val sales = all.map { (playerId, listing, order) ->
         val units = sold[order] ?: 0L
-        val price = if (listing.itemId == FestivalStallTunables.WHOLE_ROAST_PIG) {
+        val price = if (hasFixedFestivalPool(listing.itemId)) {
             Catalog.item(listing.itemId).basePrice.toDouble()
         } else {
             goods.firstOrNull { it.itemId == listing.itemId }?.price ?: 0.0

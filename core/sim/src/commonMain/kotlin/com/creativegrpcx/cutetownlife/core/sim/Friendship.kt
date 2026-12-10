@@ -79,7 +79,7 @@ object VillagerTastes {
         // CTL-924: the sweet rice cake is here; rice, its stand-in, became a like. CTL-963: jade is here; amethyst, its
         // stand-in, became a like.
         "pilar" to Tastes(
-            loves = items(ItemIds.JADE, ItemIds.SWEET_RICE_CAKE),
+            loves = items(ItemIds.JADE, ItemIds.SWEET_RICE_CAKE, ItemIds.JADE_CHARM),
             likes = items(ItemIds.RICE, ItemIds.AMETHYST) + every(ItemCategory.DISH),
         ),
         "teddy" to Tastes(
@@ -96,8 +96,9 @@ object VillagerTastes {
             dislikes = items(ItemIds.CLAY),
         ),
         // CTL-928: the gold bar is here; the silver bar, its stand-in, became a like. CTL-963: gold ore a like too.
+        // CTL-969: the ruby ring too.
         "ramon" to Tastes(
-            loves = items(ItemIds.GOLD_BAR),
+            loves = items(ItemIds.GOLD_BAR, ItemIds.RUBY_RING),
             likes = items(
                 ItemIds.SILVER_BAR,
                 ItemIds.GOLD_ORE,
@@ -119,7 +120,7 @@ object VillagerTastes {
         // likes); Rosa's "junk ore" is the raw ore, Lita's fried food fried egg rice and pork barbecue. CTL-924: Rosa
         // loves the sweet rice cake and keeps bibingka, its stand-in, as a like; Tomas dislikes it (sweet), Joy likes it.
         "rosa" to Tastes(
-            loves = items(ItemIds.SWEET_RICE_CAKE),
+            loves = items(ItemIds.SWEET_RICE_CAKE, ItemIds.SILVER_NECKLACE),
             likes = items(ItemIds.BIBINGKA, ItemIds.RICE) + every(ItemCategory.DISH),
             dislikes = items(ItemIds.COPPER_ORE, ItemIds.IRON_ORE, ItemIds.COAL),
         ),
@@ -160,7 +161,7 @@ object VillagerTastes {
             dislikes = listOf(every(ItemCategory.FISH)),
         ),
         "ivy" to Tastes(
-            loves = items(ItemIds.CHICKEN_SOUP, ItemIds.RUBY),
+            loves = items(ItemIds.CHICKEN_SOUP, ItemIds.RUBY, ItemIds.RUBY_RING),
             likes = listOf(every(ItemCategory.DISH)) + items(ItemIds.EGG),
             dislikes = items(ItemIds.COAL),
         ),
@@ -170,7 +171,7 @@ object VillagerTastes {
             dislikes = items(ItemIds.CLAY),
         ),
         "celine" to Tastes(
-            loves = items(ItemIds.EGG, ItemIds.RUBY),
+            loves = items(ItemIds.EGG, ItemIds.RUBY, ItemIds.RUBY_RING),
             likes = items(ItemIds.RICE, ItemIds.CORN) + every(ItemCategory.SNACK),
             dislikes = listOf(every(ItemCategory.FISH)),
         ),
@@ -180,7 +181,7 @@ object VillagerTastes {
             dislikes = items(ItemIds.CLAY),
         ),
         "mika" to Tastes(
-            loves = items(ItemIds.JADE),
+            loves = items(ItemIds.JADE, ItemIds.JADE_CHARM),
             likes = items(ItemIds.AMETHYST, ItemIds.QUARTZ) + every(ItemCategory.SNACK),
             dislikes = items(ItemIds.COAL),
         ),
@@ -199,34 +200,48 @@ object VillagerTastes {
     /**
      * What every villager likes unless their own tastes love or dislike it: festival snacks (CTL-889) and the sweet
      * rice cake, the design doc's "festival favorite" (CTL-924); the jeweler's gold bars and rubies (CTL-928); the whole
-     * roast pig (CTL-930; Ben and Mel love it); jade (CTL-963; Pilar and Mika love it).
+     * roast pig (CTL-930; Ben and Mel love it); jade (CTL-963; Pilar and Mika love it); the crafted jewelry (CTL-969;
+     * a few love a piece, a child is neutral to it).
      */
     val DEFAULT_LIKES: List<Taste> = listOf(every(ItemCategory.SNACK)) +
-        items(ItemIds.SWEET_RICE_CAKE, ItemIds.GOLD_BAR, ItemIds.RUBY, ItemIds.WHOLE_ROAST_PIG, ItemIds.JADE)
+        items(ItemIds.SWEET_RICE_CAKE, ItemIds.GOLD_BAR, ItemIds.RUBY, ItemIds.WHOLE_ROAST_PIG, ItemIds.JADE) +
+        items(*CRAFTED_JEWELRY.toTypedArray())
 
     /** [villagerId]'s tastes; none for a villager not listed. */
     fun of(villagerId: String): Tastes = BY_ID[villagerId] ?: Tastes()
 }
 
 /**
- * How [villager] takes one [itemId] of [quality]: jewelry is loved by a romance candidate and liked by the rest
- * (CTL-899); else loved, then disliked, then liked (their own, then
+ * How [villager] takes one [itemId] of [quality]: their own loves first (CTL-969), then jewelry is loved by a
+ * romance candidate and liked by the rest (CTL-899); else disliked, then liked (their own, then
  * [VillagerTastes.DEFAULT_LIKES]), else neutral.
  */
 fun reactionTo(villager: Villager, itemId: String, quality: Quality = Quality.NORMAL): GiftReaction =
     // CTL-899: jewelry is loved by the romance candidates and liked by everyone else.
     reactionTo(VillagerTastes.of(villager.id), itemId, quality, jewelryLoved = isRomanceCandidate(villager.id))
 
-/** How a child takes one [itemId] of [quality] (CTL-915): [VillagerTastes.CHILD]; jewelry is liked. */
-fun childReactionTo(itemId: String, quality: Quality = Quality.NORMAL): GiftReaction =
+/**
+ * How a child takes one [itemId] of [quality] (CTL-915): [VillagerTastes.CHILD]; jewelry is liked, but crafted jewelry
+ * leaves a child neutral (CTL-969).
+ */
+fun childReactionTo(itemId: String, quality: Quality = Quality.NORMAL): GiftReaction = if (isCraftedJewelry(itemId)) {
+    GiftReaction.NEUTRAL
+} else {
     reactionTo(VillagerTastes.CHILD, itemId, quality, jewelryLoved = false)
+}
 
 private fun reactionTo(tastes: Tastes, itemId: String, quality: Quality, jewelryLoved: Boolean): GiftReaction = when {
-    isJewelry(itemId) -> if (jewelryLoved) GiftReaction.LOVED else GiftReaction.LIKED
+    // CTL-969: a villager's own love wins over the jewelry rule (Pilar's, Ramon's and Rosa's crafted pieces).
     tastes.loves.any { it.matches(itemId, quality) } -> GiftReaction.LOVED
+
+    isJewelry(itemId) -> if (jewelryLoved) GiftReaction.LOVED else GiftReaction.LIKED
+
     tastes.dislikes.any { it.matches(itemId, quality) } -> GiftReaction.DISLIKED
+
     tastes.likes.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
+
     VillagerTastes.DEFAULT_LIKES.any { it.matches(itemId, quality) } -> GiftReaction.LIKED
+
     else -> GiftReaction.NEUTRAL
 }
 

@@ -25,6 +25,8 @@ import kotlinx.serialization.Serializable
  * [fineWeddingDemandPercent]; a missed wedding moves at least [weddingMissedDays] days on.
  *
  * Married life (CTL-905, Chore.kt): a moved-in spouse does the chore asked at [choreHour] (06:00) each morning.
+ *
+ * Jewelry crafting (CTL-969, Crafting.kt): [crafted] holds what each piece made at the forge takes ([CraftSpec]).
  */
 @Serializable
 data class RelationshipTunables(
@@ -62,6 +64,7 @@ data class RelationshipTunables(
     val fineWeddingDemandPercent: Int = 115,
     val weddingMissedDays: Int = 3,
     val choreHour: Int = 6,
+    val crafted: Map<String, CraftSpec> = CraftSpec.DEFAULTS,
 )
 
 /**

@@ -245,7 +245,7 @@ class ChoreTest {
 
     @Test
     fun aVersion33SaveLoadsWithNoChores() {
-        assertEquals(57, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val state = farmer()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":33")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))
@@ -255,7 +255,7 @@ class ChoreTest {
         assertNull(result.state.p().morning)
         // A v33 relationships block without choreHour gets the default.
         val old = SaveCodec.encode(state)
-            .replace(Regex("\"relationships\":\\{[^}]*\\}"), "\"relationships\":{\"askOutHearts\":8}")
+            .replaceJsonObject("relationships", "{\"askOutHearts\":8}")
             .replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":33")
         assertEquals(
             RelationshipTunables(),

@@ -335,7 +335,7 @@ class RingsTest {
 
     @Test
     fun aVersion31SaveLoadsWithNobodyEngaged() {
-        assertEquals(57, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val state = farmer().dating("ivy")
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":31")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))
@@ -345,7 +345,7 @@ class RingsTest {
         assertEquals(state, result.state)
         // A v31 relationships block without the ring numbers gets the defaults.
         val old = SaveCodec.encode(state)
-            .replace(Regex("\"relationships\":\\{[^}]*\\}"), "\"relationships\":{\"askOutHearts\":8}")
+            .replaceJsonObject("relationships", "{\"askOutHearts\":8}")
             .replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":31")
         assertEquals(
             RelationshipTunables(),

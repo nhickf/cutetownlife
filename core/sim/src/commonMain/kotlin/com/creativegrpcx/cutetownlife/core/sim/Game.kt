@@ -972,6 +972,12 @@ sealed interface Action {
     /** Orders the wedding bands from Ramon (CTL-901, [orderBands]): [bandsOrderPrice] now, in the bag next morning. */
     data object OrderBands : Action
 
+    /**
+     * Crafts one piece of jewelry [itemId] at the forge (CTL-969, [craftJewelry]): its [CraftSpec] goods, Mining level,
+     * [craftPrice] and minutes; refused by [craftRefusal].
+     */
+    data class CraftJewelry(val itemId: String) : Action
+
     /** Ends dating or an engagement (CTL-901, [breakUp]): nothing lost, no clock. */
     data object BreakUp : Action
 
@@ -2157,6 +2163,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.MakeBands -> state.makeBands(actor)
 
         Action.OrderBands -> state.orderBands(actor)
+
+        is Action.CraftJewelry -> state.craftJewelry(actor, action.itemId)
 
         Action.BreakUp -> state.breakUp(actor)
 
