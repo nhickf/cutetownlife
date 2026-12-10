@@ -7,8 +7,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The device settings in memory (CTL-815); [updates] counts the changes, [failWrites] makes them report a failure. */
-class FakeSettingsRepository(initial: DeviceSettings = DeviceSettings()) : SettingsRepository {
+/**
+ * The device settings in memory (CTL-815); [updates] counts the changes, [failWrites] makes them report a failure. The
+ * device id (CTL-985) is [newDeviceId] until the settings hold one.
+ */
+class FakeSettingsRepository(
+    initial: DeviceSettings = DeviceSettings(),
+    private val newDeviceId: String = "device-test",
+) : SettingsRepository {
     private val state = MutableStateFlow(initial)
     var updates = 0
         private set
@@ -21,4 +27,7 @@ class FakeSettingsRepository(initial: DeviceSettings = DeviceSettings()) : Setti
         state.update(change)
         return !failWrites
     }
+
+    override suspend fun deviceId(): String =
+        state.value.deviceId ?: newDeviceId.also { id -> update { it.copy(deviceId = id) } }
 }

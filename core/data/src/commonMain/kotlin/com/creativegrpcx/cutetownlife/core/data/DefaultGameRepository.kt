@@ -64,6 +64,9 @@ internal class DefaultGameRepository(
     }
 
     private var session: Session? = null
+
+    /** The server world being played instead of [session] (CTL-985), or null. */
+    private var remote: RemoteGame? = null
     private val running = MutableStateFlow<RunningGame?>(null)
     private val nightEvents = Channel<NightSummary>(Channel.UNLIMITED)
 
@@ -105,6 +108,7 @@ internal class DefaultGameRepository(
     }
 
     override suspend fun newGame(slot: Int, setup: NewGame): OpenResult = withContext(dispatcher) {
+        leaveRemote()
         val seed = seeds()
         val start = GameState.newSolo(seed = seed, role = setup.role, pet = setup.pet, petName = setup.petName)
         val human = start.players.first { it.human }.id
@@ -120,6 +124,7 @@ internal class DefaultGameRepository(
     }
 
     override suspend fun open(slot: Int): OpenResult = withContext(dispatcher) {
+        leaveRemote()
         if (session?.slot == slot) return@withContext OpenResult.Opened()
         when (val loaded = store.load(slot)) {
             is LoadResult.Loaded -> {
@@ -147,7 +152,12 @@ internal class DefaultGameRepository(
         }
     }
 
-    override suspend fun act(action: Action): Outcome? = withContext(dispatcher) {
+    override suspend fun act(action: Action): Outcome? {
+        remote?.let { return it.act(action) }
+        return actHere(action)
+    }
+
+    private suspend fun actHere(action: Action): Outcome? = withContext(dispatcher) {
         val current = session ?: return@withContext null
         val before = current.table.state.date
         val outcome = current.table.apply(PlayerAction(current.playerId, action))
@@ -161,6 +171,11 @@ internal class DefaultGameRepository(
     }
 
     override suspend fun updateTutorial(progress: TutorialProgress) = withContext(dispatcher) {
+        remote?.let {
+            it.tutorial = progress
+            it.publish()
+            return@withContext
+        }
         val current = session ?: return@withContext
         current.tutorial = progress
         saveNow()
@@ -168,18 +183,66 @@ internal class DefaultGameRepository(
     }
 
     override suspend fun updateLook(look: List<String>) = withContext(dispatcher) {
+        remote?.let {
+            it.look = look
+            it.publish()
+            return@withContext
+        }
         val current = session ?: return@withContext
         current.portraitLayers = look
         saveNow()
         publish(current)
     }
 
-    override suspend fun save(): Boolean = withContext(dispatcher) { saveNow().also { session?.let(::publish) } }
+    override suspend fun save(): Boolean = withContext(dispatcher) {
+        remote?.let { return@withContext it.save() }
+        saveNow().also { session?.let(::publish) }
+    }
 
     override suspend fun close() = withContext(dispatcher) {
+        if (leaveRemote()) return@withContext
         saveNow()
         session = null
         running.value = null
+    }
+
+    /**
+     * The game becomes the server world [game] (CTL-985): a solo game running is saved and stops. [game] publishes
+     * itself through [publishRemote] and sends its nights to [remoteNight].
+     */
+    internal suspend fun attach(game: RemoteGame) = withContext(dispatcher) {
+        val before = remote
+        if (before != null && before !== game) before.leave()
+        saveNow()
+        session = null
+        remote = game
+    }
+
+    /** [game]'s running game now, while it is the one attached. */
+    internal fun publishRemote(game: RemoteGame, running: RunningGame) {
+        if (remote === game) this.running.value = running
+    }
+
+    /** A night the server world ran (one on every device). */
+    internal fun remoteNight(game: RemoteGame, summary: NightSummary) {
+        if (remote === game) nightEvents.trySend(summary)
+    }
+
+    /** [game] ended (the host stopped hosting here): no game runs. */
+    internal suspend fun detach(game: RemoteGame) = withContext(dispatcher) {
+        if (remote === game) {
+            remote = null
+            running.value = null
+        }
+    }
+
+    /** Leaves the server world being played, if any; true when there was one. */
+    private suspend fun leaveRemote(): Boolean {
+        val game = remote ?: return false
+        remote = null
+        running.value = null
+        game.leave()
+        return true
     }
 
     private fun start(

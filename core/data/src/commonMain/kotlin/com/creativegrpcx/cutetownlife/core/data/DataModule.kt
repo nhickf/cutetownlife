@@ -5,8 +5,10 @@ import com.creativegrpcx.cutetownlife.core.saves.SaveLocation
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
 import com.creativegrpcx.cutetownlife.core.saves.SettingsStore
 import kotlin.random.Random
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.dsl.binds
 import org.koin.dsl.module
@@ -28,5 +30,20 @@ val dataModule: Module = module {
     single { SettingsStore.forApp(get<SaveLocation>()) }
     single<SettingsRepository> { DefaultSettingsRepository(get(), Dispatchers.IO.limitedParallelism(1)) }
     single { PhotoStore.forApp(get<SaveLocation>()) }
+    // CTL-985: hosting and joining; the host runs in this process behind a loopback until CTL-993's server.
+    single { LoopbackNetwork() }
+    single<ServerGames> {
+        val dispatcher = Dispatchers.Default.limitedParallelism(1)
+        DefaultServerGames(
+            games = get(),
+            store = get(),
+            settings = get(),
+            network = get(),
+            gameVersion = getOrNull<GameVersion>()?.name ?: "dev",
+            clock = SystemWallClock,
+            dispatcher = dispatcher,
+            scope = CoroutineScope(SupervisorJob() + dispatcher),
+        )
+    }
     single<PhotoRepository> { DefaultPhotoRepository(get(), Dispatchers.IO.limitedParallelism(1)) }
 }
