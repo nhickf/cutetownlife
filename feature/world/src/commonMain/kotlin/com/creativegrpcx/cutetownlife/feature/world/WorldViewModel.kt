@@ -17,14 +17,21 @@ import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
 import com.creativegrpcx.cutetownlife.core.render.Door
 import com.creativegrpcx.cutetownlife.core.render.Interactable
+import com.creativegrpcx.cutetownlife.core.render.LookOption
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.render.creatorChoices
+import com.creativegrpcx.cutetownlife.core.render.stepCreatorColour
+import com.creativegrpcx.cutetownlife.core.render.stepCreatorStyle
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
@@ -469,6 +476,15 @@ data class WorldUiState(
     /** The young adult's choice (CTL-972): [futureView] is what it remembers (not saved), [futureChoice] what it shows. */
     val futureView: FutureView = FutureView(),
     val futureChoice: FutureChoiceUi? = null,
+
+    /**
+     * The next generation (CTL-974): [retireView] is what the flow remembers (not saved); [retire] the retire card,
+     * [lookSheet] the new generation's look sheet and [newGeneration] the card after it. Each holds walking.
+     */
+    val retireView: RetireView = RetireView(),
+    val retire: RetireCardUi? = null,
+    val lookSheet: LookSheetUi? = null,
+    val newGeneration: NewGenerationUi? = null,
     val animals: AnimalsSheet? = null,
     val animalsPlace: AnimalPlace? = null,
     val jobs: JobsBoard? = null,
@@ -1009,6 +1025,27 @@ sealed interface WorldAction {
     /** **Not now** or **Close** on the start-family card (CTL-917). */
     data object CloseFamily : WorldAction
 
+    /** **Retire** (or **Retire as Luz**) on the Family card (CTL-974): the retire card, or the reason it's blocked. */
+    data class OpenRetire(val childId: String) : WorldAction
+
+    /** **Not now** on the retire card (CTL-974). */
+    data object CloseRetire : WorldAction
+
+    /** **Retire** on the retire card: sends [Action.Retire], then the look sheet (CTL-974). */
+    data object ConfirmRetire : WorldAction
+
+    /** `<` or `>` on a look row's style (CTL-974): [step] is 1 or -1. */
+    data class StepLookStyle(val family: String, val step: Int) : WorldAction
+
+    /** `<` or `>` on a look row's colour (CTL-974). */
+    data class StepLookColour(val family: String, val step: Int) : WorldAction
+
+    /** **Done** on the look sheet (and Back): saves the look to the slot, then the new generation card (CTL-974). */
+    data object FinishLook : WorldAction
+
+    /** **OK** on the new generation card (and Back) (CTL-974). */
+    data object DismissNewGeneration : WorldAction
+
     /** **Have a baby** on the start-family card: sends [Action.StartFamily] (BABY). */
     data object HaveBaby : WorldAction
 
@@ -1543,6 +1580,9 @@ class WorldViewModel(
     private val bagVisit = MutableStateFlow<BagVisit?>(null)
     private val paused = MutableStateFlow<Paused?>(null)
 
+    /** The atlas's creator and looks, read when the first retirement needs them (CTL-974). */
+    private var creatorData: CreatorData? = null
+
     /** The neighbour whose talk box is open, by player id (CTL-877). */
     private val neighbourTalking = MutableStateFlow<String?>(null)
 
@@ -1682,6 +1722,9 @@ class WorldViewModel(
             childArrival = arrival,
             futureChoice = future,
             startFamily = if (cardsAway && ui.startFamilyOpen) world.startFamilyUi(player) else null,
+            retire = ui.retireView.childId?.takeIf { cardsAway }?.let { world.retireCardUi(player, it) },
+            lookSheet = ui.retireView.look?.let { edit -> lookSheetUi(player, creatorData?.creator.orEmpty(), edit) },
+            newGeneration = if (ui.retireView.newGeneration) newGenerationUi(player, running.look) else null,
             sickCard = if (cardsAway && ui.sickOpen) world.sickCard(player) else null,
             scorchedCard = if (cardsAway && ui.scorchedOpen) world.scorchedCard(player) else null,
             projectsButton = atChiefDesk,
@@ -1696,9 +1739,11 @@ class WorldViewModel(
             chiefDesk = ui.chiefDeskView?.let { world.chiefDesk(player, it) },
             fundBoard = ui.fundBoardView?.let { world.fundBoard(player, it) },
             offices = ui.officesView?.let { world.officesSheet(player, it) },
-            familyButton = cardsAway && !ui.startFamilyOpen && stray == null && arrival == null && future == null &&
-                ui.lateSleep == null && ui.shift == null && visit == null && decor == null &&
-                player.familyButtonShown(ui.map, reach),
+            familyButton =
+                cardsAway && !ui.startFamilyOpen && ui.retireView == RetireView() && stray == null && arrival == null &&
+                    future == null &&
+                    ui.lateSleep == null && ui.shift == null && visit == null && decor == null &&
+                    player.familyButtonShown(ui.map, reach, world.date),
             loading = ui.map == null && ui.error == null,
             hud = hudOf(running),
             hotbar = hotbar,
@@ -1722,6 +1767,7 @@ class WorldViewModel(
                         it.spent,
                         it.askLine,
                         pitching = it.pitch,
+                        newGeneration = it.newGeneration,
                     )
                 },
             storyBuilder = visit?.takeIf { it.talking }?.story?.let { world.storyBuilder(player, it) },
@@ -2552,6 +2598,24 @@ class WorldViewModel(
 
             WorldAction.CloseFamily -> local.update { it.copy(startFamilyOpen = false) }
 
+            is WorldAction.OpenRetire -> openRetire(action.childId)
+
+            WorldAction.CloseRetire -> local.update { it.copy(retireView = RetireView()) }
+
+            WorldAction.ConfirmRetire -> confirmRetire()
+
+            is WorldAction.StepLookStyle -> stepLook { creator, choices ->
+                stepCreatorStyle(creator, choices, action.family, action.step)
+            }
+
+            is WorldAction.StepLookColour -> stepLook { creator, choices ->
+                stepCreatorColour(creator, choices, action.family, action.step)
+            }
+
+            WorldAction.FinishLook -> finishLook()
+
+            WorldAction.DismissNewGeneration -> local.update { it.copy(retireView = RetireView()) }
+
             WorldAction.OpenSickCard -> if (game.game.value?.player?.sick != null) {
                 local.update { it.copy(sickOpen = true) }
             }
@@ -3341,6 +3405,13 @@ class WorldViewModel(
             // The night cards and the pass-out choice have their own buttons.
             ui.wake != null || ui.night != null || ui.injury != null -> Unit
 
+            // CTL-974: the retire flow's cards: Not now, Done (the look is kept) and OK.
+            ui.newGeneration != null -> onAction(WorldAction.DismissNewGeneration)
+
+            ui.lookSheet != null -> onAction(WorldAction.FinishLook)
+
+            ui.retire != null -> onAction(WorldAction.CloseRetire)
+
             // The stray's and the arrival's cards have their own buttons (CTL-908, CTL-917): Back doesn't answer them.
             ui.stray != null || ui.childArrival != null -> Unit
 
@@ -3919,8 +3990,11 @@ class WorldViewModel(
                 return
             }
         }
-        shop.value = ShopVisit(villagerId, counter)
         val running = game.game.value ?: return
+        // CTL-974: Pilar's first talk after a retirement greets the new generation (the Talk below sets talkedOn).
+        val greets = villagerId == PILAR_ID && running.player.elders != null &&
+            running.player.friendshipWith(villagerId).talkedOn == null
+        shop.value = ShopVisit(villagerId, counter, newGeneration = greets)
         if (running.player.friendshipWith(villagerId).talkedOn == running.state.date.day) return
         viewModelScope.launch {
             game.act(Action.Talk(villagerId))?.rejection?.let {
@@ -5241,6 +5315,66 @@ class WorldViewModel(
         }
     }
 
+    /** **Retire** on the Family card (CTL-974): a blocked option toasts why; else the retire card opens. */
+    private fun openRetire(childId: String) {
+        val option = state.value.startFamily?.retire?.firstOrNull { it.childId == childId } ?: return
+        option.blocked?.let {
+            toast(it, ToastType.Warning)
+            return
+        }
+        local.update { it.copy(startFamilyOpen = false, retireView = RetireView(childId = childId)) }
+    }
+
+    /** The atlas's creator, read once (CTL-974); empty when the atlas isn't there (tests, a placeholder atlas). */
+    private suspend fun loadCreator(): CreatorData = creatorData ?: run {
+        val text = runCatching { resources.read(Atlas.JSON).decodeToString() }.getOrNull()
+        val data = text?.let { runCatching { CreatorData(Atlas.parseCreator(it), Atlas.parseLooks(it)) }.getOrNull() }
+            ?: CreatorData(emptyList(), emptyMap())
+        data.also { creatorData = it }
+    }
+
+    /**
+     * **Retire** on the retire card (CTL-974): [Action.Retire]; refused, the engine's reason toasts and the card stays.
+     * Accepted, the look sheet opens from the parent's look (none without a creator: the new generation card).
+     */
+    private fun confirmRetire() {
+        val card = state.value.retire ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.Retire(card.childId)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.retireReason(), ToastType.Warning)
+                return@launch
+            }
+            val data = loadCreator()
+            val running = game.game.value ?: return@launch
+            val start = running.look.ifEmpty { data.looks["player"].orEmpty() }
+            val view = if (data.creator.isEmpty()) {
+                RetireView(newGeneration = true)
+            } else {
+                RetireView(look = LookEdit(creatorChoices(data.creator, start)))
+            }
+            local.update { it.copy(retireView = view) }
+        }
+    }
+
+    private fun stepLook(change: (List<CreatorFamily>, List<LookOption>) -> List<LookOption>) {
+        val creator = creatorData?.creator ?: return
+        local.update { ui ->
+            val edit = ui.retireView.look ?: return@update ui
+            ui.copy(retireView = ui.retireView.copy(look = LookEdit(change(creator, edit.choices))))
+        }
+    }
+
+    /** **Done** on the look sheet (CTL-974): the look is saved to the slot, then the new generation card shows. */
+    private fun finishLook() {
+        val edit = state.value.retireView.look ?: return
+        val creator = creatorData?.creator ?: return
+        viewModelScope.launch {
+            game.updateLook(CharacterLook.of(creator, edit.choices).layers)
+            local.update { it.copy(retireView = RetireView(newGeneration = true)) }
+        }
+    }
+
     /** **Rename** on the arrival card (CTL-917): [Action.RenameChild]; a name the engine refuses shows under the field. */
     private fun renameChild() {
         val card = state.value.childArrival ?: return
@@ -6514,6 +6648,8 @@ private data class ShopVisit(
     val teach: Boolean = false,
     /** CTL-943: Nora's pitch is open in her talk box. */
     val pitch: Boolean = false,
+    /** CTL-974: Pilar greets the new generation in this visit's box. */
+    val newGeneration: Boolean = false,
     /** CTL-943: the story builder is open over Nora's talk box with these choices. */
     val story: StoryVisit? = null,
     val marketTab: MarketTab = MarketTab.Buy,

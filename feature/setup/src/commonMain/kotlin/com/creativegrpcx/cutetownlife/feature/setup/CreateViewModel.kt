@@ -11,6 +11,10 @@ import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
 import com.creativegrpcx.cutetownlife.core.render.LookOption
+import com.creativegrpcx.cutetownlife.core.render.creatorChoices
+import com.creativegrpcx.cutetownlife.core.render.creatorRows
+import com.creativegrpcx.cutetownlife.core.render.stepCreatorColour
+import com.creativegrpcx.cutetownlife.core.render.stepCreatorStyle
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.PetKind
@@ -34,17 +38,8 @@ data class RoleOption(val label: String, val blurb: String, val role: Role?) {
     val comingSoon: Boolean get() = role == null
 }
 
-/** One look option group on the creator (D-106): its name, the style and colour picked, and how many there are. */
-data class LookRow(
-    val family: String,
-    val label: String,
-    val style: String,
-    val styleIndex: Int,
-    val styles: Int,
-    val colour: String,
-    val colourIndex: Int,
-    val colours: Int,
-)
+/** One look option group on the creator (D-106); core:render's, shared with the next generation's look (CTL-974). */
+typealias LookRow = com.creativegrpcx.cutetownlife.core.render.LookRow
 
 /**
  * Character creation (CTL-607, D-106): [name], the [look] (Cozy People layer ids from the atlas's creator, one
@@ -163,12 +158,12 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
 
             is CreateAction.SetIncidents -> local.update { it.copy(incidents = action.incidents) }
 
-            is CreateAction.StepStyle -> step(action.family) { choice, family ->
-                choice.copy(style = (choice.style + action.step).mod(family.styles.size))
+            is CreateAction.StepStyle -> local.update {
+                it.copy(choices = stepCreatorStyle(it.creator, it.choices, action.family, action.step))
             }
 
-            is CreateAction.StepColour -> step(action.family) { choice, family ->
-                choice.copy(colour = (choice.colour + action.step).mod(family.colours))
+            is CreateAction.StepColour -> local.update {
+                it.copy(choices = stepCreatorColour(it.creator, it.choices, action.family, action.step))
             }
 
             CreateAction.Create -> create()
@@ -176,14 +171,6 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
             CreateAction.Navigated -> local.update { it.copy(destination = null) }
 
             CreateAction.DismissMessage -> local.update { it.copy(message = null) }
-        }
-    }
-
-    private fun step(familyId: String, change: (LookOption, CreatorFamily) -> LookOption) {
-        local.update { ui ->
-            val family = ui.creator.firstOrNull { it.id == familyId } ?: return@update ui
-            if (family.styles.isEmpty() || family.colours < 1) return@update ui
-            ui.copy(choices = ui.choices.map { if (it.family == familyId) change(it, family) else it })
         }
     }
 
@@ -269,20 +256,7 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
             villageName = village,
             villageError = if (villageTouched) Names.problem(village)?.message("village name") else null,
             role = role,
-            lookRows = choices.mapNotNull { choice ->
-                val family = creator.firstOrNull { it.id == choice.family } ?: return@mapNotNull null
-                LookRow(
-                    family = family.id,
-                    label = FAMILY_LABELS[family.id] ?: family.id.replaceFirstChar { it.uppercase() },
-                    style = family.styles.getOrNull(choice.style)?.let(::styleLabel) ?: "",
-                    styleIndex = choice.style,
-                    styles = family.styles.size,
-                    colour = family.colourNames.getOrNull(choice.colour)?.let(::styleLabel)
-                        ?: "Colour ${choice.colour + 1}",
-                    colourIndex = choice.colour,
-                    colours = family.colours,
-                )
-            },
+            lookRows = creatorRows(creator, choices),
             look = look(),
             busy = busy,
             destination = destination,
@@ -296,14 +270,9 @@ class CreateViewModel(private val slot: Int, private val game: GameRepository, p
     }
 }
 
-/** The creator's starting choices: each option group at the style and colour of [look]'s layer in it, else the first. */
-internal fun choicesFor(creator: List<CreatorFamily>, look: List<String>): List<LookOption> = creator.map { family ->
-    family.layers.forEachIndexed { style, colours ->
-        val colour = colours.indexOfFirst { it in look }
-        if (colour >= 0) return@map LookOption(family.id, style, colour)
-    }
-    LookOption(family.id, 0, 0)
-}
+/** The creator's starting choices (core:render's [creatorChoices]). */
+internal fun choicesFor(creator: List<CreatorFamily>, look: List<String>): List<LookOption> =
+    creatorChoices(creator, look)
 
 /** What a name's [NameProblem] says on the creator. */
 private fun NameProblem.message(what: String): String = when (this) {
@@ -312,19 +281,6 @@ private fun NameProblem.message(what: String): String = when (this) {
     NameProblem.NOT_LETTERS -> "Letters and spaces only."
     NameProblem.BLOCKED -> "Please choose another $what."
 }
-
-/** A pack name as the creator shows it: "french_curl" -> "French curl". */
-private fun styleLabel(name: String): String =
-    name.replace('_', ' ').replace('-', ' ').replaceFirstChar { it.uppercase() }
-
-private val FAMILY_LABELS = mapOf(
-    "skin" to "Skin",
-    "eyes" to "Eyes",
-    "hair" to "Hair",
-    "top" to "Top",
-    "bottom" to "Bottom",
-    "shoes" to "Shoes",
-)
 
 /** D-106's roles: the engine's five (Fisher from CTL-705, fishing on screen), then Student, which comes later. */
 internal val ROLE_OPTIONS = listOf(

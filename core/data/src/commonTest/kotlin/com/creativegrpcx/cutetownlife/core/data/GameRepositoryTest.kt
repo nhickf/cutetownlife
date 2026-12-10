@@ -91,6 +91,20 @@ class GameRepositoryTest {
     }
 
     @Test
+    fun aNewLookIsSavedWithTheSlot() = runTest {
+        // CTL-974: the next generation's look replaces the portrait layers in slot.json at once.
+        val repository = repository()
+        repository.newGame(slot = 2, NewGame(look = listOf("body/1", "hair/wavy-0")))
+        val look = listOf("body/3", "hair/bob-2", "clothes/pants-1")
+        repository.updateLook(look)
+        assertEquals(look, repository.game.value!!.look)
+
+        val relaunched = repository()
+        assertEquals(OpenResult.Opened(), relaunched.open(2))
+        assertEquals(look, relaunched.game.value!!.look)
+    }
+
+    @Test
     fun anExportedSaveImportsIntoAnotherSlotButNeverOverTheGameInPlay() = runTest {
         // CTL-816: export saves the running game first, so the file holds it as it is now.
         val repository = repository()

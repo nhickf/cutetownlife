@@ -14,6 +14,7 @@ import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.isCraftedJewelry
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.pilarNewGenerationGreeting
 import com.creativegrpcx.cutetownlife.core.ui.villagerLines
 
 /**
@@ -142,6 +143,8 @@ internal fun GameState.talkUi(
     spent: SpentTimeUi? = null,
     askLine: String? = null,
     pitching: Boolean = false,
+    /** CTL-974: Pilar's first talk after a retirement greets the new generation. */
+    newGeneration: Boolean = false,
 ): TalkUi? {
     // CTL-917: a child of the house has their own talk box (Family.kt).
     if (player.family.children.any { it.id == villagerId }) return childTalkUi(player, villagerId, reaction, askLine)
@@ -161,6 +164,8 @@ internal fun GameState.talkUi(
         done != null -> REQUEST_THANKS
 
         reaction != null -> lines.reaction(reaction.reaction)
+
+        newGeneration -> pilarNewGenerationGreeting(player.name, player.generation)
 
         villager.birthday.matches(date) -> lines.birthday
 

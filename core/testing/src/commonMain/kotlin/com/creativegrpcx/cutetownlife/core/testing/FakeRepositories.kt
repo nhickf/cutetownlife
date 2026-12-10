@@ -154,6 +154,11 @@ class FakeGameRepository(
         saves++
     }
 
+    override suspend fun updateLook(look: List<String>) {
+        running.value = running.value?.copy(look = look)
+        saves++
+    }
+
     override suspend fun act(action: Action): Outcome? {
         val game = running.value ?: return null
         val outcome = reduce(game.state, action)
