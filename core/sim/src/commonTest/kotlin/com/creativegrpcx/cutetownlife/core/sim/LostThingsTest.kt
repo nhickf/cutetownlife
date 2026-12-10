@@ -238,7 +238,7 @@ class LostThingsTest {
 
     @Test
     fun aVersion52SaveLoadsWithTheLostThingDefaults() {
-        assertEquals(55, SaveCodec.CURRENT_VERSION)
+        assertEquals(56, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
         val saved = root.getValue("state").jsonObject

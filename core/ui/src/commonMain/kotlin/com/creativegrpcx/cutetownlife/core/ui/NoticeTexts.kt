@@ -89,6 +89,8 @@ fun Notice.text(): String = when (kind) {
 
     NoticeKind.SICK -> sickNotice(args.number(0).toInt())
 
+    NoticeKind.FIRE -> FIRE_NOTICE
+
     NoticeKind.HEARING -> hearingNotice(
         args.arg(0),
         TownProject.entries.firstOrNull { it.name == args.arg(1) },

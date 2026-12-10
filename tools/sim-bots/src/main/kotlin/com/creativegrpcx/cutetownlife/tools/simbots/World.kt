@@ -188,14 +188,18 @@ class World(
         }
     }
 
-    /** Each player's thefts, units stolen and sick days so far (CTL-956), by player id; empty while incidents are Off. */
+    /** Each player's thefts, units stolen, sick days (CTL-956) and kitchen fires (CTL-965) so far, by player id; empty while incidents are Off. */
     val incidents: Map<String, IncidentCount> get() = incidentWatch
 
     private val incidentWatch = linkedMapOf<String, IncidentCount>()
 
-    /** After a night: tonight's thefts, and a sick day for each player sick this morning. */
+    /** After a night: tonight's kitchen fires (CTL-965) and thefts, and a sick day for each player sick this morning. */
     private fun watchIncidents() {
         val night = state.lastNight ?: return
+        night.players.filter { it.fire }.forEach { player ->
+            val count = incidentWatch[player.playerId] ?: IncidentCount()
+            incidentWatch[player.playerId] = count.copy(fires = count.fires + 1)
+        }
         night.players.forEach { player ->
             val theft = player.theft ?: return@forEach
             val count = incidentWatch[player.playerId] ?: IncidentCount()
@@ -840,12 +844,12 @@ fun worldReport(runs: List<WorldRun>): String = buildString {
 /** Which of a scenario's drama settings a [World] keeps (CTL-956); false plays incidents Off and politics Clean. */
 data class DramaKept(val incidents: Boolean = false, val politics: Boolean = false)
 
-/** One player's incidents over a run (CTL-956): thefts, the units they took, and mornings woken sick. */
-data class IncidentCount(val thefts: Int = 0, val units: Long = 0, val sickDays: Int = 0)
+/** One player's incidents over a run (CTL-956): thefts, the units they took, mornings woken sick, kitchen fires (CTL-965). */
+data class IncidentCount(val thefts: Int = 0, val units: Long = 0, val sickDays: Int = 0, val fires: Int = 0)
 
 /**
- * Incidents per role (CTL-956, report only): each role's thefts, units stolen and sick days over the run, summed over
- * its actors and averaged over the seeds. Only humans have incidents, so AI neighbours' roles read 0.
+ * Incidents per role (CTL-956, report only): each role's thefts, units stolen, sick days and kitchen fires (CTL-965)
+ * over the run, summed over its actors and averaged over the seeds. Only humans have incidents, so AI neighbours' roles read 0.
  */
 fun incidentReport(runs: List<WorldRun>): String = buildString {
     appendLine("Incidents (report only): per role, summed over its actors, mean of ${runs.size} seeds")
@@ -857,9 +861,15 @@ fun incidentReport(runs: List<WorldRun>): String = buildString {
                     .sumOf { of(run.world.incidents[it.playerId] ?: IncidentCount()) }
             }.average(),
         )
-        listOf(role.label, mean { it.thefts.toDouble() }, mean { it.units.toDouble() }, mean { it.sickDays.toDouble() })
+        listOf(
+            role.label,
+            mean { it.thefts.toDouble() },
+            mean { it.units.toDouble() },
+            mean { it.sickDays.toDouble() },
+            mean { it.fires.toDouble() },
+        )
     }
-    table(listOf("Role", "Thefts", "Units", "Sick days"), rows)
+    table(listOf("Role", "Thefts", "Units", "Sick days", "Fires"), rows)
 }
 
 /** When a town project was funded (the night its cost was met) and finished (the night it was built), CTL-932. */

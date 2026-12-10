@@ -10,5 +10,5 @@
     { "kind": "NEIGHBOR", "role": "WORKER", "difficulty": "NORMAL" },
     { "kind": "NEIGHBOR", "role": "FISHER", "difficulty": "NORMAL" }
   ],
-  "notes": "The solo scenario with village incidents on (CTL-956): thefts and colds for the human, never the AI neighbours (politics stays Clean). The brains never treat a cold or buy the door lock. Report only: thefts, units stolen and sick days per role."
+  "notes": "The solo scenario with village incidents on (CTL-956): thefts, colds and kitchen fires (CTL-965) for the human, never the AI neighbours (politics stays Clean). The brains never treat a cold or buy the door lock. Report only: thefts, units stolen, sick days and fires per role (the farmer brain keeps its kitchen counter in the box, so it has no fires)."
 }

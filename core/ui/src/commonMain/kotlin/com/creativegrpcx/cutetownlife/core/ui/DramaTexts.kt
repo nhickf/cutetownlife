@@ -87,6 +87,9 @@ internal fun theftNotice(itemId: String, count: Long): String = "A thief took ${
 internal fun sickNotice(until: Int): String =
     "You caught a cold until ${GameDate(until).dayLabel}. The healer can cure it."
 
+/** The FIRE notice (CTL-965; CTL-966 adds the rest of the fire's words). No args. */
+internal const val FIRE_NOTICE = "A kitchen fire in the night. Nobody was hurt."
+
 // --- Lost things (FIND requests) ---
 
 /** A lost thing's name, lower case, for the middle of a sentence: "camera", "keys". */

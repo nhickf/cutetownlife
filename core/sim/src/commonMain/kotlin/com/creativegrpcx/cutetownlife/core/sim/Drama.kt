@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory
 import com.creativegrpcx.cutetownlife.core.model.Season
@@ -48,6 +49,11 @@ enum class IncidentLevel {
  * Scandals (CTL-958, Scandals.kt): the skim ([skimPercent], [skimDelayDays], [aiSkimChancePercent]), the SCANDAL lead
  * ([scandalLeadDays], [scandalFairPieces], [scandalStrongPieces], [scandalPayPercent]) and the hearing ([finePercent],
  * [scandalReputation], [scandalSalesDays], [scandalDemandPercent], [aiCaughtLimit]).
+ *
+ * Fire (CTL-965): the night's third incident, after theft and a cold, only with a placed kitchen counter and no
+ * extinguisher: [fireChancePercent], plus [fireDryPercent] in the Dry season and [fireCookedPercent] after a day of
+ * cooking. It scorches the kitchen ([Player.scorched]): no cooking and [scorchStamina] off the most stamina until
+ * [Action.RepairKitchen] ([fireRepairPesos], [fireRepairMinutes]); the extinguisher costs [extinguisherPrice].
  */
 @Serializable
 data class DramaTunables(
@@ -94,6 +100,19 @@ data class DramaTunables(
     val scandalDemandPercent: Int = 80,
     /** An AI official caught this many times doesn't run or sit again from the year's end (CTL-958). */
     val aiCaughtLimit: Int = 2,
+    /** A kitchen fire's chance (percent) a night for a human with a placed kitchen counter (CTL-965). */
+    val fireChancePercent: Int = 1,
+    /** ...plus this in the Dry season (CTL-965). */
+    val fireDryPercent: Int = 1,
+    /** ...plus this when the player cooked that day ([Player.cookedOn], CTL-965). */
+    val fireCookedPercent: Int = 2,
+    /** The fire extinguisher at the Hardware Store ([Upgrade.FIRE_EXTINGUISHER], CTL-965): no fire again. */
+    val extinguisherPrice: Long = 800,
+    /** A scorched kitchen takes this off the most stamina (with a cold too, never below [sickStaminaFloor]; CTL-965). */
+    val scorchStamina: Int = 10,
+    /** [Action.RepairKitchen] at the Hardware Store: an errand of [fireRepairMinutes] for [fireRepairPesos] (CTL-965). */
+    val fireRepairMinutes: Int = 30,
+    val fireRepairPesos: Long = 500,
 )
 
 /**
@@ -103,12 +122,20 @@ data class DramaTunables(
 @Serializable
 data class Sickness(val since: Int, val until: Int)
 
+/**
+ * A scorched kitchen (CTL-965): a kitchen fire in the night before the day [since] ([GameDate.day] numbering). While
+ * set, [Action.Cook] refuses [Rejection.KitchenScorched] and [maxStamina] is [DramaTunables.scorchStamina] lower; it
+ * stays until [Action.RepairKitchen].
+ */
+@Serializable
+data class Scorch(val since: Int)
+
 /** What a thief took from a house in the night (CTL-956): [units] of [itemId], from the chest when [fromChest]. */
 @Serializable
 data class Theft(val itemId: String, val units: Long, val fromChest: Boolean)
 
-/** One night's chances, in percent, for one player (CTL-956): a theft, then a cold. */
-internal data class IncidentChances(val theft: Int, val sick: Int)
+/** One night's chances, in percent, for one player (CTL-956): a theft, then a cold, then a kitchen fire (CTL-965). */
+internal data class IncidentChances(val theft: Int, val sick: Int, val fire: Int = 0)
 
 /** Salt of the incidents' own stream (CTL-956): never the game's. */
 private const val INCIDENT_STREAM = 0x1BC1_D3E7
@@ -130,10 +157,13 @@ private fun Inventory.stealableTotals(): Map<String, Long> = totals.filter { (id
  * The night's chances for [player] on a night of [season] (CTL-956). Theft: [DramaTunables.theftChancePercent] when
  * the player holds goods a thief takes (chest or bag) and has no door lock, halved (rounded down) by a dog at home;
  * a cold: [DramaTunables.sickChancePercent] in a Rainy or Typhoon season plus [DramaTunables.sickSkippedMealsPercent]
- * when no meal was eaten today, 0 while sick. [IncidentLevel.LOW] halves each (rounded down), OFF gives 0.
+ * when no meal was eaten today, 0 while sick. A kitchen fire (CTL-965): only with a placed kitchen counter, no
+ * extinguisher and the kitchen not scorched already: [DramaTunables.fireChancePercent], plus
+ * [DramaTunables.fireDryPercent] in the Dry season and [DramaTunables.fireCookedPercent] when the player cooked on
+ * [day] ([Player.cookedOn]). [IncidentLevel.LOW] halves each (rounded down), OFF gives 0.
  */
-internal fun Tunables.incidentChances(player: Player, season: Season): IncidentChances {
-    if (drama.incidents == IncidentLevel.OFF) return IncidentChances(0, 0)
+internal fun Tunables.incidentChances(player: Player, season: Season, day: Int = -1): IncidentChances {
+    if (drama.incidents == IncidentLevel.OFF) return IncidentChances(0, 0, 0)
     val goods = player.storage.stealableTotals().isNotEmpty() || player.inventory.stealableTotals().isNotEmpty()
     var theft = if (goods && !player.doorLock) drama.theftChancePercent else 0
     val dog = player.pet?.let { it.kind == PetKind.DOG && !it.atPilar } == true
@@ -145,35 +175,45 @@ internal fun Tunables.incidentChances(player: Player, season: Season): IncidentC
         (if (stormy) drama.sickChancePercent else 0) +
             (if (player.mealsToday == 0) drama.sickSkippedMealsPercent else 0)
     }
+    var fire = if (player.hasKitchen() && !player.extinguisher && player.scorched == null) {
+        drama.fireChancePercent + (if (season == Season.DRY) drama.fireDryPercent else 0) +
+            if (player.cookedOn == day) drama.fireCookedPercent else 0
+    } else {
+        0
+    }
     if (drama.incidents == IncidentLevel.LOW) {
         theft /= 2
         sick /= 2
+        fire /= 2
     }
-    return IncidentChances(theft, sick)
+    return IncidentChances(theft, sick, fire)
 }
 
-/** What the incidents did on one night: the state after, each player's theft and new cold. */
+/** What the incidents did on one night: the state after, each player's theft, new cold and kitchen fire. */
 internal data class IncidentsNight(
     val state: GameState,
     val thefts: Map<String, Theft>,
     val sicknesses: Map<String, Sickness>,
+    val fires: Set<String> = emptySet(),
 )
 
 /**
  * The night's incidents ([NightStep.INCIDENTS], CTL-956) on the night of [tonight]. First every cold whose
  * [Sickness.until] has come clears. Then, unless incidents are Off, for each human player past their first
  * [DramaTunables.incidentQuietDays] play days, one roll from [incidentSeed] (0..99): below the theft chance a theft,
- * below theft plus cold chance a cold, else nothing, so at most one incident a player.
+ * below theft plus cold chance a cold, below those plus the fire chance a kitchen fire (CTL-965), else nothing, so at
+ * most one incident a player.
  */
 internal fun GameState.incidentsNight(tonight: GameDate): IncidentsNight {
     val thefts = mutableMapOf<String, Theft>()
     val sicknesses = mutableMapOf<String, Sickness>()
+    val fires = mutableSetOf<String>()
     val after = players.map { player ->
         var current = player
         if (current.sick != null && current.sick!!.until <= tonight.day) current = current.copy(sick = null)
         val quiet = current.playDay(tonight.day) <= tunables.drama.incidentQuietDays
         if (!current.human || quiet || tunables.drama.incidents == IncidentLevel.OFF) return@map current
-        val chances = tunables.incidentChances(current, tonight.season)
+        val chances = tunables.incidentChances(current, tonight.season, tonight.day)
         val roll = SeededRandom(incidentSeed(tonight.day, current.id)).nextInt(0, 100)
         when {
             roll < chances.theft -> stolenFrom(current)?.let { (robbed, theft) ->
@@ -186,10 +226,15 @@ internal fun GameState.incidentsNight(tonight: GameDate): IncidentsNight {
                 sicknesses[current.id] = cold
                 current = current.copy(sick = cold)
             }
+
+            roll < chances.theft + chances.sick + chances.fire -> {
+                fires += current.id
+                current = current.copy(scorched = Scorch(since = tonight.day + 1))
+            }
         }
         current
     }
-    return IncidentsNight(copy(players = after), thefts, sicknesses)
+    return IncidentsNight(copy(players = after), thefts, sicknesses, fires)
 }
 
 /**
@@ -235,5 +280,36 @@ internal fun GameState.treatSickness(actor: String): Outcome {
     if (player.cash < fee) return reject(Rejection.NotEnoughCash(needed = fee, available = player.cash))
     return spend(Cost(tunables.drama.sickTreatMinutes, 0), actor) {
         it.copy(cash = it.cash - fee, sick = null).flow(MoneyFlow.HILOT, -fee)
+    }
+}
+
+/** True while the Hardware Store takes a visit of [minutes] starting at [clock] (it opens, and it ends by closing). */
+private fun Tunables.hardwareStoreOpenFor(clock: Clock, minutes: Int): Boolean =
+    clock >= hardwareOpens && clock.minutes + minutes <= hardwareCloses.minutes
+
+/** What [Action.RepairKitchen] costs today: [DramaTunables.fireRepairPesos] after inflation (CTL-965). */
+fun GameState.kitchenRepairPrice(): Long = inflated(tunables.drama.fireRepairPesos)
+
+/**
+ * [Action.RepairKitchen] at the Hardware Store (CTL-965): [NotScorched][Rejection.NotScorched], then
+ * [HardwareStoreClosed][Rejection.HardwareStoreClosed] (in its hours, the errand of [DramaTunables.fireRepairMinutes]
+ * ending by closing), then [NotEnoughCash][Rejection.NotEnoughCash] (no debt), then [TooLate][Rejection.TooLate] from
+ * the clock; the errand pays [kitchenRepairPrice] ([MoneyFlow.REPAIRS]), no stamina, and clears [Player.scorched] at
+ * once. The stamina isn't refilled.
+ */
+internal fun GameState.repairKitchen(actor: String): Outcome {
+    val player = player(actor)
+    val minutes = tunables.drama.fireRepairMinutes
+    val price = kitchenRepairPrice()
+    return when {
+        player.scorched == null -> reject(Rejection.NotScorched)
+
+        !tunables.hardwareStoreOpenFor(player.clock, minutes) -> reject(Rejection.HardwareStoreClosed)
+
+        player.cash < price -> reject(Rejection.NotEnoughCash(needed = price, available = player.cash))
+
+        else -> spend(Cost(minutes, 0), actor) {
+            it.copy(cash = it.cash - price, scorched = null).flow(MoneyFlow.REPAIRS, -price)
+        }
     }
 }
