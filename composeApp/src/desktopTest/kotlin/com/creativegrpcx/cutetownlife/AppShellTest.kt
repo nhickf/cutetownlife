@@ -395,20 +395,21 @@ class AppShellTest {
         assertEquals((0 until 30).toList(), plots.map { it.plotIndex })
         val field = village.places.getValue("Your farm")
         val start = village.tileAt(village.spawns.getValue("player-start"))
-        // All 30 planted: each still has a walkable tile above or below it, reached from the start.
+        // All 30 planted: each still has a walkable tile around it (plotInReach looks all round), reached from start.
         val planted = plots.map { village.tileAt(PixelPoint(it.rect.x, it.rect.y)) }.toSet()
         planted.forEachIndexed { i, tile ->
             assertTrue(village.rectOf(tile).let { r -> r.x >= field.x && r.bottom <= field.bottom }, "plot $i")
             assertTrue(grid.isWalkable(tile), "plot $i is walkable while empty")
-            val beside = listOf(Tile(tile.x, tile.y - 1), Tile(tile.x, tile.y + 1))
+            val beside = (-1..1).flatMap { dx -> (-1..1).map { dy -> Tile(tile.x + dx, tile.y + dy) } } - tile
             assertTrue(
                 beside.any { findPath(grid, start, it, planted) != null },
                 "plot $i can be reached with every plot planted",
             )
         }
         // The first plots a farmer leases are nearest the house.
-        assertEquals(Tile(4, 22), planted.first())
-        val reach = plotInReach(village, Tile(4, 23), Facing.Up, leased = 4)
+        // CTL-914: the studio's village (its field west of the plaza, plots 0 to 5 in the front row).
+        assertEquals(Tile(5, 25), planted.first())
+        val reach = plotInReach(village, Tile(5, 26), Facing.Up, leased = 4)
         assertEquals(0, reach?.plotIndex)
     }
 
@@ -439,12 +440,12 @@ class AppShellTest {
         val player = state.players.first { it.human }
         val hud = HudUi("07:20", false, "Dry 1", WeatherIcon.Clear, "₱1,410", 88, 100)
         val plots = listOf(
-            PlotUi(0, Tile(4, 22), PlotStage.Ready, "tomato"),
-            PlotUi(1, Tile(5, 22), PlotStage.Watered, "corn"),
-            PlotUi(2, Tile(6, 22), PlotStage.Dry, "eggplant"),
-            PlotUi(3, Tile(7, 22), PlotStage.Empty),
+            PlotUi(0, Tile(5, 25), PlotStage.Ready, "tomato"),
+            PlotUi(1, Tile(6, 25), PlotStage.Watered, "corn"),
+            PlotUi(2, Tile(7, 25), PlotStage.Dry, "eggplant"),
+            PlotUi(3, Tile(8, 25), PlotStage.Empty),
         )
-        val at = PixelPoint(6 * 16 + 8, 23 * 16 + 12)
+        val at = PixelPoint(7 * 16 + 8, 26 * 16 + 12)
         val thing = { i: Int -> village.interactables.first { it.plotIndex == i } }
         val water = InReach(
             Verb.Water,

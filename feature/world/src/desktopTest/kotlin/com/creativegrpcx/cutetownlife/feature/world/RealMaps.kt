@@ -22,3 +22,6 @@ internal object RealMaps : WorldResources {
 
     fun grid(map: TiledMap): CollisionGrid = CollisionGrid.of(map)
 }
+
+/** The real village's `player-start` spawn as the .tmj writes it, wherever it stands (tests move it). */
+internal val PLAYER_START = Regex("\"name\": \"player-start\",\\s*\"x\": -?\\d+(\\.\\d+)?,\\s*\"y\": -?\\d+(\\.\\d+)?,")

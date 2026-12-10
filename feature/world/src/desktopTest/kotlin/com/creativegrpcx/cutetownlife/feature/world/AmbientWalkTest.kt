@@ -27,11 +27,11 @@ class AmbientWalkTest {
     private val village: String = File(designRepoRoot(), "docs/design/maps/village-v1.tmj").readText()
 
     private fun resources(start: Tile?): WorldResources {
-        val spawn = "\"name\": \"player-start\",\n     \"x\": 88,\n     \"y\": 264,"
-        check(spawn in village) { "the village's player-start moved: update this test" }
+        // Wherever the map puts it (CTL-914: the village comes from the studio), move `player-start` to [start].
+        check(PLAYER_START.containsMatchIn(village)) { "the village has no player-start" }
         val text = start?.let {
-            village.replace(
-                spawn,
+            village.replaceFirst(
+                PLAYER_START,
                 "\"name\": \"player-start\",\n     \"x\": ${it.x * 16 + 8},\n     \"y\": ${it.y * 16 + 8},",
             )
         } ?: village

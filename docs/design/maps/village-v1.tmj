@@ -39833,8 +39833,8 @@
     {
      "id": 1095,
      "name": "home-teddy",
-     "x": 952,
-     "y": 664,
+     "x": 888,
+     "y": 648,
      "width": 0,
      "height": 0,
      "point": true
@@ -39887,7 +39887,7 @@
     {
      "id": 1101,
      "name": "home-dante",
-     "x": 968,
+     "x": 872,
      "y": 664,
      "width": 0,
      "height": 0,
@@ -40034,7 +40034,7 @@
     {
      "id": 1115,
      "name": "home-rosa",
-     "x": 936,
+     "x": 888,
      "y": 664,
      "width": 0,
      "height": 0,
@@ -40130,7 +40130,7 @@
     {
      "id": 1121,
      "name": "home-nora",
-     "x": 952,
+     "x": 856,
      "y": 680,
      "width": 0,
      "height": 0,

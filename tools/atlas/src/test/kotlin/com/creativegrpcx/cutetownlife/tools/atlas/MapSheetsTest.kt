@@ -86,10 +86,16 @@ class MapSheetsTest {
     }
 
     @Test
-    fun the_repos_maps_use_the_farm_terrain_and_the_interior() {
+    fun the_repos_maps_use_the_farm_terrain_the_studio_sheets_and_the_interior() {
         assertEquals(
             mapOf(
+                "packs/farm/Buildings/buildings.png" to listOf("village-v1"),
                 "packs/farm/tiles/tiles.png" to listOf("village-v1"),
+                "packs/fishing/Buildings/buildings_all.png" to listOf("village-v1"),
+                "packs/fishing/Tiles/tiles_all.png" to listOf("village-v1"),
+                "packs/nature/global.png" to listOf("village-v1"),
+                "packs/summer/100-summer-things-global.png" to listOf("village-v1"),
+                "packs/town/tiles/tiles.png" to listOf("village-v1"),
                 "packs/town/interior/interior.png" to
                     listOf(
                         "cooperative",

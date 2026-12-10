@@ -21,6 +21,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
+ * CTL-914: the tiles below are the studio's village-v1 (Nhick's wife's): the river runs down the east side with a dirt
+ * road across it at rows 20 to 23 (the `Bridge` walkway), the pond sits south of it with the fishing dock running
+ * down into it from its north bank (columns 46 and 47).
+ *
  * CTL-870: Nhick walked into the river and couldn't cross the bridge. This drives the real screen on the real
  * village-v1.tmj with the joystick (a touch drag in the left half), the player starting beside the water: into the
  * river from both banks and into the pond from every side (the walk stops on the bank), across the bridge end to end
@@ -39,10 +43,9 @@ class WaterWalkTest {
 
     /** The real village with `player-start` moved to the centre of [start]; the other maps are the test maps. */
     private fun resources(start: Tile): WorldResources {
-        val spawn = "\"name\": \"player-start\",\n     \"x\": 88,\n     \"y\": 264,"
-        check(spawn in village) { "the village's player-start moved: update this test" }
-        val moved = village.replace(
-            spawn,
+        check(PLAYER_START.containsMatchIn(village)) { "the village has no player-start" }
+        val moved = village.replaceFirst(
+            PLAYER_START,
             "\"name\": \"player-start\",\n     \"x\": ${start.x * 16 + 8},\n     \"y\": ${start.y * 16 + 8},",
         )
         return WorldResources { path ->
@@ -88,46 +91,46 @@ class WaterWalkTest {
 
     @Test
     fun theRiverStopsTheWalkOnTheWestBank() {
-        assertEquals(Tile(46, 20), walk(Tile(44, 20), dx = 1f, dy = 0f, ms = 2_000))
+        assertEquals(Tile(51, 12), walk(Tile(50, 12), dx = 1f, dy = 0f, ms = 2_000))
     }
 
     @Test
     fun theRiverStopsTheWalkOnTheEastBank() {
-        assertEquals(Tile(53, 20), walk(Tile(55, 20), dx = -1f, dy = 0f, ms = 2_000))
+        assertEquals(Tile(58, 12), walk(Tile(61, 12), dx = -1f, dy = 0f, ms = 2_000))
     }
 
     @Test
     fun thePondStopsTheWalkFromTheNorth() {
-        assertEquals(Tile(57, 35), walk(Tile(57, 33), dx = 0f, dy = 1f, ms = 2_000))
+        assertEquals(Tile(43, 35), walk(Tile(43, 33), dx = 0f, dy = 1f, ms = 2_000))
     }
 
     @Test
     fun thePondStopsTheWalkFromTheSouth() {
-        assertEquals(Tile(56, 47), walk(Tile(56, 47), dx = 0f, dy = -1f, ms = 2_000))
+        assertEquals(Tile(46, 41), walk(Tile(46, 43), dx = 0f, dy = -1f, ms = 2_000))
     }
 
     @Test
     fun thePondStopsTheWalkFromTheWest() {
-        assertEquals(Tile(53, 40), walk(Tile(53, 40), dx = 1f, dy = 0f, ms = 2_000))
+        assertEquals(Tile(41, 38), walk(Tile(37, 38), dx = 1f, dy = 0f, ms = 2_000))
     }
 
     @Test
     fun theBridgeCrossesTheRiverWestToEast() {
-        val end = assertNotNull(walk(Tile(44, 31), dx = 1f, dy = 0f, ms = 3_000))
-        assertEquals(31, end.y)
-        assertTrue(end.x >= 54, "over the bridge and off it on the east bank: $end")
+        val end = assertNotNull(walk(Tile(47, 22), dx = 1f, dy = 0f, ms = 3_000))
+        assertEquals(22, end.y)
+        assertTrue(end.x >= 57, "over the bridge and off it on the east bank: $end")
     }
 
     @Test
     fun theBridgeCrossesTheRiverEastToWest() {
-        val end = assertNotNull(walk(Tile(55, 31), dx = -1f, dy = 0f, ms = 3_000))
-        assertEquals(31, end.y)
-        assertTrue(end.x <= 45, "over the bridge and off it on the west bank: $end")
+        val end = assertNotNull(walk(Tile(57, 22), dx = -1f, dy = 0f, ms = 3_000))
+        assertEquals(22, end.y)
+        assertTrue(end.x <= 50, "over the bridge and off it on the west bank: $end")
     }
 
     @Test
     fun theDockRunsOutOntoThePond() {
-        assertEquals(Tile(58, 40), walk(Tile(58, 47), dx = 0f, dy = -1f, ms = 3_000))
+        assertEquals(Tile(46, 37), walk(Tile(46, 33), dx = 0f, dy = 1f, ms = 3_000))
     }
 
     @Test
@@ -135,18 +138,19 @@ class WaterWalkTest {
         val map = TiledMap.parse("village-v1", village)
         val grid = CollisionGrid.of(map)
         for ((bank, spot) in listOf(
-            Tile(46, 20) to "River",
-            Tile(53, 20) to "River",
-            Tile(57, 35) to "Pond",
-            Tile(56, 47) to "Pond",
-            Tile(53, 40) to "Pond",
-            Tile(58, 40) to "Pond",
+            Tile(51, 12) to "River",
+            Tile(58, 12) to "River",
+            Tile(43, 35) to "Pond",
+            Tile(46, 41) to "Pond",
+            Tile(41, 38) to "Pond",
+            Tile(46, 37) to "Pond",
         )) {
             assertTrue(grid.isWalkable(bank), "$bank")
             val reach = assertNotNull(inReach(map, bank, Clock.at(6, 0)), "$bank")
             assertEquals(Verb.Fish to spot, reach.verb to reach.interactable?.name, "$bank")
         }
-        // The crab traps on the river's west bank are still in reach from the bank.
-        assertEquals(Verb.Traps, inReach(map, Tile(46, 38), Clock.at(6, 0))?.verb)
+        // The crab traps sit on the dock, over the pond: used from their own tile.
+        assertTrue(grid.isWalkable(Tile(47, 36)))
+        assertEquals(Verb.Traps, inReach(map, Tile(47, 36), Clock.at(6, 0))?.verb)
     }
 }

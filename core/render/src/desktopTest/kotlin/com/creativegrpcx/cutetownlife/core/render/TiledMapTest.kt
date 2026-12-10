@@ -17,35 +17,32 @@ class TiledMapTest {
 
     @Test
     fun reads_the_village_layers() {
+        // CTL-914: village-v1 is drawn in the map studio, so this checks what the game reads, not where the art sits.
         assertEquals(64, village.width)
         assertEquals(48, village.height)
         assertEquals(16, village.tileWidth)
         assertEquals(1024, village.pixelWidth)
         assertEquals("Village v1", village.properties["name"])
 
-        val ground = village.layers.single()
-        assertEquals("ground", ground.name)
-        assertEquals(64 * 48, ground.gids.size)
-        assertFalse(ground.tall)
+        assertEquals(listOf("ground", "decor", "paths", "edges", "hills", "tall"), village.layers.map { it.name })
+        assertEquals(listOf("tall"), village.layers.filter { it.tall }.map { it.name })
+        village.layers.forEach { assertEquals(64 * 48, it.gids.size) }
 
-        val terrain = village.tilesets.single()
+        val terrain = village.tilesets.first()
         assertEquals("farm-terrain", terrain.name)
         assertEquals(54, terrain.columns)
         // CTL-870: the whole-water tile and every river / pond edge and corner tile (gen_water.py).
         assertEquals(setOf(648, 649, 650, 651, 652, 702, 704, 705, 706, 712, 713, 714, 756, 757, 758), terrain.blocked)
+        // Every tile any layer uses comes from one of the map's tilesets.
+        for (layer in village.layers) {
+            for (gid in layer.gids) if (gid != 0) assertNotNull(village.tilesetOf(gid), "${layer.name}: gid $gid")
+        }
 
-        // CTL-806 added Ramon's forge and the junkshop beside the jeep stop; CTL-808 the coop door and the pen gate;
-        // CTL-810 the jobs board beside the Village Hall door.
-        // CTL-868 the festival dressing: 16 bunting strings, 4 parols and the contest table (`festival`, shown on screen
-        // only on a festival afternoon).
-        // CTL-890 the food cart on the plaza (`festival`, `use: foodcart`).
-        assertEquals(108, village.sprites.size)
-        val hall = village.sprites.first { it.name == "Village Hall" }
-        assertEquals("building/village-hall", hall.sprite)
-        assertEquals(PixelRect(311, 54, 130, 106), hall.rect)
-        assertEquals(160, hall.footY)
-        assertEquals(73, village.collision.size)
-        assertEquals(PixelRect(288, 160, 448, 192), village.places["Plaza"])
+        // The festival dressing (CTL-868) and the food cart (CTL-890) are still sprites the festival can hide.
+        assertTrue(village.sprites.any { it.properties["festival"] == "bunting" })
+        assertTrue(village.sprites.any { it.properties["use"] == "foodcart" })
+        assertTrue(village.collision.isNotEmpty())
+        assertTrue("Plaza" in village.places)
     }
 
     @Test
@@ -56,14 +53,11 @@ class TiledMapTest {
         )
         val eatery = village.doors.single { it.name == "Eatery" }
         assertEquals("eatery" to "door", eatery.targetMap to eatery.targetSpawn)
-        assertEquals(PixelPoint(400, 472), village.spawns["eatery-door"])
         val hall = village.doors.last()
         assertEquals("village-hall" to "door", hall.targetMap to hall.targetSpawn)
-        assertEquals(PixelPoint(376, 168), village.spawns["hall-door"])
         val house = village.doors.first()
         assertEquals("house-1", house.targetMap)
         assertEquals("door", house.targetSpawn)
-        assertEquals(PixelRect(80, 224, 16, 16), house.rect)
         assertEquals("house-2", house.properties["upgraded_map"])
 
         assertEquals(
@@ -129,8 +123,24 @@ class TiledMapTest {
             ),
             village.spawns.keys,
         )
-        assertEquals(PixelPoint(480, 264), village.spawns["pilar"])
-        assertEquals(PixelPoint(88, 264), village.spawns["player-start"])
+        // Each village door has its own spawn just outside it, on a walkable tile next to the door's tile.
+        val grid = CollisionGrid.of(village)
+        val outside = mapOf(
+            "Your house" to "house-door",
+            "Hardware Store" to "hardware-door",
+            "Market" to "market-door",
+            "Cooperative" to "coop-door",
+            "Eatery" to "eatery-door",
+            "Village Hall" to "hall-door",
+        )
+        for ((door, spawn) in outside) {
+            val d = village.doors.single { it.name == door }
+            val at = village.tileAt(village.spawns.getValue(spawn))
+            val doorTile = village.tileAt(PixelPoint(d.rect.x + d.rect.w / 2, d.rect.y + d.rect.h / 2))
+            assertTrue(grid.isWalkable(at), "$spawn at $at")
+            val steps = kotlin.math.abs(at.x - doorTile.x) + kotlin.math.abs(at.y - doorTile.y)
+            assertTrue(steps <= 2, "$spawn near $door")
+        }
     }
 
     @Test
@@ -185,18 +195,14 @@ class TiledMapTest {
     @Test
     fun collision_matches_the_collision_layer_on_sampled_tiles() {
         val grid = CollisionGrid.of(village)
-        // The Village Hall's footprint (311..441 x 112..160) covers these tiles' centres.
-        assertFalse(grid.isWalkable(Tile(20, 7)))
-        assertFalse(grid.isWalkable(Tile(19, 7)))
-        // Above it, the roof is drawn but not solid: the player walks behind the building.
-        assertTrue(grid.isWalkable(Tile(20, 5)))
-        // The fountain's basin.
-        assertFalse(grid.isWalkable(Tile(32, 16)))
-        // Open ground: the player's start and the plaza.
-        assertTrue(grid.isWalkable(Tile(5, 16)))
-        assertTrue(grid.isWalkable(Tile(31, 15)))
-        // Water: the terrain tile with the `blocked` property, no collision rectangle there.
-        assertFalse(grid.isWalkable(Tile(48, 0)))
+        // A tile whose centre a collision rectangle covers is blocked; one no rectangle, water or edge touches is open.
+        for (rect in village.collision) {
+            val centre = village.tileAt(PixelPoint(rect.x + rect.w / 2, rect.y + rect.h / 2))
+            val c = PixelPoint(centre.x * 16 + 8, centre.y * 16 + 8)
+            if (c in rect) assertFalse(grid.isWalkable(centre), "collider at $centre")
+        }
+        // The player's start is open ground.
+        assertTrue(grid.isWalkable(village.tileAt(village.spawns.getValue("player-start"))))
         // Off the map.
         assertFalse(grid.isWalkable(Tile(-1, 0)))
         assertFalse(grid.isWalkable(Tile(64, 0)))
@@ -205,10 +211,12 @@ class TiledMapTest {
     @Test
     fun finds_doors_and_interactables_by_position() {
         val grid = CollisionGrid.of(village)
-        assertEquals("Market", grid.doorAt(PixelPoint(510, 150))?.name)
-        assertEquals("Village Hall", grid.doorAt(PixelPoint(376, 150))?.name)
-        assertEquals("Your house", grid.doorAt(Tile(5, 14))?.name)
-        assertNull(grid.doorAt(PixelPoint(88, 264)))
+        for (door in village.doors) {
+            val centre = PixelPoint(door.rect.x + door.rect.w / 2, door.rect.y + door.rect.h / 2)
+            assertEquals(door.name, grid.doorAt(centre)?.name)
+            assertEquals(door.name, grid.doorAt(village.tileAt(centre))?.name)
+        }
+        assertNull(grid.doorAt(village.spawns.getValue("player-start")))
 
         val house = maps.getValue("house-1")
         val inside = CollisionGrid.of(house)
@@ -241,36 +249,27 @@ class TiledMapTest {
                 assertEquals(onWalkway(tile), grid.isWalkable(tile), "water at $tile")
             }
         }
-        // The river (6 columns x 48 rows) and the pond (10 x 11) with their edges.
-        assertEquals(6 * 48 + 10 * 11, water)
+        // The village has a river and a pond.
+        assertTrue(water > 0)
     }
 
     @Test
-    fun ctl870_the_river_blocks_from_both_banks_and_the_pond_from_every_side() {
+    fun ctl870_no_one_walks_into_the_water_off_a_walkway() {
         val grid = CollisionGrid.of(village)
-        // The river: columns 47..52 are water (edges included), 46 and 53 the banks. Off the bridge's rows, every
-        // step from a bank into the river is refused.
-        for (y in listOf(0, 10, 20, 29, 33, 38, 47)) {
-            assertTrue(grid.isWalkable(Tile(46, y)), "west bank row $y")
-            assertTrue(grid.isWalkable(Tile(53, y)), "east bank row $y")
-            assertFalse(grid.isWalkable(Tile(47, y)), "into the river from the west, row $y")
-            assertFalse(grid.isWalkable(Tile(52, y)), "into the river from the east, row $y")
-            for (x in 48..51) assertFalse(grid.isWalkable(Tile(x, y)), "river at ($x, $y)")
-        }
-        // The pond: columns 54..63, rows 36..46 (with its edges). From the north (row 35), the south (row 47) and
-        // the west (column 53), off the dock.
-        for (x in 54..63) {
-            assertTrue(grid.isWalkable(Tile(x, 35)), "north bank ($x, 35)")
-            assertFalse(grid.isWalkable(Tile(x, 36)), "into the pond from the north at column $x")
-            if (x !in 58..59) {
-                assertTrue(grid.isWalkable(Tile(x, 47)), "south bank ($x, 47)")
-                assertFalse(grid.isWalkable(Tile(x, 46)), "into the pond from the south at column $x")
+        // Every open tile next to the water stays a bank: stepping on into the water is refused, unless a bridge or a
+        // pier holds that water tile.
+        var banks = 0
+        for (y in 0 until village.height) {
+            for (x in 0 until village.width) {
+                val tile = Tile(x, y)
+                if (!isWater(tile) || onWalkway(tile)) continue
+                assertFalse(grid.isWalkable(tile), "water at $tile")
+                for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                    if (grid.isWalkable(Tile(x + dx, y + dy))) banks++
+                }
             }
         }
-        for (y in 36..46) {
-            assertTrue(grid.isWalkable(Tile(53, y)), "west bank (53, $y)")
-            assertFalse(grid.isWalkable(Tile(54, y)), "into the pond from the west at row $y")
-        }
+        assertTrue(banks > 0, "the water has banks to fish from")
     }
 
     @Test
@@ -295,8 +294,20 @@ class TiledMapTest {
                     Tile(midCol, first.y - 1) to Tile(midCol, last.y + 1)
                 }
             } else {
-                // A pier: from the bank below its foot to its far end.
-                Tile(midCol, last.y + 1) to Tile(midCol, first.y)
+                // A pier: from the bank at one end of its long side to its far end over the water.
+                val vertical = way.rect.h >= way.rect.w
+                val ends = if (vertical) {
+                    listOf(
+                        Tile(midCol, first.y - 1) to Tile(midCol, last.y),
+                        Tile(midCol, last.y + 1) to Tile(midCol, first.y),
+                    )
+                } else {
+                    listOf(
+                        Tile(first.x - 1, midRow) to Tile(last.x, midRow),
+                        Tile(last.x + 1, midRow) to Tile(first.x, midRow),
+                    )
+                }
+                ends.first { (bank, _) -> grid.isWalkable(bank) && !isWater(bank) }
             }
             assertTrue(grid.isWalkable(from), "${way.name}: start $from")
             assertTrue(grid.isWalkable(to), "${way.name}: end $to")
@@ -309,8 +320,24 @@ class TiledMapTest {
 
     @Test
     fun ctl870_the_bridge_and_the_dock_draw_under_the_player() {
-        val flat = village.sprites.filter { it.onGround }.map { it.sprite }
-        assertEquals(listOf("prop/bridge", "prop/dock"), flat)
+        // A `ground` sprite, or a tall tile a walkway holds (CTL-914: the studio stamps the dock on `tall`), lies flat.
+        for (way in village.walkways) {
+            val first = village.tileAt(PixelPoint(way.rect.x, way.rect.y))
+            val last = village.tileAt(PixelPoint(way.rect.right - 1, way.rect.bottom - 1))
+            for (y in first.y..last.y) {
+                for (x in first.x..last.x) {
+                    village.layers.filter { it.tall && it.gid(x, y) != 0 }.forEach { layer ->
+                        assertTrue(village.liesFlat(layer, x, y), "${way.name}: tall tile at ($x, $y)")
+                    }
+                }
+            }
+        }
+        val tall = village.layers.single { it.tall }
+        val cells = (0 until village.height).flatMap { y -> (0 until village.width).map { x -> x to y } }
+        val standing = cells.first { (x, y) ->
+            tall.gid(x, y) != 0 && village.walkways.none { PixelPoint(x * 16 + 8, y * 16 + 8) in it.rect }
+        }
+        assertFalse(village.liesFlat(tall, standing.first, standing.second))
     }
 
     /** A breadth-first walk on [grid] in 4 directions, only over [allowed] tiles. */

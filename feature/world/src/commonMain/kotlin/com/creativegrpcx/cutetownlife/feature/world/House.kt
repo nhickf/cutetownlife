@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.render.Door
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 
 /**
@@ -11,7 +12,15 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 internal fun TiledMap.withHouse(level: Int): TiledMap {
     if (level <= 0) return this
     val spriteKey = if (level >= 2) "upgraded_sprite_2" else "upgraded_sprite"
-    val house = sprites.firstOrNull { spriteKey in it.properties } ?: return this
+    val mapKey = if (level >= 2) "upgraded_map_2" else "upgraded_map"
+    val grownDoors = doors.map { door ->
+        val target = door.properties[mapKey] ?: return@map door
+        val x = if (level >= 2) door.properties["upgraded_door_x_2"]?.toIntOrNull() else null
+        door.copy(targetMap = target, rect = x?.let { door.rect.copy(x = it) } ?: door.rect)
+    }
+    // CTL-914: a map drawn in the studio builds the house from pieces, with no house sprite to grow; the door still
+    // leads to the bigger interior.
+    val house = sprites.firstOrNull { spriteKey in it.properties } ?: return withDoors(grownDoors)
     val name = house.properties.getValue(spriteKey)
     val spriteWidth = HOUSE_SPRITE_WIDTHS[name] ?: house.rect.w
     val centre = house.rect.x * 2 + house.rect.w // twice the centre, so an odd width keeps its half pixel
@@ -26,12 +35,6 @@ internal fun TiledMap.withHouse(level: Int): TiledMap {
         } else {
             rect
         }
-    }
-    val mapKey = if (level >= 2) "upgraded_map_2" else "upgraded_map"
-    val grownDoors = doors.map { door ->
-        val target = door.properties[mapKey] ?: return@map door
-        val x = if (level >= 2) door.properties["upgraded_door_x_2"]?.toIntOrNull() else null
-        door.copy(targetMap = target, rect = x?.let { door.rect.copy(x = it) } ?: door.rect)
     }
     return TiledMap(
         id = id,
@@ -51,6 +54,24 @@ internal fun TiledMap.withHouse(level: Int): TiledMap {
         walkways = walkways,
     )
 }
+
+private fun TiledMap.withDoors(grown: List<Door>): TiledMap = TiledMap(
+    id = id,
+    width = width,
+    height = height,
+    tileWidth = tileWidth,
+    tileHeight = tileHeight,
+    properties = properties,
+    tilesets = tilesets,
+    layers = layers,
+    sprites = sprites,
+    collision = collision,
+    doors = grown,
+    interactables = interactables,
+    spawns = spawns,
+    places = places,
+    walkways = walkways,
+)
 
 /** The house sprites' widths in art px (sprites.json; all 73 tall), so a grown house keeps its lot's centre. */
 internal val HOUSE_SPRITE_WIDTHS = mapOf("house/player" to 63, "house/player-2" to 71, "house/player-3" to 94)
