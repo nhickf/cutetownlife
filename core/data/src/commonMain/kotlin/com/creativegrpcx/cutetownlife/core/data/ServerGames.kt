@@ -93,8 +93,10 @@ sealed interface HostResult {
 }
 
 /**
- * A world this device hosts (D-1001): its id and name, the join link to share, how it is reached, its password (null:
- * none) and timer, its [players] (every human of the world), the banned devices and the most players.
+ * A world this device hosts (D-1001): its id and name, the join link to share, the [address] and port it listens on,
+ * how it is reached, its password (null: none) and timer, its [players] (every human of the world), the AI
+ * [neighbours] holding roles (D-1001: free places show them), the banned devices, the most players and the host's
+ * [log] (CTL-987: the last [LOG_LINES] joins, leaves, saves, who slept and the timer, oldest first).
  */
 data class HostedGame(
     val worldId: String,
@@ -107,11 +109,19 @@ data class HostedGame(
     val maxPlayers: Int,
     val players: List<HostedPlayer>,
     val banned: List<String>,
-)
+    val address: String = "127.0.0.1",
+    val neighbours: List<HostedNeighbour> = emptyList(),
+    val log: List<HostLogLine> = emptyList(),
+) {
+    companion object {
+        /** The most log lines kept (CTL-987). */
+        const val LOG_LINES: Int = 50
+    }
+}
 
 /**
  * A player of a hosted world: the device it plays from, whether it is connected now and its ping (null while not; 0 on
- * the loopback), and its [today].
+ * the loopback), its [today] and its [look] (the creator's layer ids, for its picture; CTL-987).
  */
 data class HostedPlayer(
     val deviceId: String,
@@ -122,7 +132,50 @@ data class HostedPlayer(
     val connected: Boolean,
     val pingMillis: Int?,
     val today: PlayerToday,
+    val look: List<String> = emptyList(),
 )
+
+/** An AI neighbour of a hosted world (CTL-987): it holds its [role] while no player does. */
+data class HostedNeighbour(val playerId: String, val name: String, val role: Role?)
+
+/** A line of the host's log (CTL-987): when it happened (WallClock millis), the world's date then, and what. */
+data class HostLogLine(val atMillis: Long, val date: GameDate, val event: HostEvent)
+
+/** What the host's log records (CTL-987, D-1001's PC host window). */
+sealed interface HostEvent {
+    /** The world went up. */
+    data object Started : HostEvent
+
+    /** [name] joined the world for the first time. */
+    data class Joined(val name: String) : HostEvent
+
+    /** [name] connected again. */
+    data class CameBack(val name: String) : HostEvent
+
+    /** [name]'s connection closed. */
+    data class Left(val name: String) : HostEvent
+
+    /** [name] went to bed. */
+    data class Slept(val name: String) : HostEvent
+
+    /** [name] is away (their helpers, if any, keep working). */
+    data class WentAway(val name: String) : HostEvent
+
+    /** The night passed and the world was saved; it is now [date]. */
+    data class Saved(val date: GameDate) : HostEvent
+
+    /** The day timer started: [minutes] for the others. */
+    data class TimerStarted(val minutes: Int) : HostEvent
+
+    /** The host sent [name] away. */
+    data class Kicked(val name: String) : HostEvent
+
+    /** The host banned [name]. */
+    data class Banned(val name: String) : HostEvent
+
+    /** The host lifted the ban on [deviceId]. */
+    data class Unbanned(val deviceId: String) : HostEvent
+}
 
 /** Where a player is in the shared day (D-1003). */
 sealed interface PlayerToday {

@@ -7,6 +7,9 @@ plugins {
 
 kotlin {
     sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.render)
+        }
         val desktopTest by getting {
             dependencies {
                 implementation(compose.desktop.currentOs)

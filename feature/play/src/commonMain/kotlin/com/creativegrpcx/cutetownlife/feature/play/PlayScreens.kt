@@ -344,66 +344,13 @@ private fun RulesSection(state: HostSetupUiState, onAction: (HostSetupAction) ->
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     val scale = CuteTown.scale
     PixelPanel(Modifier.fillMaxWidth(), padding = Spacing.Space2) {
         Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
             PixelText(title, Modifier.semantics { heading() }, color = CuteTown.colors.textSecondary)
             content()
         }
-    }
-}
-
-/** The hosting screen with its ViewModel (CTL-986's first cut; CTL-987 builds it out). */
-@Composable
-fun HostingRoute(key: HostingKey, onPlay: (slot: Int) -> Unit, onTitle: () -> Unit) {
-    val viewModel: HostingViewModel = koinViewModel(key = "hosting-${key.slot}") { parametersOf(key.slot) }
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.destination) {
-        when (val destination = state.destination) {
-            is PlayDestination.World -> onPlay(destination.slot)
-            PlayDestination.Title -> onTitle()
-            else -> return@LaunchedEffect
-        }
-        viewModel.onAction(HostingAction.Navigated)
-    }
-    HostingScreen(state, viewModel::onAction)
-}
-
-/** The hosting screen's first cut: the world, how to reach it, the join link, the players; Play and Stop hosting. */
-@Composable
-fun HostingScreen(state: HostingUiState, onAction: (HostingAction) -> Unit) {
-    val colors = CuteTown.colors
-    val hosted = state.hosted
-    PlayPage(hosted?.let { "Hosting ${it.worldName}" } ?: "Hosting", onBack = null) {
-        Section("Join") {
-            if (hosted == null) {
-                PixelText("Not hosting.", color = colors.textSecondary)
-            } else {
-                state.reachLine?.let { PixelText(it) }
-                PixelText(hosted.joinLink, color = colors.textSecondary)
-            }
-        }
-        if (hosted != null) {
-            Section(state.playersLine.orEmpty()) {
-                hosted.players.forEach { player ->
-                    val role = player.role?.let { " · ${it.name.lowercase().replaceFirstChar(Char::uppercase)}" }
-                    PixelText("${player.name}${role.orEmpty()}${if (player.isHost) " · Host" else ""}")
-                }
-            }
-        }
-        PixelButton(
-            "Play",
-            { onAction(HostingAction.Play) },
-            Modifier.fillMaxWidth(),
-            enabled = hosted != null && !state.busy,
-        )
-        PixelButton(
-            "Stop hosting",
-            { onAction(HostingAction.StopHosting) },
-            Modifier.fillMaxWidth(),
-            enabled = !state.busy,
-        )
     }
 }
 
@@ -422,9 +369,10 @@ fun JoinRoute(onBack: () -> Unit) {
  * scrolls; the content is told whether the screen is landscape.
  */
 @Composable
-private fun PlayPage(
+internal fun PlayPage(
     title: String,
     onBack: (() -> Unit)?,
+    wideWidth: Int = LANDSCAPE_WIDTH,
     content: @Composable ColumnScope.(landscape: Boolean) -> Unit,
 ) {
     val scale = CuteTown.scale
@@ -439,7 +387,7 @@ private fun PlayPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                Modifier.widthIn(max = scale.dp(if (landscape) LANDSCAPE_WIDTH else FORM_WIDTH)).fillMaxWidth(),
+                Modifier.widthIn(max = scale.dp(if (landscape) wideWidth else FORM_WIDTH)).fillMaxWidth(),
                 verticalArrangement = gap,
             ) {
                 Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {

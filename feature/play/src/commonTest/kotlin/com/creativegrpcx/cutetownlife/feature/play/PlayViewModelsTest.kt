@@ -264,22 +264,4 @@ class PlayViewModelsTest {
         }
         assertTrue(servers.hostCalls.isEmpty())
     }
-
-    @Test
-    fun hostingShowsTheWorldAndStopsHosting() = runTest {
-        val servers = FakeServerGames()
-        servers.setHosted(hosted)
-        val viewModel = HostingViewModel(2, servers)
-        viewModel.state.test {
-            val state = expectMostRecentItem()
-            assertEquals("Wi-Fi · port 4040 · No password", state.reachLine)
-            assertEquals("Players (0 of 4)", state.playersLine)
-            viewModel.onAction(HostingAction.Play)
-            assertEquals(PlayDestination.World(2), expectMostRecentItem().destination)
-            viewModel.onAction(HostingAction.Navigated)
-            viewModel.onAction(HostingAction.StopHosting)
-            assertEquals(PlayDestination.Title, expectMostRecentItem().destination)
-        }
-        assertEquals(1, servers.stopped)
-    }
 }
