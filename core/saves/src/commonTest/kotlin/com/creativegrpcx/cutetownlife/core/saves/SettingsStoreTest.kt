@@ -1,6 +1,8 @@
 package com.creativegrpcx.cutetownlife.core.saves
 
 import com.creativegrpcx.cutetownlife.core.model.DeviceSettings
+import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.RecentWorld
 import com.creativegrpcx.cutetownlife.core.model.UiScale
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -26,6 +28,15 @@ class SettingsStoreTest {
             highContrast = true,
             uiScale = UiScale.X3,
             fullscreen = true,
+            recentWorlds = listOf(
+                RecentWorld(
+                    "w1", "Bagong Nayon", "Juan", "192.168.1.5", 4040, "Mara", "VENDOR",
+                    GameDate(
+                        3,
+                    ),
+                    1_700_000L,
+                ),
+            ),
         )
         assertEquals(WriteResult.Done, store.save(settings))
         assertEquals(settings, store.load())

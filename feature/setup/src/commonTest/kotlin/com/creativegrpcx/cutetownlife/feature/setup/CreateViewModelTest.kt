@@ -1,13 +1,16 @@
 package com.creativegrpcx.cutetownlife.feature.setup
 
+import com.creativegrpcx.cutetownlife.core.common.NameProblem
 import com.creativegrpcx.cutetownlife.core.data.NewGame
 import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
 import com.creativegrpcx.cutetownlife.core.render.LookOption
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.Politics
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
+import com.creativegrpcx.cutetownlife.core.testing.FakeServerGames
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -245,6 +248,65 @@ class CreateViewModelTest {
         )
         assertEquals(listOf(LookOption("hair", 1, 1)), choicesFor(families, listOf("x", "h/c1")))
         assertEquals(listOf(LookOption("hair", 0, 0)), choicesFor(families, listOf("x")))
+    }
+
+    private fun TestScope.joiner(servers: FakeServerGames): CreateViewModel {
+        val resources = SetupResources { path ->
+            ATLAS_JSON.takeIf { path == "files/atlas/atlas.json" }?.encodeToByteArray() ?: error(path)
+        }
+        val viewModel = CreateViewModel(-1, game, resources, joining = true, servers = servers)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        return viewModel
+    }
+
+    @Test
+    fun joiningNeedsOnlyANameAndMakesTheCharacterOnTheServer() = runTest {
+        val servers = FakeServerGames()
+        val creator = joiner(servers)
+        assertTrue(creator.ui.joining)
+        assertFalse(creator.ui.canCreate)
+        // The village name and the pet don't matter when joining.
+        creator.onAction(CreateAction.SetVillage(""))
+        creator.onAction(CreateAction.SetName("  Mara   Lopez "))
+        assertTrue(creator.ui.canCreate)
+        creator.onAction(CreateAction.ChooseRole(Role.VENDOR))
+
+        creator.onAction(CreateAction.Create)
+        val (name, role, look) = servers.characters.single()
+        assertEquals("Mara Lopez", name)
+        assertEquals(Role.VENDOR, role)
+        assertEquals(listOf("body/5", "eyes/4", "hair/wavy-0"), look)
+        assertEquals(SetupDestination.Joined, creator.ui.destination)
+        assertTrue(game.setups.isEmpty())
+        creator.onAction(CreateAction.Navigated)
+        assertNull(creator.ui.destination)
+    }
+
+    @Test
+    fun aRefusedCharacterShowsItsMessageAndStaysOnTheCreator() = runTest {
+        val servers = FakeServerGames(characterRefusal = Rejection.WorldFull(4))
+        val creator = joiner(servers)
+        creator.onAction(CreateAction.SetName("Mara"))
+        creator.onAction(CreateAction.Create)
+        assertEquals("The world is full now.", creator.ui.message)
+        assertNull(creator.ui.destination)
+        assertFalse(creator.ui.busy)
+
+        creator.onAction(CreateAction.DismissMessage)
+        servers.characterRefusal = Rejection.InvalidName(NameProblem.BLOCKED)
+        creator.onAction(CreateAction.Create)
+        assertEquals("Please choose another name.", creator.ui.message)
+        assertNull(creator.ui.destination)
+    }
+
+    @Test
+    fun joiningWithABadNameSendsNothing() = runTest {
+        val servers = FakeServerGames()
+        val creator = joiner(servers)
+        creator.onAction(CreateAction.SetName("Juan2"))
+        creator.onAction(CreateAction.Create)
+        assertTrue(servers.characters.isEmpty())
+        assertEquals("Letters and spaces only.", creator.ui.nameError)
     }
 }
 

@@ -1100,6 +1100,12 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            (HostLogLine(atMillis, date, HostEvent): Started, Joined, CameBack, Left (never the host's own
                            connection), Slept, WentAway, Saved (the night), TimerStarted, Kicked, Banned, Unbanned; the last
                            LOG_LINES 50, diffed from each change of the session); HostedPlayer.look
+                           CTL-988: join(target, password, remember) keeps a password for the world (this run) only when remember;
+                           JoinTarget.Address.worldId; gamesNearby(): Flow<List<NearbyWorld>> (core:netplay's discovery behind an
+                           injectable listen, NearbyStatus Open / Password / Full / NeedsVersion; a failing listener ends empty);
+                           recentWorlds (core:model DeviceSettings.recentWorlds: RecentWorld, newest first, MAX_RECENT_WORLDS 5,
+                           written on InWorld, refreshed on leaving); FirstVisit.hostName / people (WorldPerson: host, players, AI
+                           neighbours); InWorld(kit: WelcomeKit?) after day 1 (cash, the JOIN_GRANT flow, goods, tools, plots, animals)
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light, Dusk and High contrast, CTL-818; Primitives; Spacing; never
@@ -2024,7 +2030,7 @@ feature/play             ✓ playing together (CTL-986, D-1001): PlayTogetherKey
                            forHosting = true), back here with it picked), Players 2..max, Timer Off / 10 / 20 / 30, Who joins Wi-Fi
                            / Address, Password (empty none, at most 16), World rules · Edit (opens the slot as the running game,
                            then SettingsKey(fromGame = true); Back closes it), Start hosting -> ServerGames.host -> HostingKey
-                           (only the title under it); a refusal is a Danger toast. JoinKey's screen is a placeholder until CTL-988
+                           (only the title under it); a refusal is a Danger toast
                            The hosting screen (CTL-987, D-1001; HostingViewModel.kt, HostingScreen.kt): the join card (core:ui's
                            QrCodeView of HostedGame.joinLink, never the password; the address and port, the world, Wi-Fi / Address,
                            Password on / No password); Players (n of max): the host's row, then guests (picture from the look through
@@ -2035,6 +2041,17 @@ feature/play             ✓ playing together (CTL-986, D-1001): PlayTogetherKey
                            saves first.") -> stopHosting -> the title. Landscape / desktop (the PC host window): join card, buttons
                            and the log left (HostedGame.log newest first, "Dry 14 · Mara joined"), the players table with Today
                            (Asleep, Up · 18:40, Away · helpers on) right
+                           Joining (CTL-988, D-1002; JoinViewModel.kt, JoinScreen.kt): Recent (ServerGames.recentWorlds, "Mara (Vendor) ·
+                           Dry 14", last played) -> join(Address(address, port, worldId)); On this Wi-Fi (gamesNearby() collected only
+                           while the screen is subscribed: "Searching", world, "Nhick's game", n of max, tags Password / Full / Needs
+                           vX, the last two disabled with why), the empty line, Scan code (Disabled "Coming soon"), Address (host and
+                           port 1..65535, default 4040), Join. The password sheet ("Nhick set a password", Remember for this game ->
+                           join's remember), the joining card (four steps and a bar, Cancel), one error sheet a JoinFailure
+                           (JoinUiState.errorFor; NeedsPassword opens the password sheet), First visit (people: the host, players, AI
+                           neighbours) -> Make my character -> CreateKey(SERVER_SLOT, forJoining = true) (feature:setup: no village,
+                           pet or World rows; ServerGames.makeCharacter -> SetupDestination.Joined, back to Join); the join keeps
+                           running in viewModelScope under the creator; InWorld(kit) -> the Welcome kit card (Start playing) or
+                           straight to WorldKey(SERVER_SLOT)
 feature/<name>             phone, host, photo, collections, shop
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets

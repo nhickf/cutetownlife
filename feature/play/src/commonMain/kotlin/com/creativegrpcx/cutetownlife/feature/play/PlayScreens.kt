@@ -354,16 +354,6 @@ internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit)
     }
 }
 
-/** Joining a game: CTL-988 builds it (games nearby, the code, an address). */
-@Composable
-fun JoinRoute(onBack: () -> Unit) {
-    PlayPage("Join a game", onBack) {
-        Section("Coming next") {
-            PixelText("Games nearby, scanning the code and typing an address come next.")
-        }
-    }
-}
-
 /**
  * A play screen's page: Back and the [title] on top, then [content] in a centred column (wider in landscape) that
  * scrolls; the content is told whether the screen is landscape.

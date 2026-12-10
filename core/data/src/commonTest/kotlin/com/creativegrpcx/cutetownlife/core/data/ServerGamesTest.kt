@@ -1,6 +1,9 @@
 package com.creativegrpcx.cutetownlife.core.data
 
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.MAX_RECENT_WORLDS
+import com.creativegrpcx.cutetownlife.core.netplay.Announcement
+import com.creativegrpcx.cutetownlife.core.netplay.Heard
 import com.creativegrpcx.cutetownlife.core.saves.LoadResult
 import com.creativegrpcx.cutetownlife.core.saves.SaveStore
 import com.creativegrpcx.cutetownlife.core.saves.SettingsStore
@@ -16,6 +19,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -35,6 +39,8 @@ class ServerGamesTest {
     private val network = LoopbackNetwork()
 
     private inner class Device(scope: TestScope, val id: String, version: String = VERSION) {
+        /** What this device hears on the Wi-Fi (a test's announcements). */
+        val heard = MutableSharedFlow<Heard>()
         private val fs = FakeFileSystem()
         private val root = "/data/saves".toPath()
         private val dispatcher = StandardTestDispatcher(scope.testScheduler)
@@ -55,6 +61,8 @@ class ServerGamesTest {
             clock = clock,
             dispatcher = dispatcher,
             scope = CoroutineScope(scope.backgroundScope.coroutineContext + dispatcher),
+            epochMillis = { 1_000_000L + scope.testScheduler.currentTime },
+            listen = { heard },
         )
 
         val game: RunningGame get() = assertNotNull(games.game.value)
@@ -77,9 +85,10 @@ class ServerGamesTest {
         password: String? = null,
         name: String = "Mara",
         role: Role = Role.VENDOR,
+        remember: Boolean = true,
     ): List<JoinState> {
         val states = mutableListOf<JoinState>()
-        backgroundScope.launch { device.servers.join(JoinTarget.Link(link), password).toList(states) }
+        backgroundScope.launch { device.servers.join(JoinTarget.Link(link), password, remember).toList(states) }
         runCurrent()
         if (states.lastOrNull() is JoinState.FirstVisit) {
             backgroundScope.launch { assertNull(device.servers.makeCharacter(name, role, emptyList())) }
@@ -109,7 +118,7 @@ class ServerGamesTest {
         assertEquals(1, visit.players)
         assertEquals(4, visit.maxPlayers)
         assertTrue(visit.residents > 0)
-        assertEquals(JoinState.InWorld, states.last())
+        assertEquals(JoinState.InWorld(), states.last())
 
         assertEquals("Mara", guest.game.player.name)
         assertEquals(Role.VENDOR, guest.game.player.role)
@@ -128,7 +137,7 @@ class ServerGamesTest {
         runCurrent()
         val again = join(guest, hosted.joinLink)
         assertTrue(again.none { it is JoinState.FirstVisit })
-        assertEquals(JoinState.InWorld, again.last())
+        assertEquals(JoinState.InWorld(), again.last())
         assertEquals("Mara", guest.game.player.name)
     }
 
@@ -180,7 +189,7 @@ class ServerGamesTest {
         val mara = Device(this, "d-mara")
         assertEquals(JoinState.Failed(JoinFailure.NeedsPassword), join(mara, hosted.joinLink).last())
         assertEquals(JoinState.Failed(JoinFailure.WrongPassword), join(mara, hosted.joinLink, "rose").last())
-        assertEquals(JoinState.InWorld, join(mara, hosted.joinLink, "sampaguita").last())
+        assertEquals(JoinState.InWorld(), join(mara, hosted.joinLink, "sampaguita").last())
 
         // Two of two: a third device is refused.
         val ben = Device(this, "d-ben")
@@ -214,7 +223,7 @@ class ServerGamesTest {
         // The password is remembered for the run: unbanned, Mara comes back without typing it.
         backgroundScope.launch { assertNull(host.servers.unban("d-mara")) }
         runCurrent()
-        assertEquals(JoinState.InWorld, join(mara, hosted.joinLink).last())
+        assertEquals(JoinState.InWorld(), join(mara, hosted.joinLink).last())
     }
 
     @Test
@@ -317,6 +326,194 @@ class ServerGamesTest {
         assertEquals(GameDate(2), night.date)
 
         assertTrue(host.servers.hosted.value!!.log.size <= HostedGame.LOG_LINES)
+    }
+
+    @Test
+    fun aGameNearbyAppearsWithItsStatusAndExpiresAfterFiveSeconds() = runTest {
+        val mara = Device(this, "d-mara")
+        val seen = mutableListOf<List<NearbyWorld>>()
+        backgroundScope.launch { mara.servers.gamesNearby().toList(seen) }
+        runCurrent()
+        assertEquals(emptyList(), seen.last())
+        fun said(id: String, players: Int = 1, password: Boolean = false, version: String = VERSION) = Heard(
+            "192.168.1.$id",
+            Announcement(
+                worldId = "w$id",
+                worldName = "Town $id",
+                hostName = "Host $id",
+                players = players,
+                maxPlayers = 4,
+                gameVersion = version,
+                password = password,
+                port = 4040,
+            ),
+        )
+        mara.heard.emit(said("1"))
+        mara.heard.emit(said("2", password = true))
+        mara.heard.emit(said("3", players = 4))
+        mara.heard.emit(said("4", version = "0.0.9"))
+        runCurrent()
+        val list = seen.last()
+        assertEquals(
+            listOf(
+                NearbyStatus.Open,
+                NearbyStatus.Password,
+                NearbyStatus.Full,
+                NearbyStatus.NeedsVersion("0.0.9"),
+            ),
+            list.map { it.status },
+        )
+        assertEquals("192.168.1.1", list.first().address)
+        assertEquals(4040, list.first().port)
+        assertTrue(list[0].joinable && list[1].joinable && !list[2].joinable && !list[3].joinable)
+
+        advanceTimeBy(3_000)
+        mara.heard.emit(said("1"))
+        runCurrent()
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertEquals(listOf("w1"), seen.last().map { it.worldId })
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertEquals(emptyList(), seen.last())
+    }
+
+    @Test
+    fun aDiscoveryFailureEndsInAnEmptyList() = runTest {
+        val (_, hosted) = host()
+        val device = Device(this, "d-mara")
+        val failing = DefaultServerGames(
+            games = device.games,
+            store = device.store,
+            settings = device.settings,
+            network = network,
+            gameVersion = VERSION,
+            clock = object : WallClock {
+                override fun nowMillis(): Long = testScheduler.currentTime
+
+                override suspend fun sleep(millis: Long) = delay(millis)
+            },
+            dispatcher = StandardTestDispatcher(testScheduler),
+            scope = backgroundScope,
+            listen = { error("no socket") },
+        )
+        assertEquals(listOf(emptyList()), failing.gamesNearby().toList())
+        assertTrue(hosted.joinLink.isNotEmpty())
+    }
+
+    @Test
+    fun aPasswordIsRememberedOnlyWhenAskedTo() = runTest {
+        val (hostDevice, hosted) = host(HostSetup(maxPlayers = 4, password = "sampaguita"))
+        val forgetful = Device(this, "d-ben")
+        assertEquals(
+            JoinState.InWorld(),
+            join(forgetful, hosted.joinLink, "sampaguita", name = "Ben", remember = false).last(),
+        )
+        forgetful.games.close()
+        runCurrent()
+        assertEquals(JoinState.Failed(JoinFailure.NeedsPassword), join(forgetful, hosted.joinLink).last())
+
+        val keeper = Device(this, "d-mara")
+        assertEquals(JoinState.InWorld(), join(keeper, hosted.joinLink, "sampaguita").last())
+        keeper.games.close()
+        runCurrent()
+        // An address with the world's id finds the remembered password too.
+        val states = mutableListOf<JoinState>()
+        backgroundScope.launch {
+            keeper.servers.join(JoinTarget.Address("127.0.0.1", 4040, worldId = "wrong")).toList(states)
+        }
+        runCurrent()
+        assertEquals(JoinState.Failed(JoinFailure.NeedsPassword), states.last())
+        states.clear()
+        val worldId = DefaultServerGames.worldIdOf(hostDevice.game.state)
+        backgroundScope.launch {
+            keeper.servers.join(JoinTarget.Address("127.0.0.1", 4040, worldId)).toList(states)
+        }
+        runCurrent()
+        assertEquals(JoinState.InWorld(), states.last())
+    }
+
+    @Test
+    fun aFirstVisitListsTheHostThenThePlayersThenTheNeighbours() = runTest {
+        val (_, hosted) = host()
+        val ben = Device(this, "d-ben")
+        join(ben, hosted.joinLink, name = "Ben", role = Role.FISHER)
+        val mara = Device(this, "d-mara")
+        val visit = assertIs<JoinState.FirstVisit>(join(mara, hosted.joinLink).first { it is JoinState.FirstVisit })
+        assertEquals("Juan", visit.hostName)
+        assertEquals(listOf("Juan", "Ben"), visit.people.take(2).map { it.name })
+        assertEquals(listOf(true, false), visit.people.take(2).map { it.isHost })
+        assertTrue(visit.people.take(2).none { it.ai })
+        assertTrue(visit.people.drop(2).isNotEmpty() && visit.people.drop(2).all { it.ai && !it.isHost })
+    }
+
+    @Test
+    fun aCharacterMadeAfterDayOneGetsAWelcomeKitAndOnDayOneNone() = runTest {
+        val (host, hosted) = host()
+        val early = Device(this, "d-early")
+        assertEquals(JoinState.InWorld(null), join(early, hosted.joinLink, name = "Eli").last())
+
+        assertTrue(assertNotNull(host.games.act(Action.Sleep)).accepted)
+        runCurrent()
+        assertTrue(assertNotNull(early.games.act(Action.Sleep)).accepted)
+        runCurrent()
+        assertEquals(GameDate(2), host.game.state.date)
+
+        val late = Device(this, "d-late")
+        val last = assertIs<JoinState.InWorld>(join(late, hosted.joinLink, name = "Lia", role = Role.FISHER).last())
+        val kit = assertNotNull(last.kit)
+        assertEquals(2, kit.day)
+        assertEquals(Role.FISHER, kit.role)
+        assertTrue(kit.grant > 0, "others are worth something")
+        assertEquals(late.game.player.cash, kit.cash)
+        assertEquals(late.game.player.plots.size, kit.plots)
+        assertTrue(kit.tools.isNotEmpty())
+        assertEquals(kit.tools.sortedBy { it.ordinal }, kit.tools)
+
+        // Coming back is not a first visit: no kit.
+        late.games.close()
+        runCurrent()
+        assertEquals(JoinState.InWorld(null), join(late, hosted.joinLink).last())
+    }
+
+    @Test
+    fun recentWorldsAreWrittenNewestFirstCappedAndTheSameWorldReplaced() = runTest {
+        val (_, hosted) = host()
+        val mara = Device(this, "d-mara")
+        join(mara, hosted.joinLink)
+        val first = mara.servers.recentWorlds.first().single()
+        assertEquals("Bagong Nayon", first.worldName)
+        assertEquals("Juan", first.hostName)
+        assertEquals("Mara", first.characterName)
+        assertEquals(Role.VENDOR.name, first.role)
+        assertEquals("127.0.0.1", first.address)
+        assertEquals(4040, first.port)
+        assertEquals(GameDate.FIRST, first.date)
+
+        // Joining the same world again replaces its entry and refreshes the time.
+        mara.games.close()
+        advanceTimeBy(5_000)
+        runCurrent()
+        join(mara, hosted.joinLink)
+        val again = mara.servers.recentWorlds.first()
+        assertEquals(1, again.size)
+        assertTrue(again.single().lastPlayedMillis > first.lastPlayedMillis)
+
+        // Six other worlds: newest first, at most five.
+        mara.settings.update { s ->
+            s.copy(
+                recentWorlds =
+                    (1..MAX_RECENT_WORLDS).map { n -> first.copy(worldId = "w-old-$n", worldName = "Old $n") } +
+                        s.recentWorlds,
+            )
+        }
+        mara.games.close()
+        runCurrent()
+        join(mara, hosted.joinLink)
+        val capped = mara.servers.recentWorlds.first()
+        assertEquals(MAX_RECENT_WORLDS, capped.size)
+        assertEquals("Bagong Nayon", capped.first().worldName)
+        assertEquals(listOf("Old 1", "Old 2", "Old 3", "Old 4"), capped.drop(1).map { it.worldName })
     }
 
     private companion object {

@@ -55,7 +55,7 @@ fun TitleRoute(
             SetupDestination.Settings -> onSettings()
             is SetupDestination.Create -> onCreate(destination.slot)
             SetupDestination.PlayTogether -> onPlayTogether()
-            null -> return@LaunchedEffect
+            SetupDestination.Joined, null -> return@LaunchedEffect
         }
         viewModel.onAction(TitleAction.Navigated)
     }

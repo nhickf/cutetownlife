@@ -55,15 +55,21 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Character creation for [key]'s slot with its ViewModel; [onPlay] enters the new game, [onBack] leaves. */
+/**
+ * Character creation for [key]'s slot with its ViewModel; [onPlay] enters the new game, [onBack] leaves. For a joined
+ * world's first visit (CTL-988, [CreateKey.forJoining]) [onJoined] comes back to the Join screen.
+ */
 @Composable
-fun CreateRoute(key: CreateKey, onPlay: (slot: Int) -> Unit, onBack: () -> Unit) {
-    val viewModel: CreateViewModel = koinViewModel(key = "create-${key.slot}") { parametersOf(key.slot) }
+fun CreateRoute(key: CreateKey, onPlay: (slot: Int) -> Unit, onBack: () -> Unit, onJoined: () -> Unit = {}) {
+    val viewModel: CreateViewModel = koinViewModel(key = "create-${key.slot}-${key.forJoining}") {
+        parametersOf(key.slot, key.forJoining)
+    }
     val resources = koinInject<SetupResources>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.destination) {
         when (val destination = state.destination) {
             is SetupDestination.World -> onPlay(destination.slot)
+            SetupDestination.Joined -> onJoined()
             else -> return@LaunchedEffect
         }
         viewModel.onAction(CreateAction.Navigated)
@@ -103,7 +109,11 @@ fun CreateScreen(
             val width = Modifier.widthIn(max = scale.dp(FORM_WIDTH)).fillMaxWidth()
             Row(width, horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Back", onBack)
-                PixelText("New character", Modifier.weight(1f).semantics { heading() }, style = CuteTown.type.title)
+                PixelText(
+                    if (state.joining) "Your character" else "New character",
+                    Modifier.weight(1f).semantics { heading() },
+                    style = CuteTown.type.title,
+                )
             }
             PixelPanel(width, padding = Spacing.Space2) {
                 Column(verticalArrangement = gap) {
@@ -143,34 +153,38 @@ fun CreateScreen(
                     PixelText("Student: coming soon.", color = colors.textSecondary)
                 }
             }
-            PixelPanel(width, padding = Spacing.Space2) {
-                Column(verticalArrangement = gap) {
-                    PixelText("Pet", color = colors.textSecondary)
-                    Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
-                        state.pets.forEach { option ->
-                            option.sprite?.let { Sprite(atlas, it, Modifier.size(scale.dp(PET_SPRITE))) }
+            if (!state.joining) {
+                PixelPanel(width, padding = Spacing.Space2) {
+                    Column(verticalArrangement = gap) {
+                        PixelText("Pet", color = colors.textSecondary)
+                        Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
+                            state.pets.forEach { option ->
+                                option.sprite?.let { Sprite(atlas, it, Modifier.size(scale.dp(PET_SPRITE))) }
+                            }
                         }
-                    }
-                    PixelTabs(
-                        labels = state.pets.map { it.label },
-                        selectedIndex = state.pets.indexOfFirst { it.choice == state.pet },
-                        onSelect = { onAction(CreateAction.ChoosePet(state.pets[it].choice)) },
-                    )
-                    if (state.pet == PetChoice.NONE) {
-                        PixelText(STRAY_NOTE, color = colors.textSecondary)
-                    } else {
-                        NameField("Pet name", state.petName, state.petNameError) {
-                            onAction(CreateAction.SetPetName(it))
+                        PixelTabs(
+                            labels = state.pets.map { it.label },
+                            selectedIndex = state.pets.indexOfFirst { it.choice == state.pet },
+                            onSelect = { onAction(CreateAction.ChoosePet(state.pets[it].choice)) },
+                        )
+                        if (state.pet == PetChoice.NONE) {
+                            PixelText(STRAY_NOTE, color = colors.textSecondary)
+                        } else {
+                            NameField("Pet name", state.petName, state.petNameError) {
+                                onAction(CreateAction.SetPetName(it))
+                            }
                         }
                     }
                 }
             }
-            PixelPanel(width, padding = Spacing.Space2) {
-                WorldRow(state, onAction, gap)
-            }
-            PixelPanel(width, padding = Spacing.Space2) {
-                NameField("Village name", state.villageName, state.villageError) {
-                    onAction(CreateAction.SetVillage(it))
+            if (!state.joining) {
+                PixelPanel(width, padding = Spacing.Space2) {
+                    WorldRow(state, onAction, gap)
+                }
+                PixelPanel(width, padding = Spacing.Space2) {
+                    NameField("Village name", state.villageName, state.villageError) {
+                        onAction(CreateAction.SetVillage(it))
+                    }
                 }
             }
             PixelButton(

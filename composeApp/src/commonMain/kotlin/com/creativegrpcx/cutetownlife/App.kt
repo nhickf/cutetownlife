@@ -17,6 +17,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
+import com.creativegrpcx.cutetownlife.core.data.RunningGame
 import com.creativegrpcx.cutetownlife.core.data.SettingsRepository
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTownTheme
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
@@ -120,6 +121,8 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
                         key,
                         onPlay = { if (key.forHosting) backStack.backToHostSetup(it) else backStack.enterWorld(it) },
                         onBack = { backStack.removeLastOrNull() },
+                        // A joined world's first visit: back to the Join screen, which goes on (CTL-988).
+                        onJoined = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<PlayTogetherKey> {
@@ -148,7 +151,13 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
                         onTitle = { backStack.backToTitle() },
                     )
                 }
-                entry<JoinKey> { JoinRoute(onBack = { backStack.removeLastOrNull() }) }
+                entry<JoinKey> {
+                    JoinRoute(
+                        onBack = { backStack.removeLastOrNull() },
+                        onMakeCharacter = { backStack.add(CreateKey(RunningGame.SERVER_SLOT, forJoining = true)) },
+                        onWorld = { backStack.enterWorld(it) },
+                    )
+                }
                 entry<WorldKey> { key ->
                     WorldRoute(
                         key,

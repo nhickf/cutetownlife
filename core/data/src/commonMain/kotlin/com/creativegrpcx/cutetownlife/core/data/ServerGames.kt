@@ -3,11 +3,13 @@ package com.creativegrpcx.cutetownlife.core.data
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Pronoun
+import com.creativegrpcx.cutetownlife.core.model.RecentWorld
 import com.creativegrpcx.cutetownlife.core.sim.DEFAULT_MAX_PLAYERS
 import com.creativegrpcx.cutetownlife.core.sim.Helpers
 import com.creativegrpcx.cutetownlife.core.sim.PHONE_HOST_MAX_PLAYERS
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.Tool
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -40,10 +42,22 @@ interface ServerGames {
 
     /**
      * Joins the world at [target] (D-1002's steps). [password] null uses the one remembered for the world this run.
-     * A first visit stops at [JoinState.FirstVisit] until [makeCharacter] joins; the flow ends at [JoinState.InWorld]
-     * or [JoinState.Failed].
+     * A password that lets the device in is remembered for the world (this run) only when [remember] (CTL-988: the
+     * password sheet's "Remember for this game"). A first visit stops at [JoinState.FirstVisit] until [makeCharacter]
+     * joins; the flow ends at [JoinState.InWorld] (with the welcome kit of a character made after day 1) or
+     * [JoinState.Failed]. Once in the world, it goes to the top of [recentWorlds].
      */
-    fun join(target: JoinTarget, password: String? = null): Flow<JoinState>
+    fun join(target: JoinTarget, password: String? = null, remember: Boolean = true): Flow<JoinState>
+
+    /**
+     * The games heard on this Wi-Fi (CTL-988, D-1002, CTL-984's discovery): discovery listens only while this is
+     * collected (the Join screen is open). A game drops out 5 s after its last announcement. Each with its
+     * [NearbyStatus] for this device's version. Empty (never failing) where discovery isn't available.
+     */
+    fun gamesNearby(): Flow<List<NearbyWorld>>
+
+    /** The worlds this device joined (CTL-988, D-1002's Recent), newest first, at most 5; kept in settings.json. */
+    val recentWorlds: Flow<List<RecentWorld>>
 
     /** On a first visit: joins the world as a new character; the engine's refusal (a bad name, full), or null. */
     suspend fun makeCharacter(name: String, role: Role, look: List<String>, pronoun: Pronoun? = null): Rejection?
@@ -194,8 +208,12 @@ sealed interface JoinTarget {
     /** A `ctl://join?...` link. */
     data class Link(val link: String) : JoinTarget
 
-    /** An address (a name or an IP) and port. */
-    data class Address(val address: String, val port: Int = ServerGames.DEFAULT_PORT) : JoinTarget
+    /**
+     * An address (a name or an IP) and port; [worldId] when known (a game nearby, a recent world: CTL-988), so a
+     * remembered password is used.
+     */
+    data class Address(val address: String, val port: Int = ServerGames.DEFAULT_PORT, val worldId: String? = null) :
+        JoinTarget
 }
 
 /** The steps of joining (D-1002), in order. */
@@ -211,7 +229,8 @@ sealed interface JoinState {
 
     /**
      * Welcomed, and this device has no player there yet: make one ([ServerGames.makeCharacter]). The world's name, date,
-     * its human [players] of [maxPlayers] and its [residents].
+     * its human [players] of [maxPlayers] and its [residents]; CTL-988: the [hostName] and [people], who lives here
+     * (the host, the other players, then the AI neighbours).
      */
     data class FirstVisit(
         val worldName: String,
@@ -219,13 +238,64 @@ sealed interface JoinState {
         val players: Int,
         val maxPlayers: Int,
         val residents: Int,
+        val hostName: String = "",
+        val people: List<WorldPerson> = emptyList(),
     ) : JoinState
 
-    /** Playing: the game runs in [GameRepository.game]. */
-    data object InWorld : JoinState
+    /**
+     * Playing: the game runs in [GameRepository.game]. [kit]: the welcome kit of a character made on this join after
+     * the world's day 1 (CTL-988); null otherwise.
+     */
+    data class InWorld(val kit: WelcomeKit? = null) : JoinState
 
     /** The join didn't go through. */
     data class Failed(val why: JoinFailure) : JoinState
+}
+
+/** Someone who lives in a world (CTL-988, D-1002's first visit): a player (the host marked) or an AI neighbour. */
+data class WorldPerson(val name: String, val role: Role?, val isHost: Boolean, val ai: Boolean)
+
+/**
+ * What a character made after the world's day 1 starts with (CTL-988, D-1002's welcome kit), from the join's outcome:
+ * the world's [day] it joined, its [role], its [cash] now (the [grant] included: the join grant, MoneyFlow.JOIN_GRANT),
+ * the starter [goods] (catalog item id to units in the bag), its [tools], plots leased and animals.
+ */
+data class WelcomeKit(
+    val day: Int,
+    val role: Role,
+    val cash: Long,
+    val grant: Long,
+    val goods: Map<String, Int>,
+    val tools: List<Tool>,
+    val plots: Int,
+    val animals: Int,
+)
+
+/** A game heard on this Wi-Fi (CTL-988): what its host announces, where to reach it, and whether this device can join. */
+data class NearbyWorld(
+    val worldId: String,
+    val worldName: String,
+    val hostName: String,
+    val address: String,
+    val port: Int,
+    val players: Int,
+    val maxPlayers: Int,
+    val status: NearbyStatus,
+) {
+    /** Full and another version can't be joined (D-1002: greyed out with the reason). */
+    val joinable: Boolean get() = status == NearbyStatus.Open || status == NearbyStatus.Password
+}
+
+/** A nearby game's tag (CTL-984's NearbyTag, as features see it). */
+sealed interface NearbyStatus {
+    data object Open : NearbyStatus
+
+    data object Password : NearbyStatus
+
+    data object Full : NearbyStatus
+
+    /** The host runs [hostVersion]. */
+    data class NeedsVersion(val hostVersion: String) : NearbyStatus
 }
 
 /** Why a join failed (D-1002's errors). */

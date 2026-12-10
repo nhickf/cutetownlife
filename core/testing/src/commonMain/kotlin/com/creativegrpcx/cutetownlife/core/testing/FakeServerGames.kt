@@ -5,20 +5,27 @@ import com.creativegrpcx.cutetownlife.core.data.HostSetup
 import com.creativegrpcx.cutetownlife.core.data.HostedGame
 import com.creativegrpcx.cutetownlife.core.data.JoinState
 import com.creativegrpcx.cutetownlife.core.data.JoinTarget
+import com.creativegrpcx.cutetownlife.core.data.NearbyWorld
 import com.creativegrpcx.cutetownlife.core.data.ServerGames
 import com.creativegrpcx.cutetownlife.core.model.Pronoun
+import com.creativegrpcx.cutetownlife.core.model.RecentWorld
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 
 /**
  * Scripted [ServerGames] for screen tests (CTL-985): [hostResult] is what [host] answers (and [hostedGame] what
  * [hosted] shows after it), [joinStates] what [join] emits, [characterRefusal] what [makeCharacter] answers. Every call
- * is recorded.
+ * is recorded. CTL-988: a [JoinState.FirstVisit] in [joinStates] holds the flow there until [makeCharacter] goes
+ * through (as the real one does), then the rest is emitted; [setNearby] and [setRecent] set what [gamesNearby] and
+ * [recentWorlds] show ([nearbyCollectors] counts who listens now).
  */
 class FakeServerGames(
     var hostResult: HostResult = HostResult.Empty,
@@ -68,13 +75,47 @@ class FakeServerGames(
         hostedFlow.value = null
     }
 
-    override fun join(target: JoinTarget, password: String?): Flow<JoinState> {
+    /** Each join's `remember` (CTL-988), in the order of [joins]. */
+    val remembers = mutableListOf<Boolean>()
+
+    private val made = MutableStateFlow(0)
+    private val nearby = MutableStateFlow<List<NearbyWorld>>(emptyList())
+    private val recent = MutableStateFlow<List<RecentWorld>>(emptyList())
+
+    /** How many collect [gamesNearby] now (discovery runs only while the Join screen is open). */
+    var nearbyCollectors = 0
+        private set
+
+    fun setNearby(games: List<NearbyWorld>) {
+        nearby.value = games
+    }
+
+    fun setRecent(worlds: List<RecentWorld>) {
+        recent.value = worlds
+    }
+
+    override val recentWorlds: Flow<List<RecentWorld>> = recent.asStateFlow()
+
+    override fun gamesNearby(): Flow<List<NearbyWorld>> = nearby
+        .onStart { nearbyCollectors++ }
+        .onCompletion { nearbyCollectors-- }
+
+    override fun join(target: JoinTarget, password: String?, remember: Boolean): Flow<JoinState> {
         joins += target to password
-        return joinStates.asFlow()
+        remembers += remember
+        val script = joinStates
+        return flow {
+            val before = made.value
+            for (state in script) {
+                emit(state)
+                if (state is JoinState.FirstVisit) made.first { it > before }
+            }
+        }
     }
 
     override suspend fun makeCharacter(name: String, role: Role, look: List<String>, pronoun: Pronoun?): Rejection? {
         characters += Triple(name, role, look)
+        if (characterRefusal == null) made.value++
         return characterRefusal
     }
 }
