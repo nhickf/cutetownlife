@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.common.NameProblem
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
+import com.creativegrpcx.cutetownlife.core.model.Pronoun
 import kotlinx.serialization.Serializable
 
 /** The whole world at one moment. Immutable: every change goes through [reduce]. Saved as-is by [SaveCodec]. */
@@ -152,6 +153,15 @@ data class GameState(
     val scandals: List<Scandal> = emptyList(),
     /** Each post's last day ([GameDate.day]) a shift of it was worked (CTL-967): that night's guards read it. */
     val onDuty: Map<Post, Int> = emptyMap(),
+    /**
+     * The device that hosts this world (CTL-978, [Action.SetHost]): set when a save is first hosted; only its player
+     * bans and unbans ([Action.Ban]). Null offline and in a save never hosted.
+     */
+    val hostDeviceId: String? = null,
+    /** Devices the host banned (CTL-978): they can't join again; their house, stall and goods stay. */
+    val banned: Set<String> = emptySet(),
+    /** The most humans the world takes (CTL-978, [Action.JoinWorld]): 8, 4 on a phone host (the server sets it). */
+    val maxPlayers: Int = DEFAULT_MAX_PLAYERS,
 ) {
     companion object {
         /**
@@ -444,6 +454,17 @@ data class Player(
     val generation: Int = 1,
     /** The retired parents (CTL-973, [Action.Retire]); null until the first retirement. */
     val elders: Elders? = null,
+    /**
+     * The device a server knows this human by (CTL-978, [GameState.playerFor]); null offline and for AI neighbours.
+     */
+    val deviceId: String? = null,
+    /**
+     * The character's look as the creator's layer ids (CTL-978, core:render's CharacterLook): set for a player who
+     * joined a server world ([Action.JoinWorld]), so the others draw them; empty offline (the slot keeps it there).
+     */
+    val look: List<String> = emptyList(),
+    /** How the village speaks of this player (CTL-978, [Action.JoinWorld]); null: never chosen (offline so far). */
+    val pronoun: Pronoun? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -802,6 +823,35 @@ sealed interface Action {
 
     /** See the healer about a mining injury, instead of a day of rest. */
     data object TreatInjury : Action
+
+    /**
+     * A device the server doesn't know yet joins the world (CTL-978, D-1002, [joinWorld]): a new human playing [role]
+     * with its starter kit, named [name] ([Names.clean]), drawn as [look], spoken of by [pronoun]. A world action:
+     * the acting player is ignored (the server sends it for nobody yet). After day 1 the join grant comes with it
+     * ([join]). An AI neighbour of the same role stays. Refused [joinRefusal].
+     */
+    data class JoinWorld(
+        val deviceId: String,
+        val name: String,
+        val role: Role,
+        val look: List<String> = emptyList(),
+        val pronoun: Pronoun? = null,
+    ) : Action
+
+    /**
+     * The server hosts this world on [deviceId] (CTL-978): [GameState.hostDeviceId], and at most [maxPlayers] humans
+     * ([DEFAULT_MAX_PLAYERS], [PHONE_HOST_MAX_PLAYERS] on a phone). A world action, as [JoinWorld]; no refusal.
+     */
+    data class SetHost(val deviceId: String, val maxPlayers: Int = DEFAULT_MAX_PLAYERS) : Action
+
+    /**
+     * The host bans [deviceId] (CTL-978, D-1001): it can't join again; its player's house, stall and goods stay. Only
+     * the host's player ([GameState.hostDeviceId]); no clock. Refused [banRefusal]. Kicking is the server's.
+     */
+    data class Ban(val deviceId: String) : Action
+
+    /** The host lifts [deviceId]'s ban (CTL-978); no clock. Refused [unbanRefusal]. */
+    data class Unban(val deviceId: String) : Action
 
     /**
      * Set this world's drama (CTL-956): [DramaTunables.politics] and / or [DramaTunables.incidents], whichever is not
@@ -1464,6 +1514,27 @@ sealed interface Rejection {
     /** That is a world setting: only a human player sets it, never an AI neighbor. */
     data object HumansOnly : Rejection
 
+    /** The host banned this device (CTL-978): it can't join this world. */
+    data object Banned : Rejection
+
+    /** The world holds [max] humans already (CTL-978, [GameState.maxPlayers]). */
+    data class WorldFull(val max: Int) : Rejection
+
+    /** This device has a player in the world already (CTL-978): it plays them. */
+    data object AlreadyJoined : Rejection
+
+    /** Only the host's player bans and unbans (CTL-978, [GameState.hostDeviceId]). */
+    data object NotHost : Rejection
+
+    /** The host's own device can't be banned (CTL-978). */
+    data object CantBanHost : Rejection
+
+    /** That device is banned already (CTL-978). */
+    data object AlreadyBanned : Rejection
+
+    /** That device isn't banned (CTL-978). */
+    data object NotBanned : Rejection
+
     /** [kind] isn't sold (the bed comes with the house). */
     data class NotForSale(val kind: FurnitureKind) : Rejection
 
@@ -1908,6 +1979,21 @@ fun reduce(state: GameState, action: PlayerAction): Outcome {
 fun reduce(state: GameState, action: Action): Outcome = act(state, SOLO_PLAYER_ID, action)
 
 private fun act(state: GameState, actor: String, action: Action): Outcome {
+    // World actions (CTL-978) are the server's: no acting player, no day's goals, no activity counted.
+    when (action) {
+        is Action.JoinWorld -> return state.joinWorld(action)
+
+        is Action.SetHost -> return Outcome(state.copy(hostDeviceId = action.deviceId, maxPlayers = action.maxPlayers))
+
+        // The host's ban list works asleep or awake and costs no clock.
+        is Action.Ban -> return state.ban(actor, action.deviceId).let {
+            if (it.accepted) it else it.copy(state = state)
+        }
+
+        is Action.Unban -> return state.unban(actor, action.deviceId)
+
+        else -> Unit
+    }
     // Today's goals (CTL-880) are rolled before a human's first action of the day if the night didn't (day 1, old saves).
     val rolled = if (state.players.any { it.id == actor }) state.withDailyGoalsFor(actor) else state
     val outcome = actOn(rolled, actor, action)
@@ -2130,6 +2216,15 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.SkimProject -> state.skimProject(actor)
 
         is Action.SetCaveDanger -> state.setCaveDanger(actor, action.danger)
+
+        // World actions never get here ([act] applies them first).
+        is Action.JoinWorld -> state.joinWorld(action)
+
+        is Action.SetHost -> Outcome(state.copy(hostDeviceId = action.deviceId, maxPlayers = action.maxPlayers))
+
+        is Action.Ban -> state.ban(actor, action.deviceId)
+
+        is Action.Unban -> state.unban(actor, action.deviceId)
 
         is Action.BuyFurniture -> state.buyFurniture(actor, action.kind)
 

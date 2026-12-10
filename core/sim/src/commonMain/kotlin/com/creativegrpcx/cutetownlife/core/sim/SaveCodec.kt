@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 60
+    const val CURRENT_VERSION = 61
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -101,7 +101,15 @@ object SaveCodec {
         57 to ::jewelryCrafting,
         58 to ::youngAdultsChoice,
         59 to ::nextGeneration,
+        60 to ::joining,
     )
+
+    /**
+     * Version 60 → 61: joining a server world (CTL-978). No player has a [Player.deviceId], a [Player.look] or a
+     * [Player.pronoun]; the world has no host ([GameState.hostDeviceId]), no bans and [GameState.maxPlayers] 8, which
+     * the defaults give. Nothing needs writing.
+     */
+    internal fun joining(state: JsonObject): JsonObject = state
 
     /**
      * Version 59 → 60: the next generation (CTL-973). Every player in generation 1 ([Player.generation]) with no

@@ -563,7 +563,7 @@ class ScandalsTest {
 
     @Test
     fun aVersion53SaveLoadsWithNoScandalsAndReceiptsOnEveryEntry() {
-        assertEquals(60, SaveCodec.CURRENT_VERSION)
+        assertEquals(61, SaveCodec.CURRENT_VERSION)
         val state = world().copy(players = world().players.map { it.copy(reporter = null) })
             .let {
                 it.copy(fundBook = it.fundBook.written(FundLine.PROJECTS, 500, 40, "village", TownProject.QUARRY_ROAD))

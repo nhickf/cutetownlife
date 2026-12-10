@@ -324,9 +324,33 @@ class WorldTest {
         assertEquals(BEFORE_CTL_973, sha256(withoutNextGeneration(root).toString()))
     }
 
+    @Test
+    fun joiningLeavesTheBrainsPlayAsItWas() {
+        // CTL-978: no brain joins, hosts or bans; the save differs only by each player's `deviceId`, `look` and
+        // `pronoun`, the world's `hostDeviceId`, `banned` and `maxPlayers` and version 61: without them it is byte for
+        // byte CTL-973's (BEFORE_CTL_978).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.deviceId == null } && state.hostDeviceId == null && state.banned.isEmpty())
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_978, sha256(withoutJoining(root).toString()))
+    }
+
+    /** [root] (a save) as version 60 wrote it: none of CTL-978's fields. withoutNextGeneration starts from it. */
+    private fun withoutJoining(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "deviceId" - "look" - "pronoun") },
+        )
+        return JsonObject(
+            root + ("version" to JsonPrimitive(60)) +
+                ("state" to JsonObject(state - "hostDeviceId" - "banned" - "maxPlayers" + ("players" to players))),
+        )
+    }
+
     /** [root] (a save) as version 59 wrote it: none of CTL-973's fields. withoutYoungAdults starts from it. */
     private fun withoutNextGeneration(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutJoining(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val family = tunables["family"]?.let {
             JsonObject(it.jsonObject - "inheritPercent" - "retireFriendshipPercent" - "retireReputationPercent")
@@ -1814,7 +1838,13 @@ class WorldTest {
         // CTL-973: save version 60, each player's generation and elders, the family's lastChildNumber and the three
         // retire numbers; no brain retires, so the play is unchanged (theNextGenerationLeavesTheBrainsPlayAsItWas:
         // without them the save hashes to CTL-971's, BEFORE_CTL_973). withoutYoungAdults strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "d7c13ac56312dc7760fdf51e612bb5df54f2cc8f74707abbc4e1b822999a064a"
+        // CTL-978: save version 61, each player's deviceId, look and pronoun, the world's hostDeviceId, banned and
+        // maxPlayers; no brain joins, hosts or bans, so the play is unchanged (joiningLeavesTheBrainsPlayAsItWas:
+        // without them the save hashes to CTL-973's, BEFORE_CTL_978). withoutNextGeneration strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "4da320fcb01e760e57ce97f5e1276a433c36e16d0453d52ee90d804a0eed9ffa"
+
+        /** CTL-973's pin (the save before joining a server world), given back without CTL-978's fields. */
+        const val BEFORE_CTL_978 = "d7c13ac56312dc7760fdf51e612bb5df54f2cc8f74707abbc4e1b822999a064a"
 
         /** CTL-971's pin (the save before the next generation), given back without CTL-973's fields. */
         const val BEFORE_CTL_973 = "c4fcbd2bf5e74ad6697a41485074b066f0188a81f1d9784db5595036b38c516c"

@@ -58,7 +58,7 @@ private fun GameState.Companion.newWorld(
 ): GameState {
     val seats = humans.map { it to null } + neighbors.map { it to difficulty }
     val players = seats.mapIndexed { i, (role, level) ->
-        starter(role, seed, tunables).copy(
+        starterPlayer(role, seed, tunables).copy(
             id = "p${i + 1}",
             name = "${role.name.lowercase().replaceFirstChar { it.uppercase() }} ${i + 1}",
             human = level == null,
@@ -68,8 +68,8 @@ private fun GameState.Companion.newWorld(
     return GameState(players = players, rngState = seed, tunables = tunables).sizedFor(humans.size)
 }
 
-/** [role]'s new-game player: its starter kit and tutorial bonus. */
-private fun starter(role: Role, seed: Int, tunables: Tunables): Player = when (role) {
+/** [role]'s new-game player: its starter kit and tutorial bonus (CTL-978: a player joining a server gets it too). */
+internal fun starterPlayer(role: Role, seed: Int, tunables: Tunables): Player = when (role) {
     Role.FARMER -> GameState.newFarmer(seed, tunables)
     Role.VENDOR -> GameState.newVendor(seed, tunables)
     Role.BUTCHER -> GameState.newButcher(seed, tunables)
