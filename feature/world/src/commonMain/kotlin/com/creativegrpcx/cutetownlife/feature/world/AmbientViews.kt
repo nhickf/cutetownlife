@@ -213,9 +213,8 @@ private class Placer(val atlas: Atlas, val map: TiledMap, val camera: PixelPoint
         if (travelled >= span) return
         val x = if (east) -w + travelled.toInt() else map.pixelWidth - travelled.toInt()
         val y = (road.row + 1) * map.tileHeight - back.h
-        val frame = (now / TRICYCLE_FRAME_MS % 2).toInt()
-        draw(scope, "$TRICYCLE_SPRITE-$frame-back", x, y, flip = !east)
-        draw(scope, "$TRICYCLE_SPRITE-$frame-front", x, y, flip = !east)
+        // CTL-977c: the pack's food truck is one picture with its own cab: the back layer, one frame, no rider.
+        draw(scope, "$TRICYCLE_SPRITE-0-back", x, y, flip = !east)
     }
 
     /** Neighbours don't animate in step. */
@@ -237,7 +236,6 @@ internal fun blink(time: Long, periodMs: Long): Float {
     val up = if (t < 0.5f) t * 2 else (1 - t) * 2
     return BLINK_MIN_ALPHA + (1 - BLINK_MIN_ALPHA) * up
 }
-private const val TRICYCLE_FRAME_MS = 150L
 private const val STAGGER_MS = 37L
 
 /** The night's tint: the Dusk world tint (`overlay/world-tint`, `alpha/night-35`). */

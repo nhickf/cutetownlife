@@ -1499,8 +1499,8 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            WelcomeChild). At home WorldUiState.homeChildren (HomeChildUi, Player.homeChildren): a BABY in the first
                            placed crib is not drawn (the crib's sprite holds it; its footprint is the child's one interactable); a CHILD /
                            TEEN / YOUNG_ADULT stands on the first free tile in front of the Nth placed CHILD_BED (petBedTiles) or beside
-                           your bed (not the wake tile, the pet's or another child's), one still frame (`Family/Child`, `Family/Teen`,
-                           child-1 and -3 plain, child-2 the "2"), a depth-sorted actor (childActors), never in the collision grid;
+                           your bed (not the wake tile, the pet's or another child's), one still frame (CTL-977c: the atlas looks
+                           `child-girl` / `teen-girl` for odd child numbers, `child-boy` / `teen-boy` for even ones), a depth-sorted actor (childActors), never in the collision grid;
                            atSchool(child) is the hook CTL-918 sets. In reach the context button is Verb.Talk (CHILD_KIND interactable, a
                            tap beside too) -> the talk box (childTalkUi: TalkUi.figure as the portrait, role "Child", hearts "2 of 10",
                            childGreeting or childGiftLine, **Gift** not for a baby, **Bye**; Talk / GiveGift by the child's id, the gift

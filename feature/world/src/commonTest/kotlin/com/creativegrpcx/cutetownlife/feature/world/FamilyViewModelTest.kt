@@ -6,8 +6,12 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Pronoun
+import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.PreparedLook
 import com.creativegrpcx.cutetownlife.core.render.Tile
+import com.creativegrpcx.cutetownlife.core.render.prepare
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Child
 import com.creativegrpcx.cutetownlife.core.sim.Expecting
@@ -436,9 +440,9 @@ class FamilyViewModelTest {
         val map = assertNotNull(world.ui.map)
 
         assertEquals(FamilyStage.BABY, baby.stage)
-        assertNull(baby.sprite, "the crib's sprite holds the baby")
+        assertNull(baby.look, "the crib's sprite holds the baby")
         assertEquals(listOf(Tile(1, 4), Tile(2, 4)), baby.tiles)
-        assertTrue(map.childActors(world.ui.homeChildren).isEmpty())
+        assertTrue(childActors(world.ui.homeChildren, looks(world.ui.homeChildren)).isEmpty())
         assertEquals(CHILD_KIND, map.childThings(world.ui.homeChildren).single().kind)
         assertEquals("child-1", map.childThings(world.ui.homeChildren).single().childId)
 
@@ -467,26 +471,30 @@ class FamilyViewModelTest {
         val (child, teen) = world.ui.homeChildren
 
         assertEquals(FamilyStage.CHILD, child.stage)
-        assertEquals("Family/Child", child.sprite)
+        assertEquals(CHILD_GIRL_LOOK, child.look)
         assertEquals(Tile(1, 5), child.tile, "in front of their own bed")
         assertEquals(FamilyStage.TEEN, teen.stage)
-        assertEquals("Family/Teen 2", teen.sprite, "child 2 wears the other palette")
+        assertEquals(TEEN_BOY_LOOK, teen.look, "child 2 wears the other look")
         assertEquals(Tile(7, 3), teen.tile, "no second bed: beside yours, not where you wake")
         assertTrue(teen.tile != BED_SIDE && teen.tile != child.tile)
         val grid = CollisionGrid.of(map)
         assertTrue(world.ui.homeChildren.all { grid.isWalkable(it.tile) }, "never in the collision grid")
-        assertEquals(listOf("Family/Child", "Family/Teen 2"), map.childActors(world.ui.homeChildren).map { it.sprite })
-        assertEquals(24, map.childActors(world.ui.homeChildren).first().rect.h)
-        assertEquals(28, map.childActors(world.ui.homeChildren).last().rect.h)
+        // CTL-977c: each child is their look's layers (body first), feet at the tile's bottom centre, as neighbours are.
+        val actors = childActors(world.ui.homeChildren, looks(world.ui.homeChildren))
+        assertEquals(listOf("Mara", "Tala"), actors.map { it.name }.distinct())
+        assertEquals("char/body/4/walk-down", actors.first().sprite)
+        assertTrue(actors.none { it.sprite.startsWith("Family/") })
     }
 
     @Test
     fun theFirstChildAndTheThirdWearThePlainPalette() {
-        assertEquals("Family/Child", kid(1).figure(FamilyStage.CHILD))
-        assertEquals("Family/Child 2", kid(2).figure(FamilyStage.CHILD))
-        assertEquals("Family/Child", kid(3).figure(FamilyStage.CHILD))
-        assertEquals("Family/Teen", kid(3).figure(FamilyStage.TEEN))
-        assertEquals("Family/Teen", kid(1).figure(FamilyStage.YOUNG_ADULT))
+        // CTL-977c: the atlas looks (characters-v1.json): the girl's for odd numbers, the boy's for even ones.
+        assertEquals(CHILD_GIRL_LOOK, kid(1).figure(FamilyStage.CHILD))
+        assertEquals(CHILD_BOY_LOOK, kid(2).figure(FamilyStage.CHILD))
+        assertEquals(CHILD_GIRL_LOOK, kid(3).figure(FamilyStage.CHILD))
+        assertEquals(TEEN_GIRL_LOOK, kid(3).figure(FamilyStage.TEEN))
+        assertEquals(TEEN_BOY_LOOK, kid(2).figure(FamilyStage.YOUNG_ADULT))
+        assertEquals(TEEN_GIRL_LOOK, kid(1).figure(FamilyStage.YOUNG_ADULT))
         assertNull(kid(1).figure(FamilyStage.BABY))
     }
 
@@ -535,7 +543,7 @@ class FamilyViewModelTest {
         assertEquals(listOf<Action>(Action.Talk("child-1")), game.sent.toList())
         assertEquals("Mara", talk.name)
         assertEquals("Child", talk.role)
-        assertEquals("Family/Child", talk.figure)
+        assertEquals(CHILD_GIRL_LOOK, talk.figure)
         assertEquals("0 of 10", talk.hearts, "20 points of 100")
         assertEquals(20, player.friendship.getValue("child-1").points)
         assertEquals(childGreeting(child, FamilyStage.CHILD, GreetingWeather.CLEAR), talk.line)
@@ -625,7 +633,7 @@ class FamilyViewModelTest {
         assertEquals("Adopted · Child", mara.line)
         assertEquals("2 of 10", mara.status)
         assertEquals("child-1", mara.childId)
-        assertEquals("Family/Child", mara.sprite)
+        assertEquals(CHILD_GIRL_LOOK, mara.sprite)
         val nico = people.family[2]
         assertEquals("Baby · born ${GameDate(35).dayLabel}", nico.line)
         assertEquals("Furniture/Crib (baby)", nico.sprite)
@@ -724,5 +732,20 @@ class FamilyViewModelTest {
     private companion object {
         val HOUSE_DOOR = Tile(6, 2)
         val BED_SIDE = Tile(4, 3)
+    }
+
+    /** The children's looks as an atlas-less screen prepares them (the layers draw by name). */
+    private fun looks(children: List<HomeChildUi>): Map<String, PreparedLook> {
+        val atlas = Atlas(
+            image = null,
+            sprites = emptyMap(),
+            looks = mapOf(
+                CHILD_GIRL_LOOK to listOf("body/4", "hair/bob-0"),
+                CHILD_BOY_LOOK to listOf("body/4", "hair/buzzcut-0"),
+                TEEN_GIRL_LOOK to listOf("body/4", "hair/ponytail-0"),
+                TEEN_BOY_LOOK to listOf("body/4", "hair/emo-0"),
+            ),
+        )
+        return childLookNames(children).associateWith { atlas.prepare(CharacterLook.named(atlas, it)!!) }
     }
 }

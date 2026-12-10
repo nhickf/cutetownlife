@@ -90,8 +90,9 @@ private fun StormTag(atlas: Atlas?) {
         horizontalArrangement = Arrangement.spacedBy(scale.dp(1)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (atlas != null && STORM_MARK in atlas.sprites) {
-            Sprite(atlas, STORM_MARK, Modifier.size(scale.dp(STORM_TAG_ICON)))
+        // CTL-977c: the pack's storm token at its own size (16 x 16).
+        atlas?.sprites?.get(STORM_MARK)?.let { mark ->
+            Sprite(atlas, STORM_MARK, Modifier.size(scale.dp(mark.frameWidth), scale.dp(mark.h)))
         }
         PixelText("Storm", color = CuteTown.colors.statusWarning)
     }
@@ -105,7 +106,6 @@ const val REQUEST_STORM_TAG = "request-storm"
 
 /** The calendar's storm mark, reused on the card (our art). */
 private const val STORM_MARK = "Mark/Storm"
-private const val STORM_TAG_ICON = 7
 
 /**
  * One request (D-903): the requester's portrait and name, what they want, the pay (`Glyph/Peso`, green), "You have N"

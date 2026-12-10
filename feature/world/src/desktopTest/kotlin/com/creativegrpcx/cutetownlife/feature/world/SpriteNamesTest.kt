@@ -97,8 +97,10 @@ class SpriteNamesTest {
 
     @Test
     fun theListsAreRead() {
-        assertTrue(listed.size > 300, "sprites listed: ${listed.size}")
-        assertTrue("house/player" in listed && "Icon/Moon" in listed, "pack and our-art names are both read")
+        // CTL-977c: the unused our-art rows are gone (247 names then: sprites.json, interior-v1.json and the FX).
+        assertTrue(listed.size > 200, "sprites listed: ${listed.size}")
+        // CTL-977c: the our-art list holds only the effects now.
+        assertTrue("house/player" in listed && "FX/Splash" in listed, "pack and our-art names are both read")
     }
 
     @Test

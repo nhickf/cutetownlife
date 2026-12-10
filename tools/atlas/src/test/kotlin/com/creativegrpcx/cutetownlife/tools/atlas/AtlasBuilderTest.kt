@@ -269,6 +269,31 @@ class AtlasBuilderTest {
     }
 
     @Test
+    fun the_real_character_list_names_the_childrens_looks() {
+        // CTL-977c: feature:world draws your children from these four looks; the `child` group's are read too.
+        val looks = Inputs.packSprites(File(Fixtures.atlasDocs, "characters-v1.json")).looks
+        assertTrue(
+            listOf("child-girl", "child-boy", "teen-girl", "teen-boy").all {
+                it in looks
+            },
+            looks.keys.toString(),
+        )
+        assertTrue("bea" in looks && "jun" in looks, looks.keys.toString())
+    }
+
+    @Test
+    fun a_look_in_both_groups_fails_clearly() {
+        val list = File(tempDir("atlas-child-looks"), "characters-twice.json")
+        val text = Fixtures.characterList.readText().trimEnd()
+        list.writeText(
+            text.dropLast(1).trimEnd() +
+                ", \"child\": { \"cut\": 4, \"at\": 20, \"looks\": { \"player\": [\"body/5\"] } } }",
+        )
+        val e = assertFailsWith<AtlasException> { Inputs.packSprites(list) }
+        assertTrue("player" in e.message.orEmpty(), e.message)
+    }
+
+    @Test
     fun a_look_with_a_layer_the_list_lacks_fails_clearly() {
         val list = File(tempDir("atlas-looks"), "characters-bad.json")
         list.writeText(

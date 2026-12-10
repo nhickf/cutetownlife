@@ -448,6 +448,16 @@ constant beside its draw code) so the screens show whole frames; a test that pin
 The emotes are faces, not speech bubbles: EmoteBubble draws them as they are. Unused rows are dropped from the list
 instead of picked (CTL-977c removes them).
 
+**Switched (CTL-977c):** every part 3 row above is in `sprites.json` under its own name (the jobs board, the come-here
+emote, the second truck frame and the Refreshed icon copy the rect they reuse), the four `Family/*` rows and the
+tricycle's `-front` rows are gone, and `our-art-v35.json` now holds only the 16 `FX/*` effects: the other 148 rows
+(part 3 and every **unused** row) left it, with its `vehicles` and `signs` notes. Code: the truck draws its back layer
+only, one frame (AmbientViews); the Calendar's marks, the request card's Storm tag, the context button's Door / Moon
+and the HUD chips' icons draw at their own size (PhoneCalendarViews: 28 px day cells, marks centred at the foot,
+overlapping when a cell is too narrow for two); your children are the `child-girl` / `child-boy` / `teen-girl` /
+`teen-boy` looks (Family.kt, CharacterFigure and characterSprites), and tools/atlas now reads characters-v1.json's
+`child` looks as named looks (full height: the `cut` shortening isn't built).
+
 **Effects stay our art** (PO decision, 2026-12-10): no pack has rain, wind, splashes, puddles, ripples, seeds, pops,
 sparkles or a hammer blow (the asset notes: "None has rain or wind: weather FX are our own"), so the 16 `FX/*` rows keep
 their our-art pictures. CTL-977's end state is an our-art list with only these left.

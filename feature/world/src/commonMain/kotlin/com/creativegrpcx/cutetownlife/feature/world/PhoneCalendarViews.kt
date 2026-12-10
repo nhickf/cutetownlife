@@ -14,15 +14,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
@@ -44,8 +47,11 @@ internal const val CALENDAR_SIDE_WIDTH = 340
 /** From this width (art px) the grid and the detail sit side by side. */
 private const val TWO_COLUMNS_FROM = 300
 
-private const val CELL_HEIGHT = 18
-private const val MARK_SIZE = 7
+// CTL-977c: the pack's marks are 16 x 16 (the birthday heart 7 x 7): the cell holds the number and a 16 px mark row.
+private const val CELL_HEIGHT = 28
+
+/** The day detail's mark column: as wide as the widest pack mark, so the entries' words line up. */
+private const val DETAIL_MARK_SLOT = 16
 
 /**
  * The Calendar app (CTL-822, D-301): `<` the season `>`, the Mo–Su header, 4 rows of 7 day cells (number and up to
@@ -173,7 +179,8 @@ internal fun DayCell(day: CalendarDayUi, atlas: Atlas, modifier: Modifier, onCli
             color = if (day.past) colors.textDisabled else colors.textPrimary,
             maxLines = 1,
         )
-        Row(Modifier.align(Alignment.BottomEnd), horizontalArrangement = Arrangement.spacedBy(scale.dp(1))) {
+        // CTL-977c: the marks at their own size, centred at the cell's foot; two that can't sit side by side overlap.
+        MarkRow(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             day.marks.forEach { Marker(it, atlas) }
         }
     }
@@ -193,10 +200,8 @@ private fun DayDetail(calendar: PhoneCalendar, atlas: Atlas) {
                         horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
                     ) {
                         val mark = entry.kind.mark
-                        if (mark != null) {
-                            Box(Modifier.padding(top = scale.dp(1))) { Marker(mark, atlas) }
-                        } else {
-                            Box(Modifier.size(scale.dp(MARK_SIZE)))
+                        Box(Modifier.width(scale.dp(DETAIL_MARK_SLOT)), contentAlignment = Alignment.TopCenter) {
+                            if (mark != null) Marker(mark, atlas)
                         }
                         Column(Modifier.weight(1f)) {
                             PixelText(entry.title, color = entry.kind.color())
@@ -220,12 +225,16 @@ private fun CalendarEntryKind.color(): Color = when (this) {
     else -> CuteTown.colors.textPrimary
 }
 
-/** A 7 x 7 marker: the atlas's `Mark/` sprites (our art), or a small glyph in its colour while the atlas lacks it. */
+/**
+ * A day marker: the atlas's `Mark/` sprite at its own size (CTL-977c: the pack's marks, 16 x 16; the birthday heart
+ * 7 x 7; never scaled), or a 7 x 7 glyph in its colour while the atlas lacks it.
+ */
 @Composable
 private fun Marker(mark: CalendarMark, atlas: Atlas) {
     val scale = CuteTown.scale
-    if (mark.sprite in atlas.sprites) {
-        Sprite(atlas, mark.sprite, Modifier.size(scale.dp(MARK_SIZE)))
+    val sprite = atlas.sprites[mark.sprite]
+    if (sprite != null) {
+        Sprite(atlas, mark.sprite, Modifier.size(scale.dp(sprite.frameWidth), scale.dp(sprite.h)))
     } else {
         val (rows, color) = when (mark) {
             CalendarMark.Festival, CalendarMark.Election -> FLAG to Primitives.Gold500
@@ -239,6 +248,35 @@ private fun Marker(mark: CalendarMark, atlas: Atlas) {
 }
 
 private const val DAYS_PER_WEEK = 7
+
+/**
+ * A day cell's marks side by side and centred, 1 px apart (CTL-977c); when the cell is narrower than that they overlap
+ * evenly, the first leftmost, so every mark keeps its own size and shows at least in part.
+ */
+@Composable
+private fun MarkRow(modifier: Modifier, content: @Composable () -> Unit) {
+    val gap = CuteTown.scale.dp(1)
+    Layout(content, modifier) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(Constraints()) }
+        val height = placeables.maxOfOrNull { it.height } ?: 0
+        val width = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        val natural = placeables.sumOf { it.width } + gapPx * (placeables.size - 1).coerceAtLeast(0)
+        layout(width, height) {
+            if (placeables.isEmpty()) return@layout
+            if (natural <= width || placeables.size == 1) {
+                var x = (width - natural) / 2
+                placeables.forEach {
+                    it.place(x, height - it.height)
+                    x += it.width + gapPx
+                }
+            } else {
+                val step = (width - placeables.last().width).coerceAtLeast(0) / (placeables.size - 1)
+                placeables.forEachIndexed { i, it -> it.place(i * step, height - it.height) }
+            }
+        }
+    }
+}
 
 private val HEART = listOf(
     ".##.##.",

@@ -1527,6 +1527,182 @@
    "y": 640,
    "w": 27,
    "h": 32
+  },
+  "board/notice": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 112,
+   "y": 320,
+   "w": 16,
+   "h": 32
+  },
+  "Prop/Mine cart": {
+   "pack": "town",
+   "file": "train/train  .png",
+   "x": 424,
+   "y": 130,
+   "w": 56,
+   "h": 40
+  },
+  "Deco/Parol": {
+   "pack": "winter",
+   "file": "winter_global.png",
+   "x": 240,
+   "y": 304,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Birthday": {
+   "pack": "farm",
+   "file": "animals/heart.png",
+   "x": 0,
+   "y": 0,
+   "w": 7,
+   "h": 7
+  },
+  "Mark/Festival": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 320,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Payday": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 560,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Storm": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 608,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Mark/Request": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 320,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Door": {
+   "pack": "town",
+   "file": "global.png",
+   "x": 1104,
+   "y": 12,
+   "w": 16,
+   "h": 20
+  },
+  "Icon/Moon": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 672,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Smile": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 704,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Thumbs up": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 720,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Laugh": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 736,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Love": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 752,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Flat": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 768,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Frown": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 784,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Emote/Wave": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 800,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-tricycle-right-0-back": {
+   "pack": "town",
+   "file": "global.png",
+   "x": 720,
+   "y": 654,
+   "w": 80,
+   "h": 50
+  },
+  "town/jobs-board": {
+   "pack": "town",
+   "file": "interior/interior.png",
+   "x": 112,
+   "y": 320,
+   "w": 16,
+   "h": 32
+  },
+  "Emote/Come here": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 800,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "vehicle-tricycle-right-1-back": {
+   "pack": "town",
+   "file": "global.png",
+   "x": 720,
+   "y": 654,
+   "w": 80,
+   "h": 50
+  },
+  "Icon/Refreshed": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 368,
+   "y": 288,
+   "w": 16,
+   "h": 16
   }
  }
 }

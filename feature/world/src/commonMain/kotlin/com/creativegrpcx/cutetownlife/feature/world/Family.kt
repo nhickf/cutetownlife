@@ -5,13 +5,17 @@ import com.creativegrpcx.cutetownlife.core.common.Names
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
+import com.creativegrpcx.cutetownlife.core.render.CharacterFacing
+import com.creativegrpcx.cutetownlife.core.render.CharacterPose
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
 import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.PixelRect
+import com.creativegrpcx.cutetownlife.core.render.PreparedLook
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.render.characterSprites
 import com.creativegrpcx.cutetownlife.core.sim.Child
 import com.creativegrpcx.cutetownlife.core.sim.Expecting
 import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
@@ -71,27 +75,34 @@ val Interactable.childId: String? get() = if (kind == CHILD_KIND) properties[CHI
 private fun Child.number(): Int = id.removePrefix(CHILD_ID_PREFIX).toIntOrNull() ?: 1
 
 /**
- * The still picture of [child] standing at [stage]: our art `Family/Child` (16 x 24) or `Family/Teen` (16 x 28), in a
- * plain palette for odd child numbers and the "2" palette for even ones; a young adult wears the teen's. Null for a
- * baby (the crib holds the baby).
+ * The atlas look [child] wears at [stage] (CTL-977c: Cozy People looks from characters-v1.json, drawn with
+ * core:render's CharacterFigure / characterSprites): [CHILD_GIRL_LOOK] or [CHILD_BOY_LOOK] for a CHILD,
+ * [TEEN_GIRL_LOOK] or [TEEN_BOY_LOOK] for a TEEN and a YOUNG_ADULT; the girl's for odd child numbers, the boy's for
+ * even ones. Null for a baby (the crib holds the baby).
  */
 internal fun Child.figure(stage: FamilyStage): String? {
     val plain = number() % 2 == 1
     return when (stage) {
         FamilyStage.BABY -> null
-        FamilyStage.CHILD -> if (plain) "Family/Child" else "Family/Child 2"
-        FamilyStage.TEEN, FamilyStage.YOUNG_ADULT -> if (plain) "Family/Teen" else "Family/Teen 2"
+        FamilyStage.CHILD -> if (plain) CHILD_GIRL_LOOK else CHILD_BOY_LOOK
+        FamilyStage.TEEN, FamilyStage.YOUNG_ADULT -> if (plain) TEEN_GIRL_LOOK else TEEN_BOY_LOOK
     }
 }
 
-/** The picture of [child] in the talk box and the People app: the figure, or the crib for a baby. */
+/**
+ * The picture of [child] in the talk box and the People app: the figure's look, or the crib's sprite for a baby
+ * ([isLookPicture] tells them apart).
+ */
 internal fun Child.picture(stage: FamilyStage): String = figure(stage) ?: FurnitureKind.CRIB.sprite
 
-/** How tall a figure stands, in art px (the sprites' sizes). */
-private fun FamilyStage.figureHeight(): Int = if (this == FamilyStage.CHILD) CHILD_HEIGHT else TEEN_HEIGHT
+/** Whether a child's [picture] names an atlas look (a figure) rather than a sprite: sprite names hold a slash. */
+internal fun isLookPicture(picture: String): Boolean = '/' !in picture
 
-private const val CHILD_HEIGHT = 24
-private const val TEEN_HEIGHT = 28
+/** The children's atlas looks (characters-v1.json; CTL-977c). */
+internal const val CHILD_GIRL_LOOK = "child-girl"
+internal const val CHILD_BOY_LOOK = "child-boy"
+internal const val TEEN_GIRL_LOOK = "teen-girl"
+internal const val TEEN_BOY_LOOK = "teen-boy"
 
 // The start-family card.
 
@@ -280,20 +291,19 @@ internal fun MorningCard.withFamily(player: Player, date: GameDate): MorningCard
 // At home.
 
 /**
- * A child of the house as the map shows them (CTL-917): the [sprite] (null for a baby: the placed crib's own sprite
- * holds it) standing on [tile] ([at]: the tile's bottom centre, where the feet are and the emote pops), [tiles] the
- * footprint a tap or a reach touches (the crib's for a baby), and the figure's [height] in art px. Never in the
- * collision grid, so it never blocks walking.
+ * A child of the house as the map shows them (CTL-917): the atlas [look] they wear (CTL-977c; null for a baby: the
+ * placed crib's own sprite holds it) standing on [tile] ([at]: the tile's bottom centre, where the feet are and the
+ * emote pops), and [tiles] the footprint a tap or a reach touches (the crib's for a baby). Never in the collision grid,
+ * so it never blocks walking.
  */
 data class HomeChildUi(
     val childId: String,
     val name: String,
     val stage: FamilyStage,
-    val sprite: String?,
+    val look: String?,
     val tile: Tile,
     val tiles: List<Tile>,
     val at: PixelPoint,
-    val height: Int,
 )
 
 /**
@@ -336,14 +346,13 @@ internal fun Player.homeChildren(
                 childId = child.id,
                 name = child.name,
                 stage = stage,
-                sprite = null,
+                look = null,
                 tile = Tile(crib.tileX, crib.tileY),
                 tiles = tiles,
                 at = PixelPoint(
                     (crib.tileX * map.tileWidth) + crib.kind.width * map.tileWidth / 2,
                     bottom * map.tileHeight,
                 ),
-                height = map.tileHeight * crib.kind.depth,
             )
             continue
         }
@@ -357,11 +366,10 @@ internal fun Player.homeChildren(
             childId = child.id,
             name = child.name,
             stage = stage,
-            sprite = child.figure(stage),
+            look = child.figure(stage),
             tile = tile,
             tiles = listOf(tile),
             at = PixelPoint(tile.x * map.tileWidth + map.tileWidth / 2, (tile.y + 1) * map.tileHeight),
-            height = stage.figureHeight(),
         )
     }
     return shown
@@ -387,18 +395,18 @@ internal fun TiledMap.childThings(children: List<HomeChildUi>): List<Interactabl
     )
 }
 
-/** The standing children as depth-sorted actors (one still frame each); babies are in the crib. */
-internal fun TiledMap.childActors(children: List<HomeChildUi>): List<MapSprite> =
-    children.mapIndexedNotNull { index, c ->
-        c.sprite?.let {
-            MapSprite(
-                id = CHILD_SPRITE_ID - index,
-                name = c.name,
-                sprite = it,
-                rect = PixelRect(c.tile.x * tileWidth, (c.tile.y + 1) * tileHeight - c.height, tileWidth, c.height),
-            )
-        }
+/**
+ * The standing children as depth-sorted actors (CTL-977c: their atlas look's idle frame facing down, feet at [at],
+ * as the neighbours are drawn); babies are in the crib. [looks] are the prepared looks by name (see [childLookNames]).
+ */
+internal fun childActors(children: List<HomeChildUi>, looks: Map<String, PreparedLook>): List<MapSprite> =
+    children.withIndex().flatMap { (index, c) ->
+        val look = c.look?.let { looks[it] } ?: return@flatMap emptyList()
+        characterSprites(CHILD_SPRITE_ID - index, c.name, look, CharacterPose.Idle, CharacterFacing.Down, c.at)
     }
+
+/** The looks [children] wear, by name, for [childActors] (a missing look draws placeholder boxes). */
+internal fun childLookNames(children: List<HomeChildUi>): List<String> = children.mapNotNull { it.look }.distinct()
 
 private const val CHILD_THING_ID = 1_910_000
 private const val CHILD_SPRITE_ID = -3_100

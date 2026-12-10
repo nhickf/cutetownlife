@@ -94,8 +94,8 @@ data class TalkUi(
     /** CTL-908: why **Take home** is Disabled ("Needs a pet treat"); null when it works. */
     val takeHomeBlocked: String? = null,
     /**
-     * CTL-917: a child's picture (our art `Family/Child`, `Family/Teen`, or the crib for a baby) drawn as the portrait
-     * instead of [look]; null for every villager.
+     * CTL-917: a child's picture (CTL-977c: their atlas look, `child-girl`, `teen-boy`..., or the crib for a baby)
+     * drawn as the portrait instead of [look]; null for every villager.
      */
     val figure: String? = null,
     /** CTL-919: a child's or teen's **Teach** button (opens the teach sheet); null for anyone else. */

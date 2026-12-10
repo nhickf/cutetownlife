@@ -210,7 +210,7 @@ class FamilyScreenshotTest {
         val ui = home(state, player) { it }
         assertEquals(1, ui.homeChildren.size)
         val talk = assertNotNull(state.childTalkUi(player, "child-1", null))
-        assertEquals("Family/Child", talk.figure)
+        assertEquals(CHILD_GIRL_LOOK, talk.figure, "CTL-977c: an atlas look, drawn with CharacterFigure")
         val shown = ui.copy(talk = talk)
         eachMode("child-talk") { WorldScreen(shown, onAction = {}, loadAtlas = { atlas }) }
     }
