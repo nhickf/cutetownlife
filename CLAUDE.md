@@ -45,9 +45,13 @@ Hard rules:
 - **Atlas is automatic:** a merge into develop that changes `docs/design/atlas/**` (sprite lists, our-art list or
   PNG) builds the next atlas version and pins `gradle/atlas.properties` on develop. Never edit
   that pin by hand. To add art in a ticket:
-  - *Our art* (drawn by us, no pack pixels): draw it with a script in `docs/design/tools/` on top of the latest
-    `docs/design/atlas/our-art-vN.png`, and commit `our-art-v(N+1).png` + `our-art-v(N+1).json` (earlier rects
-    unchanged, a note line saying what's new). Our-art PNGs may live in git; pack art never does.
+  - **Art direction (Nhick, 2026-12-10): pack art only.** Drawn-by-us sprites ("our art", the gen_*.py scripts) don't
+    fit the packs and are no longer added. Every sprite the game needs comes from the purchased packs: the closest
+    pack sprite (the packs hold many items, foods, furniture, props, signs and decorations: farm `ui/items.png`, town
+    `items_inventory.png`, fishing `Fish Forage Items/`, winter and summer globals, interior sheets), or pack pieces
+    combined in a sprite list. When nothing in the packs fits, reuse a near one (another colour, a similar object)
+    rather than drawing. Existing our-art sprites are being replaced: docs/plan/art-packs.md. Never add a new
+    `our-art-vN` version.
   - *Pack sprites*: add them to `sprites.json` / `interior-v1.json` / `characters-v1.json` only when the pack, file
     and rectangle are known from a design note (agents can't see the packs). Otherwise end the ticket BLOCKED
     ("needs pack sprite rects") and the PO gets them.
