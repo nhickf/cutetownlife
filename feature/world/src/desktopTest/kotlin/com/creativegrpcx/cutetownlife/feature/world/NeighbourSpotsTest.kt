@@ -48,7 +48,9 @@ class NeighbourSpotsTest {
         // CTL-914: whichever side the studio's village puts the water on.
         fun near(name: String): Boolean {
             val t = village.tileAt(spots.getValue(name))
-            return listOf(0 to 1, 0 to -1, 1 to 0, -1 to 0).any { (dx, dy) -> !grid.isWalkable(Tile(t.x + dx, t.y + dy)) }
+            return listOf(0 to 1, 0 to -1, 1 to 0, -1 to 0).any { (dx, dy) ->
+                !grid.isWalkable(Tile(t.x + dx, t.y + dy))
+            }
         }
         assertTrue(near("nb-pond"), "the pond's bank faces the water")
         assertTrue(near("nb-river"), "the river's bank faces the water")
