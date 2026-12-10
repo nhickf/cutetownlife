@@ -308,3 +308,79 @@ tricycle's four right-facing frames are drawn (ambient life on the bridge).
 | `Emote/Flat` | 16 x 16 | speech bubble with a flat face (gift neutral) | v21, gen_emotes.py | `feature/world` Talk.kt (gift reaction emote over a villager) |
 | `Emote/Frown` | 16 x 16 | speech bubble with a frown (gift disliked) | v21, gen_emotes.py | `feature/world` Talk.kt (gift reaction emote over a villager) |
 | `Icon/Refreshed` | 8 x 8 | a teal leaf with a small up arrow: the Refreshed chip (stands in for Sick too) | v25, gen_food_cart.py | `feature/world` Hud.kt (HUD: context button icon / Refreshed chip) |
+
+## Pack sprites picked (CTL-976, PO)
+
+Picked by the PO check-in from the packs on Drive (opened in the check-in's own workspace, never committed or shown).
+`pack` is the folder under the build's packs directory (as the maps' tilesets name them: `packs/<pack>/<file>`);
+`file` is relative to the pack's own top folder (`full version/`, `town full/`, `fishing_full/`, `winter full/`,
+`100 summer things full version/`). A rect is x, y, w, h in that file. "reuse X" means the same pack rect as X.
+A pick whose size differs from the our-art sprite is noted: CTL-977 checks the screens that draw it (screenshots) and
+scales nothing: pixel art draws at its own size.
+
+### Part 1 (2026-12-10, 17:00 check-in): items, foods, rings, pets, life, carts, jeep stop, a few icons
+
+| Sprite | Pack | File | Rect | Note |
+|---|---|---|---|---|
+| `Icon/Bait` | town | `items_inventory.png` | 336, 96, 16, 16 | a tin can |
+| `Icon/Feed` | farm | `ui/items.png` | 96, 80, 16, 16 | a hay bundle (unused today) |
+| `Item/Gold bar` | farm | `ui/items.png` | 32, 48, 16, 16 | the golden block |
+| `Item/Copper bar` | farm | `ui/items.png` | 64, 80, 16, 16 | the beige block (unused today) |
+| `Item/Iron bar`, `Item/Steel bar`, `Item/Silver bar` | farm | `ui/items.png` | 80, 80, 16, 16 | the grey block, one rect for the three (unused today) |
+| `Item/Copper ring` | town | `items_inventory.png` | 64, 16, 16, 16 | ring with a yellow stone |
+| `Item/Wedding bands` | town | `items_inventory.png` | 80, 16, 16, 16 | ring with a pink stone |
+| `Item/Fine ring` | town | `items_inventory.png` | 96, 16, 16, 16 | ring with a red stone |
+| `Item/Engagement ring` | town | `items_inventory.png` | 112, 16, 16, 16 | ring with a white stone |
+| `Item/Ruby ring` | winter | `winter_global.png` | 176, 288, 16, 16 | gold ring with a red heart stone |
+| `Item/Silver necklace` | winter | `winter_global.png` | 192, 288, 16, 16 | a chain with a blue drop |
+| `Item/Friendship bracelet` | winter | `winter_global.png` | 160, 288, 16, 16 | the rainbow ring (woven colours) |
+| `Item/Jade charm` | — | — | reuse `Mined/Jade` | |
+| `Item/Ruby` | farm | `ui/items.png` | 80, 96, 16, 16 | the red gem |
+| `Mined/Jade` | farm | `ui/items.png` | 96, 96, 16, 16 | the green gem |
+| `Mined/Gold ore` | farm | `ui/items.png` | 112, 96, 16, 16 | the gold nugget |
+| `Mined/Shell fossil` | fishing | `Fish Forage Items/forage_all.png` | 0, 32, 16, 16 | the pale spiral shell |
+| `Mined/Fern fossil` | fishing | `Fish Forage Items/forage_all.png` | 0, 0, 16, 16 | the frond (near one) |
+| `Item/Pet treat` | winter | `winter_global.png` | 48, 304, 16, 16 | a heart cookie |
+| `Item/Coconut milk` | town | `items_inventory.png` | 96, 64, 16, 16 | a can |
+| `Item/Sugar` | farm | `ui/items.png` | 80, 48, 16, 16 | the pale dough sack (near one) |
+| `Upgrade/Extinguisher` | town | `items_inventory.png` | 64, 64, 16, 16 | the red can |
+| `Dish/Fried egg with rice` | summer | `100-summer-things-global.png` | 272, 448, 16, 16 | a pale round plate (near one) |
+| `Dish/Vegetable stew` | summer | `100-summer-things-global.png` | 288, 448, 16, 16 | a dark pot of stew |
+| `Dish/Grilled fish` | fishing | `Fish Forage Items/fish_all.png` | 48, 0, 16, 16 | the brown fish |
+| `Dish/Fruit shake` | summer | `100-summer-things-global.png` | 160, 352, 16, 16 | a yellow drink with a straw (unused today) |
+| `Dish/Chicken soup` | town | `items_inventory.png` | 32, 32, 16, 16 | a cup of brown soup |
+| `Dish/Braised pork` | farm | `ui/items.png` | 96, 48, 16, 16 | the bacon strips |
+| `Dish/Sweet rice cake` | town | `items_inventory.png` | 320, 32, 16, 16 | a round bun |
+| `Dish/Seafood platter` | fishing | `Fish Forage Items/fish_all.png` | 128, 48, 16, 16 | the red crab |
+| `Dish/Whole roast pig` | farm | `ui/items.png` | 144, 48, 16, 16 | the roast leg (near one) |
+| `Snack/Halo-halo` | summer | `100-summer-things-global.png` | 368, 288, 16, 16 | a layered cream soda |
+| `Snack/Bibingka` | town | `items_inventory.png` | 240, 32, 16, 16 | a round orange tart |
+| `Snack/Pork barbecue` | town | `items_inventory.png` | 240, 48, 16, 16 | sausage pieces |
+| `Snack/Puto bumbong` | town | `items_inventory.png` | 128, 64, 16, 16 | the purple bar (near one) |
+| `Pet/Cat` | town | `items_inventory.png` | 240, 16, 16, 16 | the orange cat sitting |
+| `Pet/Dog` | town | `items_inventory.png` | 208, 16, 16, 16 | the brown one sitting (near one) |
+| `Life/Cat asleep` | — | — | reuse `Pet/Cat` | |
+| `Life/Dog asleep` | — | — | reuse `Pet/Dog` | |
+| `Life/Butterfly` | summer | `100-summer-things-global.png` | 32, 320, 16, 16 | the blue butterfly, one frame (was 2 frames of 8 x 8) |
+| `Icon/Heart` | farm | `ui/UI_all.png` | 48, 176, 16, 16 | |
+| `Icon/Map` | farm | `ui/UI_all.png` | 0, 176, 16, 16 | the compass |
+| `Icon/Repair` | farm | `ui/UI_all.png` | 96, 176, 16, 16 | the hammer |
+| `Icon/Ribbon first`, `Icon/Ribbon second`, `Icon/Ribbon third` | farm | `ui/UI_all.png` | 64, 176, 16, 16 | the star, one rect for the three (the card names the place) |
+| `Icon/Restaurant` | — | — | reuse `Dish/Chicken soup` | |
+| `Icon/Lamp` | farm | `ui/UI_all.png` | 528, 96, 16, 32 | the lantern (unused today) |
+| `Icon/Crab trap` | farm | `ui/UI_all.png` | 512, 112, 16, 16 | the cage (unused today) |
+| `Icon/Quarry pass` | town | `items_inventory.png` | 0, 112, 16, 16 | the ticket (unused today) |
+| `town/jeep-stop` | town | `tiles/tiles.png` | 0, 820, 64, 44 | the bus shelter and the stop sign (was 32 x 32) |
+| `Prop/Food cart` | summer | `100-summer-things-global.png` | 435, 11, 27, 37 | the popcorn cart (was 32 x 32) |
+| `Prop/Food cart christmas` | winter | `winter_global.png` | 357, 196, 40, 60 | the cotton candy cart (was 32 x 32) |
+
+Still to pick (the next check-ins): the other world props (bunting, parol, stall, forge, junkshop, coop door, pen gate,
+jobs board, notice board, quarry and deep rocks, mine cart, contest table, broken fence and roof, the jeweler's stand,
+the Hall of Fame), the furniture (photo frames, pet bed, crib, child bed: `town/interior/interior.png`), the birds and
+the chicken (`town/animals/bird_robin_animations.png`, `farm/animals/chicken animation.png`), the firefly and the window
+glow, the children (Cozy People's layers drawn shorter: characters-v1.json's `child`, not a sprite), the UI marks,
+emotes, Door and Moon, and the tricycle.
+
+**Effects stay our art** (PO decision, 2026-12-10): no pack has rain, wind, splashes, puddles, ripples, seeds, pops,
+sparkles or a hammer blow (the asset notes: "None has rain or wind: weather FX are our own"), so the 16 `FX/*` rows keep
+their our-art pictures. CTL-977's end state is an our-art list with only these left.

@@ -30,6 +30,20 @@ When no our-art sprite is left in use, the atlas build stops reading our-art (ke
 Screenshots before and after of the screens that show them (headless, as the PO rule says). Done when the atlas has
 no our-art sprite in use and the build passes.
 
+**PO, 2026-12-10: in parts.** CTL-976 fills the inventory's "Pack sprites picked" section part by part, so CTL-977
+switches what is picked now (part 1: items, foods, rings, pets, carts, the jeep stop, some icons) and a later ticket
+(CTL-977b) the rest. Notes for part 1:
+- New pack keys: `fishing`, `winter` and `summer` join `farm` and `town` in the lists' `sources` (the maps already use
+  `fishing` and `summer`; if the build's packs directory has no `winter`, end BLOCKED naming it, don't guess).
+- A pick of another size than the our-art sprite: draw it at its own size; where a screen lays it in a 16 x 16 slot
+  (item cells, the bag, the gift picker) all part 1 items are 16 x 16. The jeep stop and the food carts are map art,
+  drawn where the map object stands (anchored at the object's bottom centre as now); if a test pins their size,
+  update the test.
+- "reuse X" rows: the same pack rect under the row's own name (the code names stay).
+- `FX/*` stays our art (no pack has effects). The our-art list keeps only the rows not yet picked.
+- Done for part 1 when every part 1 row draws from a pack and the build passes; screenshots of the bag's Food tab,
+  the Kitchen, the forge's Jewelry tab, the jeweler and the pet at home, before and after.
+
 ## Maps
 
 Old atlas pictures on `village-v1` that were our art (world props since our-art v22) are replaced by Nhick in the
