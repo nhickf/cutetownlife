@@ -84,6 +84,7 @@ kotlin {
             implementation(projects.feature.setup)
             implementation(projects.feature.world)
             implementation(projects.feature.settings)
+            implementation(projects.feature.play)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

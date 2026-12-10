@@ -53,6 +53,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.newSolo
 import com.creativegrpcx.cutetownlife.core.sim.reduce
+import com.creativegrpcx.cutetownlife.feature.play.playModule
 import com.creativegrpcx.cutetownlife.feature.settings.settingsModule
 import com.creativegrpcx.cutetownlife.feature.setup.ContinueGame
 import com.creativegrpcx.cutetownlife.feature.setup.CreateScreen
@@ -133,6 +134,7 @@ class AppShellTest {
                 setupModule,
                 worldModule,
                 settingsModule,
+                playModule,
                 appModule,
                 module {
                     single { SaveStore(fs, "/saves".toPath()) }

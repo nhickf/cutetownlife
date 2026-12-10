@@ -44,6 +44,7 @@ fun TitleRoute(
     onSaves: () -> Unit,
     onCreate: (slot: Int) -> Unit,
     onSettings: () -> Unit = {},
+    onPlayTogether: () -> Unit = {},
     viewModel: TitleViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -53,6 +54,7 @@ fun TitleRoute(
             SetupDestination.Saves -> onSaves()
             SetupDestination.Settings -> onSettings()
             is SetupDestination.Create -> onCreate(destination.slot)
+            SetupDestination.PlayTogether -> onPlayTogether()
             null -> return@LaunchedEffect
         }
         viewModel.onAction(TitleAction.Navigated)
@@ -140,6 +142,7 @@ private fun Menu(state: TitleUiState, version: String, onAction: (TitleAction) -
                 PixelText(last.line, color = CuteTown.colors.textSecondary)
             }
             PixelButton("New game", { onAction(TitleAction.NewGame) }, width, enabled = enabled)
+            PixelButton("Play together", { onAction(TitleAction.PlayTogether) }, width, enabled = enabled)
             if (state.showSaves) PixelButton("Saves", { onAction(TitleAction.OpenSaves) }, width, enabled = enabled)
             PixelButton("Settings", { onAction(TitleAction.OpenSettings) }, width, enabled = enabled)
             PixelText("v$version · offline", color = CuteTown.colors.textSecondary)

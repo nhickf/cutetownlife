@@ -2008,6 +2008,17 @@ feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(f
                            chips locked while a player is in the cave; the cave sheet's danger line reads the same tunable
                            CTL-960: the World tab and character creation's World row also set Politics and Incidents (SegmentedChoice,
                            core:ui DramaTexts' titles and lines) -> SetWorldDrama / NewGame(politics, incidents), defaults Drama / Normal
+feature/play             ✓ playing together (CTL-986, D-1001): PlayTogetherKey, HostSetupKey(slot?), HostingKey(slot), JoinKey
+                           (playModule). The title's Play together (under New game) -> Play together: Host a game / Join a game
+                           cards and "Everyone needs the same game version (v0.1.0)"; HostPlatform (expect platformHost: Android
+                           4 players, PC 8, iOS can't host: the card disabled, "iPhone and iPad can join. Host on Android or a
+                           PC."). Host setup (HostSetupViewModel): World (the saves, the last picked; New world -> CreateKey(slot,
+                           forHosting = true), back here with it picked), Players 2..max, Timer Off / 10 / 20 / 30, Who joins Wi-Fi
+                           / Address, Password (empty none, at most 16), World rules · Edit (opens the slot as the running game,
+                           then SettingsKey(fromGame = true); Back closes it), Start hosting -> ServerGames.host -> HostingKey
+                           (only the title under it); a refusal is a Danger toast. HostingKey's screen is a first cut (the world,
+                           reach, join link, players, Play -> WorldKey over it, Stop hosting -> the title) and JoinKey's a
+                           placeholder until CTL-987 / CTL-988
 feature/<name>             phone, host, photo, collections, shop
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
