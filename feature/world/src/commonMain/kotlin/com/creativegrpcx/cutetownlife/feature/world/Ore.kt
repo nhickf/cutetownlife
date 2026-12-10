@@ -2,8 +2,10 @@ package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
+import com.creativegrpcx.cutetownlife.core.sim.CRAFTED_JEWELRY
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.bandsMakePrice
@@ -13,6 +15,8 @@ import com.creativegrpcx.cutetownlife.core.sim.braceletPrice
 import com.creativegrpcx.cutetownlife.core.sim.braceletThreadPrice
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.craftPrice
+import com.creativegrpcx.cutetownlife.core.sim.craftRefusal
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.junkshopOpen
@@ -20,6 +24,7 @@ import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.ringMakePrice
 import com.creativegrpcx.cutetownlife.core.sim.ringPrice
 import com.creativegrpcx.cutetownlife.core.sim.shopPrice
+import com.creativegrpcx.cutetownlife.core.ui.craftedLine
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import kotlin.math.floor
@@ -232,6 +237,24 @@ data class JewelrySheet(
     val make: JewelryButton,
     /** CTL-904: the rings and the wedding bands after the bracelet, one row each. */
     val rows: List<JewelryRow> = emptyList(),
+    /** CTL-970: the crafted pieces under Ramon's rings (the Craft section), in menu order. */
+    val craft: List<CraftRow> = emptyList(),
+)
+
+/**
+ * One crafted piece of the forge's Craft section (CTL-970): [itemId], [sprite], [name], its one [line], the [recipe]
+ * ("1 jade + 1 silver bar + ₱150"), the [detail] ("Mining 6 · 30 min"), the [have] lines ("Jade 1 / 1") and [button]
+ * ("Craft · ₱150", Disabled with the engine's reason).
+ */
+data class CraftRow(
+    val itemId: String,
+    val sprite: String,
+    val name: String,
+    val line: String,
+    val recipe: String,
+    val detail: String,
+    val have: List<String>,
+    val button: JewelryButton,
 )
 
 /** What a row of the Jewelry tab does (CTL-904): a ready-made ring, a made one, the bands made or ordered. */
@@ -280,6 +303,68 @@ fun GameState.jewelrySheet(player: Player): JewelrySheet {
         buy = JewelryButton("Buy · ${pesos(price)}", buyWhy == null, buyWhy),
         make = JewelryButton("Make · 1 quartz + ${pesos(thread)}", makeWhy == null, makeWhy),
         rows = ringRows(player),
+        craft = craftRows(player),
+    )
+}
+
+/** The crafted pieces' pictures (our art; the necklace, charm and ruby ring arrive in v35). */
+internal const val COPPER_RING_SPRITE = "Item/Copper ring"
+internal const val SILVER_NECKLACE_SPRITE = "Item/Silver necklace"
+internal const val JADE_CHARM_SPRITE = "Item/Jade charm"
+internal const val RUBY_RING_SPRITE = "Item/Ruby ring"
+
+private fun craftSprite(itemId: String): String = when (itemId) {
+    ItemIds.COPPER_RING -> COPPER_RING_SPRITE
+    ItemIds.SILVER_NECKLACE -> SILVER_NECKLACE_SPRITE
+    ItemIds.JADE_CHARM -> JADE_CHARM_SPRITE
+    else -> RUBY_RING_SPRITE
+}
+
+/** "1 jade", "2 silver bars". */
+private fun unitsOf(itemId: String, units: Long): String {
+    val name = itemName(itemId).lowercase()
+    return if (units == 1L) "1 $name" else "$units ${name}s"
+}
+
+/** The Craft section's rows (CTL-970): the engine's [craftRefusal] in its words, in [CRAFTED_JEWELRY] order. */
+private fun GameState.craftRows(player: Player): List<CraftRow> = CRAFTED_JEWELRY.mapNotNull { itemId ->
+    val spec = tunables.relationships.crafted[itemId] ?: return@mapNotNull null
+    val price = craftPrice(itemId)
+    val why = when (val refusal = craftRefusal(player, itemId)) {
+        null, is Rejection.NotOnMenu -> null
+
+        Rejection.BlacksmithClosed -> "Forge closed"
+
+        is Rejection.SkillTooLow -> "Mining ${refusal.needed}"
+
+        is Rejection.NotEnoughGoods -> {
+            val units = spec.ingredients.firstOrNull { refusal.itemId in it.anyOf }?.units ?: 1L
+            if (refusal.available ==
+                0L
+            ) {
+                "No ${itemName(refusal.itemId).lowercase()}"
+            } else {
+                "Need ${unitsOf(refusal.itemId, units)}"
+            }
+        }
+
+        is Rejection.NotEnoughCash -> "Not enough cash"
+
+        is Rejection.TooLate -> "Too late"
+
+        else -> refusal.message()
+    }
+    CraftRow(
+        itemId = itemId,
+        sprite = craftSprite(itemId),
+        name = itemName(itemId),
+        line = craftedLine(itemId),
+        recipe = (spec.ingredients.map { unitsOf(it.anyOf.first(), it.units) } + pesos(price)).joinToString(" + "),
+        detail = "Mining ${spec.miningLevel} · ${spec.minutes} min",
+        have = spec.ingredients.map {
+            "${itemName(it.anyOf.first())} ${minOf(it.held(player.inventory), it.units)} / ${it.units}"
+        },
+        button = JewelryButton("Craft · ${pesos(price)}", why == null, why),
     )
 }
 

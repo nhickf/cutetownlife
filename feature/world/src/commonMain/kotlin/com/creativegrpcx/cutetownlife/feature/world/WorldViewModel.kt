@@ -71,6 +71,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
+import com.creativegrpcx.cutetownlife.core.sim.XpAction
 import com.creativegrpcx.cutetownlife.core.sim.ballotFor
 import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
@@ -103,6 +104,7 @@ import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.sim.xpFor
 import com.creativegrpcx.cutetownlife.core.ui.ALBUM_FULL
 import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
 import com.creativegrpcx.cutetownlife.core.ui.DELETE_PHOTO_NOTE
@@ -125,6 +127,7 @@ import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
 import com.creativegrpcx.cutetownlife.core.ui.appliedToast
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
+import com.creativegrpcx.cutetownlife.core.ui.craftedToast
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
@@ -899,6 +902,9 @@ sealed interface WorldAction {
 
     /** **Make** the wedding bands (CTL-904): 2 silver bars and the fee. */
     data object MakeBands : WorldAction
+
+    /** **Craft** a piece of jewelry on the forge's Jewelry tab (CTL-970). */
+    data class CraftJewelry(val itemId: String) : WorldAction
 
     /** **Order** the wedding bands from Ramon (CTL-904): in the bag tomorrow morning. */
     data object OrderBands : WorldAction
@@ -2389,6 +2395,8 @@ class WorldViewModel(
             WorldAction.OrderBands -> forgeRow(JewelryItem.OrderBands, Action.OrderBands) {
                 "Ordered the wedding bands: ready tomorrow morning"
             }
+
+            is WorldAction.CraftJewelry -> craftJewelry(action.itemId)
 
             is WorldAction.ConfirmPropose -> {
                 shop.update { it?.copy(proposing = false) }
@@ -3944,6 +3952,18 @@ class WorldViewModel(
             return
         }
         shopAct(action) { _, _ -> done() }
+    }
+
+    /** **Craft** on a piece's row (CTL-970): Disabled toasts why, else CraftJewelry and "Crafted a jade charm. +16 Mining XP". */
+    private fun craftJewelry(itemId: String) {
+        val button = state.value.smelt?.jewelry?.craft?.firstOrNull { it.itemId == itemId }?.button ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        shopAct(Action.CraftJewelry(itemId)) { _, after ->
+            craftedToast(itemName(itemId).lowercase(), after.state.tunables.xpFor(XpAction.MINE) * 2)
+        }
     }
 
     /** **Apply** on a post (CTL-968): a Disabled button toasts why; else ApplyForPost and "You joined the ...". */

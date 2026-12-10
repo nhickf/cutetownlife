@@ -1616,6 +1616,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            minutes / stamina, so the stepper stays at 1; "Cook · 4 h"); the bag's Food tab shows it (FoodRow.edible
                            false, NOT_EATEN_LINE) with no Eat (BagSheet.eatShown); the gift picker's Food tab holds ROAST; the
                            festival stall sheet lists it with the Fiesta's tag. Art: Dish/Whole roast pig (our-art v32, gen_roast_pig.py)
+                           Crafting on screen (CTL-970, Ore.kt, OreViews.kt; core:ui JewelryTexts.kt): the forge's Jewelry tab ends with
+                           a Craft section (CRAFT_SECTION, CRAFT_INTRO): JewelrySheet.craft, a CraftRow a CRAFTED_JEWELRY piece (sprite,
+                           name, craftedLine, recipe "1 jade + 1 silver bar + ₱150" (craftPrice), "Mining 6 · 30 min", have lines "Jade
+                           1 / 1", Craft · ₱N -> WorldAction.CraftJewelry -> Action.CraftJewelry, Disabled with craftRefusal's words
+                           Forge closed / Mining N / No jade / Need 2 silver bars / Not enough cash / Too late); toast craftedToast
+                           "Crafted a jade charm. +16 Mining XP". The festival stall sheet lists the four at catalog price × tier
+                           (≈ 2 / 4 buyers); the gift picker's Mining tab holds them (GiftTab.holds(category, itemId)). Art:
+                           Item/Silver necklace, Item/Jade charm, Item/Ruby ring (our-art v35, gen_crafted_jewelry.py; Copper ring v11)
                            Town projects on screen (CTL-933, TownProjects.kt, TownProjectsViews.kt): the Fund sheet's Donate tab
                            (DonateUi from donateUi: ProjectCardUi "₱9,200 of ₱15,000" and a bar, or "Building · done Dry 21";
                            −/+100, ₱500 / ₱1,000 / All missing (SetDonateAmount, capped by cash and projectMissing), Donate · ₱N ->
