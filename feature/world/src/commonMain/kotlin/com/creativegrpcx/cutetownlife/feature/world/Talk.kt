@@ -11,6 +11,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.cantGive
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
+import com.creativegrpcx.cutetownlife.core.sim.isCraftedJewelry
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.villagerLines
@@ -229,14 +230,19 @@ enum class GiftTab(val label: String) {
     /** Mel's dishes, the festival snacks and the whole roast pig (CTL-931). */
     Food("Food"),
 
-    /** What the quarry gives: stone, ores, bars, gems. */
+    /** What the quarry gives: stone, ores, bars, gems; and the forge's crafted jewelry (CTL-970). */
     Mining("Mining"),
 
     /** Tools, bait and mining gear: shown, never given. */
     Tools("Tools"),
     ;
 
-    internal fun holds(category: ItemCategory): Boolean = when (category) {
+    internal fun holds(category: ItemCategory, itemId: String? = null): Boolean = when {
+        itemId != null && isCraftedJewelry(itemId) -> this == Mining
+        else -> byCategory(category)
+    }
+
+    private fun byCategory(category: ItemCategory): Boolean = when (category) {
         ItemCategory.DISH, ItemCategory.SNACK, ItemCategory.ROAST -> this == Food
         ItemCategory.MINED -> this == Mining
         ItemCategory.TOOL -> this == Tools
@@ -288,7 +294,7 @@ internal fun GameState.giftPicker(
     val villager = Roster.byId(villagerId)
     val lines = villagerLines(villagerId)
     if (child == null && (villager == null || lines == null)) return null
-    val cells = Catalog.all.filter { tab.holds(it.category) }.flatMap { item ->
+    val cells = Catalog.all.filter { tab.holds(it.category, it.id) }.flatMap { item ->
         val held = player.inventory.batches[item.id].orEmpty()
         Quality.entries.mapNotNull { quality ->
             val count = held.filter { it.quality == quality }.sumOf { it.quantity }

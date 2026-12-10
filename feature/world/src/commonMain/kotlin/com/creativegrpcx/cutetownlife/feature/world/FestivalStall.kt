@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.sim.CRAFTED_JEWELRY
 import com.creativegrpcx.cutetownlife.core.sim.FestivalStallTunables
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
@@ -19,6 +20,7 @@ import com.creativegrpcx.cutetownlife.core.sim.festivalStallOf
 import com.creativegrpcx.cutetownlife.core.sim.festivalStallRefusal
 import com.creativegrpcx.cutetownlife.core.sim.festivalStallRent
 import com.creativegrpcx.cutetownlife.core.sim.foodCartsToday
+import com.creativegrpcx.cutetownlife.core.sim.isCraftedJewelry
 import com.creativegrpcx.cutetownlife.core.sim.isFestivalOwnGood
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
@@ -155,7 +157,7 @@ fun GameState.festivalStallSheet(player: Player, view: FestivalStallView): Festi
             own = isFestivalOwnGood(listing.itemId),
         )
     }
-    val sellable = (t.villageDemand.keys + FestivalStallTunables.WHOLE_ROAST_PIG).distinct()
+    val sellable = (t.villageDemand.keys + FestivalStallTunables.WHOLE_ROAST_PIG + CRAFTED_JEWELRY).distinct()
         .filter { t.festivalSellable(it) && inCatalog(it) && player.inventory.count(it) > 0 }
     val goods = sellable.map { itemId ->
         val ban = saleBan(player.id, itemId)
@@ -177,7 +179,7 @@ fun GameState.festivalStallSheet(player: Player, view: FestivalStallView): Festi
     val max = chosen?.let { player.inventory.count(it.itemId) } ?: 0L
     val amount = (view.quantity ?: max).coerceIn(1, maxOf(1, max))
     val prices = chosen?.let { good ->
-        val unit = if (good.itemId == FestivalStallTunables.WHOLE_ROAST_PIG) {
+        val unit = if (good.itemId == FestivalStallTunables.WHOLE_ROAST_PIG || isCraftedJewelry(good.itemId)) {
             Catalog.item(good.itemId).basePrice.toDouble()
         } else {
             val listed = listings.filter { it.itemId == good.itemId }.sumOf { it.quantity } + amount

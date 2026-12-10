@@ -22,6 +22,8 @@ import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.Sprite
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
+import com.creativegrpcx.cutetownlife.core.ui.CRAFT_INTRO
+import com.creativegrpcx.cutetownlife.core.ui.CRAFT_SECTION
 
 /** One good a buyer takes (D-1104): the name and the price a unit, what you have, why not, and **Sell all · ₱N**. */
 @Composable
@@ -140,6 +142,11 @@ private fun JewelryView(jewelry: JewelrySheet, atlas: Atlas, onAction: (WorldAct
             enabled = jewelry.make.enabled,
         )
         jewelry.rows.forEach { JewelryRowView(it, atlas, onAction) }
+        if (jewelry.craft.isNotEmpty()) {
+            PixelText(CRAFT_SECTION, Modifier.testTag(CRAFT_HEADING_TAG))
+            PixelParagraph(CRAFT_INTRO, color = colors.textSecondary)
+            jewelry.craft.forEach { CraftRowView(it, atlas, onAction) }
+        }
     }
 }
 
@@ -184,7 +191,49 @@ private fun JewelryRowView(row: JewelryRow, atlas: Atlas, onAction: (WorldAction
     }
 }
 
+/** A crafted piece's row (CTL-970): picture, name, line, recipe, detail, what is held, why not, and **Craft**. */
+@Composable
+private fun CraftRowView(row: CraftRow, atlas: Atlas, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag("$CRAFT_ROW_TAG-${row.itemId}")
+            .background(colors.insetFill)
+            .border(scale.dp(1), colors.insetBorder)
+            .padding(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Sprite(atlas, row.sprite, Modifier.size(scale.dp(JEWELRY_PICTURE)))
+            Column(Modifier.weight(1f)) {
+                PixelText(row.name)
+                PixelText(row.line, color = colors.textSecondary)
+            }
+        }
+        PixelText(row.recipe)
+        PixelText(row.detail, color = colors.textSecondary)
+        row.have.forEach { PixelText(it, color = colors.textSecondary) }
+        row.button.why?.let { PixelText(it, color = colors.statusWarning) }
+        PixelButton(
+            row.button.label,
+            { onAction(WorldAction.CraftJewelry(row.itemId)) },
+            Modifier.fillMaxWidth().testTag("$CRAFT_BUTTON_TAG-${row.itemId}"),
+            enabled = row.button.enabled,
+        )
+    }
+}
+
 private const val JEWELRY_PICTURE = 24
+
+/** The Craft section's nodes (UI tests): a row and its button a piece, by item id. */
+const val CRAFT_HEADING_TAG = "forge-craft-heading"
+const val CRAFT_ROW_TAG = "forge-craft-row"
+const val CRAFT_BUTTON_TAG = "forge-craft-button"
 
 /** The Jewelry tab's nodes (UI tests). */
 const val JEWELRY_TAG = "forge-jewelry"
