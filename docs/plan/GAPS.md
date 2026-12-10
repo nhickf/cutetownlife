@@ -5,32 +5,30 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-10 (fourth): sprint 23 (M4 multiplayer, part 1)
+## Round of 2026-12-11 (first): sprint 24 (M4 multiplayer, part 2)
 
-Sprint 22 is done but CTL-973 (in progress) and CTL-974. Simulations 48477733242 and 48492425821 (after CTL-969 to
-CTL-971) read: the known warnings stand and nothing new (Money supply year 2 48%, report only; No runaway 3.1x in one
-scenario; Early targets: the butcher's days 24–30 ₱1,872 just under in solo; Bad luck super 3.1 for the vendor; Tycoon
-pace, Things to spend on, Inputs from players, Something to look forward to). No balance ticket: none breaks play.
-Nhick's art direction (pack art only) is CTL-975 to 977: the PO picked part 1 (CTL-976), CTL-977 switches it.
-M3 is complete offline; the next milestone is M4:
+Sprint 23 is done to CTL-980; CTL-981 is in review (#383), 982 and 984 to go, 983 waits for Nhick. Simulations
+48568811826 and 48579879061 (after CTL-978, 979) read: unchanged, no balance ticket. Crops still block walking in
+feature:world although D-1003 decided walk-through (now in CTL-989). Next: the client and every multiplayer screen,
+over a loopback host so none waits on the Ktor libraries:
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Pack sprites for the 112 used our-art rows | art-packs.md | M | PO picks, cloud switches | CTL-976 (PO), 977, 977b, 977c |
-| Joining a server world, bans, max players | D-1002, design doc Multiplayer | M | yes | CTL-978 |
-| Away players, the day timer's end | D-1003 | M | yes | CTL-979 |
-| Helpers while away, on hold after 7 days | D-1003 | M | yes | CTL-980 |
-| The protocol, chat ids, join link | D-1001, D-1002, D-1004 | M | yes | CTL-981 |
-| The host loop (server logic without the network) | D-1001, D-1003 | M | yes | CTL-982 |
-| Server libraries | — | S | needs Nhick's merge | CTL-983 |
-| LAN discovery | D-1001, D-1002 | S | yes (JVM; phones later) | CTL-984 |
-| The Ktor server, the client, reconnect | D-1001, D-1002 | M + M | yes after 983 | sprint 24 |
-| Play together, host setup and screen, join screens, Sleeping, chat tray, player card | D-1001 to D-1004 | L | yes | sprint 24–25 |
-| Android foreground service, iOS local network, QR camera | D-1001, D-1002 | M | device checks (Nhick) | sprint 25 |
+| The game client, device id, reconnect, a loopback host | D-1002, D-1003 | M | yes | CTL-985 |
+| Play together, host setup | D-1001 | M | yes | CTL-986 |
+| The hosting screen, QR, kick / ban, stop hosting, PC host window | D-1001 | M | yes | CTL-987 |
+| Join list, address, password, joining, errors, first visit, welcome kit | D-1002 | L | yes | CTL-988 |
+| Other players, crops walk-through, Sleeping…, timer chip, connection lost | D-1003 | M | yes | CTL-989 |
+| Leave game with helpers, while you were away | D-1003 | S | yes | CTL-990 |
+| Chat tray, Selling…, bubbles, log | D-1004 | M | yes | CTL-991 |
+| Player card, Players in the pause menu, mute | D-1004 | S | yes | CTL-992 |
+| The Ktor server and client transport, ping, headless server | D-1001 | M | after 983 | CTL-993 |
+| Android foreground service and Wi-Fi lock, iOS local network, QR camera, `ctl://` links, passwords in secure storage | D-1001, D-1002 | M | device checks (Nhick) | sprint 25 |
 | The museum, wardrobe, controller, sound packs, maps from the studio, device pass | see the third round | — | Nhick | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-10 (fourth): sprint 23, CTL-978 to CTL-984 (joining, away players, helpers, the protocol, the host loop, discovery); 978–980 done.
 - 2026-12-10 (third): sprint 22, CTL-969 to CTL-974 (jewelry crafting, the young adult's choice, the next generation); all done but 973, 974.
 - 2026-12-10 (second): sprint 21, CTL-962 to CTL-968 (the deep cave, fire, the Watch and Health Worker posts); all done but 966–968.
 - 2026-12-10 (first): sprint 20, CTL-956 to CTL-961 (world settings, theft, sickness, lost items, scandals); all done but 960, 961.
