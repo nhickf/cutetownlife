@@ -1096,6 +1096,10 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            (-1). Reconnect (D-1002): a drop retries after 1, 2, 4, 8 and 15 s, act returns null while Lost, then
                            GaveUp. Real time through WallClock (SystemWallClock; tests the scheduler's). composeApp provides
                            GameVersion(AppVersion.NAME). A kick reads as HostStopped (no kick message yet)
+                           CTL-987: HostedGame.address, .neighbours (HostedNeighbour: the AI players holding roles) and .log
+                           (HostLogLine(atMillis, date, HostEvent): Started, Joined, CameBack, Left (never the host's own
+                           connection), Slept, WentAway, Saved (the night), TimerStarted, Kicked, Banned, Unbanned; the last
+                           LOG_LINES 50, diffed from each change of the session); HostedPlayer.look
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light, Dusk and High contrast, CTL-818; Primitives; Spacing; never
@@ -1191,6 +1195,10 @@ core/ui                  ✓ shared composables and labels that take core:model 
                            caught", "A term as Chief", ...), earnedBy(), COMING_LATER, plaqueMorningLine ("A plaque for you at the Hall of
                            Fame: every fish caught."; also the PLAQUE_EARNED notice), plaqueWhoLine(name, date) ("Mara · Rainy 9, year 1");
                            every line ≤ HALL_MAX_LINE 70
+                           QR codes (CTL-987, QrCode.kt; core:ui depends on core:designsystem for it): QrCode.encode(text, mask?)
+                           -> QrMatrix (byte mode, error correction M, versions 1–7, MAX_BYTES 122; the mask by the standard's
+                           penalty rules; QrCodeTest holds three reference matrices from python-qrcode), QrCodeView(text,
+                           moduleArtPx 2, quietZone 4) draws whole art-px squares
                            incident and scandal words (CTL-959, DramaTexts.kt; core:sim's Politics, IncidentLevel, Theft, Evidence,
                            DramaTunables): Politics / IncidentLevel .title and .line (POLITICS_LABEL, INCIDENTS_LABEL), theftMorningLine
                            (chest or bag), THEFT_PREVENTION, sickMorningLine, seeHealerButton, FEELING_BETTER; FIND words findLine ("Mika
@@ -2016,9 +2024,17 @@ feature/play             ✓ playing together (CTL-986, D-1001): PlayTogetherKey
                            forHosting = true), back here with it picked), Players 2..max, Timer Off / 10 / 20 / 30, Who joins Wi-Fi
                            / Address, Password (empty none, at most 16), World rules · Edit (opens the slot as the running game,
                            then SettingsKey(fromGame = true); Back closes it), Start hosting -> ServerGames.host -> HostingKey
-                           (only the title under it); a refusal is a Danger toast. HostingKey's screen is a first cut (the world,
-                           reach, join link, players, Play -> WorldKey over it, Stop hosting -> the title) and JoinKey's a
-                           placeholder until CTL-987 / CTL-988
+                           (only the title under it); a refusal is a Danger toast. JoinKey's screen is a placeholder until CTL-988
+                           The hosting screen (CTL-987, D-1001; HostingViewModel.kt, HostingScreen.kt): the join card (core:ui's
+                           QrCodeView of HostedGame.joinLink, never the password; the address and port, the world, Wi-Fi / Address,
+                           Password on / No password); Players (n of max): the host's row, then guests (picture from the look through
+                           the atlas, PlayResources = the app's Res; an initial square without it), role, the ping dot (PingTone:
+                           < 80 ms positive, ≤ 200 warning, above danger, null Offline) and "···" (Kick / Ban, each a ConfirmDialog
+                           -> ServerGames.kick / ban); free places show HostedGame.neighbours ("Butcher · AI"), else "Open place";
+                           Banned with Unban; Play -> WorldKey; Stop hosting asks ("Everyone goes back to their title. The world
+                           saves first.") -> stopHosting -> the title. Landscape / desktop (the PC host window): join card, buttons
+                           and the log left (HostedGame.log newest first, "Dry 14 · Mara joined"), the players table with Today
+                           (Asleep, Up · 18:40, Away · helpers on) right
 feature/<name>             phone, host, photo, collections, shop
 server                     Ktor game server, runs core:sim
 tools/sim-bots           ✓ JVM: plays seasons/years with bots on the real engine, checks Balancing targets
