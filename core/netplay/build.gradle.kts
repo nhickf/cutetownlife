@@ -1,5 +1,5 @@
 // core:netplay — what a game server and a client say to each other (CTL-981): the messages, their JSON codec, the
-// join check, chat and the join link. Pure rules, no networking yet (the Ktor server and client come in sprint 24).
+// join check, chat, the join link and (CTL-984) LAN discovery. No game connection yet (the Ktor server and client come in sprint 24).
 // A source module: features never depend on it (the feature convention plugin's rule), and core:sim never does.
 plugins {
     alias(libs.plugins.cutetown.kmp.library)
@@ -15,6 +15,9 @@ kotlin {
             implementation(projects.core.model)
             implementation(projects.core.common)
             api(libs.kotlinx.serialization.json)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }
