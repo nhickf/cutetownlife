@@ -277,6 +277,48 @@ class ServerGamesTest {
         assertEquals(JoinState.Failed(JoinFailure.CantReach), join(Device(this, "d-cy"), hosted.joinLink).last())
     }
 
+    @Test
+    fun theHostingScreenSeesLooksNeighboursAndTheLog() = runTest {
+        val (host, hosted) = host(HostSetup(maxPlayers = 4, timer = HostTimer.TEN))
+        assertEquals("127.0.0.1", hosted.address)
+        assertTrue(hosted.neighbours.isNotEmpty(), "the solo game's AI neighbours hold their roles")
+        assertTrue(hosted.neighbours.none { n -> hosted.players.any { it.playerId == n.playerId } })
+        assertEquals(listOf<HostEvent>(HostEvent.Started), hosted.log.map { it.event })
+
+        val mara = Device(this, "d-mara")
+        backgroundScope.launch { mara.servers.join(JoinTarget.Link(hosted.joinLink)).toList(mutableListOf()) }
+        runCurrent()
+        backgroundScope.launch { assertNull(mara.servers.makeCharacter("Mara", Role.VENDOR, listOf("body/5"))) }
+        runCurrent()
+        val shown = assertNotNull(host.servers.hosted.value)
+        assertEquals(listOf("body/5"), shown.players.first { it.deviceId == "d-mara" }.look)
+        assertEquals(HostEvent.Joined("Mara"), shown.log.last().event)
+        assertEquals(GameDate.FIRST, shown.log.last().date)
+
+        // Kicked: the host's line, then the leave (a kicked player is away at once).
+        backgroundScope.launch { assertTrue(host.servers.kick("d-mara")) }
+        runCurrent()
+        val afterKick = host.servers.hosted.value!!.log.map { it.event }.takeLast(3)
+        assertEquals(listOf(HostEvent.Kicked("Mara"), HostEvent.Left("Mara"), HostEvent.WentAway("Mara")), afterKick)
+        mara.games.close()
+        runCurrent()
+        join(mara, hosted.joinLink)
+        assertEquals(HostEvent.CameBack("Mara"), host.servers.hosted.value!!.log.last().event)
+
+        // The first to sleep starts the timer; the night saves.
+        assertTrue(assertNotNull(host.games.act(Action.Sleep)).accepted)
+        runCurrent()
+        val slept = host.servers.hosted.value!!.log.map { it.event }.takeLast(2)
+        assertEquals(listOf(HostEvent.Slept("Juan"), HostEvent.TimerStarted(10)), slept)
+        assertTrue(assertNotNull(mara.games.act(Action.Sleep)).accepted)
+        runCurrent()
+        val night = host.servers.hosted.value!!.log.last()
+        assertEquals(HostEvent.Saved(GameDate(2)), night.event)
+        assertEquals(GameDate(2), night.date)
+
+        assertTrue(host.servers.hosted.value!!.log.size <= HostedGame.LOG_LINES)
+    }
+
     private companion object {
         const val VERSION = "0.1.0"
         const val TICK = DefaultServerGames.TICK_MILLIS + 1

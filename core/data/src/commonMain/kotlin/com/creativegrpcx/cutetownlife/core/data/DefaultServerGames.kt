@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.data
 
+import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Pronoun
 import com.creativegrpcx.cutetownlife.core.netplay.ActResult
 import com.creativegrpcx.cutetownlife.core.netplay.ClientMessage
@@ -25,6 +26,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.dayWaitsFor
+import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.playerFor
 import com.creativegrpcx.cutetownlife.core.sim.reduce
 import kotlin.time.TimeSource
@@ -138,7 +140,15 @@ internal class DefaultServerGames(
         val hostDevice: String,
         var ticker: Job? = null,
         var client: Client? = null,
-    )
+    ) {
+        /** The host's log (CTL-987), oldest first, at most [HostedGame.LOG_LINES]. */
+        val log = ArrayDeque<HostLogLine>()
+
+        /** What [hosted] showed last, and whether the day timer ran then: the log's diff. */
+        var last: HostedGame? = null
+        var timerRan = false
+        var date: GameDate? = null
+    }
 
     private var hosting: Hosting? = null
 
@@ -181,13 +191,13 @@ internal class DefaultServerGames(
         val session = HostSession(world, config) { store.save(slot, it, meta) == WriteResult.Done }
         store.save(slot, session.state, meta)
         lateinit var current: Hosting
-        val loopback = LoopbackHost(session, clock::nowMillis) { hostedState.value = hostedOf(current, it) }
+        val loopback = LoopbackHost(session, clock::nowMillis) { hostedState.value = logged(current, it) }
         current = Hosting(slot, setup, config, meta, loopback, device)
         if (!network.open(LoopbackNetwork.LOOPBACK_ADDRESS, setup.port, loopback)) {
             return HostResult.Failed("port ${setup.port} is taken")
         }
         hosting = current
-        hostedState.value = loopback.read { hostedOf(current, it) }
+        hostedState.value = loopback.read { logged(current, it) }
         current.ticker = scope.launch {
             while (true) {
                 clock.sleep(TICK_MILLIS)
@@ -214,19 +224,78 @@ internal class DefaultServerGames(
     override suspend fun kick(deviceId: String): Boolean {
         val current = hosting ?: return false
         if (deviceId == current.hostDevice) return false
+        val name = current.last?.players?.firstOrNull { it.deviceId == deviceId && it.connected }?.name
+            ?: return false
+        note(current, HostEvent.Kicked(name))
         return current.loopback.kick(deviceId)
     }
 
     override suspend fun ban(deviceId: String): Rejection? {
         val client = hosting?.client ?: return Rejection.NotHost
         val outcome = client.act(Action.Ban(deviceId)) ?: return Rejection.NotHost
-        if (outcome.accepted) kick(deviceId)
+        if (outcome.accepted) {
+            val current = hosting ?: return outcome.rejection
+            val name = current.last?.players?.firstOrNull { it.deviceId == deviceId }?.name ?: deviceId
+            note(current, HostEvent.Banned(name))
+            if (deviceId != current.hostDevice) current.loopback.kick(deviceId)
+        }
         return outcome.rejection
     }
 
     override suspend fun unban(deviceId: String): Rejection? {
         val client = hosting?.client ?: return Rejection.NotHost
-        return (client.act(Action.Unban(deviceId)) ?: return Rejection.NotHost).rejection
+        val outcome = client.act(Action.Unban(deviceId)) ?: return Rejection.NotHost
+        if (outcome.accepted) hosting?.let { note(it, HostEvent.Unbanned(deviceId)) }
+        return outcome.rejection
+    }
+
+    /** Adds [event] to [current]'s log and shows it. */
+    private fun note(current: Hosting, event: HostEvent) {
+        val date = current.date ?: return
+        current.log.addLast(HostLogLine(clock.nowMillis(), date, event))
+        while (current.log.size > HostedGame.LOG_LINES) current.log.removeFirst()
+        if (hosting === current) hostedState.value = current.last?.copy(log = current.log.toList())
+    }
+
+    /**
+     * [current]'s hosted world now, its log brought up to date from what changed since it was last shown (CTL-987):
+     * joins, comebacks and leaves (never the host's own connection), who slept or went away, the timer and the night.
+     */
+    private fun logged(current: Hosting, session: HostSession): HostedGame {
+        val next = hostedOf(current, session)
+        val before = current.last
+        val date = session.state.date
+        val events = mutableListOf<HostEvent>()
+        if (before == null) {
+            events += HostEvent.Started
+        } else {
+            if (current.date != null && current.date != date) events += HostEvent.Saved(date)
+            val was = before.players.associateBy { it.deviceId }
+            for (player in next.players) {
+                val old = was[player.deviceId]
+                if (old == null) {
+                    if (player.connected) events += HostEvent.Joined(player.name)
+                    continue
+                }
+                if (!player.isHost && !old.connected && player.connected) events += HostEvent.CameBack(player.name)
+                if (!player.isHost && old.connected && !player.connected) events += HostEvent.Left(player.name)
+                if (current.date == date && old.today != player.today) {
+                    when (player.today) {
+                        PlayerToday.Asleep -> events += HostEvent.Slept(player.name)
+                        is PlayerToday.Away -> if (old.today !is PlayerToday.Away) events += HostEvent.WentAway(player.name)
+                        is PlayerToday.Up -> Unit
+                    }
+                }
+            }
+        }
+        val timerRuns = session.timerEnds != null
+        if (timerRuns && !current.timerRan) events += HostEvent.TimerStarted(current.setup.timer.minutes)
+        current.timerRan = timerRuns
+        current.date = date
+        val now = clock.nowMillis()
+        events.forEach { current.log.addLast(HostLogLine(now, date, it)) }
+        while (current.log.size > HostedGame.LOG_LINES) current.log.removeFirst()
+        return next.copy(log = current.log.toList()).also { current.last = it }
     }
 
     override suspend fun stopHosting() {
@@ -327,6 +396,7 @@ internal class DefaultServerGames(
         return HostedGame(
             worldId = current.config.worldId,
             worldName = current.config.worldName,
+            address = LoopbackNetwork.LOOPBACK_ADDRESS,
             joinLink = JoinLink(
                 LoopbackNetwork.LOOPBACK_ADDRESS,
                 current.setup.port,
@@ -350,8 +420,10 @@ internal class DefaultServerGames(
                     connected = on,
                     pingMillis = if (on) 0 else null,
                     today = player.today,
+                    look = player.look,
                 )
             },
+            neighbours = state.players.filter { it.isNeighbor }.map { HostedNeighbour(it.id, it.name, it.role) },
             banned = state.banned.sorted(),
         )
     }
