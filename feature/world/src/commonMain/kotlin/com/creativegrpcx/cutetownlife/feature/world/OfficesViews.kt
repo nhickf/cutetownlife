@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
+import com.creativegrpcx.cutetownlife.core.designsystem.ConfirmDialog
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
@@ -105,11 +106,52 @@ private fun OfficesHome(offices: OfficesUi, onAction: (WorldAction) -> Unit) {
             PixelText(it.text, color = if (it.done) colors.statusPositive else colors.textPrimary)
         }
     }
+    // CTL-968: the public posts, a box each.
+    if (offices.posts.isNotEmpty()) PixelText(POSTS_HEADING, color = colors.textSecondary)
+    offices.posts.forEach { row -> PostBox(row, onAction) }
     offices.standing?.let { PixelParagraph(it, Modifier.testTag(OFFICES_STANDING_TAG)) }
     offices.voted?.let { PixelText(it, Modifier.testTag(OFFICES_VOTED_TAG), color = colors.statusPositive) }
     offices.run?.let { OfficeActionButton(it, WorldAction.OpenFiling, OFFICES_RUN_TAG, onAction) }
     offices.withdraw?.let { OfficeActionButton(it, WorldAction.WithdrawCandidacy, OFFICES_WITHDRAW_TAG, onAction) }
     offices.vote?.let { OfficeActionButton(it, WorldAction.OpenBallot, OFFICES_VOTE_TAG, onAction) }
+}
+
+/** A public post (CTL-968): title, what it does, the reputation it needs, who holds it, **Apply** or **Leave**. */
+@Composable
+private fun PostBox(row: PostRowUi, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    val tag = "$OFFICES_POST_TAG-${row.post.name}"
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag(tag)
+            .background(colors.insetFill)
+            .border(scale.dp(1), colors.insetBorder)
+            .padding(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
+    ) {
+        PixelText(row.title)
+        PixelParagraph(row.line, color = colors.textSecondary)
+        PixelText(row.need, color = colors.textSecondary)
+        PixelText(row.holders, Modifier.testTag("$tag-holders"))
+        row.apply?.let { OfficeActionButton(it, WorldAction.ApplyForPost(row.post), "$tag-apply", onAction) }
+        row.leave?.let { OfficeActionButton(it, WorldAction.AskLeavePost(row.post), "$tag-leave", onAction) }
+    }
+}
+
+/** The Leave question (CTL-968): a danger ConfirmDialog, **Not now** / **Leave**. */
+@Composable
+internal fun LeavePostDialog(card: LeavePostUi, onAction: (WorldAction) -> Unit) {
+    ConfirmDialog(
+        title = card.title,
+        message = card.message,
+        confirmLabel = LEAVE_BUTTON,
+        onConfirm = { onAction(WorldAction.ConfirmLeavePost(leave = true)) },
+        onDismiss = { onAction(WorldAction.ConfirmLeavePost(leave = false)) },
+        dismissLabel = "Not now",
+        danger = true,
+    )
 }
 
 /** A button with its Disabled reason above it. */
@@ -286,6 +328,7 @@ const val OFFICES_BUTTON_TAG = "offices-button"
 const val OFFICES_CHIEF_TAG = "offices-chief"
 const val OFFICES_COUNCIL_TAG = "offices-council"
 const val OFFICES_RECORD_TAG = "offices-record"
+const val OFFICES_POST_TAG = "offices-post"
 const val OFFICES_PROPOSAL_TAG = "offices-proposal"
 const val OFFICES_TREASURER_TAG = "offices-treasurer"
 const val OFFICES_RECALL_TAG = "offices-recall"
@@ -306,6 +349,8 @@ const val ELECTION_DETAILS_TAG = "election-details"
 const val ELECTION_DETAILS_BUTTON_TAG = "election-details-button"
 const val ELECTION_TAKE_OFFICE_TAG = "election-take-office"
 const val ELECTION_OK_TAG = "election-ok"
+
+internal const val POSTS_HEADING = "Posts"
 
 /** The results card's width, art px. */
 private const val RESULTS_PANEL_WIDTH = 200

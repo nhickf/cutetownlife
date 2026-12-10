@@ -54,6 +54,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Placement
 import com.creativegrpcx.cutetownlife.core.sim.Plaque
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
+import com.creativegrpcx.cutetownlife.core.sim.Post
 import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
@@ -97,6 +98,7 @@ import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
 import com.creativegrpcx.cutetownlife.core.sim.skimPesos
+import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.worn
@@ -121,6 +123,7 @@ import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
 import com.creativegrpcx.cutetownlife.core.ui.REPAIRED_TOAST
 import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
+import com.creativegrpcx.cutetownlife.core.ui.appliedToast
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
@@ -128,6 +131,7 @@ import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
 import com.creativegrpcx.cutetownlife.core.ui.firstFindToast
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
+import com.creativegrpcx.cutetownlife.core.ui.leftToast
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
@@ -137,6 +141,7 @@ import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
 import com.creativegrpcx.cutetownlife.core.ui.scandalEvidenceToast
 import com.creativegrpcx.cutetownlife.core.ui.skimToast
 import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
+import com.creativegrpcx.cutetownlife.core.ui.title
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -399,6 +404,9 @@ data class WorldUiState(
 
     /** The break-up card over the People profile (CTL-904); null while closed. */
     val breakUp: BreakUpUi? = null,
+
+    /** The Leave question over the Offices sheet (CTL-968); null while closed. */
+    val leavePost: LeavePostUi? = null,
 
     /** The chore sheet over the spouse's talk box (CTL-906): which chore, how often; null while closed. */
     val choreSheet: ChoreSheetUi? = null,
@@ -816,6 +824,15 @@ sealed interface WorldAction {
 
     /** **Ask for a recall** on the Offices sheet (CTL-948): the engine's AskRecall. */
     data object AskRecall : WorldAction
+
+    /** **Apply** on a post's row of the Offices sheet (CTL-968): the engine's ApplyForPost. */
+    data class ApplyForPost(val post: Post) : WorldAction
+
+    /** **Leave** on the post the player holds (CTL-968): asks first ([WorldUiState.leavePost]). */
+    data class AskLeavePost(val post: Post) : WorldAction
+
+    /** The Leave question's answer (CTL-968): **Leave** sends LeavePost, **Not now** closes the card. */
+    data class ConfirmLeavePost(val leave: Boolean) : WorldAction
 
     /** **Back** on a rate's or the project page: the desk's rows. */
     data object ChiefDeskBack : WorldAction
@@ -2311,6 +2328,14 @@ class WorldViewModel(
 
             WorldAction.AskRecall -> askRecall()
 
+            is WorldAction.ApplyForPost -> applyForPost(action.post)
+
+            is WorldAction.AskLeavePost -> if (game.game.value?.player?.post == action.post) {
+                local.update { it.copy(leavePost = LeavePostUi(action.post)) }
+            }
+
+            is WorldAction.ConfirmLeavePost -> confirmLeavePost(action.leave)
+
             WorldAction.OpenFiling -> officesViewed { it.copy(page = OfficesPage.Filing) }
 
             is WorldAction.SelectOfficeSeat -> officesViewed { it.copy(seat = action.seat) }
@@ -3314,6 +3339,8 @@ class WorldViewModel(
 
             ui.breakUp != null -> onAction(WorldAction.ConfirmBreakUp(breakUp = false))
 
+            ui.leavePost != null -> onAction(WorldAction.ConfirmLeavePost(leave = false))
+
             ui.separate != null -> onAction(WorldAction.ConfirmSeparate(separate = false))
 
             ui.teachSheet != null -> onAction(WorldAction.CloseTeach)
@@ -3917,6 +3944,39 @@ class WorldViewModel(
             return
         }
         shopAct(action) { _, _ -> done() }
+    }
+
+    /** **Apply** on a post (CTL-968): a Disabled button toasts why; else ApplyForPost and "You joined the ...". */
+    private fun applyForPost(post: Post) {
+        val button = state.value.offices?.posts?.firstOrNull { it.post == post }?.apply ?: return
+        if (!button.enabled) {
+            button.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = game.act(Action.ApplyForPost(post)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val first = outcome.state.tunables.startsOf(post.job).firstOrNull()?.toString() ?: ""
+            toast(appliedToast(post, first), ToastType.Positive)
+        }
+    }
+
+    /** The Leave question's answer (CTL-968): LeavePost and "You left the ...", or nothing. */
+    private fun confirmLeavePost(leave: Boolean) {
+        val card = local.value.leavePost ?: return
+        local.update { it.copy(leavePost = null) }
+        if (!leave) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.LeavePost) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            toast(leftToast(card.post), ToastType.Info)
+        }
     }
 
     /** The break-up card's answer (CTL-904). */
@@ -4979,7 +5039,7 @@ class WorldViewModel(
      * wait already made stays). On success the board closes and the shift card shows, unless the day ended.
      */
     private fun workJob(job: Job) {
-        val row = state.value.jobs?.rows?.firstOrNull { it.job == job } ?: return
+        val row = state.value.jobs?.allRows?.firstOrNull { it.job == job } ?: return
         if (!row.enabled) {
             row.detail?.let { toast(it, ToastType.Warning) }
             return
@@ -6658,6 +6718,15 @@ internal fun Rejection.message(): String = when (this) {
     Rejection.DateToday -> "You've had a date today."
 
     is Rejection.InvalidReplies -> "Answer all $beats questions first."
+
+    // CTL-968: the public posts.
+    is Rejection.ReputationTooLow -> "A post needs reputation $needed; you have $have."
+
+    is Rejection.HasPost -> "You're in the ${post.title} already. One post at a time."
+
+    Rejection.NoPost -> "You hold no post."
+
+    is Rejection.NotYourPost -> "That shift is for the ${post.title}."
 
     else -> "You can't do that now."
 }

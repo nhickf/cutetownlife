@@ -96,6 +96,8 @@ internal fun PhonePeopleView(people: PhonePeople, atlas: Atlas, onAction: (World
     } else if (open != null) {
         ProfileView(open, atlas, onAction)
     } else {
+        // CTL-968: your own line ("You · Village Watch") while you hold a post.
+        people.you?.let { PixelText(it, Modifier.testTag(PEOPLE_YOU_TAG), color = CuteTown.colors.textSecondary) }
         FamilyGroup(people.family, atlas, onAction)
         people.empty?.let { PixelText(it, color = CuteTown.colors.textSecondary) }
         people.rows.forEach { row -> PersonRowView(row, atlas) { onAction(WorldAction.OpenPerson(row.villagerId)) } }
@@ -357,6 +359,7 @@ private const val PEOPLE_CHILD_SIZE = 28
 
 /** The People app's Family group and its rows (CTL-908; UI tests, screenshots). */
 const val PEOPLE_FAMILY_TAG = "phone:people:family"
+const val PEOPLE_YOU_TAG = "phone:people:you"
 const val PEOPLE_FAMILY_SPOUSE_TAG = "phone:people:family:spouse"
 const val PEOPLE_FAMILY_PET_TAG = "phone:people:family:pet"
 const val PEOPLE_FAMILY_STATUS_TAG = "phone:people:family:status"

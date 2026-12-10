@@ -15,6 +15,7 @@ import com.creativegrpcx.cutetownlife.core.ui.WONT_RUN_AGAIN
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
+import com.creativegrpcx.cutetownlife.core.ui.title
 
 /** The People app's tabs (CTL-864, D-704): everyone met, the shopkeepers, and the AI neighbours (later). */
 enum class PeopleTab(val label: String) {
@@ -81,6 +82,8 @@ data class PhonePeople(
     val family: List<FamilyRowUi> = emptyList(),
     /** CTL-917: a child's profile over the list (their row in the Family group opened); null otherwise. */
     val child: ChildProfile? = null,
+    /** CTL-968: the player's own line on the All tab, "You · Village Watch" while they hold a post; else null. */
+    val you: String? = null,
 ) {
     /** True while a profile (a villager's or a child's) is open over the list: Back goes to the list first. */
     val isOpen: Boolean get() = open != null || child != null
@@ -231,5 +234,6 @@ internal fun GameState.phonePeople(player: Player, tab: PeopleTab, open: String?
         open = met.firstOrNull { it.id == open }?.let { personProfile(player, it) },
         family = if (tab == PeopleTab.All) familyRows(player) else emptyList(),
         child = open?.let { childProfile(player, it) },
+        you = player.post?.takeIf { tab == PeopleTab.All }?.let { "You · ${it.title}" },
     )
 }
