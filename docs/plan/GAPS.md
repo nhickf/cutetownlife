@@ -5,24 +5,24 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-10 (second): sprint 21 (M3 village life, part 13)
+## Round of 2026-12-10 (third): sprint 22 (M3 village life, part 14)
 
-Sprint 20 is done but CTL-960, 961 (screens). Simulation 48401945150 (after CTL-957) read: every scenario's checks as
-in 48394998712, unchanged (the known warnings: Roles even, Jobs vs business, runaway, Tycoon pace, Things to spend on,
-Inputs from players). Simulation 48411723199 (after CTL-958) read: every check line identical to 48401945150. The last cloud-buildable M3 gaps that need no server:
+Sprint 21 is done but CTL-966, 967, 968. Simulations 48443946012 and 48447896035 (after CTL-962 and CTL-963) read:
+identical to each other and to 48411723199 but for small drifts (Roles even 120–173% off, Mining pays 94%, Money
+supply year 2 72%) and one scenario's No runaway now passing; the known warnings stand (Roles even, Jobs vs business,
+Tycoon pace, Things to spend on, Inputs from players, Steady progress, Something to look forward to). No balance
+ticket: none breaks play. The last offline M3 gaps:
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Cave floors 21–40 (gold, jade, ruby, fossils), the retired taste stand-ins | Mining, M13; roster | M + S + S | yes | CTL-962, 963, 964 |
-| Fire and the extinguisher | Village incidents, D-1404 | S + S | yes | CTL-965, 966 |
-| The Village Watch and Health Worker posts | Village government, D-1401 | M + S | yes | CTL-967, 968 |
-| Bribes, kickbacks, ghost projects | D-1404 | M | server (M4) | M4 |
-| Group photos | D-1204 | S | no server yet (M6) | M6 |
+| Jewelry crafting with copper, silver, jade, gold, ruby | Jewelry table, D-1104 | S + S | yes | CTL-969, 970 |
+| The young adult's choice (helper, own life) | D-1304, Children | M + S | yes | CTL-971, 972 |
+| The next generation (retire into a young adult) | Long game 1 | M + M | yes | CTL-973, 974 |
+| Bribes, kickbacks, ghost projects; group photos; retiring in multiplayer | D-1404, D-1204, Long game | M | server (M4) | M4 |
 | The museum at the library | D-1202 | M | no: the library's room map (Nhick) | Nhick |
-| Jewelry crafting with jade, gold, ruby (jade charm, ruby ring) | Jewelry table | S | yes | next batch |
 | Promotion to Town (300 residents, road, school, health center), firefighters | Population, Town level, D-15xx | M | yes | M5 |
-| Young adult's choice, the next generation (retire) | D-1304, Next generation | L | yes | M5 batch |
 | Things to spend on, Tycoon pace: vehicles + fuel | D-1502, PR #261 Q1 | L | yes | transport batch (M5) |
+| Multiplayer: server, host and join, day sync, trade | ROADMAP M4 | L | yes (Ktor, Linux) | next round: M3 is then complete offline |
 | Wardrobe and cosmetics (the bands as worn, set rewards) | D-1301 | M | no until atlas v3 (hats; Nhick) | Nhick |
 | Controller | D-803 | L | no: gamepad library pin (Nhick) | Nhick |
 | Sound and music | D-1703 | M | cue list yes; packs need Nhick | design track |
@@ -30,6 +30,7 @@ Inputs from players). Simulation 48411723199 (after CTL-958) read: every check l
 
 ## Earlier rounds
 
+- 2026-12-10 (second): sprint 21, CTL-962 to CTL-968 (the deep cave, fire, the Watch and Health Worker posts); all done but 966–968.
 - 2026-12-10 (first): sprint 20, CTL-956 to CTL-961 (world settings, theft, sickness, lost items, scandals); all done but 960, 961.
 - 2026-12-09 (sixth): sprint 19, CTL-950 to CTL-955 (photo mode, the album, photos in the village); all done but 954, 955.
 - 2026-12-09 (fifth): sprint 18, CTL-944 to CTL-949 (the collection book, fiesta budget, Treasurer and recall, the Hall of Fame); 944–946 done.
