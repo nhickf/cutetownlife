@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 61
+    const val CURRENT_VERSION = 62
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -102,7 +102,14 @@ object SaveCodec {
         58 to ::youngAdultsChoice,
         59 to ::nextGeneration,
         60 to ::joining,
+        61 to ::awayPlayers,
     )
+
+    /**
+     * Version 61 → 62: the shared day (CTL-979). Nobody is away ([Player.away] null), which the default gives. Nothing
+     * needs writing.
+     */
+    internal fun awayPlayers(state: JsonObject): JsonObject = state
 
     /**
      * Version 60 → 61: joining a server world (CTL-978). No player has a [Player.deviceId], a [Player.look] or a

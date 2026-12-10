@@ -207,12 +207,26 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v61.json is world-v60.json as version 61 writes it (CTL-978's fields at their defaults: no device ids,
+        // looks or pronouns, no host, no bans, 8 seats).
+        val loaded = load("world-v61.json")
+        assertEquals(61, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(62, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v61 -> 62 migration (CTL-979): nobody away.
+        assertTrue(loaded.state.players.all { it.away == null })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion60SaveLoads() {
         // world-v60.json is world-v59.json as version 60 writes it (CTL-973's fields at their defaults: generation 1,
         // no elders, lastChildNumber 0, the family's three retire numbers).
         val loaded = load("world-v60.json")
         assertEquals(60, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(61, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v60 -> 61 migration (CTL-978): no device ids, looks or pronouns, no host, no bans, 8 seats.
         assertTrue(loaded.state.players.all { it.deviceId == null && it.look.isEmpty() && it.pronoun == null })

@@ -465,6 +465,11 @@ data class Player(
     val look: List<String> = emptyList(),
     /** How the village speaks of this player (CTL-978, [Action.JoinWorld]); null: never chosen (offline so far). */
     val pronoun: Pronoun? = null,
+    /**
+     * Since when this human is away from a server world (CTL-979, [Action.SetAway]); null: here. An away player doesn't
+     * hold the day up ([nightDue]). Never set offline.
+     */
+    val away: AwaySince? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -852,6 +857,21 @@ sealed interface Action {
 
     /** The host lifts [deviceId]'s ban (CTL-978); no clock. Refused [unbanRefusal]. */
     data class Unban(val deviceId: String) : Action
+
+    /**
+     * [deviceId]'s player left the game, timed out after the reconnect, or came back (CTL-979, D-1003): [away] true sets
+     * [Player.away] (kept from the first day away), false clears it. A world action the server sends, as [JoinWorld]; no
+     * clock. An away player doesn't hold the day up: going away may resolve the night ([nightDue]). Refused
+     * [Rejection.NoSuchDevice].
+     */
+    data class SetAway(val deviceId: String, val away: Boolean) : Action
+
+    /**
+     * The host's day timer ran out for [deviceId]'s player (CTL-979, D-1003): their day ends at their own clock, as if
+     * they went to bed then (never passing out; the usual wake rules). A world action the server sends. Refused
+     * [Rejection.NoSuchDevice], [Rejection.Asleep].
+     */
+    data class TimeUp(val deviceId: String) : Action
 
     /**
      * Set this world's drama (CTL-956): [DramaTunables.politics] and / or [DramaTunables.incidents], whichever is not
@@ -1535,6 +1555,9 @@ sealed interface Rejection {
     /** That device isn't banned (CTL-978). */
     data object NotBanned : Rejection
 
+    /** No player in the world plays from [deviceId] (CTL-979, [GameState.playerFor]). */
+    data class NoSuchDevice(val deviceId: String) : Rejection
+
     /** [kind] isn't sold (the bed comes with the house). */
     data class NotForSale(val kind: FurnitureKind) : Rejection
 
@@ -1992,6 +2015,10 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.Unban -> return state.unban(actor, action.deviceId)
 
+        is Action.SetAway -> return state.setAway(action.deviceId, action.away)
+
+        is Action.TimeUp -> return state.timeUp(action.deviceId)
+
         else -> Unit
     }
     // Today's goals (CTL-880) are rolled before a human's first action of the day if the night didn't (day 1, old saves).
@@ -2226,6 +2253,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.Unban -> state.unban(actor, action.deviceId)
 
+        is Action.SetAway -> state.setAway(action.deviceId, action.away)
+
+        is Action.TimeUp -> state.timeUp(action.deviceId)
+
         is Action.BuyFurniture -> state.buyFurniture(actor, action.kind)
 
         is Action.PlaceFurniture ->
@@ -2359,11 +2390,12 @@ internal fun GameState.spend(
     return Outcome(if (passesOut) state.goToBed(actor, passedOut = true) else state)
 }
 
-/** [actor] goes to bed (or passes out) at their clock time; the night runs when nobody is left awake. */
-private fun GameState.goToBed(actor: String, passedOut: Boolean): GameState {
-    val state = updatePlayer(actor) { it.copy(bedtime = Bedtime(it.clock, passedOut)) }
-    return if (state.players.all { it.bedtime != null }) state.endDay() else state
-}
+/**
+ * [actor] goes to bed (or passes out) at their clock time; the night runs when nobody is left awake but those away
+ * ([nightIfDue], CTL-979).
+ */
+internal fun GameState.goToBed(actor: String, passedOut: Boolean): GameState =
+    updatePlayer(actor) { it.copy(bedtime = Bedtime(it.clock, passedOut)) }.nightIfDue()
 
 /**
  * What the healer charges a player worth [netWorth] ([GameState.netWorth]): [Tunables.healerFeePermille] of it,
