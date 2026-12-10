@@ -548,6 +548,8 @@ data class WorldUiState(
     val connectionLost: String? = null,
     val cantReach: CantReachUi? = null,
     val hostStopped: String? = null,
+    /** While you were away (CTL-990, D-1003): the away nights the host handed back, until Continue. */
+    val awayCard: AwayCardUi? = null,
 ) {
     /** The first shopkeeper standing at an open counter on this map, or null (the first of [clerks]). */
     val clerk: ClerkUi? get() = clerks.firstOrNull()
@@ -1553,6 +1555,18 @@ sealed interface WorldAction {
 
     /** The menu's Quit to desktop (desktop only): saves first, then the app closes. */
     data object QuitToDesktop : WorldAction
+
+    /** The menu's **Leave game** (CTL-990, servers, guests): the helpers sheet in the menu's place. */
+    data object OpenLeaveGame : WorldAction
+
+    /** Ticks or unticks a helper on the leave sheet. */
+    data class ToggleHelper(val kind: HelperKind) : WorldAction
+
+    /** The leave sheet's **Leave**: hires the helpers ticked, goes away through the session, then the title. */
+    data object ConfirmLeave : WorldAction
+
+    /** While you were away's **Continue** (CTL-990). */
+    data object CloseAwayCard : WorldAction
 }
 
 /**
@@ -1950,8 +1964,12 @@ class WorldViewModel(
                     controls = it.controls,
                     controlsFromMenu = it.fromMenu,
                     saving = it.saving,
+                    // CTL-990: a guest leaves with helpers; the host has Stop hosting on the hosting screen.
+                    leaveGame = server != null && !server.youAreHost,
+                    leave = it.leave?.let { choice -> world.leaveSheet(player, running.villageName, choice) },
                 )
             },
+            awayCard = server?.awayNights?.let { awayCard(it, world) },
             animals = ui.animalsPlace?.takeIf { player.role == Role.BUTCHER }?.let { world.animalsSheet(player, it) },
             decorate = decor?.let { decorateView(player.furniture, it.held) },
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
@@ -2317,6 +2335,8 @@ class WorldViewModel(
         if (game.game.value?.disconnected() == true && !action.whileDisconnected()) return
         // Sleeping… (CTL-989) holds it too: only the phone, Back and the bookkeeping.
         if (state.value.sleeping != null && phoneScreen.value == null && !action.whileSleeping()) return
+        // While you were away (CTL-990) comes before the world: only Continue and the bookkeeping go through.
+        if (state.value.awayCard != null && !action.whileAwayCard()) return
         // A pending cave-in holds the clock and everything else: only its three answers go through (D-1103).
         if (state.value.caveIn != null && !action.answersCaveIn()) return
         // The pause menu holds the world: walking and acting wait until it closes (D-802).
@@ -3452,6 +3472,23 @@ class WorldViewModel(
             WorldAction.SaveAndQuit -> saveAndQuit(exit = false)
 
             WorldAction.QuitToDesktop -> saveAndQuit(exit = true)
+
+            WorldAction.OpenLeaveGame -> {
+                val running = game.game.value
+                val server = running?.server
+                if (running != null && server != null && !server.youAreHost && paused.value?.saving == false) {
+                    paused.update { it?.copy(leave = LeaveChoice.startFor(running.player)) }
+                }
+            }
+
+            is WorldAction.ToggleHelper -> paused.update { menu ->
+                val choice = menu?.leave?.takeIf { !it.leaving } ?: return@update menu
+                menu.copy(leave = choice.toggled(action.kind))
+            }
+
+            WorldAction.ConfirmLeave -> leaveGame()
+
+            WorldAction.CloseAwayCard -> viewModelScope.launch { game.awayNightsSeen() }
         }
     }
 
@@ -3460,7 +3497,9 @@ class WorldViewModel(
         val ui = state.value
         val menu = paused.value
         when {
-            menu?.saving == true -> Unit
+            menu?.saving == true || menu?.leave?.leaving == true -> Unit
+
+            menu?.leave != null -> paused.value = Paused()
 
             menu != null -> paused.value = if (menu.controls && menu.fromMenu) Paused() else null
 
@@ -3607,8 +3646,36 @@ class WorldViewModel(
     /** The menu doesn't open over a haggle, a cave-in, the pass-out choice or the night summary (D-802). */
     private fun canPause(): Boolean {
         val ui = state.value
-        return ui.hud != null && ui.haggle == null && ui.caveIn == null && ui.wake == null && ui.night == null &&
+        return ui.hud != null && ui.awayCard == null && ui.haggle == null && ui.caveIn == null && ui.wake == null &&
+            ui.night == null &&
             ui.lateSleep == null && ui.heartScene == null && ui.photo == null && !ui.left
+    }
+
+    /**
+     * The leave sheet's Leave (CTL-990, D-1003): the helpers ticked are hired, the player goes away through the session
+     * ([Action.SetAway] for this device), and the game closes to the title. A refusal or a lost connection keeps the
+     * game and says so.
+     */
+    private fun leaveGame() {
+        val menu = paused.value ?: return
+        val choice = menu.leave ?: return
+        if (choice.leaving) return
+        val running = game.game.value ?: return
+        val device = running.player.deviceId ?: return
+        paused.value = menu.copy(leave = choice.copy(leaving = true))
+        viewModelScope.launch {
+            val h = choice.helpers
+            val hired = game.act(Action.HireHelpers(h.farmhand, h.animalKeeper, h.stallKeeper))
+            val away = if (hired?.accepted == true) game.act(Action.SetAway(device, true)) else null
+            if (away?.accepted != true) {
+                paused.update { it?.copy(leave = it.leave?.copy(leaving = false)) }
+                toast(LEAVE_FAILED, ToastType.Warning)
+                return@launch
+            }
+            game.close()
+            paused.value = null
+            local.update { it.copy(left = true) }
+        }
     }
 
     /** Save and quit, or Quit to desktop: saved first; a save that fails keeps the game running and says so. */
@@ -7117,6 +7184,14 @@ private fun WorldAction.answersCaveIn(): Boolean = this is WorldAction.StepBack 
 private fun WorldAction.whileDisconnected(): Boolean = whilePaused() || this is WorldAction.LeaveToTitle ||
     this is WorldAction.TryAgain || this is WorldAction.Quit
 
+/**
+ * What goes through while While you were away shows (CTL-990): Continue and the screen's bookkeeping (the arrival's
+ * tile too; walking itself is frozen by [holdsWalking]).
+ */
+private fun WorldAction.whileAwayCard(): Boolean = this is WorldAction.CloseAwayCard || this is WorldAction.Moved ||
+    this is WorldAction.ToastShown || this is WorldAction.FeedbackShown || this is WorldAction.Quit ||
+    this is WorldAction.LeaveToTitle || this is WorldAction.TryAgain
+
 /** What goes through while Sleeping… shows and the phone is shut (CTL-989): opening it, Back, the bookkeeping. */
 private fun WorldAction.whileSleeping(): Boolean = whilePaused() || this is WorldAction.OpenPhone ||
     this is WorldAction.Quit
@@ -7156,6 +7231,9 @@ private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
     this is WorldAction.SettingsOpened ||
     this is WorldAction.SaveAndQuit ||
     this is WorldAction.QuitToDesktop ||
+    this is WorldAction.OpenLeaveGame ||
+    this is WorldAction.ToggleHelper ||
+    this is WorldAction.ConfirmLeave ||
     this is WorldAction.ToastShown ||
     this is WorldAction.FeedbackShown
 

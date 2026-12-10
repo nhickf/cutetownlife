@@ -167,7 +167,7 @@ internal val WorldUiState.holdsWalking: Boolean
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
         futureChoice != null || retire != null || lookSheet != null || newGeneration != null ||
         photo != null || sickCard != null || scorchedCard != null || sleeping != null || connectionLost != null ||
-        cantReach != null
+        cantReach != null || awayCard != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -657,6 +657,8 @@ fun WorldScreen(
         state.sleeping?.let { SleepingView(it, onAction) }
         state.connectionLost?.let { ConnectionLostBanner(it) }
         state.cantReach?.let { CantReachSheet(it, onAction) }
+        // While you were away (CTL-990) before the world, under the menus.
+        state.awayCard?.let { AwayCard(it, onAction) }
         state.lateSleep?.let { SleepQuestion(it, onAction) }
         if (state.skipConfirm) {
             ConfirmDialog(

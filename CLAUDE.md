@@ -1115,6 +1115,8 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            ServerInfo.spots (PlayerAt(map, x, y) by player id: where the host last saw each player);
                            GameRepository.reconnect() tries again after GaveUp. FakeGameRepository: moves, reconnects, updateServer,
                            sendNight
+                           CTL-990: ServerInfo.awayNights (the Welcome's away nights, PlayerNight a night, kept until
+                           GameRepository.awayNightsSeen()); FakeGameRepository: acted (every action given), refuseWith, awaySeen
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light, Dusk and High contrast, CTL-818; Primitives; Spacing; never
@@ -1694,6 +1696,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            again (2)…" over the dimmed world, input held; GaveUp CantReachSheet (Title = LeaveToTitle, Try again
                            -> GameRepository.reconnect); HostStopped closes the game, WorldRoute's onHostStopped -> the title's
                            Warning notice "Nhick stopped hosting." (TitleRoute notice)
+                           Leaving and away (CTL-990, D-1003; Leaving.kt, LeavingViews.kt): the pause menu's **Leave game** for a
+                           server guest (PauseMenu.leaveGame; the host has Stop hosting) -> PauseMenu.leave (LeaveSheetUi from
+                           leaveSheet: the intro naming the village, a HelperRowUi a helper with helperWages' inflated price
+                           "₱150 a day + 5%", ticked first for what the player has (plots, animals, a stall), ToggleHelper; the
+                           total a day, "Wallet ₱N · pays for N days", the 7-day line); **Leave** (ConfirmLeave) -> HireHelpers,
+                           then SetAway(this device, true), then close and the title; a refusal or a lost connection keeps the
+                           game (LEAVE_FAILED toast). WorldUiState.awayCard (AwayCardUi from awayCard(ServerInfo.awayNights)): the
+                           days missed, a night each (dated back from yesterday by awayDay; watered, harvested, fed, eggs, listed,
+                           stall sales, wages), the wages in all, a money stop, Between players, the Daily's news, On hold
+                           (onHoldLine) when a night was on hold; it holds the world and the pause menu until **Continue**
+                           (CloseAwayCard -> awayNightsSeen)
                            Landscape (CTL-872, RotationTest, LandscapeScreenshotTest at 915 x 412): the HUD in the corners,
                            the hotbar along the bottom, moved bottom-left while a side sheet is open (WorldUiState.sheetOpen;
                            beside the context button when left-handed); the night summary's Sleep pinned under its lines

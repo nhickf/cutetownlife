@@ -54,8 +54,11 @@ internal fun PauseOverlay(menu: PauseMenu, quitToDesktop: Boolean, onAction: (Wo
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
+            val leave = menu.leave
             if (menu.controls) {
                 ControlsPanel(onBack = { onAction(WorldAction.Back) })
+            } else if (leave != null) {
+                LeaveSheet(leave, onAction)
             } else {
                 PausePanel(menu, quitToDesktop, onAction)
             }
@@ -94,6 +97,14 @@ private fun PausePanel(menu: PauseMenu, quitToDesktop: Boolean, onAction: (World
             )
             if (quitToDesktop) {
                 PixelButton("Quit to desktop", { onAction(WorldAction.QuitToDesktop) }, wide, enabled = enabled)
+            }
+            if (menu.leaveGame) {
+                PixelButton(
+                    LEAVE_TITLE,
+                    { onAction(WorldAction.OpenLeaveGame) },
+                    wide.testTag(PAUSE_LEAVE_TAG),
+                    enabled = enabled,
+                )
             }
             menu.saved?.let { PixelText(it, color = colors.textSecondary) }
         }
@@ -153,6 +164,7 @@ private fun ControlsColumn(title: String, rows: List<ControlRow>, modifier: Modi
 }
 
 /** The pause menu's scrim and panel, for UI tests. */
+const val PAUSE_LEAVE_TAG = "pause:leave"
 const val PAUSE_TAG = "pause"
 const val PAUSE_PANEL_TAG = "pause:panel"
 const val CONTROLS_TAG = "pause:controls"

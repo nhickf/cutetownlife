@@ -274,6 +274,35 @@ class ServerGamesTest {
     }
 
     @Test
+    fun leavingWithHelpersBringsTheAwayNightsBackOnceOnRejoin() = runTest {
+        val (host, hosted) = host()
+        val guest = Device(this, "d-mara")
+        join(guest, hosted.joinLink)
+        val maraId = guest.game.playerId
+
+        // CTL-990: Leave game hires the helpers, then goes away through the session, then closes.
+        assertTrue(assertNotNull(guest.games.act(Action.HireHelpers(true, false, true))).accepted)
+        assertTrue(assertNotNull(guest.games.act(Action.SetAway("d-mara", true))).accepted)
+        guest.games.close()
+        runCurrent()
+        assertIs<PlayerToday.Away>(host.server.players.first { it.id == maraId }.today)
+        assertTrue(assertNotNull(host.games.act(Action.Sleep)).accepted)
+        runCurrent()
+        assertEquals(GameDate(2), host.game.state.date)
+        assertTrue(host.server.awayNights.isEmpty(), "the host wasn't away")
+
+        join(guest, hosted.joinLink)
+        val nights = guest.server.awayNights
+        assertEquals(1, nights.size)
+        assertEquals(1, assertNotNull(nights.single().helpers).awayDay)
+        assertEquals(null, guest.game.player.away)
+
+        guest.games.awayNightsSeen()
+        runCurrent()
+        assertTrue(guest.server.awayNights.isEmpty())
+    }
+
+    @Test
     fun eachPlayerSeesWhereTheOthersWereLastSeen() = runTest {
         val (host, hosted) = host()
         val guest = Device(this, "d-mara")
