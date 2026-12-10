@@ -156,6 +156,22 @@ fun GameState.keepingForFill(filler: String, order: BoardOrder): Long {
 }
 
 /**
+ * One fill as one party saw it (CTL-989), for the night summary's "Between players": order [orderId] on [side],
+ * [units] of [itemId] that changed hands for [pesos] (no fee), with [otherPlayerId]. [posted] is true for the
+ * order's poster, false for the filler.
+ */
+@Serializable
+data class BoardTrade(
+    val orderId: Int,
+    val side: OrderSide,
+    val itemId: String,
+    val units: Long,
+    val pesos: Long,
+    val otherPlayerId: String,
+    val posted: Boolean,
+)
+
+/**
  * [Action.FillOrder]: [quantity] units of order [orderId] change hands once. Filling a sell order pays the poster
  * and takes its goods from the board; filling a buy order hands the filler's goods to the poster and pays the filler
  * from the money the board holds. The poster may be away (or asleep): the board does it for them. Only units that
@@ -207,7 +223,32 @@ internal fun GameState.fillOrder(actor: String, orderId: Int, quantity: Long): O
                         .gainXp(tunables, XpAction.WHOLESALE_TRADE)
                 }
         }
-    }.unlessRejected(this)
+    }.unlessRejected(this).withTradeLogged(actor, order, quantity, pesos)
+}
+
+/** [outcome]'s state with the fill of [quantity] units of [order] logged for both parties, when it went through. */
+private fun Outcome.withTradeLogged(actor: String, order: BoardOrder, quantity: Long, pesos: Long): Outcome {
+    if (!accepted) return this
+    fun trade(posted: Boolean) = BoardTrade(
+        orderId = order.id,
+        side = order.side,
+        itemId = order.itemId,
+        units = quantity,
+        pesos = pesos,
+        otherPlayerId = if (posted) actor else order.playerId,
+        posted = posted,
+    )
+    return copy(
+        state = state.copy(
+            players = state.players.map {
+                when (it.id) {
+                    actor -> it.copy(boardTradesToday = it.boardTradesToday + trade(posted = false))
+                    order.playerId -> it.copy(boardTradesToday = it.boardTradesToday + trade(posted = true))
+                    else -> it
+                }
+            },
+        ),
+    )
 }
 
 /**

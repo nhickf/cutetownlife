@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 63
+    const val CURRENT_VERSION = 64
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -104,7 +104,14 @@ object SaveCodec {
         60 to ::joining,
         61 to ::awayPlayers,
         62 to ::helpers,
+        63 to ::boardTrades,
     )
+
+    /**
+     * Version 63 → 64: the shared day (CTL-989). No player has [Player.boardTradesToday], which the default gives.
+     * Nothing needs writing.
+     */
+    internal fun boardTrades(state: JsonObject): JsonObject = state
 
     /**
      * Version 62 → 63: helpers while away (CTL-980). No player has [Player.helpers], [Player.awayNights] or a

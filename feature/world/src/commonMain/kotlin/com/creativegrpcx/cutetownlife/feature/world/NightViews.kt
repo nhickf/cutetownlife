@@ -43,12 +43,14 @@ internal fun NightSummaryPanel(sheet: NightSheet, onSleep: () -> Unit, modifier:
                 verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
             ) {
                 PixelText(sheet.title, style = CuteTown.type.title)
+                sheet.heading?.let { PixelText(it, color = colors.textSecondary) }
                 Section("Stall", sheet.stall)
                 Section("Today", sheet.today + sheet.total)
                 Section("Goods", sheet.goods)
                 Section("Growth", sheet.growth)
                 Section("Animals", sheet.livestock)
                 Section("Village", sheet.village)
+                Section("Between players", sheet.between)
                 if (sheet.storms.isNotEmpty()) {
                     PixelText("Storm warning", color = colors.statusDanger)
                     sheet.storms.forEach { PixelText(it, color = colors.statusDanger) }

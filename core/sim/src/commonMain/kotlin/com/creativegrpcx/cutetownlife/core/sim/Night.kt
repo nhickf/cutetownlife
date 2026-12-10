@@ -67,6 +67,8 @@ data class PlayerNight(
     val postPay: Long = 0,
     /** An away player's night (CTL-980, [helpersAtWork]): what the helpers did, or the hold; null while here. */
     val helpers: HelperNight? = null,
+    /** The board trades this player made with other players today (CTL-989), for "Between players". */
+    val boardTrades: List<BoardTrade> = emptyList(),
 )
 
 /**
@@ -927,6 +929,7 @@ private class Night(private val evening: GameState) {
                     fire = player.id in fires,
                     postPay = postPay[player.id] ?: 0L,
                     helpers = helperNights[player.id],
+                    boardTrades = player.boardTradesToday,
                 )
             },
             weatherTomorrow = weather,
@@ -985,6 +988,7 @@ private class Night(private val evening: GameState) {
                     boost = null,
                     fishing = player.fishing.copy(castsToday = 0, atSeaUntil = null),
                     awayNights = awayNights,
+                    boardTradesToday = emptyList(),
                 )
                     .wokenUp(t, player.bedtime)
                     .miningMorning()

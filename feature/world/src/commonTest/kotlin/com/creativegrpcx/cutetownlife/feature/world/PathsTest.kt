@@ -48,6 +48,15 @@ class PathsTest {
     }
 
     @Test
+    fun cropsAreWalkedThrough() = runTest {
+        // CTL-989: the walker no longer passes planted plots to findPath, so a walk crosses the plot's tile.
+        val grid = CollisionGrid.of(load("village-v1"))
+        val path = assertNotNull(findPath(grid, Tile(12, 2), Tile(14, 2)))
+        assertEquals(listOf(Tile(13, 2), Tile(14, 2)), path, "straight through the plot at (13, 2)")
+        assertEquals(listOf(Tile(13, 2)), findPath(grid, Tile(12, 2), Tile(13, 2)), "a planted plot is a goal too")
+    }
+
+    @Test
     fun theHouseDoorIsSleepFromExactly18() = runTest {
         // The minute it turns (WorldViewModelTest checks the screen later, once the villagers have gone home).
         val village = load("village-v1")

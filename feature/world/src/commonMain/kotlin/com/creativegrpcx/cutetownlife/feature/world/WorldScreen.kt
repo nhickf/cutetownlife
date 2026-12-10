@@ -102,12 +102,22 @@ fun WorldRoute(
     backPresses: Flow<Unit> = emptyFlow(),
     onOpenSettings: () -> Unit = {},
     leftHanded: Boolean = false,
+    onHostStopped: (host: String) -> Unit = { onLeave() },
 ) {
     val viewModel: WorldViewModel = koinViewModel(key = "world-${key.slot}") { parametersOf(key.slot) }
     val resources = koinInject<WorldResources>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.left) {
-        if (state.left) if (state.exit && onQuitToDesktop != null) onQuitToDesktop() else onLeave()
+        val stopped = state.hostStopped
+        if (state.left) {
+            if (stopped != null) {
+                onHostStopped(stopped)
+            } else if (state.exit && onQuitToDesktop != null) {
+                onQuitToDesktop()
+            } else {
+                onLeave()
+            }
+        }
     }
     LaunchedEffect(backPresses) { backPresses.collect { viewModel.onAction(WorldAction.Back) } }
     LaunchedEffect(state.openSettings) {
@@ -156,7 +166,8 @@ internal val WorldUiState.holdsWalking: Boolean
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
         futureChoice != null || retire != null || lookSheet != null || newGeneration != null ||
-        photo != null || sickCard != null || scorchedCard != null
+        photo != null || sickCard != null || scorchedCard != null || sleeping != null || connectionLost != null ||
+        cantReach != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -288,6 +299,7 @@ fun WorldScreen(
                 jewelerAt = state.jewelerAt,
                 pet = state.homePet,
                 children = state.homeChildren,
+                otherPlayers = state.otherPlayers,
                 emote = state.talk?.let { talk ->
                     val at = state.clerks.firstOrNull { it.villagerId == talk.villagerId }?.at
                         ?: state.homeChildren.firstOrNull { it.childId == talk.villagerId }?.at
@@ -357,6 +369,8 @@ fun WorldScreen(
                             },
                         )
                         state.today?.let { TodayChip(it, { onAction(WorldAction.OpenGoals) }) }
+                        // The host's day timer for players still up (CTL-989).
+                        state.timerChip?.let { TimerChipView(it) }
                         state.quarry?.let { QuarryChipsView(it) }
                         // The clock stops while a cave-in waits for its answer (D-1103).
                         if (state.caveIn != null) {
@@ -639,6 +653,10 @@ fun WorldScreen(
         // A heart scene over the world (CTL-896); never over a night card.
         state.heartScene?.takeIf { !overlay }?.let { HeartSceneView(it, atlas, state.look, onAction) }
         state.wake?.let { PassOutScreen(it) { choice -> onAction(WorldAction.ChooseWake(choice)) } }
+        // Sleeping… and the connection's banner and sheet (CTL-989), under the phone and the menus.
+        state.sleeping?.let { SleepingView(it, onAction) }
+        state.connectionLost?.let { ConnectionLostBanner(it) }
+        state.cantReach?.let { CantReachSheet(it, onAction) }
         state.lateSleep?.let { SleepQuestion(it, onAction) }
         if (state.skipConfirm) {
             ConfirmDialog(
@@ -769,6 +787,7 @@ private fun Walker(
     jewelerAt: PixelPoint? = null,
     pet: HomePetUi?,
     children: List<HomeChildUi>,
+    otherPlayers: List<OtherPlayerUi> = emptyList(),
     emote: EmotePop?,
     look: List<String>,
     marks: Set<String> = emptySet(),
@@ -807,8 +826,6 @@ private fun Walker(
             children.flatMap { it.tiles },
     )
     val reached by rememberUpdatedState(inReach?.interactable?.kind)
-    // Planted tiles block walking (D-1003's note).
-    walk.blocked = plots.filter { it.planted }.map { it.tile }.toSet()
 
     // The keys come back to the map when a card or dialog closes (its button took the focus).
     LaunchedEffect(frozen, refocus) { if (!frozen) focus.requestFocus() }
@@ -1022,7 +1039,7 @@ private fun Walker(
                 )
                 val folks =
                     neighbourActors(map, neighbours, atlas) + festivalVendorActors(vendors, atlas) +
-                        jewelerActor(jewelerAt, atlas)
+                        jewelerActor(jewelerAt, atlas) + otherPlayerActors(otherPlayers, atlas)
                 MapView(
                     map,
                     atlas,
@@ -1046,6 +1063,8 @@ private fun Walker(
                     ) + puddleDecals(map, fxSpots, atlas) + fixDecals(map, fixSpots, atlas),
                 )
                 val camera = origin(focusAt, view, drawUnit, map)
+                // The other players' name tags (CTL-989, D-704), drawn only.
+                PlayerTags(otherPlayers, camera, drawUnit)
                 if (cam != null) {
                     SideEffect {
                         cam.originX = camera.x
@@ -1120,8 +1139,6 @@ private class WalkState(private val map: TiledMap, start: Offset) {
     /** The way the character faces: the direction of the last move (the walk frames' row). */
     var facing by mutableStateOf(CharacterFacing.Down)
 
-    /** Tiles the map lets through but the farm doesn't: planted plots. */
-    var blocked: Set<Tile> = emptySet()
     private var tile = map.tileAt(start.toPoint())
     private var bumped: Tile? = null
 
@@ -1129,10 +1146,10 @@ private class WalkState(private val map: TiledMap, start: Offset) {
     val moving: Boolean get() = keys.isNotEmpty() || stick != null || path.isNotEmpty()
 
     fun walkTo(grid: CollisionGrid, target: Tile) {
-        path = findPath(grid, tile, target, blocked).orEmpty()
+        path = findPath(grid, tile, target).orEmpty()
     }
 
-    private fun walkable(grid: CollisionGrid, t: Tile) = grid.isWalkable(t) && t !in blocked
+    private fun walkable(grid: CollisionGrid, t: Tile) = grid.isWalkable(t)
 
     fun step(dt: Float, grid: CollisionGrid, onAction: (WorldAction) -> Unit) {
         val before = pos

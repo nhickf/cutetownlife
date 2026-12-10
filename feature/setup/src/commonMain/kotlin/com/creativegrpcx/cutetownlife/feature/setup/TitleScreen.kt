@@ -45,6 +45,8 @@ fun TitleRoute(
     onCreate: (slot: Int) -> Unit,
     onSettings: () -> Unit = {},
     onPlayTogether: () -> Unit = {},
+    notice: String? = null,
+    onNoticeShown: () -> Unit = {},
     viewModel: TitleViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -59,7 +61,7 @@ fun TitleRoute(
         }
         viewModel.onAction(TitleAction.Navigated)
     }
-    TitleScreen(state, version, viewModel::onAction)
+    TitleScreen(state, version, notice, onNoticeShown, viewModel::onAction)
 }
 
 /**
@@ -68,9 +70,22 @@ fun TitleRoute(
  * name stand in.
  */
 @Composable
-fun TitleScreen(state: TitleUiState, version: String, onAction: (TitleAction) -> Unit) {
+fun TitleScreen(
+    state: TitleUiState,
+    version: String,
+    notice: String? = null,
+    onNoticeShown: () -> Unit = {},
+    onAction: (TitleAction) -> Unit,
+) {
     val scale = CuteTown.scale
     val toasts = remember { ToastState() }
+    // A notice from the game just left (CTL-989: "Nhick stopped hosting."), shown once as a warning.
+    LaunchedEffect(notice) {
+        notice?.let {
+            toasts.show(ToastMessage(it, ToastType.Warning))
+            onNoticeShown()
+        }
+    }
     LaunchedEffect(state.message) {
         state.message?.let {
             toasts.show(ToastMessage(it, ToastType.Danger))

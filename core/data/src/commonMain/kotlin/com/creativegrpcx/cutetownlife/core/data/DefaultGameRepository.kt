@@ -194,6 +194,14 @@ internal class DefaultGameRepository(
         publish(current)
     }
 
+    override suspend fun moved(map: String, x: Int, y: Int) {
+        remote?.moved(map, x, y)
+    }
+
+    override suspend fun reconnect() {
+        remote?.reconnect()
+    }
+
     override suspend fun save(): Boolean = withContext(dispatcher) {
         remote?.let { return@withContext it.save() }
         saveNow().also { session?.let(::publish) }

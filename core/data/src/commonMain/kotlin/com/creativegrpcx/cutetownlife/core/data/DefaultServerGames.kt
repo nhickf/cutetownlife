@@ -15,6 +15,7 @@ import com.creativegrpcx.cutetownlife.core.netplay.JoinLink
 import com.creativegrpcx.cutetownlife.core.netplay.LoopbackHost
 import com.creativegrpcx.cutetownlife.core.netplay.NearbyTag
 import com.creativegrpcx.cutetownlife.core.netplay.PROTOCOL_VERSION
+import com.creativegrpcx.cutetownlife.core.netplay.PlayerSpot
 import com.creativegrpcx.cutetownlife.core.netplay.RefusedReason
 import com.creativegrpcx.cutetownlife.core.netplay.ServerMessage
 import com.creativegrpcx.cutetownlife.core.netplay.Transport
@@ -80,6 +81,12 @@ internal interface RemoteGame {
 
     /** Publishes the running game again. */
     suspend fun publish()
+
+    /** Tells the host the player stands on tile ([x], [y]) of [map] (CTL-989); nothing while the connection is down. */
+    suspend fun moved(map: String, x: Int, y: Int)
+
+    /** Tries to reach the host again after [Connection.GaveUp] (CTL-989); nothing otherwise. */
+    suspend fun reconnect()
 
     /** The host saves the world it holds; a guest has nothing to save (true). */
     suspend fun save(): Boolean
@@ -570,6 +577,8 @@ internal class DefaultServerGames(
         private var worldName = ""
         private var connection: Connection = Connection.Connected
         private var timerEndsAt: Long? = null
+        private var spots: Map<String, PlayerAt> = emptyMap()
+        private var lastSent: PlayerSpot? = null
         private var seq = 0L
         private val pending = mutableMapOf<Long, CompletableDeferred<Outcome?>>()
         private val accepted = ArrayDeque<Pair<Long, ActResult>>()
@@ -603,7 +612,7 @@ internal class DefaultServerGames(
             failPending()
             val wasIn = welcomedIn == gen
             if (!wasIn || leaving || reconnecting || connection != Connection.Connected) return
-            scope.launch(dispatcher) { reconnect() }
+            scope.launch(dispatcher) { retryConnection() }
         }
 
         private suspend fun handle(message: ServerMessage) {
@@ -614,6 +623,7 @@ internal class DefaultServerGames(
                     worldName = message.worldName
                     if (message.you != null) playerId = message.you
                     connection = Connection.Connected
+                    spots = message.spots.mapValues { (_, at) -> PlayerAt(at.map, at.x, at.y) }
                     setState(message.state)
                     welcome?.complete(message)
                 }
@@ -643,6 +653,11 @@ internal class DefaultServerGames(
                     publish()
                 }
 
+                is ServerMessage.Moved -> {
+                    spots = spots + (message.playerId to PlayerAt(message.spot.map, message.spot.x, message.spot.y))
+                    publish()
+                }
+
                 // Chat lines come on screen with CTL-991.
                 is ServerMessage.Chat -> Unit
 
@@ -666,8 +681,28 @@ internal class DefaultServerGames(
             publish()
         }
 
+        override suspend fun moved(map: String, x: Int, y: Int) {
+            withContext(dispatcher) {
+                val t = transport
+                if (t == null || connection != Connection.Connected || leaving) return@withContext
+                val spot = PlayerSpot(map, x, y)
+                if (spot == lastSent) return@withContext
+                lastSent = spot
+                t.send(ClientMessage.Moved(spot))
+            }
+        }
+
+        override suspend fun reconnect() {
+            val retry = withContext(dispatcher) {
+                if (connection != Connection.GaveUp || reconnecting || leaving) return@withContext false
+                reconnecting = true
+                true
+            }
+            if (retry) scope.launch(dispatcher) { retryConnection() }
+        }
+
         /** D-1002: tries again after 1, 2, 4, 8 and 15 s (30 s in all), then gives up. */
-        private suspend fun reconnect() {
+        private suspend fun retryConnection() {
             reconnecting = true
             for ((i, wait) in RETRY_MILLIS.withIndex()) {
                 connection = Connection.Lost(i + 1)
@@ -676,6 +711,7 @@ internal class DefaultServerGames(
                 if (leaving) return
                 if (open() is ServerMessage.Welcome) {
                     reconnecting = false
+                    lastSent = null
                     publish()
                     return
                 }
@@ -721,6 +757,7 @@ internal class DefaultServerGames(
                     dayWaitsFor = dayWaitsFor(now),
                     timerEndsAt = timerEndsAt,
                     connection = connection,
+                    spots = spots,
                 ),
             )
             games.publishRemote(this, running)

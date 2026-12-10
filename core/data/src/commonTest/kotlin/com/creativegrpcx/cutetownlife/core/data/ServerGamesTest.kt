@@ -263,6 +263,35 @@ class ServerGamesTest {
         advanceTimeBy(TICK)
         runCurrent()
         assertIs<PlayerToday.Away>(host.server.players.first { !it.isHost }.today)
+
+        // CTL-989: Try again after giving up reconnects once the host answers.
+        network.down = false
+        guest.games.reconnect()
+        runCurrent()
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(Connection.Connected, guest.server.connection)
+    }
+
+    @Test
+    fun eachPlayerSeesWhereTheOthersWereLastSeen() = runTest {
+        val (host, hosted) = host()
+        val guest = Device(this, "d-mara")
+        join(guest, hosted.joinLink)
+        val maraId = guest.game.playerId
+
+        guest.games.moved("village-v1", 12, 7)
+        runCurrent()
+        assertEquals(PlayerAt("village-v1", 12, 7), host.server.spots[maraId])
+        host.games.moved("market", 3, 4)
+        runCurrent()
+        assertEquals(PlayerAt("market", 3, 4), guest.server.spots[host.game.playerId])
+
+        // A third device joining later is welcomed with both spots.
+        val ben = Device(this, "d-ben")
+        join(ben, hosted.joinLink, name = "Ben", role = Role.FARMER)
+        assertEquals(PlayerAt("village-v1", 12, 7), ben.server.spots[maraId])
+        assertEquals(PlayerAt("market", 3, 4), ben.server.spots[host.game.playerId])
     }
 
     @Test

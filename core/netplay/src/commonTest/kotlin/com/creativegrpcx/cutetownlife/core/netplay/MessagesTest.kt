@@ -30,6 +30,7 @@ class MessagesTest {
         roundTrip(ClientMessage.Act(Action.JoinWorld("device-b", "Mara", Role.FISHER, listOf("body/5")), seq = 3))
         roundTrip(ClientMessage.Chat(ChatMessage(ChatId.WAVE)))
         roundTrip(ClientMessage.Chat(ChatMessage(ChatId.SELLING, "tomato", Quality.GOLD, 45)))
+        roundTrip(ClientMessage.Moved(PlayerSpot("village-v1", 12, 7)))
         roundTrip(ClientMessage.Bye)
     }
 
@@ -46,6 +47,16 @@ class MessagesTest {
         roundTrip(ServerMessage.Rejected(5, Rejection.NotEnoughCash(needed = 200, available = 50)))
         roundTrip(ServerMessage.StateChanged(world))
         roundTrip(ServerMessage.Chat("p2", ChatMessage(ChatId.GOOD_MORNING)))
+        roundTrip(ServerMessage.Moved("p2", PlayerSpot("market", 3, 4)))
+        roundTrip(
+            ServerMessage.Welcome(
+                "world-1",
+                "Bagong Nayon",
+                "p1",
+                world,
+                spots = mapOf("p2" to PlayerSpot("eatery", 1, 2)),
+            ),
+        )
         roundTrip(ServerMessage.Bye)
     }
 
