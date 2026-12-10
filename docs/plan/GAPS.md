@@ -16,7 +16,7 @@ M3 is complete offline; the next milestone is M4:
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Pack sprites for the 112 used our-art rows | art-packs.md | M | PO picks, cloud switches | CTL-976 (PO), 977, 977b |
+| Pack sprites for the 112 used our-art rows | art-packs.md | M | PO picks, cloud switches | CTL-976 (PO), 977, 977b, 977c |
 | Joining a server world, bans, max players | D-1002, design doc Multiplayer | M | yes | CTL-978 |
 | Away players, the day timer's end | D-1003 | M | yes | CTL-979 |
 | Helpers while away, on hold after 7 days | D-1003 | M | yes | CTL-980 |

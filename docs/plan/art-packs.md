@@ -44,6 +44,19 @@ switches what is picked now (part 1: items, foods, rings, pets, carts, the jeep 
 - Done for part 1 when every part 1 row draws from a pack and the build passes; screenshots of the bag's Food tab,
   the Kitchen, the forge's Jewelry tab, the jeweler and the pet at home, before and after.
 
+**PO, 2026-12-10 19:00: part 2.** CTL-977b switches the inventory's "Part 2" rows the same way (after CTL-977, same
+rules); CTL-977c the rows of part 3 once the PO picks them. Notes for part 2:
+- New pack key `nature` (`nature full/`); if the build's packs directory lacks it, end BLOCKED naming it.
+- Map props (stall, junkshop, forge, coop door, pen gate, contest table, jeweler stand, Hall of Fame) draw at their pack
+  size, anchored at the object's bottom centre as now; the map objects stay where Nhick put them (no map edits).
+- Strips whose frames grow from 8 to 16 px (birds) and the firefly's single frame: change only the frame width / count
+  constants beside their draw code, and the tests that pin them.
+- The child bed and the crib reuse the bed: screenshot the house with a child and a baby; if a piece overhangs a
+  wall or the door path, say so in the PR (no new art, no footprint change).
+- Done when every part 2 row draws from a pack and the build passes; screenshots of the plaza on a festival day
+  (bunting, stalls, jeweler, contest table, Hall of Fame), the quarry rocks, a deep cave floor, the house with frames,
+  pet bed, child bed and crib, and the village with birds and chickens, before and after.
+
 ## Maps
 
 Old atlas pictures on `village-v1` that were our art (world props since our-art v22) are replaced by Nhick in the
