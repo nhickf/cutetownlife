@@ -63,6 +63,8 @@ data class PlayerNight(
     val sick: Sickness? = null,
     /** True when a kitchen fire scorched the player's kitchen tonight (CTL-965, [incidentsNight]). */
     val fire: Boolean = false,
+    /** Today's post shifts' pay out of the Village Fund tonight (CTL-967, [postPayPaid]); in [flows] as HONORARIUM. */
+    val postPay: Long = 0,
 )
 
 /**
@@ -100,6 +102,10 @@ data class NightSummary(
     val readerPhoto: ReaderPhoto? = null,
     /** Tonight's scandal hearing (CTL-958), null when none was held. */
     val hearing: HearingResult? = null,
+    /** True when a Watch patrol was worked today: no thefts tonight (CTL-967). */
+    val watchOnDuty: Boolean = false,
+    /** True when a health desk shift was worked today: no colds tonight (CTL-967). */
+    val healthDeskOpen: Boolean = false,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -279,6 +285,7 @@ private class Night(private val evening: GameState) {
     private var thefts: Map<String, Theft> = emptyMap()
     private var sicknesses: Map<String, Sickness> = emptyMap()
     private var fires: Set<String> = emptySet()
+    private var postPay: Map<String, Long> = emptyMap()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -480,6 +487,10 @@ private class Night(private val evening: GameState) {
                 photoContest?.let { state = state.contestPrizesPaid(it) }
                 // Sunday's honoraria to player office holders, out of the Village Fund (CTL-936).
                 state = state.honorariaPaid()
+                // The post shifts' pay, out of the Village Fund after the honoraria (CTL-967).
+                val (posted, postPaid) = state.postPayPaid()
+                state = posted
+                postPay = postPaid
                 // The Village Daily pays the stories that run tomorrow (CTL-941).
                 // Friday night the Village Daily picks the week's reader photo (CTL-951).
                 val (picked, pick) = state.readerPhotoPicked()
@@ -865,6 +876,7 @@ private class Night(private val evening: GameState) {
                     theft = thefts[player.id],
                     sick = sicknesses[player.id],
                     fire = player.id in fires,
+                    postPay = postPay[player.id] ?: 0L,
                 )
             },
             weatherTomorrow = weather,
@@ -882,6 +894,8 @@ private class Night(private val evening: GameState) {
             photoContest = photoContest,
             readerPhoto = readerPhoto,
             hearing = hearing,
+            watchOnDuty = evening.postWorked(Post.WATCH, date.day),
+            healthDeskOpen = evening.postWorked(Post.HEALTH_WORKER, date.day),
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

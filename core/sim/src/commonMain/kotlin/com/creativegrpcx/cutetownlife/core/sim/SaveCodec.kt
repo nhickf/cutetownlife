@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 56
+    const val CURRENT_VERSION = 57
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -97,7 +97,14 @@ object SaveCodec {
         53 to ::scandals,
         54 to ::deepCave,
         55 to ::fire,
+        56 to ::posts,
     )
+
+    /**
+     * Version 56 → 57: the public posts (CTL-967). Nobody holds a post, no post shifts worked or pay due, nobody on
+     * duty, the government's post numbers at their defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun posts(state: JsonObject): JsonObject = state
 
     /**
      * Version 55 → 56: fire (CTL-965). The drama's fire numbers at their defaults, nobody's kitchen scorched, no fire

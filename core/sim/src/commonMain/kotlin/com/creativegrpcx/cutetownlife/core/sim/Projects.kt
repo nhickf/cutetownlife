@@ -16,7 +16,7 @@ data class ProjectSpec(val costPesos: Long, val size: ProjectSize, val buildDays
  * Village Fund holds above [fundReservePesos] into it; [projects] are each one's terms. A donor gains one reputation
  * per [donationReputationPesos] given to a project, counted on their running total for it. Offices and elections
  * (CTL-936, DECISIONS 2026-12-09): the starting holders, the chief desk's and the polls' hours, who may run, the
- * villagers' vote scores and the Sunday honoraria.
+ * villagers' vote scores and the Sunday honoraria. The public posts (CTL-967): who may apply, the shifts' starts and pay.
  */
 @Serializable
 data class GovernmentTunables(
@@ -81,6 +81,17 @@ data class GovernmentTunables(
     val recallAskers: Int = 3,
     /** A recall's votes stay open this many days after it opens; it closes that night (CTL-947). */
     val recallDays: Int = 7,
+    /** A player needs at least this reputation to apply for a public post (CTL-967, D-1401). */
+    val postMinReputation: Int = 5,
+    /** A post shift's pay before the wage index, out of the Village Fund (CTL-967). */
+    val postShiftPesos: Long = 300,
+    /** Every this many post shifts a player gains 1 reputation (CTL-967). */
+    val postReputationShifts: Int = 5,
+    /** The posts' shift start times (CTL-967): the Watch patrol at 18:00, the health desk at 08:00 or 13:00. */
+    val postShiftStarts: Map<Job, List<Clock>> = mapOf(
+        Job.WATCH_PATROL to listOf(Clock.at(18, 0)),
+        Job.HEALTH_DESK to listOf(Clock.at(8, 0), Clock.at(13, 0)),
+    ),
 ) {
     companion object {
         /** The Village level's list (Town projects, decided; PO 2026-12-09: the road priced small, its jump medium). */
