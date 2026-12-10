@@ -104,7 +104,7 @@ class SpriteNamesTest {
     @Test
     fun everyMapSpriteIsInTheAtlasLists() {
         val asked = mapSprites()
-        assertTrue("prop/stall" in asked && "house/player-2" in asked, "the maps' sprites are read: ${asked.keys}")
+        assertTrue("prop/stall" in asked && "Deco/Bunting" in asked, "the maps' sprites are read: ${asked.keys}")
         val missing = asked.filterKeys { it !in listed }
         assertEquals(emptyMap(), missing, "map sprites no atlas list has (they'd draw as coloured boxes)")
     }
