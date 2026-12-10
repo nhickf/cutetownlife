@@ -278,6 +278,7 @@ fun Player.friendshipWith(villagerId: String): Friendship = friendship[villagerI
  * [birthday], whether it asked them out and they said yes ([askedOut], CTL-899) and whether it was a courting gift to
  * the partner ([courting]) and whether it was a ring that proposed ([proposed], CTL-901: always a yes).
  */
+@Serializable
 data class GiftResult(
     val villagerId: String,
     val itemId: String,

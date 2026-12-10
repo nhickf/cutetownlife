@@ -90,6 +90,7 @@ fun GameState.dateBetter(actor: String, villagerId: String, place: DatePlace): L
  * What a date did (CTL-899, [Outcome.date]): with [villagerId] at [place], the points it changed by ([pointsChange],
  * after the cap), whole hearts [heartsBefore] and [heartsAfter], the [betterReplies] picked and the pesos [paid].
  */
+@Serializable
 data class DateResult(
     val villagerId: String,
     val place: DatePlace,

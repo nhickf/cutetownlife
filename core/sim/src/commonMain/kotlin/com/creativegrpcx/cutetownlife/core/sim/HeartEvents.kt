@@ -139,6 +139,7 @@ fun Tunables.heartEventDue(player: Player, villagerId: String): HeartEvent? {
  * changed by ([pointsChange], after the cap), whole hearts [heartsBefore] and [heartsAfter], and the [betterReplies]
  * picked.
  */
+@Serializable
 data class HeartEventResult(
     val villagerId: String,
     val threshold: Int,

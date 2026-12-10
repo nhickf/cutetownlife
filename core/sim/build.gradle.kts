@@ -107,3 +107,16 @@ tasks.withType<Test>().configureEach {
     inputs.file(design.file("atlas/interior-v1.json"))
     systemProperty("designDir", design.asFile.absolutePath)
 }
+
+// The module rule (CLAUDE.md, CTL-981): the engine depends only on core:model and core:common, so the phone, the server
+// and the bots run it alike; never on core:netplay or any other module.
+afterEvaluate {
+    val allowed = setOf(":core:model", ":core:common")
+    val forbidden = configurations
+        .flatMap { it.dependencies.withType<ProjectDependency>().map { dependency -> dependency.path } }
+        .distinct()
+        .filter { it != path && it !in allowed }
+    if (forbidden.isNotEmpty()) {
+        throw GradleException("$path may depend only on $allowed, not on $forbidden.")
+    }
+}

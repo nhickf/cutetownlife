@@ -41,6 +41,7 @@ data class CollectionTunables(
 )
 
 /** An entry that is new to the book after one action ([Outcome.found]), for the first-find card. */
+@Serializable
 data class NewFind(val itemId: String, val set: CollectionSet, val quality: Quality)
 
 /** How far a player is in a set ([collectionProgress]): entries [found] of [total], [gold] of them found at GOLD. */
