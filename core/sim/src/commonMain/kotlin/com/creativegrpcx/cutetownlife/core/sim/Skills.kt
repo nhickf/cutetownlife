@@ -67,6 +67,9 @@ fun Tunables.xpFor(action: XpAction): Long =
 /** XP is kept in thousandths of a point, so half XP and the +25% core bonus add up exactly. */
 private const val MILLI = 1_000L
 
+/** Milli-XP a whole XP ([Player.skillMilliXp]'s unit), for the next generation's inherited skills (CTL-973). */
+internal const val XP_MILLI: Long = MILLI
+
 /** The level that [xp] total XP reaches, 1..10. */
 fun levelFor(xp: Long): Int = Balance.XP_FOR_LEVEL.count { xp >= it }
 
