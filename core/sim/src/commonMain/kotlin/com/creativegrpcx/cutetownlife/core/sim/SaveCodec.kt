@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 57
+    const val CURRENT_VERSION = 58
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -98,7 +98,15 @@ object SaveCodec {
         54 to ::deepCave,
         55 to ::fire,
         56 to ::posts,
+        57 to ::jewelryCrafting,
     )
+
+    /**
+     * Version 57 → 58: jewelry crafting (CTL-969). Saved relationship tunables get [RelationshipTunables.crafted] and the
+     * festival stall tunables [FestivalStallTunables.craftedPool] / [FestivalStallTunables.craftedFiestaPool] at their
+     * defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun jewelryCrafting(state: JsonObject): JsonObject = state
 
     /**
      * Version 56 → 57: the public posts (CTL-967). Nobody holds a post, no post shifts worked or pay due, nobody on

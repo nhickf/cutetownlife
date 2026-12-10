@@ -195,7 +195,7 @@ class HallOfFameTest {
 
     @Test
     fun theNewStateIsSavedAndAVersion48SaveMigratesThenAwardsWhatIsMet() {
-        assertEquals(57, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val s = world().withPlayer { it.copy(plaques = mapOf(Plaque.GOLD_FISH to 12, Plaque.TERM_AS_CHIEF to 112)) }
         assertEquals(DecodeResult.Ok(s, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(s)))
         // A version 48 save: no plaques field at all.

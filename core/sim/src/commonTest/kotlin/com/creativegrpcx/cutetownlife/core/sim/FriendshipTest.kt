@@ -367,7 +367,7 @@ class FriendshipTest {
 
     @Test
     fun aVersion20SaveLoadsWithNoFriendships() {
-        assertEquals(57, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val state = farmerOn()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":20")
             .replace(Regex("\"friendship\":\\{[^{}]*(\\{[^{}]*\\}[^{}]*)*\\},?"), "")

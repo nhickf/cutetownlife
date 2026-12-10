@@ -25,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.sim.MiningTunables
 import com.creativegrpcx.cutetownlife.core.sim.NewsTunables
 import com.creativegrpcx.cutetownlife.core.sim.Offices
 import com.creativegrpcx.cutetownlife.core.sim.Rate
+import com.creativegrpcx.cutetownlife.core.sim.RelationshipTunables
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
@@ -205,10 +206,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v57.json")
+        assertEquals(57, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(58, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v57 -> 58 migration (CTL-969): the crafting recipes and the festival stalls' crafted pools at their
+        // defaults.
+        assertEquals(RelationshipTunables(), loaded.state.tunables.relationships)
+        assertEquals(FestivalStallTunables(), loaded.state.tunables.festivalStalls)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion56SaveLoads() {
         val loaded = load("world-v56.json")
         assertEquals(56, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(57, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v56 -> 57 migration (CTL-967): nobody holds a post, no post shifts or pay due, nobody on duty, the
         // government's post numbers at their defaults.

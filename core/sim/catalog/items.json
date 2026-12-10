@@ -77,5 +77,9 @@
   { "id": "jade", "category": "MINED", "unit": "PIECE", "basePrice": 600, "weightKg": 0.2 },
   { "id": "shell_fossil", "category": "MINED", "unit": "PIECE", "basePrice": 1000, "weightKg": 0.5 },
   { "id": "fern_fossil", "category": "MINED", "unit": "PIECE", "basePrice": 1500, "weightKg": 0.5 },
-  { "id": "whole_roast_pig", "category": "ROAST", "unit": "PIECE", "basePrice": 6000, "weightKg": 12.0, "shelfDays": 1 }
+  { "id": "whole_roast_pig", "category": "ROAST", "unit": "PIECE", "basePrice": 6000, "weightKg": 12.0, "shelfDays": 1 },
+  { "id": "copper_ring", "category": "JEWELRY", "unit": "PIECE", "basePrice": 600, "weightKg": 0.01 },
+  { "id": "silver_necklace", "category": "JEWELRY", "unit": "PIECE", "basePrice": 1800, "weightKg": 0.03 },
+  { "id": "jade_charm", "category": "JEWELRY", "unit": "PIECE", "basePrice": 1800, "weightKg": 0.05 },
+  { "id": "ruby_ring", "category": "JEWELRY", "unit": "PIECE", "basePrice": 4500, "weightKg": 0.01 }
 ]

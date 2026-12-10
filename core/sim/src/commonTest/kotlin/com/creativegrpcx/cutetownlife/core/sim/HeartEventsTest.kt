@@ -199,12 +199,12 @@ class HeartEventsTest {
 
     @Test
     fun aVersion29SaveLoadsWithNoEventsSeen() {
-        assertEquals(57, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val state = withPoints(480)
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":29")
             .replace(Regex(",\"heartEventsSeen\":\\[[^\\]]*\\]"), "")
             .replace(Regex(",\"heartEventOn\":null"), "")
-            .replace(Regex(",\"relationships\":\\{[^{}]*\\}"), "")
+            .replaceJsonObject("relationships", null)
         assertFalse("heartEvent" in text || "relationships" in text, text)
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))
         assertEquals(29, result.fromVersion)

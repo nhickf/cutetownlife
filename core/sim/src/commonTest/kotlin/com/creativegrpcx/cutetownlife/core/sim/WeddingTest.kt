@@ -324,7 +324,7 @@ class WeddingTest {
 
     @Test
     fun aVersion32SaveLoadsWithNobodyMarried() {
-        assertEquals(57, SaveCodec.CURRENT_VERSION)
+        assertEquals(58, SaveCodec.CURRENT_VERSION)
         val state = farmer().engaged()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":32")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))
@@ -334,7 +334,7 @@ class WeddingTest {
         assertEquals(state, result.state)
         // A v32 relationships block without the wedding numbers gets the defaults.
         val old = SaveCodec.encode(state)
-            .replace(Regex("\"relationships\":\\{[^}]*\\}"), "\"relationships\":{\"askOutHearts\":8}")
+            .replaceJsonObject("relationships", "{\"askOutHearts\":8}")
             .replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":32")
         assertEquals(
             RelationshipTunables(),

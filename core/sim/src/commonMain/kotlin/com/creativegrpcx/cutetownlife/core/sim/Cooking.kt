@@ -193,7 +193,7 @@ internal fun GameState.cook(actor: String, recipeId: String, batches: Int): Outc
  * Takes [line]'s units oldest first across its kinds (a tie goes to the kind listed first): the inventory left and
  * the batches taken.
  */
-private fun Inventory.takeAnyOf(line: Ingredient): Pair<Inventory, List<Batch>> {
+internal fun Inventory.takeAnyOf(line: Ingredient): Pair<Inventory, List<Batch>> {
     var inventory = this
     val taken = mutableListOf<Batch>()
     repeat(line.units.toInt()) {
