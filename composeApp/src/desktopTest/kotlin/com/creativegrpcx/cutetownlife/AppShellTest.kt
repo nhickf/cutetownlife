@@ -34,6 +34,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelScale
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.CollisionGrid
+import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
@@ -99,6 +100,7 @@ import com.creativegrpcx.cutetownlife.feature.world.stallSheet
 import com.creativegrpcx.cutetownlife.feature.world.worldModule
 import com.creativegrpcx.cutetownlife.resources.Res
 import java.io.File
+import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -213,8 +215,14 @@ class AppShellTest {
             waitForIdle()
         }
 
-        // North from the start into your house's door, then to the bed.
-        hold(Key.W, 1_000)
+        // From the studio's start (CTL-914: read from the map, never moved) across to the house door's column, then
+        // north into the door, then to the bed. The walker moves WALK_PX_PER_S art px a second.
+        val village = TiledMap.parse("village-v1", Res.readBytes("files/maps/village-v1.tmj").decodeToString())
+        val start = village.spawns.getValue("player-start")
+        val door = village.doors.first { it.targetMap == "house-1" }.rect
+        val across = door.x + door.w / 2 - start.x
+        if (across != 0) hold(if (across > 0) Key.D else Key.A, abs(across) * 1_000L / WALK_PX_PER_S)
+        hold(Key.W, (start.y - door.bottom) * 1_000L / WALK_PX_PER_S + 500)
         waitUntil(timeoutMillis = 5_000) {
             onAllNodes(hasContentDescription("Enter")).fetchSemanticsNodes().isNotEmpty()
         }
@@ -395,20 +403,21 @@ class AppShellTest {
         assertEquals((0 until 30).toList(), plots.map { it.plotIndex })
         val field = village.places.getValue("Your farm")
         val start = village.tileAt(village.spawns.getValue("player-start"))
-        // All 30 planted: each still has a walkable tile above or below it, reached from the start.
+        // All 30 planted: each still has a walkable tile around it (plotInReach looks all round), reached from start.
         val planted = plots.map { village.tileAt(PixelPoint(it.rect.x, it.rect.y)) }.toSet()
         planted.forEachIndexed { i, tile ->
             assertTrue(village.rectOf(tile).let { r -> r.x >= field.x && r.bottom <= field.bottom }, "plot $i")
             assertTrue(grid.isWalkable(tile), "plot $i is walkable while empty")
-            val beside = listOf(Tile(tile.x, tile.y - 1), Tile(tile.x, tile.y + 1))
+            val beside = (-1..1).flatMap { dx -> (-1..1).map { dy -> Tile(tile.x + dx, tile.y + dy) } } - tile
             assertTrue(
                 beside.any { findPath(grid, start, it, planted) != null },
                 "plot $i can be reached with every plot planted",
             )
         }
         // The first plots a farmer leases are nearest the house.
-        assertEquals(Tile(4, 22), planted.first())
-        val reach = plotInReach(village, Tile(4, 23), Facing.Up, leased = 4)
+        // CTL-914: the studio's village (its field west of the plaza, plots 0 to 5 in the front row).
+        assertEquals(Tile(5, 25), planted.first())
+        val reach = plotInReach(village, Tile(5, 26), Facing.Up, leased = 4)
         assertEquals(0, reach?.plotIndex)
     }
 
@@ -439,12 +448,12 @@ class AppShellTest {
         val player = state.players.first { it.human }
         val hud = HudUi("07:20", false, "Dry 1", WeatherIcon.Clear, "₱1,410", 88, 100)
         val plots = listOf(
-            PlotUi(0, Tile(4, 22), PlotStage.Ready, "tomato"),
-            PlotUi(1, Tile(5, 22), PlotStage.Watered, "corn"),
-            PlotUi(2, Tile(6, 22), PlotStage.Dry, "eggplant"),
-            PlotUi(3, Tile(7, 22), PlotStage.Empty),
+            PlotUi(0, Tile(5, 25), PlotStage.Ready, "tomato"),
+            PlotUi(1, Tile(6, 25), PlotStage.Watered, "corn"),
+            PlotUi(2, Tile(7, 25), PlotStage.Dry, "eggplant"),
+            PlotUi(3, Tile(8, 25), PlotStage.Empty),
         )
-        val at = PixelPoint(6 * 16 + 8, 23 * 16 + 12)
+        val at = PixelPoint(7 * 16 + 8, 26 * 16 + 12)
         val thing = { i: Int -> village.interactables.first { it.plotIndex == i } }
         val water = InReach(
             Verb.Water,
@@ -485,7 +494,9 @@ class AppShellTest {
         val board = village.interactables.single { it.kind == "jobs" }
         val below = village.tileAt(PixelPoint(board.rect.x + 8, board.rect.bottom + 8))
         assertTrue(CollisionGrid.of(village).isWalkable(below))
-        assertEquals(Verb.Jobs, inReach(village, below, Clock.at(9, 0))?.verb)
+        // Off a festival day: the festival's table and cart (CTL-868) are hidden, as the world hides them.
+        val offFestival = { thing: Interactable -> "festival" in thing.properties }
+        assertEquals(Verb.Jobs, inReach(village, below, Clock.at(9, 0), hidden = offFestival)?.verb)
     }
 
     @Test
@@ -587,3 +598,6 @@ private val SAMPLE_NIGHT = NightSheet(
     tomorrow = "Dry 2 · Tue · Rain",
     wake = "Wake at 05:00 with full stamina",
 )
+
+/** The world walker's speed in art px a second (WorldScreen's SPEED). */
+private const val WALK_PX_PER_S = 64

@@ -190,6 +190,32 @@ class HouseViewModelTest {
     }
 
     @Test
+    fun aHouseBuiltFromPiecesStillOpensOnTheBiggerInterior() {
+        // CTL-914: the studio's village has no house sprite; the door still follows the ladder.
+        val village = TiledMap.parse("village-v1", VILLAGE_WITH_HOUSE)
+        val pieces = TiledMap(
+            id = village.id,
+            width = village.width,
+            height = village.height,
+            tileWidth = village.tileWidth,
+            tileHeight = village.tileHeight,
+            properties = village.properties,
+            tilesets = village.tilesets,
+            layers = village.layers,
+            sprites = emptyList(),
+            collision = village.collision,
+            doors = village.doors,
+            interactables = village.interactables,
+            spawns = village.spawns,
+            places = village.places,
+            walkways = village.walkways,
+        )
+        assertEquals("house-2", pieces.withHouse(1).doors.single().targetMap)
+        assertEquals(village.collision, pieces.withHouse(1).collision)
+        assertEquals("house-3", pieces.withHouse(2).doors.single().targetMap)
+    }
+
+    @Test
     fun theHomeMapClimbsTheLadder() {
         assertEquals(listOf("house-1", "house-2", "house-3"), (0..2).map(::homeMapOf))
     }

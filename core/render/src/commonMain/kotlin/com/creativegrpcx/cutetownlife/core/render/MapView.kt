@@ -105,7 +105,7 @@ private fun stillItems(map: TiledMap): List<Item> {
         (0 until layer.height).flatMap { y ->
             (0 until layer.width).mapNotNull { x ->
                 val gid = layer.gid(x, y)
-                if (gid == 0) {
+                if (gid == 0 || map.liesFlat(layer, x, y)) {
                     null
                 } else {
                     Item(tile = PlacedTile(gid, x * map.tileWidth, y * map.tileHeight, map.tileWidth, map.tileHeight))
@@ -121,6 +121,17 @@ private fun stillItems(map: TiledMap): List<Item> {
  * so whoever walks on it stands on top.
  */
 val MapSprite.onGround: Boolean get() = properties["ground"] == "true"
+
+/**
+ * Whether the tile of [layer] at ([x], [y]) lies flat in the ground image: every tile of a flat layer, and a `tall`
+ * tile whose centre a bridge or a pier holds (CTL-914: the map studio stamps a dock on `tall`), so whoever walks on
+ * it stands on top.
+ */
+internal fun TiledMap.liesFlat(layer: TileLayer, x: Int, y: Int): Boolean {
+    if (!layer.tall) return true
+    val centre = PixelPoint(x * tileWidth + tileWidth / 2, y * tileHeight + tileHeight / 2)
+    return walkways.any { centre in it.rect }
+}
 
 /** Draws in map pixels, [unit] screen pixels each, seen from [origin]. Never smoothed. */
 private class MapPainter(
@@ -218,9 +229,10 @@ internal fun groundImage(map: TiledMap, atlas: Atlas, wet: Boolean): ImageBitmap
     val canvas = Canvas(bitmap)
     val paint = Paint().apply { filterQuality = FilterQuality.None }
     val fill = Paint()
-    for (layer in map.layers.filterNot { it.tall }) {
+    for (layer in map.layers) {
         for (y in 0 until layer.height) {
             for (x in 0 until layer.width) {
+                if (!map.liesFlat(layer, x, y)) continue
                 val gid = layer.gid(x, y)
                 val tileset = map.tilesetOf(gid) ?: continue
                 val local = gid - tileset.firstGid

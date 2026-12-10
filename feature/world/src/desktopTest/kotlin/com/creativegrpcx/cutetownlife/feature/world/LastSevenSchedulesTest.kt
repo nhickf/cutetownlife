@@ -145,10 +145,15 @@ class LastSevenSchedulesTest {
         assertEquals(Haunt.PLAZA, at(monday, "ben", 20))
         assertEquals(Haunt.HOME, at(monday, "ben", 22))
         assertEquals(Haunt.EATERY, at(rainy, "ben", 18), "the plaza moves indoors")
-        // Ben's home is in front of Ben's house.
+        // Ben's home is in front of Ben's house once Nhick places it (CTL-914: the studio moved Ben's house; home-ben
+        // is still a placeholder for him, and until then it is a walkable spot of the village).
         val house = village.places.getValue("Ben's house")
         val home = village.spawns.getValue("home-ben")
-        assertTrue(home.x in house.x until house.right && home.y >= house.bottom && home.y - house.bottom < 16)
+        if ("home-ben" in RealMaps.placeholderSpawns("village-v1")) {
+            assertTrue(RealMaps.grid(village).isWalkable(village.tileAt(home)), "home-ben walkable")
+        } else {
+            assertTrue(home.x in house.x until house.right && home.y >= house.bottom && home.y - house.bottom < 16)
+        }
     }
 
     @Test

@@ -159,7 +159,7 @@ daily check-in (CTL-807). Before: 2026-12-03 by the PO (sprint 8 part A).
 | CTL-911 | The needs list (NEEDS.md) and the map check | 909 | done (PR #307) |
 | CTL-912 | Live preview → done by the web studio | — | done (web studio) |
 | CTL-913 | Agents stop laying out maps (needs + placeholders only) | 911 | done (PR #308) |
-| CTL-914 | Taking in maps from the studio (commits on `design/maps`): code adapts, art untouched | 910, 911 | blocked (design/maps' custom-village-v2, ecd0eefe, is art only: its spawns, places, doors and bridges layers are empty; the PO writes the hand-over once Nhick adds the game objects) |
+| CTL-914 | Taking in maps from the studio (commits on `design/maps`): code adapts, art untouched | 910, 911 | in review (village-v1 from the studio, 2026-12-10) |
 
 ## Playtest round 1 → [plan/playtest-1.md](plan/playtest-1.md) (goes first)
 

@@ -117,12 +117,16 @@ class NeighbourScreenshotTest {
 
     @Test
     fun walking() {
-        val folks = at(Clock.at(7, 3))
-        val walker = folks.firstOrNull { it.walking && it.at != null }
-        println("07:03 neighbours: " + folks.map { "${it.name} ${it.place} walking=${it.walking} at=${it.at}" })
-        assertTrue(walker != null, "someone is walking at 07:03")
-        val at = checkNotNull(walker?.at)
-        shot("walking.png", 412, 915, state(Clock.at(7, 3), PixelPoint(at.x + 24, at.y + 16), folks))
+        // The first minute from 07:00 someone walks (CTL-914: the studio's village has shorter walks than 07:03 caught).
+        val clock = checkNotNull(
+            (0 until 180).map { Clock.at(7 + it / 60, it % 60) }
+                .firstOrNull { c -> at(c).any { it.walking && it.at != null } },
+        ) { "someone walks between 07:00 and 10:00" }
+        val folks = at(clock)
+        val walker = folks.first { it.walking && it.at != null }
+        println("$clock neighbours: " + folks.map { "${it.name} ${it.place} walking=${it.walking} at=${it.at}" })
+        val at = checkNotNull(walker.at)
+        shot("walking.png", 412, 915, state(clock, PixelPoint(at.x + 24, at.y + 16), folks))
     }
 
     @Test
