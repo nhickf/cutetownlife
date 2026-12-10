@@ -282,7 +282,12 @@ internal class DefaultServerGames(
                 if (current.date == date && old.today != player.today) {
                     when (player.today) {
                         PlayerToday.Asleep -> events += HostEvent.Slept(player.name)
-                        is PlayerToday.Away -> if (old.today !is PlayerToday.Away) events += HostEvent.WentAway(player.name)
+
+                        is PlayerToday.Away -> if (old.today !is PlayerToday.Away) {
+                            events +=
+                                HostEvent.WentAway(player.name)
+                        }
+
                         is PlayerToday.Up -> Unit
                     }
                 }

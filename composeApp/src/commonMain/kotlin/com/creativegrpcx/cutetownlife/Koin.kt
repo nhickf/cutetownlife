@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife
 
 import com.creativegrpcx.cutetownlife.core.data.GameVersion
 import com.creativegrpcx.cutetownlife.core.data.dataModule
+import com.creativegrpcx.cutetownlife.feature.play.PlayResources
 import com.creativegrpcx.cutetownlife.feature.play.playModule
 import com.creativegrpcx.cutetownlife.feature.settings.settingsModule
 import com.creativegrpcx.cutetownlife.feature.setup.SetupResources
@@ -17,6 +18,7 @@ import org.koin.dsl.module
 /** What only the app has: its resources (the maps copied in at build time, the fetched atlas) and its version. */
 val appModule: Module = module {
     single<WorldResources> { WorldResources { Res.readBytes(it) } }
+    single<PlayResources> { PlayResources { Res.readBytes(it) } }
     single<SetupResources> { SetupResources { Res.readBytes(it) } }
     // CTL-985: the version a multiplayer hello says.
     single { GameVersion(AppVersion.NAME) }
