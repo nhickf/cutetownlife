@@ -12,11 +12,19 @@ import kotlinx.serialization.json.jsonPrimitive
  * just big enough for its rectangles, laid out like the unzipped packs.
  */
 object Fixtures {
+    private val OUR_ART = Regex("""^our-art-v(\d+)\.json$""")
     val repoRoot = File(System.getProperty("repoRoot") ?: "../..")
     val atlasDocs = File(repoRoot, "docs/design/atlas")
     val characterList = File(atlasDocs, "characters-v1.json")
     val packLists = listOf(File(atlasDocs, "sprites.json"), File(atlasDocs, "interior-v1.json"), characterList)
-    val ourArtJson = File(atlasDocs, "our-art-v5.json")
+
+    /**
+     * The highest our-art list, as the Build atlas workflow picks it: older lists still name sprites that moved to
+     * the pack lists (CTL-977), which the builder refuses as names in two inputs.
+     */
+    val ourArtJson: File = atlasDocs.listFiles().orEmpty()
+        .mapNotNull { f -> OUR_ART.matchEntire(f.name)?.let { it.groupValues[1].toInt() to f } }
+        .maxBy { it.first }.second
 
     /** Wet recipe fixtures on the farm terrain sheet. */
     const val DIRT = 0xFFC87850.toInt() // (200, 120, 80)

@@ -3,7 +3,10 @@
  "grid": 16,
  "sources": {
   "farm": "Packs (raw)/farm.zip \u2192 full version/",
-  "town": "Packs (raw)/town full.zip \u2192 town full/"
+  "town": "Packs (raw)/town full.zip \u2192 town full/",
+  "fishing": "Packs (raw)/fishing_full.zip \u2192 fishing_full/",
+  "winter": "Packs (raw)/winter full.zip \u2192 winter full/",
+  "summer": "Packs (raw)/100 summer things full version.zip \u2192 100 summer things full version/"
  },
  "sprites": {
   "house/player": {
@@ -869,6 +872,446 @@
    "y": 48,
    "w": 16,
    "h": 16
+  },
+  "Icon/Bait": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 336,
+   "y": 96,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Feed": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 96,
+   "y": 80,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Gold bar": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 32,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Copper bar": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 64,
+   "y": 80,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Iron bar": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 80,
+   "y": 80,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Steel bar": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 80,
+   "y": 80,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Silver bar": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 80,
+   "y": 80,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Copper ring": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 64,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Wedding bands": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 80,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Fine ring": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 96,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Engagement ring": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 112,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Ruby ring": {
+   "pack": "winter",
+   "file": "winter_global.png",
+   "x": 176,
+   "y": 288,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Silver necklace": {
+   "pack": "winter",
+   "file": "winter_global.png",
+   "x": 192,
+   "y": 288,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Friendship bracelet": {
+   "pack": "winter",
+   "file": "winter_global.png",
+   "x": 160,
+   "y": 288,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Jade charm": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 96,
+   "y": 96,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Ruby": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 80,
+   "y": 96,
+   "w": 16,
+   "h": 16
+  },
+  "Mined/Jade": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 96,
+   "y": 96,
+   "w": 16,
+   "h": 16
+  },
+  "Mined/Gold ore": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 112,
+   "y": 96,
+   "w": 16,
+   "h": 16
+  },
+  "Mined/Shell fossil": {
+   "pack": "fishing",
+   "file": "Fish Forage Items/forage_all.png",
+   "x": 0,
+   "y": 32,
+   "w": 16,
+   "h": 16
+  },
+  "Mined/Fern fossil": {
+   "pack": "fishing",
+   "file": "Fish Forage Items/forage_all.png",
+   "x": 0,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Pet treat": {
+   "pack": "winter",
+   "file": "winter_global.png",
+   "x": 48,
+   "y": 304,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Coconut milk": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 96,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "Item/Sugar": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 80,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "Upgrade/Extinguisher": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 64,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Fried egg with rice": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 272,
+   "y": 448,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Vegetable stew": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 288,
+   "y": 448,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Grilled fish": {
+   "pack": "fishing",
+   "file": "Fish Forage Items/fish_all.png",
+   "x": 48,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Fruit shake": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 160,
+   "y": 352,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Chicken soup": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 32,
+   "y": 32,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Braised pork": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 96,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Sweet rice cake": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 320,
+   "y": 32,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Seafood platter": {
+   "pack": "fishing",
+   "file": "Fish Forage Items/fish_all.png",
+   "x": 128,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "Dish/Whole roast pig": {
+   "pack": "farm",
+   "file": "ui/items.png",
+   "x": 144,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "Snack/Halo-halo": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 368,
+   "y": 288,
+   "w": 16,
+   "h": 16
+  },
+  "Snack/Bibingka": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 240,
+   "y": 32,
+   "w": 16,
+   "h": 16
+  },
+  "Snack/Pork barbecue": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 240,
+   "y": 48,
+   "w": 16,
+   "h": 16
+  },
+  "Snack/Puto bumbong": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 128,
+   "y": 64,
+   "w": 16,
+   "h": 16
+  },
+  "Pet/Cat": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 240,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Pet/Dog": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 208,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Life/Cat asleep": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 240,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Life/Dog asleep": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 208,
+   "y": 16,
+   "w": 16,
+   "h": 16
+  },
+  "Life/Butterfly": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 32,
+   "y": 320,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Heart": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 48,
+   "y": 176,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Map": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 0,
+   "y": 176,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Repair": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 96,
+   "y": 176,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon first": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 64,
+   "y": 176,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon second": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 64,
+   "y": 176,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Ribbon third": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 64,
+   "y": 176,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Restaurant": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 32,
+   "y": 32,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Lamp": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 528,
+   "y": 96,
+   "w": 16,
+   "h": 32
+  },
+  "Icon/Crab trap": {
+   "pack": "farm",
+   "file": "ui/UI_all.png",
+   "x": 512,
+   "y": 112,
+   "w": 16,
+   "h": 16
+  },
+  "Icon/Quarry pass": {
+   "pack": "town",
+   "file": "items_inventory.png",
+   "x": 0,
+   "y": 112,
+   "w": 16,
+   "h": 16
+  },
+  "town/jeep-stop": {
+   "pack": "town",
+   "file": "tiles/tiles.png",
+   "x": 0,
+   "y": 820,
+   "w": 64,
+   "h": 44
+  },
+  "Prop/Food cart": {
+   "pack": "summer",
+   "file": "100-summer-things-global.png",
+   "x": 435,
+   "y": 11,
+   "w": 27,
+   "h": 37
+  },
+  "Prop/Food cart christmas": {
+   "pack": "winter",
+   "file": "winter_global.png",
+   "x": 357,
+   "y": 196,
+   "w": 40,
+   "h": 60
   }
  }
 }
