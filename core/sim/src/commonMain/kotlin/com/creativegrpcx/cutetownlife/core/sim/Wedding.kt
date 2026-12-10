@@ -48,6 +48,7 @@ data class Wedding(
  * What a held wedding did (CTL-902, [Outcome.wedding]): the player married [villagerId] with a [ring] of that tier, in
  * front of [guests] guests, and gained [reputation].
  */
+@Serializable
 data class WeddingResult(val villagerId: String, val ring: RingTier, val guests: Int, val reputation: Int)
 
 /** When a wedding may start: [RelationshipTunables.weddingStartHour]. */

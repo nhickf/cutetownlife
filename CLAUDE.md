@@ -999,7 +999,27 @@ core/ai                  ✓ the brains (Brain, one per role: Farmer, Vendor, Bu
                            brainOrderDays (Brain.postToBoard's orderDays)
                            StepLog (CTL-877, StepLog.kt): a GameTable around another that only watches: each accepted action
                            becomes a Step(playerId, date, from, until, action); the brains play the same through it
-core/netplay               source: Ktor client to a game server, LAN discovery
+core/netplay             ✓ source (CTL-981): what a server and a client say, no networking yet (Ktor and LAN discovery
+                           follow). May depend only on core:sim, core:ai, core:model and core:common (checked in its
+                           build file); core:sim's build file now checks it depends only on core:model and core:common.
+                           Messages (JSON through Wire: encode, decodeClient / decodeServer -> null for text that isn't
+                           one; sealed kinds in `type`): ClientMessage Hello(gameVersion, protocolVersion, deviceId,
+                           password?), Act(action, seq), Chat(ChatMessage), Bye; ServerMessage Welcome(worldId, worldName,
+                           you: player id or null on a first visit, state), Refused(RefusedReason Full | OtherVersion(host:
+                           Versions) | WrongPassword | Banned | NoPassword), Accepted(seq, ActResult: the Outcome without
+                           its state; toOutcome(state), Outcome.toActResult / toReply(seq)), Rejected(seq, Rejection),
+                           StateChanged(state: the full state in v1, ~32 KB for a new server world), Chat(from, message),
+                           Bye. PROTOCOL_VERSION 1, DEFAULT_PORT 4040. core:sim's Action and Rejection (and GiftResult,
+                           HeartEventResult, DateResult, WeddingResult, NewFind) are @Serializable: every new action or
+                           refusal needs @Serializable (EveryActionTest builds each subtype by reflection and fails
+                           without it). joinCheck(hello, Versions): any version difference is OtherVersion;
+                           joinCheck(hello, HostInfo(versions, password?), state): version, Banned, NoPassword /
+                           WrongPassword, Full (humans >= maxPlayers; a device already playing always comes back).
+                           Chat (D-1004): ChatId (5 emotes, 6 phrases; never text), ChatMessage(id, item?, quality?,
+                           price?), chatRefusal (SELLING needs a catalog item, a quality and a price > 0, the rest none),
+                           ChatLimiter (one line every 2 s a player; time passed in, immutable: refusal / sent / forget).
+                           JoinLink(host, port, worldId, version): format / parse `ctl://join?h=&p=&w=&v=`, values
+                           percent-encoded, any other key (a password) refused
 core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under SaveLocation (lastSaved(): the slot
                            written last, kept in last-slot beside them) (Android filesDir/saves,
                            iOS Application Support/saves, desktop ~/.cutetownlife/saves): world.json (SaveCodec,

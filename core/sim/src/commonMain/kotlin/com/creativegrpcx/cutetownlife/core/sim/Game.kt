@@ -505,140 +505,174 @@ enum class WakeChoice {
 }
 
 /** Everything a player (or a bot) can do, as the acting player of a [PlayerAction]. Grows one action at a time. */
+@Serializable
 sealed interface Action {
     /**
      * Go to bed. Once every player is asleep the night resolves and everyone wakes at 05:00, with less stamina
      * for those who went to bed after midnight.
      */
+    @Serializable
     data object Sleep : Action
 
     /** Spend [minutes] on the clock without stamina, for walking between places (the caller knows the distance). */
+    @Serializable
     data class Walk(val minutes: Int) : Action
 
     /**
      * Let [minutes] pass doing nothing (waiting for a shop to open or a stall round): like [Walk], but it isn't
      * active time ([Player.activeMinutesToday]).
      */
+    @Serializable
     data class Wait(val minutes: Int) : Action
 
     /** Plant [cropId] on the empty [plot], paying the seed pack. */
+    @Serializable
     data class Plant(val plot: Int, val cropId: String) : Action
 
     /** Water the crop on [plot], so it grows tonight. */
+    @Serializable
     data class Water(val plot: Int) : Action
 
     /** Harvest the ready crop on [plot] into the inventory. */
+    @Serializable
     data class Harvest(val plot: Int) : Action
 
     /** Lease one more plot at the Village Hall, up to the plot cap. */
+    @Serializable
     data object LeasePlot : Action
 
     /** Buy [upgrade] at the Hardware Store. */
+    @Serializable
     data class BuyUpgrade(val upgrade: Upgrade) : Action
 
     /** Repair [tool] at the Hardware Store, back to full condition. */
+    @Serializable
     data class RepairTool(val tool: Tool) : Action
 
     /** Harvest the growing crop on [plot] early, for part of its yield, while a typhoon is announced. */
+    @Serializable
     data class EarlyHarvest(val plot: Int) : Action
 
     /** Buy [quantity] units of [itemId] at the wholesale market, at the current quote. */
+    @Serializable
     data class BuyWholesale(val itemId: String, val quantity: Long) : Action
 
     /** Sell [quantity] units of [itemId] from the inventory to the wholesale market, at the current quote. */
+    @Serializable
     data class SellWholesale(val itemId: String, val quantity: Long) : Action
 
     /** Move [quantity] units of [itemId] from the inventory onto the stall at [tier]; they sell at night. */
+    @Serializable
     data class StockStall(val itemId: String, val quantity: Long, val tier: Tier) : Action
 
     /**
      * Give the stall lease back at the village hall (CTL-412): no stall rent from tonight, and anything listed today
      * comes back to the inventory. Regulars, the display and the ice box stay the player's.
      */
+    @Serializable
     data object GiveUpStall : Action
 
     /** Take a stall lease at the village hall; it costs the nightly stall rent from tonight, as every lease does. */
+    @Serializable
     data object TakeStall : Action
 
     /**
      * Stand at the stall for up to [minutes] (CTL-604): the first haggler meanwhile becomes a prompt
      * ([Player.haggle]) and the tending stops there, while the day's prompts last.
      */
+    @Serializable
     data class TendStall(val minutes: Int) : Action
 
     /** Answer the haggler waiting at the stall ([Player.haggle]); the sale settles with the night's. */
+    @Serializable
     data class AnswerHaggle(val answer: HaggleAnswer) : Action
 
     /**
      * Eat one [itemId] from the bag (CTL-606): food restores its stamina, up to the maximum ([staminaFromMeal]). The
      * oldest unit of [quality] (CTL-886: a GOLD dish restores more), or the oldest of any quality when it is null.
      */
+    @Serializable
     data class Eat(val itemId: String, val quality: Quality? = null) : Action
 
     /**
      * Cooks [batches] of recipe [recipe] ([CookingTunables.recipes]) at the player's placed kitchen counter (CTL-886;
      * the screen sends it only at the counter, as [Sleep] at the bed): [cook].
      */
+    @Serializable
     data class Cook(val recipe: String, val batches: Int = 1) : Action
 
     /** Order one [itemId] off the eatery's menu: eaten there when [eatHere], else taken away into the bag. */
+    @Serializable
     data class OrderMeal(val itemId: String, val eatHere: Boolean) : Action
 
     /** Buys [amount] of the snack [itemId] from a festival food cart (CTL-889, [buySnack]) into the bag. */
+    @Serializable
     data class BuySnack(val itemId: String, val amount: Long = 1) : Action
 
     /**
      * Buys [amount] of [itemId] from the traveling jeweler on a festival afternoon (CTL-928, [buyFromJeweler]) into the
      * bag.
      */
+    @Serializable
     data class BuyFromJeweler(val itemId: String, val amount: Long = 1) : Action
 
     /** Gives [pesos] (at most what is still missing) to the running town project (CTL-932, [donate]). */
+    @Serializable
     data class Donate(val pesos: Long) : Action
 
     /** Gives [kg] of stone or gravel to the running town project at the fund's price (CTL-932, [donateGoods]). */
+    @Serializable
     data class DonateGoods(val itemId: String, val kg: Long) : Action
 
     /**
      * Files to run for [seat] in this term's election at the chief desk (CTL-936, [fileForOffice]), promising the town
      * project [promise] (or none).
      */
+    @Serializable
     data class FileForOffice(val seat: Seat, val promise: TownProject? = null) : Action
 
     /** Takes the player's candidacy back before filing closes (CTL-936, [withdrawCandidacy]). */
+    @Serializable
     data object WithdrawCandidacy : Action
 
     /**
      * The player Chief proposes [change] to the council at the chief desk in hall hours (CTL-938, [proposeChange]); it
      * is voted on tonight. No clock or stamina.
      */
+    @Serializable
     data class ProposeChange(val change: Change) : Action
 
     /** A player councilor votes on the open proposal [proposalId], at any hour (CTL-938, [councilVote]). */
+    @Serializable
     data class CouncilVote(val proposalId: Int, val yes: Boolean) : Action
 
     /**
      * A human asks for a recall of the player Chief at the chief desk in hall hours (CTL-947, [askRecall]); once
      * [GovernmentTunables.recallAskers] distinct players asked, a recall opens. No clock or stamina.
      */
+    @Serializable
     data object AskRecall : Action
 
     /** A human other than the Chief votes on the open recall, anywhere: [keep] the Chief, or recall them (CTL-947). */
+    @Serializable
     data class RecallVote(val keep: Boolean) : Action
 
     /**
      * Takes the reporter job from Nora ([villager], CTL-941, [takeReporterJob]); any role, humans only. No clock or
      * stamina.
      */
+    @Serializable
     data class TakeReporterJob(val villager: String = NORA) : Action
 
     /** Gives the reporter job up (CTL-941, [quitReporterJob]). */
+    @Serializable
     data object QuitReporterJob : Action
 
     /**
      * Notes [evidence] on lead [leadId] (CTL-941, [noteEvidence]): a [Evidence.WITNESS] needs [villager] to be the lead's
      * witness; a [Evidence.LEDGER] is for project leads (the screen sends it from the Fund board). No clock or stamina.
      */
+    @Serializable
     data class NoteEvidence(
         val leadId: String,
         val evidence: Evidence,
@@ -651,66 +685,84 @@ sealed interface Action {
      * Files a story on lead [leadId] with Nora ([villager], CTL-941, [fileStory]); it runs tomorrow, [bold] or facts only.
      * One a day. No clock or stamina.
      */
+    @Serializable
     data class FileStory(val leadId: String, val bold: Boolean = false, val villager: String = NORA) : Action
 
     /**
      * Casts a ballot on voting day at the hall (CTL-936, [castVote]): [chief] (or none) and up to
      * [GovernmentTunables.councilSeats] [council] candidates.
      */
+    @Serializable
     data class CastVote(val chief: Holder? = null, val council: List<Holder> = emptyList()) : Action
 
     /** Rents festival stall [slot] on the plaza for the afternoon (CTL-926, [rentFestivalStall]). */
+    @Serializable
     data class RentFestivalStall(val slot: Int) : Action
 
     /** Puts [quantity] of [itemId] from the bag on the player's festival stall at [tier] (CTL-926). */
+    @Serializable
     data class StockFestivalStall(val itemId: String, val quantity: Long, val tier: Tier) : Action
 
     /** Takes every listing of [itemId] off the player's festival stall back to the bag (CTL-926). */
+    @Serializable
     data class UnstockFestivalStall(val itemId: String) : Action
 
     /** The morning after passing out: pick how to recover. */
+    @Serializable
     data class ChooseWake(val choice: WakeChoice) : Action
 
     /** Buy the livestock permit at the village hall, needed before buying animals. */
+    @Serializable
     data object BuyPermit : Action
 
     /** Buy a chick or a piglet; it needs room in the coop or the pen. */
+    @Serializable
     data class BuyAnimal(val kind: AnimalKind) : Action
 
     /** Buy [kg] of animal feed at the cooperative into the feed stock. */
+    @Serializable
     data class BuyFeed(val kg: Long) : Action
 
     /** Feed every animal not yet fed today, from the feed stock. */
+    @Serializable
     data object FeedAnimals : Action
 
     /** Butcher the grown animal [animalId] into meat. */
+    @Serializable
     data class Butcher(val animalId: Int) : Action
 
     /** Sell the grown animal [animalId] live to the butcher shop, at [livePrice]. */
+    @Serializable
     data class SellAnimal(val animalId: Int) : Action
 
     /** Work one 4-hour shift of [job], starting now; the clock must be on one of the job's start times. */
+    @Serializable
     data class WorkShift(val job: Job) : Action
 
     /** Move [amount] pesos of cash into savings at the cooperative. */
+    @Serializable
     data class Deposit(val amount: Long) : Action
 
     /** Move [amount] pesos of savings back to cash at the cooperative. */
+    @Serializable
     data class Withdraw(val amount: Long) : Action
 
     /** Borrow [amount] pesos from the cooperative, repaid at night by [loanDailyPayment] for [Tunables.loanDays] nights. */
+    @Serializable
     data class TakeLoan(val amount: Long) : Action
 
     /**
      * Buy crop insurance at the cooperative's bank window (CTL-843) for this season: on its first
      * [InsuranceTunables.buyByDay] days, [insurancePremium] in cash.
      */
+    @Serializable
     data object BuyCropInsurance : Action
 
     /**
      * Post an order on the marketplace board: sell (or, [side] BUY, want) [quantity] units of [itemId] at [price]
      * pesos a unit for [days] days, today included; the listing fee is paid now ([boardFee]).
      */
+    @Serializable
     data class PostOrder(
         val itemId: String,
         val quantity: Long,
@@ -720,9 +772,11 @@ sealed interface Action {
     ) : Action
 
     /** Fill [quantity] units of another player's board order [orderId]: buy from a sell order, sell into a buy order. */
+    @Serializable
     data class FillOrder(val orderId: Int, val quantity: Long) : Action
 
     /** Take the player's own open board order [orderId] down early: goods or held money back, the fee stays paid. */
+    @Serializable
     data class CancelOrder(val orderId: Int) : Action
 
     /**
@@ -730,6 +784,7 @@ sealed interface Action {
      * unit for [days] nights, the first [startsIn] nights after it is signed; [side] BUY: the offerer buys. Made to
      * player [to] only, or (null) open on the board.
      */
+    @Serializable
     data class OfferContract(
         val itemId: String,
         val kgPerDay: Long,
@@ -745,97 +800,126 @@ sealed interface Action {
      * [Tunables.contractMinPartKg]: the rest stays open. The buyer pays the board fee on what is signed now
      * ([contractFee]).
      */
+    @Serializable
     data class AcceptContract(val contractId: Int, val kgPerDay: Long? = null) : Action
 
     /** Take down an open offer of one's own, or end a signed contract before its first delivery day. */
+    @Serializable
     data class CancelContract(val contractId: Int) : Action
 
     /**
      * Cast a line at [spot] (CTL-701, Design Review F1), timed by the mini-game or [CastTiming.Auto]; with [bait], one
      * piece of bait from the bag for a better bite.
      */
+    @Serializable
     data class Cast(val spot: FishingSpot, val timing: CastTiming = CastTiming.Auto, val bait: Boolean = false) :
         Action
 
     /** Buy [count] pieces of bait at the cooperative. */
+    @Serializable
     data class BuyBait(val count: Long) : Action
 
     /** Buy one crab trap at the Hardware Store (from Fishing 5). */
+    @Serializable
     data object BuyTrap : Action
 
     /** Set one crab trap in the river; it is collected the next morning. */
+    @Serializable
     data object SetTrap : Action
 
     /** Collect what the crab traps caught overnight. */
+    @Serializable
     data object CollectTraps : Action
 
     /** Take the motor bangka out to the deep sea (from Fishing 8): deep-sea casts for the trip's length. */
+    @Serializable
     data object DeepSeaTrip : Action
 
     /** Buy the quarry pass at the village hall (CTL-703), needed to go to the quarry. */
+    @Serializable
     data object BuyQuarryPass : Action
 
     /** Buy the backpack at the Hardware Store (CTL-804): 10 kg more to carry on a quarry trip, for good. */
+    @Serializable
     data object BuyBackpack : Action
 
     /** Go to the quarry: by jeep for the fare, or on foot ([walk]) for longer. */
+    @Serializable
     data class GoToQuarry(val walk: Boolean = false) : Action
 
     /** Come back from the quarry to the village, as [GoToQuarry] went (out of the cave first). */
+    @Serializable
     data class LeaveQuarry(val walk: Boolean = false) : Action
 
     /** Swing at one of today's open-quarry rock nodes. */
+    @Serializable
     data object MineNode : Action
 
     /** Go down into the cave at [floor]: 1, or an elevator floor reached before. */
+    @Serializable
     data class EnterCave(val floor: Int = 1) : Action
 
     /** Swing at the next rock of the cave floor the player is on. */
+    @Serializable
     data object MineRock : Action
 
     /** Take the ladder down, once a broken rock showed it. */
+    @Serializable
     data object DescendLadder : Action
 
     /** Climb out of the cave to the quarry. */
+    @Serializable
     data object LeaveCave : Action
 
     /** Answer a cave-in warning: step back out of the cave. */
+    @Serializable
     data object StepBack : Action
 
     /** Answer a cave-in warning: shore the floor up with a support beam. */
+    @Serializable
     data object ShoreUp : Action
 
     /** Answer a cave-in warning: keep swinging (only this can injure). */
+    @Serializable
     data object KeepSwinging : Action
 
     /** Take what fits in this trip's carry out of the quarry storage. */
+    @Serializable
     data object CollectQuarryStorage : Action
 
     /** Have the quarry storage delivered to the bag, for a fee per 50 kg. */
+    @Serializable
     data object DeliverQuarryStorage : Action
 
     /** Sell [quantity] of [itemId] (stone, gravel, bars) to the Hardware Store. */
+    @Serializable
     data class SellToHardware(val itemId: String, val quantity: Long) : Action
 
     /** Sell [quantity] pieces of ore [itemId] to the junkshop. */
+    @Serializable
     data class SellToJunkshop(val itemId: String, val quantity: Long) : Action
 
     /** Sell [kg] of stone or gravel to the Village Fund for its projects. */
+    @Serializable
     data class SellToFund(val itemId: String, val kg: Long) : Action
 
     /** Have [bars] bars smelted from ore [oreId] at the blacksmith; they are ready the next morning. */
+    @Serializable
     data class Smelt(val oreId: String, val bars: Long) : Action
 
     /** Buy [count] of the mining gear [itemId] (support beams; a hard hat, a lamp) at the Hardware Store. */
+    @Serializable
     data class BuyMiningGear(val itemId: String, val count: Long = 1) : Action
 
     /**
      * Set this world's cave danger (Design Review M12, CTL-817): [MiningTunables.danger]. A world setting, no clock or
      * stamina; refused while any player is in the cave. Offline any human may set it (servers later: the host).
      */
+    @Serializable
     data class SetCaveDanger(val danger: MiningDanger) : Action
 
     /** See the healer about a mining injury, instead of a day of rest. */
+    @Serializable
     data object TreatInjury : Action
 
     /**
@@ -844,6 +928,7 @@ sealed interface Action {
      * the acting player is ignored (the server sends it for nobody yet). After day 1 the join grant comes with it
      * ([join]). An AI neighbour of the same role stays. Refused [joinRefusal].
      */
+    @Serializable
     data class JoinWorld(
         val deviceId: String,
         val name: String,
@@ -856,15 +941,18 @@ sealed interface Action {
      * The server hosts this world on [deviceId] (CTL-978): [GameState.hostDeviceId], and at most [maxPlayers] humans
      * ([DEFAULT_MAX_PLAYERS], [PHONE_HOST_MAX_PLAYERS] on a phone). A world action, as [JoinWorld]; no refusal.
      */
+    @Serializable
     data class SetHost(val deviceId: String, val maxPlayers: Int = DEFAULT_MAX_PLAYERS) : Action
 
     /**
      * The host bans [deviceId] (CTL-978, D-1001): it can't join again; its player's house, stall and goods stay. Only
      * the host's player ([GameState.hostDeviceId]); no clock. Refused [banRefusal]. Kicking is the server's.
      */
+    @Serializable
     data class Ban(val deviceId: String) : Action
 
     /** The host lifts [deviceId]'s ban (CTL-978); no clock. Refused [unbanRefusal]. */
+    @Serializable
     data class Unban(val deviceId: String) : Action
 
     /**
@@ -873,6 +961,7 @@ sealed interface Action {
      * clock. An away player doesn't hold the day up: going away may resolve the night ([nightDue]). Refused
      * [Rejection.NoSuchDevice].
      */
+    @Serializable
     data class SetAway(val deviceId: String, val away: Boolean) : Action
 
     /**
@@ -880,24 +969,28 @@ sealed interface Action {
      * they went to bed then (never passing out; the usual wake rules). A world action the server sends. Refused
      * [Rejection.NoSuchDevice], [Rejection.Asleep].
      */
+    @Serializable
     data class TimeUp(val deviceId: String) : Action
 
     /**
      * The helpers that work while the player is away from a server world (CTL-980, D-1003): any combination; all false
      * dismisses them. No clock. Humans only ([Rejection.HumansOnly]). They work only on away nights ([helpersAtWork]).
      */
+    @Serializable
     data class HireHelpers(val farmhand: Boolean, val animalKeeper: Boolean, val stallKeeper: Boolean) : Action
 
     /**
      * Set this world's drama (CTL-956): [DramaTunables.politics] and / or [DramaTunables.incidents], whichever is not
      * null. A world setting for humans only, no clock or stamina, saved with the tunables.
      */
+    @Serializable
     data class SetWorldDrama(val politics: Politics? = null, val incidents: IncidentLevel? = null) : Action
 
     /**
      * See the healer about a cold (CTL-956, [Player.sick]): the healer's fee ([healerFee], [MoneyFlow.HILOT]), no debt,
      * [DramaTunables.sickTreatMinutes], no stamina. Clears the cold at once; stamina isn't refilled.
      */
+    @Serializable
     data object TreatSickness : Action
 
     /**
@@ -905,15 +998,18 @@ sealed interface Action {
      * [DramaTunables.fireRepairMinutes], [kitchenRepairPrice] ([MoneyFlow.REPAIRS]), no debt, no stamina. Clears it at
      * once; the stamina isn't refilled.
      */
+    @Serializable
     data object RepairKitchen : Action
 
     /**
      * Apply for a public [post] at the Village Hall (CTL-967, [applyForPost]): humans only, in the Hall's hours, with
      * [GovernmentTunables.postMinReputation] reputation, one post a player. Free; no clock or stamina.
      */
+    @Serializable
     data class ApplyForPost(val post: Post) : Action
 
     /** Give the post up (CTL-967, [leavePost]), any time and anywhere. */
+    @Serializable
     data object LeavePost : Action
 
     /**
@@ -922,34 +1018,42 @@ sealed interface Action {
      * Fund book entry without a receipt, and the project finishes [DramaTunables.skimDelayDays] later. No clock or
      * stamina.
      */
+    @Serializable
     data object SkimProject : Action
 
     /** Take Grandma Pilar's gift for meeting every first-season goal (CTL-607, [claimGoalGift]); once a player. */
+    @Serializable
     data object ClaimGoalGift : Action
 
     /**
      * Take the reward of Today's goal [index] once it is done (CTL-880, [claimDailyGoal]); the last one claimed brings
      * the bonus for all of them. Only humans claim (the world screen, automatically); brains never do.
      */
+    @Serializable
     data class ClaimDailyGoal(val index: Int) : Action
 
     /** Money in (positive) or out (negative) for the acting player, already priced by the caller. */
+    @Serializable
     data class Pay(val amount: Long) : Action
 
     /** Buys a piece of [kind] at the Hardware Store into the furniture box (CTL-854); the bed isn't for sale. */
+    @Serializable
     data class BuyFurniture(val kind: FurnitureKind) : Action
 
     /** Places a [kind] from the box with its top-left tile at ([tileX], [tileY]); no clock or stamina. */
+    @Serializable
     data class PlaceFurniture(val kind: FurnitureKind, val tileX: Int, val tileY: Int, val flipped: Boolean = false) :
         Action
 
     /** Moves placed piece [index] ([Furnishings.placed]) to ([tileX], [tileY]), facing as [flipped]; no clock. */
+    @Serializable
     data class MoveFurniture(val index: Int, val tileX: Int, val tileY: Int, val flipped: Boolean = false) : Action
 
     /**
      * Puts placed piece [index] back in the box; never the bed or the last chest, nor a chest whose slots storage
      * still needs (CTL-888). No clock.
      */
+    @Serializable
     data class StoreFurniture(val index: Int) : Action
 
     /**
@@ -957,6 +1061,7 @@ sealed interface Action {
      * [filter] and [stickers]; the engine adds the day, the clock and the festival. No clock or stamina. The outcome's
      * [Outcome.photoId] names the PNG.
      */
+    @Serializable
     data class TakePhoto(
         val map: String,
         val place: String? = null,
@@ -967,45 +1072,58 @@ sealed interface Action {
     ) : Action
 
     /** Deletes [photoId] from the album, unless it is in use (framed). No clock (CTL-950). */
+    @Serializable
     data class DeletePhoto(val photoId: String) : Action
 
     /** Orders a [size] frame for [photoId] from the album (CTL-950, D-1204); in the furniture box next morning. */
+    @Serializable
     data class FramePhoto(val photoId: String, val size: FrameSize) : Action
 
     /** Hangs the arrived frame [frameId] on the back wall at ([tileX], [tileY]), or moves it there. No clock. */
+    @Serializable
     data class HangFrame(val frameId: String, val tileX: Int, val tileY: Int) : Action
 
     /** Takes the frame [frameId] off the wall into the furniture box. No clock. */
+    @Serializable
     data class StoreFrame(val frameId: String) : Action
 
     /** Enters [photoId], taken at today's festival, in today's photo contest (CTL-951). Free, no clock. */
+    @Serializable
     data class EnterPhoto(val photoId: String) : Action
 
     /** Sends [photoId] to this week's Village Daily (CTL-951), replacing the week's earlier one. Free, no clock. */
+    @Serializable
     data class SendToDaily(val photoId: String) : Action
 
     /** Moves [amount] of [itemId] of [quality] from the bag into the house's chests (CTL-888, [storeItems]). */
+    @Serializable
     data class StoreItems(val itemId: String, val quality: Quality, val amount: Long) : Action
 
     /** Moves [amount] of [itemId] of [quality] from the house's chests into the bag (CTL-888, [takeItems]). */
+    @Serializable
     data class TakeItems(val itemId: String, val quality: Quality, val amount: Long) : Action
 
     /** Marks the [from] thread's notices up to today read (CTL-858, [Player.noticesReadUpTo]); no clock or stamina. */
+    @Serializable
     data class ReadNotices(val from: NoticeFrom) : Action
 
     /** Talks to the villager [villagerId] (CTL-862): met, and the day's first talk gives points. No clock or stamina. */
+    @Serializable
     data class Talk(val villagerId: String) : Action
 
     /**
      * Gives one [itemId] of [quality] from the bag to the villager [villagerId] (CTL-862), once a villager a day:
      * their reaction's friendship points ([Outcome.gift]). No clock or stamina.
      */
+    @Serializable
     data class GiveGift(val villagerId: String, val itemId: String, val quality: Quality = Quality.NORMAL) : Action
 
     /** Takes the open request [requestId] off the board (CTL-865), up to [RequestTunables.maxTaken] at once. No clock. */
+    @Serializable
     data class TakeRequest(val requestId: Int) : Action
 
     /** Puts the player's request [requestId] back on the board for anyone (CTL-865); no penalty. No clock. */
+    @Serializable
     data class DropRequest(val requestId: Int) : Action
 
     /**
@@ -1013,12 +1131,14 @@ sealed interface Action {
      * reputation and XP ([finishRequest]). No clock or stamina; the screen checks reach. A fix request (CTL-891) is
      * done at its fix spot: the screen sends the [spot] the player stands at; it takes time and stamina.
      */
+    @Serializable
     data class FinishRequest(val requestId: Int, val spot: String? = null) : Action
 
     /**
      * Enters today's festival contest (CTL-867, D-901, D-902; [enterContest]), once a contest: a judged one with one
      * [itemId] of [quality] from the bag (the judges keep it), a played one with the run's [score] (null: Auto).
      */
+    @Serializable
     data class EnterContest(val itemId: String? = null, val quality: Quality = Quality.NORMAL, val score: Int? = null) :
         Action
 
@@ -1026,48 +1146,58 @@ sealed interface Action {
      * Plays the heart event due with the villager [villagerId] (CTL-894, [playHeartEvent]): the screen played the
      * scene and sends the [replies] picked, one 0/1 a beat. Once a day; [RelationshipTunables.heartEventMinutes].
      */
+    @Serializable
     data class PlayHeartEvent(val villagerId: String, val replies: List<Int>) : Action
 
     /** Buys Ramon's friendship bracelet at the forge (CTL-899, [buyBracelet]): [braceletPrice], an errand. */
+    @Serializable
     data object BuyBracelet : Action
 
     /**
      * Makes a friendship bracelet at the forge (CTL-899, [makeBracelet]): Mining 2, one quartz and the thread's
      * [braceletThreadPrice]; [RelationshipTunables.braceletMinutes].
      */
+    @Serializable
     data object MakeBracelet : Action
 
     /**
      * A date with the partner [villagerId] at [place] (CTL-899, [goOnDate]): the screen played the scene and sends
      * the [replies] picked, one 0/1 a beat. Once a day, 18:00 to 21:00; [RelationshipTunables.dateMinutes].
      */
+    @Serializable
     data class GoOnDate(val villagerId: String, val place: DatePlace, val replies: List<Int>) : Action
 
     /** Buys Ramon's ready-made ring of [tier] at the forge (CTL-901, [buyRing]): [ringPrice], an errand. */
+    @Serializable
     data class BuyRing(val tier: RingTier) : Action
 
     /**
      * Makes a simple ring at the forge (CTL-901, [makeRing]): Mining 5, a silver bar, an amethyst and
      * [ringMakePrice]; [RelationshipTunables.ringMakeMinutes].
      */
+    @Serializable
     data object MakeRing : Action
 
     /**
      * Makes the wedding bands at the forge (CTL-901, [makeBands]): Mining 5, two silver bars and [bandsMakePrice];
      * [RelationshipTunables.ringMakeMinutes].
      */
+    @Serializable
     data object MakeBands : Action
 
     /** Orders the wedding bands from Ramon (CTL-901, [orderBands]): [bandsOrderPrice] now, in the bag next morning. */
+    @Serializable
     data object OrderBands : Action
 
     /**
      * Crafts one piece of jewelry [itemId] at the forge (CTL-969, [craftJewelry]): its [CraftSpec] goods, Mining level,
      * [craftPrice] and minutes; refused by [craftRefusal].
      */
+    @Serializable
     data class CraftJewelry(val itemId: String) : Action
 
     /** Ends dating or an engagement (CTL-901, [breakUp]): nothing lost, no clock. */
+    @Serializable
     data object BreakUp : Action
 
     /**
@@ -1075,12 +1205,14 @@ sealed interface Action {
      * [RelationshipTunables.weddingLeadDays] days out, never a festival, the partner's birthday or a day taken, the
      * bands in the bag. No clock.
      */
+    @Serializable
     data class SetWeddingDay(val day: GameDate, val place: WeddingPlace) : Action
 
     /**
      * Holds the wedding at [place] on its day (CTL-902, [holdWedding]): from [RelationshipTunables.weddingStartHour]
      * and before [RelationshipTunables.weddingEndHour]; [RelationshipTunables.weddingMinutes].
      */
+    @Serializable
     data class HoldWedding(val place: WeddingPlace) : Action
 
     /**
@@ -1088,885 +1220,1167 @@ sealed interface Action {
      * [RelationshipTunables.choreTime], today when asked before then, else tomorrow. No clock. CTL-918: with [childId],
      * asks that teen instead ([setTeenChore]): half of what is left after the spouse's.
      */
+    @Serializable
     data class SetChore(val chore: Chore, val everyDay: Boolean, val childId: String? = null) : Action
 
     /** The spouse leaves (CTL-905, [separate]): friendship kept, nothing lost, no clock. */
+    @Serializable
     data object Separate : Action
 
     /** Buys [amount] pet treats at the cooperative's animals counter (CTL-907, [buyPetTreat]). */
+    @Serializable
     data class BuyPetTreat(val amount: Long) : Action
 
     /**
      * Buys [amount] of the pantry good [itemId] (coconut milk, sugar) at the cooperative (CTL-924, [buyPantry]): an
      * errand in its hours, the catalog price after inflation, [MoneyFlow.PANTRY].
      */
+    @Serializable
     data class BuyPantry(val itemId: String, val amount: Long) : Action
 
     /** Feeds and pets the pet with one [itemId] of [quality] from the bag (CTL-907, [carePet]): once a day. */
+    @Serializable
     data class CarePet(val itemId: String, val quality: Quality = Quality.NORMAL) : Action
 
     /** Takes the stray offered in as the pet, named [name] (CTL-907, [adoptStray]). */
+    @Serializable
     data class AdoptStray(val name: String) : Action
 
     /** Sends the stray offered away for good (CTL-907, [declineStray]). */
+    @Serializable
     data object DeclineStray : Action
 
     /** Takes the pet home from Grandma Pilar with a pet treat (CTL-907, [bringPetHome]). */
+    @Serializable
     data object BringPetHome : Action
 
     /** Starts a family: a baby or an adoption on its way (CTL-915, [startFamily]). */
+    @Serializable
     data class StartFamily(val kind: FamilyKind) : Action
 
     /** Renames the child [childId] to [name] before its first birthday at home (CTL-915, [renameChild]). */
+    @Serializable
     data class RenameChild(val childId: String, val name: String) : Action
 
     /** Teaches the child [childId] [skill] (CTL-918, [teach]): once a day a child, 15 min, no stamina. */
+    @Serializable
     data class Teach(val childId: String, val skill: Skill) : Action
 
     /**
      * Chooses the young adult [childId]'s [future] (CTL-971, [chooseFuture]): help at home or a life of their own (moving
      * out tonight). Once; no clock, stamina or money.
      */
+    @Serializable
     data class ChooseFuture(val childId: String, val future: Future) : Action
 
     /**
      * Retires and plays on as the young adult [childId] (CTL-973, [retire]): same player id, everything owned kept,
      * skills inherited in part, friendships and reputation halved, the parents become [Player.elders]. No clock.
      */
+    @Serializable
     data class Retire(val childId: String) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
+@Serializable
 sealed interface Rejection {
     /** The action needs [needed] stamina and the player has [available]. */
+    @Serializable
     data class NotEnoughStamina(val needed: Int, val available: Int) : Rejection
 
     /** The action would end after 02:00. */
+    @Serializable
     data class TooLate(val wouldEndAt: Int) : Rejection
 
     /** The player passed out and has to play [Action.ChooseWake] first. */
+    @Serializable
     data object WakeChoicePending : Rejection
 
     /** [Action.ChooseWake] when the player didn't pass out. */
+    @Serializable
     data object NoWakeChoicePending : Rejection
 
     /** A walk of zero or negative minutes. */
+    @Serializable
     data object InvalidMinutes : Rejection
 
     /** The action costs [needed] pesos and the player has [available]. */
+    @Serializable
     data class NotEnoughCash(val needed: Long, val available: Long) : Rejection
 
     /** The player has no plot with this index. */
+    @Serializable
     data class NoSuchPlot(val plot: Int) : Rejection
 
     /** Planting needs an empty plot. */
+    @Serializable
     data class PlotNotEmpty(val plot: Int) : Rejection
 
     /** [itemId] isn't a crop in the catalog. */
+    @Serializable
     data class NotACrop(val itemId: String) : Rejection
 
     /** Only a growing crop can be watered. */
+    @Serializable
     data class NothingToWater(val plot: Int) : Rejection
 
     /** The crop was already watered today. */
+    @Serializable
     data class AlreadyWatered(val plot: Int) : Rejection
 
     /** The plot has nothing ready to harvest. */
+    @Serializable
     data class NotReady(val plot: Int) : Rejection
 
     /** The player already leases [cap] plots, the most the village allows. */
+    @Serializable
     data class PlotCapReached(val cap: Int) : Rejection
 
     /** The player already owns [upgrade]; each is bought once. */
+    @Serializable
     data class AlreadyOwned(val upgrade: Upgrade) : Rejection
 
     /** House upgrade 2 needs house upgrade 1 first (CTL-828). */
+    @Serializable
     data object NeedsHouseUpgrade1 : Rejection
 
     /** [tool] is in full condition: there is nothing to repair. */
+    @Serializable
     data class NothingToRepair(val tool: Tool) : Rejection
 
     /** The Hardware Store is closed (it takes visits from 08:00 that end by 18:00). */
+    @Serializable
     data object HardwareStoreClosed : Rejection
 
     /** An early harvest needs a growing crop on [plot]. */
+    @Serializable
     data class NotGrowing(val plot: Int) : Rejection
 
     /** An early harvest is only allowed while a typhoon or super typhoon is announced. */
+    @Serializable
     data object NoTyphoonWarning : Rejection
 
     /** The crop on [plot] is only [grownPercent]% grown, short of what an early harvest needs. */
+    @Serializable
     data class TooEarly(val plot: Int, val grownPercent: Int) : Rejection
 
     /**
      * The market is closed: wholesale trades stop at 10:00, and a super typhoon closes the stalls and the wholesale
      * market for the day.
      */
+    @Serializable
     data object MarketClosed : Rejection
 
     /** The wholesale market doesn't trade [itemId]. */
+    @Serializable
     data class NotTraded(val itemId: String) : Rejection
 
     /** A trade of zero or fewer units. */
+    @Serializable
     data class InvalidQuantity(val quantity: Long) : Rejection
 
     /** The market holds only [available] units of [itemId]. */
+    @Serializable
     data class NotEnoughStock(val itemId: String, val available: Long) : Rejection
 
     /** The player holds only [available] units of [itemId]. */
+    @Serializable
     data class NotEnoughGoods(val itemId: String, val available: Long) : Rejection
 
     /**
      * A board fill asked for more units of [itemId] than the [keeping] that keep at least one more night at the
      * buyer (CTL-853); the rest spoil tonight where they are.
      */
+    @Serializable
     data class NotEnoughFresh(val itemId: String, val keeping: Long) : Rejection
 
     /** The player has no stall lease. */
+    @Serializable
     data object NoStall : Rejection
 
     /** The player already leases a stall; one each. */
+    @Serializable
     data object HasStall : Rejection
 
     /** Tending the stall needs something on display. */
+    @Serializable
     data object NothingOnStall : Rejection
 
     /** A haggler is still waiting for an answer ([Action.AnswerHaggle]). */
+    @Serializable
     data object HagglePending : Rejection
 
     /** No haggler is waiting at the stall. */
+    @Serializable
     data object NoHagglePending : Rejection
 
     /** No player with [playerId] is in the game. */
+    @Serializable
     data class UnknownPlayer(val playerId: String) : Rejection
 
     /** The player is asleep until the night resolves (everyone else is still awake). */
+    @Serializable
     data object Asleep : Rejection
 
     /** The player already holds a livestock permit. */
+    @Serializable
     data object AlreadyHasPermit : Rejection
 
     /** Buying animals needs a livestock permit. */
+    @Serializable
     data object NoLivestockPermit : Rejection
 
     /** The action needs level [needed] in [skill]. */
+    @Serializable
     data class SkillTooLow(val skill: Skill, val needed: Int) : Rejection
 
     /** The coop or pen holds only [capacity] of this kind (0 without a lease). */
+    @Serializable
     data class NoRoom(val kind: AnimalKind, val capacity: Int) : Rejection
 
     /** The player keeps no animals. */
+    @Serializable
     data object NothingToFeed : Rejection
 
     /** Every animal was already fed today. */
+    @Serializable
     data object AlreadyFed : Rejection
 
     /** Feeding needs [neededGrams] of feed and the stock plus the corn held has [availableGrams]. */
+    @Serializable
     data class NotEnoughFeed(val neededGrams: Long, val availableGrams: Long) : Rejection
 
     /** The player has no animal with this id. */
+    @Serializable
     data class NoSuchAnimal(val animalId: Int) : Rejection
 
     /** The animal isn't grown yet (an adult chicken, or a pig after 21 fed days). */
+    @Serializable
     data class NotGrown(val animalId: Int) : Rejection
 
     /** The animal can't be sold live yet: it needs [fedDaysNeeded] more fed days. */
+    @Serializable
     data class StillGrowing(val animalId: Int, val fedDaysNeeded: Int) : Rejection
 
     /** [job] shifts don't start at [at]. */
+    @Serializable
     data class NotAStartTime(val job: Job, val at: Clock) : Rejection
 
     /** A deposit, withdrawal or loan of zero or fewer pesos. */
+    @Serializable
     data class InvalidAmount(val amount: Long) : Rejection
 
     /** The cooperative is closed (it takes visits from 08:00 that end by 17:00). */
+    @Serializable
     data object CooperativeClosed : Rejection
 
     /** The withdrawal is [needed] pesos and savings hold [available]. */
+    @Serializable
     data class NotEnoughSavings(val needed: Long, val available: Long) : Rejection
 
     /** One loan at a time: [loan] is still being repaid. */
+    @Serializable
     data class LoanOutstanding(val loan: Loan) : Rejection
 
     /** The player's crop insurance already covers this season (CTL-843). */
+    @Serializable
     data object AlreadyInsured : Rejection
 
     /** Crop insurance is sold only on a season's first [buyByDay] days. */
+    @Serializable
     data class TooLateToInsure(val buyByDay: Int) : Rejection
 
     /** No leased plots: there is no field to insure. */
+    @Serializable
     data object NothingToInsure : Rejection
 
     /** This season has no crop insurance: no premium for it in [InsuranceTunables.premiumPerPlot] (no storm risk). */
+    @Serializable
     data object NoStormRisk : Rejection
 
     /** The loan of [amount] is over the player's [limit] (halved by a low credit score). */
+    @Serializable
     data class OverLoanLimit(val amount: Long, val limit: Long) : Rejection
 
     /** Unpaid rent has suspended the stall; paying the debt lifts it. */
+    @Serializable
     data class StallSuspended(val debt: Long) : Rejection
 
     /** The player already shows [limit] units of [itemId] today, the most their stall may show of it. */
+    @Serializable
     data class DisplayFull(val itemId: String, val limit: Long) : Rejection
 
     /** The player already worked [limit] side-job shifts today, the most a day allows. */
+    @Serializable
     data class ShiftLimitReached(val limit: Int) : Rejection
 
     /** An animal disease keeps this player from selling [itemId] (stall, wholesale or live) today. */
+    @Serializable
     data class SalesBlocked(val itemId: String) : Rejection
 
     /** A board order stays up 1 to [max] days. */
+    @Serializable
     data class InvalidDays(val days: Int, val max: Int) : Rejection
 
     /** No open board order has this id (it filled, or came down). */
+    @Serializable
     data class NoSuchOrder(val orderId: Int) : Rejection
 
     /** A player can't fill their own board order. */
+    @Serializable
     data class OwnOrder(val orderId: Int) : Rejection
 
     /** Only the player who posted board order [orderId] can take it down. */
+    @Serializable
     data class NotYourOrder(val orderId: Int) : Rejection
 
     /** A board order's [price] must lie in [min]..[max], half to twice the good's wholesale midpoint by default. */
+    @Serializable
     data class PriceOutOfRange(val price: Long, val min: Long, val max: Long) : Rejection
 
     /** A contract's length (or its start, in days after signing) must lie in [min]..[max]. */
+    @Serializable
     data class InvalidContractDays(val days: Int, val min: Int, val max: Int) : Rejection
 
     /** A contract can't be offered to oneself. */
+    @Serializable
     data object ContractWithSelf : Rejection
 
     /** The player already has [max] contracts, offered or signed, on this side. */
+    @Serializable
     data class TooManyContracts(val max: Int) : Rejection
 
     /** A part signed of an offer must be [min]..[max] a night (CTL-513): at least the smallest part, less than all. */
+    @Serializable
     data class InvalidContractPart(val kgPerDay: Long, val min: Long, val max: Long) : Rejection
 
     /** No open offer (or, to cancel, no contract) has this id. */
+    @Serializable
     data class NoSuchContract(val contractId: Int) : Rejection
 
     /** A player can't sign their own offer. */
+    @Serializable
     data class OwnContract(val contractId: Int) : Rejection
 
     /** The offer was made to another player. */
+    @Serializable
     data class NotOfferedToYou(val contractId: Int) : Rejection
 
     /** Only the two sides of contract [contractId] can cancel it. */
+    @Serializable
     data class NotYourContract(val contractId: Int) : Rejection
 
     /** Contract [contractId] has reached its first delivery day: it can't be cancelled any more. */
+    @Serializable
     data class ContractStarted(val contractId: Int) : Rejection
 
     /** [itemId] can't be eaten (by the player, or by the pet: CTL-907's pet treat, fish, chicken meat, pork). */
+    @Serializable
     data class NotFood(val itemId: String) : Rejection
 
     /** Stamina is already at the player's maximum [max]: food restores only up to it. */
+    @Serializable
     data class StaminaFull(val max: Int) : Rejection
 
     /** The eatery doesn't serve [itemId]. */
+    @Serializable
     data class NotOnMenu(val itemId: String) : Rejection
 
     /** The eatery is closed (it takes orders from 06:00 that end by 21:00). */
+    @Serializable
     data object EateryClosed : Rejection
 
     /** No food carts today (CTL-889): not a festival day, economy events off, or a typhoon landed. */
+    @Serializable
     data object NoFestivalToday : Rejection
 
     /** The food carts sell from [opens] while a visit ends by [closes] (CTL-889). */
+    @Serializable
     data class CartClosed(val opens: Clock, val closes: Clock) : Rejection
 
     /** The traveling jeweler sells from [opens] while a visit ends by [closes] (CTL-928): the food carts' hours. */
+    @Serializable
     data class JewelerClosed(val opens: Clock, val closes: Clock) : Rejection
 
     /** No town project is running to give to (CTL-932). */
+    @Serializable
     data object NoProject : Rejection
 
     /** The running town project has all it costs (CTL-932): the builders are on it. */
+    @Serializable
     data object ProjectFullyFunded : Rejection
 
     /** [itemId] can't be given to a town project (CTL-932): stone and gravel only. */
+    @Serializable
     data class NotDonatable(val itemId: String) : Rejection
 
     /** The festival stalls open from [opens] and a visit ends by [closes] (CTL-926): the food carts' hours. */
+    @Serializable
     data class StallClosed(val opens: Clock, val closes: Clock) : Rejection
 
     /** There is no festival stall [slot] (CTL-926). */
+    @Serializable
     data class NoSuchSlot(val slot: Int) : Rejection
 
     /** Festival stall [slot] is already rented today (CTL-926). */
+    @Serializable
     data class SlotTaken(val slot: Int) : Rejection
 
     /** The player already rented a festival stall today (CTL-926): one a player a day. */
+    @Serializable
     data object AlreadyRented : Rejection
 
     /** The player hasn't rented a festival stall today (CTL-926). */
+    @Serializable
     data object NoFestivalStall : Rejection
 
     /** [itemId] can't be sold at a festival stall (CTL-926): goods never traded, and snacks. */
+    @Serializable
     data class NotSellable(val itemId: String) : Rejection
 
     /** The first-season goals aren't all met, or the first season is over. */
+    @Serializable
     data object GoalsNotMet : Rejection
 
     /** The first-season goals' gift was already taken. */
+    @Serializable
     data object GiftClaimed : Rejection
 
     /** Today has no goal [index] (CTL-880). */
+    @Serializable
     data class NoSuchDailyGoal(val index: Int) : Rejection
 
     /** Today's goal [index] is only [done] of [target] so far. */
+    @Serializable
     data class DailyGoalNotDone(val index: Int, val done: Int, val target: Int) : Rejection
 
     /** Today's goal [index] was already paid. */
+    @Serializable
     data class DailyGoalClaimed(val index: Int) : Rejection
 
     /** Fishing needs a rod. */
+    @Serializable
     data object NoRod : Rejection
 
     /** Fishing needs a fishing license. */
+    @Serializable
     data object NoFishingLicense : Rejection
 
     /** The river (and its traps) needs the small bangka. */
+    @Serializable
     data object NoBangka : Rejection
 
     /** [spot] is closed: outside its hours, or (the coast) until the fishing pier is built. */
+    @Serializable
     data class SpotClosed(val spot: FishingSpot) : Rejection
 
     /** Deep-sea casts need a trip out ([Action.DeepSeaTrip]) with time left for the cast. */
+    @Serializable
     data object NotAtSea : Rejection
 
     /** The player is out on a deep-sea trip already. */
+    @Serializable
     data object AlreadyAtSea : Rejection
 
     /** A timing score must lie in 0..100. */
+    @Serializable
     data class InvalidTiming(val score: Int) : Rejection
 
     /** The player already owns [max] crab traps, the most allowed. */
+    @Serializable
     data class TrapLimit(val max: Int) : Rejection
 
     /** All [owned] crab traps are set already today. */
+    @Serializable
     data class NoTrapToSet(val owned: Int) : Rejection
 
     /** The crab traps hold nothing to collect. */
+    @Serializable
     data object NothingInTraps : Rejection
 
     /** The quarry is closed until the quarry road is built. */
+    @Serializable
     data object QuarryClosed : Rejection
 
     /** Going to the quarry needs the quarry pass. */
+    @Serializable
     data object NoQuarryPass : Rejection
 
     /** The player holds the quarry pass already. */
+    @Serializable
     data object AlreadyHasQuarryPass : Rejection
 
     /** The player owns the backpack already. */
+    @Serializable
     data object AlreadyHasBackpack : Rejection
 
     /** The player is at the quarry already. */
+    @Serializable
     data object AlreadyAtQuarry : Rejection
 
     /** That is done at the quarry. */
+    @Serializable
     data object NotAtQuarry : Rejection
 
     /** All [max] of today's open-quarry nodes are mined. */
+    @Serializable
     data class NoNodesLeft(val max: Int) : Rejection
 
     /** The player is down in the cave: that is done at the quarry. */
+    @Serializable
     data object InCave : Rejection
 
     /** That is done in the cave. */
+    @Serializable
     data object NotInCave : Rejection
 
     /** The cave is closed while a typhoon or super typhoon is over the village. */
+    @Serializable
     data object CaveClosed : Rejection
 
     /** No elevator stop at [floor] reached yet (floor 1, or every fifth floor once reached). */
+    @Serializable
     data class NoElevator(val floor: Int) : Rejection
 
     /** The ladder down hasn't shown up under a rock on this floor yet. */
+    @Serializable
     data object NoLadder : Rejection
 
     /** [max] is the deepest floor open. */
+    @Serializable
     data class DeepestFloor(val max: Int) : Rejection
 
     /** Every rock on this floor is broken. */
+    @Serializable
     data object NoRocksLeft : Rejection
 
     /** A cave-in warning waits: only Step back, Shore up or Keep swinging. */
+    @Serializable
     data object CaveInWarning : Rejection
 
     /** No cave-in warning to answer. */
+    @Serializable
     data object NoCaveInWarning : Rejection
 
     /** Injured in a cave-in: no mining until the next morning or the healer. */
+    @Serializable
     data object Injured : Rejection
 
     /** The player isn't injured. */
+    @Serializable
     data object NotInjured : Rejection
 
     /** The player has no cold to treat (CTL-956). */
+    @Serializable
     data object NotSick : Rejection
 
     /** The kitchen isn't scorched: nothing to repair (CTL-965). */
+    @Serializable
     data object NotScorched : Rejection
 
     /** [Action.Cook] while the kitchen is scorched by a fire (CTL-965): repair it first. */
+    @Serializable
     data object KitchenScorched : Rejection
 
     /** The running project was skimmed already (CTL-958): once a project. */
+    @Serializable
     data object AlreadySkimmed : Rejection
 
     /** The world plays politics Clean, or AI only for players (CTL-958): no skims. */
+    @Serializable
     data object PoliticsClean : Rejection
 
     /** The Village Fund holds nothing to skim (CTL-958). */
+    @Serializable
     data object FundEmpty : Rejection
 
     /** The photo isn't proof of the skim (CTL-958): missing, not at the Village Hall, or taken before the skim. */
+    @Serializable
     data class NotProof(val photoId: String?) : Rejection
 
     /** The quarry storage is empty. */
+    @Serializable
     data object StorageEmpty : Rejection
 
     /** Nothing more fits in this trip's carry. */
+    @Serializable
     data object CarryFull : Rejection
 
     /** The junkshop is closed. */
+    @Serializable
     data object JunkshopClosed : Rejection
 
     /** The blacksmith is closed. */
+    @Serializable
     data object BlacksmithClosed : Rejection
 
     /** The Village Fund holds [available] pesos and the sale is [needed]. */
+    @Serializable
     data class FundCantPay(val needed: Long, val available: Long) : Rejection
 
     /** One [itemId] is enough: the player holds one already. */
+    @Serializable
     data class AlreadyHeld(val itemId: String) : Rejection
 
     /** The cave danger can't change while a player is down in the cave. */
+    @Serializable
     data object DangerLocked : Rejection
 
     /** That is a world setting: only a human player sets it, never an AI neighbor. */
+    @Serializable
     data object HumansOnly : Rejection
 
     /** The host banned this device (CTL-978): it can't join this world. */
+    @Serializable
     data object Banned : Rejection
 
     /** The world holds [max] humans already (CTL-978, [GameState.maxPlayers]). */
+    @Serializable
     data class WorldFull(val max: Int) : Rejection
 
     /** This device has a player in the world already (CTL-978): it plays them. */
+    @Serializable
     data object AlreadyJoined : Rejection
 
     /** Only the host's player bans and unbans (CTL-978, [GameState.hostDeviceId]). */
+    @Serializable
     data object NotHost : Rejection
 
     /** The host's own device can't be banned (CTL-978). */
+    @Serializable
     data object CantBanHost : Rejection
 
     /** That device is banned already (CTL-978). */
+    @Serializable
     data object AlreadyBanned : Rejection
 
     /** That device isn't banned (CTL-978). */
+    @Serializable
     data object NotBanned : Rejection
 
     /** No player in the world plays from [deviceId] (CTL-979, [GameState.playerFor]). */
+    @Serializable
     data class NoSuchDevice(val deviceId: String) : Rejection
 
     /** [kind] isn't sold (the bed comes with the house). */
+    @Serializable
     data class NotForSale(val kind: FurnitureKind) : Rejection
 
     /** No [kind] in the furniture box to place. */
+    @Serializable
     data class NotInBox(val kind: FurnitureKind) : Rejection
 
     /** No placed piece at [index]. */
+    @Serializable
     data class NoSuchPiece(val index: Int) : Rejection
 
     /** A framed photo hangs only on the back wall, and a floor piece never does (CTL-950). */
+    @Serializable
     data object WallOnly : Rejection
 
     /** The album holds [PhotoTunables.albumMax] photos already (CTL-950). */
+    @Serializable
     data object AlbumFull : Rejection
 
     /** The photo's fields aren't allowed: [problem] says which (CTL-950). */
+    @Serializable
     data class InvalidPhoto(val problem: PhotoProblem) : Rejection
 
     /** No photo [photoId] in the album (CTL-950). */
+    @Serializable
     data class NoSuchPhoto(val photoId: String) : Rejection
 
     /**
      * Photo [photoId] is framed, entered in today's photo contest, sent to or printed in this week's Daily, or hangs
      * at the Village Hall, so it stays in the album (CTL-950, CTL-951).
      */
+    @Serializable
     data class PhotoInUse(val photoId: String) : Rejection
 
     /** Photo [photoId] wasn't taken at today's festival, so it can't enter the photo contest (CTL-951). */
+    @Serializable
     data class NotTodaysFestival(val photoId: String) : Rejection
 
     /** The Village Daily takes reader photos Monday to Friday only (CTL-951). */
+    @Serializable
     data object DailyClosed : Rejection
 
     /** Photo [photoId] already has a [size] frame, made or on order (CTL-950). */
+    @Serializable
     data class FramedAlready(val photoId: String, val size: FrameSize) : Rejection
 
     /** No arrived frame [frameId] (CTL-950): on order frames come the next morning. */
+    @Serializable
     data class NoSuchFrame(val frameId: String) : Rejection
 
     /** A piece stands only on the floor: not on a wall, the wall face, the door tile or outside the room. */
+    @Serializable
     data object NotOnFloor : Rejection
 
     /** Another piece's footprint is there. */
+    @Serializable
     data object SpotTaken : Rejection
 
     /** The tile in front of the door must stay free. */
+    @Serializable
     data object KeepDoorPath : Rejection
 
     /** A walkable path from the door to the bed must stay. */
+    @Serializable
     data object KeepBedPath : Rejection
 
     /**
      * A walkable path from the door to every piece in use (a chest, the kitchen counter; CTL-871) must stay: [kind] is
      * the first piece it would cut off.
      */
+    @Serializable
     data class KeepUsePath(val kind: FurnitureKind) : Rejection
 
     /** The bed can't be stored: there is always one in the house. */
+    @Serializable
     data object NeedYourBed : Rejection
 
     /** The last chest can't be stored: there is always one in the house. */
+    @Serializable
     data object NeedYourChest : Rejection
 
     /** Storage needs a chest placed in the house (CTL-888). */
+    @Serializable
     data object NoChest : Rejection
 
     /** Every one of the chests' [slots] slots holds something else: a new item or quality doesn't fit. */
+    @Serializable
     data class StorageFull(val slots: Int) : Rejection
 
     /** The chests hold fewer than the units asked of [itemId] of [quality]. */
+    @Serializable
     data class NotInStorage(val itemId: String, val quality: Quality) : Rejection
 
     /** [itemId] can't go in a chest: tools. */
+    @Serializable
     data class CantStore(val itemId: String) : Rejection
 
     /** The chest can't go in the box: the other chests' slots can't hold what storage keeps (CTL-888). */
+    @Serializable
     data object StorageInUse : Rejection
 
     /**
      * The villager [villagerId] doesn't stand in the world (not present yet, or no such villager); for a fix request
      * (CTL-891) [villagerId] is the fix spot the player has to be at.
      */
+    @Serializable
     data class NotHere(val villagerId: String) : Rejection
 
     /** [villagerId] already had a gift from this player today. */
+    @Serializable
     data class AlreadyGifted(val villagerId: String) : Rejection
 
     /** [itemId] can't be a gift: tools, bait and gear. */
+    @Serializable
     data class CantGive(val itemId: String) : Rejection
 
     /** The bag holds no [itemId] of [quality]. */
+    @Serializable
     data class NotInBag(val itemId: String, val quality: Quality) : Rejection
 
     /** No request [requestId] is on the board (finished, or past its due day). */
+    @Serializable
     data class RequestGone(val requestId: Int) : Rejection
 
     /** Request [requestId] is taken already. */
+    @Serializable
     data class AlreadyTaken(val requestId: Int) : Rejection
 
     /** The player holds [max] requests already, the most at once. */
+    @Serializable
     data class TooManyRequests(val max: Int) : Rejection
 
     /** Request [requestId] isn't this player's: take it first. */
+    @Serializable
     data class NotYourRequest(val requestId: Int) : Rejection
 
     /** The request needs [needed] of [itemId] and the bag holds [held]. */
+    @Serializable
     data class NeedItems(val itemId: String, val needed: Long, val held: Long) : Rejection
 
     /** No festival contest today (CTL-867). */
+    @Serializable
     data object NoContestToday : Rejection
 
     /** Today's contest takes entries from [opens] until [closes] only. */
+    @Serializable
     data class ContestClosed(val opens: Clock, val closes: Clock) : Rejection
 
     /** A typhoon landed today: the contest is cancelled. */
+    @Serializable
     data object ContestCancelled : Rejection
 
     /** The player entered today's contest already. */
+    @Serializable
     data object AlreadyEntered : Rejection
 
     /** [itemId] isn't one of today's judged contest's goods (empty: no item given). */
+    @Serializable
     data class NotAnEntry(val itemId: String) : Rejection
 
     /** A played contest or a cooking batch (CTL-886) needs [needed] stamina and the player has [available]. */
+    @Serializable
     data class TooTired(val needed: Int, val available: Int) : Rejection
 
     /** [Action.Cook] needs a kitchen counter placed in the player's house (one in the box doesn't do). */
+    @Serializable
     data object NoKitchen : Rejection
 
     /** There is no recipe [recipe] ([CookingTunables.recipes]). */
+    @Serializable
     data class UnknownRecipe(val recipe: String) : Rejection
 
     /** The recipe needs Cooking [level]. */
+    @Serializable
     data class RecipeLocked(val level: Int) : Rejection
 
     /** The bag lacks the ingredients for the batches of [recipe] asked for. */
+    @Serializable
     data class MissingIngredients(val recipe: String) : Rejection
 
     /** No heart event is due with [villagerId] (CTL-894, [heartEventDue]). */
+    @Serializable
     data class NoHeartEventDue(val villagerId: String) : Rejection
 
     /** The player had a heart event today already: one a day (CTL-894). */
+    @Serializable
     data object HeartEventToday : Rejection
 
     /** The replies aren't one 0 or 1 for each of the event's [beats] (CTL-894). */
+    @Serializable
     data class InvalidReplies(val beats: Int) : Rejection
 
     /**
      * A kind no to an ask (CTL-899): the player dates [playerDates] already, or (null) [villagerId] dates another
      * player. The jewelry stays in the bag and no gift is used today.
      */
+    @Serializable
     data class DatingSomeoneElse(val villagerId: String, val playerDates: String?) : Rejection
 
     /** The player doesn't date [villagerId] (CTL-899). */
+    @Serializable
     data class NotDating(val villagerId: String) : Rejection
 
     /** [villagerId] keeps their post until [until] (CTL-899): no date before then. */
+    @Serializable
     data class NotFree(val villagerId: String, val until: Clock) : Rejection
 
     /** Dates start from [starts] (CTL-899, [RelationshipTunables.dateStartHour]). */
+    @Serializable
     data class TooEarlyForDate(val starts: Clock) : Rejection
 
     /** Dates start before [ends] (CTL-899, [RelationshipTunables.dateEndHour]). */
+    @Serializable
     data class TooLateForDate(val ends: Clock) : Rejection
 
     /** The player went on a date today already: one a day (CTL-899). */
+    @Serializable
     data object DateToday : Rejection
 
     /** The wedding bands are ordered already and not ready yet (CTL-901): one order at a time. */
+    @Serializable
     data object BandsOrdered : Rejection
 
     /** The player dates nobody (CTL-901): nothing to break up. */
+    @Serializable
     data object NoPartner : Rejection
 
     /** The player isn't engaged (CTL-902): no wedding to set or hold. */
+    @Serializable
     data object NotEngaged : Rejection
 
     /** The wedding is set at least [RelationshipTunables.weddingLeadDays] days out: [earliest] or later (CTL-902). */
+    @Serializable
     data class TooSoon(val earliest: GameDate) : Rejection
 
     /** [festival] falls on that day (CTL-902): no wedding on a festival day. */
+    @Serializable
     data class FestivalDay(val festival: String) : Rejection
 
     /** That day is [villagerId]'s birthday (CTL-902): no wedding then. */
+    @Serializable
     data class BirthdayDay(val villagerId: String) : Rejection
 
     /** Another player's wedding is set for [day] (CTL-902): one a world a day. */
+    @Serializable
     data class DayTaken(val day: GameDate) : Rejection
 
     /** The wedding bands aren't in the bag (CTL-902): needed to set the day and to hold the wedding. */
+    @Serializable
     data object NeedBands : Rejection
 
     /** The wedding isn't today (CTL-902): it is set for [day], or not set (null). */
+    @Serializable
     data class NotWeddingDay(val day: GameDate?) : Rejection
 
     /** Weddings start from [starts] (CTL-902, [RelationshipTunables.weddingStartHour]). */
+    @Serializable
     data class TooEarlyForWedding(val starts: Clock) : Rejection
 
     /** Weddings start before [ends] (CTL-902, [RelationshipTunables.weddingEndHour]). */
+    @Serializable
     data class TooLateForWedding(val ends: Clock) : Rejection
 
     /** The player isn't married (CTL-905): no chore to ask, nobody to separate from. */
+    @Serializable
     data object NotMarried : Rejection
 
     /** [villagerId] hasn't moved in yet (CTL-905): they do chores from the morning after the wedding. */
+    @Serializable
     data class NotMovedIn(val villagerId: String) : Rejection
 
     /** No plot is planted (CTL-905): nothing for the spouse to water. */
+    @Serializable
     data object NoCropsToWater : Rejection
 
     /** The player keeps no animals (CTL-905): nothing for the spouse to feed. */
+    @Serializable
     data object NoAnimals : Rejection
 
     /** The player has no pet (CTL-907). */
+    @Serializable
     data object NoPet : Rejection
 
     /** [name] stays with Grandma Pilar (CTL-907): bring it home first ([Action.BringPetHome]). */
+    @Serializable
     data class PetAway(val name: String) : Rejection
 
     /** [name] is home, not with Grandma Pilar (CTL-907): nothing to bring home. */
+    @Serializable
     data class PetNotAway(val name: String) : Rejection
 
     /** [name] was cared for today already (CTL-907): once a day. */
+    @Serializable
     data class CaredToday(val name: String) : Rejection
 
     /** No stray is waiting (CTL-907). */
+    @Serializable
     data object NoStray : Rejection
 
     /** The pet's name can't be used (CTL-907): core:common's [problem]. */
+    @Serializable
     data class BadPetName(val problem: NameProblem) : Rejection
 
     /** A child is already on the way (CTL-915). */
+    @Serializable
     data object AlreadyExpecting : Rejection
 
     /** The house holds [FamilyTunables.maxChildren] children already (CTL-915). */
+    @Serializable
     data object FamilyFull : Rejection
 
     /** One child more than the house level allows (CTL-915): children must stay under house level + 1. */
+    @Serializable
     data object NeedBiggerHouse : Rejection
 
     /** The player has no child [childId] (CTL-915). */
+    @Serializable
     data class NoSuchChild(val childId: String) : Rejection
 
     /** A name can't be used (CTL-915): core:common's [problem]. */
+    @Serializable
     data class InvalidName(val problem: NameProblem) : Rejection
 
     /** [childId] has had their first birthday at home: the name stays (CTL-915). */
+    @Serializable
     data class TooOldToRename(val childId: String) : Rejection
 
     /** [childId] is a baby (CTL-915): no gifts yet. */
+    @Serializable
     data class TooYoung(val childId: String) : Rejection
 
     /** [childId] is at school until [until] (CTL-918): no talk, gift or teaching then. */
+    @Serializable
     data class AtSchool(val childId: String, val until: Clock) : Rejection
 
     /** [childId] was taught today already (CTL-918): once a day. */
+    @Serializable
     data class TaughtToday(val childId: String) : Rejection
 
     /** The player hasn't started [skill] (CTL-918): nothing to teach in it. */
+    @Serializable
     data class NothingToTeach(val skill: Skill) : Rejection
 
     /** [childId] isn't of school age (CTL-918): only a CHILD or a TEEN is taught. */
+    @Serializable
     data class NotSchoolAge(val childId: String) : Rejection
 
     /** [childId] isn't a teen (CTL-918): only a TEEN takes a chore (CTL-971: or a young adult helping at home). */
+    @Serializable
     data class NotATeen(val childId: String) : Rejection
 
     /** [childId] isn't a young adult yet (CTL-971): only a YOUNG_ADULT chooses a future. */
+    @Serializable
     data class NotYoungAdult(val childId: String) : Rejection
 
     /** [childId]'s future is chosen already (CTL-971): once. */
+    @Serializable
     data class AlreadyChosen(val childId: String) : Rejection
 
     /** [childId] has moved out to a life of their own (CTL-971): no talks, gifts, teaching or chores at home. */
+    @Serializable
     data class MovedOut(val childId: String) : Rejection
 
     /** The player holds an office or the Treasurer's seat (CTL-973): finish the term before retiring. */
+    @Serializable
     data object InOffice : Rejection
 
     /** The chief desk is open from [opens] up to [closes] (CTL-936). */
+    @Serializable
     data class HallClosed(val opens: Clock, val closes: Clock) : Rejection
 
     /** A player runs after [needed] days in the village; they have lived [days] (CTL-936). */
+    @Serializable
     data class TooNew(val needed: Int, val days: Int) : Rejection
 
     /** Filing for this term's election closed after [closedOn] (CTL-936). */
+    @Serializable
     data class FilingClosed(val closedOn: GameDate) : Rejection
 
     /** The player filed already this term (CTL-936): one seat a year. */
+    @Serializable
     data object AlreadyFiled : Rejection
 
     /** The player hasn't filed this term (CTL-936): nothing to withdraw. */
+    @Serializable
     data object NotFiled : Rejection
 
     /** [project] can't be promised: it is built already, or not a project of the list (CTL-936). */
+    @Serializable
     data class NotAProject(val project: TownProject) : Rejection
 
     /** Voting is on [day], the term's last, and only when a player filed (CTL-936). */
+    @Serializable
     data class NotVotingDay(val day: GameDate) : Rejection
 
     /** The polls are open from [opens] up to [closes] (CTL-936). */
+    @Serializable
     data class PollsClosed(val opens: Clock, val closes: Clock) : Rejection
 
     /** The player voted already this election (CTL-936) or on this proposal (CTL-938). */
+    @Serializable
     data object AlreadyVoted : Rejection
 
     /** Only the player Chief proposes changes to the council (CTL-938). */
+    @Serializable
     data object NotChief : Rejection
 
     /** A proposal is open already (CTL-938): one at a time. */
+    @Serializable
     data object ProposalOpen : Rejection
 
     /**
      * [percent] isn't a rate for [rate] (CTL-938): it is outside [min]..[max], not a multiple of [step] from 100, or the
      * rate is at [percent] already.
      */
+    @Serializable
     data class OutOfRange(val rate: Rate, val percent: Int, val min: Int, val max: Int, val step: Int) : Rejection
 
     /** Only a player councilor votes on a proposal (CTL-938). */
+    @Serializable
     data object NotCouncilor : Rejection
 
     /** No open proposal has the id [id] (CTL-938). */
+    @Serializable
     data class NoSuchProposal(val id: Int) : Rejection
 
     /**
      * [pesos] isn't a fiesta budget (CTL-947): outside 0..[max], not a multiple of [step], or the budget is [pesos]
      * already.
      */
+    @Serializable
     data class BudgetOutOfRange(val pesos: Long, val max: Long, val step: Long) : Rejection
 
     /** [holder] is the Treasurer already (CTL-947). */
+    @Serializable
     data class SameTreasurer(val holder: Holder) : Rejection
 
     /**
      * [holder] can't be Treasurer (CTL-947): not a present villager, nor a player in the village with at least
      * [minReputation] reputation.
      */
+    @Serializable
     data class NotEligible(val holder: Holder, val minReputation: Int) : Rejection
 
     /** The Chief can't ask for their own recall or vote on it (CTL-947). */
+    @Serializable
     data object IsChief : Rejection
 
     /** Only a player Chief can be recalled (CTL-947): the Chief is a villager. */
+    @Serializable
     data object NoPlayerChief : Rejection
 
     /** A post needs [needed] reputation; the player has [have] (CTL-967). */
+    @Serializable
     data class ReputationTooLow(val needed: Int, val have: Int) : Rejection
 
     /** The player holds [post] already (CTL-967): one post a player. */
+    @Serializable
     data class HasPost(val post: Post) : Rejection
 
     /** The player holds no post (CTL-967): nothing to leave. */
+    @Serializable
     data object NoPost : Rejection
 
     /** [post]'s shift is only for a player holding it (CTL-967). */
+    @Serializable
     data class NotYourPost(val post: Post) : Rejection
 
     /** The player asked for this recall already (CTL-947). */
+    @Serializable
     data object AlreadyAsked : Rejection
 
     /** A recall is open already (CTL-947): vote on it instead. */
+    @Serializable
     data object RecallOpen : Rejection
 
     /** No recall is open (CTL-947). */
+    @Serializable
     data object NoRecall : Rejection
 
     /** The player is a reporter already (CTL-941). */
+    @Serializable
     data object AlreadyReporter : Rejection
 
     /** Only a reporter does that (CTL-941). */
+    @Serializable
     data object NotAReporter : Rejection
 
     /** No open lead has the id [id]: unknown, filed or expired (CTL-941). */
+    @Serializable
     data class NoSuchLead(val id: String) : Rejection
 
     /** Lead [id]'s witness is [expected]; that isn't who the player talked to (CTL-941). */
+    @Serializable
     data class WrongWitness(val id: String, val expected: String) : Rejection
 
     /** A ledger shows only a town project's lead (CTL-941). */
+    @Serializable
     data class NotALedgerLead(val id: String) : Rejection
 
     /** [evidence] is noted on lead [id] already (CTL-941). */
+    @Serializable
     data class AlreadyNoted(val id: String, val evidence: Evidence) : Rejection
 
     /** Good news needs [needed] pieces of evidence; the lead has [have] (CTL-941). Nothing is charged. */
+    @Serializable
     data class NotEnoughEvidence(val needed: Int, val have: Int) : Rejection
 
     /** A story was filed today: one a day (CTL-941). */
+    @Serializable
     data object StoryToday : Rejection
 
     /** [id] isn't on that race's ballot, or was chosen twice (CTL-936). */
+    @Serializable
     data class NotACandidate(val id: String) : Rejection
 
     /** At most [max] council votes a ballot (CTL-936). */
+    @Serializable
     data class TooManyVotes(val max: Int) : Rejection
 }
 
