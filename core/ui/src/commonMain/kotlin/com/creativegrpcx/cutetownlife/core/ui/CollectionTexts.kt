@@ -49,20 +49,27 @@ fun entryKind(itemId: String, tunables: Tunables = Tunables()): String = when (c
 
 /**
  * How to find an entry not yet in the book, never naming it: "Plant its seeds on one of your plots", "River · Fishing 2
- * and a bangka", "Cave floors 11–20", "A recipe at Cooking 6". The rarest fish (a row of weight 1 or less) is "???".
+ * and a bangka", "Cave floors 11–20", "A recipe at Cooking 6". The rarest fish (a row of weight 1 or less) is "???";
+ * a fossil (core:sim's `MiningTunables.wholeFinds`, CTL-963) is [FOSSIL_HINT].
  */
 fun notFoundHint(itemId: String, tunables: Tunables = Tunables()): String = when (collectionSetOf(itemId)) {
     CollectionSet.CROPS -> "Plant its seeds on one of your plots"
 
     CollectionSet.FISH -> fishPlaces(itemId, tunables).first().let { if (it.secret) "???" else it.hint }
 
-    CollectionSet.MINED -> minedPlaces(itemId, tunables).joinToString(" or ") { it.hint }
-        .replaceFirstChar { it.uppercase() }
+    CollectionSet.MINED -> if (itemId in tunables.mining.wholeFinds) {
+        FOSSIL_HINT
+    } else {
+        minedPlaces(itemId, tunables).joinToString(" or ") { it.hint }.replaceFirstChar { it.uppercase() }
+    }
 
     CollectionSet.DISHES -> "A recipe at Cooking ${recipeLevel(itemId, tunables)}"
 
     null -> "???"
 }
+
+/** The not-found hint of a fossil (CTL-963): never where exactly, never the name. */
+const val FOSSIL_HINT: String = "Something old, deep down."
 
 /** The toast on a first find: "New in your book: milkfish". */
 fun firstFindToast(itemId: String): String = "New in your book: ${itemName(itemId).lowercase()}"

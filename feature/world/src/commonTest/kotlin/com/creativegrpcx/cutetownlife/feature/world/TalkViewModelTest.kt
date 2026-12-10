@@ -298,8 +298,8 @@ class TalkViewModelTest {
     fun onTheirBirthdayThePickerShowsTheBanner() = runTest {
         val cool = Season.entries.indexOf(Season.COOL)
         fake.update { it.copy(date = GameDate(cool * GameDate.DAYS_PER_SEASON + 16)) }
-        hold(ItemIds.AMETHYST)
-        friendWith("pilar", Friendship(points = 300, met = true, seen = mapOf(ItemIds.AMETHYST to GiftReaction.LOVED)))
+        hold(ItemIds.JADE)
+        friendWith("pilar", Friendship(points = 300, met = true, seen = mapOf(ItemIds.JADE to GiftReaction.LOVED)))
         val world = besidePilar()
         world.onAction(WorldAction.Use)
         assertEquals(villagerLines("pilar")?.birthday, world.ui.talk?.line)
@@ -347,11 +347,11 @@ class TalkViewModelTest {
 
     @Test
     fun aLovedGiftPopsTheLoveEmoteAndRaisesTheHearts() = runTest {
-        hold(ItemIds.AMETHYST)
+        hold(ItemIds.JADE)
         val world = besidePilar()
         world.onAction(WorldAction.Use)
-        world.sendGift(GiftTab.Mining, ItemIds.AMETHYST)
-        assertEquals(Action.GiveGift("pilar", ItemIds.AMETHYST, Quality.NORMAL), game.sent.last())
+        world.sendGift(GiftTab.Mining, ItemIds.JADE)
+        assertEquals(Action.GiveGift("pilar", ItemIds.JADE, Quality.NORMAL), game.sent.last())
         val reaction = assertNotNull(world.ui.talk?.reaction)
         assertEquals(GiftReaction.LOVED, reaction.reaction)
         assertEquals("Emote/Love", reaction.emote)

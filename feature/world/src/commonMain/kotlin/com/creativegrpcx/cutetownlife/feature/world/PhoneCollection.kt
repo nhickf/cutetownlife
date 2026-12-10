@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.sim.CollectionTunables
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.collectionEntries
 import com.creativegrpcx.cutetownlife.core.sim.collectionProgress
 import com.creativegrpcx.cutetownlife.core.sim.collectionSetOf
@@ -92,12 +93,23 @@ internal fun setCompleteUi(set: CollectionSet, tunables: CollectionTunables): Se
     setCompleteCard(set, tunables).let { SetCompleteUi(set, it.title, it.bonus) }
 
 /**
- * The picture of an entry in the atlas, or null (the grid then shows its name): a crop's ripe frame, a dish's art. Fish
- * and mined finds have none yet (D-1201's placeholder).
+ * The picture of an entry in the atlas, or null (the grid then shows its name): a crop's ripe frame, a dish's art, a deep
+ * cave find's (CTL-963, [minedSprite]). Fish and the other mined finds have none yet (D-1201's placeholder).
  */
 internal fun bookSprite(itemId: String): String? = when (collectionSetOf(itemId)) {
     CollectionSet.CROPS -> "crop/$itemId/${CROP_STAGES - 1}"
     CollectionSet.DISHES -> dishSprite(itemId)
+    CollectionSet.MINED -> minedSprite(itemId)
+    else -> null
+}
+
+/** The deep cave finds' art (CTL-963, our-art v33; the ruby is the jeweler's), else null. */
+internal fun minedSprite(itemId: String): String? = when (itemId) {
+    ItemIds.GOLD_ORE -> "Mined/Gold ore"
+    ItemIds.JADE -> "Mined/Jade"
+    ItemIds.SHELL_FOSSIL -> "Mined/Shell fossil"
+    ItemIds.FERN_FOSSIL -> "Mined/Fern fossil"
+    ItemIds.RUBY -> RUBY_SPRITE
     else -> null
 }
 

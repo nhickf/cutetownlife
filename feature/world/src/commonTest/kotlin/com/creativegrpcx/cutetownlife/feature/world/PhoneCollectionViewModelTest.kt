@@ -155,6 +155,31 @@ class PhoneCollectionViewModelTest {
     }
 
     @Test
+    fun theDeepFindsHaveTheirPicturesAndTheirHints() = runTest {
+        // CTL-963: our art v33 for the deep cave finds (the ruby is the jeweler's), a fossil's hint never says the name.
+        val world = world()
+        found(ItemIds.GOLD_ORE, ItemIds.JADE, ItemIds.SHELL_FOSSIL, ItemIds.RUBY)
+        world.openBook()
+        world.onAction(WorldAction.SelectBookTab(CollectionSet.MINED))
+        val cells = world.book.cells.associateBy { it.itemId }
+        assertEquals("Mined/Gold ore", cells.getValue(ItemIds.GOLD_ORE).sprite)
+        assertEquals("Mined/Jade", cells.getValue(ItemIds.JADE).sprite)
+        assertEquals("Mined/Shell fossil", cells.getValue(ItemIds.SHELL_FOSSIL).sprite)
+        assertEquals("Item/Ruby", cells.getValue(ItemIds.RUBY).sprite)
+        assertEquals("Jade", cells.getValue(ItemIds.JADE).name)
+        val fern = cells.getValue(ItemIds.FERN_FOSSIL)
+        assertFalse(fern.found)
+        assertNull(fern.sprite)
+        assertEquals("Mined/Fern fossil", minedSprite(ItemIds.FERN_FOSSIL))
+        assertNull(minedSprite(ItemIds.STONE), "the older finds have no art yet")
+        world.onAction(WorldAction.OpenBookEntry(ItemIds.FERN_FOSSIL))
+        assertEquals("Something old, deep down.", world.book.entry?.hint)
+        world.onAction(WorldAction.OpenBookEntry(ItemIds.JADE))
+        assertEquals("Mined · floors 21–40", world.book.entry?.kind)
+        assertEquals("Mined/Jade", world.book.entry?.sprite)
+    }
+
+    @Test
     fun eachTabShowsItsSetLineAndGrid() = runTest {
         val world = world()
         val fish = collectionEntries(CollectionSet.FISH)

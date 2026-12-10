@@ -26,11 +26,14 @@ later batch). Seven stand in the world now (`present`); the other thirteen have 
 data but can't be met yet. Tastes are catalog item ids (`core/sim/catalog/items.json`); a category name means every
 item of it. Goods the doc names that the game doesn't have yet (sweet rice cake, jade, coffee, flowers,
 strawberries, watermelon, gold bars, rubies, ...) are **stand-ins** below until those items exist; anything not
-listed is neutral. Loved beats liked; disliked beats liked.
+listed is neutral. Loved beats liked; disliked beats liked. CTL-963 (2026-12-10) retired the jade, gold ore and fossil
+stand-ins: Pilar and Mika love `jade` (`amethyst` a like), Iris loves `shell_fossil` and `fern_fossil` (`amethyst`
+and `quartz` likes), Ramon likes `gold_ore`, every villager likes `jade` unless they love or dislike it; the table
+below is the sprint 9 starting point, core:sim's `VillagerTastes` is current.
 
 | id | Name | Role | Birthday | Present | Loves | Likes | Dislikes |
 |---|---|---|---|---|---|---|---|
-| `pilar` | Grandma Pilar | Chapel caretaker | Cool 16 | yes | `amethyst` (for jade), `rice` (for sweet rice cake) | every DISH | — |
+| `pilar` | Grandma Pilar | Chapel caretaker | Cool 16 | yes | `jade` (CTL-963; `amethyst` stood in), `rice` (for sweet rice cake) | every DISH | — |
 | `teddy` | Teddy | Hardware Store owner | Typhoon 19 | yes | `iron_bar` | `stone`, `gravel`, `clay`, `copper_bar`, `silver_bar` | every FISH |
 | `rudy` | Rudy | Wholesale market manager | Dry 17 | yes | `fruit_shake` (for cold drinks) | every CROP | — |
 | `carmen` | Carmen | Cooperative manager | Typhoon 26 | yes | `fruit_shake` | `egg`, `corn` | — |
@@ -49,7 +52,7 @@ listed is neutral. Loved beats liked; disliked beats liked.
 | `paolo` | Paolo | Freelance developer | Typhoon 27 | no | — | — | — |
 | `celine` | Celine | Baker | Cool 14 | no | `egg` | — | every FISH |
 | `raf` | Raf | Tricycle driver | Rainy 1 | no | `grilled_fish` | — | — |
-| `mika` | Mika | Junior reporter | Cool 26 | no | `amethyst` (for jade) | — | — |
+| `mika` | Mika | Junior reporter | Cool 26 | no | `jade` (CTL-963; `amethyst` stood in) | — | — |
 
 No birthday falls on a festival or a payday (tested).
 
