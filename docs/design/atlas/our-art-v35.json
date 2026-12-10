@@ -212,35 +212,11 @@
    "w": 16,
    "h": 16
   },
-  "Deco/Bunting": {
-   "x": 0,
-   "y": 136,
-   "w": 48,
-   "h": 12
-  },
   "Deco/Parol": {
    "x": 48,
    "y": 136,
    "w": 16,
    "h": 16
-  },
-  "Deco/Bunting planting": {
-   "x": 112,
-   "y": 136,
-   "w": 48,
-   "h": 12
-  },
-  "Deco/Bunting harvest": {
-   "x": 160,
-   "y": 136,
-   "w": 48,
-   "h": 12
-  },
-  "Deco/Bunting christmas": {
-   "x": 208,
-   "y": 136,
-   "w": 48,
-   "h": 12
   },
   "Emote/Wave": {
    "x": 0,
@@ -362,12 +338,6 @@
    "w": 32,
    "h": 24
   },
-  "Prop/Hall of Fame": {
-   "x": 32,
-   "y": 256,
-   "w": 48,
-   "h": 32
-  },
   "Icon/Museum": {
    "x": 80,
    "y": 256,
@@ -397,30 +367,6 @@
    "y": 256,
    "w": 16,
    "h": 16
-  },
-  "Furniture/Photo frame (small)": {
-   "x": 0,
-   "y": 288,
-   "w": 16,
-   "h": 16
-  },
-  "Furniture/Photo frame (large)": {
-   "x": 16,
-   "y": 288,
-   "w": 32,
-   "h": 24
-  },
-  "Furniture/Pet bed": {
-   "x": 32,
-   "y": 344,
-   "w": 16,
-   "h": 16
-  },
-  "Furniture/Crib (baby)": {
-   "x": 64,
-   "y": 344,
-   "w": 32,
-   "h": 24
   },
   "vehicle-kariton-right-0-back": {
    "x": 0,
@@ -1046,42 +992,6 @@
    "w": 16,
    "h": 16
   },
-  "Prop/Contest table": {
-   "x": 64,
-   "y": 1091,
-   "w": 32,
-   "h": 24
-  },
-  "prop/stall": {
-   "x": 0,
-   "y": 1115,
-   "w": 32,
-   "h": 32
-  },
-  "town/blacksmith": {
-   "x": 64,
-   "y": 1115,
-   "w": 32,
-   "h": 32
-  },
-  "town/junkshop": {
-   "x": 96,
-   "y": 1115,
-   "w": 32,
-   "h": 32
-  },
-  "farm/coop-door": {
-   "x": 128,
-   "y": 1115,
-   "w": 32,
-   "h": 24
-  },
-  "farm/pen-gate": {
-   "x": 160,
-   "y": 1115,
-   "w": 32,
-   "h": 16
-  },
   "town/jobs-board": {
    "x": 192,
    "y": 1115,
@@ -1094,67 +1004,11 @@
    "w": 16,
    "h": 32
   },
-  "quarry/rock": {
-   "x": 240,
-   "y": 1115,
-   "w": 16,
-   "h": 16
-  },
-  "Life/Bird": {
-   "x": 0,
-   "y": 1147,
-   "w": 16,
-   "h": 8,
-   "frames": 2,
-   "frameMs": 400
-  },
-  "Life/Bird fly": {
-   "x": 16,
-   "y": 1147,
-   "w": 16,
-   "h": 8,
-   "frames": 2,
-   "frameMs": 120
-  },
-  "Life/Firefly": {
-   "x": 48,
-   "y": 1147,
-   "w": 32,
-   "h": 8,
-   "frames": 4,
-   "frameMs": 200
-  },
-  "Life/Chicken": {
-   "x": 80,
-   "y": 1147,
-   "w": 32,
-   "h": 16,
-   "frames": 2,
-   "frameMs": 500
-  },
-  "Life/Window glow": {
-   "x": 112,
-   "y": 1147,
-   "w": 8,
-   "h": 8
-  },
   "Icon/Refreshed": {
    "x": 128,
    "y": 1179,
    "w": 8,
    "h": 8
-  },
-  "Prop/Broken fence": {
-   "x": 0,
-   "y": 1211,
-   "w": 16,
-   "h": 16
-  },
-  "Prop/Broken roof": {
-   "x": 16,
-   "y": 1211,
-   "w": 16,
-   "h": 16
   },
   "FX/Hammer": {
    "x": 32,
@@ -1164,12 +1018,6 @@
    "frames": 3,
    "frameMs": 80,
    "cue": "Fix done: a hammer blow on the spot (CTL-892)"
-  },
-  "Furniture/Child bed": {
-   "x": 0,
-   "y": 1243,
-   "w": 16,
-   "h": 32
   },
   "Family/Child": {
    "x": 0,
@@ -1194,18 +1042,6 @@
    "y": 1275,
    "w": 16,
    "h": 28
-  },
-  "Prop/Jeweler stand": {
-   "x": 0,
-   "y": 1319,
-   "w": 32,
-   "h": 32
-  },
-  "Cave/Deep rock": {
-   "x": 64,
-   "y": 1367,
-   "w": 16,
-   "h": 16
   }
  },
  "vehicles": {

@@ -14,7 +14,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * CTL-854: the engine's rooms ([HouseRooms]) against docs/design/maps/house-N.tmj (size, floor, door, the movable
- * starter bed and chest), and each [FurnitureKind]'s footprint against its sprite in interior-v1.json (our art's for the pet bed, CTL-907).
+ * starter bed and chest), and each [FurnitureKind]'s footprint against its sprite (interior-v1.json, sprites.json or
+ * our art).
  */
 class HouseRoomsTest {
     private val design = File(System.getProperty("designDir") ?: "../../docs/design")
@@ -79,16 +80,22 @@ class HouseRoomsTest {
 
     @Test
     fun footprintsAreTheSpriteWidthInTiles() {
-        val sprites = json("atlas/interior-v1.json").getValue("sprites").jsonObject
-        // CTL-907: the pet bed is our art, in the highest our-art-vN.json.
+        // A piece's sprite is in interior-v1.json, sprites.json or (until CTL-977c) the highest our-art-vN.json.
         val ourArt = File(design, "atlas").listFiles().orEmpty()
             .mapNotNull { f -> OUR_ART.matchEntire(f.name)?.let { it.groupValues[1].toInt() to f } }
             .maxBy { it.first }.second
-        val ourSprites = Json.parseToJsonElement(ourArt.readText()).jsonObject.getValue("sprites").jsonObject
+        val lists = listOf(
+            json("atlas/interior-v1.json"),
+            json("atlas/sprites.json"),
+            Json.parseToJsonElement(ourArt.readText()).jsonObject,
+        ).map { it.getValue("sprites").jsonObject }
         FurnitureKind.entries.forEach { kind ->
-            val list = if (kind.sprite.startsWith("interior/")) sprites else ourSprites
-            val width = list.getValue(kind.sprite).jsonObject.int("w")
-            assertEquals((width + 15) / 16, kind.width, "${kind.name}: ${kind.sprite} is $width px wide")
+            val sprite = lists.firstNotNullOf { it[kind.sprite] }.jsonObject
+            val width = sprite.int("w")
+            // CTL-977b (PO, art-packs.md part 2): the child bed reuses the metal bed, 27 px over its 1-tile footprint;
+            // no footprint change.
+            val tiles = if (kind == FurnitureKind.CHILD_BED) 1 else (width + 15) / 16
+            assertEquals(tiles, kind.width, "${kind.name}: ${kind.sprite} is $width px wide")
             assertEquals(
                 if (kind == FurnitureKind.BED || kind == FurnitureKind.CHILD_BED) 2 else 1,
                 kind.depth,

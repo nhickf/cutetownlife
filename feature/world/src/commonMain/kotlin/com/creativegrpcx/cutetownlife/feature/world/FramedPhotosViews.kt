@@ -23,7 +23,7 @@ import com.creativegrpcx.cutetownlife.core.render.decodePng
 import com.creativegrpcx.cutetownlife.core.sim.FrameSize
 import kotlin.math.roundToInt
 
-/** [size]'s frame sprite as the atlas has it, else the default 16 × 16 / 32 × 24. */
+/** [size]'s frame sprite as the atlas has it, else the default 14 × 16 / 26 × 25. */
 private fun spriteSize(atlas: Atlas, size: FrameSize): Pair<Int, Int> =
     atlas.sprites[size.kind.sprite]?.let { it.frameWidth to it.h } ?: size.defaultSpriteSize()
 

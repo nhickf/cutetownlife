@@ -112,14 +112,22 @@ internal fun AmbientLayer(
         life.tricycle?.let { at.tricycle(this, it) }
         if (life.tinted) drawRect(NIGHT_TINT)
         life.windows.forEach { at.glow(this, it) }
-        life.fireflies.forEach { at.flutter(this, FIREFLY, it, FIREFLY_RADIUS, FIREFLY_MS) }
+        life.fireflies.forEach { at.flutter(this, FIREFLY, it, FIREFLY_RADIUS, FIREFLY_MS, blinkMs = FIREFLY_BLINK_MS) }
     }
 }
 
 /** Draws sprites by name for one frame: [now] is the layer's clock, the rest the view. */
 private class Placer(val atlas: Atlas, val map: TiledMap, val camera: PixelPoint, val unit: Int, val now: Long) {
     /** The sprite [name] with its top left at map px ([x], [y]); [frameShift] staggers its animation. */
-    fun draw(scope: DrawScope, name: String, x: Int, y: Int, frameShift: Long = 0, flip: Boolean = false) {
+    fun draw(
+        scope: DrawScope,
+        name: String,
+        x: Int,
+        y: Int,
+        frameShift: Long = 0,
+        flip: Boolean = false,
+        alpha: Float = 1f,
+    ) {
         val image = atlas.image ?: return
         val sprite = atlas.sprites[name] ?: return
         val frame = sprite.frameAt(now + frameShift)
@@ -134,6 +142,7 @@ private class Placer(val atlas: Atlas, val map: TiledMap, val camera: PixelPoint
                     srcSize = IntSize(w, sprite.h),
                     dstOffset = IntOffset(dx, dy),
                     dstSize = IntSize(w * unit, sprite.h * unit),
+                    alpha = alpha,
                     filterQuality = FilterQuality.None,
                 )
             }
@@ -173,14 +182,17 @@ private class Placer(val atlas: Atlas, val map: TiledMap, val camera: PixelPoint
         }
     }
 
-    /** A butterfly or firefly looping around [tile]'s centre at [radius] px, one loop in [loopMs]. */
-    fun flutter(scope: DrawScope, name: String, tile: Tile, radius: Int, loopMs: Long) {
+    /**
+     * A butterfly or firefly looping around [tile]'s centre at [radius] px, one loop in [loopMs]. A [blinkMs] above 0
+     * fades it in and out once in that time (the firefly: the pack's glow is one frame, CTL-977b).
+     */
+    fun flutter(scope: DrawScope, name: String, tile: Tile, radius: Int, loopMs: Long, blinkMs: Long = 0) {
         val sprite = atlas.sprites[name] ?: return
         val r = map.rectOf(tile)
         val angle = (now + stagger(tile) * FLUTTER_PHASE) * 2.0 * PI / loopMs
         val x = r.x + r.w / 2 - sprite.frameWidth / 2 + (cos(angle) * radius).roundToInt()
         val y = r.y + r.h / 2 - sprite.h / 2 + (sin(angle * 2) * radius / 2).roundToInt()
-        draw(scope, name, x, y, stagger(tile))
+        draw(scope, name, x, y, stagger(tile), alpha = if (blinkMs > 0) blink(now + stagger(tile), blinkMs) else 1f)
     }
 
     /** A window's glow centred on map px [at]. */
@@ -216,6 +228,15 @@ private const val BUTTERFLY_MS = 4_000L
 private const val FIREFLY_RADIUS = 6
 private const val FIREFLY_MS = 9_000L
 private const val FLUTTER_PHASE = 173L
+private const val FIREFLY_BLINK_MS = 800L
+private const val BLINK_MIN_ALPHA = 0.25f
+
+/** A triangle wave from [BLINK_MIN_ALPHA] up to 1 and back, once every [periodMs]. */
+internal fun blink(time: Long, periodMs: Long): Float {
+    val t = (time.mod(periodMs)).toFloat() / periodMs
+    val up = if (t < 0.5f) t * 2 else (1 - t) * 2
+    return BLINK_MIN_ALPHA + (1 - BLINK_MIN_ALPHA) * up
+}
 private const val TRICYCLE_FRAME_MS = 150L
 private const val STAGGER_MS = 37L
 
