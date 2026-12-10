@@ -440,6 +440,10 @@ data class Player(
     val postShifts: Int = 0,
     /** Today's post shifts' pay, paid tonight out of the Village Fund (CTL-967, [postPayPaid]); never debt. */
     val postPayDue: Long = 0,
+    /** Which generation of the family plays (CTL-973): 1 to start, +1 each [Action.Retire]. */
+    val generation: Int = 1,
+    /** The retired parents (CTL-973, [Action.Retire]); null until the first retirement. */
+    val elders: Elders? = null,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -1039,6 +1043,12 @@ sealed interface Action {
      * out tonight). Once; no clock, stamina or money.
      */
     data class ChooseFuture(val childId: String, val future: Future) : Action
+
+    /**
+     * Retires and plays on as the young adult [childId] (CTL-973, [retire]): same player id, everything owned kept,
+     * skills inherited in part, friendships and reputation halved, the parents become [Player.elders]. No clock.
+     */
+    data class Retire(val childId: String) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -1730,6 +1740,9 @@ sealed interface Rejection {
     /** [childId] has moved out to a life of their own (CTL-971): no talks, gifts, teaching or chores at home. */
     data class MovedOut(val childId: String) : Rejection
 
+    /** The player holds an office or the Treasurer's seat (CTL-973): finish the term before retiring. */
+    data object InOffice : Rejection
+
     /** The chief desk is open from [opens] up to [closes] (CTL-936). */
     data class HallClosed(val opens: Clock, val closes: Clock) : Rejection
 
@@ -2214,6 +2227,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.Teach -> state.teach(actor, action.childId, action.skill)
 
         is Action.ChooseFuture -> state.chooseFuture(actor, action.childId, action.future)
+
+        is Action.Retire -> state.retire(actor, action.childId)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }

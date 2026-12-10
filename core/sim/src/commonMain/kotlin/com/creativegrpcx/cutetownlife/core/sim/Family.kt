@@ -35,6 +35,12 @@ data class FamilyTunables(
     val ownLifeReputation: Int = 2,
     /** CTL-971: what a moved-out child sends each season's first morning, before inflation ([MoneyFlow.FAMILY_GIFT]). */
     val letterPesos: Long = 300,
+    /** CTL-973: the share (%) of the parent's XP in each skill a retiring player's young adult inherits, rounded down. */
+    val inheritPercent: Int = 25,
+    /** CTL-973: what (%) of each friendship's points the next generation keeps, rounded down. */
+    val retireFriendshipPercent: Int = 50,
+    /** CTL-973: what (%) of the reputation the next generation keeps, rounded down. */
+    val retireReputationPercent: Int = 50,
 )
 
 /**
@@ -112,10 +118,34 @@ fun Child.level(skill: Skill): Int = levelFor(xp(skill).toLong())
 
 /** The player's family (CTL-915): the [children] and the child [expecting], if any. */
 @Serializable
-data class Family(val children: List<Child> = emptyList(), val expecting: Expecting? = null) {
+data class Family(
+    val children: List<Child> = emptyList(),
+    val expecting: Expecting? = null,
+    /**
+     * CTL-973: the highest "child-N" number given before a child left [children] by retiring into the player, so a
+     * later child's id never repeats one (0: nobody retired).
+     */
+    val lastChildNumber: Int = 0,
+) {
     /** The children still living at home (CTL-971): every child but the ones who moved out. */
     val atHome: List<Child> get() = children.filter { !it.movedOut }
+
+    /**
+     * The id the next child gets, "child-N": one past the children (CTL-915), and (CTL-973) past a child who retired
+     * into the player, whose number left [children] with them.
+     */
+    fun nextChildId(): String = "child-${maxOf(children.size, lastChildNumber) + 1}"
 }
+
+/** The N of "child-N" (CTL-973), 0 when the id has none. */
+internal fun Child.number(): Int = id.substringAfterLast('-').toIntOrNull() ?: 0
+
+/**
+ * The retired parents of a player's next generation (CTL-973, [Player.elders]): the parent's [name], the villager they
+ * were married to ([spouseVillagerId], null when single) and the day ([GameDate]) they retired ([since]).
+ */
+@Serializable
+data class Elders(val name: String, val spouseVillagerId: String? = null, val since: GameDate)
 
 /**
  * Why [player] can't start a family of [kind] today (CTL-915), or null when they can, checked in this order:
@@ -185,14 +215,14 @@ internal fun GameState.withArrival(player: Player): Pair<Player, ChildArrival?> 
     val names = FamilyNames.forPronoun(pronoun).filter { it !in used }.ifEmpty { FamilyNames.forPronoun(pronoun) }
     val adopted = expecting.kind == FamilyKind.ADOPT
     val child = Child(
-        id = "child-${player.family.children.size + 1}",
+        id = player.family.nextChildId(),
         name = names[random.nextInt(0, names.size)],
         pronoun = pronoun,
         birthday = GameDate(expecting.arrivesOn),
         adopted = adopted,
         ageAtArrival = if (adopted) 1 else 0,
     )
-    val family = Family(player.family.children + child, expecting = null)
+    val family = player.family.copy(children = player.family.children + child, expecting = null)
     if (adopted) return player.copy(family = family) to ChildArrival(child.id, cribBoxed = false)
     val room = player.furniture.room
     val spot = room.floor.sortedWith(compareBy({ it.y }, { it.x })).map { Placement(FurnitureKind.CRIB, it.x, it.y) }
@@ -303,6 +333,73 @@ internal fun GameState.withLetters(player: Player): Pair<Player, List<Child>> {
 
 /** CTL-971: what one moved-out child's letter holds: [FamilyTunables.letterPesos] after inflation. */
 fun GameState.letterPesos(): Long = inflated(tunables.family.letterPesos)
+
+/**
+ * Why [player] can't retire into [childId] (CTL-973), or null when they can, checked in this order:
+ * [Rejection.NoSuchChild], [Rejection.MovedOut], [Rejection.NotYoungAdult], [Rejection.InOffice] (the player holds a
+ * seat or is the Treasurer: finish the term first), [Rejection.RecallOpen] (a recall vote is running).
+ */
+fun GameState.retireRefusal(player: Player, childId: String): Rejection? {
+    val child = player.family.children.firstOrNull { it.id == childId } ?: return Rejection.NoSuchChild(childId)
+    return when {
+        child.movedOut -> Rejection.MovedOut(childId)
+
+        child.stage(date) != FamilyStage.YOUNG_ADULT -> Rejection.NotYoungAdult(childId)
+
+        player.office != null || offices.seatOf(Holder.Player(player.id)) != null ||
+            offices.treasurer == Holder.Player(player.id) -> Rejection.InOffice
+
+        recall != null -> Rejection.RecallOpen
+
+        else -> null
+    }
+}
+
+/**
+ * [Action.Retire] (CTL-973, the doc's Long game "Next generation"): the player retires and plays on as the young adult
+ * [childId], under the same player id, so every reference to it (the Hall of Fame, the Fund book, other players' orders
+ * and contracts) stays valid. Everything owned is kept as it is. The name becomes the child's and [Player.generation]
+ * goes up by one; each skill's XP is the child's plus [FamilyTunables.inheritPercent] of the parent's; friendships keep
+ * [FamilyTunables.retireFriendshipPercent] of their points (met kept; heart events, talks, gifts and marriage reset)
+ * and the reputation [FamilyTunables.retireReputationPercent]; the reporter job ends (filed stories still pay). The
+ * parents retire: partner, engagement, the bands' order and the spouse (with the chore) cleared, [Player.elders] set.
+ * The other children stay at home as they are. No clock, stamina or money.
+ */
+internal fun GameState.retire(actor: String, childId: String): Outcome {
+    val player = player(actor)
+    retireRefusal(player, childId)?.let { return reject(it) }
+    val child = player.family.children.first { it.id == childId }
+    val family = tunables.family
+    val skills = Skill.entries.associateWith { skill ->
+        (child.xp(skill) + player.xp(skill) * family.inheritPercent / 100) * XP_MILLI
+    }.filterValues { it > 0 }
+    val friendship = (player.friendship - childId).mapValues { (_, f) ->
+        Friendship(points = f.points * family.retireFriendshipPercent / 100, met = f.met, seen = f.seen)
+    }
+    val next = player.copy(
+        name = child.name,
+        generation = player.generation + 1,
+        skillMilliXp = skills,
+        friendship = friendship,
+        reputation = player.reputation * family.retireReputationPercent / 100,
+        reporter = null,
+        partner = null,
+        engaged = null,
+        bandsOrder = null,
+        spouse = null,
+        elders = Elders(player.name, player.spouse?.villagerId, date),
+        family = player.family.copy(
+            children = player.family.children.filter { it.id != childId },
+            // Every number given so far, so no later child repeats the retired one's or a sibling's.
+            lastChildNumber = maxOf(
+                player.family.lastChildNumber,
+                player.family.children.size,
+                player.family.children.maxOf { it.number() },
+            ),
+        ),
+    )
+    return Outcome(updatePlayer(actor) { next })
+}
 
 private fun childSalt(id: String): Int = id.fold(CHILD_SALT) { h, c -> h * 31 + c.code }
 

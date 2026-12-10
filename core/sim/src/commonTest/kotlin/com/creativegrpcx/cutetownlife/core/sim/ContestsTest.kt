@@ -328,7 +328,7 @@ class ContestsTest {
 
     @Test
     fun anOldSaveHasNoEntriesOrRibbons() {
-        assertEquals(59, SaveCodec.CURRENT_VERSION)
+        assertEquals(60, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 1)
         val json = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":24")
         val result = SaveCodec.decode(json)

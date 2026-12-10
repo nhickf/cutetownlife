@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 59
+    const val CURRENT_VERSION = 60
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -100,7 +100,16 @@ object SaveCodec {
         56 to ::posts,
         57 to ::jewelryCrafting,
         58 to ::youngAdultsChoice,
+        59 to ::nextGeneration,
     )
+
+    /**
+     * Version 59 → 60: the next generation (CTL-973). Every player in generation 1 ([Player.generation]) with no
+     * [Player.elders], no child's number set aside ([Family.lastChildNumber] 0), the family tunables'
+     * [FamilyTunables.inheritPercent], [FamilyTunables.retireFriendshipPercent] and
+     * [FamilyTunables.retireReputationPercent] at their defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun nextGeneration(state: JsonObject): JsonObject = state
 
     /**
      * Version 58 → 59: the young adult's choice (CTL-971). Children with no [Child.future] and nobody moved out

@@ -312,9 +312,42 @@ class WorldTest {
         assertEquals(BEFORE_CTL_971, sha256(withoutYoungAdults(root).toString()))
     }
 
+    @Test
+    fun theNextGenerationLeavesTheBrainsPlayAsItWas() {
+        // CTL-973: no brain has children, so none retires; the save differs only by each player's `generation` and
+        // `elders`, the family's `lastChildNumber`, the family tunables' three retire numbers and version 60: without
+        // them it is byte for byte CTL-971's (BEFORE_CTL_973).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.generation == 1 && it.elders == null })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_973, sha256(withoutNextGeneration(root).toString()))
+    }
+
+    /** [root] (a save) as version 59 wrote it: none of CTL-973's fields. withoutYoungAdults starts from it. */
+    private fun withoutNextGeneration(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val family = tunables["family"]?.let {
+            JsonObject(it.jsonObject - "inheritPercent" - "retireFriendshipPercent" - "retireReputationPercent")
+        }
+        val older = if (family == null) tunables else JsonObject(tunables + ("family" to family))
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { player ->
+                val p = player.jsonObject - "generation" - "elders"
+                val fam = p["family"]?.jsonObject
+                JsonObject(if (fam == null) p else p + ("family" to JsonObject(fam - "lastChildNumber")))
+            },
+        )
+        return JsonObject(
+            root + ("version" to JsonPrimitive(59)) +
+                ("state" to JsonObject(state + ("tunables" to older) + ("players" to players))),
+        )
+    }
+
     /** [root] (a save) as version 58 wrote it: none of CTL-971's fields. withoutCrafting starts from it. */
     private fun withoutYoungAdults(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutNextGeneration(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val family = tunables["family"]?.let { JsonObject(it.jsonObject - "ownLifeReputation" - "letterPesos") }
         val older = if (family == null) tunables else JsonObject(tunables + ("family" to family))
@@ -1778,7 +1811,13 @@ class WorldTest {
         // CTL-971: save version 59 and the family's ownLifeReputation and letterPesos; no brain has children, so the
         // play is unchanged (theYoungAdultsChoiceLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-969's,
         // BEFORE_CTL_971). withoutCrafting strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "c4fcbd2bf5e74ad6697a41485074b066f0188a81f1d9784db5595036b38c516c"
+        // CTL-973: save version 60, each player's generation and elders, the family's lastChildNumber and the three
+        // retire numbers; no brain retires, so the play is unchanged (theNextGenerationLeavesTheBrainsPlayAsItWas:
+        // without them the save hashes to CTL-971's, BEFORE_CTL_973). withoutYoungAdults strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "d7c13ac56312dc7760fdf51e612bb5df54f2cc8f74707abbc4e1b822999a064a"
+
+        /** CTL-971's pin (the save before the next generation), given back without CTL-973's fields. */
+        const val BEFORE_CTL_973 = "c4fcbd2bf5e74ad6697a41485074b066f0188a81f1d9784db5595036b38c516c"
 
         /** CTL-969's pin (the save before the young adult's choice), given back without CTL-971's fields. */
         const val BEFORE_CTL_971 = "722224bcbeeb85da9f061fc66fb24398592c305d3b867c23b28666f4ff506a62"
