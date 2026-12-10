@@ -38,7 +38,15 @@ internal fun GameState.nightIfDue(): GameState {
  */
 internal fun GameState.setAway(deviceId: String, away: Boolean): Outcome {
     val player = playerFor(deviceId) ?: return reject(Rejection.NoSuchDevice(deviceId))
-    if (!away) return Outcome(updatePlayer(player.id) { it.copy(away = null) })
+    // Back: the away nights go to the screen and the player's list empties (CTL-980).
+    if (!away) {
+        return Outcome(
+            updatePlayer(player.id) {
+                it.copy(away = null, awayNights = emptyList())
+            },
+            awayNights = player.awayNights,
+        )
+    }
     val gone = updatePlayer(player.id) { it.copy(away = it.away ?: AwaySince(date.day)) }
     return Outcome(gone.nightIfDue())
 }

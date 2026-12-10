@@ -103,7 +103,7 @@ class NextGenerationTest {
         assertEquals(25, family.inheritPercent)
         assertEquals(50, family.retireFriendshipPercent)
         assertEquals(50, family.retireReputationPercent)
-        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(0, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-980 took the last
         assertEquals(1, GameState.newFarmer(seed = 1).p().generation)
         assertNull(GameState.newFarmer(seed = 1).p().elders)
     }
@@ -271,7 +271,7 @@ class NextGenerationTest {
     fun aSavedWorldKeepsTheGenerationAndAnOlderOneStartsAtTheFirst() {
         val played = home().act(Action.Retire("child-3"))
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(62, SaveCodec.CURRENT_VERSION)
+        assertEquals(63, SaveCodec.CURRENT_VERSION)
         // A version 59 save: no generation or elders, family tunables without the new numbers.
         val root = Json.parseToJsonElement(SaveCodec.encode(home())).jsonObject
         val state = root.getValue("state").jsonObject

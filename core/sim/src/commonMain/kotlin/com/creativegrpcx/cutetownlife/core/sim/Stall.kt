@@ -217,7 +217,9 @@ object StallSales {
             val settled = sales.map { (listing, sale) ->
                 val player = state.player(sale.playerId)
                 val index = player.stall?.listings.orEmpty().indexOfFirst { it === listing }
-                listing to if (index < 0) sale else Haggling.settle(state, player, index, listing, sale)
+                // The stall keeper never haggles (CTL-980).
+                listing to
+                    if (index < 0 || player.stallKept()) sale else Haggling.settle(state, player, index, listing, sale)
             }
             return ItemDay(settled, price, npcBrought, npcSold, itemId)
         }
@@ -402,7 +404,9 @@ object StallSales {
         fun day(t: Tunables, morningEnd: Clock, taxRate: Int): ItemDay {
             val sales = listings.zip(sellers).mapIndexed { i, (pair, seller) ->
                 val (player, listing) = pair
-                val sold = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
+                val full = floor(seller.sold + 0.5).toLong().coerceAtMost(listing.quantity)
+                // The stall keeper's buyers take a share of what the player's would have (CTL-980), rounded down.
+                val sold = if (player.stallKept()) full * t.helpers.stallKeeperSalesPercent / 100 else full
                 val outInMorning = listing.stockedAt < morningEnd && (leftAtMorningEnd?.get(i) ?: 1.0) < 0.5
                 val sale = StallSale(player.id, itemId, listing.tier, listing.quantity, 0, 0, 0, outInMorning)
                 listing to listing.saleOf(t, sale, sold, price, taxRate)
@@ -640,8 +644,15 @@ internal fun GameState.stockStall(actor: String, itemId: String, quantity: Long,
             inventory = left,
             stall = stall.copy(listings = stall.listings + listing),
             shownToday = after.shownToday + (itemId to (after.shownToday[itemId] ?: 0) + shown),
+            lastListed = after.listedToday(date.day, itemId, tier),
         ).gainXp(tunables, XpAction.STOCK_STALL)
     }
+}
+
+/** [Player.lastListed] with [itemId] at [tier] listed on [day] (CTL-980): a new day starts the list again. */
+private fun Player.listedToday(day: Int, itemId: String, tier: Tier): LastListed {
+    val tiers = lastListed?.takeIf { it.day == day }?.tiers.orEmpty()
+    return LastListed(day, tiers + (itemId to tier))
 }
 
 /**

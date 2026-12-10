@@ -65,6 +65,8 @@ data class PlayerNight(
     val fire: Boolean = false,
     /** Today's post shifts' pay out of the Village Fund tonight (CTL-967, [postPayPaid]); in [flows] as HONORARIUM. */
     val postPay: Long = 0,
+    /** An away player's night (CTL-980, [helpersAtWork]): what the helpers did, or the hold; null while here. */
+    val helpers: HelperNight? = null,
 )
 
 /**
@@ -287,6 +289,7 @@ private class Night(private val evening: GameState) {
     private var sicknesses: Map<String, Sickness> = emptyMap()
     private var fires: Set<String> = emptySet()
     private var postPay: Map<String, Long> = emptyMap()
+    private var helperNights: Map<String, HelperNight> = emptyMap()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -301,6 +304,18 @@ private class Night(private val evening: GameState) {
                 val (applied, rates) = state.pendingRatesApplied()
                 state = applied
                 newRates = rates
+                // The helpers of players away from a server world (CTL-980); offline nobody is away.
+                val helpers = state.helpersAtWork()
+                state = helpers.state
+                helperNights = helpers.nights
+                helpers.stops.forEach { stop ->
+                    notify(
+                        stop.playerId,
+                        NoticeFrom.VILLAGE_HALL,
+                        NoticeKind.HELPERS_STOPPED,
+                        *stop.args.toTypedArray(),
+                    )
+                }
             }
 
             NightStep.STALL_SALES -> {
@@ -308,6 +323,12 @@ private class Night(private val evening: GameState) {
                 state = day.state
                 sales = day.sales
                 goods = day.goods
+                // The stall keeper takes its cut of the sales (CTL-980).
+                val (cut, cuts) = state.stallKeeperCuts(sales)
+                state = cut
+                cuts.forEach { (id, pesos) ->
+                    helperNights[id]?.let { helperNights = helperNights + (id to it.copy(wages = it.wages + pesos)) }
+                }
                 // Tonight's sales set tomorrow's effective listings; today's display starts again.
                 players { player ->
                     val sold = sales.filter { it.playerId == player.id }.groupBy { it.itemId }
@@ -600,8 +621,15 @@ private class Night(private val evening: GameState) {
                 // Rain is the village's sprinkler (CTL-835): the plots it watered pay half the watering XP first.
                 val rained = state.weather == Weather.RAIN
                 players { p ->
+                    // A player on hold (CTL-980): crops count no days, animals neither eat nor grow nor go hungry.
+                    if (p.onHold(t, date.day)) return@players p
                     val watered = if (rained) p.rainXp(t) else p
-                    watered.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(t, date, lay)
+                    val grown = watered.copy(plots = p.plots.map { it.grownOvernight() }).animalsOvernight(t, date, lay)
+                    helperNights[p.id]?.let { night ->
+                        val eggs = grown.tally.eggsCollected - p.tally.eggsCollected
+                        helperNights = helperNights + (p.id to night.copy(eggs = eggs))
+                    }
+                    grown
                 }
             }
 
@@ -898,6 +926,7 @@ private class Night(private val evening: GameState) {
                     sick = sicknesses[player.id],
                     fire = player.id in fires,
                     postPay = postPay[player.id] ?: 0L,
+                    helpers = helperNights[player.id],
                 )
             },
             weatherTomorrow = weather,
@@ -933,6 +962,13 @@ private class Night(private val evening: GameState) {
             // The season turns: the Fund book's this season becomes last season (CTL-934).
             fundBook = if (newSeason) landed.fundBook.rolled(tomorrow.day) else landed.fundBook,
             players = landed.players.map { player ->
+                // An away player keeps each away night for "While you were away" (CTL-980).
+                val awayNight = summary.players.firstOrNull { it.playerId == player.id && it.helpers != null }
+                val awayNights = if (awayNight == null) {
+                    player.awayNights
+                } else {
+                    (player.awayNights + awayNight).takeLast(t.helpers.maxAwayDays + 1)
+                }
                 val rain = weather == Weather.RAIN
                 val plots = if (rain) player.plots.map { it.rainedOn() } else player.plots
                 player.copy(
@@ -948,6 +984,7 @@ private class Night(private val evening: GameState) {
                     mealsToday = 0,
                     boost = null,
                     fishing = player.fishing.copy(castsToday = 0, atSeaUntil = null),
+                    awayNights = awayNights,
                 )
                     .wokenUp(t, player.bedtime)
                     .miningMorning()

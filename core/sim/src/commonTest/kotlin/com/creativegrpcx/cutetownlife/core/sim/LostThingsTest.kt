@@ -69,7 +69,7 @@ class LostThingsTest {
         assertEquals(10L, d.findXp)
         assertEquals(listOf("camera", "keys", "hat", "scarf", "notebook", "ball"), LOST_THINGS)
         assertEquals(listOf("Plaza", "Playground", "River", "Fishing dock"), FIND_PLACES)
-        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT, "the numbers live in Tunables.drama")
+        assertEquals(0, Tunables.CONSTRUCTOR_SLOTS_LEFT, "the numbers live in Tunables.drama") // CTL-980 took the last
     }
 
     // Posting
@@ -238,7 +238,7 @@ class LostThingsTest {
 
     @Test
     fun aVersion52SaveLoadsWithTheLostThingDefaults() {
-        assertEquals(62, SaveCodec.CURRENT_VERSION)
+        assertEquals(63, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
         val saved = root.getValue("state").jsonObject

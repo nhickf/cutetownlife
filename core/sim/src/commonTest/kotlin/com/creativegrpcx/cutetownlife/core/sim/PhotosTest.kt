@@ -59,7 +59,7 @@ class PhotosTest {
             PhotoTunables(albumMax = 500, maxStickers = 8, frameSmallPesos = 150, frameLargePesos = 400),
             t.photos,
         )
-        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-956 took one more
+        assertEquals(0, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-980 took the last
         assertEquals(1, PHOTO_FRAME_SMALL.width)
         assertEquals(2, PHOTO_FRAME_LARGE.width)
         assertTrue(PHOTO_FRAME_SMALL.onWall && PHOTO_FRAME_LARGE.onWall)
@@ -329,7 +329,7 @@ class PhotosTest {
 
     @Test
     fun aVersion49SaveHasEmptyAlbumsNoFramesAndThePhotoNumbersAtTheirDefaults() {
-        assertEquals(62, SaveCodec.CURRENT_VERSION)
+        assertEquals(63, SaveCodec.CURRENT_VERSION)
         val played = home.act(Action.Sleep)
         val root = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = root.getValue("state").jsonObject

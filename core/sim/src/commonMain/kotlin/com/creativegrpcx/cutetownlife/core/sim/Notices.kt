@@ -173,6 +173,13 @@ enum class NoticeKind {
      * id, name, the pesos.
      */
     FAMILY_LETTER,
+
+    /**
+     * The helpers stopped tonight (CTL-980, [helpersAtWork]), from [NoticeFrom.VILLAGE_HALL]. Args: the day
+     * ([com.creativegrpcx.cutetownlife.core.model.GameDate.day]) when cash couldn't cover their wages, or "7 days" (the
+     * [HelperTunables.maxAwayDays]) when the player has been away too long and is on hold.
+     */
+    HELPERS_STOPPED,
 }
 
 /**

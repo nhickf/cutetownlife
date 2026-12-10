@@ -104,7 +104,7 @@ class ScandalsTest {
         assertEquals(7, d.scandalSalesDays)
         assertEquals(80, d.scandalDemandPercent)
         assertEquals(2, d.aiCaughtLimit)
-        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT, "the numbers live in Tunables.drama")
+        assertEquals(0, Tunables.CONSTRUCTOR_SLOTS_LEFT, "the numbers live in Tunables.drama") // CTL-980 took the last
         val s = GameState.newFarmer(seed = 1)
         assertTrue(s.scandals.isEmpty())
         assertTrue(s.offices.caught.isEmpty())
@@ -563,7 +563,7 @@ class ScandalsTest {
 
     @Test
     fun aVersion53SaveLoadsWithNoScandalsAndReceiptsOnEveryEntry() {
-        assertEquals(62, SaveCodec.CURRENT_VERSION)
+        assertEquals(63, SaveCodec.CURRENT_VERSION)
         val state = world().copy(players = world().players.map { it.copy(reporter = null) })
             .let {
                 it.copy(fundBook = it.fundBook.written(FundLine.PROJECTS, 500, 40, "village", TownProject.QUARRY_ROAD))

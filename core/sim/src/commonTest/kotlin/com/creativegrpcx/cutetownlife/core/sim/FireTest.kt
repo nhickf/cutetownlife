@@ -78,7 +78,7 @@ class FireTest {
         assertEquals(30, d.fireRepairMinutes)
         assertEquals(500L, d.fireRepairPesos)
         // No new top-level group: the slots left stay.
-        assertEquals(1, Tunables.CONSTRUCTOR_SLOTS_LEFT)
+        assertEquals(0, Tunables.CONSTRUCTOR_SLOTS_LEFT) // CTL-980 took the last
     }
 
     @Test
@@ -308,7 +308,7 @@ class FireTest {
 
     @Test
     fun aVersion55SaveLoadsWithTheFireDefaults() {
-        assertEquals(62, SaveCodec.CURRENT_VERSION)
+        assertEquals(63, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val old = SaveCodec.encode(state)
             .replace(Regex(",\"fireChancePercent\":\\d+,\"fireDryPercent\":\\d+,\"fireCookedPercent\":\\d+"), "")
