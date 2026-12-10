@@ -360,9 +360,36 @@ class WorldTest {
         assertEquals(BEFORE_CTL_980, sha256(withoutHelpers(root).toString()))
     }
 
+    @Test
+    fun boardTradesLeaveTheBrainsPlayAsItWas() {
+        // CTL-989: the board's fills are logged as BoardTrades (each player's boardTradesToday, each night summary's
+        // boardTrades); nothing reads them in the engine, so the play is unchanged: without them and version 64 the save
+        // is byte for byte CTL-980's (BEFORE_CTL_989).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_989, sha256(withoutBoardTrades(root).toString()))
+    }
+
+    /** [root] (a save) as version 63 wrote it: none of CTL-989's fields. withoutHelpers starts from it. */
+    private fun withoutBoardTrades(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "boardTradesToday") },
+        )
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night !is JsonObject) return@let night
+            val nights =
+                JsonArray(night.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "boardTrades") })
+            JsonObject(night + ("players" to nights))
+        }
+        val stripped = state + ("players" to players) + listOfNotNull(lastNight?.let { "lastNight" to it })
+        return JsonObject(root + ("version" to JsonPrimitive(63)) + ("state" to JsonObject(stripped)))
+    }
+
     /** [root] (a save) as version 62 wrote it: none of CTL-980's fields. withoutAway starts from it. */
     private fun withoutHelpers(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutBoardTrades(root).getValue("state").jsonObject
         val players = JsonArray(
             state.getValue("players").jsonArray.map {
                 JsonObject(it.jsonObject - "helpers" - "lastListed" - "awayNights")
@@ -1900,7 +1927,13 @@ class WorldTest {
         // helper tunables; no brain hires helpers or goes away, so the play is unchanged
         // (helpersLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-979's, BEFORE_CTL_980). withoutAway
         // strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "65e9ca2164ca11c0256925f0e41101058db9e543ee4896ba1802391dabdd2f83"
+        // CTL-989: save version 64, each player's boardTradesToday and each night summary's boardTrades; the engine reads
+        // neither, so the play is unchanged (boardTradesLeaveTheBrainsPlayAsItWas: without them the save hashes to
+        // CTL-980's, BEFORE_CTL_989). withoutHelpers strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "c790263db5e19a8236a10414458012420990b7e3879f2e39792f04b063030163"
+
+        /** CTL-980's pin (the save before board trades were logged), given back without CTL-989's fields. */
+        const val BEFORE_CTL_989 = "65e9ca2164ca11c0256925f0e41101058db9e543ee4896ba1802391dabdd2f83"
 
         /** CTL-979's pin (the save before helpers), given back without CTL-980's fields. */
         const val BEFORE_CTL_980 = "e5f398a6d09f00be1da6bc1d44a6ce4f300d840b6b1611d3d80eb5c8d66f5d78"

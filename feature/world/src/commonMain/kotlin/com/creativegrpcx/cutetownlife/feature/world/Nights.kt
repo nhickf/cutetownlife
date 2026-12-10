@@ -74,6 +74,10 @@ data class NightSheet(
     val livestock: List<SummaryLine> = emptyList(),
     val stormAdvice: String? = null,
     val village: List<SummaryLine> = emptyList(),
+    /** On a server (CTL-989): "Everyone slept." under the title; null offline. */
+    val heading: String? = null,
+    /** On a server (CTL-989): the **Between players** lines, your board trades with other players. */
+    val between: List<SummaryLine> = emptyList(),
 ) {
     /** Every money line: they add up to [total]. */
     val moneyLines: List<SummaryLine> get() = stall + today
@@ -209,6 +213,8 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             superTyphoon = (listOfNotNull(summary.landfall) + summary.stormWarnings)
                 .any { it.strength == StormStrength.SUPER_TYPHOON },
         ).takeIf { storms.isNotEmpty() },
+        heading = EVERYONE_SLEPT.takeIf { morning.server != null },
+        between = if (morning.server != null) betweenPlayers(me.boardTrades, morning.state) else emptyList(),
         village = listOfNotNull(
             newRatesLine(summary.newRates)?.let { SummaryLine(it) },
             // CTL-968: the posts' guards tonight.

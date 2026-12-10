@@ -280,4 +280,62 @@ class BoardTest {
         assertEquals(5, both.keepingForFill("p1", both.board.single()))
         assertEquals(5, both.act("p1", Action.FillOrder(1, 5)).p("p2").inventory.count(TOMATO))
     }
+
+    @Test
+    fun aFillRecordsTheTradeForBothPartiesWithTheOtherPlayerUnitsAndPesos() {
+        val sell = world.act("p1", Action.PostOrder(TOMATO, quantity = 20, price = 80, days = 1))
+        val filled = sell.act("p2", Action.FillOrder(1, 15))
+        assertEquals(
+            listOf(BoardTrade(1, OrderSide.SELL, TOMATO, 15, 1_200, otherPlayerId = "p1", posted = false)),
+            filled.p("p2").boardTradesToday,
+        )
+        assertEquals(
+            listOf(BoardTrade(1, OrderSide.SELL, TOMATO, 15, 1_200, otherPlayerId = "p2", posted = true)),
+            filled.p("p1").boardTradesToday,
+        )
+
+        val buy = world.act("p2", Action.PostOrder(TOMATO, 10, 70, days = 3, side = OrderSide.BUY))
+        val sold = buy.act("p1", Action.FillOrder(1, 4))
+        assertEquals(
+            BoardTrade(1, OrderSide.BUY, TOMATO, 4, 280, otherPlayerId = "p2", posted = false),
+            sold.p("p1").boardTradesToday.single(),
+        )
+        assertEquals(
+            BoardTrade(1, OrderSide.BUY, TOMATO, 4, 280, otherPlayerId = "p1", posted = true),
+            sold.p("p2").boardTradesToday.single(),
+        )
+    }
+
+    @Test
+    fun aRefusedFillRecordsNoTrade() {
+        val posted = world.act("p1", Action.PostOrder(TOMATO, quantity = 20, price = 80, days = 1))
+        posted.refused("p2", Action.FillOrder(1, 21))
+        posted.refused("p1", Action.FillOrder(1, 1))
+        assertTrue(posted.players.all { it.boardTradesToday.isEmpty() })
+    }
+
+    @Test
+    fun theNightMovesTodaysTradesToThePlayerNightAndClearsThem() {
+        val filled = world.act("p1", Action.PostOrder(TOMATO, quantity = 20, price = 80, days = 2))
+            .act("p2", Action.FillOrder(1, 5))
+            .act("p2", Action.FillOrder(1, 3))
+        val night = filled.sleepAll()
+        val summary = night.lastNight!!.players
+        assertEquals(2, summary.first { it.playerId == "p2" }.boardTrades.size)
+        assertEquals(
+            listOf(5L to 400L, 3L to 240L),
+            summary.first { it.playerId == "p1" }.boardTrades.map { it.units to it.pesos },
+        )
+        assertTrue(night.players.all { it.boardTradesToday.isEmpty() }, "the next day starts empty")
+    }
+
+    @Test
+    fun aVersion63SaveLoadsWithNoBoardTradesToday() {
+        assertEquals(64, SaveCodec.CURRENT_VERSION)
+        val text = SaveCodec.encode(world).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":63")
+        val loaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))
+        assertEquals(63, loaded.fromVersion)
+        assertTrue(loaded.state.players.all { it.boardTradesToday.isEmpty() })
+        assertEquals(world, loaded.state)
+    }
 }

@@ -240,4 +240,21 @@ class HostSessionTest {
         val message = ServerMessage.TimerWarning(120_000, listOf("p6"))
         assertEquals(message, Wire.decodeServer(Wire.encode(message)))
     }
+
+    @Test
+    fun spotsArePassedOnAndWelcomed() {
+        val host = session().joinAll("d-a", "d-b")
+        val spot = PlayerSpot("village-v1", 12, 7)
+        val out = host.onMoved("d-a", ClientMessage.Moved(spot))
+        // Every other device hears it; the mover doesn't.
+        assertEquals(listOf(ServerMessage.Moved(host.idOf("d-a"), spot)), out.to("d-b"))
+        assertTrue(out.to("d-a").isEmpty())
+        assertEquals(spot, host.lastSpots[host.idOf("d-a")])
+        // The same spot again sends nothing; a device with no hello nothing either.
+        assertTrue(host.onMoved("d-a", ClientMessage.Moved(spot)).isEmpty())
+        assertTrue(host.onMessage("d-x", ClientMessage.Moved(spot), 0).isEmpty())
+        // A device coming back is welcomed with the spots.
+        val welcome = host.onHello(hello("d-b"), 0).first().message as ServerMessage.Welcome
+        assertEquals(mapOf(host.idOf("d-a") to spot), welcome.spots)
+    }
 }

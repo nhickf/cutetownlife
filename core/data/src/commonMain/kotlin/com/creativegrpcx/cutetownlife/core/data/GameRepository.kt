@@ -127,6 +127,15 @@ interface GameRepository {
     /** Saves the running game into its slot; false when there is none or the write failed. */
     suspend fun save(): Boolean
 
+    /**
+     * The player now stands on tile ([x], [y]) of the map [map] (CTL-989): a server world tells the host, which shows the
+     * others where it last saw them ([ServerInfo.spots]). Offline nothing happens.
+     */
+    suspend fun moved(map: String, x: Int, y: Int) {}
+
+    /** A server world that gave up reconnecting ([Connection.GaveUp]) tries again (CTL-989); otherwise nothing. */
+    suspend fun reconnect() {}
+
     /** Saves and stops the running game (back to the title). */
     suspend fun close()
 

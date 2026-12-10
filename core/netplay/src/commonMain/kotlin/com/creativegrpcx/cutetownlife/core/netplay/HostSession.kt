@@ -87,12 +87,18 @@ class HostSession(start: GameState, val config: HostConfig, private val store: W
     private val dropped = mutableMapOf<String, Long>()
     private var chat = ChatLimiter()
 
+    /** Where each player was last seen (CTL-989), by player id; never saved. */
+    private val spots = mutableMapOf<String, PlayerSpot>()
+
     /** When the day timer ends (null: not running today) and whether today's warning went out. */
     private var timerEndsAt: Long? = null
     private var warned = false
 
     /** The world as it is now. */
     val state: GameState get() = table.state
+
+    /** Where each player was last seen ([ClientMessage.Moved]), by player id. */
+    val lastSpots: Map<String, PlayerSpot> get() = spots.toMap()
 
     /** The devices connected now. */
     val connected: Set<String> get() = open.toSet()
@@ -126,16 +132,22 @@ class HostSession(start: GameState, val config: HostConfig, private val store: W
             you = player?.id,
             state = state,
             awayNights = back?.awayNights.orEmpty(),
+            spots = spots.toMap(),
         )
         val others = if (back != null) changedFor(except = device) else emptyList()
         return listOf(Outgoing(device, welcome)) + others + timerAfter(now)
     }
 
-    /** Any message after the hello: [ClientMessage.Act], [ClientMessage.Chat] or [ClientMessage.Bye]. */
+    /**
+     * Any message after the hello: [ClientMessage.Act], [ClientMessage.Chat], [ClientMessage.Moved] or
+     * [ClientMessage.Bye].
+     */
     fun onMessage(deviceId: String, message: ClientMessage, now: Long): List<Outgoing> = when (message) {
         is ClientMessage.Act -> onAct(deviceId, message, now)
 
         is ClientMessage.Chat -> onChat(deviceId, message, now)
+
+        is ClientMessage.Moved -> onMoved(deviceId, message)
 
         ClientMessage.Bye -> onBye(deviceId, now)
 
@@ -179,6 +191,19 @@ class HostSession(start: GameState, val config: HostConfig, private val store: W
         if (this.chat.refusal(player.id, now) != null) return emptyList()
         this.chat = this.chat.sent(player.id, now)
         return open.map { Outgoing(it, ServerMessage.Chat(player.id, chat.message)) }
+    }
+
+    /**
+     * [deviceId]'s player stands at a new spot (CTL-989): kept as their last spot and passed on to every other open
+     * device ([ServerMessage.Moved]); the same spot again, or a device without a player, sends nothing.
+     */
+    fun onMoved(deviceId: String, moved: ClientMessage.Moved): List<Outgoing> {
+        if (deviceId !in open) return emptyList()
+        val player = state.playerFor(deviceId) ?: return emptyList()
+        if (spots[player.id] == moved.spot) return emptyList()
+        spots[player.id] = moved.spot
+        val message = ServerMessage.Moved(player.id, moved.spot)
+        return open.filter { it != deviceId }.map { Outgoing(it, message) }
     }
 
     /**

@@ -62,7 +62,7 @@ data class PlotUi(
     val cropId: String? = null,
     val grownPercent: Int = 0,
 ) {
-    /** Planted tiles block walking (D-1003's note). */
+    /** Something grows here. Crops are walk-through (CTL-989): a planted tile never blocks walking. */
     val planted: Boolean get() = stage != PlotStage.Empty
 }
 

@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
+import com.creativegrpcx.cutetownlife.core.data.Connection
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.PhotoRepository
@@ -157,6 +158,7 @@ import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
 import com.creativegrpcx.cutetownlife.core.ui.title
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
 import kotlin.math.abs
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -212,8 +214,8 @@ data class HudUi(
 /**
  * The world screen. [map] is where the player is ([arrival] says where they appear, a new one after each door and
  * each night); [tile] is the tile the player's feet are on, as last reported, and [facing] the way they last
- * stepped. [inReach] is what the context button offers there; [plots] are the player's plots on this map (planted
- * ones block walking). [seedPicker] is the plot sheet while it is open; [feedback] is the last action's floats and
+ * stepped. [inReach] is what the context button offers there; [plots] are the player's plots on this map (crops are
+ * walk-through, CTL-989). [seedPicker] is the plot sheet while it is open; [feedback] is the last action's floats and
  * effect, until the screen has shown it. [clerk] is the shopkeeper behind an open counter on this map; [talk] is
  * their talk box (CTL-863: any villager's, with the [gift] picker over it), then [market] or [store] the counter's sheet (CTL-603). [stall] is your stall's sheet and [haggle]
  * the haggler waiting there for an answer (CTL-604). After a night: the pass-out screen ([wake]), the night summary
@@ -531,6 +533,21 @@ data class WorldUiState(
     val left: Boolean = false,
     val exit: Boolean = false,
     val openSettings: Boolean = false,
+    /**
+     * The shared day on a server (CTL-989, D-1003): [otherPlayers] the other humans who are up on this map; [sleeping]
+     * Sleeping… after you go to bed while others are up (replaces the world's input); [timer] the host's day timer as
+     * last seen and [timerChip] the chip under the clock for you while you are still up; [sleepHeld] you went to bed
+     * and the night hasn't come (VM memory); [connectionLost] the banner while the connection is down and tried
+     * again, [cantReach] the give-up sheet, [hostStopped] the host's name once the game ended under you (with [left]).
+     */
+    val otherPlayers: List<OtherPlayerUi> = emptyList(),
+    val sleeping: SleepingUi? = null,
+    val timer: TimerUi? = null,
+    val timerChip: TimerUi? = null,
+    val sleepHeld: Boolean = false,
+    val connectionLost: String? = null,
+    val cantReach: CantReachUi? = null,
+    val hostStopped: String? = null,
 ) {
     /** The first shopkeeper standing at an open counter on this map, or null (the first of [clerks]). */
     val clerk: ClerkUi? get() = clerks.firstOrNull()
@@ -1297,6 +1314,12 @@ sealed interface WorldAction {
     /** Sleep on the night summary: on to the morning card. */
     data object DismissNight : WorldAction
 
+    /** The give-up sheet's **Title** (CTL-989): close the game without saving and leave. */
+    data object LeaveToTitle : WorldAction
+
+    /** The give-up sheet's **Try again** (CTL-989): reconnect. */
+    data object TryAgain : WorldAction
+
     /** A tap on the morning card (the first step dismisses it too). */
     data object DismissMorning : WorldAction
 
@@ -1711,7 +1734,20 @@ class WorldViewModel(
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
             ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
             reach?.interactable?.kind == CHIEF_DESK
+        val server = running.server
+        val sleeping = if (server != null && ui.night == null && !player.mustChooseWake &&
+            (player.bedtime != null || ui.sleepHeld)
+        ) {
+            SleepingUi(sleepingRows(running), ui.timer)
+        } else {
+            null
+        }
         ui.copy(
+            otherPlayers = otherPlayersOn(running, ui.map),
+            sleeping = sleeping,
+            timerChip = ui.timer.takeIf { server != null && sleeping == null && player.bedtime == null },
+            connectionLost = (server?.connection as? Connection.Lost)?.let { connectionLostLine(it.attempt) },
+            cantReach = server?.takeIf { it.connection == Connection.GaveUp }?.let { CantReachUi(it.hostName) },
             photo = ui.photo?.let { photo -> photo.copy(album = photo.album?.resolved(world, player)) },
             homePet = homePet,
             homeChildren = homeChildren,
@@ -1989,6 +2025,7 @@ class WorldViewModel(
                 local.update {
                     it.copy(
                         shift = null,
+                        sleepHeld = false,
                         night = nightSheet(night, start, morning),
                         // One card per landfall: the night that brought it is sent once (CTL-813).
                         landfall = night.landfall?.let { storm -> landfallCard(storm, morning) },
@@ -2162,6 +2199,7 @@ class WorldViewModel(
             }
         }
         noonCollectors()
+        sharedDayCollector()
         viewModelScope.launch {
             // At 01:30, once a day: bed by 02:00 or you pass out (D-206).
             game.game.collect { running ->
@@ -2169,6 +2207,55 @@ class WorldViewModel(
                 if (running.player.clock >= BED_WARNING && bedWarned != day) {
                     bedWarned = day
                     toast("Bed by 02:00 or you pass out", ToastType.Warning)
+                }
+            }
+        }
+    }
+
+    /**
+     * The shared day (CTL-989): on a server, the join and leave toasts and the 2-minute warning from the diff of two
+     * consecutive states (never the first), the host's timer as first seen, the memory that you went to bed, and the
+     * host stopping the game under you.
+     */
+    private fun sharedDayCollector() {
+        viewModelScope.launch {
+            var before: RunningGame? = null
+            var ended = false
+            game.game.collect { running ->
+                val server = running?.server
+                if (running == null || running.slot != slot || server == null) {
+                    before = null
+                    local.update { ui ->
+                        if (ui.timer != null || ui.sleepHeld) ui.copy(timer = null, sleepHeld = false) else ui
+                    }
+                    return@collect
+                }
+                val previous = before
+                before = running
+                val ends = server.timerEndsAt
+                local.update { ui ->
+                    ui.copy(
+                        timer = when {
+                            ends == null -> null
+                            ui.timer?.endsAt == ends -> ui.timer
+                            else -> TimerUi(ends, TIMER_WARNING_MILLIS, TimeSource.Monotonic.markNow())
+                        },
+                        sleepHeld = ui.sleepHeld || running.player.bedtime != null,
+                    )
+                }
+                if (previous?.server != null) {
+                    val (joined, left) = presenceChanges(previous, running)
+                    joined.forEach { toast(joinedToast(it)) }
+                    left.forEach { toast(leftToast(it)) }
+                    if (previous.server?.timerEndsAt == null && ends != null && running.player.bedtime == null) {
+                        toast(OTHERS_ASLEEP_TOAST, ToastType.Warning)
+                    }
+                }
+                val connection = server.connection
+                if (connection is Connection.HostStopped && !ended) {
+                    ended = true
+                    game.close()
+                    local.update { it.copy(left = true, hostStopped = connection.hostName) }
                 }
             }
         }
@@ -2226,6 +2313,10 @@ class WorldViewModel(
     }
 
     fun onAction(action: WorldAction) {
+        // A dropped connection holds the world (CTL-989): only the pause menu's actions and the sheet's go through.
+        if (game.game.value?.disconnected() == true && !action.whileDisconnected()) return
+        // Sleeping… (CTL-989) holds it too: only the phone, Back and the bookkeeping.
+        if (state.value.sleeping != null && phoneScreen.value == null && !action.whileSleeping()) return
         // A pending cave-in holds the clock and everything else: only its three answers go through (D-1103).
         if (state.value.caveIn != null && !action.answersCaveIn()) return
         // The pause menu holds the world: walking and acting wait until it closes (D-802).
@@ -3216,10 +3307,12 @@ class WorldViewModel(
 
             WorldAction.ToastShown -> local.update { it.copy(toast = null) }
 
-            WorldAction.Quit -> viewModelScope.launch {
+            WorldAction.Quit, WorldAction.LeaveToTitle -> viewModelScope.launch {
                 game.close()
                 local.update { it.copy(left = true) }
             }
+
+            WorldAction.TryAgain -> viewModelScope.launch { game.reconnect() }
 
             WorldAction.OpenPhotoMode -> openPhotoMode(fromPhone = false)
 
@@ -3557,6 +3650,8 @@ class WorldViewModel(
         }
         tilesWalked++
         if (tilesWalked % TILES_PER_WALK_MINUTE == 0) viewModelScope.launch { game.act(Action.Walk(1)) }
+        // The host hears where you are (CTL-989); offline nothing is sent.
+        local.value.map?.let { shown -> viewModelScope.launch { game.moved(shown.id, tile.x, tile.y) } }
         doorAt(tile)?.let(::goThrough)
     }
 
@@ -5728,6 +5823,7 @@ class WorldViewModel(
                 takeDown = null,
             )
         }
+        game.moved(mapId, map.tileAt(at).x, map.tileAt(at).y)
     }
 
     /**
@@ -7015,6 +7111,14 @@ private fun hudOf(running: RunningGame): HudUi {
 /** The actions that go through while a cave-in warning is pending (D-1103), and the screen's own housekeeping. */
 private fun WorldAction.answersCaveIn(): Boolean = this is WorldAction.StepBack || this is WorldAction.ShoreUp ||
     this is WorldAction.KeepSwinging || this is WorldAction.FeedbackShown || this is WorldAction.ToastShown ||
+    this is WorldAction.Quit
+
+/** What still goes through while the connection is down (CTL-989): the pause menu's, the give-up sheet's, Quit. */
+private fun WorldAction.whileDisconnected(): Boolean = whilePaused() || this is WorldAction.LeaveToTitle ||
+    this is WorldAction.TryAgain || this is WorldAction.Quit
+
+/** What goes through while Sleeping… shows and the phone is shut (CTL-989): opening it, Back, the bookkeeping. */
+private fun WorldAction.whileSleeping(): Boolean = whilePaused() || this is WorldAction.OpenPhone ||
     this is WorldAction.Quit
 
 /** What goes through while a heart scene plays (CTL-896): its own actions, Back and the screen's bookkeeping. */

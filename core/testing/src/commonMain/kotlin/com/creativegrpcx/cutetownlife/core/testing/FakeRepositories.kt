@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.data.SaveSlot
 import com.creativegrpcx.cutetownlife.core.data.SaveSlots
 import com.creativegrpcx.cutetownlife.core.data.SavedAt
 import com.creativegrpcx.cutetownlife.core.data.SavesRepository
+import com.creativegrpcx.cutetownlife.core.data.ServerInfo
 import com.creativegrpcx.cutetownlife.core.data.SlotCard
 import com.creativegrpcx.cutetownlife.core.data.TutorialProgress
 import com.creativegrpcx.cutetownlife.core.model.GameDate
@@ -129,6 +130,13 @@ class FakeGameRepository(
         private set
     var failSaves = false
 
+    /** Every [moved] call (CTL-989): map, x, y. */
+    val moves = mutableListOf<Triple<String, Int, Int>>()
+
+    /** How often [reconnect] was called (CTL-989). */
+    var reconnects = 0
+        private set
+
     override val game: StateFlow<RunningGame?> = running.asStateFlow()
     override val nights: Flow<NightSummary> = nightEvents.receiveAsFlow()
 
@@ -183,6 +191,24 @@ class FakeGameRepository(
     fun updateSteps(steps: List<NeighborStep>) {
         this.steps = steps
         running.value = running.value?.copy(neighborSteps = steps)
+    }
+
+    /** Sets the running game's server side (CTL-989: a server world, its players' spots, the connection). */
+    fun updateServer(transform: (ServerInfo?) -> ServerInfo?) {
+        running.value = running.value?.let { it.copy(server = transform(it.server)) }
+    }
+
+    /** Sends [summary] on [nights] as a night that came on the host would (CTL-989). */
+    fun sendNight(summary: NightSummary) {
+        nightEvents.trySend(summary)
+    }
+
+    override suspend fun moved(map: String, x: Int, y: Int) {
+        moves += Triple(map, x, y)
+    }
+
+    override suspend fun reconnect() {
+        reconnects++
     }
 
     override suspend fun save(): Boolean {

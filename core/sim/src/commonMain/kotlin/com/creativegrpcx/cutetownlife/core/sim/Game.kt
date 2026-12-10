@@ -479,6 +479,11 @@ data class Player(
      * [Action.SetAway] back hands them over ([Outcome.awayNights]) and clears them.
      */
     val awayNights: List<PlayerNight> = emptyList(),
+    /**
+     * The board trades with other players made today (CTL-989): each accepted [Action.FillOrder] adds one for the
+     * filler and one for the poster. The night copies them to [PlayerNight.boardTrades] and clears them.
+     */
+    val boardTradesToday: List<BoardTrade> = emptyList(),
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays

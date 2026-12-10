@@ -322,7 +322,8 @@ sealed interface JoinFailure {
 /**
  * The server side of a running game (CTL-985): the world's id and name, the host's player name, whether this device
  * hosts, the human [players], the players the day waits for ([dayWaitsFor], D-1003), when the day timer ends in
- * [WallClock] millis (known from its warning; null otherwise) and the [connection].
+ * [WallClock] millis (known from its warning; null otherwise), the [connection] and where the host last saw each player
+ * ([spots], by player id; CTL-989).
  */
 data class ServerInfo(
     val worldId: String,
@@ -333,7 +334,11 @@ data class ServerInfo(
     val dayWaitsFor: List<String>,
     val timerEndsAt: Long?,
     val connection: Connection,
+    val spots: Map<String, PlayerAt> = emptyMap(),
 )
+
+/** A tile ([x], [y]) on the map [map] (a map id such as `village-v1`): where a player was last seen (CTL-989). */
+data class PlayerAt(val map: String, val x: Int, val y: Int)
 
 /** A human player of a server world as everyone sees them. */
 data class ServerPlayer(

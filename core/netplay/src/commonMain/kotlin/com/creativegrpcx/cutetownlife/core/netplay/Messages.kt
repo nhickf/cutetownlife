@@ -55,11 +55,23 @@ sealed interface ClientMessage {
     @SerialName("chat")
     data class Chat(val message: ChatMessage) : ClientMessage
 
+    /**
+     * This device's player now stands on tile [spot] (CTL-989, D-1003): sent when the player crosses a tile or changes
+     * map. The host keeps the last one per player and passes it on; never applied to the engine or saved.
+     */
+    @Serializable
+    @SerialName("moved")
+    data class Moved(val spot: PlayerSpot) : ClientMessage
+
     /** The client leaves the game. */
     @Serializable
     @SerialName("bye")
     data object Bye : ClientMessage
 }
+
+/** A tile ([x], [y]) on the map [map] (a map id such as `village-v1`): where a player was last seen (CTL-989). */
+@Serializable
+data class PlayerSpot(val map: String, val x: Int, val y: Int)
 
 /** What the host sends to a client. */
 @Serializable
@@ -78,6 +90,8 @@ sealed interface ServerMessage {
         val state: GameState,
         /** The nights the player was away (CTL-982: the host brings them back on the hello), for "While you were away". */
         val awayNights: List<PlayerNight> = emptyList(),
+        /** Where the host last saw each player (CTL-989), by player id. */
+        val spots: Map<String, PlayerSpot> = emptyMap(),
     ) : ServerMessage
 
     /** The join was refused; the connection closes after it. */
@@ -107,6 +121,11 @@ sealed interface ServerMessage {
     @Serializable
     @SerialName("timerWarning")
     data class TimerWarning(val millisLeft: Long, val waitingFor: List<String>) : ServerMessage
+
+    /** Player [playerId] now stands at [spot] (CTL-989): passed on to every other device. */
+    @Serializable
+    @SerialName("moved")
+    data class Moved(val playerId: String, val spot: PlayerSpot) : ServerMessage
 
     /** A chat line [from] a player, passed on to every device (D-1004). */
     @Serializable

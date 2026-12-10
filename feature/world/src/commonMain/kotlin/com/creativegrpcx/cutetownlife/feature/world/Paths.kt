@@ -10,7 +10,7 @@ const val TILES_PER_WALK_MINUTE = 6
 /**
  * The shortest walk from [from] to [to] on [grid] in 4 directions (A*, Manhattan distance), without [from] itself;
  * empty when already there, null when [to] can't be reached. A blocked [to] that holds a door is still a goal (the
- * walker bumps into it and goes through). [blocked] tiles (planted plots) are never walked. The same input always
+ * walker bumps into it and goes through). [blocked] tiles are never walked (none of the farm's: crops are walk-through, CTL-989). The same input always
  * gives the same path.
  */
 fun findPath(grid: CollisionGrid, from: Tile, to: Tile, blocked: Set<Tile> = emptySet()): List<Tile>? {

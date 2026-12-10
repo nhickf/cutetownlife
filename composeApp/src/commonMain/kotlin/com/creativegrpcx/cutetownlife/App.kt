@@ -2,8 +2,11 @@ package com.creativegrpcx.cutetownlife
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -89,6 +92,8 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
         val backStack = rememberNavBackStack(navKeys, TitleKey)
         // The system Back in the world is the pause menu's Esc (CTL-814): the world handles it, nothing is popped.
         val worldBack = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+        // The title's notice after the host stopped the game (CTL-989): shown once, then cleared.
+        var titleNotice by rememberSaveable { mutableStateOf<String?>(null) }
         NavDisplay(
             backStack = backStack,
             onBack = {
@@ -107,6 +112,8 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
                         onCreate = { backStack.add(CreateKey(it)) },
                         onSettings = { backStack.add(SettingsKey()) },
                         onPlayTogether = { backStack.add(PlayTogetherKey) },
+                        notice = titleNotice,
+                        onNoticeShown = { titleNotice = null },
                     )
                 }
                 entry<SavesKey> {
@@ -162,6 +169,10 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
                     WorldRoute(
                         key,
                         onLeave = { backStack.backToTitle() },
+                        onHostStopped = { host ->
+                            titleNotice = "$host stopped hosting."
+                            backStack.backToTitle()
+                        },
                         onQuitToDesktop = onQuit,
                         backPresses = worldBack,
                         onOpenSettings = { backStack.add(SettingsKey(fromGame = true)) },

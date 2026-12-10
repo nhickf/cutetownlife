@@ -207,11 +207,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v63.json is world-v62.json as version 63 writes it (CTL-980's fields at their defaults).
+        val loaded = load("world-v63.json")
+        assertEquals(63, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(64, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v63 -> 64 migration (CTL-989): no board trades today.
+        assertTrue(loaded.state.players.all { it.boardTradesToday.isEmpty() })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion62SaveLoads() {
         // world-v62.json is world-v61.json as version 62 writes it (CTL-979's field at its default: nobody away).
         val loaded = load("world-v62.json")
         assertEquals(62, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(63, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v62 -> 63 migration (CTL-980): no helpers, no away nights, no last listing, the helper numbers' defaults.
         assertTrue(loaded.state.players.all { it.helpers == null && it.awayNights.isEmpty() && it.lastListed == null })
