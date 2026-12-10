@@ -3638,7 +3638,7 @@
      "name": "Fishing dock",
      "type": "sprite",
      "x": 921,
-     "y": 647,
+     "y": 659,
      "width": 46,
      "height": 89,
      "properties": [
@@ -7025,7 +7025,7 @@
      "id": 241,
      "name": "nb-pier",
      "x": 936,
-     "y": 744,
+     "y": 680,
      "width": 0,
      "height": 0,
      "point": true
@@ -7733,7 +7733,7 @@
      "name": "Fishing dock",
      "type": "pier",
      "x": 928,
-     "y": 640,
+     "y": 656,
      "width": 32,
      "height": 112,
      "rotation": 0,
