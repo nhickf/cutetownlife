@@ -150,6 +150,8 @@ data class GameState(
     val lastElection: ElectionResult? = null,
     /** Every skim of a town project (CTL-958, [Scandal]), oldest first: its lead, its story and its hearing. */
     val scandals: List<Scandal> = emptyList(),
+    /** Each post's last day ([GameDate.day]) a shift of it was worked (CTL-967): that night's guards read it. */
+    val onDuty: Map<Post, Int> = emptyMap(),
 ) {
     companion object {
         /**
@@ -432,6 +434,12 @@ data class Player(
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
      */
     val scandalUntil: Int? = null,
+    /** The public post the player holds (CTL-967, [Action.ApplyForPost]); null: none. Only humans apply. */
+    val post: Post? = null,
+    /** Post shifts worked so far (CTL-967): every [GovernmentTunables.postReputationShifts]th adds 1 reputation. */
+    val postShifts: Int = 0,
+    /** Today's post shifts' pay, paid tonight out of the Village Fund (CTL-967, [postPayPaid]); never debt. */
+    val postPayDue: Long = 0,
 ) {
     /** True while unpaid rent keeps the stall from being stocked, after [Tunables.suspendAfterUnpaidDays] nights. */
     fun stallSuspended(tunables: Tunables): Boolean = debt > 0 && unpaidRentDays >= tunables.suspendAfterUnpaidDays
@@ -809,6 +817,15 @@ sealed interface Action {
      * once; the stamina isn't refilled.
      */
     data object RepairKitchen : Action
+
+    /**
+     * Apply for a public [post] at the Village Hall (CTL-967, [applyForPost]): humans only, in the Hall's hours, with
+     * [GovernmentTunables.postMinReputation] reputation, one post a player. Free; no clock or stamina.
+     */
+    data class ApplyForPost(val post: Post) : Action
+
+    /** Give the post up (CTL-967, [leavePost]), any time and anywhere. */
+    data object LeavePost : Action
 
     /**
      * Skim the town project being built (CTL-958, [skimProject]): the player Chief at the chief desk in the Hall's hours,
@@ -1758,6 +1775,18 @@ sealed interface Rejection {
     /** Only a player Chief can be recalled (CTL-947): the Chief is a villager. */
     data object NoPlayerChief : Rejection
 
+    /** A post needs [needed] reputation; the player has [have] (CTL-967). */
+    data class ReputationTooLow(val needed: Int, val have: Int) : Rejection
+
+    /** The player holds [post] already (CTL-967): one post a player. */
+    data class HasPost(val post: Post) : Rejection
+
+    /** The player holds no post (CTL-967): nothing to leave. */
+    data object NoPost : Rejection
+
+    /** [post]'s shift is only for a player holding it (CTL-967). */
+    data class NotYourPost(val post: Post) : Rejection
+
     /** The player asked for this recall already (CTL-947). */
     data object AlreadyAsked : Rejection
 
@@ -2059,6 +2088,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.TreatSickness -> state.treatSickness(actor)
 
         Action.RepairKitchen -> state.repairKitchen(actor)
+
+        is Action.ApplyForPost -> state.applyForPost(actor, action.post)
+
+        Action.LeavePost -> state.leavePost(actor)
 
         Action.SkimProject -> state.skimProject(actor)
 

@@ -205,7 +205,7 @@ class FundBookTest {
         val s = world().copy(townProject = ProjectRun(TownProject.WAITING_SHED, startedOn = 1))
             .act(Action.Donate(500))
         assertEquals(DecodeResult.Ok(s, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(s)))
-        assertEquals(56, SaveCodec.CURRENT_VERSION)
+        assertEquals(57, SaveCodec.CURRENT_VERSION)
         // A version 42 save on Dry 40 (the Rainy season's 12th day) with ₱7,300 in the fund: no `fundBook`.
         val old42 = world().copy(date = GameDate(40), villageFund = 7_300)
         val root = Json.parseToJsonElement(SaveCodec.encode(old42)).jsonObject

@@ -274,9 +274,52 @@ class WorldTest {
         assertEquals(BEFORE_CTL_965, sha256(withoutFire(root).toString()))
     }
 
+    @Test
+    fun postsLeaveTheBrainsPlayAsItWas() {
+        // CTL-967: no brain applies for a post or works its shift; the save differs only by each player's `post`,
+        // `postShifts` and `postPayDue`, the state's `onDuty`, the government's post numbers, the night's `postPay`,
+        // `watchOnDuty` and `healthDeskOpen`, and version 57: without them it is byte for byte CTL-965's (BEFORE_CTL_967).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertTrue(state.players.all { it.post == null && it.postShifts == 0 && it.postPayDue == 0L })
+        assertTrue(state.onDuty.isEmpty())
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_967, sha256(withoutPosts(root).toString()))
+    }
+
+    /** [root] (a save) as version 56 wrote it: none of CTL-967's fields. withoutFire starts from it. */
+    private fun withoutPosts(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val postNumbers = setOf("postMinReputation", "postShiftPesos", "postReputationShifts", "postShiftStarts")
+        val government = tunables["government"]?.let { g -> JsonObject(g.jsonObject.filterKeys { it !in postNumbers }) }
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map {
+                JsonObject(it.jsonObject - "post" - "postShifts" - "postPayDue")
+            },
+        )
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night is JsonObject) {
+                val nightPlayers = night["players"]?.jsonArray?.map { JsonObject(it.jsonObject - "postPay") }
+                val flags = JsonObject(night - "watchOnDuty" - "healthDeskOpen")
+                if (nightPlayers == null) flags else JsonObject(flags + ("players" to JsonArray(nightPlayers)))
+            } else {
+                night
+            }
+        }
+        val before = JsonObject(
+            (state - "onDuty") + ("players" to players) +
+                listOfNotNull(
+                    government?.let { "tunables" to JsonObject(tunables + ("government" to it)) },
+                    lastNight?.let { "lastNight" to it },
+                ),
+        )
+        return JsonObject(root + ("version" to JsonPrimitive(56)) + ("state" to before))
+    }
+
     /** [root] (a save) as version 55 wrote it: none of CTL-965's fields. withoutDeepCave starts from it. */
     private fun withoutFire(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutPosts(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val fireNumbers = setOf(
             "fireChancePercent",
@@ -1674,7 +1717,14 @@ class WorldTest {
         // numbers; worlds play incidents Off and no brain cooks, so the play is unchanged
         // (fireLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-962's, BEFORE_CTL_965). withoutDeepCave
         // strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "1593ad9cd4809c6620852537d7b446f4448cdc2963ab0b7ccfdff34994bd5edb"
+        // CTL-967: save version 57, each player's post, postShifts and postPayDue, the state's onDuty, the night's
+        // postPay, watchOnDuty and healthDeskOpen, the government's post numbers; no brain takes a post, so the play is
+        // unchanged (postsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-965's, BEFORE_CTL_967).
+        // withoutFire strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "84a43e3a201fe7771d371d5e71187178d6c593eb8c37ea8805c5da73c790cfea"
+
+        /** CTL-965's pin (the save before the posts), which the save gives back with CTL-967's fields left out. */
+        const val BEFORE_CTL_967 = "1593ad9cd4809c6620852537d7b446f4448cdc2963ab0b7ccfdff34994bd5edb"
 
         /** CTL-962's pin (the save before fire), which the save gives back with CTL-965's fields left out. */
         const val BEFORE_CTL_965 = "4e400b1366b8f3359afc6a8d92f7b0d5ed45eb0eafae326c54a2e9aec6dde5f8"

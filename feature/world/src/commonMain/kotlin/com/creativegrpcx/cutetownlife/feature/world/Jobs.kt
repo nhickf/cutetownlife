@@ -62,7 +62,8 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
     val cost = t.shiftCost(level)
     val pay = pesos(t.shiftPay(level, player.role, wageIndexPermille))
     val done = player.shiftsToday >= t.maxShiftsADay
-    val rows = Job.entries.map { job ->
+    // The posts' shifts (CTL-967) get their own card with CTL-968; the board lists the side jobs.
+    val rows = Job.entries.filter { it in t.shiftStarts }.map { job ->
         val starts = t.shiftStarts.getValue(job)
         val next = starts.firstOrNull { it >= player.clock }
         val hours = cost.minutes / MINUTES_PER_HOUR
@@ -123,6 +124,8 @@ private fun Job.label(): Pair<String, String> = when (this) {
     Job.CONSTRUCTION -> "Construction helper" to "Town project site"
     Job.DELIVERY -> "Delivery rider" to "Around the village"
     Job.CORNER_STORE -> "Corner store helper" to "Corner store"
+    Job.WATCH_PATROL -> "Watch patrol" to "Around the village"
+    Job.HEALTH_DESK -> "Health desk" to "Village Hall"
 }
 
 private const val MINUTES_PER_HOUR = 60

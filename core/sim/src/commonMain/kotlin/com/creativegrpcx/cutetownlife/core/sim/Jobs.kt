@@ -2,7 +2,10 @@ package com.creativegrpcx.cutetownlife.core.sim
 
 import kotlinx.serialization.Serializable
 
-/** The side jobs, each with fixed shift start times ([Tunables.shiftStarts]). */
+/**
+ * The side jobs, each with fixed shift start times ([Tunables.shiftStarts]), and the posts' shifts (CTL-967, [post]:
+ * [GovernmentTunables.postShiftStarts]; [Tunables.startsOf] reads either).
+ */
 @Serializable
 enum class Job {
     /** At the wholesale market, from 05:00. */
@@ -16,6 +19,12 @@ enum class Job {
 
     /** At 08:00 or 14:00. */
     CORNER_STORE,
+
+    /** The Village Watch's night patrol, from 18:00 (CTL-967): only for a player holding [Post.WATCH]. */
+    WATCH_PATROL,
+
+    /** The health desk, at 08:00 or 13:00 (CTL-967): only for a player holding [Post.HEALTH_WORKER]. */
+    HEALTH_DESK,
 }
 
 /**
@@ -43,13 +52,27 @@ fun Tunables.shiftCost(laborLevel: Int): Cost {
  * One shift of [job] for [actor], starting at their clock: only at the job's start times, at most
  * [Tunables.maxShiftsADay] a day, and it must end by 02:00 (the usual time and stamina check). The pay, from the
  * player's Labor level and the town's wage index, is due at night: it's paid with the night's cash flows
- * ([Player.wagesDue], debt first). The shift gives 30 Labor XP; its stamina follows the Labor level.
+ * ([Player.wagesDue], debt first). The shift gives 30 Labor XP; its stamina follows the Labor level. A post's shift
+ * (CTL-967) needs the post ([Rejection.NotYourPost]) and pays from the Fund in Public Service XP ([workedPostShift]).
  */
 internal fun GameState.workShift(actor: String, job: Job): Outcome {
     val player = player(actor)
     if (player.shiftsToday >= tunables.maxShiftsADay) return reject(Rejection.ShiftLimitReached(tunables.maxShiftsADay))
-    if (player.clock !in tunables.shiftStarts.getValue(job)) return reject(Rejection.NotAStartTime(job, player.clock))
+    val post = job.post
+    if (post != null && player.post != post) return reject(Rejection.NotYourPost(post))
+    if (player.clock !in tunables.startsOf(job)) return reject(Rejection.NotAStartTime(job, player.clock))
     val level = player.level(Skill.LABOR)
+    if (post != null) {
+        // A post's shift (CTL-967): the same time, stamina and daily cap, paid out of the Fund tonight.
+        val worked = spend(tunables.shiftCost(level), actor) {
+            it.copy(
+                shiftsToday = it.shiftsToday + 1,
+                tally = it.tally.copy(shiftsWorked = it.tally.shiftsWorked + 1),
+            ).workedPostShift(this, post)
+        }
+        if (worked.rejection != null) return worked
+        return worked.copy(state = worked.state.copy(onDuty = worked.state.onDuty + (post to date.day)))
+    }
     val pay = tunables.shiftPay(level, player.role, wageIndexPermille)
     return spend(tunables.shiftCost(level), actor) {
         it.copy(

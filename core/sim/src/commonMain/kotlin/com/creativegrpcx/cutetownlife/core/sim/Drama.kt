@@ -202,18 +202,27 @@ internal data class IncidentsNight(
  * [Sickness.until] has come clears. Then, unless incidents are Off, for each human player past their first
  * [DramaTunables.incidentQuietDays] play days, one roll from [incidentSeed] (0..99): below the theft chance a theft,
  * below theft plus cold chance a cold, below those plus the fire chance a kitchen fire (CTL-965), else nothing, so at
- * most one incident a player.
+ * most one incident a player. A Watch patrol worked today ([Post.WATCH], CTL-967) keeps every thief away tonight and a
+ * health desk shift ([Post.HEALTH_WORKER]) every cold.
  */
 internal fun GameState.incidentsNight(tonight: GameDate): IncidentsNight {
     val thefts = mutableMapOf<String, Theft>()
     val sicknesses = mutableMapOf<String, Sickness>()
     val fires = mutableSetOf<String>()
+    val watch = postWorked(Post.WATCH, tonight.day)
+    val healthDesk = postWorked(Post.HEALTH_WORKER, tonight.day)
     val after = players.map { player ->
         var current = player
         if (current.sick != null && current.sick!!.until <= tonight.day) current = current.copy(sick = null)
         val quiet = current.playDay(tonight.day) <= tunables.drama.incidentQuietDays
         if (!current.human || quiet || tunables.drama.incidents == IncidentLevel.OFF) return@map current
-        val chances = tunables.incidentChances(current, tonight.season, tonight.day)
+        val chances = tunables.incidentChances(current, tonight.season, tonight.day).let {
+            // The posts' guards (CTL-967): a Watch patrol today stops thefts, a health desk shift colds.
+            it.copy(
+                theft = if (watch) 0 else it.theft,
+                sick = if (healthDesk) 0 else it.sick,
+            )
+        }
         val roll = SeededRandom(incidentSeed(tonight.day, current.id)).nextInt(0, 100)
         when {
             roll < chances.theft -> stolenFrom(current)?.let { (robbed, theft) ->

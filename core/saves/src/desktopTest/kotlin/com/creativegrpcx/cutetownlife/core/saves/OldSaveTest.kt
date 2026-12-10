@@ -118,6 +118,9 @@ import okio.fakefilesystem.FakeFileSystem
  * `photoEntries`, `hallPhoto`, `dailyEntries` or `readerPhoto`, and the `photos` tunables without CTL-951's numbers.
  * `saves/world-v51.json` is version 51's (the v50 fixture with CTL-951's fields at their empty values, before CTL-956): no
  * `drama` tunables, and nobody `sick` or with a `doorLock`.
+ * `saves/world-v56.json` is version 56's (the v55 fixture with CTL-965's migration applied, which writes nothing, before
+ * CTL-967): no player `post`, `postShifts` or `postPayDue`, no `onDuty`, no night `postPay`, `watchOnDuty` or
+ * `healthDeskOpen`, and the government tunables without CTL-967's numbers.
  */
 class OldSaveTest {
     /**
@@ -202,10 +205,25 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        val loaded = load("world-v56.json")
+        assertEquals(56, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(57, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v56 -> 57 migration (CTL-967): nobody holds a post, no post shifts or pay due, nobody on duty, the
+        // government's post numbers at their defaults.
+        assertEquals(GovernmentTunables(), loaded.state.tunables.government)
+        assertEquals(true, loaded.state.players.all { it.post == null && it.postShifts == 0 && it.postPayDue == 0L })
+        assertEquals(emptyMap(), loaded.state.onDuty)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion55SaveLoads() {
         val loaded = load("world-v55.json")
         assertEquals(55, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(56, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v55 -> 56 migration (CTL-965): the fire numbers at their defaults, nobody scorched, no extinguisher, nobody
         // has cooked.
