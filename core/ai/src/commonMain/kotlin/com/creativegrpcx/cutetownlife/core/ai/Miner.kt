@@ -82,8 +82,11 @@ internal class Miner(
 
     private fun perStamina(floor: Int): Double = rockValue(floor) / t.swingCost(floor).stamina
 
+    /** The deepest floor the brain goes to: the cave's bottom, at most [MiningTunables.brainMaxFloor] (CTL-962). */
+    private val deepest: Int get() = minOf(m.floors, m.brainMaxFloor)
+
     /** The floor whose rocks bring most a point of stamina, the shallowest of equals. */
-    fun targetFloor(): Int = (1..m.floors).maxBy { perStamina(it) }
+    fun targetFloor(): Int = (1..deepest).maxBy { perStamina(it) }
 
     /** Where it enters the cave: the deepest elevator floor on the way to [targetFloor], else floor 1. */
     fun entryFloor(): Int {
@@ -94,7 +97,7 @@ internal class Miner(
 
     /** Down the ladder: on the way to [targetFloor], or when the next floor brings as much a point of stamina. */
     private fun wantsDeeper(floor: Int): Boolean =
-        floor < m.floors && (floor < targetFloor() || perStamina(floor + 1) >= perStamina(floor))
+        floor < deepest && (floor < targetFloor() || perStamina(floor + 1) >= perStamina(floor))
 
     private fun caveOpen(): Boolean =
         state.stormToday?.strength.let { it != StormStrength.TYPHOON && it != StormStrength.SUPER_TYPHOON }

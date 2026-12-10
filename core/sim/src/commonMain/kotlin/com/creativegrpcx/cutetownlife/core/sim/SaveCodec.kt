@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 54
+    const val CURRENT_VERSION = 55
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -95,7 +95,51 @@ object SaveCodec {
         51 to ::drama,
         52 to ::lostThings,
         53 to ::scandals,
+        54 to ::deepCave,
     )
+
+    /**
+     * Version 54 → 55: the deep cave (CTL-962). An older world's saved mining tunables get [MiningTunables.floors] 40
+     * (a saved number above it kept), the bands from floor 21 and 31 appended after the saved ones (unless a band from
+     * that floor is saved), gold ore, jade and both fossils in `junkshopBuys` and `junkshopReducedGoods` and gold ore's
+     * smelt to a gold bar in `bars` (any saved value of the same key kept); [MiningTunables.wholeFinds] and
+     * [MiningTunables.brainMaxFloor] (20) load at their defaults. Everything else stays.
+     */
+    internal fun deepCave(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val mining = tunables["mining"] as? JsonObject ?: return state
+        val defaults = MiningTunables()
+        val deep = defaults.floorBands.filter { it.fromFloor > DEEP_CAVE_FROM }
+        var updated = mining
+        val floors = (mining["floors"] as? JsonPrimitive)?.int ?: defaults.floors
+        updated = JsonObject(updated + ("floors" to JsonPrimitive(maxOf(floors, defaults.floors))))
+        (mining["floorBands"] as? JsonArray)?.let { saved ->
+            val from = saved.mapNotNull { ((it as? JsonObject)?.get("fromFloor") as? JsonPrimitive)?.int }
+            val more = deep.filter {
+                it.fromFloor !in from
+            }.map { json.encodeToJsonElement(FloorBand.serializer(), it) }
+            if (more.isNotEmpty()) updated = JsonObject(updated + ("floorBands" to JsonArray(saved + more)))
+        }
+        val added = listOf(ItemIds.GOLD_ORE, ItemIds.JADE, ItemIds.SHELL_FOSSIL, ItemIds.FERN_FOSSIL)
+        updated = listOf("junkshopBuys", "junkshopReducedGoods").fold(updated) { acc, key ->
+            val saved = acc[key] as? JsonArray ?: return@fold acc
+            val ids = saved.map { it.jsonPrimitive.content }
+            val more = added.filter { it !in ids }.map { JsonPrimitive(it) }
+            if (more.isEmpty()) acc else JsonObject(acc + (key to JsonArray(saved + more)))
+        }
+        (updated["bars"] as? JsonObject)?.let { bars ->
+            if (ItemIds.GOLD_ORE !in bars) {
+                updated =
+                    JsonObject(
+                        updated + ("bars" to JsonObject(bars + (ItemIds.GOLD_ORE to JsonPrimitive(ItemIds.GOLD_BAR)))),
+                    )
+            }
+        }
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("mining" to updated))))
+    }
+
+    /** The last floor band before the deep cave's (CTL-962): bands from a floor above it are the new ones. */
+    private const val DEEP_CAVE_FROM = 20
 
     /**
      * Version 53 → 54: scandals (CTL-958). No skims, no scandals, no caught officials, nobody's stall under a scandal, a

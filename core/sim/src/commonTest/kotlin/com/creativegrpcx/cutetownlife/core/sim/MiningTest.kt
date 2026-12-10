@@ -199,7 +199,7 @@ class MiningTest {
         val elevator = atQuarry().withMining { it.copy(elevator = 5) }
         assertEquals(5, elevator.act(Action.EnterCave(5)).player.mining.floor)
         assertEquals(Rejection.NoElevator(10), elevator.refused(Action.EnterCave(10)))
-        assertEquals(Rejection.DeepestFloor(20), onFloor(20).refused(Action.DescendLadder))
+        assertEquals(Rejection.DeepestFloor(40), onFloor(40).refused(Action.DescendLadder))
     }
 
     @Test

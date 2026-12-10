@@ -73,5 +73,9 @@
   { "id": "sugar", "category": "PANTRY", "basePrice": 20, "weightKg": 1.0, "shelfDays": 60 },
   { "id": "gold_bar", "category": "MINED", "unit": "PIECE", "basePrice": 2200, "weightKg": 1.0 },
   { "id": "ruby", "category": "MINED", "unit": "PIECE", "basePrice": 900, "weightKg": 0.2 },
+  { "id": "gold_ore", "category": "MINED", "unit": "PIECE", "basePrice": 500, "weightKg": 2.0 },
+  { "id": "jade", "category": "MINED", "unit": "PIECE", "basePrice": 600, "weightKg": 0.2 },
+  { "id": "shell_fossil", "category": "MINED", "unit": "PIECE", "basePrice": 1000, "weightKg": 0.5 },
+  { "id": "fern_fossil", "category": "MINED", "unit": "PIECE", "basePrice": 1500, "weightKg": 0.5 },
   { "id": "whole_roast_pig", "category": "ROAST", "unit": "PIECE", "basePrice": 6000, "weightKg": 12.0, "shelfDays": 1 }
 ]

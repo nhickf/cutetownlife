@@ -248,9 +248,48 @@ class WorldTest {
         assertEquals(BEFORE_CTL_958, sha256(withoutScandals(root).toString()))
     }
 
+    @Test
+    fun theDeepCaveLeavesTheBrainsPlayAsItWas() {
+        // CTL-962: the miner brain goes no deeper than brainMaxFloor (20), so it plays floors 1–20 as before; the save
+        // differs only by the mining tunables (floors 40, the bands from 21 and 31, the junkshop's new goods, gold ore's
+        // smelt, wholeFinds, brainMaxFloor) and version 55: without them it is byte for byte CTL-958's
+        // (BEFORE_CTL_962, the solo pin before this ticket).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        assertEquals(20, state.tunables.mining.brainMaxFloor)
+        assertTrue(state.players.all { it.mining.elevator <= 20 })
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_962, sha256(withoutDeepCave(root).toString()))
+    }
+
+    /** [root] (a save) as version 54 wrote it: none of CTL-962's mining numbers. withoutScandals starts from it. */
+    private fun withoutDeepCave(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val mining = tunables.getValue("mining").jsonObject
+        val deepGoods = setOf("gold_ore", "jade", "shell_fossil", "fern_fossil")
+        fun withoutDeepGoods(key: String) =
+            key to JsonArray(mining.getValue(key).jsonArray.filter { it.jsonPrimitive.content !in deepGoods })
+        val older = JsonObject(
+            mining - "wholeFinds" - "brainMaxFloor" + mapOf(
+                "floors" to JsonPrimitive(20),
+                "floorBands" to JsonArray(
+                    mining.getValue("floorBands").jsonArray.filter {
+                        it.jsonObject.getValue("fromFloor").jsonPrimitive.content.toInt() <= 20
+                    },
+                ),
+                withoutDeepGoods("junkshopBuys"),
+                withoutDeepGoods("junkshopReducedGoods"),
+                "bars" to JsonObject(mining.getValue("bars").jsonObject - "gold_ore"),
+            ),
+        )
+        val before = JsonObject(state + ("tunables" to JsonObject(tunables + ("mining" to older))))
+        return JsonObject(root + ("version" to JsonPrimitive(54)) + ("state" to before))
+    }
+
     /** [root] (a save) as version 53 wrote it: none of CTL-958's fields. withoutLostThings starts from it. */
     private fun withoutScandals(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutDeepCave(root).getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val newNumbers = setOf(
             "skimPercent",
@@ -1579,7 +1618,13 @@ class WorldTest {
         // entry's receipt, the night's hearing and the scandal numbers; worlds play politics Clean, so nobody skims and
         // the play is unchanged (scandalsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-957's,
         // BEFORE_CTL_958). withoutLostThings strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "13d31827cb471a2bd8db635321dfa566df7e6dc2d57937db5952eb56bfe398bf"
+        // CTL-962: save version 55 and the deep cave's mining numbers; the miner brain stays on floors 1–20
+        // (brainMaxFloor), so the play is unchanged (theDeepCaveLeavesTheBrainsPlayAsItWas: without them the save
+        // hashes to CTL-958's, BEFORE_CTL_962). withoutScandals strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "4e400b1366b8f3359afc6a8d92f7b0d5ed45eb0eafae326c54a2e9aec6dde5f8"
+
+        /** CTL-958's pin (the save before the deep cave), which the save gives back with CTL-962's numbers left out. */
+        const val BEFORE_CTL_962 = "13d31827cb471a2bd8db635321dfa566df7e6dc2d57937db5952eb56bfe398bf"
 
         /** CTL-957's pin (the save before scandals), which the save gives back with CTL-958's fields left out. */
         const val BEFORE_CTL_958 = "d626b38cbdd41ced1403148cf1e8caf6d7a1e9bee0f5ab50895e647c93eca2dd"
