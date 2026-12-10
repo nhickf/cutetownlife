@@ -147,6 +147,19 @@ The server's game logic as plain Kotlin, so sprint 24's Ktor server only moves m
 - One small PR; the auto-merge skips `libs.versions.toml`, so it waits for Nhick (say so in the PR). It blocks only
   sprint 24's server module.
 
+**For Nhick (PO check-in 2026-12-11): no PR exists.** The loop and the PO may not edit `libs.versions.toml`, so add
+these under `[libraries]`, next to the other ktor lines, and push to develop:
+
+```toml
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
+ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
+ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
+```
+
+Then set CTL-983 `done` and CTL-993 `todo` in STATUS.md.
+
 **Acceptance criteria**
 - [ ] The build passes with the entries unused.
 
