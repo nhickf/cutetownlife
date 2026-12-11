@@ -211,6 +211,9 @@ enum class MoneyFlow {
 
     /** A leased vehicle's boundary each night (CTL-1004, [leaseTonight]): to its owner, Raf for now, so a sink. */
     LEASE,
+
+    /** A passenger's fare, paid to the driver at the end of the ride (CTL-1008, [Action.TakeRide]): a faucet. */
+    FARES_EARNED,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -221,7 +224,7 @@ enum class MoneyFlow {
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
             SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY, DAILY_GOAL,
-            STORY_PAY, READER_PHOTO, FAMILY_GIFT, FAIR_PRIZE,
+            STORY_PAY, READER_PHOTO, FAMILY_GIFT, FAIR_PRIZE, FARES_EARNED,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,

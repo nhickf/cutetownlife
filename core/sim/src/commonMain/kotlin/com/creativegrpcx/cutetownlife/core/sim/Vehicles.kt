@@ -127,6 +127,8 @@ data class VehicleTunables(
     val superTyphoonDamage: Int = 35,
     /** The house level from which the house has a carport that covers every vehicle at home (CTL-1005: upgrade 1). */
     val carportHouseLevel: Int = 1,
+    /** The tricycle franchise, the terminal and its passengers (CTL-1008). */
+    val transport: TransportTunables = TransportTunables(),
 ) {
     companion object {
         /**

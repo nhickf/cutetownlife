@@ -177,6 +177,8 @@ data class GameState(
     val fairEntries: List<FairEntry> = emptyList(),
     /** The fair's night the village last won a category (CTL-998), for [fairDemandPercent]; null before any win. */
     val fairWonOn: Int? = null,
+    /** The tricycle terminal's line and today's passengers taken or passed (CTL-1008); cleared every night. */
+    val terminal: Terminal = Terminal(),
 ) {
     companion object {
         /**
@@ -468,6 +470,8 @@ data class Player(
     val lease: Lease? = null,
     /** A lease ended today (CTL-1004, [Action.EndLease]): that day's boundary and fuel are still paid tonight. */
     val leaseEnded: LeaseEnded? = null,
+    /** The player's tricycle franchise (CTL-1008, [Action.BuyFranchise]); null: none. */
+    val franchise: Franchise? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -928,6 +932,35 @@ sealed interface Action {
     /** Give the leased vehicle back (CTL-1004): any time, no clock; nothing is charged from tonight. */
     @Serializable
     data object EndLease : Action
+
+    /**
+     * Buy the tricycle franchise at the Village Hall (CTL-1008, D-1503, [franchiseRefusal]): [franchisePrice]
+     * ([MoneyFlow.PERMITS]), then [TransportTunables.franchiseSeasonPesos] each season's first night; an errand.
+     */
+    @Serializable
+    data object BuyFranchise : Action
+
+    /**
+     * Join the end of the terminal line [at] the jeep stop ([TERMINAL_PLACE], CTL-1008) while riding a tricycle with a
+     * franchise ([joinTerminalRefusal]); no clock. Moving away, going to bed or getting off clears the place.
+     */
+    @Serializable
+    data class JoinTerminal(val at: String) : Action
+
+    /** Leave the terminal line (CTL-1008); no clock. */
+    @Serializable
+    data object LeaveTerminal : Action
+
+    /**
+     * Take passenger [id] (CTL-1008, [rideRefusal]): only the first in line it is offered to; the drive's minutes, the
+     * fare and Labor XP, then the end of the line again.
+     */
+    @Serializable
+    data class TakeRide(val id: String) : Action
+
+    /** Pass passenger [id] to the next in line, or to Raf when nobody is left (CTL-1008, [rideRefusal]); free. */
+    @Serializable
+    data class PassRide(val id: String) : Action
 
     /** Swing at one of today's open-quarry rock nodes. */
     @Serializable
@@ -1479,6 +1512,34 @@ sealed interface Rejection {
     /** The player leases nothing (CTL-1004). */
     @Serializable
     data object NotLeasing : Rejection
+
+    /** The player holds the tricycle franchise already (CTL-1008). */
+    @Serializable
+    data object AlreadyFranchised : Rejection
+
+    /** Carrying passengers needs the tricycle franchise from the Village Hall (CTL-1008). */
+    @Serializable
+    data object NeedsFranchise : Rejection
+
+    /** The terminal line is for drivers on a tricycle (CTL-1008). */
+    @Serializable
+    data object NotOnTricycle : Rejection
+
+    /** The player is in the terminal line already (CTL-1008). */
+    @Serializable
+    data object AlreadyInLine : Rejection
+
+    /** The player isn't in the terminal line (CTL-1008). */
+    @Serializable
+    data object NotInLine : Rejection
+
+    /** The passenger goes to a driver ahead in the line (CTL-1008). */
+    @Serializable
+    data object NotFirst : Rejection
+
+    /** The passenger isn't waiting: not arrived yet, taken, or gone with Raf (CTL-1008). */
+    @Serializable
+    data object RideGone : Rejection
 
     /** The player's [kind] of vehicle has broken down (CTL-1005): repair it first. */
     @Serializable
@@ -2632,10 +2693,11 @@ private fun act(state: GameState, actor: String, action: Action): Outcome {
     val rolled = if (state.players.any { it.id == actor }) state.withDailyGoalsFor(actor) else state
     val outcome = actOn(rolled, actor, action)
     if (outcome.rejection != null) return outcome.copy(state = state)
-    if (action == Action.Sleep) return outcome
+    // Moving away, bed or getting off clears a place in the terminal line (CTL-1008).
+    if (action == Action.Sleep) return outcome.copy(state = outcome.state.terminalKept(actor, action))
     // The player was active today (the size factor's ratchet counts recent humans); a night may already have run.
     val counted = if (outcome.state.date == state.date) outcome.state.countDaily(actor, action) else outcome.state
-    val after = counted.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) }
+    val after = counted.updatePlayer(actor) { it.copy(lastActiveDay = state.date.day) }.terminalKept(actor, action)
     val (found, sets) = newFinds(
         state.players.firstOrNull { it.id == actor },
         after.players.firstOrNull {
@@ -2812,6 +2874,16 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.CallMechanic -> state.callMechanic(actor, action.kind)
 
         is Action.TakeLicenseTest -> state.takeLicenseTest(actor, action.answers)
+
+        Action.BuyFranchise -> state.buyFranchise(actor)
+
+        is Action.JoinTerminal -> state.joinTerminal(actor, action.at)
+
+        Action.LeaveTerminal -> state.leaveTerminal(actor)
+
+        is Action.TakeRide -> state.takeRide(actor, action.id)
+
+        is Action.PassRide -> state.passRide(actor, action.id)
 
         Action.LeaseTricycle -> state.leaseTricycle(actor)
 

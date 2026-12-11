@@ -123,7 +123,14 @@ class SkillsViewModelTest {
         vm.openSkills()
         vm.onAction(WorldAction.OpenSkill(Skill.LABOR))
         val detail = assertNotNull(vm.ui.skills?.detail)
-        assertEquals(listOf("Side-job shift: 47 XP, +25% as your core skill"), detail.xp)
+        // CTL-1008: a passenger driven gives Labor XP too.
+        assertEquals(
+            listOf(
+                "Side-job shift: 47 XP, +25% as your core skill",
+                "A passenger driven: 6 XP, +25% as your core skill",
+            ),
+            detail.xp,
+        )
         assertNull(detail.noXp)
         assertEquals(
             listOf(

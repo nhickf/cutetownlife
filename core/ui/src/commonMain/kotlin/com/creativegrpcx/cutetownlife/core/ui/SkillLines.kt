@@ -111,6 +111,7 @@ val XpAction.title: String
         XpAction.CATCH -> "A fish landed"
         XpAction.MINE -> "A swing at a rock"
         XpAction.COOK -> "A portion cooked"
+        XpAction.DRIVE -> "A passenger driven"
     }
 
 /**
