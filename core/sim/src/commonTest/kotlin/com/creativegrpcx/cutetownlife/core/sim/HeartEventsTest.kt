@@ -199,7 +199,7 @@ class HeartEventsTest {
 
     @Test
     fun aVersion29SaveLoadsWithNoEventsSeen() {
-        assertEquals(79, SaveCodec.CURRENT_VERSION)
+        assertEquals(80, SaveCodec.CURRENT_VERSION)
         val state = withPoints(480)
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":29")
             .replace(Regex(",\"heartEventsSeen\":\\[[^\\]]*\\]"), "")

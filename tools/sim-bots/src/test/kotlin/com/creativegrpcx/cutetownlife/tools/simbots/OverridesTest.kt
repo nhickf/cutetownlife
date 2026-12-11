@@ -47,8 +47,8 @@ class OverridesTest {
         val command = parse("solo")
         assertEquals(emptyMap(), command.overrides)
         val run = runWorld(Scenarios.named("solo"), seeds = 1, years = 1).single()
-        // The world runner turns the AI Chief off unless a scenario turns it on (CTL-932), and incidents and politics off
-        // (CTL-956); every other number is the default.
+        // The world runner turns the AI Chief off unless a scenario turns it on (CTL-932), incidents and politics off
+        // (CTL-956) and hauls off (CTL-1014); every other number is the default.
         assertEquals(CHIEF_OFF, run.world.state.tunables)
         assertTrue(worldReport(listOf(run)).startsWith("Overrides: none\n"))
     }
@@ -175,6 +175,7 @@ class OverridesTest {
         val CHIEF_OFF = Balance.DEFAULT.copy(
             government = Balance.DEFAULT.government.copy(aiChiefBuilds = false),
             drama = Balance.DEFAULT.drama.copy(incidents = IncidentLevel.OFF, politics = Politics.CLEAN),
+            requests = Balance.DEFAULT.requests.copy(haulChancePercent = 0),
         )
     }
 }

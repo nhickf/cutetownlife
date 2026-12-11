@@ -1324,6 +1324,14 @@ sealed interface Action {
     data class FinishRequest(val requestId: Int, val spot: String? = null) : Action
 
     /**
+     * Loads the player's haul [requestId] (CTL-1014, D-1503; [pickUpHaul]) at its from place: the screen sends the
+     * [spot] the player stands at (a village `places` name, or [HAUL_QUARRY] at the quarry). The goods ride on the
+     * vehicle the player is riding; 10 min, no stamina. [FinishRequest] at the haul's [Request.to] delivers them.
+     */
+    @Serializable
+    data class PickUpHaul(val requestId: Int, val spot: String? = null) : Action
+
+    /**
      * Enters today's festival contest (CTL-867, D-901, D-902; [enterContest]), once a contest: a judged one with one
      * [itemId] of [quality] from the bag (the judges keep it), a played one with the run's [score] (null: Auto).
      */
@@ -2351,6 +2359,26 @@ sealed interface Rejection {
     @Serializable
     data class NeedItems(val itemId: String, val needed: Long, val held: Long) : Rejection
 
+    /** A haul (CTL-1014) needs [needed] kg of cargo and the vehicle ridden holds [have] kg. */
+    @Serializable
+    data class CargoTooSmall(val needed: Long, val have: Int) : Rejection
+
+    /** A haul (CTL-1014) is loaded and delivered riding a vehicle. */
+    @Serializable
+    data object NotRiding : Rejection
+
+    /** Request [requestId] isn't a haul (CTL-1014): nothing to load. */
+    @Serializable
+    data class NotAHaul(val requestId: Int) : Rejection
+
+    /** The haul [requestId] is loaded already (CTL-1014): deliver it; it can't be loaded again or dropped. */
+    @Serializable
+    data class HaulLoaded(val requestId: Int) : Rejection
+
+    /** The haul [requestId] isn't loaded yet (CTL-1014): pick it up at its from place first. */
+    @Serializable
+    data class HaulNotLoaded(val requestId: Int) : Rejection
+
     /** No festival contest today (CTL-867). */
     @Serializable
     data object NoContestToday : Rejection
@@ -3140,6 +3168,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.DropRequest -> state.dropRequest(actor, action.requestId)
 
         is Action.FinishRequest -> state.finishRequest(actor, action.requestId, action.spot)
+
+        is Action.PickUpHaul -> state.pickUpHaul(actor, action.requestId, action.spot)
 
         is Action.EnterContest -> state.enterContest(actor, action)
 

@@ -64,9 +64,11 @@ class World(
     aiChief: Boolean = false,
     /** Which of the tunables' drama settings the world keeps (CTL-956); the rest play Off / Clean, the default all. */
     drama: DramaKept = DramaKept(),
+    /** True: villagers post hauls (CTL-1014); false (the default) sets their chance to 0 in [tunables]. */
+    hauls: Boolean = false,
 ) {
     private val table = Table(
-        start(actors, seed, tunables.withAiChief(aiChief).withDrama(drama)).let { state ->
+        start(actors, seed, tunables.withAiChief(aiChief).withDrama(drama).withHauls(hauls)).let { state ->
             state.copy(
                 economyEvents = (
                     state.economyEvents + events.map {
@@ -251,6 +253,18 @@ class World(
                 politics = if (kept.politics) drama.politics else Politics.CLEAN,
             ),
         )
+
+        /**
+         * [this] with hauls off (CTL-1014, [RequestTunables.haulChancePercent] 0) unless [on]: no brain takes, loads or
+         * delivers one, and a haul on the board would only take a BRING's room and move the request ids, so the worlds
+         * play without them, as the saves before CTL-1014 did.
+         */
+        fun Tunables.withHauls(on: Boolean): Tunables =
+            if (on) this else copy(requests = requests.copy(haulChancePercent = 0))
+
+        /** Whether a scenario's [overrides] turn hauls on (CTL-1014): `requests.haulChancePercent` or the `requests` group. */
+        fun haulsIn(overrides: Map<String, JsonElement>): Boolean =
+            overrides.keys.any { it == "requests" || it == "requests.haulChancePercent" }
 
         /**
          * Which drama settings a scenario's [overrides] set (CTL-956): `drama.incidents`, `drama.politics` or the whole
@@ -772,6 +786,7 @@ fun runWorld(
             scenario.quarryOpensDay,
             aiChief = World.aiChiefIn(overrides),
             drama = World.dramaIn(overrides),
+            hauls = World.haulsIn(overrides),
         )
         recorder.begin(world)
         world.play(days, recorder::afterNight)

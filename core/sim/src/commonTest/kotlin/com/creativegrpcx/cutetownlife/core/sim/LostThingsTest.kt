@@ -190,7 +190,7 @@ class LostThingsTest {
     @Test
     fun aTakenFindLeavesTheNightOfItsDueDayWithANoticeNamingThePlace() {
         val state = farmerOn(5).copy(requests = listOf(find(dueDay = 5)), nextRequestId = 2)
-            .withRequests(RequestTunables(perDayMin = 0, perDayMax = 0, fixChancePercent = 0))
+            .withRequests(RequestTunables(perDayMin = 0, perDayMax = 0, fixChancePercent = 0, haulChancePercent = 0))
             .withDrama { it.copy(lostChancePercent = 0) }
         val next = state.sleep()
         assertTrue(next.requests.isEmpty())
@@ -238,7 +238,7 @@ class LostThingsTest {
 
     @Test
     fun aVersion52SaveLoadsWithTheLostThingDefaults() {
-        assertEquals(79, SaveCodec.CURRENT_VERSION)
+        assertEquals(80, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
         val saved = root.getValue("state").jsonObject

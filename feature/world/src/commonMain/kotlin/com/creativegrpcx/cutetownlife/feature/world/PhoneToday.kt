@@ -33,9 +33,9 @@ internal fun GameState.villageToday(player: Player): List<String> {
         weddingToday(player.id)?.let { add(weddingLine(it.villagerId, it.place, today = true)) }
         // CTL-968: the post's shift while it is unworked today.
         postShiftToday(player)?.let(::add)
-        val open = openRequests().size
+        val open = openRequests().shown().size
         if (open > 0) add(if (open == 1) "1 request on the board" else "$open requests on the board")
-        val due = requestsTakenBy(player.id).count { it.dueDay == date.day }
+        val due = requestsTakenBy(player.id).shown().count { it.dueDay == date.day }
         if (due > 0) add(if (due == 1) "You have 1 request due today" else "You have $due requests due today")
         Calendar.birthdaysOn(date).filter { it.present }.forEach { add("It's ${it.name}'s birthday") }
         // No calendar events in a world with economy events off: no festival either (see festivalLine).

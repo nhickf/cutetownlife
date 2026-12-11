@@ -283,6 +283,8 @@ private fun requestExpired(args: List<String>): String {
     // A FIND (CTL-957): the lost thing second, the place third. "Mika found her camera herself."
     if (args.arg(1) in LOST_THINGS) return findExpired(id, args.arg(1))
     val their = villagerLines(id)?.possessive?.lowercase() ?: "their"
+    // A haul (CTL-1014): the good second, from and to third and fourth. "Rosa found someone else to haul her rice."
+    if (args.size >= 4) return "$name found someone else to haul $their ${itemName(args.arg(1)).lowercase()}."
     return "$name found $their ${itemName(args.arg(1)).lowercase()} elsewhere."
 }
 
