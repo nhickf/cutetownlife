@@ -5,29 +5,27 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-11 (second): sprint 25 (M5 growth, part 1)
+## Round of 2026-12-11 (third): sprint 26 (M5 growth, part 2: vehicles)
 
-Sprint 24 is done to CTL-989; CTL-990 is in review (#392, re-run after develop's ci.yml change), 991 and 992 to go, 993
-waits for CTL-983 (Nhick). Simulations 48658609049 and 48671200893 read: unchanged, no balance ticket. M4's rest needs
-Nhick (libraries, devices), so M5 starts from the D15 designs, which were never ticketed:
+Sprint 25 is done to CTL-998; CTL-999 is in review (#401), 1000 and 1001 to go; CTL-993 still waits for CTL-983
+(Nhick). Simulation 48726197583 (after CTL-997) read: unchanged, no balance ticket.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Ranks by net worth, the Tycoon plaque | Endgame, D-1504 | S | yes | CTL-994 |
-| Town levels, growth pace, town jobs | D-1504, Town growth | M | yes | CTL-995 |
-| The town board, the level-up card, Mayor words | D-1504 | M | yes | CTL-996 |
-| Legacy projects | D-1504, Design Review M8 | M | yes | CTL-997 |
-| The regional fair (crop and dish) | D-1504 | M | yes | CTL-998, CTL-999 |
-| The region map, routes data | D-1501 | S | yes | CTL-1000 |
-| The bicycle | D-1502 | M | yes | CTL-1001 |
-| Kariton, motorcycle, tricycle, fuel, license quiz, breakdowns, mechanic | D-1502 | L | yes | sprint 26 |
-| Tricycle franchise and passengers, hauling, boat trips, jeepney route | D-1503 | L | yes | sprint 26–27 |
-| City, coast and island maps, town buildings on the map, ride scenes, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
-| Building upkeep and closures, growing pains, the fair's other categories | D-1504 | M | yes | later |
-| The Ktor server; device network pieces; the museum, wardrobe, controller, sound packs, device pass | see the first round | — | Nhick | Nhick |
+| Vehicle table, several vehicles, the kariton, cargo | D-1502 | M | yes | CTL-1002 |
+| Driver's license test | D-1502 | S | yes | CTL-1003, CTL-1007 |
+| Motorcycle, tricycle, leasing, fuel | D-1502, D-1503 | M | yes | CTL-1004, CTL-1006 |
+| Breakdowns, the mechanic, typhoon damage, the carport | D-1502 | M | yes | CTL-1005, CTL-1007 |
+| Tricycle franchise, terminal line, passengers | D-1503 | M | yes | CTL-1008, CTL-1009 |
+| Multicab and jeepney (Town motor shop), the jeepney route, hired drivers, player-to-player leasing | D-1502, D-1503 | L | yes | sprint 27 |
+| Hauling deliveries (service board), boat trips at the pier | D-1503 | M | yes (no new map for hauling) | sprint 27 |
+| Player mechanics (a Trades skill) | design doc Vehicles | M | yes | later |
+| City, coast and island maps, the covered terminal, town buildings, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
+| The Ktor server; device network pieces; museum, wardrobe, controller, sound packs, device pass | see the first round | — | Nhick | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-11 (second): sprint 25, CTL-994 to CTL-1001 (ranks, town levels, legacy projects, the regional fair, the region map, the bicycle); 994–998 done.
 - 2026-12-11 (first): sprint 24, CTL-985 to CTL-993 (the client and every multiplayer screen); 985–989 done.
 - 2026-12-10 (fourth): sprint 23, CTL-978 to CTL-984 (joining, away players, helpers, the protocol, the host loop, discovery); 978–980 done.
 - 2026-12-10 (third): sprint 22, CTL-969 to CTL-974 (jewelry crafting, the young adult's choice, the next generation); all done but 973, 974.
