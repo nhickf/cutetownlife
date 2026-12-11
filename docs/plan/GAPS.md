@@ -5,27 +5,33 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-11 (fourth): sprint 27 (M5 growth, part 3: Town vehicles, the jeepney, hauling, a fleet)
+## Round of 2026-12-12: sprint 28 (M5 growth, part 4: Trades, rain on the road, the last dead skills)
 
-Sprint 26 is done to CTL-1006; CTL-1007 is in review (#409), 1008 and 1009 to go; CTL-993 still waits for CTL-983
-(Nhick). Simulation 48790385890 (after CTL-1005) read: unchanged against 48766714679, no balance ticket. Simulation 48832479300
-(after CTL-1008) read 2026-12-12: unchanged against 48790385890, no balance ticket. Simulation 48847359465 (after CTL-1010) read 2026-12-12: every check line identical to 48832479300, no balance ticket.
+Sprint 27 is done to CTL-1014; CTL-1015 and CTL-1016 (screens) remain. CTL-993 still waits for CTL-983 (Nhick).
+Simulation 48861630964 (develop 822a2ca) read 2026-12-12: the same checks as 48847359465 (Tycoon pace, Things to spend
+on, Inputs from players, Something to look forward to, Steady progress warn as before; known, tracked), no balance ticket.
+
+The gap check against the design doc's v1 list ("6 core roles, sub-roles, jobs, school, 11 skills"; "farming, animals,
+fishing, cooking, trades, …") found three skills with no XP source at all: Trades, Tech and Health.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Multicab and jeepney (ordered from the City at Town), the professional license | D-1502 | M | yes | CTL-1010, CTL-1015 |
-| Jeepney route franchise and trips | D-1503 | M | yes | CTL-1011, CTL-1015 |
-| Hired drivers | D-1503 | S | yes | CTL-1012, CTL-1015 |
-| Leasing a tricycle to another player (boundary), a fleet of 3 | D-1503 | M | yes | CTL-1013, CTL-1016 |
-| Hauling deliveries on the requests board | D-1503 | M | yes | CTL-1014, CTL-1016 |
-| Boat trips and the motor bangka | D-1503 | M | needs the coast map | Nhick (coast map), then a ticket |
+| Trades: the vocational course, lumber, a workbench, building and selling furniture, tool repair | design doc Trades, Jobs, Tool wear | M | yes | CTL-1017, CTL-1019 |
+| Trades: repair requests from villagers (wiring, plumbing, carpentry), more after storms | design doc Trades, Storms | M | yes | CTL-1018, CTL-1020 |
+| Player mechanics for players' broken vehicles | design doc Vehicles, D-1502 | M | yes | CTL-1021 |
+| Rain slows bicycles and karitons | design doc Vehicles, D-1502 | S | yes | CTL-1022 |
+| Health and Tech have no XP source | design doc Skills, Jobs | S | yes | CTL-1023 |
+| Other vocational and online courses (Tech, Health jobs), professions beyond side jobs | design doc Jobs, Training | L | yes | later (after a design pass) |
+| Building upkeep and closures, growing pains, the fair's other categories | D-1504 | M | yes | later (built projects have few effects yet) |
 | Players delivering supply contracts by vehicle | D-1503 | S | yes | later |
-| Player mechanics (a Trades skill), rain slowing bicycles and karitons | design doc Vehicles, D-1502 | M | yes | later |
+| Boat trips and the motor bangka | D-1503 | M | needs the coast map | Nhick (coast map), then a ticket |
+| Cosmetic shop, rewarded ads, starter bundle | Build order v1 | L | store SDK pins and licences | Nhick |
 | City, coast and island maps, the covered terminal, town buildings, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
 | The Ktor server; device network pieces; museum, wardrobe, controller, sound packs, device pass | see the first round | — | Nhick | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-11 (fourth): sprint 27, CTL-1010 to CTL-1016 (Town vehicles, the jeepney, drivers, leasing out, hauling); 1010–1014 done.
 - 2026-12-11 (third): sprint 26, CTL-1002 to CTL-1009 (vehicles, the license, the tricycle); 1002–1006 done.
 - 2026-12-11 (second): sprint 25, CTL-994 to CTL-1001 (ranks, town levels, legacy projects, the regional fair, the region map, the bicycle); 994–998 done.
 - 2026-12-11 (first): sprint 24, CTL-985 to CTL-993 (the client and every multiplayer screen); 985–989 done.
