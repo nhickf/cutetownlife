@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 
 /** A thread's name in the Messages app (CTL-858): "Village Hall", "Cooperative". */
@@ -117,6 +118,13 @@ fun Notice.text(): String = when (kind) {
     } else {
         "Your helpers stopped: no money left to pay them."
     }
+
+    // CTL-1005: a breakdown in the night, and a typhoon's eve for vehicle owners (VehicleTexts.kt).
+    NoticeKind.VEHICLE_BROKE ->
+        vehicleBrokeNotice(VehicleKind.entries.firstOrNull { it.name == args.arg(0) }, args.number(1).toInt())
+
+    NoticeKind.VEHICLE_STORM ->
+        vehicleStormNotice(StormStrength.entries.firstOrNull { it.name == args.arg(0) }, args.arg(1) == "true")
 }
 
 /**

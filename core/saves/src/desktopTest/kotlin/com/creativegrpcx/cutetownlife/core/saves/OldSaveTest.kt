@@ -210,12 +210,26 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v73.json is world-v72.json as version 73 writes it (CTL-1004: nobody leasing, the motor rows in the
+        // vehicle table, fuelHikePercent 130).
+        val loaded = load("world-v73.json")
+        assertEquals(73, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(74, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v73 -> 74 migration (CTL-1005): nothing broken, the breakdown, mechanic and storm numbers at their defaults.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.players.all { p -> p.vehicles.values.none { it.broken } })
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion72SaveLoads() {
         // world-v72.json is world-v71.json as version 72 writes it (CTL-1003: nobody licensed or tested, the license
         // numbers in the vehicle tunables).
         val loaded = load("world-v72.json")
         assertEquals(72, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(73, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v72 -> 73 migration (CTL-1004): nobody leasing, the motor rows join the vehicle table, fuelHikePercent 130.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

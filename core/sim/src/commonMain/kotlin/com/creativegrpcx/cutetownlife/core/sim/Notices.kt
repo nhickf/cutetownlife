@@ -193,6 +193,19 @@ enum class NoticeKind {
      * [HelperTunables.maxAwayDays]) when the player has been away too long and is on hold.
      */
     HELPERS_STOPPED,
+
+    /**
+     * A vehicle broke down in the night after a ridden day (CTL-1005, [vehicleBreakdowns]), from
+     * [NoticeFrom.VILLAGE_HALL]. Args: the [VehicleKind] name, its condition.
+     */
+    VEHICLE_BROKE,
+
+    /**
+     * A typhoon or super typhoon lands tomorrow (CTL-1005): the vehicles not under a carport take damage, from
+     * [NoticeFrom.VILLAGE_HALL], to each player who owns a vehicle. Args: the [StormStrength] name, whether the house has a
+     * carport ("true" / "false").
+     */
+    VEHICLE_STORM,
 }
 
 /**
