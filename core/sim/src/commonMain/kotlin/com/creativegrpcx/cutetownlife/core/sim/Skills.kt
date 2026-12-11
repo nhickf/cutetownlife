@@ -58,11 +58,20 @@ enum class XpAction(val skill: Skill) {
 
     /** Per portion cooked (CTL-886); its XP is [CookingTunables.xpPerPortion], not in [Tunables.xpPerAction]. */
     COOK(Skill.COOKING),
+
+    /** Per passenger driven (CTL-1008); its XP is [TransportTunables.driveXp], not in [Tunables.xpPerAction]. */
+    DRIVE(Skill.LABOR),
 }
 
-/** XP one unit of [action] gives: [Tunables.xpPerAction], or [CookingTunables.xpPerPortion] for [XpAction.COOK]. */
-fun Tunables.xpFor(action: XpAction): Long =
-    if (action == XpAction.COOK) cooking.xpPerPortion else xpPerAction.getValue(action)
+/**
+ * XP one unit of [action] gives: [Tunables.xpPerAction], or [CookingTunables.xpPerPortion] for [XpAction.COOK] and
+ * [TransportTunables.driveXp] for [XpAction.DRIVE].
+ */
+fun Tunables.xpFor(action: XpAction): Long = when (action) {
+    XpAction.COOK -> cooking.xpPerPortion
+    XpAction.DRIVE -> transport.driveXp
+    else -> xpPerAction.getValue(action)
+}
 
 /** XP is kept in thousandths of a point, so half XP and the +25% core bonus add up exactly. */
 private const val MILLI = 1_000L

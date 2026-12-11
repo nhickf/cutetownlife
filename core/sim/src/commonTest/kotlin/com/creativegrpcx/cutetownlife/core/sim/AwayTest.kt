@@ -184,7 +184,7 @@ class AwayTest {
     fun anAwayPlayerIsSavedAndAnOlderSaveHasNobodyAway() {
         val played = twoHumans().world(Action.SetAway("b", away = true))
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(74, SaveCodec.CURRENT_VERSION)
+        assertEquals(75, SaveCodec.CURRENT_VERSION)
         // A version 61 save: no player has `away`.
         val root = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = root.getValue("state").jsonObject

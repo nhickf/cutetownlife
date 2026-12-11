@@ -40,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 74
+    const val CURRENT_VERSION = 75
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -117,7 +117,15 @@ object SaveCodec {
         71 to ::licenseTest,
         72 to ::motorVehicles,
         73 to ::breakdowns,
+        74 to ::franchise,
     )
+
+    /**
+     * Version 74 → 75: the tricycle franchise and passengers (CTL-1008). Nobody holds a franchise ([Player.franchise]
+     * null), the terminal is empty ([GameState.terminal]) and [VehicleTunables.transport] is at its defaults, which the
+     * defaults give. Nothing needs writing.
+     */
+    internal fun franchise(state: JsonObject): JsonObject = state
 
     /**
      * Version 73 → 74: breakdowns, the mechanic and storms (CTL-1005). No vehicle is broken ([Vehicle.broken] false), the

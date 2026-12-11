@@ -593,6 +593,8 @@ private class Night(private val evening: GameState) {
                     // Fuel for the motor vehicles ridden today and a lease's boundary (CTL-1004); unpaid, they're debt.
                     val fuelDue = state.fuelTonight(player)
                     val leaseDue = state.leaseTonight(player)
+                    // The tricycle franchise's season fee (CTL-1008); unpaid, it's debt.
+                    val franchiseFee = state.franchiseFeeTonight(player)
                     fuel[player.id] = fuelDue
                     lease[player.id] = leaseDue
                     val billed = player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
@@ -601,6 +603,7 @@ private class Night(private val evening: GameState) {
                         .charge(schoolFee, unpaidRent = false).flow(MoneyFlow.SCHOOL_FEE, -schoolFee)
                         .charge(fuelDue, unpaidRent = false).flow(MoneyFlow.FUEL, -fuelDue)
                         .charge(leaseDue, unpaidRent = false).flow(MoneyFlow.LEASE, -leaseDue)
+                        .charge(franchiseFee, unpaidRent = false).flow(MoneyFlow.PERMITS, -franchiseFee)
                         .copy(leaseEnded = null)
                     // A moved-out child's letter on the season's first morning, before the loan (CTL-971).
                     val (lettered, writers) = if (newSeason) state.withLetters(billed) else billed to emptyList()
@@ -1062,6 +1065,8 @@ private class Night(private val evening: GameState) {
             lastNight = summary,
             storms = landed.storms.filter { it.landsOn > tomorrow },
             stormToday = landfall,
+            // The terminal line and its passengers are a day's (CTL-1008).
+            terminal = Terminal(),
             // The season turns: the Fund book's this season becomes last season (CTL-934).
             fundBook = if (newSeason) landed.fundBook.rolled(tomorrow.day) else landed.fundBook,
             players = landed.players.map { player ->

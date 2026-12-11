@@ -123,12 +123,22 @@ class SkillLinesTest {
 
     @Test
     fun xpLinesReadXpPerAction() {
-        assertEquals(listOf("Side-job shift: 47 XP, +25% as your core skill"), t.xpSources(Skill.LABOR, core = true))
-        assertEquals(listOf("Side-job shift: 47 XP"), t.xpSources(Skill.LABOR, core = false))
+        // CTL-1008: a passenger driven gives Labor XP too.
+        assertEquals(
+            listOf(
+                "Side-job shift: 47 XP, +25% as your core skill",
+                "A passenger driven: 6 XP, +25% as your core skill",
+            ),
+            t.xpSources(Skill.LABOR, core = true),
+        )
+        assertEquals(
+            listOf("Side-job shift: 47 XP", "A passenger driven: 6 XP"),
+            t.xpSources(Skill.LABOR, core = false),
+        )
         val changed = t.copy(xpPerAction = t.xpPerAction + (XpAction.SHIFT to 50L), coreSkillXpBonusPercent = 30)
         assertEquals(
-            listOf("Side-job shift: 50 XP, +30% as your core skill"),
-            changed.xpSources(Skill.LABOR, core = true),
+            "Side-job shift: 50 XP, +30% as your core skill",
+            changed.xpSources(Skill.LABOR, core = true).first(),
         )
         // CTL-832's numbers: the farming actions 8 XP each, a catch 10.
         t.xpSources(Skill.FARMING, core = false).forEach { assertTrue(it.endsWith(": 8 XP"), it) }
