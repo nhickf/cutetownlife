@@ -438,10 +438,33 @@ class WorldTest {
         assertEquals(BEFORE_CTL_1001, sha256(withoutVehicles(root).toString()))
     }
 
+    @Test
+    fun haulsLeaveTheBrainsPlayAsItWas() {
+        // CTL-1014: the solo actors are humans, so with hauls on villagers post them too, but no brain takes, loads or
+        // delivers one: every player but Today's goals (a request goal fits a board with one on it) and the rest of the
+        // world are as with hauls off; only the board (a haul takes a BRING's room) and its ids differ. Worlds play hauls
+        // off unless a scenario's overrides set them (World.haulsIn).
+        val actors = Scenarios.named("solo").actors
+        fun year(hauls: Boolean) = World(actors, seed = 1, hauls = hauls).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val on = year(hauls = true)
+        val off = year(hauls = false)
+        assertEquals(0, off.tunables.requests.haulChancePercent)
+        assertEquals(40, on.tunables.requests.haulChancePercent)
+        assertTrue(on.requests.any { it.kind == RequestKind.HAUL } || on.nextRequestId != off.nextRequestId)
+        assertTrue(on.requests.none { it.pickedUp } && on.requests.all { it.takenBy == null })
+        assertEquals(off.players.map { it.copy(daily = null) }, on.players.map { it.copy(daily = null) })
+        fun GameState.rest() =
+            copy(players = emptyList(), requests = emptyList(), nextRequestId = 0, tunables = Balance.DEFAULT)
+        assertEquals(off.rest(), on.rest())
+        assertTrue(World.haulsIn(mapOf("requests.haulChancePercent" to JsonPrimitive(40))))
+        assertTrue(!World.haulsIn(mapOf("requests.fixChancePercent" to JsonPrimitive(10))))
+    }
+
     /**
-     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1013's fields (the vehicle table, the license,
+     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1014's fields (the vehicle table, the license,
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
-     * night's fuel, lease, breakdowns and storm damage). withoutRoutes starts from it.
+     * night's fuel, lease, breakdowns and storm damage; CTL-1014's haul numbers and each request's to and pickedUp).
+     * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
@@ -479,9 +502,20 @@ class WorldTest {
         }
         // CTL-1008 added the terminal (its numbers sit in the vehicle tunables, each player's franchise above).
         // CTL-1013 added the lease offers (each player's fleet and leasedOut above, the night's boundary).
-        val stripped = state - "terminal" - "leaseOffers" + ("players" to players) +
+        // CTL-1014 added the haul numbers to the request tunables and to / pickedUp to each request (worlds play hauls
+        // off, so none is on the board).
+        val requestTunables = JsonObject(tunables.getValue("requests").jsonObject.filterKeys { !it.startsWith("haul") })
+        val requests = JsonArray(
+            state.getValue("requests").jsonArray.map { JsonObject(it.jsonObject - "to" - "pickedUp") },
+        )
+        val stripped = state - "terminal" - "leaseOffers" + ("players" to players) + ("requests" to requests) +
             listOfNotNull(lastNight?.let { "lastNight" to it }) +
-            ("tunables" to JsonObject(tunables + ("government" to JsonObject(government + ("town" to town)))))
+            (
+                "tunables" to JsonObject(
+                    tunables + ("government" to JsonObject(government + ("town" to town))) +
+                        ("requests" to requestTunables),
+                )
+                )
         return JsonObject(root + ("version" to JsonPrimitive(69)) + ("state" to JsonObject(stripped)))
     }
 
@@ -2187,7 +2221,11 @@ class WorldTest {
         // CTL-1013: save version 79, each player's fleet and leasedOut (empty), the lease offers (empty), the night's
         // boundary (0) and the vehicle tunables' boundary and fleet numbers; no brain leases, so the play is unchanged
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001).
-        const val SOLO_SEED_1_DAY_112 = "cdcb1a1c00ea738a6b9695143dde38a77a05c02fcf73a7dd0c13a060b65bf6dd"
+        // CTL-1014: save version 80, the request tunables' haul numbers (the chance 0: worlds play hauls off) and each
+        // request's to (null) and pickedUp (false); no brain hauls, so the play is unchanged
+        // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001;
+        // haulsLeaveTheBrainsPlayAsItWas plays them on).
+        const val SOLO_SEED_1_DAY_112 = "99709e8fdd5e2fcfaf2767300a70260afb0de0e6c1fd63183bfa34b1b7b7d18e"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"
