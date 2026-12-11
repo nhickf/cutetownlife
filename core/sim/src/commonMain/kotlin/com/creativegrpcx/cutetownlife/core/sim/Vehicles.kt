@@ -156,6 +156,8 @@ data class VehicleTunables(
     val transport: TransportTunables = TransportTunables(),
     /** The jeepney route: its franchise, trips and riders (CTL-1011). */
     val jeepney: JeepneyTunables = JeepneyTunables(),
+    /** A hired driver's wage and day (CTL-1012). */
+    val driver: DriverTunables = DriverTunables(),
 ) {
     companion object {
         /**
@@ -442,7 +444,8 @@ internal fun GameState.callMechanic(actor: String, kind: VehicleKind): Outcome {
 /**
  * [Action.RideVehicle]: on [kind] (switching from another), or off with null; no clock or stamina. Getting on marks
  * today ridden ([Vehicle.riddenOn]); [Rejection.NoVehicle] for a kind the player doesn't own, or getting off on foot;
- * [Rejection.NeedsLicense] for a motor vehicle without a driver's license (CTL-1004).
+ * [Rejection.NeedsLicense] for a motor vehicle without a driver's license (CTL-1004); [Rejection.WithDriver] while
+ * it is out with the player's hired driver (CTL-1012).
  */
 internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
     val player = player(actor)
@@ -451,6 +454,7 @@ internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
         return Outcome(updatePlayer(actor) { it.copy(riding = null) })
     }
     val vehicle = player.vehicles[kind] ?: return reject(Rejection.NoVehicle)
+    withDriverRefusal(player, kind)?.let { return reject(it) }
     tunables.licenseRefusal(player, kind)?.let { return reject(it) }
     if (vehicle.broken) return reject(Rejection.Broken(kind))
     return Outcome(
@@ -470,6 +474,7 @@ internal fun GameState.tripBy(player: Player, kind: VehicleKind): Pair<Int, Reje
     val vehicle = player.vehicles[kind]
     val spec = tunables.vehicleSpec(kind)
     if (vehicle == null || spec == null) return 0 to Rejection.NoVehicle
+    withDriverRefusal(player, kind)?.let { return 0 to it }
     tunables.licenseRefusal(player, kind)?.let { return 0 to it }
     if (vehicle.broken) return 0 to Rejection.Broken(kind)
     val minutes = if (tunables.vehicleWorn(vehicle)) tunables.mining.walkMinutes else spec.quarryMinutes

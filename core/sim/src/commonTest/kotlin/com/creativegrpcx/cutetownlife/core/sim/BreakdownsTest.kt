@@ -310,11 +310,11 @@ class BreakdownsTest {
         val state = start.owning(VehicleKind.MOTORCYCLE, condition = 37, broken = true)
         val again = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(state))).state
         assertEquals(state, again)
-        assertEquals(77, SaveCodec.CURRENT_VERSION)
+        assertEquals(78, SaveCodec.CURRENT_VERSION)
         // A version 73 save: no broken field, the new numbers missing; they load at their defaults.
         val owned = start.owning(VehicleKind.BICYCLE, condition = 40)
         val v73 = SaveCodec.encode(owned)
-            .replace("\"version\":77", "\"version\":73")
+            .replace("\"version\":78", "\"version\":73")
             .replace(",\"broken\":false", "")
         assertFalse("\"broken\"" in v73)
         val loaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(v73))

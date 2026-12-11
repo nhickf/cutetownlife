@@ -69,6 +69,8 @@ data class PlayerNight(
     val postPay: Long = 0,
     /** An away player's night (CTL-980, [helpersAtWork]): what the helpers did, or the hold; null while here. */
     val helpers: HelperNight? = null,
+    /** The hired driver's day (CTL-1012, [driversAtWork]); null without a driver at work. */
+    val driver: DriverNight? = null,
     /** The board trades this player made with other players today (CTL-989), for "Between players". */
     val boardTrades: List<BoardTrade> = emptyList(),
     /** Tonight's fuel for the motor vehicles ridden today (CTL-1004, [fuelTonight]); in [flows] as FUEL. */
@@ -316,6 +318,7 @@ private class Night(private val evening: GameState) {
     private val vehiclesBroke = mutableMapOf<String, List<VehicleKind>>()
     private val vehiclesArrived = mutableMapOf<String, VehicleKind>()
     private var helperNights: Map<String, HelperNight> = emptyMap()
+    private var driverNights: Map<String, DriverNight> = emptyMap()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
     private val notices = mutableMapOf<String, MutableList<Notice>>()
@@ -330,6 +333,13 @@ private class Night(private val evening: GameState) {
                 val (applied, rates) = state.pendingRatesApplied()
                 state = applied
                 newRates = rates
+                // The hired drivers' day, before the helpers (CTL-1012).
+                val drivers = state.driversAtWork()
+                state = drivers.state
+                driverNights = drivers.nights
+                drivers.stops.forEach { stop ->
+                    notify(stop.playerId, NoticeFrom.VILLAGE_HALL, NoticeKind.DRIVER_STOPPED, *stop.args.toTypedArray())
+                }
                 // The helpers of players away from a server world (CTL-980); offline nobody is away.
                 val helpers = state.helpersAtWork()
                 state = helpers.state
@@ -1038,6 +1048,7 @@ private class Night(private val evening: GameState) {
                     fire = player.id in fires,
                     postPay = postPay[player.id] ?: 0L,
                     helpers = helperNights[player.id],
+                    driver = driverNights[player.id],
                     boardTrades = player.boardTradesToday,
                     fuel = fuel[player.id] ?: 0L,
                     lease = lease[player.id] ?: 0L,

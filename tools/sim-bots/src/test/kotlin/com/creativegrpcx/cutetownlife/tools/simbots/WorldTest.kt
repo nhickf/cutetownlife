@@ -439,7 +439,7 @@ class WorldTest {
     }
 
     /**
-     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1011's fields (the vehicle table, the license,
+     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1012's fields (the vehicle table, the license,
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
      * night's fuel, lease, breakdowns and storm damage). withoutRoutes starts from it.
      */
@@ -456,7 +456,7 @@ class WorldTest {
                 // CTL-1003 added the license and the day of the last test; CTL-1004 the lease and leaseEnded.
                 JsonObject(
                     player - "vehicle" - "vehicles" - "riding" - "license" - "licenseTestedOn" - "lease" -
-                        "leaseEnded" - "franchise" - "vehicleOrder" - "routeFranchise" - "tripsToday" +
+                        "leaseEnded" - "franchise" - "vehicleOrder" - "routeFranchise" - "tripsToday" - "driver" +
                         ("mining" to mining),
                 )
             },
@@ -467,7 +467,10 @@ class WorldTest {
             if (night !is JsonObject) return@let night
             val nights = JsonArray(
                 night.getValue("players").jsonArray.map {
-                    JsonObject(it.jsonObject - "fuel" - "lease" - "vehiclesBroke" - "vehicleDamage" - "vehicleArrived")
+                    JsonObject(
+                        it.jsonObject - "fuel" - "lease" - "vehiclesBroke" - "vehicleDamage" - "vehicleArrived" -
+                            "driver",
+                    )
                 },
             )
             JsonObject(night + ("players" to nights))
@@ -2175,7 +2178,10 @@ class WorldTest {
         // CTL-1011: save version 77, each player's routeFranchise (null) and tripsToday (empty) and the vehicle
         // tunables' jeepney numbers; no brain buys a route franchise or drives the jeepney, so the play is unchanged
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001).
-        const val SOLO_SEED_1_DAY_112 = "782c3dc19888409f48e68731279f58764bc69ae14fb34c39c6652dc39475e56a"
+        // CTL-1012: save version 78, each player's driver (null) and the vehicle tunables' driver numbers; no brain hires
+        // a driver, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes
+        // to BEFORE_CTL_1001).
+        const val SOLO_SEED_1_DAY_112 = "60e045b6b7d68bdb7afe0450cc016a54705182e2cd181e9410189bbf752ccef8"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

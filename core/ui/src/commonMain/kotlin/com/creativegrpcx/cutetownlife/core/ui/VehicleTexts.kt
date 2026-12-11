@@ -26,6 +26,16 @@ fun vehicleArrivedNotice(kind: VehicleKind?): String =
     "Your ${kind?.noun() ?: "vehicle"} arrived from the City. It waits at home."
 
 /**
+ * The DRIVER_STOPPED notice (CTL-1012): "Your jeepney driver stopped: no money left for the wage." or, after the away
+ * days ([awayFor], "7 days"), "Your jeepney driver stopped after 7 days away." Args: the kind's name, the day or
+ * "7 days".
+ */
+fun driverStoppedNotice(kind: VehicleKind?, awayFor: String?): String {
+    val who = "Your ${kind?.noun() ?: "vehicle"} driver"
+    return if (awayFor != null) "$who stopped after $awayFor away." else "$who stopped: no money left for the wage."
+}
+
+/**
  * The VEHICLE_STORM notice on a typhoon's eve (CTL-1005, CTL-1007): "Typhoon tomorrow: park the tricycle at home under
  * the carport." or "Typhoon tomorrow: no carport, so the tricycle may be damaged." With no [kind] (a notice read
  * without the player, or several vehicles) "your vehicles" stands in.

@@ -40,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 77
+    const val CURRENT_VERSION = 78
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -120,7 +120,14 @@ object SaveCodec {
         74 to ::franchise,
         75 to ::townVehicles,
         76 to ::jeepneyRoute,
+        77 to ::drivers,
     )
+
+    /**
+     * Version 77 → 78: hired drivers (CTL-1012). Nobody has a driver ([Player.driver] null) and [VehicleTunables.driver]
+     * is at its defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun drivers(state: JsonObject): JsonObject = state
 
     /**
      * Version 76 → 77: the jeepney route (CTL-1011). Nobody holds a route franchise ([Player.routeFranchise] null), no
