@@ -11,3 +11,4 @@ that pin by hand.
 
 - Maps' sheets: the atlas also copies every pack sheet a map's tilesets name (CTL-910). A map that starts using a new
   sheet needs an atlas build: change this folder in the same PR (as the village-v1 hand-over of 2026-12-10 did).
+- 2026-12-11: village-v1 from the studio (design/maps 66caf6b4) also names GM2 grass_transparent and sand_transparent.

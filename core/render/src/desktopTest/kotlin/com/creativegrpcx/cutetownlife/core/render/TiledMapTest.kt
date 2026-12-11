@@ -24,7 +24,9 @@ class TiledMapTest {
         assertEquals(1024, village.pixelWidth)
         assertEquals("Village v1", village.properties["name"])
 
-        assertEquals(listOf("ground", "decor", "paths", "edges", "hills", "tall"), village.layers.map { it.name })
+        // The studio lets her reorder layers (CTL-914): ground first, the six art layers, only `tall` walk-behind.
+        assertEquals("ground", village.layers.first().name)
+        assertEquals(setOf("ground", "decor", "paths", "edges", "hills", "tall"), village.layers.map { it.name }.toSet())
         assertEquals(listOf("tall"), village.layers.filter { it.tall }.map { it.name })
         village.layers.forEach { assertEquals(64 * 48, it.gids.size) }
 
