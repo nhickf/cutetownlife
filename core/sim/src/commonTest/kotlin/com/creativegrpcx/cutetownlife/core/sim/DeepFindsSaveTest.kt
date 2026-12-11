@@ -33,7 +33,7 @@ class DeepFindsSaveTest {
         assertEquals(played.copy(tunables = kept), result.state)
         // The deep floors find what mineKgPercent alone gives, as before CTL-839.
         assertEquals(result.state.tunables.mining.mineKgPercent, result.state.tunables.mining.findPercent(15))
-        assertEquals(78, SaveCodec.CURRENT_VERSION)
+        assertEquals(79, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

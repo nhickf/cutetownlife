@@ -322,11 +322,11 @@ class JeepneyTest {
         val state = driver.with { it.copy(clock = Clock.at(9, 0)) }.act(drive)
         val again = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(state))).state
         assertEquals(state, again)
-        assertEquals(78, SaveCodec.CURRENT_VERSION)
+        assertEquals(79, SaveCodec.CURRENT_VERSION)
         // A version 76 save: no route franchise, no trips today, no jeepney numbers; they load at their defaults.
         val plain = GameState.newFarmer(seed = 1)
         val text = SaveCodec.encode(plain)
-        val v76 = text.replace("\"version\":78", "\"version\":76")
+        val v76 = text.replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":76")
             .replace(",\"routeFranchise\":null", "")
             .replace(",\"tripsToday\":[]", "")
             .replace(Regex(",\"jeepney\":\\{[^}]*\\}"), "")

@@ -475,7 +475,7 @@ class PhotoContestTest {
 
     @Test
     fun aVersion50SaveHasNoEntriesOrPhotosAndDefaultNumbers() {
-        assertEquals(78, SaveCodec.CURRENT_VERSION)
+        assertEquals(79, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 1)
         val json = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":50")
         val result = SaveCodec.decode(json)

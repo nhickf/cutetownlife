@@ -190,7 +190,7 @@ class VehiclesViewModelTest {
         val world = world()
         world.openVehiclesTab()
         world.onAction(WorldAction.BuyAtStore(StoreItem.Lease(VehicleKind.TRICYCLE)))
-        assertEquals(Action.LeaseTricycle, game.sent.last())
+        assertEquals(Action.LeaseTricycle(), game.sent.last())
         assertEquals(VehicleKind.TRICYCLE, player.lease?.kind)
         assertEquals("You lease Raf's tricycle: ₱300 a night.", world.ui.toast?.message)
 
@@ -432,7 +432,7 @@ class VehiclesViewModelTest {
         own(Vehicle(VehicleKind.MOTORCYCLE), licensed = true)
         val world = world()
         world.onAction(WorldAction.Ride(VehicleKind.MOTORCYCLE))
-        game.act(Action.LeaseTricycle)
+        game.act(Action.LeaseTricycle())
         game.act(Action.Sleep)
 
         val lines = assertNotNull(world.ui.night).today

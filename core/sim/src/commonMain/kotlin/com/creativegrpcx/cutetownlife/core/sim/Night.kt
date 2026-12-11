@@ -77,6 +77,11 @@ data class PlayerNight(
     val fuel: Long = 0,
     /** Tonight's boundary for a leased vehicle (CTL-1004, [leaseTonight]); in [flows] as LEASE. */
     val lease: Long = 0,
+    /**
+     * Tonight's boundaries between players (CTL-1013, [boundariesTonight]): paid to the owner (positive) or by the lessee
+     * (negative); in [flows] as BOUNDARY.
+     */
+    val boundary: Long = 0,
     /** The vehicle ordered from the City that arrived tonight (CTL-1010, [vehicleArrived]); null: none. */
     val vehicleArrived: VehicleKind? = null,
     /** The vehicles that broke down tonight after a ridden day (CTL-1005, [vehicleBreakdowns]). */
@@ -315,6 +320,7 @@ private class Night(private val evening: GameState) {
     private var postPay: Map<String, Long> = emptyMap()
     private val fuel = mutableMapOf<String, Long>()
     private val lease = mutableMapOf<String, Long>()
+    private val boundary = mutableMapOf<String, Long>()
     private val vehiclesBroke = mutableMapOf<String, List<VehicleKind>>()
     private val vehiclesArrived = mutableMapOf<String, VehicleKind>()
     private var helperNights: Map<String, HelperNight> = emptyMap()
@@ -593,6 +599,8 @@ private class Night(private val evening: GameState) {
                         it.pesos,
                     )
                 }
+                // The boundaries between players (CTL-1013), from the leases as they stand before anyone's bills.
+                val boundaries = state.boundariesTonight()
                 players { player ->
                     val due = if (player.stall != null) state.stallRentNow() else 0L
                     // Plot rent (CTL-310): per leased plot, on a season's first night; unpaid, it's debt like a loan's.
@@ -610,14 +618,26 @@ private class Night(private val evening: GameState) {
                     val franchiseFee = state.franchiseFeeTonight(player)
                     // The jeepney route franchise's season fee (CTL-1011); unpaid, it's debt.
                     val routeFee = state.routeFranchiseFeeTonight(player)
+                    val boundaryNet = boundaries[player.id] ?: 0L
                     fuel[player.id] = fuelDue
                     lease[player.id] = leaseDue
+                    boundary[player.id] = boundaryNet
                     val billed = player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
                         .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
                         .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
                         .charge(schoolFee, unpaidRent = false).flow(MoneyFlow.SCHOOL_FEE, -schoolFee)
                         .charge(fuelDue, unpaidRent = false).flow(MoneyFlow.FUEL, -fuelDue)
                         .charge(leaseDue, unpaidRent = false).flow(MoneyFlow.LEASE, -leaseDue)
+                        .let {
+                            if (boundaryNet <
+                                0
+                            ) {
+                                it.charge(-boundaryNet, unpaidRent = false)
+                            } else {
+                                it.earn(boundaryNet)
+                            }
+                        }
+                        .flow(MoneyFlow.BOUNDARY, boundaryNet)
                         .charge(franchiseFee, unpaidRent = false).flow(MoneyFlow.PERMITS, -franchiseFee)
                         .charge(routeFee, unpaidRent = false).flow(MoneyFlow.PERMITS, -routeFee)
                         .copy(leaseEnded = null)
@@ -754,15 +774,21 @@ private class Night(private val evening: GameState) {
                     if (arrival != null) arrivals[player.id] = arrival
                     // A vehicle ridden today wears; nobody is still riding in the morning (CTL-1001). Then a worn one
                     // ridden today may break down (CTL-1005).
+                    // A tricycle back from a lease is home first (CTL-1013), so its ridden day wears it too.
                     val (rested, broke) = state.vehicleBreakdowns(
-                        family.vehicleOvernight(date.day, state.tunables),
+                        family.leaseReturned().vehicleOvernight(date.day, state.tunables),
                         date.day,
                     )
                     if (broke.isNotEmpty()) {
-                        vehiclesBroke[player.id] = broke
+                        vehiclesBroke[player.id] = broke.map { it.kind }
                         broke.forEach {
-                            val condition = rested.vehicles.getValue(it).condition
-                            notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.VEHICLE_BROKE, it.name, condition)
+                            notify(
+                                player.id,
+                                NoticeFrom.VILLAGE_HALL,
+                                NoticeKind.VEHICLE_BROKE,
+                                it.kind.name,
+                                it.condition,
+                            )
                         }
                     }
                     // A Town vehicle ordered from the City today is there in the morning (CTL-1010), after the wear.
@@ -1052,6 +1078,7 @@ private class Night(private val evening: GameState) {
                     boardTrades = player.boardTradesToday,
                     fuel = fuel[player.id] ?: 0L,
                     lease = lease[player.id] ?: 0L,
+                    boundary = boundary[player.id] ?: 0L,
                     vehiclesBroke = vehiclesBroke[player.id].orEmpty(),
                     vehicleArrived = vehiclesArrived[player.id],
                     vehicleDamage = landfall?.let { t.vehicleStormDamage(player, it) }.orEmpty(),

@@ -40,7 +40,9 @@ data class VehicleOrder(val kind: VehicleKind, val day: Int)
  * ([GameDate.day]) it was last [riddenOn] (null: never; wear comes the night after a ridden day). Which one the player
  * is on is [Player.riding]. A [leased] one (CTL-1004, [Player.lease]) is the owner's: it isn't counted in net worth or
  * the land tax, the player can't repair it, and its condition is back at 100 each night. A [broken] one (CTL-1005, a
- * breakdown the night after a ridden day, [vehicleBreakdowns]) can't be ridden until it is repaired.
+ * breakdown the night after a ridden day, [vehicleBreakdowns]) can't be ridden until it is repaired. A leased one with an
+ * [owner] (CTL-1013) is another player's tricycle: it wears and breaks down as the owner's own (the lessee may call the
+ * mechanic) and goes back to them with its condition ([Action.EndLease]); null: Raf's, or the player's own.
  */
 @Serializable
 data class Vehicle(
@@ -49,23 +51,35 @@ data class Vehicle(
     val riddenOn: Int? = null,
     val leased: Boolean = false,
     val broken: Boolean = false,
+    val owner: String? = null,
 )
+
+/** True for a vehicle leased from Raf (CTL-1004): he keeps it up, so it is back at 100 each night and never breaks. */
+val Vehicle.fromShop: Boolean get() = leased && owner == null
 
 /**
  * A vehicle leased from its owner (CTL-1004, D-1503; [Action.LeaseTricycle]): the [kind] and the day ([GameDate.day])
- * it was leased [since]. Raf's spare tricycle for now; player owners lease theirs in sprint 27. Each night while leased
- * the boundary ([VehicleSpec.leasePesosPerDay], inflated, [MoneyFlow.LEASE]) is paid.
+ * it was leased [since]. Raf's spare tricycle (the [owner] null): each night while leased the boundary
+ * ([VehicleSpec.leasePesosPerDay], inflated, [MoneyFlow.LEASE]) is paid. A player's (CTL-1013, [owner] their id): the
+ * offer's [pesos] each night, to them ([MoneyFlow.BOUNDARY]).
  */
 @Serializable
-data class Lease(val kind: VehicleKind, val since: Int)
+data class Lease(val kind: VehicleKind, val since: Int, val owner: String? = null, val pesos: Long? = null)
 
 /**
  * A lease ended during the day (CTL-1004, [Action.EndLease]): the [kind] and the [day] ([GameDate.day]) it was held,
  * and whether it was [ridden] that day. That night still pays the day's boundary and, when ridden, its fuel; leasing
- * again the same day picks the day up again, so it is never charged twice. Cleared the night it is charged.
+ * again the same day (from the same owner) picks the day up again, so it is never charged twice. Cleared the night it is
+ * charged. [owner] and [pesos] as [Lease]'s (CTL-1013).
  */
 @Serializable
-data class LeaseEnded(val kind: VehicleKind, val day: Int, val ridden: Boolean)
+data class LeaseEnded(
+    val kind: VehicleKind,
+    val day: Int,
+    val ridden: Boolean,
+    val owner: String? = null,
+    val pesos: Long? = null,
+)
 
 /**
  * One kind's numbers (CTL-1002, D-1502): its [pricePesos] (before inflation), the [minutesAcross] the village, the
@@ -158,6 +172,12 @@ data class VehicleTunables(
     val jeepney: JeepneyTunables = JeepneyTunables(),
     /** A hired driver's wage and day (CTL-1012). */
     val driver: DriverTunables = DriverTunables(),
+    /** The lowest boundary a night a player may ask for their tricycle (CTL-1013), before inflation. */
+    val boundaryMinPesos: Long = 200,
+    /** The highest boundary a night a player may ask for their tricycle (CTL-1013), before inflation. */
+    val boundaryMaxPesos: Long = 400,
+    /** The most tricycles a player may own (CTL-1013, the fleet), at home and leased out together. */
+    val fleetMax: Int = 3,
 ) {
     companion object {
         /**
@@ -279,10 +299,13 @@ internal fun Tunables.vehicleValue(kind: VehicleKind): Long =
 
 /**
  * What all of [player]'s own vehicles count for in net worth and the property value (uninflated); a leased one 0. A
- * vehicle ordered from the City and paid (CTL-1010, [Player.vehicleOrder]) counts already.
+ * vehicle ordered from the City and paid (CTL-1010, [Player.vehicleOrder]) counts already. CTL-1013: the spare tricycles
+ * ([Player.fleet]) and those leased out to other players ([Player.leasedOut]) count for their owner, never the lessee.
  */
 internal fun Tunables.vehiclesValue(player: Player): Long =
     player.vehicles.values.filterNot { it.leased }.sumOf { vehicleValue(it.kind) } +
+        player.fleet.sumOf { vehicleValue(it.kind) } +
+        player.leasedOut.sumOf { vehicleValue(it.kind) } +
         (player.vehicleOrder?.let { vehicleValue(it.kind) } ?: 0L)
 
 /** True when [kind] is ordered from the City (CTL-1010): its row is sold from above [TownLevel.VILLAGE]. */
@@ -304,20 +327,31 @@ internal fun Tunables.licenseRefusal(player: Player, kind: VehicleKind): Rejecti
  * Why [Action.BuyVehicle] of [kind] would be refused for [playerId], or null: [Rejection.NotSold] (no row),
  * [Rejection.NotTown] for a Town vehicle below its level (CTL-1010), the Hardware Store closed, [Rejection.Leasing],
  * [Rejection.AlreadyOwnsVehicle] (one of each kind), [Rejection.VehicleOrdered] while an order from the City waits
- * (CTL-1010: one at a time, for a Town vehicle), not enough cash.
+ * (CTL-1010: one at a time, for a Town vehicle), not enough cash. CTL-1013: a tricycle may be bought again up to
+ * [VehicleTunables.fleetMax] owned ([tricyclesOwned]), else [Rejection.FleetFull].
  */
 fun GameState.buyVehicleRefusal(playerId: String, kind: VehicleKind): Rejection? {
     val player = player(playerId)
     val spec = tunables.vehicleSpec(kind) ?: return Rejection.NotSold(kind)
     val price = vehiclePrice(kind)
     val order = player.vehicleOrder
+    val fleetMax = tunables.government.town.vehicles.fleetMax
     return when {
         townLevel < spec.townLevel -> Rejection.NotTown
+
         !tunables.hardwareStoreOpen(player.clock) -> Rejection.HardwareStoreClosed
+
         player.vehicles[kind]?.leased == true -> Rejection.Leasing(kind)
-        kind in player.vehicles -> Rejection.AlreadyOwnsVehicle(kind)
+
+        kind == VehicleKind.TRICYCLE && player.tricyclesOwned >= fleetMax ->
+            if (fleetMax <= 1) Rejection.AlreadyOwnsVehicle(kind) else Rejection.FleetFull(fleetMax)
+
+        kind != VehicleKind.TRICYCLE && kind in player.vehicles -> Rejection.AlreadyOwnsVehicle(kind)
+
         order != null && (order.kind == kind || tunables.orderedFromCity(kind)) -> Rejection.VehicleOrdered(order.kind)
+
         player.cash < price -> Rejection.NotEnoughCash(needed = price, available = player.cash)
+
         else -> null
     }
 }
@@ -337,7 +371,7 @@ fun GameState.repairVehicleRefusal(playerId: String, kind: VehicleKind): Rejecti
 
         vehicle.leased -> Rejection.LeasedVehicle
 
-        vehicle.condition >= 100 && !vehicle.broken -> Rejection.NotWorn
+        player.repairTarget(kind) == null -> Rejection.NotWorn
 
         else -> vehicleRepairPrice(kind).let {
             if (player.cash < it) Rejection.NotEnoughCash(needed = it, available = player.cash) else null
@@ -348,7 +382,7 @@ fun GameState.repairVehicleRefusal(playerId: String, kind: VehicleKind): Rejecti
 /**
  * [Action.BuyVehicle]: the price ([MoneyFlow.VEHICLES]) and an errand at the Hardware Store; a fresh vehicle. A Town
  * vehicle (CTL-1010, [orderedFromCity]) is paid now and ordered from the City: [Player.vehicleOrder], there the next
- * morning ([vehicleArrived]).
+ * morning ([vehicleArrived]). A tricycle bought while one is at hand joins the fleet ([Player.fleet], CTL-1013).
  */
 internal fun GameState.buyVehicle(actor: String, kind: VehicleKind): Outcome {
     buyVehicleRefusal(actor, kind)?.let { return reject(it) }
@@ -359,6 +393,8 @@ internal fun GameState.buyVehicle(actor: String, kind: VehicleKind): Outcome {
         val paid = it.copy(cash = it.cash - price).flow(MoneyFlow.VEHICLES, -price)
         if (ordered) {
             paid.copy(vehicleOrder = VehicleOrder(kind, today))
+        } else if (kind in paid.vehicles) {
+            paid.copy(fleet = paid.fleet + Vehicle(kind))
         } else {
             paid.copy(vehicles = paid.vehicles + (kind to Vehicle(kind)))
         }
@@ -374,17 +410,41 @@ internal fun Player.vehicleArrived(): Pair<Player, VehicleKind?> {
     return copy(vehicles = vehicles + (order.kind to Vehicle(order.kind)), vehicleOrder = null) to order.kind
 }
 
-/** [Action.RepairVehicle]: [kind] back to 100 and not broken for [vehicleRepairPrice] ([MoneyFlow.REPAIRS]), an errand. */
+/**
+ * Which of [kind] a repair is for (CTL-1013): -1 for the one in [Player.vehicles] when worn or broken, else the index of
+ * the first spare in [Player.fleet] that is; null when none needs it.
+ */
+internal fun Player.repairTarget(kind: VehicleKind): Int? {
+    fun Vehicle.needsRepair() = condition < 100 || broken
+    if (vehicles[kind]?.needsRepair() == true) return -1
+    return fleet.indexOfFirst { it.kind == kind && it.needsRepair() }.takeIf { it >= 0 }
+}
+
+/**
+ * [Action.RepairVehicle]: [kind] back to 100 and not broken for [vehicleRepairPrice] ([MoneyFlow.REPAIRS]), an errand.
+ * The one ridden first, else a spare tricycle at home (CTL-1013, [repairTarget]).
+ */
 internal fun GameState.repairVehicle(actor: String, kind: VehicleKind): Outcome {
     repairVehicleRefusal(actor, kind)?.let { return reject(it) }
-    val vehicle = player(actor).vehicles.getValue(kind)
+    val target = player(actor).repairTarget(kind) ?: return reject(Rejection.NotWorn)
     val price = vehicleRepairPrice(kind)
     return spend(tunables.errandCost, actor) {
-        it.copy(
-            cash = it.cash - price,
-            vehicles = it.vehicles + (kind to vehicle.copy(condition = 100, broken = false)),
-        )
-            .flow(MoneyFlow.REPAIRS, -price)
+        val repaired = if (target < 0) {
+            it.copy(vehicles = it.vehicles + (kind to it.vehicles.getValue(kind).copy(condition = 100, broken = false)))
+        } else {
+            it.copy(
+                fleet = it.fleet.mapIndexed { i, v ->
+                    if (i ==
+                        target
+                    ) {
+                        v.copy(condition = 100, broken = false)
+                    } else {
+                        v
+                    }
+                },
+            )
+        }
+        repaired.copy(cash = it.cash - price).flow(MoneyFlow.REPAIRS, -price)
     }
 }
 
@@ -396,7 +456,7 @@ fun Tunables.mechanicOpen(clock: Clock): Boolean {
 
 /**
  * Why [Action.CallMechanic] for [kind] would be refused for [playerId], or null (CTL-1005): [Rejection.NoVehicle],
- * [Rejection.LeasedVehicle], [Rejection.NotBroken] (the mechanic comes out for a breakdown only), [Rejection.InCave]
+ * [Rejection.LeasedVehicle] (Raf's; one leased from a player may have the mechanic, CTL-1013), [Rejection.NotBroken] (the mechanic comes out for a breakdown only), [Rejection.InCave]
  * (outdoors only; the screen keeps it to outdoor maps), [Rejection.MechanicClosed] outside 06:00 to 20:00, not enough
  * cash ([mechanicPrice]); [Rejection.TooLate] comes from the wait itself.
  */
@@ -406,7 +466,7 @@ fun GameState.mechanicRefusal(playerId: String, kind: VehicleKind): Rejection? {
     return when {
         vehicle == null -> Rejection.NoVehicle
 
-        vehicle.leased -> Rejection.LeasedVehicle
+        vehicle.fromShop -> Rejection.LeasedVehicle
 
         !vehicle.broken -> Rejection.NotBroken(kind)
 
@@ -445,7 +505,8 @@ internal fun GameState.callMechanic(actor: String, kind: VehicleKind): Outcome {
  * [Action.RideVehicle]: on [kind] (switching from another), or off with null; no clock or stamina. Getting on marks
  * today ridden ([Vehicle.riddenOn]); [Rejection.NoVehicle] for a kind the player doesn't own, or getting off on foot;
  * [Rejection.NeedsLicense] for a motor vehicle without a driver's license (CTL-1004); [Rejection.WithDriver] while
- * it is out with the player's hired driver (CTL-1012).
+ * it is out with the player's hired driver (CTL-1012); [Rejection.LeasedOut] while the player's only tricycle is leased
+ * to another player (CTL-1013).
  */
 internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
     val player = player(actor)
@@ -453,7 +514,7 @@ internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
         if (player.riding == null) return reject(Rejection.NoVehicle)
         return Outcome(updatePlayer(actor) { it.copy(riding = null) })
     }
-    val vehicle = player.vehicles[kind] ?: return reject(Rejection.NoVehicle)
+    val vehicle = player.vehicles[kind] ?: return reject(player.missingVehicle(kind))
     withDriverRefusal(player, kind)?.let { return reject(it) }
     tunables.licenseRefusal(player, kind)?.let { return reject(it) }
     if (vehicle.broken) return reject(Rejection.Broken(kind))
@@ -473,7 +534,7 @@ internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
 internal fun GameState.tripBy(player: Player, kind: VehicleKind): Pair<Int, Rejection?> {
     val vehicle = player.vehicles[kind]
     val spec = tunables.vehicleSpec(kind)
-    if (vehicle == null || spec == null) return 0 to Rejection.NoVehicle
+    if (vehicle == null || spec == null) return 0 to player.missingVehicle(kind)
     withDriverRefusal(player, kind)?.let { return 0 to it }
     tunables.licenseRefusal(player, kind)?.let { return 0 to it }
     if (vehicle.broken) return 0 to Rejection.Broken(kind)
@@ -490,16 +551,17 @@ internal fun Tunables.tripCargoKg(kind: VehicleKind): Int? = vehicleSpec(kind)?.
 
 /**
  * The night's wear (CTL-1001, CTL-1002; run in [NightStep.OVERNIGHT_JOBS]): each vehicle ridden today
- * ([Vehicle.riddenOn] is [day]) loses its row's [VehicleSpec.wearPerDay] condition, never below 0, but a leased one
- * is back at 100 (the owner keeps it up, CTL-1004); and every night the player gets off ([Player.riding] null).
+ * ([Vehicle.riddenOn] is [day]) loses its row's [VehicleSpec.wearPerDay] condition, never below 0, but one leased from
+ * Raf is back at 100 (he keeps it up, CTL-1004; one leased from a player wears as the owner's, CTL-1013); spares at home
+ * ([Player.fleet]) wear the same; and every night the player gets off ([Player.riding] null).
  */
 internal fun Player.vehicleOvernight(day: Int, t: Tunables): Player {
-    if (vehicles.isEmpty() && riding == null) return this
-    val worn = vehicles.mapValues { (kind, v) ->
-        val wear = if (v.riddenOn == day) t.vehicleSpec(kind)?.wearPerDay ?: 0 else 0
-        v.copy(condition = if (v.leased) 100 else (v.condition - wear).coerceAtLeast(0))
+    if (vehicles.isEmpty() && fleet.isEmpty() && riding == null) return this
+    fun Vehicle.worn(): Vehicle {
+        val wear = if (riddenOn == day) t.vehicleSpec(kind)?.wearPerDay ?: 0 else 0
+        return copy(condition = if (fromShop) 100 else (condition - wear).coerceAtLeast(0))
     }
-    return copy(vehicles = worn, riding = null)
+    return copy(vehicles = vehicles.mapValues { it.value.worn() }, fleet = fleet.map { it.worn() }, riding = null)
 }
 
 /**
@@ -526,50 +588,67 @@ private const val BREAKDOWN_STREAM = 0x0B2E_A4D0
 
 /**
  * The night's breakdowns (CTL-1005; [NightStep.OVERNIGHT_JOBS], after [vehicleOvernight]'s wear): each vehicle of
- * [player] ridden on [day], not leased and not broken already, rolls 0..999 from [breakdownSeed] against
+ * [player] ridden on [day], not leased from Raf and not broken already, rolls 0..999 from [breakdownSeed] against
  * [breakdownPermille] at its condition after the wear; below it breaks down ([Vehicle.broken]). Rolled at night so the
- * day's riding is never cut short. Gives the player and the kinds that broke tonight.
+ * day's riding is never cut short. CTL-1013: one leased from a player rolls as the owner's would (with the lessee's
+ * Labor), and so does a spare at home ridden today (one back from a lease), on a stream of its own. Gives the player
+ * and the vehicles that broke tonight (kind and condition).
  */
-internal fun GameState.vehicleBreakdowns(player: Player, day: Int): Pair<Player, List<VehicleKind>> {
-    val broke = player.vehicles.values
-        .filter { it.riddenOn == day && !it.leased && !it.broken }
-        .filter { v ->
-            val chance = tunables.breakdownPermille(player, v.condition)
-            chance > 0 && SeededRandom(breakdownSeed(day, player.id, v.kind)).nextInt(0, 1_000) < chance
-        }
-        .map { it.kind }
-    if (broke.isEmpty()) return player to broke
+internal fun GameState.vehicleBreakdowns(player: Player, day: Int): Pair<Player, List<Vehicle>> {
+    fun Vehicle.breaks(seed: Int): Boolean {
+        if (riddenOn != day || fromShop || broken) return false
+        val chance = tunables.breakdownPermille(player, condition)
+        return chance > 0 && SeededRandom(seed).nextInt(0, 1_000) < chance
+    }
+    val broke = player.vehicles.values.filter { it.breaks(breakdownSeed(day, player.id, it.kind)) }.map { it.kind }
+    val spares = player.fleet.indices.filter { i ->
+        val v = player.fleet[i]
+        v.breaks(mix(breakdownSeed(day, player.id, v.kind), i + 1))
+    }
+    if (broke.isEmpty() && spares.isEmpty()) return player to emptyList()
     val vehicles = player.vehicles + broke.associateWith { player.vehicles.getValue(it).copy(broken = true) }
-    return player.copy(vehicles = vehicles) to broke
+    val fleet = player.fleet.mapIndexed { i, v -> if (i in spares) v.copy(broken = true) else v }
+    return player.copy(vehicles = vehicles, fleet = fleet) to
+        (broke.map { vehicles.getValue(it) } + spares.map { fleet[it] })
 }
 
 /** True when [player]'s house has a carport that covers their vehicles from storms (CTL-1005: house upgrade 1). */
 fun Tunables.hasCarport(player: Player): Boolean = player.houseLevel >= government.town.vehicles.carportHouseLevel
 
 /**
- * The condition [player]'s vehicles lose to [storm]'s landfall (CTL-1005): each owned vehicle (not a leased one) loses
+ * The condition [player]'s vehicles lose to [storm]'s landfall (CTL-1005): each vehicle at home but Raf's leased one
+ * (CTL-1013: one leased from a player is hit as the owner's, under the lessee's roof; spares in [Player.fleet] are hit
+ * too, by [withStormDamage], though not listed here) loses
  * [VehicleTunables.typhoonDamage] in a typhoon or [VehicleTunables.superTyphoonDamage] in a super typhoon, never below
  * 0, unless the house has a carport ([hasCarport]). A vehicle is never lost. Kind -> condition lost; empty when none.
  */
 fun Tunables.vehicleStormDamage(player: Player, storm: Storm): Map<VehicleKind, Int> {
+    val damage = stormDamagePoints(player, storm)
+    if (damage <= 0) return emptyMap()
+    return player.vehicles.values.filterNot { it.fromShop }
+        .associate { it.kind to minOf(damage, it.condition) }
+        .filterValues { it > 0 }
+}
+
+/** The condition [storm] takes off each of [player]'s vehicles at home: 0 without a typhoon or under a carport. */
+private fun Tunables.stormDamagePoints(player: Player, storm: Storm): Int {
     val numbers = government.town.vehicles
     val damage = when (storm.strength) {
         StormStrength.TYPHOON -> numbers.typhoonDamage
         StormStrength.SUPER_TYPHOON -> numbers.superTyphoonDamage
         else -> 0
     }
-    if (damage <= 0 || hasCarport(player)) return emptyMap()
-    return player.vehicles.values.filterNot { it.leased }
-        .associate { it.kind to minOf(damage, it.condition) }
-        .filterValues { it > 0 }
+    return if (damage <= 0 || hasCarport(player)) 0 else damage
 }
 
-/** [player] after [storm]'s landfall on their vehicles ([vehicleStormDamage]). */
+/** [player] after [storm]'s landfall on their vehicles ([vehicleStormDamage]) and spare tricycles (CTL-1013). */
 internal fun Tunables.withStormDamage(player: Player, storm: Storm): Player {
     val damage = vehicleStormDamage(player, storm)
-    if (damage.isEmpty()) return player
+    val spareDamage = stormDamagePoints(player, storm)
+    if (damage.isEmpty() && (spareDamage == 0 || player.fleet.isEmpty())) return player
     return player.copy(
         vehicles = player.vehicles.mapValues { (kind, v) -> v.copy(condition = v.condition - (damage[kind] ?: 0)) },
+        fleet = player.fleet.map { it.copy(condition = (it.condition - spareDamage).coerceAtLeast(0)) },
     )
 }
 
@@ -579,18 +658,24 @@ internal fun Storm.harmsVehicles(): Boolean =
 
 /**
  * Why [Action.LeaseTricycle] would be refused for [playerId], or null (CTL-1004): the Hardware Store closed,
- * [Rejection.Leasing] while one is leased, [Rejection.AlreadyOwnsVehicle] when the player owns a tricycle,
- * [Rejection.NotSold] when the table has no tricycle row with a lease price. Nothing is paid now: the boundary is paid
- * each night.
+ * [Rejection.Leasing] while one is leased, [Rejection.AlreadyOwnsVehicle] when the player owns a tricycle (CTL-1013: at
+ * hand, spare or leased out), [Rejection.NotSold] when the table has no tricycle row with a lease price. Nothing is paid
+ * now: the boundary is paid each night. CTL-1013: [fromPlayer] takes that player's offer, [Rejection.OfferGone] when it
+ * is gone, is the player's own, or the owner has no tricycle free to hand over ([tricycleToLeaseOut]).
  */
-fun GameState.leaseRefusal(playerId: String): Rejection? {
+fun GameState.leaseRefusal(playerId: String, fromPlayer: String? = null): Rejection? {
     val player = player(playerId)
     val kind = VehicleKind.TRICYCLE
+    val offer = fromPlayer?.let { from -> leaseOffers.firstOrNull { it.owner == from && it.kind == kind } }
     return when {
-        tunables.vehicleSpec(kind)?.leasePesosPerDay == null -> Rejection.NotSold(kind)
+        fromPlayer == null && tunables.vehicleSpec(kind)?.leasePesosPerDay == null -> Rejection.NotSold(kind)
         !tunables.hardwareStoreOpen(player.clock) -> Rejection.HardwareStoreClosed
         player.lease != null -> Rejection.Leasing(player.lease.kind)
-        kind in player.vehicles -> Rejection.AlreadyOwnsVehicle(kind)
+        kind in player.vehicles || player.tricyclesOwned > 0 -> Rejection.AlreadyOwnsVehicle(kind)
+        fromPlayer == null -> null
+        offer == null || fromPlayer == playerId -> Rejection.OfferGone
+        players.none { it.id == fromPlayer } -> Rejection.OfferGone
+        player(fromPlayer).tricycleToLeaseOut(date.day) == null -> Rejection.OfferGone
         else -> null
     }
 }
@@ -613,56 +698,80 @@ private fun GameState.endedToday(player: Player): LeaseEnded? = player.leaseEnde
 
 /**
  * Tonight's fuel for [player]: [fuelPrice] for each vehicle ridden today ([Vehicle.riddenOn], CTL-1004), and for a
- * lease ended today on a ridden day ([Player.leaseEnded]).
+ * lease ended today on a ridden day ([Player.leaseEnded]) unless the vehicle of that kind now held was ridden today too
+ * (the same day picked up again).
  */
 internal fun GameState.fuelTonight(player: Player): Long {
     val ridden = player.vehicles.values.filter { it.riddenOn == date.day }.sumOf { fuelPrice(it.kind) }
-    val ended = endedToday(player)?.takeIf { it.ridden && it.kind !in player.vehicles }?.let { fuelPrice(it.kind) }
+    val ended = endedToday(player)
+        ?.takeIf { it.ridden && player.vehicles[it.kind]?.riddenOn != date.day }
+        ?.let { fuelPrice(it.kind) }
     return ridden + (ended ?: 0L)
 }
 
+/** One night's boundary a lessee owes (CTL-1004, CTL-1013): to [owner] (null: Raf), [pesos]. */
+internal data class LeaseCharge(val owner: String?, val pesos: Long)
+
 /**
- * Tonight's boundary for [player]'s lease ([leasePrice]) (CTL-1004): every night a lease is held, and the night of a
- * day a lease ended ([Player.leaseEnded]); once a night. 0 without either.
+ * Tonight's boundaries [player] owes: for the lease held ([Player.lease]) and for one ended today ([Player.leaseEnded])
+ * (CTL-1004); each once. Raf's at [leasePrice], a player's at the offer's pesos (CTL-1013).
  */
-internal fun GameState.leaseTonight(player: Player): Long {
-    val kind = player.lease?.kind ?: endedToday(player)?.kind ?: return 0L
-    return leasePrice(kind)
-}
+internal fun GameState.leaseChargesTonight(player: Player): List<LeaseCharge> = listOfNotNull(
+    player.lease?.let { LeaseCharge(it.owner, it.pesos ?: leasePrice(it.kind)) },
+    endedToday(player)?.let { LeaseCharge(it.owner, it.pesos ?: leasePrice(it.kind)) },
+)
+
+/** Tonight's boundary to Raf for [player]'s lease ([leasePrice], [MoneyFlow.LEASE], CTL-1004); 0 without one. */
+internal fun GameState.leaseTonight(player: Player): Long =
+    leaseChargesTonight(player).filter { it.owner == null }.sumOf { it.pesos }
 
 /** [Action.LeaseTricycle]: a leased tricycle in [Player.vehicles] and [Player.lease], an errand at the Hardware Store. */
-internal fun GameState.leaseTricycle(actor: String): Outcome {
-    leaseRefusal(actor)?.let { return reject(it) }
+internal fun GameState.leaseTricycle(actor: String, fromPlayer: String? = null): Outcome {
+    leaseRefusal(actor, fromPlayer)?.let { return reject(it) }
     val kind = VehicleKind.TRICYCLE
     val today = date.day
-    // Leased again the day a lease ended: the same day, charged once (its ridden day keeps its fuel once too).
-    val ended = player(actor).leaseEnded?.takeIf { it.day == today && it.kind == kind }
-    return spend(tunables.errandCost, actor) {
+    val offer = fromPlayer?.let { from -> leaseOffers.first { it.owner == from && it.kind == kind } }
+    val handed = fromPlayer?.let { player(it).tricycleToLeaseOut(today) }
+    // Leased again the day a lease ended, from the same owner: the same day, charged once (its fuel once too).
+    val ended = player(actor).leaseEnded?.takeIf { it.day == today && it.kind == kind && it.owner == fromPlayer }
+    val riddenOn = today.takeIf { ended?.ridden == true } ?: handed?.riddenOn
+    val vehicle = handed?.copy(riddenOn = riddenOn, leased = true, owner = fromPlayer)
+        ?: Vehicle(kind, riddenOn = riddenOn, leased = true)
+    val leased = spend(tunables.errandCost, actor) {
         it.copy(
-            vehicles =
-                it.vehicles + (kind to Vehicle(kind, riddenOn = today.takeIf { ended?.ridden == true }, leased = true)),
-            lease = Lease(kind, since = today),
+            vehicles = it.vehicles + (kind to vehicle),
+            lease = Lease(kind, since = today, owner = fromPlayer, pesos = offer?.pesos),
             leaseEnded = it.leaseEnded.takeIf { ended == null },
         )
     }
+    if (leased.rejection != null || fromPlayer == null || offer == null) return leased
+    return leased.copy(state = leased.state.withLeasedOut(fromPlayer, actor, offer))
 }
 
 /**
  * [Action.EndLease]: the leased vehicle goes back to its owner (off it first when riding it); no clock. Today is still
  * paid tonight: the boundary, and the fuel when it was ridden ([Player.leaseEnded]). [Rejection.NotLeasing] without a
- * lease.
+ * lease. CTL-1013: a player's tricycle is back with its owner the next morning ([LeasedOutTricycle.returned]), with its
+ * condition.
  */
 internal fun GameState.endLease(actor: String): Outcome {
     val lease = player(actor).lease ?: return reject(Rejection.NotLeasing)
     val today = date.day
-    return Outcome(
-        updatePlayer(actor) {
-            it.copy(
-                vehicles = it.vehicles - lease.kind,
-                lease = null,
-                leaseEnded = LeaseEnded(lease.kind, today, ridden = it.vehicles[lease.kind]?.riddenOn == today),
-                riding = it.riding.takeUnless { r -> r == lease.kind },
-            )
-        },
-    )
+    val held = player(actor).vehicles[lease.kind]
+    val ended = updatePlayer(actor) {
+        it.copy(
+            vehicles = it.vehicles - lease.kind,
+            lease = null,
+            leaseEnded = LeaseEnded(
+                lease.kind,
+                today,
+                ridden = held?.riddenOn == today,
+                owner = lease.owner,
+                pesos = lease.pesos,
+            ),
+            riding = it.riding.takeUnless { r -> r == lease.kind },
+        )
+    }
+    val owner = lease.owner ?: return Outcome(ended)
+    return Outcome(ended.withReturned(owner, actor, held))
 }

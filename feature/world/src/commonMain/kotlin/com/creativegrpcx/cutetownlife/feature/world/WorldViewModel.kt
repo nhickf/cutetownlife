@@ -6034,7 +6034,7 @@ class WorldViewModel(
                 shop.update { it?.copy(endingLease = true) }
                 return
             } else {
-                Action.LeaseTricycle
+                Action.LeaseTricycle()
             }
 
             StoreItem.Mansion -> return
@@ -8165,6 +8165,19 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NoDriverFor -> "Drivers are hired for the tricycle and the jeepney."
 
     is Rejection.WithDriver -> "Your driver has it out today."
+
+    // CTL-1013: leasing a tricycle to another player (its screen is CTL-1016).
+    is Rejection.LeasedOut -> "Your ${vehicleName(kind).lowercase()} is leased out."
+
+    Rejection.OfferGone -> "That tricycle isn't for lease any more."
+
+    is Rejection.FleetFull -> "You own $max tricycles already."
+
+    Rejection.LeaseOffered -> "You have a tricycle up for lease already."
+
+    Rejection.NoLeaseOffer -> "You have no tricycle up for lease."
+
+    is Rejection.BoundaryOutOfRange -> "Ask ${pesos(min)} to ${pesos(max)} a day."
 
     Rejection.TestedToday -> "One try a day: test again tomorrow."
 
