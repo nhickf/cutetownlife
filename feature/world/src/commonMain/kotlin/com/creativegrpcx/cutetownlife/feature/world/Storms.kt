@@ -9,24 +9,37 @@ import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Storm
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.insurancePayout
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.vehicleDamageLine
 
 /**
  * The landfall card (D-206, CTL-813): on the morning a storm lands, before the morning card. [title] names the
  * storm; [field] is each crop still in the field and what the storm took ("Nothing was in the field" when none),
  * then what crop insurance pays tonight for it (CTL-843);
- * [animals] what it does to the player's animals (empty without animals); [village] what changes in the village.
+ * [animals] what it does to the player's animals (empty without animals); [village] what changes in the village;
+ * [vehicles] each vehicle it damaged, "Tricycle −20% condition" (CTL-1007; empty under a carport or with none).
  */
-data class LandfallCard(val title: String, val field: List<String>, val animals: List<String>, val village: String)
+data class LandfallCard(
+    val title: String,
+    val field: List<String>,
+    val animals: List<String>,
+    val village: String,
+    val vehicles: List<String> = emptyList(),
+)
 
 /**
  * The landfall card for [storm], from the morning it left ([morning]: the crops already hit). A crop's line counts
  * its plots and says the storm's `cropLossPercent`; the animals' lines follow the engine's rules (no eggs on a typhoon
  * or super typhoon night; the storm's happiness change) and the village line its numbers.
  */
-internal fun landfallCard(storm: Storm, morning: RunningGame): LandfallCard {
+internal fun landfallCard(
+    storm: Storm,
+    morning: RunningGame,
+    vehicleDamage: Map<VehicleKind, Int> = emptyMap(),
+): LandfallCard {
     val player = morning.player
     val t = morning.state.tunables
     val strength = storm.strength
@@ -66,6 +79,7 @@ internal fun landfallCard(storm: Storm, morning: RunningGame): LandfallCard {
         field = field,
         animals = animals,
         village = village,
+        vehicles = vehicleDamage.filterValues { it > 0 }.map { (kind, points) -> vehicleDamageLine(kind, points) },
     )
 }
 

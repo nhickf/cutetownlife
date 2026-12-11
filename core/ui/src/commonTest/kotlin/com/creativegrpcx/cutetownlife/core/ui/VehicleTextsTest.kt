@@ -29,20 +29,64 @@ class VehicleTextsTest {
     @Test
     fun theTyphoonsEve() {
         assertEquals(
-            "A typhoon lands tomorrow: vehicles out in the open take damage.",
+            "Typhoon tomorrow: no carport, so your vehicles may be damaged.",
             text(NoticeKind.VEHICLE_STORM, "TYPHOON", "false"),
         )
         assertEquals(
-            "A super typhoon lands tomorrow. Your carport keeps your vehicles safe.",
+            "Super typhoon tomorrow: park your vehicles at home under the carport.",
             text(NoticeKind.VEHICLE_STORM, "SUPER_TYPHOON", "true"),
+        )
+        assertEquals(
+            "Typhoon tomorrow: park the tricycle at home under the carport.",
+            vehicleStormNotice(StormStrength.TYPHOON, true, VehicleKind.TRICYCLE),
+        )
+        assertEquals(
+            "Typhoon tomorrow: no carport, so the tricycle may be damaged.",
+            vehicleStormNotice(StormStrength.TYPHOON, false, VehicleKind.TRICYCLE),
         )
     }
 
     @Test
     fun everyLineFits() {
+        val kinds = VehicleKind.entries + null
         val lines = VehicleKind.entries.flatMap { listOf(vehicleBrokeNotice(it, 100)) } +
-            StormStrength.entries.flatMap { listOf(vehicleStormNotice(it, true), vehicleStormNotice(it, false)) }
+            StormStrength.entries.flatMap { s ->
+                kinds.flatMap { k -> listOf(vehicleStormNotice(s, true, k), vehicleStormNotice(s, false, k)) }
+            }
         lines.forEach { assertTrue(it.length <= VEHICLE_MAX_LINE, it) }
+    }
+
+    @Test
+    fun theLicenseTestWords() {
+        assertEquals("₱300: 5 quick questions about the road. Pass with 4.", licenseIntro(300, 5, 4))
+        assertEquals("Take the test · ₱300", takeTestButton(300))
+        assertEquals("Question 2 of 5", questionCounter(2, 5))
+        assertEquals("4 of 5: you passed. Drive safe!", licenseResultLine(4, 5, true))
+        assertEquals("2 of 5: try again tomorrow.", licenseResultLine(2, 5, false))
+        assertEquals("Your motorcycle broke down. Condition was 38%.", brokeDownMorningLine(VehicleKind.MOTORCYCLE, 38))
+        assertEquals("Tricycle −20% condition", vehicleDamageLine(VehicleKind.TRICYCLE, 20))
+    }
+
+    @Test
+    fun everyQuizQuestionHasWords() {
+        com.creativegrpcx.cutetownlife.core.sim.LicenseQuiz.QUESTIONS.forEach { q ->
+            val words = licenseQuestion(q.id)
+            assertTrue(words != null, q.id)
+            assertEquals(q.answers, words.answers.size, q.id)
+            (listOf(words.question) + words.answers).forEach { assertTrue(it.length <= VEHICLE_MAX_LINE, it) }
+        }
+        assertEquals("3", licenseQuestion("passengers")?.answers?.first())
+        assertEquals(null, licenseQuestion("nope"))
+        listOf(
+            licenseIntro(120_000, 5, 4),
+            takeTestButton(120_000),
+            questionCounter(10, 10),
+            licenseResultLine(5, 5, true),
+            licenseResultLine(0, 5, false),
+            brokeDownMorningLine(VehicleKind.TRICYCLE, 100),
+            BROKE_DOWN_CHOICE,
+            vehicleDamageLine(VehicleKind.MOTORCYCLE, 35),
+        ).forEach { assertTrue(it.length <= VEHICLE_MAX_LINE, it) }
     }
 
     @Test
