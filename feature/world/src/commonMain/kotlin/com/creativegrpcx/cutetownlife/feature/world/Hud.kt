@@ -71,6 +71,10 @@ internal fun HudClock(hud: HudUi, modifier: Modifier = Modifier) {
                     color = CuteTown.colors.statusPositive,
                 )
             }
+            // The terminal line chip (CTL-1009): "Line · 2nd" while in line.
+            hud.lineChip?.let {
+                PixelText(it, Modifier.testTag(LINE_CHIP_TAG), color = CuteTown.colors.statusPositive)
+            }
         }
     }
 }

@@ -130,4 +130,42 @@ class VehicleTextsTest {
         )
         lines.forEach { assertTrue(it.length <= VEHICLE_MAX_LINE, it) }
     }
+
+    // CTL-1009: the franchise, the line, a passenger and the night.
+
+    @Test
+    fun theTerminalWords() {
+        assertEquals("₱1,500 at the Village Hall, then ₱150 a season.", franchiseCostLine(1_500, 150))
+        assertEquals("Get it · ₱1,500", franchiseBuyButton(1_500))
+        assertEquals(
+            listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st"),
+            listOf(1, 2, 3, 4, 11, 12, 13, 21).map(::lineOrdinal),
+        )
+        assertEquals("Line · 2nd", lineChip(2))
+        assertEquals("You're 2nd in line, behind Raf. Rainy days bring more riders.", joinedLineToast(2, "Raf"))
+        assertEquals("You're 1st in line. Rainy days bring more riders.", joinedLineToast(1, null))
+        assertEquals("Celine, to the market.", passengerLine("Celine", "Market"))
+        assertEquals("₱15 inside the village; she pays when you arrive.", passengerFareLine(15, "she"))
+        assertEquals("Take her", takeRideButton("her"))
+        assertEquals("To the market · 3 min", driveTitle("Market", 3))
+        assertEquals("To the Hardware Store · 3 min", driveTitle("Hardware Store", 3))
+        assertEquals("+₱15 · +6 Labor XP", rideDoneToast(15, 6))
+        assertEquals("Tricycle rides · 9", tricycleRidesLine(9))
+    }
+
+    @Test
+    fun everyTerminalLineFits() {
+        val places = listOf("Market", "Plaza", "Hardware Store", "Eatery", "Cooperative", "Playground", "Fishing dock")
+        val lines = places.flatMap { listOf(passengerLine("Grandma Pilar", it), driveTitle(it, 3)) } +
+            listOf(
+                franchiseCostLine(
+                    9_999,
+                    999,
+                ),
+                FRANCHISE_WHAT, FRANCHISE_BOUGHT, joinedLineToast(12, "Maximiliana Long"),
+                LEFT_LINE, passedToast("Celine", true), passedToast("Celine", false), nextRiderLine(60),
+                noRidersLine("6:00", "20:00"), tricycleRidesLine(99),
+            )
+        lines.forEach { assertTrue(it.length <= VEHICLE_MAX_LINE, it) }
+    }
 }
