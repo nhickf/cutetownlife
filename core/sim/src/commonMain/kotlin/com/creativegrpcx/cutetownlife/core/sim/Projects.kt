@@ -102,6 +102,18 @@ data class GovernmentTunables(
     val town: TownTunables = TownTunables(),
 ) {
     companion object {
+        /**
+         * The late game's legacy projects (CTL-997, D-1504), cheapest first: open from Town and year 2 ([legacyOpen]),
+         * each built one adds [TownTunables.legacyDemandPercent] to every day's demand.
+         */
+        val LEGACY_PROJECTS: Map<TownProject, ProjectSpec> = mapOf(
+            TownProject.CENTRAL_PARK to ProjectSpec(200_000, ProjectSize.BIG, 14, legacy = true),
+            TownProject.OWN_FESTIVAL to ProjectSpec(250_000, ProjectSize.BIG, 14, legacy = true),
+            TownProject.FOUNDERS_STATUE to ProjectSpec(300_000, ProjectSize.BIG, 14, legacy = true),
+            TownProject.SPORTS_COURT to ProjectSpec(400_000, ProjectSize.BIG, 14, legacy = true),
+            TownProject.BEACH_RESORT to ProjectSpec(1_000_000, ProjectSize.BIG, 14, legacy = true),
+        )
+
         /** The Village level's list (Town projects, decided; PO 2026-12-09: the road priced small, its jump medium). */
         val DEFAULT_PROJECTS: Map<TownProject, ProjectSpec> = mapOf(
             TownProject.QUARRY_ROAD to ProjectSpec(15_000, ProjectSize.MEDIUM, 7),
@@ -111,7 +123,7 @@ data class GovernmentTunables(
             TownProject.COVERED_MARKET to ProjectSpec(40_000, ProjectSize.MEDIUM, 10),
             TownProject.HEALTH_CENTER to ProjectSpec(100_000, ProjectSize.BIG, 14),
             TownProject.PUBLIC_SCHOOL to ProjectSpec(100_000, ProjectSize.BIG, 14),
-        )
+        ) + LEGACY_PROJECTS
     }
 }
 
@@ -166,9 +178,31 @@ fun GameState.projectMissing(): Long {
     return (projectCost(run.project) - run.funded).coerceAtLeast(0)
 }
 
-/** The projects of [GovernmentTunables.projectOrder] not built yet and not running, in the AI Chief's order. */
+/**
+ * The projects of [GovernmentTunables.projectOrder] not built yet and not running, in the AI Chief's order; legacy ones
+ * only while [legacyOpen] (CTL-997).
+ */
 fun GameState.projectsNext(): List<TownProject> =
-    tunables.government.projectOrder.filter { it !in projects && it != townProject?.project }
+    tunables.government.projectOrder.filter { it !in projects && it != townProject?.project && projectOpen(it) }
+
+/** True from Town level and the year [TownTunables.legacyFromYear] on (CTL-997): the legacy projects may be picked. */
+fun GameState.legacyOpen(): Boolean =
+    townLevel >= TownLevel.TOWN && date.year >= tunables.government.town.legacyFromYear
+
+/** True when [project] is a legacy project (CTL-997, [ProjectSpec.legacy]). */
+fun GovernmentTunables.isLegacy(project: TownProject): Boolean = projects[project]?.legacy == true
+
+/** True when [project] may be picked now: any village project, a legacy one only while [legacyOpen] (CTL-997). */
+fun GameState.projectOpen(project: TownProject): Boolean = !tunables.government.isLegacy(project) || legacyOpen()
+
+/**
+ * The day's demand from the legacy projects built (CTL-997): 100 + [TownTunables.legacyDemandPercent] a project, or null
+ * with none (so worlds without one are unchanged); [demandMultiplierPercent] multiplies it in, inside the cap.
+ */
+fun GameState.legacyDemandPercent(): Int? {
+    val built = legacyProjectsBuilt()
+    return if (built <= 0) null else 100 + built * tunables.government.town.legacyDemandPercent
+}
 
 /** The running project for the screens, or null when none runs. */
 fun GameState.projectProgress(): ProjectProgress? {
@@ -291,7 +325,15 @@ internal fun GameState.projectOvernight(): ProjectNight {
     val running = townProject
     if (running?.doneOn != null && today >= running.doneOn) {
         val spec = g.projects.getValue(running.project)
-        val built = build(running.project).completeProject(spec.size).copy(townProject = null)
+        val donors = if (spec.legacy) {
+            legacyDonors + (
+                running.project to running.donors.map { ProjectDonor(it.key, it.value) }
+                    .sortedWith(compareByDescending<ProjectDonor> { it.pesos }.thenBy { it.playerId })
+                )
+        } else {
+            legacyDonors
+        }
+        val built = build(running.project).completeProject(spec.size).copy(townProject = null, legacyDonors = donors)
         // The AI Chief puts the next one to a council with a player on it the night this one finishes (CTL-938).
         val asked = built.aiChiefProposal()
         val project = (asked?.proposal?.change as? Change.NextProject)?.project
@@ -351,7 +393,7 @@ private fun GameState.aiChiefProposal(): GameState? {
     if (!aiChiefMustAsk() || proposal != null || chosenProject != null) return null
     val next = nextToStart() ?: return null
     val open = Proposal(nextProposalId, Change.NextProject(next), by = offices.chief.id, day = date.day + 1)
-    val fresh = if (skippedOnce.containsAll(tunables.government.projectOrder.filter { it !in projects })) {
+    val fresh = if (skippedOnce.containsAll(tunables.government.projectOrder.filter { it !in projects && projectOpen(it) })) {
         emptySet()
     } else {
         skippedOnce

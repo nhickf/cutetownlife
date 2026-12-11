@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 66
+    const val CURRENT_VERSION = 67
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -107,7 +107,31 @@ object SaveCodec {
         63 to ::boardTrades,
         64 to ::ranks,
         65 to ::townLevels,
+        66 to ::legacyProjects,
     )
+
+    /**
+     * Version 66 → 67: legacy projects (CTL-997). An older world's saved government tunables get the legacy rows
+     * ([GovernmentTunables.LEGACY_PROJECTS]) in `projects` (a saved row of the same key kept) and appended to
+     * `projectOrder` (unless already listed); no legacy donors ([GameState.legacyDonors] empty) and the new town numbers at
+     * their defaults, which the defaults give. Everything else stays.
+     */
+    internal fun legacyProjects(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val government = tunables["government"] as? JsonObject ?: return state
+        var updated = government
+        (government["projects"] as? JsonObject)?.let { saved ->
+            val more = GovernmentTunables.LEGACY_PROJECTS.filterKeys { it.name !in saved }
+                .map { (project, spec) -> project.name to json.encodeToJsonElement(ProjectSpec.serializer(), spec) }
+            if (more.isNotEmpty()) updated = JsonObject(updated + ("projects" to JsonObject(saved + more)))
+        }
+        (government["projectOrder"] as? JsonArray)?.let { saved ->
+            val listed = saved.map { it.jsonPrimitive.content }
+            val more = GovernmentTunables.LEGACY_PROJECTS.keys.filter { it.name !in listed }.map { JsonPrimitive(it.name) }
+            if (more.isNotEmpty()) updated = JsonObject(updated + ("projectOrder" to JsonArray(saved + more)))
+        }
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("government" to updated))))
+    }
 
     /**
      * Version 65 → 66: town levels (CTL-995). A Village since day 1 at the NORMAL growth pace, no legacy project, the

@@ -139,6 +139,7 @@ fun GameState.proposeRefusal(player: Player, change: Change): Rejection? {
             change.project in projects ||
                 change.project == townProject?.project ||
                 change.project !in g.projects ||
+                !projectOpen(change.project) ||
                 change.project == chosenProject
             ) -> Rejection.NotAProject(change.project)
 
@@ -284,7 +285,9 @@ internal fun GameState.pendingRatesApplied(): Pair<GameState, Map<Rate, Int>> {
 internal fun GameState.nextToStart(): TownProject? {
     val g = tunables.government
     chosenProject?.takeIf { it !in projects && it in g.projects && it != townProject?.project }?.let { return it }
-    val open = g.projectOrder.filter { it !in projects && it in g.projects && it != townProject?.project }
+    val open = g.projectOrder.filter {
+        it !in projects && it in g.projects && it != townProject?.project && projectOpen(it)
+    }
     return open.firstOrNull { it !in skippedOnce } ?: open.firstOrNull()
 }
 
