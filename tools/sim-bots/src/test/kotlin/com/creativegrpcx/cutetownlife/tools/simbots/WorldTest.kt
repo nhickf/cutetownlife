@@ -382,9 +382,43 @@ class WorldTest {
         assertEquals(BEFORE_CTL_994, sha256(withoutRanks(root).toString()))
     }
 
+    @Test
+    fun townLevelsLeaveTheBrainsPlayAsItWas() {
+        // CTL-995: no brain reads the town level, the growth pace or the town jobs, and NORMAL multiplies growth by
+        // 100; the save differs only by the world's level, its day and the pace, each night summary's townLevelUp, the
+        // town tunables' new numbers, each project's legacy flag and version 66: without them it is byte for byte
+        // CTL-994's (BEFORE_CTL_995).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_995, sha256(withoutTownLevels(root).toString()))
+    }
+
+    /** [root] (a save) as version 65 wrote it: none of CTL-995's fields. withoutRanks starts from it. */
+    private fun withoutTownLevels(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject - "townLevel" - "townLevelSince" - "growthPace"
+        val tunables = state.getValue("tunables").jsonObject
+        val government = tunables.getValue("government").jsonObject
+        val town = JsonObject(
+            government.getValue("town").jsonObject.filterKeys { it == "rankPesos" },
+        )
+        val projects = JsonObject(
+            government.getValue("projects").jsonObject.mapValues { (_, spec) ->
+                JsonObject(spec.jsonObject - "legacy")
+            },
+        )
+        val newGovernment = JsonObject(government + ("town" to town) + ("projects" to projects))
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night !is JsonObject) night else JsonObject(night - "townLevelUp")
+        }
+        val stripped = state + ("tunables" to JsonObject(tunables + ("government" to newGovernment))) +
+            listOfNotNull(lastNight?.let { "lastNight" to it })
+        return JsonObject(root + ("version" to JsonPrimitive(65)) + ("state" to JsonObject(stripped)))
+    }
+
     /** [root] (a save) as version 64 wrote it: none of CTL-994's fields. withoutBoardTrades starts from it. */
     private fun withoutRanks(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutTownLevels(root).getValue("state").jsonObject
         val players = JsonArray(
             state.getValue("players").jsonArray.map { player ->
                 val p = player.jsonObject - "rank"
@@ -1973,7 +2007,14 @@ class WorldTest {
         // CTL-994: save version 65, each player's rank, each night summary's rankUp, the RANK_UP notices and the town
         // tunables; no brain reads them, so the play is unchanged (ranksLeaveTheBrainsPlayAsItWas: without them the
         // save hashes to CTL-989's, BEFORE_CTL_994). withoutBoardTrades strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "e77958c481b7f40cd30c195cb0a617b87dd8df3ddd85dc0276a83d789e77032e"
+        // CTL-995: save version 66, the world's townLevel, townLevelSince and growthPace, each night summary's
+        // townLevelUp, the town tunables' level numbers and each project's legacy flag; no brain reads them and the
+        // NORMAL pace is 100%, so the play is unchanged (townLevelsLeaveTheBrainsPlayAsItWas: without them the save
+        // hashes to CTL-994's, BEFORE_CTL_995). withoutRanks strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "0508569b808309472b0e6b47c781bada0309de52d4d43e00704a013cb14c0308"
+
+        /** CTL-994's pin (the save before town levels), given back without CTL-995's fields. */
+        const val BEFORE_CTL_995 = "e77958c481b7f40cd30c195cb0a617b87dd8df3ddd85dc0276a83d789e77032e"
 
         /** CTL-989's pin (the save before ranks), given back without CTL-994's fields. */
         const val BEFORE_CTL_994 = "c790263db5e19a8236a10414458012420990b7e3879f2e39792f04b063030163"

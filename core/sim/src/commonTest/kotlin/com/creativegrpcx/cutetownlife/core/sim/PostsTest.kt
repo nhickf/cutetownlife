@@ -98,7 +98,12 @@ class PostsTest {
         // The brains' list of shifts holds no post's shift.
         assertFalse(Job.WATCH_PATROL in Balance.DEFAULT.shiftStarts)
         assertFalse(Job.HEALTH_DESK in Balance.DEFAULT.shiftStarts)
-        assertEquals(Balance.DEFAULT.shiftStarts.keys, Job.entries.filter { it.post == null }.toSet())
+        assertEquals(
+            Balance.DEFAULT.shiftStarts.keys,
+            Job.entries.filter {
+                it.post == null && it.townLevel == null
+            }.toSet(),
+        )
     }
 
     @Test
@@ -305,7 +310,7 @@ class PostsTest {
 
     @Test
     fun aVersion56SaveLoadsWithNobodyInAPost() {
-        assertEquals(65, SaveCodec.CURRENT_VERSION)
+        assertEquals(66, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val json = Json.parseToJsonElement(SaveCodec.encode(state)) as JsonObject
         val saved = json["state"] as JsonObject

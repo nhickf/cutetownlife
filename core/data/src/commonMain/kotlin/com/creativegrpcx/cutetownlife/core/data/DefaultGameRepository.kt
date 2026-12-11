@@ -116,6 +116,7 @@ internal class DefaultGameRepository(
         val state = start.copy(
             players = start.players.map { if (it.id == human) it.copy(name = setup.name) else it },
             tunables = start.tunables.copy(drama = drama),
+            growthPace = setup.growthPace,
         )
         start(slot, state, setup.villageName, playedBefore = 0, setup.look, TutorialProgress())
         val saved = saveNow()

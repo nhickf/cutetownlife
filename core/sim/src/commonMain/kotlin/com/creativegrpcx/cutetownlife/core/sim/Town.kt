@@ -40,10 +40,10 @@ val GameState.villageCeiling: Int get() = roundDiv(
     3,
 ).toInt()
 
-/** The town's ceiling (1,000 × the size factor), kept for promotion, which needs projects (later). */
+/** The town's ceiling (1,000 × the size factor): the population's cap from [TownLevel.TOWN] (CTL-995). */
 val GameState.townCeiling: Int get() = roundDiv(tunables.townCeilingPerFactor.toLong() * sizeFactorThirds, 3).toInt()
 
-/** The city's ceiling (3,000 × the size factor), kept for promotion (later). */
+/** The city's ceiling (3,000 × the size factor): the population's cap at [TownLevel.CITY] (CTL-995). */
 val GameState.cityCeiling: Int get() = roundDiv(tunables.cityCeilingPerFactor.toLong() * sizeFactorThirds, 3).toInt()
 
 /**
@@ -93,8 +93,9 @@ fun GameState.prosperityTonight(goods: List<GoodDay>): Int {
 /**
  * The town's part of the night ([NightStep.SEASON_END]). On a season's first night, for the season before: the size
  * factor ratchets up to what the humans active in the last [Tunables.activeHumanDays] days give (population and
- * ceilings follow), the population grows with the season's average prosperity, and the wage index is set. Then
- * tonight's prosperity ([prosperityTonight]) is counted towards the season's average.
+ * ceilings follow), the population grows with the season's average prosperity, and the wage index is set. Then the
+ * settlement may go up a level ([townLevelReached], CTL-995) and tonight's prosperity ([prosperityTonight]) is counted
+ * towards the season's average.
  */
 internal fun GameState.townOvernight(goods: List<GoodDay>): GameState {
     var state = this
@@ -102,6 +103,8 @@ internal fun GameState.townOvernight(goods: List<GoodDay>): GameState {
         state = state.ratcheted().grown().let { it.copy(wageIndexPermille = it.wageIndex()) }
             .copy(prosperitySum = 0, prosperityNights = 0)
     }
+    // Town levels (CTL-995): after the season's growth, one level a night when its conditions hold.
+    state = state.townLevelReached().first
     val tonight = state.prosperityTonight(goods)
     return state.copy(
         prosperity = tonight,
@@ -122,7 +125,10 @@ private fun GameState.ratcheted(): GameState {
     return copy(sizeFactorThirds = thirds, population = population)
 }
 
-/** Natural growth for the season just ended: 1% at prosperity 70 to 3% at 100, rounded down, capped; never down. */
+/**
+ * Natural growth for the season just ended: 1% at prosperity 70 to 3% at 100, rounded down, then × the growth pace's
+ * percent (CTL-995, rounded half up; 100 at NORMAL), capped at the level's [populationCeiling]; never down.
+ */
 private fun GameState.grown(): GameState {
     if (prosperityNights == 0) return this
     val average = (prosperitySum / prosperityNights).toInt()
@@ -131,8 +137,9 @@ private fun GameState.grown(): GameState {
     val span = 100 - t.growthProsperityMin
     val permille =
         t.growthMinPermille + (t.growthMaxPermille - t.growthMinPermille) * (average - t.growthProsperityMin) / span
-    val residents = population.toLong() * permille / 1_000
-    return copy(population = minOf(population + residents.toInt(), maxOf(population, villageCeiling)))
+    val season = population.toLong() * permille / 1_000
+    val residents = roundDiv(season * t.government.town.pacePercent(growthPace), 100)
+    return copy(population = minOf(population + residents.toInt(), maxOf(population, populationCeiling)))
 }
 
 /** A finished town project's size (Design Review M8: the jumps). */
@@ -141,7 +148,8 @@ enum class ProjectSize { SMALL, MEDIUM, BIG }
 
 /**
  * A finished project's population jump: +10 / +20 / +40 residents × the size factor (rounded half up), capped at the
- * village ceiling. The AI Chief's projects call it ([projectOvernight], CTL-932); scenarios schedule it too.
+ * level's ceiling ([populationCeiling]). The AI Chief's projects call it ([projectOvernight], CTL-932); scenarios
+ * schedule it too.
  */
 fun GameState.completeProject(size: ProjectSize): GameState {
     val t = tunables
@@ -151,7 +159,7 @@ fun GameState.completeProject(size: ProjectSize): GameState {
         ProjectSize.BIG -> t.bigProjectResidents
     }
     val residents = roundDiv(perFactor.toLong() * sizeFactorThirds, 3).toInt()
-    return copy(population = minOf(population + residents, maxOf(population, villageCeiling)))
+    return copy(population = minOf(population + residents, maxOf(population, populationCeiling)))
 }
 
 /**

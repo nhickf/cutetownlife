@@ -112,6 +112,8 @@ data class NightSummary(
     val watchOnDuty: Boolean = false,
     /** True when a health desk shift was worked today: no colds tonight (CTL-967). */
     val healthDeskOpen: Boolean = false,
+    /** The level the settlement reached tonight (CTL-995, [townLevelReached]), from the morning; null when none. */
+    val townLevelUp: TownLevel? = null,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -289,6 +291,7 @@ private class Night(private val evening: GameState) {
     private var termChief: String? = null
     private val plaquesTonight = mutableMapOf<String, List<Plaque>>()
     private val ranksTonight = mutableMapOf<String, Rank>()
+    private var townLevelUp: TownLevel? = null
     private val framesTonight = mutableMapOf<String, List<String>>()
     private var thefts: Map<String, Theft> = emptyMap()
     private var sicknesses: Map<String, Sickness> = emptyMap()
@@ -906,7 +909,14 @@ private class Night(private val evening: GameState) {
                     state = state.copy(economyEvents = state.economyEvents + rolled)
                 }
                 // The town: prosperity tonight; on a season's first night the ratchet, growth and the wage index.
+                val levelBefore = state.townLevel
                 state = state.townOvernight(goods)
+                if (state.townLevel != levelBefore) {
+                    townLevelUp = state.townLevel
+                    state.players.filter { it.human }.forEach {
+                        notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.TOWN_LEVEL, state.townLevel.name)
+                    }
+                }
             }
         }
     }
@@ -968,6 +978,7 @@ private class Night(private val evening: GameState) {
             hearing = hearing,
             watchOnDuty = evening.postWorked(Post.WATCH, date.day),
             healthDeskOpen = evening.postWorked(Post.HEALTH_WORKER, date.day),
+            townLevelUp = townLevelUp,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

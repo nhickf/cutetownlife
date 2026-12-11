@@ -22,6 +22,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
 import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.build
@@ -167,9 +168,18 @@ class World(
         check(table.nights == nightsBefore + 1) { "day ${daysPlayed + 1} ran ${table.nights - nightsBefore} nights" }
         order.forEach { it.bot.wake() }
         watchProjects()
+        watchTownLevel()
         watchIncidents()
         daysPlayed++
         afterNight(this)
+    }
+
+    /** The first day the world played at Town level or above (CTL-995), or null while it is a Village. */
+    var townDay: Int? = null
+        private set
+
+    private fun watchTownLevel() {
+        if (townDay == null && state.townLevel >= TownLevel.TOWN) townDay = state.townLevelSince
     }
 
     /** Each town project the AI Chief funded or finished so far (CTL-932): the nights it happened. */
@@ -833,6 +843,8 @@ fun worldReport(runs: List<WorldRun>): String = buildString {
         appendLine()
         append(projectReport(runs))
     }
+    appendLine()
+    appendLine(townLevelReport(runs))
     if (runs.any { it.world.state.tunables.drama.incidents != IncidentLevel.OFF }) {
         appendLine()
         append(incidentReport(runs))
@@ -870,6 +882,16 @@ fun incidentReport(runs: List<WorldRun>): String = buildString {
         )
     }
     table(listOf("Role", "Thefts", "Units", "Sick days", "Fires"), rows)
+}
+
+/**
+ * When the scenario's world reached Town (CTL-995, report only): the median first day at Town level over the seeds that
+ * got there, or "not in the run".
+ */
+fun townLevelReport(runs: List<WorldRun>): String {
+    val days = runs.mapNotNull { it.world.townDay }
+    val reached = median(days.map { it.toDouble() })?.let { "day ${it.toInt()} (${days.size} of ${runs.size} seeds)" }
+    return "Town level (report only): Town ${reached ?: "not in the run"}"
 }
 
 /** When a town project was funded (the night its cost was met) and finished (the night it was built), CTL-932. */
